@@ -158,8 +158,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_12_package_coverage_84d4194d \
-  .x/bench/history/2026_12_13_package_coverage_5b691046
+  .x/bench/history/2026_12_13_package_coverage_5b691046 \
+  .x/bench/history/2026_12_13_package_coverage_e7a0f386
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -196,7 +196,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `5b691046`](history/2026_12_13_package_coverage_5b691046/README.md).
+The compatibility card reads the [combined package run at `e7a0f386`](history/2026_12_13_package_coverage_e7a0f386/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -224,6 +224,13 @@ See also [application heads](history/2026_12_12_application_heads/README.md),
 [instance resolution](history/2026_12_13_instance_blocker/README.md),
 [singleton comparison](history/2026_12_13_singleton_neutrals/README.md) and
 [recursive calls awaiting clauses](history/2026_12_13_pending_summand/README.md).
+The latest controls cover [dependent projections](history/2026_12_13_refined_projection_types/README.md),
+[size polarity](history/2026_12_13_inferred_size_polarity/README.md),
+[constant field transport](history/2026_12_13_constant_field_families/README.md),
+[nested paths](history/2026_12_13_nested_path_splits/README.md),
+[coinductive observations](history/2026_12_13_coinductive_path_projections/README.md)
+and [curried application](history/2026_12_13_curried_depth/README.md).
+
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
 CI uses the same `./x dashboard` task with its artifact path as `--output`.
