@@ -237,6 +237,56 @@ let short_name name =
 let placeholder token =
   { Parse.first = token; last = token; form = Parse.Underscore }
 
+let projection r pattern_proj value =
+  let e = r.e in
+  match view r value with
+  | VCon (id, [ info; item ]) when id = r.kit.arg -> (
+      match view r item with
+      | VCon (tag, [ field ]) when tag = pattern_proj ->
+          if argument_info r info <> Explicit then
+            unsupported e r.token "a hidden generated projection";
+          let field = name r field in
+          if not (Ids.mem e.session.fields field) then
+            raise (Failed "proj applied to a name that is not a field");
+          Some field
+      | _ -> None)
+  | _ -> None
+
+let define_projected r ctx id spelling clauses =
+  let e = r.e in
+  let clause (fields, rhs) =
+    if fields = [] then
+      unsupported e r.token "generated clauses with and without projections";
+    let rec project lhs = function
+      | [] -> lhs
+      | field :: rest ->
+          tick e.core;
+          let depth = Core.depth e.core in
+          Core.enter e.core;
+          let lhs =
+            project (Patterns.Lhs_field (lhs, [ field ], r.token, [])) rest
+          in
+          Core.restore_depth e.core depth;
+          lhs
+    in
+    let lhs = project (Patterns.Lhs_name (spelling, r.token, [])) fields in
+    let clause : Parse.clause =
+      {
+        lhs = placeholder r.token;
+        catchall = None;
+        with_patterns = [];
+        rewrites = [];
+        using_ = [];
+        withs = [];
+        rhs;
+        where_ = None;
+      }
+    in
+    (r.token, clause, lhs)
+  in
+  Definitions.define_group ~allow_named:false e ctx id spelling r.token
+    (List.map clause clauses)
+
 (* A reflected term as a term of type [expected] in [ctx], checked by the
    elaborator as Agda checks the abstract syntax it unquotes to. *)
 let rec unreflect r ctx value expected =
@@ -441,13 +491,12 @@ let rec unreflect r ctx value expected =
   | VCon (id, []) when id = kit.unknown ->
       Metas.typed_meta e ctx r.token expected
   | VCon (id, [ clauses; spine ]) when id = Lazy.force r.pattern_lambda ->
-      absurd_lambda r ctx (items r clauses) (items r spine) expected
+      pattern_lambda r ctx (items r clauses) (items r spine) expected
   | value -> non_canonical r ~value "term"
 
-(* [pat-lam] with one absurd clause of one absurd pattern: [λ ()], or its
-   hidden or instance form, checked as the written lambda is. Any other
-   pattern-matching lambda is refused. *)
-and absurd_lambda r ctx clauses spine expected =
+(* Reuse the ordinary copattern planner for projection-only lambdas.
+   A field may depend on another or belong to a record without eta. *)
+and pattern_lambda r ctx clauses spine expected =
   let e = r.e in
   let absurd_clause = need e r.token "AGDACLAUSEABSURD"
   and absurd_pattern = need e r.token "AGDAPATABSURD" in
@@ -476,6 +525,46 @@ and absurd_lambda r ctx clauses spine expected =
                 expected
           | _ -> unsupported e r.token "unquoting a pattern-matching lambda")
       | _ -> unsupported e r.token "unquoting a pattern-matching lambda")
+  | (_ :: _ as clauses), [] ->
+      let refuse () =
+        unsupported e r.token "unquoting a pattern-matching lambda"
+      in
+      let clause = need e r.token "AGDACLAUSECLAUSE" in
+      let proj = need e r.token "AGDAPATPROJ" in
+      let fields = function
+        | VCon (id, [ telescope; patterns; body ])
+          when id = clause && items r telescope = [] ->
+            let field arg =
+              match projection r proj arg with
+              | Some id -> id
+              | None -> refuse ()
+            in
+            let path = List.map field (items r patterns) in
+            if path = [] then refuse ();
+            (path, body)
+        | _ -> refuse ()
+      in
+      let clauses = List.map fields clauses in
+      if !(r.catching) > 0 then
+        unsupported e r.token "a copattern lambda inside catchTC";
+      (* There are no telescope entries. Keep the exact ambient context,
+         including any enclosing clause's de Bruijn numbering. Scope the
+         callbacks to this auxiliary, even when checking a field fails. *)
+      let saved = e.generated in
+      Fun.protect ~finally:(fun () -> e.generated <- saved) @@ fun () ->
+      let register key (path, body) =
+        let check inner domain =
+          if inner.env != ctx.env then refuse ();
+          unreflect r inner body domain
+        in
+        e.generated <- (key, check) :: e.generated;
+        (path, Some { (placeholder r.token) with form = Parse.Generated key })
+      in
+      e.auxiliaries <- e.auxiliaries + 1;
+      let name = Printf.sprintf "λ-%d" e.auxiliaries in
+      let id = add_function e ctx name (quote e ctx expected) in
+      define_projected r ctx id name (List.mapi register clauses);
+      fst (global_reference e ctx id ctx.level)
   | _ -> unsupported e r.token "unquoting a pattern-matching lambda"
 
 and text_of r value =
@@ -719,23 +808,9 @@ let clause_node r generation value =
   let arguments = items r patterns in
   (* A projection-only clause binds no pattern variables. Keep its
      resolved field identities for the ordinary copattern planner. *)
-  let projection value =
-    match view r value with
-    | VCon (id, [ info; item ]) when id = r.kit.arg -> (
-        match view r item with
-        | VCon (tag, [ field ]) when tag = pattern_proj ->
-            if argument_info r info <> Explicit then
-              unsupported e r.token "a hidden generated projection";
-            let field = name r field in
-            if not (Ids.mem e.session.fields field) then
-              raise (Failed "proj applied to a name that is not a field");
-            Some field
-        | _ -> None)
-    | _ -> None
-  in
   let fields =
     if count = 0 && Option.is_some body then
-      List.filter_map projection arguments
+      List.filter_map (projection r pattern_proj) arguments
     else []
   in
   let patterns =
@@ -771,41 +846,6 @@ let clause_node r generation value =
       children = [];
       used = false;
     } )
-
-let define_projected r id spelling clauses =
-  let e = r.e in
-  let clause (fields, (node : node)) =
-    if fields = [] then
-      unsupported e r.token "generated clauses with and without projections";
-    let rec project lhs = function
-      | [] -> lhs
-      | field :: rest ->
-          tick e.core;
-          let depth = Core.depth e.core in
-          Core.enter e.core;
-          let lhs =
-            project (Patterns.Lhs_field (lhs, [ field ], r.token, [])) rest
-          in
-          Core.restore_depth e.core depth;
-          lhs
-    in
-    let lhs = project (Patterns.Lhs_name (spelling, r.token, [])) fields in
-    let clause : Parse.clause =
-      {
-        lhs = placeholder r.token;
-        catchall = None;
-        with_patterns = [];
-        rewrites = [];
-        using_ = [];
-        withs = [];
-        rhs = node.body;
-        where_ = None;
-      }
-    in
-    (r.token, clause, lhs)
-  in
-  Definitions.define_group ~allow_named:false e r.origin id spelling r.token
-    (List.map clause clauses)
 
 type continuation =
   | Done
@@ -850,7 +890,10 @@ let define_function r name_value clauses continuation =
       erased_position e (Ids.mem e.session.erased id) (fun () ->
           Definitions.checking_body e id (fun () ->
               if List.exists (fun (fields, _) -> fields <> []) nodes then
-                define_projected r id spelling nodes
+                define_projected r r.origin id spelling
+                  (List.map
+                     (fun (fields, (node : node)) -> (fields, node.body))
+                     nodes)
               else
                 Definitions.define_function e r.origin id r.token
                   (List.map snd nodes))))
@@ -1215,13 +1258,26 @@ and context r ctx =
   Quotation.list r.kit
     (entries (ctx.level - 1) ctx.binders ctx.telescope ctx.env)
 
-(* Agda's [tcUnify]: the left side is inferred, the right side is checked
-   against its type, and the two are made equal. *)
+(* Agda's [tcUnify] checks the two sides at a common type. A projected
+   lambda needs the record type before its clauses can be planned. Use
+   the type supplied by the hole on the right in that case. *)
 and unify r ctx left right =
   let e = r.e in
   let type_ = eval e ctx (fresh_meta e ctx) in
-  let left = unreflect r ctx left type_ in
-  let right = unreflect r ctx right type_ in
+  let left, right =
+    match Core.force e.core left with
+    | VCon (id, _)
+      when id = Lazy.force r.pattern_lambda
+           &&
+           match Core.force e.core right with
+           | VCon (tag, _) -> tag = r.kit.meta
+           | _ -> false ->
+        let right = unreflect r ctx right type_ in
+        (unreflect r ctx left type_, right)
+    | _ ->
+        let left = unreflect r ctx left type_ in
+        (left, unreflect r ctx right type_)
+  in
   (try Core.equate e.core ctx.level (eval e ctx left) (eval e ctx right)
    with Mismatch ->
      raise
@@ -1418,6 +1474,28 @@ let macro e ctx (atom : Parse.expr) trees expected =
         }
     | Def found, _ when Some found = name_type ->
         fail e token "quote: not a defined name"
+    | _, Mixfix.Leaf atom ->
+        (* A macro can determine both ends of a function through checkType
+           on its hole. Checking a pair pattern too soon would fix the
+           result family using projections of the input. *)
+        let rec inside (expr : Parse.expr) =
+          match expr.form with
+          | Parse.Paren inner -> inside inner
+          | Parse.Lambda
+              ( { pattern = Some _; visibility = Explicit; type_ = None; _ } :: _,
+                _ ) ->
+              {
+                argument with
+                arg_checker =
+                  Some
+                    (fun ctx expected ->
+                      if Expression.waits_for_telescope e ctx expected then
+                        Expression.postpone_lambda e ctx expr expected
+                      else Expression.check e ctx expr expected);
+              }
+          | _ -> argument
+        in
+        inside atom
     | _ -> argument
   in
   (* Agda's [insertImplicit]: a hidden binder that no argument names is

@@ -773,7 +773,7 @@ and clause_operand (expr : Parse.expr) =
    metavariable. Agda postpones it until the type is known; here it waits
    with the ambiguous constructors, and is checked as it stands if nothing
    settles the type. A clause that only binds variables is checked now. *)
-and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
+and waits_for_telescope e ctx expected =
   let rec domain level type_ =
     match Core.force e.core type_ with
     | VFlex _ -> true
@@ -796,6 +796,9 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
             (Core.instantiate e.core closure (VRigid (level, [])))
     | _ -> false
   in
+  domain ctx.level expected
+
+and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
   let rec matches (pattern : Parse.expr) =
     match pattern.form with
     | Parse.Underscore | Parse.Braces _ | Parse.Double_braces _ -> false
@@ -821,7 +824,7 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
        like a variable. Use the same reading as the eventual split. *)
     | atoms -> first_match (resolve_pattern_arguments e ctx atoms)
   in
-  domain ctx.level expected && List.exists clause_matches clauses
+  waits_for_telescope e ctx expected && List.exists clause_matches clauses
 
 and postpone_lambda e ctx (expr : Parse.expr) expected =
   Core.set_origin e.core expr.first;
@@ -2298,6 +2301,8 @@ let rec resolve_lambda ~force e obligation =
             | Parse.Absurd_lambda visibility ->
                 waits_for_empty_domain e ctx (visibility_of visibility)
                   obligation.constructor_type
+            | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
+                waits_for_telescope e ctx obligation.constructor_type
             | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
            || (system || ordinary)
               &&

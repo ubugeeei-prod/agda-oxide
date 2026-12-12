@@ -916,6 +916,82 @@ applied = refl
   let identity =
     clause1 "(\"n\" , vArg natT) ∷ []" "vArg (var 0) ∷ []" "var 0 []"
   in
+  it "should check a reflected inverse after its local use fixes both families"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let swap inverse =
+        header
+        ^ {|
+open import Agda.Builtin.Sigma
+record Back {A B : Set} (f : A → B) : Set where
+  no-eta-equality
+  field inverse : B → A
+Pair : Set → Set → Set
+Pair A B = Σ (A → B) Back
+macro
+  both : {A B : Set} → (A → B) → (B → A) → Term → TC ⊤
+  both {A} {B} f g h =
+    bindTC (quoteTC (Pair A B)) λ ty →
+    bindTC (checkType h ty) λ _ →
+    bindTC (quoteTC f) λ ff →
+    bindTC (quoteTC g) λ gg →
+    unify (pat-lam
+      (clause [] (vArg (proj (quote fst)) ∷ []) ff
+      ∷ clause [] (vArg (proj (quote snd)) ∷ vArg (proj (quote Back.inverse)) ∷ []) gg
+      ∷ []) []) h
+
+module Swap (E : Set) (G Q : E → Set) (P : (e : E) → G e → Q e → Set) where
+  Source = Σ (Σ E G) λ eg → Σ (Q (fst eg)) λ q → P (fst eg) (snd eg) q
+  Target = Σ (Σ E Q) λ eq → Σ (G (fst eq)) λ g → P (fst eq) g (snd eq)
+  result : Pair Source Target
+  result = swap
+    where
+    swap = both (λ ((e , g) , (q , p)) → ((e , q) , (g , p)))
+                (λ ((e , q) , (g , p)) → |}
+        ^ inverse ^ ")"
+        ^ {|
+  ok : ∀ x → Back.inverse (snd result) (fst result x) ≡ x
+  ok x = refl
+|}
+      in
+      accepts ~options (swap "((e , g) , (q , p))");
+      rejects ~options (swap "((e , q) , (g , p))") "!=<");
+  it "should check every field of a reflected copattern lambda" (fun () ->
+      let record tail =
+        header
+        ^ {|
+record Inner : Set where
+  field n : ℕ
+record Outer : Set where
+  field inner : Inner
+        tag : ℕ
+out : Outer
+out = unquote λ h → unify h (pat-lam
+  (clause [] (vArg (proj (quote Outer.tag)) ∷ []) (lit (nat 0))
+|}
+        ^ tail ^ "  ∷ []) [])\n"
+      in
+      let nested projection body =
+        record
+          ("  ∷ clause [] (vArg (proj (quote Outer.inner)) ∷ " ^ projection
+         ^ " ∷ []) (" ^ body ^ ")\n")
+      in
+      let field = "vArg (proj (quote Inner.n))" in
+      let three = "lit (nat 3)" in
+      accepts
+        (nested field three ^ "ok : Inner.n (Outer.inner out) ≡ 3\nok = refl\n");
+      rejects (record "") "no clause defines the field inner";
+      rejects (nested "vArg (proj (quote Outer.tag))" three) "is not a field";
+      rejects (nested field "lit (string \"bad\")") "!=<";
+      rejects
+        (nested "vArg (var 0)" three)
+        "unsupported: unquoting a pattern-matching lambda";
+      rejects
+        (nested
+           "arg (arg-info hidden (modality relevant quantity-ω)) (proj (quote \
+            Inner.n))"
+           three)
+        "unsupported: a hidden generated projection");
   it "should check generated projections in the result record" (fun () ->
       let record =
         generating
