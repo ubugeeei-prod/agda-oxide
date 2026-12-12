@@ -276,6 +276,18 @@ let cases =
     ( ".x/fixtures/git/cubical/Cubical/Data/Graph/Base.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 35) );
+    ( ".x/fixtures/git/cubical/Cubical/Data/NatMinusOne/Properties.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 5) );
+    ( ".x/fixtures/git/cubical/Cubical/Data/Prod/Properties.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 53) );
+    ( ".x/fixtures/git/cubical/Cubical/HITs/SetQuotients/Base.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 4) );
+    ( ".x/fixtures/git/standard_library/src/Data/Rational/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 2230) );
     ( ".x/fixtures/git/cubical/Cubical/Data/Int/Divisibility.agda",
       [ ".x/fixtures/git/cubical" ],
       Rejected_snapshot "cubical_equiv_properties" );
