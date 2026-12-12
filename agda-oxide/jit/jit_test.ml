@@ -75,6 +75,46 @@ let () =
           ( "main false = 6 * 7\nmain true = 0\n",
             Jit.Select { if_false = Nat 42; if_true = Nat 0 } );
         ]);
+  let nat_aliases count =
+    String.concat ""
+      (List.init count (fun i ->
+           Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
+  in
+  it "should charge a shared natural body at both indices" (fun () ->
+      let checked =
+        check
+          ("a0 : Nat\na0 = 42\n" ^ nat_aliases 127
+         ^ "exact : Bool → Nat\n\
+            exact _ = a126\n\
+            over : Bool → Nat\n\
+            over _ = a127\n")
+      in
+      let entry = last checked - 1 in
+      let session = Jit.session checked in
+      let program = Result.get_ok (Jit.prepare session ~entry) in
+      List.iter
+        (fun b ->
+          assert_eq ~expected:(Jit.Nat 42) (Jit.call program b);
+          assert_eq ~expected:(Ok (Jit.Constant (Nat 42)))
+            (Jit.specialize checked ~entry ~argument:(Some b));
+          assert_eq ~expected:(Error Scalar.visit_limit)
+            (Jit.specialize checked ~entry:(entry + 1) ~argument:(Some b)))
+        [ false; true ];
+      assert_eq ~expected:(Error Scalar.visit_limit)
+        (Jit.prepare session ~entry:(entry + 1)));
+  it
+    "should report a late unsupported natural before charging its repeated cost"
+    (fun () ->
+      let checked =
+        check
+          ("postulate a0 : Nat\n" ^ nat_aliases 128
+         ^ "main : Bool → Nat\nmain _ = a128\n")
+      in
+      assert_eq
+        ~expected:
+          (Error
+             (Scalar.Unsupported_entry "expected a closed natural definition"))
+        (Jit.prepare (Jit.session checked) ~entry:(last checked)));
   it "should preserve the return type at each index across eviction and edits"
     (fun () ->
       let family = "F : Bool → Set\nF false = Nat\nF true = Bool\n" in

@@ -26,7 +26,11 @@ main true  = false
 The checked result at each index supplies the representation used for that
 branch. Admission checks the constructor layout, family, and both branch
 bodies. The natural arms support the same bounded arithmetic as closed
-entries. A second admitted shape is a projection from a successor-indexed vector:
+entries. For a `Bool → Nat` definition with one body, successful natural
+lowering establishes that the body is independent of the Boolean binder.
+The JIT reuses that result at both indices and charges both traversals
+against the visit limit. A second admitted shape is a projection from a
+successor-indexed vector:
 
 ```agda
 main : {n : Nat} → Bool → Vec Nat (suc n) → Nat

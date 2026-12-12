@@ -332,7 +332,7 @@ module Make (Code : Code) = struct
     match definition checked entry with
     | ( Core.Pi (binder, Core.Def datatype, codomain),
         Core.Function { tree = Some tree; constant = None; builtin = None } )
-      when explicit binder ->
+      when explicit binder -> (
         let layout = boolean_layout checked datatype in
         let types =
           match codomain with
@@ -376,8 +376,17 @@ module Make (Code : Code) = struct
               ((Nat_result, value), state.remaining)
           | _ -> unsupported "expected a builtin scalar result at each index"
         in
-        let first, remaining = arm 256 0 (fst types) no in
-        let second, _ = arm remaining 1 (snd types) yes in
-        (first, second)
+        let budget = 256 in
+        let first, remaining = arm budget 0 (fst types) no in
+        match (tree, codomain, fst first) with
+        | Core.Bind (Core.Body _), Core.Def _, Nat_result ->
+            (* An admitted natural expression cannot read the Boolean binder.
+               Both indices use this one body and the same result layout. *)
+            if budget - remaining > remaining then
+              raise_notrace (Refused Resource_limit);
+            (first, first)
+        | _ ->
+            let second, _ = arm remaining 1 (snd types) yes in
+            (first, second))
     | _ -> unsupported "expected a function with one explicit Boolean index"
 end

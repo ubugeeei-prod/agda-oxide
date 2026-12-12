@@ -44,6 +44,11 @@ The comparison covers fresh preparation, repeated calls, complete source
 checking, vector controls and fresh command-line processes.
 [Measurements and replay](history/2026_12_12_scalar_leaves/README.md)
 
+Known-index specialization can also share a single closed natural body
+across both indices. The comparison measures literals, long alias chains
+and a function with distinct branches.
+[Natural body measurements](history/2026_12_12_shared_natural_body/README.md)
+
 ## Modules
 
 | Module | Responsibility |

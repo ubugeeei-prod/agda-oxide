@@ -47,6 +47,9 @@ module Make (Code : Code) : sig @@ portable
 
   val indexed_function :
     Code.t -> Check.t -> entry:int -> (kind * Code.value) * (kind * Code.value)
+  (** Return the result at each Boolean index. A [Bool → Nat] entry with a
+      single admitted body shares its lowered value and charges its visit cost
+      twice. *)
 
   val natural : Code.t -> Check.t -> entry:int -> Code.value
 end

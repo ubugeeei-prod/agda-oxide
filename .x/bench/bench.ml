@@ -216,6 +216,28 @@ let jit_trial workload iterations =
         fun i ->
           let b = i land 1 = 1 in
           if run b <> expected b then failwith "indexed result"
+    | "nat-shared" | "nat-literal" | "nat-split" ->
+        let body =
+          if workload = "nat-literal" then "main : Bool → Nat\nmain _ = 42\n"
+          else
+            "a0 : Nat\na0 = 42\n"
+            ^ String.concat ""
+                (List.init 95 (fun i ->
+                     Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
+            ^ "main : Bool → Nat\n"
+            ^
+            if workload = "nat-split" then "main false = a95\nmain true = 7\n"
+            else "main _ = a95\n"
+        in
+        let checked = check Core.Reference (source body) in
+        let entry = entry checked in
+        fun i ->
+          let b = i land 1 = 1 in
+          let expected = if b && workload = "nat-split" then 7 else 42 in
+          if
+            Jit.specialize checked ~entry ~argument:(Some b)
+            <> Ok (Jit.Constant (Nat expected))
+          then failwith "known natural result"
     | "scalar-source" | "scalar-batch" ->
         let input = source family in
         let check_source () = check Core.Reference input in
