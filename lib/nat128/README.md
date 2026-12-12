@@ -18,11 +18,18 @@ higher byte. For example, shifting `00 FF` and appending one gives
   the strict remainder bound and the width bound on the quotient.
 * `Bytes.byte-equation` accounts for the outgoing bit and low byte in
   one iteration. `Bytes.intermediate` bounds the temporary by 511.
+* `Register.append-bit` proves that masking the temporary with 255 and
+  shifting it right by eight give that same byte and carry bit. This
+  holds in any register of at least nine bits with zero extension.
+* `Register.input-bit` identifies the bit extracted by a shift and a
+  mask of one. `Register.consume-byte` proves that reading positions
+  seven down to zero extends the dividend prefix by exactly one byte.
 * `Limbs.checked-pass` proves that the carry reports overflow exactly.
   `Limbs.division-pass` proves the carry can be ignored when the buffer
   holds the current remainder and can fit the next input prefix.
 
-The specification models bounded digits and fixed widths. The
-[native tests](nat128_test.ml) exercise the concrete byte operations,
-including carry and borrow across the whole word. The link between
-these operations and the specification remains a refinement question.
+The specification models fixed-width registers with Boolean bits and
+buffers with bounded digits. The [native tests](nat128_test.ml)
+exercise the concrete byte operations, including carry and borrow
+across the whole word. Connecting the register model to compiled
+machine operations and proving the in-place updates remain open.

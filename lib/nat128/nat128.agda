@@ -359,3 +359,222 @@ module Bytes where
   -- With one byte available, shifting 128 sets the final carry.
   overflows : result (run (empty ▹ digit 128 refl) false) ≡ nothing
   overflows = checked-pass (run (empty ▹ digit 128 refl) false)
+
+-- A fixed-width register with its least significant bit first.
+-- Model land pointwise and lsr by discarding low bits and inserting
+-- zeroes at the high end. The width is independent of the buffer size.
+module Register where
+  open Division using (shift; shift-bound; double; shift-sum; assoc; swap)
+
+  infixr 5 _∷_
+  data Word : Nat → Set where
+    [] : Word zero
+    _∷_ : ∀ {n} → Bool → Word n → Word (suc n)
+
+  value : ∀ {n} → Word n → Nat
+  value [] = 0
+  value (b ∷ w) = shift (value w) b
+
+  power : Nat → Nat
+  power zero = 1
+  power (suc k) = shift (power k) false
+
+  fits : ∀ {n} (w : Word n) → (value w < power n) ≡ true
+  fits [] = refl
+  fits {suc n} (b ∷ w) = shift-bound (value w) (power n) b (fits w)
+
+  and : Bool → Bool → Bool
+  and a true = a
+  and a false = false
+
+  land : ∀ {n} → Word n → Word n → Word n
+  land [] [] = []
+  land (a ∷ x) (b ∷ y) = and a b ∷ land x y
+
+  mask : Nat → (n : Nat) → Word n
+  mask k zero = []
+  mask zero (suc n) = false ∷ mask zero n
+  mask (suc k) (suc n) = true ∷ mask k n
+
+  fill : ∀ {n} → Word n → Word (suc n)
+  fill [] = false ∷ []
+  fill (b ∷ w) = b ∷ fill w
+
+  lsr : ∀ {n} → Nat → Word n → Word n
+  lsr zero w = w
+  lsr (suc k) [] = []
+  lsr (suc k) (b ∷ w) = fill (lsr k w)
+
+  fill-value : ∀ {n} (w : Word n) → value (fill w) ≡ value w
+  fill-value [] = refl
+  fill-value (b ∷ w) rewrite fill-value w = refl
+
+  cleared : ∀ {n} (w : Word n) → value (land w (mask 0 n)) ≡ 0
+  cleared [] = refl
+  cleared (b ∷ w) rewrite cleared w = refl
+
+  low-fits : ∀ k {n} (w : Word n) → (value (land w (mask k n)) < power k) ≡ true
+  low-fits zero w rewrite cleared w = refl
+  low-fits (suc k) [] = shift-bound 0 (power k) false (low-fits k [])
+  low-fits (suc k) {suc n} (b ∷ w) =
+    shift-bound (value (land w (mask k n))) (power k) b (low-fits k w)
+
+  +-zero : ∀ x → x + 0 ≡ x
+  +-zero zero = refl
+  +-zero (suc x) rewrite +-zero x = refl
+
+  *-one : ∀ x → x * 1 ≡ x
+  *-one zero = refl
+  *-one (suc x) rewrite *-one x = refl
+
+  duplicate : ∀ x k → x * (k + k) ≡ x * k + x * k
+  duplicate zero k = refl
+  duplicate (suc x) k rewrite duplicate x k | assoc k k (x * k + x * k)
+    | assoc k (x * k) (k + x * k) | swap k (x * k) (x * k) = refl
+
+  -- Reassemble the input from the shifted register and masked low bits.
+  combine : ∀ q k r b →
+    q * power (suc k) + shift r b ≡ shift (q * power k + r) b
+  combine q k r b rewrite double (power k) | duplicate q (power k)
+    | shift-sum (q * power k) r b = refl
+
+  partition : ∀ k {n} (w : Word n) →
+    value (lsr k w) * power k + value (land w (mask k n)) ≡ value w
+  partition zero w rewrite cleared w | *-one (value w) | +-zero (value w) = refl
+  partition (suc k) [] = refl
+  partition (suc k) {suc n} (b ∷ w)
+    rewrite fill-value (lsr k w)
+          | combine (value (lsr k w)) k (value (land w (mask k n))) b
+          | partition k w = refl
+
+  -- Two quotient/remainder pairs with reduced remainders and the same
+  -- total must agree.
+  record Same (q r u v : Nat) : Set where
+    constructor same
+    field
+      high : q ≡ u
+      low : r ≡ v
+
+  cancel : ∀ d x y → d + x ≡ d + y → x ≡ y
+  cancel zero x y e = e
+  cancel (suc d) x y e = cancel d x y (pred-equal e)
+    where
+    pred-equal : ∀ {a b} → suc a ≡ suc b → a ≡ b
+    pred-equal refl = refl
+
+  clash : ∀ {X : Set} d q r v → (v < d) ≡ true → suc q * d + r ≡ v → X
+  clash d q r ._ h refl rewrite assoc d (q * d) r | Limbs.beyond d d (q * d + r) with h
+  ... | ()
+
+  increment : ∀ {q r u v} → Same q r u v → Same (suc q) r (suc u) v
+  increment (same refl refl) = same refl refl
+
+  unique : ∀ d q r u v → (r < d) ≡ true → (v < d) ≡ true →
+    q * d + r ≡ u * d + v → Same q r u v
+  unique d zero r zero v p h e = same refl e
+  unique d (suc q) r zero v p h e = clash d q r v h e
+  unique d zero r (suc u) v p h e = clash d u v r p (Limbs.reverse d e)
+  unique d (suc q) r (suc u) v p h e =
+    increment (unique d q r u v p h (cancel d (q * d + r) (u * d + v) aligned))
+    where
+    aligned : d + (q * d + r) ≡ d + (u * d + v)
+    aligned = Limbs.chain d (Limbs.reverse d (assoc d (q * d) r))
+      (Limbs.chain d e (assoc d (u * d) v))
+
+  -- Specialize the split to the mask and shift in Nat128.multiply_add.
+  -- The register may have any number of leading zeroes.
+  open Limbs 256 using (Digit; Split; split-digit; spill; chain; reverse)
+
+  zero-mask : ∀ n → value (mask 0 n) ≡ 0
+  zero-mask zero = refl
+  zero-mask (suc n) rewrite zero-mask n = refl
+
+  mask-byte : ∀ n → value (mask 8 (8 + n)) ≡ 255
+  mask-byte n rewrite zero-mask n = refl
+
+  carry-weight : ∀ b → spill b 256 ≡ Bytes.bit b * 256
+  carry-weight false = refl
+  carry-weight true = refl
+
+  byte-split : ∀ {n} (w : Word n) x b → value w ≡ Digit.raw x * 2 + Bytes.bit b →
+    Same (value (lsr 8 w)) (value (land w (mask 8 n)))
+      (Bytes.bit (Split.high (split-digit x b))) (Digit.raw (Split.low (split-digit x b)))
+  byte-split {n} w x b represented =
+    unique 256 (value (lsr 8 w)) (value (land w (mask 8 n)))
+      (Bytes.bit (Split.high (split-digit x b))) (Digit.raw (Split.low (split-digit x b)))
+      (low-fits 8 w) (Digit.bounded (Split.low (split-digit x b)))
+      (chain (partition 8 w) (chain represented arithmetic))
+    where
+    arithmetic : Digit.raw x * 2 + Bytes.bit b ≡
+      Bytes.bit (Split.high (split-digit x b)) * 256 + Digit.raw (Split.low (split-digit x b))
+    arithmetic with Bytes.byte-equation x b
+    ... | eq rewrite carry-weight (Split.high (split-digit x b)) = eq
+
+  -- Every eight-bit input with an appended bit realizes the temporary,
+  -- including in a wider register with the unused high bits set to zero.
+  as-digit : Word 8 → Digit
+  as-digit w = Limbs.digit (value w) (fits w)
+
+  pad : ∀ {n} → Word n → (extra : Nat) → Word (n + extra)
+  pad [] extra = mask 0 extra
+  pad (b ∷ w) extra = b ∷ pad w extra
+
+  pad-value : ∀ {n} (w : Word n) extra → value (pad w extra) ≡ value w
+  pad-value [] extra = zero-mask extra
+  pad-value (b ∷ w) extra rewrite pad-value w extra = refl
+
+  append-bit : ∀ (w : Word 8) b extra →
+    Same (value (lsr 8 (pad (b ∷ w) extra)))
+      (value (land (pad (b ∷ w) extra) (mask 8 (9 + extra))))
+      (Bytes.bit (Split.high (split-digit (as-digit w) b)))
+      (Digit.raw (Split.low (split-digit (as-digit w) b)))
+  append-bit w b extra = byte-split (pad (b ∷ w) extra) (as-digit w) b
+    (chain (pad-value (b ∷ w) extra) (reverse (Bytes.multiply-add (value w) b)))
+
+  -- The bit supplied to multiply_add is (digit x i lsr bit) land 1.
+  -- Index zero denotes the least significant bit.
+  read : ∀ {n} → Nat → Word n → Bool
+  read k [] = false
+  read zero (b ∷ w) = b
+  read (suc k) (b ∷ w) = read k w
+
+  fill-low : ∀ {n} (w : Word n) → read 0 (fill w) ≡ read 0 w
+  fill-low [] = refl
+  fill-low (b ∷ w) = refl
+
+  shifted-low : ∀ {n} k (w : Word n) → read 0 (lsr k w) ≡ read k w
+  shifted-low zero w = refl
+  shifted-low (suc k) [] = refl
+  shifted-low (suc k) (b ∷ w) rewrite fill-low (lsr k w) = shifted-low k w
+
+  low-bit : ∀ {n} (w : Word n) → value (land w (mask 1 n)) ≡ Bytes.bit (read 0 w)
+  low-bit [] = refl
+  low-bit (false ∷ w) rewrite cleared w = refl
+  low-bit (true ∷ w) rewrite cleared w = refl
+
+  input-bit : ∀ {n} k (w : Word n) →
+    value (land (lsr k w) (mask 1 n)) ≡ Bytes.bit (read k w)
+  input-bit k w rewrite low-bit (lsr k w) | shifted-low k w = refl
+
+  -- Consume bit positions k - 1 down to zero, as in div_mod.
+  open Division using (Bits; _▻_)
+
+  consume : ∀ {n} → Word n → Nat → Bits → Bits
+  consume w zero p = p
+  consume w (suc k) p = consume w k (p ▻ read k w)
+
+  last-bit : ∀ {n} b (w : Word n) k p →
+    consume (b ∷ w) (suc k) p ≡ consume w k p ▻ b
+  last-bit b w zero p = refl
+  last-bit b w (suc k) p = last-bit b w k (p ▻ read k w)
+
+  consume-value : ∀ {n} (w : Word n) p →
+    Division.value (consume w n p) ≡ Division.value p * power n + value w
+  consume-value [] p rewrite *-one (Division.value p) | +-zero (Division.value p) = refl
+  consume-value {suc n} (b ∷ w) p
+    rewrite last-bit b w n p | consume-value w p =
+    reverse (combine (Division.value p) n (value w) b)
+
+  consume-byte : ∀ (w : Word 8) p →
+    Division.value (consume w 8 p) ≡ Division.value p * 256 + Digit.raw (as-digit w)
+  consume-byte w p = consume-value w p
