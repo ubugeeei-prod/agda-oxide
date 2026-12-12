@@ -167,8 +167,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_13_package_coverage_6271f06f \
-  .x/bench/history/2026_12_13_package_coverage_8dc89982
+  .x/bench/history/2026_12_13_package_coverage_8dc89982 \
+  .x/bench/history/2026_12_13_package_coverage_63c373f2
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -205,7 +205,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `8dc89982`](history/2026_12_13_package_coverage_8dc89982/README.md).
+The compatibility card reads the [combined package run at `63c373f2`](history/2026_12_13_package_coverage_63c373f2/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -300,8 +300,11 @@ Package checks include measurements of
 [generalized predicates](history/2026_12_13_generalized_clauses/README.md),
 [omitted interval arguments](history/2026_12_13_synonym_paths/README.md),
 [repeated delimiters](history/2026_12_13_repeated_delimiters/README.md),
-[path carriers](history/2026_12_13_path_carrier/README.md) and
-[copattern projections](history/2026_12_13_cubical_demand/README.md#projection-chains).
+[path carriers](history/2026_12_13_path_carrier/README.md),
+[copattern projections](history/2026_12_13_cubical_demand/README.md#projection-chains),
+[inferred cube faces](history/2026_12_13_inferred_cube_faces/README.md),
+[higher cell faces](history/2026_12_13_higher_cells/README.md) and
+[function path splits](history/2026_12_13_function_path_split/README.md).
 
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
