@@ -27,6 +27,26 @@ On Rational, 8,614,670,088 allocated bytes disappear. Skipping unneeded
 evaluation also reduces the number of Boolean family hits from 61,312 to
 19,711. Subtypes has the same allocation and step count on both sides.
 
+## Application specialization
+
+Apply one patch at a time on ce210087. Compare to demand in native mode
+with three measured pairs for collect, body and single and four for con.
+Each cell gives the paired change in elapsed time and in allocated bytes.
+
+| Patch and data | Rational | Subtypes | Bool | Nat |
+| --- | ---: | ---: | ---: | ---: |
+| [collect](collect.patch) · [CSV](collect.csv) | +1.43% / −1.71% | +2.91% / −1.27% | +3.48% / −1.45% | +1.99% / −1.51% |
+| [body](body.patch) · [CSV](body.csv) | +0.24% / −1.55% | +2.82% / −3.96% | −0.14% / −0.24% | −0.56% / −0.24% |
+| [single](single.patch) · [CSV](single.csv) | +1.37% / −1.55% | +3.26% / −3.96% | +0.38% / −0.24% | +0.47% / −0.24% |
+| [con](con.patch) · [CSV](con.csv) | +1.37% / −1.28% | +1.18% / −1.25% | +0.42% / −0.19% | −0.23% / −0.15% |
+
+Collect builds final constructor fields and neutral spines in bulk. Body
+checks for an exact binder prefix after the field-call plan misses. Single
+uses the prefix scan alone. Con specializes only syntactic constructors
+after collecting all operands. All retained step and family counts match.
+Single and con each passed the core suite with the extra tests in the
+respective patch. See the [decision](../../../decisions/0949_application_specialization.md).
+
 ## Replay
 
 Apply [the instrumentation and driver](measurement.patch) to each checkout.

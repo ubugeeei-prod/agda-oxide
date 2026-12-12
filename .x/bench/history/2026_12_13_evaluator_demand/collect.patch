@@ -1,0 +1,69 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 4961a999..1154e0d5 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -642,6 +642,10 @@ let rec field_argument remaining argument rest =
+     | next :: more -> field_argument (remaining - 1) next more
+     | [] -> #(Null, [])
+
++let extend_spine spine first rest =
++  List.fold_left (fun spine value -> EApp value :: spine) (EApp first :: spine)
++    rest
++
+ (* Only consume the next variable if its slot is present. Leave the first
+    gap, nonvariable or missing slot for the ordinary application collector. *)
+ let[@zero_alloc] rec variable_run head tail next =
+@@ -704,6 +708,8 @@ and eval_variable_call st env supplied tail index head =
+   let result =
+     match head with
+     | Meta id -> eval_meta_slice st id supplied tail count
++    | Con id when id <> st.nat_zero && id <> st.nat_suc ->
++        This (VCon (id, bind_slice supplied tail []))
+     | Def id -> (
+         (* A saturated field call needs only the record at the head of [supplied]. *)
+         let global = st.globals.(id) in
+@@ -720,7 +726,11 @@ and eval_variable_call st env supplied tail index head =
+                 st.depth <- st.depth - 1;
+                 This value
+             | _ -> Null)
+-        | _ -> Null)
++        | _ -> (
++            match global.definition with
++            | (Axiom | Datatype _) when not (rewriting_active st) ->
++                This (VDef (id, slice_spine supplied tail))
++            | _ -> Null))
+     | _ -> Null
+   in
+   match result with
+@@ -786,6 +796,8 @@ and eval_application_from st env tail next head first rest =
+   | App (fn, argument) ->
+       let argument = eval st env argument in
+       eval_application_from st env tail next fn argument (first :: rest)
++  | Con id when id <> st.nat_zero && id <> st.nat_suc ->
++      VCon (id, List.rev_append rest [ first ])
+   | Def id -> (
+       let global = st.globals.(id) in
+       match global.definition with
+@@ -829,11 +841,7 @@ and eval_application_from st env tail next head first rest =
+           apply_definition st id definition (first :: rest)
+       | Axiom | Datatype _ ->
+           (* Without rewrite rules, nothing is live across the spine. *)
+-          VDef
+-            ( id,
+-              List.fold_left
+-                (fun spine value -> EApp value :: spine)
+-                [ EApp first ] rest )
++          VDef (id, extend_spine [] first rest)
+       | definition -> apply_definition st id definition (first :: rest))
+   | _ -> apply_from st (eval st env head) first rest
+
+@@ -2512,6 +2520,9 @@ and apply_all st fn = function
+ and apply_from st fn argument rest =
+   match fn with
+   | VLam (_, { env; body }) -> apply_body st env body argument rest
++  | VCon (id, fields) when id <> st.nat_suc ->
++      VCon (id, List.rev_append rest (argument :: fields))
++  | VRigid (level, spine) -> VRigid (level, extend_spine spine argument rest)
+   | _ -> apply_all st (apply st fn argument) rest
+
+ (* Consecutive lambdas share one depth slot until the final body returns.

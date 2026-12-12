@@ -1,0 +1,67 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 4961a999..d2907ba0 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -606,6 +606,13 @@ let rec applied_leaf body remaining =
+           | _ -> Null)
+     | _ -> Null
+
++let rec applied_body tree remaining =
++  match tree with
++  | Bind (Bind inner) when remaining >= 2 -> applied_body inner (remaining - 2)
++  | Bind inner when remaining = 1 -> applied_body inner 0
++  | Body body when remaining = 0 -> This body
++  | _ -> Null
++
+ (* [tail] is a suffix of [values]. In this interval values already occur in
+    de Bruijn order. A residual closure needs fresh binding cells above its
+    own captures because the caller's cells can carry quotation provenance. *)
+@@ -720,7 +727,18 @@ and eval_variable_call st env supplied tail index head =
+                 st.depth <- st.depth - 1;
+                 This value
+             | _ -> Null)
+-        | _ -> Null)
++        | _ -> (
++            match global.definition with
++            | Function { tree = Some tree; builtin = None; _ } -> (
++                match applied_body tree count with
++                | Null -> Null
++                | This body ->
++                    enter st;
++                    tick st;
++                    let value = eval_slice_body st supplied tail count [] body in
++                    st.depth <- st.depth - 1;
++                    This value)
++            | _ -> Null))
+     | _ -> Null
+   in
+   match result with
+@@ -737,20 +755,18 @@ and eval_meta_slice st id supplied tail count =
+       | Null -> Null
+       | This body ->
+           enter st;
+-          let value =
+-            match body with
+-            | Var slot -> slice_variable supplied count closure.env slot
+-            | Proj (Var slot, field, projection) ->
+-                project st
+-                  (slice_variable supplied count closure.env slot)
+-                  field projection
+-            | Def _ | Con _ | Lit _ | Meta _ -> eval st [] body
+-            | _ -> eval st (bind_slice supplied tail closure.env) body
+-          in
++          let value = eval_slice_body st supplied tail count closure.env body in
+           st.depth <- st.depth - 1;
+           This value)
+   | Some _ -> Null
+
++and eval_slice_body st supplied tail count captured = function
++  | Var slot -> slice_variable supplied count captured slot
++  | Proj (Var slot, field, projection) ->
++      project st (slice_variable supplied count captured slot) field projection
++  | Def _ | Con _ | Lit _ | Meta _ as body -> eval st [] body
++  | body -> eval st (bind_slice supplied tail captured) body
++
+ and eval_sort st env = function
+   | Universe level -> VUniverse (eval st env level)
+   | Proposition level -> VProposition (eval st env level)

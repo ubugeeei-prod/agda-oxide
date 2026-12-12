@@ -1,0 +1,51 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 4961a999..576c104e 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -786,6 +786,10 @@ and eval_application_from st env tail next head first rest =
+   | App (fn, argument) ->
+       let argument = eval st env argument in
+       eval_application_from st env tail next fn argument (first :: rest)
++  | Con id when id <> st.nat_zero && id <> st.nat_suc ->
++      (* Each ordinary application prepends a field. The intermediate
++         constructors never escape the collector. *)
++      VCon (id, List.rev_append rest [ first ])
+   | Def id -> (
+       let global = st.globals.(id) in
+       match global.definition with
+diff --git a/agda-oxide/semantics/core/eval_test.ml b/agda-oxide/semantics/core/eval_test.ml
+index 2aea5339..ade13988 100644
+--- a/agda-oxide/semantics/core/eval_test.ml
++++ b/agda-oxide/semantics/core/eval_test.ml
+@@ -1101,6 +1101,31 @@ let () =
+         "the nested match did not resume";
+       (* Resuming costs steps, so even a retry is bounded work. *)
+       require (remaining_steps st < before) "resuming was free");
++  it "should collect constructor fields in reverse order and preserve numeral errors"
++    (fun () ->
++      let trial mode =
++        let st = create ~eval_mode:mode ~max_steps:0 () in
++        let _, zero, suc, _ = naturals st in
++        let env = [ VRigid (0, []); VLit (Nat 7); VRigid (2, []) ] in
++        let run id rest =
++          Eval.eval st env
++            (List.fold_left (fun head arg -> App (head, arg)) (Con id) rest)
++        in
++        let args = [ Lit (Nat 9); Var 2; Var 1; Var 0 ] in
++        assert_eq ~expected:(VCon (suc, env @ [ VLit (Nat 9) ])) (run suc args);
++        bind_naturals st ~zero ~suc;
++        assert_eq ~expected:(VLit (Nat 8)) (run suc [ Var 1 ]);
++        List.iter
++          (fun id ->
++            raises ~expected:"invalid numeral application"
++              ~matches:(function
++                | Internal "applied a value that is not a function" -> true
++                | _ -> false)
++              (fun () -> ignore (run id [ Lit (Nat 2); Var 1 ])))
++          [ zero; suc ];
++        equal_int ~expected:0 (remaining_steps st)
++      in
++      List.iter trial [ Reference; Cached; Native; Projection ]);
+   it "should ensure that literals are the canonical naturals" (fun () ->
+       let st = create () in
+       let _, zero, suc, plus = naturals st in
