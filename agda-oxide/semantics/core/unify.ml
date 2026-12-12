@@ -2026,9 +2026,11 @@ and solve st level meta spine value left right =
 (* A type [D (E (?A Γ x))] with rigid datatypes [D] and [E] cannot agree
    with [?T Γ] until its flexible argument no longer needs [x]. Follow
    rigid datatypes, postulates, variables, function types, sorts, level
-   maxima, and open lambdas inside them. A clause application blocked on a rigid
-   variable stays neutral. A call waiting for a metavariable, primitive
-   reduction or a rewrite can still lose its arguments. Upstream prunes
+   maxima, non-record constructors and open lambdas inside them. A clause
+   application blocked on a rigid variable stays neutral. The same holds
+   for addition and multiplication stuck on a variable: the literal fast
+   path needs two numerals. A pending match or rewrite can still discard
+   arguments. Upstream prunes
    the same metavariables in its occurs check, so [?B Γ = Set (?l Γ A)]
    makes [?l] independent of [A],
    and [?T Γ = ?A Γ x → C] makes [?A] independent of [x]. *)
@@ -2040,8 +2042,19 @@ and restrict_datatype_arguments st level meta spine value =
     | Axiom -> rewrite_rules_for st id = []
     | _ -> false
   in
+  let rigid_constructor id =
+    let info = datatype_info st (constructor_info st id).datatype in
+    (not info.record) && rewrite_rules_for st id = []
+  in
   let neutral id arguments blocker =
-    blocker = rigid && clause_neutral st id
+    blocker = rigid
+    && (clause_neutral st id
+       ||
+       match ((global st id).definition, arguments) with
+       | ( Function { builtin = Some (Nat_plus | Nat_times); _ },
+           [ EApp _; EApp left ] ) -> (
+           match force st left with VRigid (_, []) -> true | _ -> false)
+       | _ -> false)
     && rewrite_rules_for st id = []
     && List.for_all (function EApp _ -> true | EProj _ -> false) arguments
     && nonvariant_arguments st id = 0
@@ -2051,6 +2064,7 @@ and restrict_datatype_arguments st level meta spine value =
     | VDef (id, arguments) ->
         rigid_head id
         && List.for_all (function EApp _ -> true | EProj _ -> false) arguments
+    | VCon (id, _ :: _) -> rigid_constructor id
     | VBlocked (id, arguments, blocker) -> neutral id arguments blocker
     | VRigid (_, EApp _ :: _) -> true
     | VSort (VUniverse _ | VProposition _ | VStrict _) | VPi _ -> true
@@ -2075,6 +2089,8 @@ and restrict_datatype_arguments st level meta spine value =
               | _ -> ())
           | VDef (id, arguments) ->
               if rigid_head id then restrict_arguments scope allowed arguments
+          | VCon (id, fields) when rigid_constructor id ->
+              restrict_fields scope allowed fields
           | VBlocked (id, arguments, blocker) ->
               if neutral id arguments blocker then
                 restrict_arguments scope allowed arguments
@@ -2101,6 +2117,11 @@ and restrict_datatype_arguments st level meta spine value =
                 (instantiate st body (VRigid (scope, [])))
           | _ -> ());
           st.depth <- st.depth - 1
+        and restrict_fields scope (allowed @ local) = function
+          | [] -> ()
+          | field :: rest ->
+              restrict scope allowed field;
+              restrict_fields scope allowed rest
         and restrict_arguments scope (allowed @ local) = function
           | [] -> ()
           | EApp argument :: rest ->

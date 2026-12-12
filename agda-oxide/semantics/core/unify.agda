@@ -2,7 +2,7 @@
 
 module unify where
 
-open import Agda.Builtin.Nat using (zero; suc; _+_; _==_; mod-helper) renaming (Nat to ℕ)
+open import Agda.Builtin.Nat using (zero; suc; _+_; _*_; _==_; mod-helper) renaming (Nat to ℕ)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
@@ -55,6 +55,17 @@ module _ (choose : {f : ℕ → ℕ → ℕ} → (∀ x y z → f x y ≡ f x z)
 
   agrees : inferred-choice ≡ choose {λ x _ → x} (λ x y z → refl) (λ x → refl)
   agrees = refl
+
+-- The product supplied under i must be independent of i. The final
+-- equation for the sum determines both the prefix and the hidden factor.
+module ProductScope (P : ℕ → Set)
+                    (take : ∀ {a b} → ((i : ℕ) → P b) → P (a + b))
+                    (give : ∀ m {k} → P (m * suc k)) where
+  inferred : ∀ m k → P (suc (k + m * suc k))
+  inferred m k = take (λ i → give m)
+
+  product-agrees : ∀ m k → inferred m k ≡ take {suc k} (λ i → give m {k})
+  product-agrees m k = refl
 
 module ReciprocalLevels where
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b

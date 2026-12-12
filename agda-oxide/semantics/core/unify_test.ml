@@ -2411,6 +2411,24 @@ let () =
         (Unify.convertible st 2 inferred_type
            (VDef (pair, [ EApp scope; EApp scope ])))
         "the inferred type was not updated with its parameter");
+  it "should restrict a successor under addition stuck on a variable" (fun () ->
+      let st = create ~max_steps:4096 () in
+      let datatype, _, suc = naturals st in
+      let add = addition st ~name:"_+_" ~builtin:(Some Nat_plus) datatype suc in
+      let m = variable 0 and later = variable 1 in
+      let inferred = VFlex (fresh_meta st, [ EApp m ]) in
+      let argument = VFlex (fresh_meta st, [ EApp later; EApp m ]) in
+      let sum left value = add left (VCon (suc, [ value ])) in
+      let prefix = VFlex (fresh_meta st, [ EApp m ]) in
+      Unify.equate st 2 inferred (sum prefix argument);
+      assert_eq ~expected:3 (meta_count st);
+      equal_int ~expected:1 (List.length (postponed st));
+      Unify.equate st 2 prefix m;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (postponed st);
+      assert_eq ~expected:false (Unify.try_equate st 2 argument later);
+      assert_eq ~expected:true (Unify.try_equate st 2 argument m);
+      assert_eq ~expected:true (Unify.convertible st 2 inferred (sum m m)));
   it "should restrict the scope of an argument under a rigid variable"
     (fun () ->
       let st = create ~max_steps:4096 () in
