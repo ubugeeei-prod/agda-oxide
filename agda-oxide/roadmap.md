@@ -52,11 +52,11 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The 2026-12-12 run at `5035c396` checked 1,084 of the 1,187 modules under
-`src` of the pinned standard library. The remaining 103 checks returned
+The 2026-12-12 run at `c4bb382e` accepted 1,086 of the 1,187 modules under
+`src` of the pinned standard library. The remaining 101 checks returned
 ordinary diagnostics. The table groups roots by their first diagnostic,
 including diagnostics from imports.
-[Raw outcomes](../.x/bench/history/2026_12_12_fixture_compatibility_5035c396/all/standard_library.json)
+[Raw outcomes](../.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/all/standard_library.json)
 
 | Stops | First failure | Where |
 | ---: | --- | --- |
@@ -68,12 +68,12 @@ including diagnostics from imports.
 
 Each root can expose further diagnostics after its first failure is fixed.
 
-The [Cubical run at `5035c396`](../.x/bench/history/2026_12_12_fixture_compatibility_5035c396/README.md)
-accepted 105 of 1,091 modules. Of the 986 rejections, 690 stopped in
+The [Cubical run at `c4bb382e`](../.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
+accepted 108 of 1,091 modules. Of the 983 rejections, 697 stopped in
 `Equiv.Properties` at a [disagreement between Agda's ordinary and internal
-checks](../.x/decisions/0705_square_endpoint_oracle.md). Category.Base,
-Unit.Properties and Graph.Base now check. Neither library had incomplete
-checks.
+checks](../.x/decisions/0705_square_endpoint_oracle.md). Conversion,
+FunctionExtensionality and Univalence in Cubical.Data.Equality now pass.
+Neither library had incomplete checks.
 
 - [x] Operator sections, notations from `syntax` declarations, instance
   arguments that are passed explicitly, `rewrite` followed by `with`, the
