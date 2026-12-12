@@ -1875,6 +1875,25 @@ module PathEndpoints (V : Set) (Γ : ℕ → FaceSystems.Position → V) where
     ρ′ : Env
     ρ′ = upd ρ n (pos ρ ⌜ e ⌝)
 
+  -- A square boundary checks both ends of each incident edge.
+  -- This condition alone does not assert the existence of a filler.
+  record Boundary (a₀₀ a₀₁ a₁₀ a₁₁ p q r s : Tm) : Set where
+    constructor boundary
+    field
+      row₀ : Ends a₀₀ a₀₁ p
+      row₁ : Ends a₁₀ a₁₁ q
+      col₀ : Ends a₀₀ a₁₀ r
+      col₁ : Ends a₀₁ a₁₁ s
+
+  flip : ∀ {a b c d p q r s} → Boundary a b c d p q r s → Boundary a c b d r s p q
+  flip (boundary top bottom left right) = boundary left right top bottom
+
+  -- One fixed edge already determines its first corner. This also
+  -- applies after transposition, when that edge becomes a column.
+  first-unique : ∀ a a′ b b′ p → Ends a b p → Ends a′ b′ p →
+    ∀ ρ → val a ρ ≡ val a′ ρ
+  first-unique a a′ b b′ p left right ρ = trans (sym (_×_.fst (left ρ))) (_×_.fst (right ρ))
+
 -- Without the boundary check the two orders differ: a path from true to
 -- false whose lambda body is constantly false, applied to a variable that
 -- is then set to i0.
@@ -1901,6 +1920,89 @@ module Unchecked where
   unchecked : Ends (pt true) (pt false) lam-false → Empty
   unchecked ends with _×_.fst (ends everywhere-inside)
   ... | ()
+
+-- The open square of decision 0705. A and B are grammars of neutral
+-- forms. In particular g stands for the first projection of an unknown
+-- section. A line can join two distinct forms without making them the
+-- same form. This models endpoint conversion in this fragment only.
+module SquareCorner where
+  open FaceSystems using (Position; at0; inside; at1; Empty)
+  open import Agda.Builtin.Unit using (tt)
+
+  mutual
+    data A : Set where
+      x ηᵢ : A
+      g : B → A
+    data B : Set where
+      f : A → B
+      εᵢ : B
+
+  η : Position → A
+  η at0 = g (f x)
+  η inside = ηᵢ
+  η at1 = x
+
+  -- Path variable zero stands for cong f (η x), variable one for
+  -- ε (f x). Both run from f (g (f x)) to f x.
+  edges : ℕ → Position → B
+  edges zero i = f (η i)
+  edges (suc _) at0 = f (g (f x))
+  edges (suc _) inside = εᵢ
+  edges (suc _) at1 = f x
+
+  open PathEndpoints B edges
+
+  start end : Tm
+  start = pt (f (g (f x)))
+  end = pt (f x)
+
+  -- Expose a beta step by eta-expanding the first edge.
+  first : Tm
+  first = plam 0 (app start end (pv 0) (var 0))
+
+  first-ends : Ends start end first
+  first-ends ρ = refl , refl
+
+  checked : Boundary start end start end first (pv 1) start end
+  checked = boundary first-ends (λ ρ → refl , refl)
+    (λ ρ → refl , refl) (λ ρ → refl , refl)
+
+  flipped : Boundary start start end end start end first (pv 1)
+  flipped = flip checked
+
+  ρ₀ : Env
+  ρ₀ _ = inside
+
+  distinct : f (g (f x)) ≡ f x → Empty
+  distinct ()
+
+  -- Even if all the other edges and corners can be chosen freely,
+  -- the first row cannot start at f x.
+  mismatched : ∀ {b c d q r s} → Boundary end b c d first q r s → Empty
+  mismatched {b} bad =
+    distinct (first-unique start end end b first first-ends (Boundary.row₀ bad) ρ₀)
+
+  application : Tm → Tm
+  application corner = app corner end first (var 1)
+
+  -- Supplying f x instead would select that corner by endpoint
+  -- reduction, while beta reduction would expose the edge's own start.
+  substitute-first : val (red (sub 1 i0 (application end))) ρ₀ ≡ f x
+  substitute-first = refl
+
+  reduce-first : val (sub 1 i0 (red (application end))) ρ₀ ≡ f (g (f x))
+  reduce-first = refl
+
+  disagree : val (red (sub 1 i0 (application end))) ρ₀ ≡
+             val (sub 1 i0 (red (application end))) ρ₀ → Empty
+  disagree eq = distinct (trans (sym reduce-first) (trans (sym eq) substitute-first))
+
+  well-formed : WF (application start)
+  well-formed = tt , tt , (tt , tt , tt , (λ ρ → refl , refl) , refl) , first-ends , refl
+
+  agree : ∀ e ρ → val (red (sub 1 ⌜ e ⌝ (application start))) ρ ≡
+                  val (sub 1 ⌜ e ⌝ (red (application start))) ρ
+  agree e ρ = commute (application start) well-formed 1 e ρ
 
 ------------------------------------------------------------------------
 -- Level maxima compare atoms both ways
