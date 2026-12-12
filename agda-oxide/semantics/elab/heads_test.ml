@@ -1171,6 +1171,43 @@ f = (λ y → 0) (c 1)
         "ambiguous constructor: the expected type is not yet known");
   it "should require a record type for a record expression" (fun () ->
       rejects "f : ℕ → ℕ\nf = record { }\n" "is not a record type");
+  it "should let a later argument determine a bare field's record" (fun () ->
+      let records =
+        {|
+record S : Set where
+  field f : Bool
+record T : Set where
+  field f : Bool
+open S
+open T
+apply : ∀ {A B : Set} → (A → B) → A → B
+apply g x = g x
+cong : ∀ {A B : Set} (g : A → B) {x y} → x ≡ y → g x ≡ g y
+cong g refl = refl
+|}
+      in
+      accepts
+        (records
+       ^ {|
+first : S → Bool
+first s = apply f s
+second : T → Bool
+second t = apply (f) t
+dependent : ∀ {s t : S} → s ≡ t → S.f s ≡ S.f t
+dependent p = cong f p
+shadow : (Bool → Bool) → Bool
+shadow f = apply f true
+|}
+        );
+      rejects
+        (records ^ "bad : Bool → Bool\nbad s = apply f s\n")
+        "not a record type";
+      rejects (records ^ "bad : Bool\nbad = apply f _\n") "not yet known";
+      rejects (records ^ "bad : S → Bool\nbad s = apply T.f s\n") "S !=< T";
+      rejects
+        (records
+       ^ "bad : ∀ {s t : S} → s ≡ t → true ≡ false\nbad p = cong f p\n")
+        "!=< true");
   it "should resolve an overloaded projection by its principal argument"
     (fun () ->
       let records =

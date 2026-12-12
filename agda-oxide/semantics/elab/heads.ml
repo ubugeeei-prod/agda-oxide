@@ -888,12 +888,31 @@ let check_application ~check ~apply e ctx token term type_
         List.exists clausal_operand arguments
     | Mixfix.Section_operand _ -> false
   in
+  (* A later operand can determine the record of an overloaded field,
+     as in [iterate tail stream n]. Local names still shadow fields. *)
+  let rec operand_entity (expr : Parse.expr) =
+    match expr.form with
+    | Parse.Paren inner -> operand_entity inner
+    | Parse.Ident
+      when expr.first <> expr.last || lookup ctx (text e expr.first) < 0 ->
+        find_entity e expr
+    | _ -> None
+  in
+  let overloaded_field = function
+    | Some (Ambiguous _ as entity) -> Option.is_some (field_candidates e entity)
+    | _ -> false
+  in
   let waits = function
     | Constrained _ | Erased_instance _ -> true
     | Waiting
         ({ arg_tree = Mixfix.Leaf atom; arg_checker = None; _ }, domain, _, _)
       ->
         (written_function atom && unknown_domain ctx.level domain)
+        || (match domain with
+           | VPi _ | VFlex _ ->
+               unknown_domain ctx.level domain
+               && overloaded_field (operand_entity atom)
+           | _ -> false)
         || (applied_lambda atom
            &&
            match Core.force e.core domain with
@@ -1074,11 +1093,9 @@ let check_application ~check ~apply e ctx token term type_
     | Mixfix.Leaf atom -> (
         match atom.form with
         | Parse.Paren inner -> overloaded ~bare (tree_of e ctx inner)
-        | Parse.Ident
-          when bare
-               && (atom.first <> atom.last || lookup ctx (text e atom.first) < 0)
-          ->
-            is_overloaded (find_entity e atom)
+        | Parse.Ident ->
+            let entity = operand_entity atom in
+            (bare && is_overloaded entity) || overloaded_field entity
         | _ -> false)
   in
   let rec operand_kind = function
