@@ -4,6 +4,42 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should infer a dependent pair from the next type in a reasoning chain"
+    (fun () ->
+      let chain index result =
+        {|
+open import Agda.Builtin.Sigma
+
+record Box : Set where
+  field n : ℕ
+        refln : n ≡ n
+open Box
+
+record Arrow (A B : Set) : Set where
+  constructor arr
+  field run : A → B
+open Arrow
+
+infixr 0 _⟨_⟩_
+_⟨_⟩_ : {B C : Set} → (A : Set) → Arrow A B → Arrow B C → Arrow A C
+_ ⟨ p ⟩ q = arr λ a → run q (run p a)
+
+family : Σ ℕ (λ _ → ℕ) → Set
+family (n , _) = Σ ℕ (λ m → m ≡ n)
+
+test : Arrow Box ℕ
+test = Box ⟨ arr (λ e → (|}
+        ^ index
+        ^ {| , n e) , n e , refln e) ⟩
+       Σ (Σ ℕ (λ _ → ℕ)) family ⟨ arr (λ p → fst (fst p)) ⟩
+       arr (λ n → |}
+        ^ result ^ ")\n"
+      in
+      accepts
+        (chain "n e" "n"
+       ^ "works : (x : Box) → run test x ≡ n x\nworks x = refl\n");
+      rejects (chain "suc (n e)" "n") "!=<";
+      rejects (chain "n e" "refl") "!=<");
   it "should share enclosing parameters when a postfix field infers its record"
     (fun () ->
       let fields =

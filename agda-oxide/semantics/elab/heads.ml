@@ -933,8 +933,25 @@ let check_application ~check ~apply e ctx token term type_
         | _ -> false)
         || has_delayed_clauses entry.rest
   in
+  (* In a right-associated chain [X ⟨ p ⟩ Y ⟨ q ⟩ rest], the next
+     application supplies the intermediate type Y explicitly. Check that
+     suffix before inferring Y from a dependent pair inside p. *)
+  let chain =
+    match (term, arguments) with
+    | Def id, [ _; _; { arg_tree = Mixfix.Operator (name, _, [ _; _; _ ]); _ } ]
+      ->
+        String.equal (Core.short_name (Core.global e.core id).name) name
+    | _ -> false
+  in
   let build term = function
     | [] -> term
+    | [
+        (Waiting (_, _, false, false) as tail);
+        (Waiting (_, _, false, false) as step);
+      ]
+      when chain ->
+        let suffix = checked tail in
+        App (App (term, checked step), suffix)
     | [ operand ] ->
         (* Classification may force a type even without another operand. *)
         ignore (waits operand);
@@ -1286,7 +1303,7 @@ let check_application ~check ~apply e ctx token term type_
         Sizes.subtype e ctx token result expected;
         build term operands
     | VPi (binder, domain, closure), argument :: (_ :: _ as rest)
-      when function_result
+      when (function_result || chain)
            && binder.visibility = Explicit
            && argument.arg_visibility = Explicit
            && Option.is_none argument.arg_name

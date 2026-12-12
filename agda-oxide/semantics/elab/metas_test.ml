@@ -176,6 +176,21 @@ bad n prove = prove {fzero} refl
         "unsolved metavariable");
   let polymorphism = "open import Agda.Primitive using (Level; _⊔_)\n" in
 
+  it "should infer a local level only from both reciprocal bounds" (fun () ->
+      let choose upper lower =
+        polymorphism ^ "choose : {a b : Level} → a ⊔ b ≡ " ^ upper
+        ^ " → b ⊔ a ≡ " ^ lower
+        ^ {| → Level
+choose {b = b} _ _ = b
+test : Level → Level
+test a = choose {a} refl refl
+|}
+      in
+      accepts
+        (choose "a" "b" ^ "computes : ∀ a → test a ≡ a\ncomputes a = refl\n");
+      rejects (choose "a" "a") "unsolved metavariable";
+      rejects (choose "b" "b") "unsolved metavariable");
+
   it "should solve the missing level only when the maximum forces a raise"
     (fun () ->
       let lift maximum level =
