@@ -300,6 +300,15 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Data/Rational/Properties.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 2230) );
+    ( ".x/fixtures/git/standard_library/src/Data/Rational/Solver.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 59) );
+    ( ".x/fixtures/git/standard_library/src/Data/List/Fresh/Membership/Setoid/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 31) );
+    ( ".x/fixtures/git/standard_library/src/Data/Tree/AVL/Indexed/Relation/Unary/Any/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 47) );
     ( ".x/fixtures/git/cubical/Cubical/Data/Int/Divisibility.agda",
       [ ".x/fixtures/git/cubical" ],
       Rejected_snapshot "cubical_equiv_properties" );
