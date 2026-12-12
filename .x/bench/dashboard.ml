@@ -3,10 +3,12 @@ let field value name =
   | Some value -> value
   | None -> invalid_arg ("Dashboard: missing " ^ name)
 
-let integer value name =
-  match Json.integer (field value name) with
+let nonnegative name value =
+  match Json.integer value with
   | Some n when n >= 0 -> n
   | _ -> invalid_arg ("Dashboard: invalid " ^ name)
+
+let integer value name = nonnegative name (field value name)
 
 let string value name =
   match field value name with
@@ -77,6 +79,63 @@ let count value =
 
 let seconds ns = Printf.sprintf "%.2f s" (ns /. 1e9)
 
+(* Subtract nonnegative counts from the declared totals so a malformed report
+   cannot wrap an accumulated sum back into range. *)
+let consume remaining count =
+  if count > remaining then
+    invalid_arg "Dashboard: fixture counts exceed totals";
+  remaining - count
+
+let fixture_counts fixture =
+  let total = integer fixture "total"
+  and accepted = integer fixture "accepted" in
+  if total = 0 then invalid_arg "Dashboard: empty fixture";
+  let incomplete =
+    consume (consume total accepted) (integer fixture "rejected")
+  in
+  let unclassified =
+    List.fold_left
+      (fun left key -> consume left (integer fixture key))
+      incomplete
+      [
+        "resource";
+        "io";
+        "internal";
+        "timeout";
+        "output_limit";
+        "process_failure";
+      ]
+  in
+  if unclassified <> 0 then invalid_arg "Dashboard: missing fixture outcomes";
+  (* Older reports omit this subset of accepted modules. *)
+  let warnings = "accepted_with_warnings" in
+  Option.iter
+    (fun count ->
+      if nonnegative warnings count > accepted then
+        invalid_arg "Dashboard: inconsistent fixture warnings")
+    (Json.member fixture warnings);
+  (total, accepted, incomplete)
+
+let reconcile_fixtures compatibility ~total ~accepted ~incomplete =
+  match Json.member compatibility "fixtures" with
+  | None -> ()
+  | Some (Json.Array fixtures) ->
+      let names = Hashtbl.create ~random:true 8 in
+      let deduct (files, passes, pending) fixture =
+        let name = string fixture "name" in
+        if name = "" || Hashtbl.mem names name then
+          invalid_arg "Dashboard: empty or duplicate fixture name";
+        Hashtbl.add names name ();
+        let total, accepted, incomplete = fixture_counts fixture in
+        ( consume files total,
+          consume passes accepted,
+          consume pending incomplete )
+      in
+      if
+        List.fold_left deduct (total, accepted, incomplete) fixtures <> (0, 0, 0)
+      then invalid_arg "Dashboard: fixture counts do not match summary"
+  | Some _ -> invalid_arg "Dashboard: invalid fixtures"
+
 (* The figures that the dashboard shows, read from validated inputs. *)
 type figures = {
   modules : int;
@@ -108,6 +167,7 @@ let figures ~verification ~compatibility ~serial =
   and incomplete = integer summary "incomplete" in
   if total = 0 || accepted > total || incomplete > total - accepted then
     invalid_arg "Dashboard: inconsistent compatibility coverage";
+  reconcile_fixtures compatibility ~total ~accepted ~incomplete;
   if field compatibility "working_tree" <> Json.bool false then
     invalid_arg "Dashboard: expected a clean compatibility snapshot";
   let revision = string compatibility "compiler_revision" in
