@@ -167,8 +167,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_13_package_coverage_5618fdd2 \
-  .x/bench/history/2026_12_13_package_coverage_de82bcc9
+  .x/bench/history/2026_12_13_package_coverage_de82bcc9 \
+  .x/bench/history/2026_12_13_package_coverage_6271f06f
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -205,7 +205,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `de82bcc9`](history/2026_12_13_package_coverage_de82bcc9/README.md).
+The compatibility card reads the [combined package run at `6271f06f`](history/2026_12_13_package_coverage_6271f06f/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -292,8 +292,12 @@ Package checks include measurements of
 [unit indices](history/2026_12_13_pruned_units/README.md),
 [sibling projections](history/2026_12_13_sibling_argument/README.md),
 [unused captures](history/2026_12_13_unused_captures/README.md),
-[section domains](history/2026_12_13_section_operand_domains/README.md) and
-[first-field refinement](history/2026_12_13_first_field_constructor/README.md).
+[section domains](history/2026_12_13_section_operand_domains/README.md),
+[first-field refinement](history/2026_12_13_first_field_constructor/README.md),
+[nested copatterns](history/2026_12_13_nested_copattern/README.md),
+[arrow scope](history/2026_12_13_arrow_scope/README.md),
+[inferred index universes](history/2026_12_13_inferred_index_universes/README.md) and
+[generalized predicates](history/2026_12_13_generalized_clauses/README.md).
 
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
