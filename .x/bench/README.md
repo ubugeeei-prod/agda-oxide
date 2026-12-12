@@ -30,6 +30,13 @@ mapped vector from its validated index. The measurements include fresh CLI
 processes, edited-document diagnostics, input validation and warm calls.
 [Measurements and replay](history/2026_12_12_projection_and_vector_length/README.md)
 
+## Prepared vector projections
+
+The runtime now reuses checked length and head projections on successor-indexed
+inputs. Timings compare the actual standard-library entry to the boxed kernel,
+and the existing JIT to the new path across fresh and retained inputs.
+[Measurements and replay](history/2026_12_12_vector_projections/README.md)
+
 ## Modules
 
 | Module | Responsibility |

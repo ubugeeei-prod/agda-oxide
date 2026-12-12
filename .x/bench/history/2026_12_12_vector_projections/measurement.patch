@@ -1,0 +1,270 @@
+diff --git a/agda-oxide/semantics/check/check.mli b/agda-oxide/semantics/check/check.mli
+index 1ac1c823..e1dc060a 100644
+--- a/agda-oxide/semantics/check/check.mli
++++ b/agda-oxide/semantics/check/check.mli
+@@ -139,6 +139,7 @@ val syntax : t -> Parse.t
+ val remaining_steps : t -> int
+
+ module Hir : sig
++  val core : t -> Core.t
+   val source_bytes : t -> int
+
+   val module_name : t -> (string * int * int) option
+diff --git a/trial/dune b/trial/dune
+new file mode 100644
+--- /dev/null
++++ b/trial/dune
+@@ -0,0 +1,9 @@
++(executable
++ (name projection)
++ (modules projection)
++ (libraries agx-jit agx-bench agx-semantics.check agx-semantics.core agx-text-source))
++
++(executable
++ (name rounds)
++ (modules rounds)
++ (libraries unix))
+diff --git a/trial/projection.ml b/trial/projection.ml
+new file mode 100644
+--- /dev/null
++++ b/trial/projection.ml
+@@ -0,0 +1,114 @@
++let read path = In_channel.with_open_bin path In_channel.input_all
++let source = Source.of_string (read Sys.argv.(1))
++
++let load =
++  Check.resolve_import
++    ~roots:[ Sys.argv.(2) ]
++    ~read:(fun path ->
++      if Sys.file_exists path then
++        Check.Loaded (path, Source.of_string (read path), Check.No_library)
++      else Check.Missing)
++
++let verify () =
++  match Check.run ~load ~path:"test.agda" source with
++  | Ok checked -> checked
++  | Error d -> failwith d.message
++
++type program = {
++  checked : Check.t;
++  core : Core.t;
++  entry : int;
++  nil : int;
++  cons : int;
++}
++
++let program checked =
++  let core = Check.Hir.core checked in
++  let find name =
++    let rec go i =
++      if i < 0 then failwith name
++      else if (Core.global core i).name = name then i
++      else go (i - 1)
++    in
++    go (Core.global_count core - 1)
++  in
++  {
++    checked;
++    core;
++    entry = find "test.main";
++    nil = find "Data.Vec.Base.[]";
++    cons = find "Data.Vec.Base._∷_";
++  }
++
++let nat x = Core.VLit (Core.Nat x)
++
++let prepare ~jit p raw =
++  let n = Iarray.length raw in
++  if jit then
++    let vector = Option.get (Jit.nonempty_vector raw) in
++    let handle =
++      Result.get_ok (Jit.prepare ~vector (Jit.session p.checked) ~entry:p.entry)
++    in
++    fun b -> match Jit.call handle b with Jit.Nat x -> x | _ -> failwith "tag"
++  else (
++    if n = 0 || not (Iarray.for_all (fun x -> x >= 0) raw) then
++      invalid_arg "invalid Vec";
++    let v = ref (Core.VCon (p.nil, [])) in
++    for i = n - 1 downto 0 do
++      v := Core.VCon (p.cons, [ !v; nat (Iarray.get raw i); nat (n - 1 - i) ])
++    done;
++    let vec = !v in
++    fun b ->
++      let bool =
++        Core.VCon ((if b then p.core.bool_true else p.core.bool_false), [])
++      in
++      match Core.apply_global p.core p.entry [ nat (n - 1); bool; vec ] with
++      | Core.VLit (Core.Nat x) -> x
++      | _ -> failwith "tag")
++
++let sample round scope n jit =
++  let p = program (verify ()) in
++  let raw = Iarray.init n (fun i -> if i = 0 then max_int else i) in
++  let retained = prepare ~jit p raw in
++  let times =
++    match scope with
++    | "source" -> 2
++    | "prepare" -> max 64 (8000 / n)
++    | _ -> 50000
++  in
++  let call i =
++    let b = i land 1 = 1 in
++    let f =
++      match scope with
++      | "source" -> prepare ~jit (program (verify ())) raw
++      | "prepare" -> prepare ~jit p raw
++      | _ -> retained
++    in
++    let actual = f b in
++    if actual <> if b then max_int else n then failwith "incorrect projection"
++  in
++  call 0;
++  call 1;
++  Gc.full_major ();
++  let r =
++    Bench.measure ~iterations:times (fun count ->
++        for i = 1 to count do
++          call i
++        done)
++  in
++  Printf.printf "%d,%s,%d,%s,%d,%Ld,%.0f\n%!" round scope n
++    (if jit then "descriptor" else "boxed")
++    times r.wall_ns r.allocated_bytes
++
++let () =
++  print_endline "round,scope,length,variant,iterations,wall_ns,allocated_bytes";
++  for round = 1 to 7 do
++    List.iter
++      (fun n ->
++        List.iter
++          (fun scope ->
++            sample round scope n (round mod 2 = 0);
++            sample round scope n (round mod 2 <> 0))
++          [ "source"; "prepare"; "retained" ])
++      (if round mod 2 = 1 then [ 1; 16; 1024 ] else [ 1024; 16; 1 ])
++  done
+diff --git a/trial/rounds.ml b/trial/rounds.ml
+new file mode 100644
+--- /dev/null
++++ b/trial/rounds.ml
+@@ -0,0 +1,84 @@
++let read path = In_channel.with_open_bin path In_channel.input_all
++
++let run stdout_file stderr_file exe argv =
++  let fd path = Unix.openfile path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
++  let stdout = fd stdout_file and stderr = fd stderr_file in
++  let start = Unix.gettimeofday () in
++  let pid =
++    Unix.create_process exe
++      (Array.of_list (exe :: argv))
++      Unix.stdin stdout stderr
++  in
++  Unix.close stdout;
++  Unix.close stderr;
++  let _, status = Unix.waitpid [] pid in
++  let elapsed = Unix.gettimeofday () -. start in
++  if status <> Unix.WEXITED 0 || read stderr_file <> "" then
++    failwith (read stderr_file);
++  (elapsed, String.trim (read stdout_file))
++
++let () =
++  let root_a = Sys.argv.(2)
++  and root_b = Sys.argv.(3)
++  and source = Sys.argv.(4) in
++  let roots = [ ("baseline", root_a); ("descriptor", root_b) ] in
++  let stdout = Filename.temp_file "projection" ".out"
++  and stderr = Filename.temp_file "projection" ".err" in
++  Fun.protect
++    ~finally:(fun () ->
++      Sys.remove stdout;
++      Sys.remove stderr)
++    (fun () ->
++      let observe = run stdout stderr in
++      let order round l = if round land 1 = 1 then List.rev l else l in
++      if Sys.argv.(1) = "bench" then (
++        print_endline
++          "round,variant,workload,iterations,wall_ns,allocated_bytes,live_words,eval_hits,native_hits";
++        let cases =
++          [
++            ("vector-prepare", 1024);
++            ("vector-head", 2048);
++            ("vector-reuse", 200000);
++            ("vector-tail", 200000);
++            ("vector-source", 48);
++            ("lookup", 100000);
++            ("prepare", 512);
++          ]
++        in
++        for round = 0 to 12 do
++          List.iter
++            (fun (name, iterations) ->
++              List.iter
++                (fun (variant, dir) ->
++                  let _, row =
++                    observe
++                      (dir ^ "/.x/bench/bench.exe")
++                      [ "jit-trial"; name; string_of_int iterations ]
++                  in
++                  if round > 0 then
++                    Printf.printf "%d,%s,%s\n%!" round variant row)
++                (order round roots))
++            (order round cases)
++        done)
++      else (
++        print_endline "round,variant,length,seconds";
++        for round = 0 to 31 do
++          List.iter
++            (fun n ->
++              let raw =
++                String.concat ","
++                  (List.init n (fun i -> if i = 0 then "7" else "19"))
++              in
++              List.iter
++                (fun (name, dir) ->
++                  let elapsed, result =
++                    observe
++                      (dir ^ "/agda-oxide/bin/agx.exe")
++                      [ "run"; "--arg"; "true"; "--vector"; raw; source ]
++                  in
++                  if result <> "7" then failwith result;
++                  if round > 0 then
++                    Printf.printf "%d,%s,%d,%.6f\n%!" round name n elapsed)
++                (order round roots))
++            (order round [ 1; 1024; 32768 ])
++        done))
+diff --git a/trial/test.agda b/trial/test.agda
+new file mode 100644
+--- /dev/null
++++ b/trial/test.agda
+@@ -0,0 +1,16 @@
++{-# OPTIONS --safe --without-K #-}
++module test where
++open import Agda.Builtin.Bool
++open import Agda.Builtin.Nat
++open import Data.Vec.Base using (Vec; length; head; []; _∷_)
++open import Agda.Builtin.Equality
++main : {n : Nat} → Bool → Vec Nat (suc n) → Nat
++main false xs = length xs
++main true xs = head xs
++
++xs : Vec Nat 3
++xs = 7 ∷ 2 ∷ 0 ∷ []
++full : main false xs ≡ 3
++full = refl
++first : main true xs ≡ 7
++first = refl
+diff --git a/trial/head/test.agda b/trial/head/test.agda
+new file mode 100644
+--- /dev/null
++++ b/trial/head/test.agda
+@@ -0,0 +1,10 @@
++{-# OPTIONS --safe --without-K #-}
++module test where
++open import Agda.Builtin.Bool
++open import Agda.Builtin.Nat
++data Vec (A : Set) : Nat → Set where
++  nil : Vec A zero
++  cons : {n : Nat} → A → Vec A n → Vec A (suc n)
++main : {n : Nat} → Bool → Vec Nat (suc n) → Nat
++main false _ = zero
++main true (cons x _) = x
