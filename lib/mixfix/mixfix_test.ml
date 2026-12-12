@@ -24,6 +24,7 @@ let () =
       ("_,_↦_", fixity Mixfix.Right 5.0);
       ("_↦_", Mixfix.default_fixity);
       ("_step_more_", fixity Mixfix.Right 2.0);
+      ("_∙∙_∙∙_", fixity Mixfix.Non 3.0);
       ("_more_ok_", fixity Mixfix.Non 5.0);
       ("_⟦_≈_⟧", fixity Mixfix.Left 6.0);
     ]
@@ -573,6 +574,14 @@ let () =
            (Mixfix.resolve
               (tokens [ "a"; "step"; "b"; "more"; "f"; "ok"; "c" ])))
         "the nested operator consumed the only enclosing delimiter");
+  it "should reserve the last repeated delimiter for the enclosing operator"
+    (fun () ->
+      equal_string ~expected:"[_∙∙_∙∙_ a [_∙∙_∙∙_ b c d] e]"
+        (resolve "a ∙∙ b ∙∙ c ∙∙ d ∙∙ e");
+      require
+        (Result.is_error
+           (Mixfix.resolve (tokens [ "a"; "∙∙"; "b"; "∙∙"; "c"; "∙∙"; "d" ])))
+        "an incomplete ternary chain parsed");
   it "should ensure that backtracking is bounded" (fun () ->
       let words =
         List.init 200 (fun index -> if index mod 2 = 0 then "a" else "+")

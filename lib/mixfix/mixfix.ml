@@ -366,6 +366,9 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
          a postfix [_+] would leave [y] behind where the infix [_+_] takes
          it. *)
       let ends (tree, next) =
+        (* A nested operator starting on the awaited part must leave room
+           for the enclosing delimiter, even when both spellings coincide. *)
+        if at_delimiter && next = count then fail next;
         if next < count then
           match tokens.(next) with
           | Atom _ -> fail next
