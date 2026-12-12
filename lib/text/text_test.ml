@@ -6,6 +6,17 @@ let measure_allocation = Test.measure_allocation
 let () =
   describe "text" @@ fun it ->
   let text = Text.of_string in
+  it "should report the exact byte after a long valid prefix" (fun () ->
+      let prefix = String.make 4095 'a' ^ "λ例😀" ^ String.make 32 'b' in
+      same prefix (Text.to_string (text prefix));
+      List.iter
+        (fun tail ->
+          raises ~expected:"first malformed byte"
+            ~matches:(function
+              | Text.Invalid_utf8 offset -> offset = String.length prefix
+              | _ -> false)
+            (fun () -> ignore (text (prefix ^ tail))))
+        [ "\x80"; "\xed\xa0\x80\xff"; "\xf0\x90\x80" ]);
 
   let[@inline never] detach_small_value weak =
     let parent = String.make 1048576 'x' in

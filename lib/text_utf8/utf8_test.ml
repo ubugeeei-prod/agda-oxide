@@ -9,6 +9,30 @@ let agrees_with_standard text =
 
 let () =
   describe "utf8" @@ fun it ->
+  it "should return the first malformed offset across ASCII word boundaries"
+    (fun () ->
+      let check input =
+        let length = String.length input in
+        let rec first offset =
+          if offset = length then offset
+          else
+            let decoded = String.get_utf_8_uchar input offset in
+            if Uchar.utf_decode_is_valid decoded then
+              first (offset + Uchar.utf_decode_length decoded)
+            else offset
+        in
+        equal_int ~expected:(first 0) (Utf8.valid_prefix_length input)
+      in
+      check "";
+      for lane = 0 to 64 do
+        let prefix = String.make lane 'x' ^ "λ例😀" ^ String.make 32 'y' in
+        check prefix;
+        for byte = 0 to 255 do
+          let text = prefix ^ String.make 1 (Char.chr byte) in
+          check text;
+          check (text ^ "\x80\x80\x80" ^ "λ" ^ "\xff")
+        done
+      done);
   it "should classify every byte in every ASCII word lane" (fun () ->
       for lane = 0 to 31 do
         for byte = 0 to 255 do

@@ -1,0 +1,3 @@
+case,pair,base_ms,base_cpu_s,base_rss_bytes,base_instructions,candidate_ms,candidate_cpu_s,candidate_rss_bytes,candidate_instructions
+rational,1,7536.448,7.46,333561856,73763464691,7566.237,7.48,334495744,73802072520
+rational,2,7616.000,7.54,334430208,73760587859,7705.560,7.62,333398016,73765787542

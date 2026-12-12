@@ -12,6 +12,11 @@ val decode : string @ local -> offset:int -> decoded
 val is_space : int -> bool [@@zero_alloc]
 val valid : string @ local -> bool [@@zero_alloc strict]
 
+val valid_prefix_length : string @ local -> int
+[@@zero_alloc strict]
+(** Byte offset of the first malformed sequence, or the input length when every
+    byte belongs to a valid scalar. *)
+
 val prefix_length : string @ local -> limit:int -> int
 [@@zero_alloc strict]
 (** The longest prefix of at most [limit] bytes that does not end inside a

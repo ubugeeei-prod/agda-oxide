@@ -76,12 +76,13 @@ let[@zero_alloc strict] prefix_length (text @ local) ~limit =
     cut
 
 let[@zero_alloc strict] rec valid_from (text @ local) offset length =
-  if offset = length then true
+  if offset = length then length
   else if byte text offset >= 0x80 then
     (* A valid non-ASCII scalar needs at least two bytes. Malformed input
        consumes one, so validation can discard the scalar payload. *)
     let scalar = (decode_at [@inlined always]) text ~offset ~length in
-    scalar.#width > 1 && valid_from text (offset + scalar.#width) length
+    if scalar.#width > 1 then valid_from text (offset + scalar.#width) length
+    else offset
   else
     (* Skip full ASCII words, then the ASCII tail up to the next high bit.
        The high-bit mask works in either byte order. *)
@@ -107,8 +108,11 @@ let[@zero_alloc strict] rec valid_from (text @ local) offset length =
     done;
     valid_from text offset length
 
-let[@zero_alloc strict] valid (text @ local) =
+let[@zero_alloc strict] valid_prefix_length (text @ local) =
   valid_from text 0 (String.length text)
+
+let[@zero_alloc strict] valid (text @ local) =
+  valid_prefix_length text = String.length text
 
 let[@zero_alloc] encode_into output ~offset scalar =
   if scalar < 0 || scalar > 0x10ffff || (scalar >= 0xd800 && scalar <= 0xdfff)

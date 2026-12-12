@@ -5,12 +5,8 @@ exception Invalid_utf8 of int
 let empty = ""
 
 let[@zero_alloc] of_string input =
-  let offset = ref 0 in
-  while !offset < String.length input do
-    let decoded = Utf8.decode input ~offset:!offset in
-    if decoded.#scalar < 0 then raise (Invalid_utf8 !offset);
-    offset := !offset + decoded.#width
-  done;
+  let offset = Utf8.valid_prefix_length input in
+  if offset <> String.length input then raise (Invalid_utf8 offset);
   input
 
 let of_bytes input = of_string (Bytes.to_string input)
