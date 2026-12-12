@@ -130,10 +130,6 @@ let[@zero_alloc strict] (compare_literals @ portable) left right =
   | Wide_nat _, _ | Text _, Character _ -> -1
   | _, Wide_nat _ | Character _, Text _ -> 1
 
-(* Closed Set levels of a Pi's domain and codomain for cubical transport.
-   They survive substitution and quotation without introducing free variables. *)
-type transport_levels = Unknown_levels | Closed_levels of int * int
-
 (* [erased] marks quantity 0, written [@0] or [@erased]: the argument is not
    available at run time. [tactic] is the metaprogram of a function type's
    [@(tactic t)] domain, of type [Term → TC ⊤], scoped like the domain. In a
@@ -147,6 +143,12 @@ type binder = {
   tactic : term option;
   transport_levels : transport_levels;
 }
+
+(* Both level terms are scoped like the domain, outside the Pi binder. *)
+and transport_levels =
+  | Unknown_levels
+  | Closed_levels of int * int
+  | Open_levels of term * term
 
 and term =
   | Var of int
@@ -750,11 +752,26 @@ let explicit name =
     transport_levels = Unknown_levels;
   }
 
-(* The binder with [f] applied to its tactic, sharing it when there is none. *)
-let map_tactic f binder =
-  match binder.tactic with
-  | None -> binder
-  | Some tactic -> { binder with tactic = Some (f tactic) }
+(* Tactics and the two levels live outside the bound variable.
+   A binder with no scoped terms is shared. *)
+let map_binder_terms (f @ local) binder =
+  match (binder.tactic, binder.transport_levels) with
+  | None, (Unknown_levels | Closed_levels _) -> binder
+  | tactic, levels ->
+      let tactic = match tactic with None -> None | Some t -> Some (f t) in
+      let transport_levels =
+        match levels with
+        | Open_levels (d, c) -> Open_levels (f d, f c)
+        | _ -> levels
+      in
+      { binder with tactic; transport_levels }
+
+let binder_uses (test @ local) binder =
+  (match binder.tactic with None -> false | Some t -> test t)
+  ||
+  match binder.transport_levels with
+  | Open_levels (d, c) -> test d || test c
+  | Unknown_levels | Closed_levels _ -> false
 
 (* Small de Bruijn indices are shared: quotation and metavariable terms build
    them constantly, and terms are immutable. *)
@@ -1210,9 +1227,7 @@ let rec free_in index = function
   | Def _ | Con _ | Meta _ | Lit _ -> false
   | Lam (_, body) -> free_in (index + 1) body
   | Pi (binder, domain, body) ->
-      (match binder.tactic with
-      | Some tactic -> free_in index tactic
-      | None -> false)
+      binder_uses (free_in index) binder
       || free_in index domain
       || free_in (index + 1) body
   | App (fn, argument) -> free_in index fn || free_in index argument
@@ -1238,6 +1253,10 @@ let[@zero_alloc strict] rec free_in_range bound count (term @ local) =
       (match binder.tactic with
       | Some tactic -> free_in_range bound count tactic
       | None -> false)
+      || (match binder.transport_levels with
+         | Open_levels (d, c) ->
+             free_in_range bound count d || free_in_range bound count c
+         | _ -> false)
       || free_in_range bound count domain
       || free_in_range (bound + 1) count body
   | App (fn, argument) ->
@@ -1288,9 +1307,7 @@ let rec free_rigidly index = function
   | Def _ | Con _ | Meta _ | Lit _ -> false
   | Lam (_, body) -> free_rigidly (index + 1) body
   | Pi (binder, domain, body) ->
-      (match binder.tactic with
-      | Some tactic -> free_rigidly index tactic
-      | None -> false)
+      binder_uses (free_rigidly index) binder
       || free_rigidly index domain
       || free_rigidly (index + 1) body
   | App (fn, argument) ->

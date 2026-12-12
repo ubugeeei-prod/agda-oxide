@@ -990,6 +990,8 @@ let () =
         run true (VPi (b, other, { env; body = Var 1 }));
         let tactic = { b with tactic = Some (Var 0) } in
         run true (VPi (tactic, other, { env; body = Var 0 }));
+        let levels = { b with transport_levels = Open_levels (Var 0, Var 0) } in
+        run true (VPi (levels, other, { env; body = Var 0 }));
         run false (VLam (tactic, { env; body = Var 0 }));
         let universe = VSort (VUniverse (VLevel (1, [ (pending, 2) ]))) in
         run false universe;
@@ -2799,6 +2801,14 @@ let () =
       equal_int ~expected:0 (Eval.transport_bound st (family (Var 0)));
       let use = App (Meta (fresh_meta st), Proj (Var 2, 0, 0)) in
       equal_int ~expected:18 (Eval.transport_bound st (family use));
+      let levels =
+        { binder with transport_levels = Open_levels (Var 1, Var 2) }
+      in
+      equal_int ~expected:18
+        (Eval.transport_bound st (family (Pi (levels, set, set))));
+      equal_int ~expected:18
+        (Eval.transport_bound st
+           (VPi (levels, Eval.eval st [] set, { env; body = Var 0 })));
       let tactic = { binder with tactic = Some (Var 2) } in
       equal_int ~expected:18
         (Eval.transport_bound st (family (Pi (tactic, set, set))));

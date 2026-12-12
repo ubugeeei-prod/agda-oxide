@@ -1624,7 +1624,7 @@ let lambda_reference e (ctx : ctx) id =
         | Lam (binder, body) -> Lam (binder, same (inner + 1) body)
         | Pi (binder, domain, body) ->
             Pi
-              ( map_tactic (same inner) binder,
+              ( map_binder_terms (same inner) binder,
                 same inner domain,
                 same (inner + 1) body )
         | App (head, argument) -> App (same inner head, same inner argument)
@@ -1653,7 +1653,7 @@ let lambda_reference e (ctx : ctx) id =
             if kept < 0 then body
             else
               Pi
-                ( map_tactic (rename ~outer:slot ~kept 0) binder,
+                ( map_binder_terms (rename ~outer:slot ~kept 0) binder,
                   rename ~outer:slot ~kept 0 domain,
                   body ))
           (rename_clause 0 type_) bindings

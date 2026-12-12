@@ -948,7 +948,10 @@ and over_bound e ctx term =
         term
     | Lam (binder, body) -> Lam (binder, go outer (depth + 1) body)
     | Pi (binder, domain, body) ->
-        Pi (binder, go outer depth domain, go outer (depth + 1) body)
+        Pi
+          ( map_binder_terms (go outer depth) binder,
+            go outer depth domain,
+            go outer (depth + 1) body )
     | App (fn, argument) -> App (go outer depth fn, go outer depth argument)
     | Proj (record, field, projection) ->
         Proj (go outer depth record, field, projection)

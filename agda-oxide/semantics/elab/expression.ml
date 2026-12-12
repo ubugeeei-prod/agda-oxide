@@ -1009,12 +1009,19 @@ and postpone_lambda e ctx (expr : Parse.expr) expected =
    [{{A}} → B] one whose argument is an instance of
    [A], and [@0 A → B] one whose argument is erased: its domain is checked
    in compile-time mode. *)
-and function_binder e binder domain_sort codomain_sort =
+and function_binder e depth count binder domain_sort codomain_sort =
   match (domain_sort, codomain_sort) with
   | VUniverse d, VUniverse c when Options.cubical e.options <> `None -> (
       match (Core.force e.core d, Core.force e.core c) with
       | VLevel (d, []), VLevel (c, []) ->
           { binder with transport_levels = Closed_levels (d, c) }
+      | VRigid (d, []), VRigid (c, [])
+        when d >= 0 && c >= 0 && d < depth && c < depth ->
+          (* Only references outside this binder are available to
+             the backward filler. Arrows insert [count] extra binders
+             between their source context and this Pi. *)
+          let slot i = Core.var (depth + count - 1 - i) in
+          { binder with transport_levels = Open_levels (slot d, slot c) }
       | _ -> binder)
   | _ -> binder
 
@@ -1054,7 +1061,9 @@ and arrow_type e ctx count (expr : Parse.expr) ~erased (domain : Parse.expr)
   in
   let binder = { (Core.explicit "_") with visibility; irrelevant; erased } in
   let codomain_term, codomain_sort = arrow_tail e ctx (count + 1) codomain in
-  let binder = function_binder e binder domain_sort codomain_sort in
+  let binder =
+    function_binder e ctx.level count binder domain_sort codomain_sort
+  in
   ( Pi (binder, under_arrows e ctx count domain_term, codomain_term),
     function_sort e ctx expr.first domain_sort codomain_sort )
 
@@ -1207,7 +1216,9 @@ and pi_type ?(shared = None) e ctx names body =
                 expect_meta_type ~binder:true e ctx name domain (VSort sort);
                 sort)
       in
-      let binder = function_binder e binder domain_sort codomain_sort in
+      let binder =
+        function_binder e ctx.level 0 binder domain_sort codomain_sort
+      in
       ( Pi (binder, domain_term, codomain_term),
         function_sort e ctx name domain_sort codomain_sort )
 

@@ -693,7 +693,14 @@ let closure_slots body =
           collect depth remaining mask argument
       | Lam ({ tactic = None; _ }, body) ->
           collect (depth + 1) remaining mask body
-      | Pi ({ tactic = None; _ }, domain, body) ->
+      | Pi ({ tactic = None; transport_levels; _ }, domain, body) ->
+          let #(remaining, mask) =
+            match transport_levels with
+            | Open_levels (d, c) ->
+                let #(remaining, mask) = collect depth remaining mask d in
+                collect depth remaining mask c
+            | _ -> #(remaining, mask)
+          in
           let #(remaining, mask) = collect depth remaining mask domain in
           collect (depth + 1) remaining mask body
       | Lam _ | Pi _ -> #(0, -1)
@@ -2441,8 +2448,8 @@ and type_in_universe st level value =
      transp (λ i → (x : A i) → B i x) φ f u
        = transp (λ i → B i (v i)) φ (f (v i0))
      where v i = transp (λ j → A (i ∨ ~ j)) (φ ∨ i) u.
-   Along the interval, [v i] is [u]. Use the two checked Set levels when
-   closed, retaining the whole level line for the structural fallback. *)
+   Along the interval, [v i] is [u]. Abstract the two checked Set levels
+   over the same fresh point. Keep the whole level for structural fallback. *)
 and transport_function st id names size level levels face base domain codomain
     argument =
   let outer = List.init size (fun index -> VRigid (size - 1 - index, [])) in
@@ -2451,6 +2458,12 @@ and transport_function st id names size level levels face base domain codomain
   let domain_level, codomain_level =
     match levels with
     | Unknown_levels -> (level, level)
+    | Open_levels (d, c) ->
+        let line term =
+          let value = eval st codomain.env term in
+          VLam (binder "i", { env = outer; body = quote st (size + 1) value })
+        in
+        (line d, line c)
     | Closed_levels (d, c) ->
         let constant n =
           VLam (binder "i", { env = [ VLevel (n, []) ]; body = Var 1 })
@@ -2600,8 +2613,10 @@ and variable_bound st live value =
     | VLevel (_, atoms) ->
         List.fold_left (fun bound (atom, _) -> go bound atom) bound atoms
   and captured bound binder closure =
-    if live && binder.tactic = None then
-      slots bound (closure_slots closure.body) closure.env
+    if
+      live && binder.tactic = None
+      && match binder.transport_levels with Open_levels _ -> false | _ -> true
+    then slots bound (closure_slots closure.body) closure.env
     else List.fold_left go bound closure.env
   and slots bound mask env =
     match (mask, env) with
@@ -3296,7 +3311,7 @@ and quote st level value = quote_part st None level value
 
 (* Test the same occurrence as [free_in 0 (quote st (parent + 1) value)].
    Quotation shifts the index under binders, but the parent's rigid
-   level stays fixed. Only Pi tactics participate in [free_in]. *)
+   level stays fixed. Include the terms on Pi binders as [free_in] does. *)
 and mentions_parent st parent value =
   match st.evaluation with
   | Families _ when st.operand_capture = None && not (rewriting_active st) ->
@@ -3324,9 +3339,10 @@ and readback_occurs st query visit level value =
     | VCon (_, fields) -> List.exists occurs fields
     | VLam (_, closure) -> body closure
     | VPi (binder, domain, closure) ->
-        (match (query, binder.tactic) with
-        | Parent _, Some tactic -> occurs (eval st closure.env tactic)
-        | _ -> false)
+        (match query with
+        | Parent _ ->
+            binder_uses (fun term -> occurs (eval st closure.env term)) binder
+        | Pending _ -> false)
         || occurs domain || body closure
     | VSort (VUniverse v | VProposition v | VStrict v) -> occurs v
     | VLevel (_, atoms) -> List.exists (fun (atom, _) -> occurs atom) atoms
@@ -3388,7 +3404,7 @@ and quote_node st recent level value =
             (instantiate st closure (VRigid (level, []))) )
   | VPi (binder, type_, closure) ->
       Pi
-        ( map_tactic
+        ( map_binder_terms
             (fun tactic ->
               quote_part st recent level (eval st closure.env tactic))
             binder,
@@ -3578,9 +3594,11 @@ let readback_has_meta st level pending value =
 
 (* Leaves need no forcing, evaluation, or depth: read them back directly. *)
 (* The binder of a [VPi] for a [Pi] over a context of [level] slots: its
-   tactic is a term in the environment of [closure]. *)
+   tactic and transport levels are scoped in the environment of [closure]. *)
 let quote_binder st level binder closure =
-  map_tactic (fun tactic -> quote st level (eval st closure.env tactic)) binder
+  map_binder_terms
+    (fun tactic -> quote st level (eval st closure.env tactic))
+    binder
 
 let rec quote_shared st quotation level value =
   match value with
@@ -3621,7 +3639,7 @@ and read_back st quotation level value =
               (instantiate st closure (VRigid (level, []))) )
     | VPi (binder, type_, closure) ->
         Pi
-          ( map_tactic
+          ( map_binder_terms
               (fun tactic ->
                 quote_shared st quotation level (eval st closure.env tactic))
               binder,

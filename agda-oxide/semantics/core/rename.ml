@@ -232,6 +232,11 @@ let free_variables level term =
           | Some tactic -> go depth found tactic
           | None -> found
         in
+        let found =
+          match binder.transport_levels with
+          | Open_levels (d, c) -> go depth (go depth found d) c
+          | _ -> found
+        in
         go (depth + 1) (go depth found domain) body
     | App (fn, argument) -> go depth (go depth found fn) argument
     | Proj (record, _, _) -> go depth found record
@@ -339,16 +344,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
               (instantiate st closure (VRigid (codomain, []))) )
     | VPi (binder, type_, closure) ->
         Pi
-          ( (match binder.tactic with
-            | None -> binder
-            | Some tactic ->
-                {
-                  binder with
-                  tactic =
-                    Some
-                      (rename_with st meta domain codomain inverse
-                         (eval st closure.env tactic));
-                }),
+          ( rename_binder st meta domain codomain inverse binder closure,
             rename_with st meta domain codomain inverse type_,
             rename_with st meta (domain + 1) (codomain + 1)
               (extend domain codomain inverse)
@@ -371,6 +367,31 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
   in
   st.depth <- st.depth - 1;
   term
+
+(* A tactic belongs to the type. Transport levels are optional
+   evidence: a variable can occur in the inferred sort without
+   being a parameter of the solution. Keep a representable pair
+   or fall back to structural transport, never a dangling index. *)
+and rename_binder st meta domain codomain (inverse @ local) binder closure =
+  let rename term =
+    rename_with st meta domain codomain inverse (eval st closure.env term)
+  in
+  let binder =
+    match binder.tactic with
+    | None -> binder
+    | Some tactic -> { binder with tactic = Some (rename tactic) }
+  in
+  match binder.transport_levels with
+  | Open_levels (d, c) ->
+      let depth = st.depth in
+      let transport_levels =
+        try Open_levels (rename d, rename c)
+        with Exit | Mismatch ->
+          st.depth <- depth;
+          Unknown_levels
+      in
+      { binder with transport_levels }
+  | _ -> binder
 
 (* Upstream's occurs check fails only for a strongly rigid occurrence. Under
    another metavariable or a stuck call, the occurrence may still vanish, so

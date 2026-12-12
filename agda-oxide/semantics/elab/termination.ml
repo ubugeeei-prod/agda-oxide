@@ -181,7 +181,7 @@ let rec shift_from cutoff amount term =
       let body' = shift_from (cutoff + 1) amount body in
       if body' == body then term else Lam (binder, body')
   | Pi (binder, domain, body) ->
-      let binder' = map_tactic (shift_from cutoff amount) binder
+      let binder' = map_binder_terms (shift_from cutoff amount) binder
       and domain' = shift_from cutoff amount domain
       and body' = shift_from (cutoff + 1) amount body in
       if binder' == binder && domain' == domain && body' == body then term
@@ -224,7 +224,7 @@ let substitute count (arguments : term array) body =
         let body' = go (depth + 1) body in
         if body' == body then term else Lam (binder, body')
     | Pi (binder, domain, body) ->
-        let binder' = map_tactic (go depth) binder
+        let binder' = map_binder_terms (go depth) binder
         and domain' = go depth domain
         and body' = go (depth + 1) body in
         if binder' == binder && domain' == domain && body' == body then term
@@ -1182,7 +1182,7 @@ let check e group =
         Lam (binder, solved (level + 1) (VRigid (level, []) :: env) body)
     | Pi (binder, domain, body) ->
         Pi
-          ( map_tactic (solved level env) binder,
+          ( map_binder_terms (solved level env) binder,
             solved level env domain,
             solved (level + 1) (VRigid (level, []) :: env) body )
     | Proj (record, field, projection) ->

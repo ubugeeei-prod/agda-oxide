@@ -399,10 +399,10 @@ let closed_member_type core arguments count type_ =
           | Level_universe | Size_universe ) ->
           term
       | Lam (binder, body) ->
-          Lam (map_tactic (subst depth) binder, subst (depth + 1) body)
+          Lam (map_binder_terms (subst depth) binder, subst (depth + 1) body)
       | Pi (binder, domain, body) ->
           Pi
-            ( map_tactic (subst depth) binder,
+            ( map_binder_terms (subst depth) binder,
               subst depth domain,
               subst (depth + 1) body )
       | App (fn, argument) -> App (subst depth fn, subst depth argument)

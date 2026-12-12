@@ -255,6 +255,25 @@ cong f p i = f (p i)
       rejects ~bare:true ~options (through_box "left") "!=< PathP";
       accepts ~bare:true ~options
         (prefix ^ "test : {A : Set} (a : A) → left a ≡ right a\ntest = edge\n"));
+  it "should infer a projected path from a congruence argument" (fun () ->
+      let observe point =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+
+cong : {A B : Set} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
+cong f p i = f (p i)
+
+module _ {A : Set} (x : A) where
+  Fibre = Σ A (λ y → x ≡ y)
+  observe : (u v : Fibre) → u ≡ v → u .fst ≡ v .fst
+  observe u v p = cong (λ t → t .snd |}
+        ^ point ^ ") p\n"
+      in
+      accepts ~bare:true (observe "i1");
+      rejects ~bare:true (observe "i0") "!=<");
   it "should wait for a later operand to determine an overloaded path"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

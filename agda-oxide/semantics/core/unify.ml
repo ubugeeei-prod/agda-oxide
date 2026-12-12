@@ -70,7 +70,7 @@ and instantiate_arguments st size term =
   | Lam (binder, body) -> Lam (binder, instantiate_solved st (size + 1) body)
   | Pi (binder, domain, body) ->
       Pi
-        ( map_tactic (instantiate_solved st size) binder,
+        ( map_binder_terms (instantiate_solved st size) binder,
           instantiate_solved st size domain,
           instantiate_solved st (size + 1) body )
   | App (fn, argument) ->
@@ -3233,7 +3233,7 @@ let rec uses_field index field = function
   | Def _ | Con _ | Meta _ | Lit _ -> false
   | Lam (_, body) -> uses_field (index + 1) field body
   | Pi (binder, domain, body) ->
-      Option.fold ~none:false ~some:(uses_field index field) binder.tactic
+      binder_uses (uses_field index field) binder
       || uses_field index field domain
       || uses_field (index + 1) field body
   | App (fn, argument) ->

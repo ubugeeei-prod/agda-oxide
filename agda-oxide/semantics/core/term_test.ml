@@ -379,6 +379,11 @@ let () =
           (Lam (x, Lam (x, Var 2)), [ 0 ]);
           (Pi (x, Var 2, Var 0), [ 2 ]);
           (Pi ({ x with tactic = Some (Var 1) }, set, Var 0), [ 1 ]);
+          ( Pi
+              ( { x with transport_levels = Open_levels (Var 2, Var 0) },
+                set,
+                Var 0 ),
+            [ 0; 2 ] );
           (Pi (x, Var 0, App (Var 3, Var 2)), [ 0; 1; 2 ]);
           (App (Var 2, Var 1), [ 1; 2 ]);
           (Proj (Var 3, 0, 7), [ 3 ]);

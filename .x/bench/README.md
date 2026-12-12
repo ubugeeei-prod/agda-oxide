@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Open transport levels](history/2026_12_13_open_transport_levels/README.md)
+compare Stream and HLevels with separate domain and codomain levels.
+
 [Cubical demand experiments](history/2026_12_13_cubical_demand/README.md)
 compare fresh checks including imports, conversion work and allocation.
 [First expansion profiles](history/2026_12_13_cubical_expansion/README.md)

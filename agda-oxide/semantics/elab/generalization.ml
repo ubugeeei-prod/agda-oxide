@@ -192,7 +192,10 @@ let abstract_metas ?(depth = 0) ~arity metas term =
         | _ -> apply (go depth head) arguments)
     | Lam (binder, body) -> Lam (binder, go (depth + 1) body)
     | Pi (binder, domain, body) ->
-        Pi (map_tactic (go depth) binder, go depth domain, go (depth + 1) body)
+        Pi
+          ( map_binder_terms (go depth) binder,
+            go depth domain,
+            go (depth + 1) body )
     | Proj (record, field, projection) ->
         Proj (go depth record, field, projection)
     | Sort (Universe level) -> Sort (Universe (go depth level))
@@ -222,7 +225,7 @@ let zonk e (ctx : ctx) term =
         Lam (binder, go (level + 1) (VRigid (level, []) :: env) body)
     | Pi (binder, domain, body) ->
         Pi
-          ( map_tactic (go level env) binder,
+          ( map_binder_terms (go level env) binder,
             go level env domain,
             go (level + 1) (VRigid (level, []) :: env) body )
     | Proj (record, field, projection) ->

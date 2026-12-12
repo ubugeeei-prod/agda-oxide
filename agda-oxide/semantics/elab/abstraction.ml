@@ -21,7 +21,7 @@ let rec lower count depth = function
   | Lam (binder, body) -> Lam (binder, lower count (depth + 1) body)
   | Pi (binder, domain, body) ->
       Pi
-        ( map_tactic (lower count depth) binder,
+        ( map_binder_terms (lower count depth) binder,
           lower count depth domain,
           lower count (depth + 1) body )
   | App (fn, argument) -> App (lower count depth fn, lower count depth argument)
@@ -105,7 +105,7 @@ let rec replace needle placeholder depth term =
         Lam (binder, replace needle placeholder (depth + 1) body)
     | Pi (binder, domain, body) ->
         Pi
-          ( map_tactic (replace needle placeholder depth) binder,
+          ( map_binder_terms (replace needle placeholder depth) binder,
             replace needle placeholder depth domain,
             replace needle placeholder (depth + 1) body )
     | App (fn, argument) ->
@@ -139,7 +139,10 @@ let relevel ~size ~base ~of_level ~of_placeholder term =
         term
     | Lam (binder, body) -> Lam (binder, go (depth + 1) body)
     | Pi (binder, domain, body) ->
-        Pi (map_tactic (go depth) binder, go depth domain, go (depth + 1) body)
+        Pi
+          ( map_binder_terms (go depth) binder,
+            go depth domain,
+            go (depth + 1) body )
     | App (fn, argument) -> App (go depth fn, go depth argument)
     | Proj (record, field, projection) ->
         Proj (go depth record, field, projection)

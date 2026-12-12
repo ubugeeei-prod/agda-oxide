@@ -1202,6 +1202,17 @@ let check_application ~check ~apply e ctx token term type_
         family >= 0 && relation Explicit ctx.level producer = family
     | _ -> false
   in
+  (* In a congruence the lambda takes an element of the path's
+     carrier. A projection of that element can itself be a path.
+     Compare at a fresh point without solving the unknown domain. *)
+  let supplies_domain domain family =
+    match Core.force e.core domain with
+    | VPi ({ visibility = Explicit; _ }, input, _) ->
+        let point = VRigid (ctx.level + 1, []) in
+        Core.convertible e.core (ctx.level + 2) input
+          (Core.apply e.core family point)
+    | _ -> false
+  in
   let rec plan term applied_family defer_functions type_
       (arguments : argument list) operands =
     match (Core.force e.core type_, arguments) with
@@ -1219,15 +1230,17 @@ let check_application ~check ~apply e ctx token term type_
            && has_lambda family && operand proof
            && (not (has_lambda proof))
            && unknown_domain ctx.level domain
-           && returns_type ctx.level domain
            &&
            let path =
              Core.eval e.core (VRigid (ctx.level, []) :: closure.env) input
            in
-           Option.is_some (path_type e path)
-           && not
-                (Core.free_in 0 input
-                && mentions e (bind e ctx "" binder domain) ctx.level path) ->
+           match path_type e path with
+           | Some (_, line, _, _) ->
+               (returns_type ctx.level domain || supplies_domain domain line)
+               && not
+                    (Core.free_in 0 input
+                    && mentions e (bind e ctx "" binder domain) ctx.level path)
+           | None -> false ->
         (* In [subst (λ p → ...) q], the path [q] can determine whether
            [p i] is interval application. Its domain is independent of
            the family. Check it first, but apply in source order. *)

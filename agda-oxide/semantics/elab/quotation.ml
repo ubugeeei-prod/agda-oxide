@@ -184,7 +184,7 @@ let map_variables ?(expand = fun _ _ -> None) core replace term =
       | Var index when index >= bound -> replace bound (index - bound)
       | Lam (binder, body) -> Lam (binder, under body)
       | Pi (binder, domain, body) ->
-          Pi (map_tactic same binder, same domain, under body)
+          Pi (map_binder_terms same binder, same domain, under body)
       | App _ | Def _ -> (
           let head, arguments = Core.spine_view [] term in
           match expand head arguments with
@@ -305,7 +305,7 @@ let rec instantiate ~read_back e token level env term =
   | Lam (binder, body) -> Lam (binder, under ~read_back e token level env body)
   | Pi (binder, domain, codomain) ->
       Pi
-        ( binder,
+        ( map_binder_terms (instantiate ~read_back e token level env) binder,
           instantiate ~read_back e token level env domain,
           under ~read_back e token level env codomain )
   | Proj (record, field, projection) ->
@@ -320,8 +320,10 @@ and under ~read_back e token level env body =
 let rec occurs index = function
   | Var found -> found = index
   | Lam (_, body) -> occurs (index + 1) body
-  | Pi (_, domain, codomain) ->
-      occurs index domain || occurs (index + 1) codomain
+  | Pi (binder, domain, codomain) ->
+      binder_uses (occurs index) binder
+      || occurs index domain
+      || occurs (index + 1) codomain
   | App (head, argument) -> occurs index head || occurs index argument
   | Proj (record, _, _) -> occurs index record
   | Sort (Universe term | Proposition term | Strict term) -> occurs index term
@@ -333,7 +335,7 @@ let rec lower count depth = function
   | Lam (binder, body) -> Lam (binder, lower count (depth + 1) body)
   | Pi (binder, domain, codomain) ->
       Pi
-        ( map_tactic (lower count depth) binder,
+        ( map_binder_terms (lower count depth) binder,
           lower count depth domain,
           lower count (depth + 1) codomain )
   | App (head, argument) ->

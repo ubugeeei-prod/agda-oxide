@@ -451,6 +451,30 @@ let () =
           Rename.rename st meta 1 4
             [ (key, 0) ]
             (VRigid (2, [ EProj (0, 100) ]))));
+  it "should reindex transport levels or discard a pair outside the solution"
+    (fun () ->
+      let st = create () in
+      let meta = fresh_meta st in
+      let binder d c =
+        { (explicit "x") with transport_levels = Open_levels (d, c) }
+      in
+      let value =
+        VPi
+          ( binder (Var 0) (Var 1),
+            VSort VInterval_universe,
+            { env = [ variable 3; variable 1 ]; body = Var 0 } )
+      in
+      let body = Rename.rename st meta 2 4 [ (3, 0); (1, 1) ] value in
+      assert_eq
+        ~expected:(Pi (binder (Var 1) (Var 0), Sort Interval_universe, Var 0))
+        body;
+      assert_eq ~expected:[ 0; 1 ]
+        (List.sort Int.compare (Rename.free_variables 2 body));
+      let restricted = Rename.rename st meta 1 4 [ (3, 0) ] value in
+      assert_eq
+        ~expected:(Pi (explicit "x", Sort Interval_universe, Var 0))
+        restricted;
+      assert_eq ~expected:0 (depth st));
   it "should rename a binder tactic in the context outside its binder"
     (fun () ->
       let st = create () in

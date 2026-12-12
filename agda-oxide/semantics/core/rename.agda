@@ -369,3 +369,26 @@ address-in-bounds (extend bound _) first = bound
 address-in-bounds (extend _ fits) (later occurs) = address-in-bounds fits occurs
 
 -- This models array contents and bounds, not OxCaml's machine layout.
+
+-- Open transport levels are a pair of external variables. Reindex both
+-- through the solution spine or retain no evidence. A surviving pair must
+-- recover the original variables in the original order.
+module TransportLevels where
+  data Pair : Set where
+    levels : ℕ → ℕ → Pair
+
+  pair : Maybe ℕ → Maybe ℕ → Maybe Pair
+  pair (just d) (just c) = just (levels d c)
+  pair (just _) nothing = nothing
+  pair nothing _ = nothing
+
+  move : List ℕ → Pair → Maybe Pair
+  move σ (levels d c) = pair (invert σ d) (invert σ c)
+
+  restore : List ℕ → Pair → Maybe Pair
+  restore σ (levels i j) = pair (σ ⟨ i ⟩) (σ ⟨ j ⟩)
+
+  recover : ∀ σ p q → move σ p ≡ just q → restore σ q ≡ just p
+  recover σ (levels d c) q eq with invert σ d in left | invert σ c in right
+  recover σ (levels d c) .(levels i j) refl | just i | just j
+    rewrite invert-sound σ d i left | invert-sound σ c j right = refl

@@ -1752,6 +1752,33 @@ wrong B p = refl
 |}
         )
         "!=<");
+  it "should transport a Pi at separate open universe levels" (fun () ->
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      let source =
+        {|{-# OPTIONS --cubical --safe #-}
+module Demo where
+open import Agda.Primitive using (Level)
+open import Agda.Primitive.Cubical renaming (primTransp to tr; primINeg to ~_; primIMax to _∨_)
+open import Agda.Builtin.Cubical.Path
+refl : ∀ {ℓ} {A : Set ℓ} {x : A} → x ≡ x
+refl {x = x} = λ _ → x
+
+module _ (d c : Level) (A : I → Set d) (B : (i : I) → A i → Set c)
+         (f : (x : A i0) → B i0 x) (u : A i1) where
+  v : (i : I) → A i
+  v i = tr (λ j → A (i ∨ ~ j)) i u
+
+  law : tr (λ i → (x : A i) → B i x) i0 f u
+      ≡ tr (λ i → B i (v i)) i0 (f (v i0))
+  law = refl
+
+module _ (d c : Level) (A : Set d) (B : Set c) (f : A → B) (u : A) where
+  arrow : tr (λ _ → A → B) i0 f u ≡ |}
+      in
+      let law rhs = source ^ rhs ^ "\n  arrow = refl\n" in
+      accepts ~bare:true (law "tr (λ _ → B) i0 (f (tr (λ _ → A) i0 u))");
+      rejects ~bare:true (law "tr (λ _ → B) i0 (f u)") "!=<";
+      rejects ~bare:true (law "f (tr (λ _ → A) i0 u)") "!=<");
   it "should reduce transp by type former and check its side condition"
     (fun () ->
       let transport =
