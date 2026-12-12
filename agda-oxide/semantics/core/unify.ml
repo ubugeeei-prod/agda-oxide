@@ -2014,8 +2014,8 @@ and solve st level meta spine value left right =
 
 (* A type [D (E (?A Γ x))] with rigid datatypes [D] and [E] cannot agree
    with [?T Γ] until its flexible argument no longer needs [x]. Follow
-   rigid datatypes, postulates, function types, sorts, level maxima, and
-   open lambdas inside them. A clause application blocked on a rigid
+   rigid datatypes, postulates, variables, function types, sorts, level
+   maxima, and open lambdas inside them. A clause application blocked on a rigid
    variable stays neutral. A call waiting for a metavariable, primitive
    reduction or a rewrite can still lose its arguments. Upstream prunes
    the same metavariables in its occurs check, so [?B Γ = Set (?l Γ A)]
@@ -2041,6 +2041,7 @@ and restrict_datatype_arguments st level meta spine value =
         rigid_head id
         && List.for_all (function EApp _ -> true | EProj _ -> false) arguments
     | VBlocked (id, arguments, blocker) -> neutral id arguments blocker
+    | VRigid (_, EApp _ :: _) -> true
     | VSort (VUniverse _ | VProposition _ | VStrict _) | VPi _ -> true
     | _ -> false
   in
@@ -2066,6 +2067,15 @@ and restrict_datatype_arguments st level meta spine value =
           | VBlocked (id, arguments, blocker) ->
               if neutral id arguments blocker then
                 restrict_arguments scope allowed arguments
+          | VRigid (head, (EApp _ :: _ as arguments)) ->
+              (* [?g f x = f x (?z f x y)] forces [?z] to ignore [y].
+                 A projection can discard fields, so stop at such spines. *)
+              if
+                contains st head allowed
+                && List.for_all
+                     (function EApp _ -> true | EProj _ -> false)
+                     arguments
+              then restrict_arguments scope allowed arguments
           | VSort (VUniverse inner | VProposition inner | VStrict inner) ->
               restrict scope allowed inner
           | VLevel (_, atoms) -> restrict_atoms scope allowed atoms

@@ -32,6 +32,20 @@ module NeutralMap where
     result : (xs : List ℕ) → inferred xs ≡ test (λ i → mapped {suc} xs)
     result xs = refl
 
+-- The hidden argument of cong is first checked under x, y, z and p.
+-- The inferred operation only gets its two operands. Associativity
+-- then fixes the hidden argument to z.
+module RigidOperation (f op : ℕ → ℕ → ℕ)
+                      (cong : ∀ x y {z} → x ≡ y → f x z ≡ f y z)
+                      (assoc : ∀ x y z → f (op x y) z ≡ f x (f y z))
+                      (use : {g : ℕ → ℕ → ℕ} → (∀ x y z → x ≡ y → g x z ≡ g y z) →
+                             (∀ x y z → g (op x y) z ≡ g x (g y z)) → ℕ) where
+  inferred : ℕ
+  inferred = use (λ x y z p → cong x y p) assoc
+
+  computed : inferred ≡ use {f} (λ x y z p → cong x y {z} p) assoc
+  computed = refl
+
 module ReciprocalLevels where
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b
   same-result refl refl = refl

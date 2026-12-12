@@ -2315,6 +2315,33 @@ let () =
         (Unify.convertible st 2 inferred_type
            (VDef (pair, [ EApp scope; EApp scope ])))
         "the inferred type was not updated with its parameter");
+  it "should restrict the scope of an argument under a rigid variable"
+    (fun () ->
+      let st = create ~max_steps:4096 () in
+      let f = variable 0 and x = variable 1 and later = variable 2 in
+      let inferred = VFlex (fresh_meta st, [ EApp x; EApp f ]) in
+      let argument = VFlex (fresh_meta st, [ EApp later; EApp x; EApp f ]) in
+      let apply value = VRigid (0, [ EApp value; EApp x ]) in
+      assert_eq ~expected:true (Unify.try_equate st 3 inferred (apply argument));
+      assert_eq ~expected:false (Unify.try_equate st 3 argument later);
+      assert_eq ~expected:true (Unify.try_equate st 3 argument x);
+      assert_eq ~expected:true (Unify.convertible st 3 inferred (apply x));
+      assert_eq ~expected:[] (postponed st));
+  it "should not restrict arguments under an unavailable or projected head"
+    (fun () ->
+      let check head spine =
+        let st = create ~max_steps:4096 () in
+        let f = variable 0 and later = variable 1 in
+        let meta = fresh_meta st in
+        let argument = VFlex (meta, [ EApp later; EApp f ]) in
+        let inferred = VFlex (fresh_meta st, [ EApp f ]) in
+        Unify.equate st 2 inferred (VRigid (head, EApp argument :: spine));
+        assert_eq ~expected:false (meta_solved st meta);
+        equal_int ~expected:2 (meta_count st);
+        equal_int ~expected:1 (List.length (postponed st))
+      in
+      check 1 [];
+      check 0 [ EProj (0, 0) ]);
   it "should prune a sort's level metavariable of a variable out of scope"
     (fun () ->
       (* As upstream's occurs check: [?B x = Set (?l x a)] drops [a]. *)
