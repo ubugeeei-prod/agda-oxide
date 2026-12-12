@@ -2179,6 +2179,36 @@ let () =
       in
       assert_eq ~expected:kept (Unify.instantiate_solved st 0 kept);
       assert_eq ~expected:(Lit (Nat 0)) (Unify.instantiate_solved st 2 applied));
+  it "should share unchanged application prefixes when reading solutions"
+    (fun () ->
+      let st = create () in
+      let solved = fresh_meta st and pending = fresh_meta st in
+      Unify.equate st 0 (VFlex (solved, [])) (VLit (Nat 17));
+      let rec apply n term =
+        if n = 0 then term else apply (n - 1) (App (term, Var 0))
+      in
+      let prefix = apply 512 (Meta pending) in
+      let last = App (Var 0, Meta solved) in
+      let term = App (prefix, last) in
+      (match Unify.instantiate_solved st 1 term with
+      | App (fn, argument) ->
+          require (fn == prefix) "rebuilt an unchanged application prefix";
+          assert_eq ~expected:(App (Var 0, Lit (Nat 17))) argument
+      | _ -> fail "lost an open application");
+      assert_eq ~expected:false (meta_solved st pending));
+  it "should count the head and all arguments of ordinary calls" (fun () ->
+      let st = create () in
+      let binder = explicit "_" in
+      let binary = Pi (binder, set, Pi (binder, set, set)) in
+      let type_ = Pi (binder, binary, binary) in
+      let mask name first second =
+        let body = App (App (Var 2, first), second) in
+        let id = function_of st name type_ (Bind (Bind (Bind (Body body)))) in
+        Unify.nonvariant_arguments st id
+      in
+      equal_int ~expected:0b100 (mask "left" (Var 1) (Var 1));
+      equal_int ~expected:0b010 (mask "right" (Var 0) (Var 0));
+      equal_int ~expected:0 (mask "both" (Var 1) (Var 0)));
   it "should find the arguments that upstream polarity makes nonvariant"
     (fun () ->
       let st = create () in

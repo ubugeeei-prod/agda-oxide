@@ -44,33 +44,45 @@ let rec argument_heads st (heads @ local) arity pattern spine @ local =
 let solution_binder = explicit "x"
 let max_polarity_arguments = Sys.int_size - 1
 
+let rec application_head = function
+  | App (fn, _) -> application_head fn
+  | head -> head
+
+let read_solution st size term =
+  let env = List.init size (fun index -> VRigid (size - 1 - index, [])) in
+  quote st size (eval st env term)
+
 (* [term] under [size] variables, with each solved metavariable replaced by
-   its solution. Nothing else is reduced. *)
+   its solution. Every prefix of a call has the same head, so inspect it
+   once. Only arguments and other subterms can introduce new heads. *)
 let rec instantiate_solved st size term =
-  let same = instantiate_solved st in
-  match spine_view [] term with
-  | Meta meta, _ when meta_solved st meta ->
-      let env = List.init size (fun index -> VRigid (size - 1 - index, [])) in
-      quote st size (eval st env term)
-  | _ -> (
-      match term with
-      | Var _ | Def _ | Con _ | Meta _ | Lit _
-      | Sort
-          ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-          | Level_universe | Size_universe ) ->
-          term
-      | Lam (binder, body) -> Lam (binder, same (size + 1) body)
-      | Pi (binder, domain, body) ->
-          Pi
-            ( map_tactic (same size) binder,
-              same size domain,
-              same (size + 1) body )
-      | App (fn, argument) -> App (same size fn, same size argument)
-      | Proj (record, field, projection) ->
-          Proj (same size record, field, projection)
-      | Sort (Universe level) -> Sort (Universe (same size level))
-      | Sort (Proposition level) -> Sort (Proposition (same size level))
-      | Sort (Strict level) -> Sort (Strict (same size level)))
+  match application_head term with
+  | Meta meta when meta_solved st meta -> read_solution st size term
+  | _ -> instantiate_arguments st size term
+
+and instantiate_arguments st size term =
+  match term with
+  | Var _ | Def _ | Con _ | Meta _ | Lit _
+  | Sort
+      ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
+      | Level_universe | Size_universe ) ->
+      term
+  | Lam (binder, body) -> Lam (binder, instantiate_solved st (size + 1) body)
+  | Pi (binder, domain, body) ->
+      Pi
+        ( map_tactic (instantiate_solved st size) binder,
+          instantiate_solved st size domain,
+          instantiate_solved st (size + 1) body )
+  | App (fn, argument) ->
+      let argument' = instantiate_solved st size argument in
+      let fn' = instantiate_arguments st size fn in
+      if fn' == fn && argument' == argument then term else App (fn', argument')
+  | Proj (record, field, projection) ->
+      Proj (instantiate_solved st size record, field, projection)
+  | Sort (Universe level) -> Sort (Universe (instantiate_solved st size level))
+  | Sort (Proposition level) ->
+      Sort (Proposition (instantiate_solved st size level))
+  | Sort (Strict level) -> Sort (Strict (instantiate_solved st size level))
 
 (* A function with one clause and no match only renames its result; upstream
    [reduceHead] unfolds such aliases. *)
@@ -108,17 +120,18 @@ let nonvariant_arguments st id =
             ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
             | Level_universe | Size_universe ) ->
             mask
-        | Meta _ as meta -> solved slots depth mask meta
+        | Meta meta as term ->
+            if meta_solved st meta then solved slots depth mask term else mask
         | Lam (_, body) -> mentions slots (depth + 1) mask body
         | Pi (_, domain, body) ->
             mentions slots (depth + 1) (mentions slots depth mask domain) body
-        | App (fn, argument) as call -> (
-            match spine_view [] call with
-            | Def callee, arguments when callee = id ->
-                recursive slots depth mask 0 arguments
-            | Meta meta, _ when meta_solved st meta ->
-                solved slots depth mask call
-            | _ -> mentions slots depth (mentions slots depth mask fn) argument)
+        | App _ as call -> (
+            (* Only a recursive call needs the numbered argument list. *)
+            match application_head call with
+            | Def callee when callee = id ->
+                recursive slots depth mask 0 (snd (spine_view [] call))
+            | Meta meta when meta_solved st meta -> solved slots depth mask call
+            | _ -> mentions_spine slots depth mask call)
         | Proj (record, _, _)
         | Sort (Universe record | Proposition record | Strict record) ->
             mentions slots depth mask record
@@ -126,15 +139,12 @@ let nonvariant_arguments st id =
          each is applied to every variable in scope. Upstream instantiates
          them before it computes polarity, so their solutions count. *)
       and solved slots depth mask term =
-        match spine_view [] term with
-        | Meta meta, _ when meta_solved st meta ->
-            mentions slots depth mask
-              (instantiate_solved st (List.length slots + depth) term)
-        | _ -> mentions_spine slots depth mask term
+        mentions slots depth mask
+          (read_solution st (List.length slots + depth) term)
       and mentions_spine slots depth mask = function
         | App (fn, argument) ->
             mentions slots depth (mentions_spine slots depth mask fn) argument
-        | _ -> mask
+        | head -> mentions slots depth mask head
       (* A recursive call that passes an argument on in its own position does
          not use it. Upstream's occurrence graph reaches the same fixpoint:
          the edge from the argument back to itself adds no occurrence. *)
