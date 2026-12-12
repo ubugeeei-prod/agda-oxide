@@ -822,7 +822,8 @@ let check e group =
   (* The environment, its size, the types of the variables, and the
      variables usable for size decrease at the leaf whose calls are being
      compared. *)
-  let current = ref ([], 0, [], lazy []) in
+  let no_leaf = ([], 0, [], lazy []) in
+  let current = ref no_leaf in
   let sized = Sizes.active e in
   let sizes =
     match builtin e "SIZESUC" with
@@ -1086,7 +1087,15 @@ let check e group =
                  match rest with _ :: fields -> matches fields | [] -> false)
           | _ -> false
         in
-        if List.exists contains_fields env then VRigid (p, EApp opaque :: spine)
+        (* Quoting an inferred argument already applied the split. Its
+           calls run under an identity environment to avoid applying that
+           substitution twice. Rigid levels still name the same fields
+           in this leaf, including under the solution's lambdas. *)
+        let leaf, _, _, _ = !current in
+        if
+          List.exists contains_fields env
+          || (leaf != env && List.exists contains_fields leaf)
+        then VRigid (p, EApp opaque :: spine)
         else opaque
     | _ -> opaque
   and solution_shape env bound body arguments =
@@ -1898,7 +1907,8 @@ let check e group =
                     size (found_instances bound))
               used;
             calls ~guarded:true caller parameters env size
-              (found_instances term))
+              (found_instances term);
+            current := no_leaf)
     | Split_literal { cases; fallback; _ } ->
         (* Strings and characters have no constructor fields to descend into. *)
         Iarray.iter

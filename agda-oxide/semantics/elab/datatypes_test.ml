@@ -281,6 +281,20 @@ inside x y p q r s i j k l = cube (copy x) (copy y)
   (λ u v → copy (r u v)) (λ u v → copy (s u v)) i j k
 |}
         ));
+  it "should recognize descent in the inferred sides of a cube" (fun () ->
+      let inferred =
+        "cube _ _ _ _ (λ u v → copy (r u v)) (λ u v → copy (s u v)) "
+      in
+      accepts ~bare:true (cube ^ copy (inferred ^ "i j k"));
+      rejects ~bare:true
+        (cube ^ copy (inferred ^ "i1 j k"))
+        "at the endpoint i0";
+      let keep = cube ^ "keep : T Bool → T Bool → T Bool\nkeep x y = x\n" in
+      rejects ~bare:true
+        (keep
+        ^ copy ("keep (" ^ inferred ^ "i j k) (copy (cube x y p q r s i j k))")
+        )
+        "termination checking failed");
   it "should check each cube face with two generic coordinates" (fun () ->
       let wrong args message =
         rejects ~bare:true (cube ^ copy (map_cube ^ args)) message
