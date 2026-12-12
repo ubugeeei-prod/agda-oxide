@@ -1,0 +1,122 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 4a29163b..da8ae71c 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1018,17 +1018,19 @@ and eval_application st env head first rest =
+    its type and endpoints. A neutral retains the original six arguments,
+    even when forcing the point or path changed its head. *)
+ and eval_path st env id level family left right path first rest =
++  let event i = st.path_observations.(i) <- st.path_observations.(i) + 1 in
+   tick st;
+   let point = force st first in
+   match interval_endpoint st point with
+-  | Some Interval_zero -> apply_all st (eval st env left) rest
+-  | Some _ -> apply_all st (eval st env right) rest
++  | Some Interval_zero -> event 0; apply_all st (eval st env left) rest
++  | Some _ -> event 1; apply_all st (eval st env right) rest
+   | None -> (
+       let original = eval st env path in
+       let path = force st original in
+       match path_body st path point with
+-      | This value -> apply_all st value rest
++      | This value -> event 2; apply_all st value rest
+       | Null ->
++          event 3;
+           let right = eval st env right in
+           let left = eval st env left in
+           let family = eval st env family in
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 61f504f7..8e274a1a 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -663,6 +663,7 @@ let fresh_evaluation_cache = function
+   | Projections _ -> evaluation_cache Projection
+
+ type t = {
++  path_observations : int array;
+   evaluation : evaluation_cache;
+   mutable globals : global array;
+   mutable global_count : int;
+@@ -795,6 +796,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+     invalid_arg "Core.create: invalid resource limit";
+   let st =
+     {
++      path_observations = Array.make 4 0;
+       evaluation = evaluation_cache eval_mode;
+       globals = [||];
+       global_count = 0;
+@@ -894,6 +896,7 @@ let fork st ~fuel =
+     metas.(id) <- { solution; origin; birth; frozen; kept; irrelevant_goal }
+   done;
+   {
++    path_observations = Array.make 4 0;
+     evaluation = fresh_evaluation_cache st.evaluation;
+     globals;
+     global_count = st.global_count;
+@@ -1033,6 +1036,13 @@ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
+
+ let tick st =
++  if st.fuel land 8388607 = 0 && st.global_count > 1 then (
++    let name n =
++      let s = st.globals.(st.global_count - n).name in
++      String.sub s 0 (min (String.length s) 128) in
++    Printf.eprintf "sample %d %d %d %d %s %s\n%s%!" st.fuel st.global_count
++      st.origin st.depth (name 2) (name 1)
++      (Printexc.raw_backtrace_to_string (Printexc.get_callstack 50)));
+   if st.fuel = 0 then raise (Resource_exhausted Steps);
+   st.fuel <- st.fuel - 1
+
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 5b4978ef..8ed0334a 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -799,6 +799,16 @@ let face_branch st names level map value =
+    increments [solved]. A failed trial restores both solutions and count.
+    Neither quotation nor its guard escapes this comparison. *)
+ let compare_faces st names level maps left right (compare @ local) =
++  let trace = List.compare_length_with maps 8 = 0 in
++  let observe label work =
++    if not trace then work () else (
++      let before = Array.copy st.path_observations and steps = st.fuel in
++      let result = work () in
++      let delta i = st.path_observations.(i) - before.(i) in
++      Printf.eprintf "%s %d %d %d %d %d\n" label (steps - st.fuel)
++        (delta 0) (delta 1) (delta 2) (delta 3);
++      result)
++  in
+   let specialize () =
+     match st.evaluation with
+     | Families _ -> st.operand_capture = None && not (rewriting_active st)
+@@ -818,7 +828,7 @@ let compare_faces st names level maps left right (compare @ local) =
+             match !saved with
+             | Some (solved, body) when st.solved = solved -> body
+             | _ ->
+-                let body = quote_faces st level value in
++                let body = observe "read" (fun () -> quote_faces st level value) in
+                 saved := Some (st.solved, body);
+                 body
+         in
+@@ -830,9 +840,19 @@ let compare_faces st names level maps left right (compare @ local) =
+     | [] -> ()
+     | map :: rest ->
+         let env = if map = [] then [] else face_environment names level map in
+-        compare map
+-          (apply st (left map env) proof)
+-          (apply st (right map env) proof);
++        if trace then (
++          Printf.eprintf "map";
++          List.iter (fun (i, b) -> Printf.eprintf " %d=%b" i b) map;
++          Printf.eprintf "\n");
++        let use operand =
++          let restricted = observe "restrict" (fun () -> operand map env) in
++          observe "proof" (fun () -> apply st restricted proof)
++        in
++        let b = use right in
++        let a = use left in
++        let before = st.fuel in
++        compare map a b;
++        if trace then Printf.eprintf "compare %d\n" (before-st.fuel);
+         each rest
+   in
+   each maps [@nontail]

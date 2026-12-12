@@ -2694,6 +2694,95 @@ let () =
         equal_int ~expected:0 (depth st)
       in
       List.iter check [ Reference; Projection; Cached; Native ]);
+  let path_fixture st =
+    let names, _ = transport_fixture st in
+    let id = add st "apply" set (Primitive Path_apply) in
+    st.faces <- { st.faces with path = id; endpoints = names.endpoints };
+    let call l a x y p r =
+      List.fold_left (fun f t -> App (f, t)) (Def id) [ l; a; x; y; p; r ]
+    in
+    (id, call, Def names.endpoints.zero, Def names.endpoints.one)
+  in
+  it "should select the endpoint before building the path or its family"
+    (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let _, call, zero, one = path_fixture st in
+        let delay = add st "delay" set (function_ ()) in
+        install st delay (Bind (Body (Var 0)));
+        let costly = App (Def delay, Lit (Nat 41)) in
+        let run point left right =
+          let before = remaining_steps st in
+          let value =
+            Eval.eval st [] (call costly costly left right costly point)
+          in
+          assert_eq ~expected:(VLit (Nat 13)) value;
+          equal_int ~expected:0 (depth st);
+          before - remaining_steps st
+        in
+        let cost = match eval_mode with Cached | Native -> 1 | _ -> 5 in
+        let selected = Lit (Nat 13) in
+        equal_int ~expected:cost (run zero selected costly);
+        equal_int ~expected:cost (run one costly selected);
+        equal_int ~expected:5
+          (Eval.with_operand_capture st ~quotation:erased ~return:None
+             (fun () -> run zero selected costly));
+        let rule =
+          add_rewrite_rule st
+            {
+              proof = erased;
+              head = delay;
+              uninvertible = true;
+              patterns = [ Rewrite_variable 0 ];
+              arity = 1;
+              variables = 1;
+              rhs = Lit (Nat 5);
+            }
+        in
+        activate_rewrite_rules st [ rule ];
+        equal_int ~expected:5 (run one costly selected)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
+  it
+    "should use a path body at a neutral point and keep blocked inputs for \
+     retry" (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let id, call, zero, one = path_fixture st in
+        let b = explicit "i" in
+        let delay = add st "delay" set (function_ ()) in
+        install st delay (Bind (Body (Var 0)));
+        let costly = App (Def delay, Lit (Nat 19)) in
+        let at p = call costly costly costly costly p (Var 0) in
+        let env = [ VRigid (0, []) ] in
+        let test path =
+          let before = remaining_steps st in
+          assert_eq ~expected:(List.hd env) (Eval.eval st env (at path));
+          before - remaining_steps st
+        in
+        let extra = match eval_mode with Cached | Native -> 0 | _ -> 4 in
+        equal_int ~expected:(1 + extra) (test (Lam (b, Var 0)));
+        equal_int ~expected:(2 + extra) (test (Def delay));
+        let hole = fresh_meta st in
+        let path = VRigid (0, []) in
+        let term = call (Def level_zero) set zero one (Var 1) (Meta hole) in
+        let blocked = Eval.eval st [ VRigid (1, []); path ] term in
+        (match blocked with
+        | VBlocked
+            ( head,
+              [ EApp (VFlex (meta, [])); EApp original; _; _; _; _ ],
+              blocker )
+          when head = id && meta = hole && blocker = hole && original == path ->
+            ()
+        | _ -> fail "lost path spine or blocker");
+        assert_eq ~expected:term (Eval.quote st 2 blocked);
+        st.metas.(hole).solution <- Some (Eval.eval st [] one);
+        assert_eq ~expected:(Eval.eval st [] one) (Eval.force st blocked);
+        st.metas.(hole).solution <- None;
+        assert_eq ~expected:term (Eval.quote st 2 blocked);
+        equal_int ~expected:0 (depth st)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
   it "should open a transport above the live levels of nested closures"
     (fun () ->
       let st = create ~eval_mode:Native () in

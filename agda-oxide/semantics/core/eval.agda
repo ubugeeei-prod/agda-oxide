@@ -2258,6 +2258,27 @@ module PathEndpoints (V : Set) (Γ : ℕ → FaceSystems.Position → V) where
     sub-val k (var m) b ρ (or-r {k == m} f)
   red-sound (app x y (app x′ y′ p r) (var m)) w ρ = refl
 
+  -- An observation can omit any operands that do not contribute to the
+  -- selected reduct. Both applications must meet their boundary checks.
+  same-reduct : ∀ {t u} → WF t → WF u → red t ≡ red u → ∀ ρ → val t ρ ≡ val u ρ
+  same-reduct {t} {u} wt wu eq ρ =
+    trans (sym (red-sound t wt ρ))
+      (trans (cong (λ r → val r ρ) eq) (red-sound u wu ρ))
+
+  left-demand : ∀ x y p y′ p′ → WF (app x y p i0) → WF (app x y′ p′ i0) →
+    ∀ ρ → val (app x y p i0) ρ ≡ val (app x y′ p′ i0) ρ
+  left-demand x y p y′ p′ = λ w w′ → same-reduct {app x y p i0} {app x y′ p′ i0} w w′ refl
+
+  right-demand : ∀ x y p x′ p′ → WF (app x y p i1) → WF (app x′ y p′ i1) →
+    ∀ ρ → val (app x y p i1) ρ ≡ val (app x′ y p′ i1) ρ
+  right-demand x y p x′ p′ = λ w w′ → same-reduct {app x y p i1} {app x′ y p′ i1} w w′ refl
+
+  body-demand : ∀ x y x′ y′ k b m → WF (app x y (plam k b) (var m)) →
+    WF (app x′ y′ (plam k b) (var m)) → ∀ ρ →
+    val (app x y (plam k b) (var m)) ρ ≡ val (app x′ y′ (plam k b) (var m)) ρ
+  body-demand x y x′ y′ k b m w w′ =
+    same-reduct {app x y (plam k b) (var m)} {app x′ y′ (plam k b) (var m)} w w′ refl
+
   -- An endpoint.
   data End : Set where
     zero-end one-end : End

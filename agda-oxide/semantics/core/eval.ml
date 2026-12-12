@@ -1001,7 +1001,41 @@ and eval_sort st env = function
 (* Hold the first argument separately. Neutral globals can build their
    retained spine directly, without boxing that argument in a temporary list. *)
 and eval_application st env head first rest =
-  eval_application_from st env env 0 head first rest
+  if st.faces.path < 0 then eval_application_from st env env 0 head first rest
+  else
+    match head with
+    | App (App (App (App (App (Def id, level), family), left), right), path)
+      when (match st.evaluation with Families _ -> true | _ -> false)
+           && st.operand_capture = None
+           && (not (rewriting_active st))
+           && (not st.globals.(id).sealed)
+           && st.globals.(id).definition = Primitive Path_apply ->
+        eval_path st env id level family left right path first rest
+    | _ -> eval_application_from st env env 0 head first rest
+
+(* The point is evaluated first. Once it selects an endpoint the other
+   inputs are unnecessary. In the interior try the path before building
+   its type and endpoints. A neutral retains the original six arguments,
+   even when forcing the point or path changed its head. *)
+and eval_path st env id level family left right path first rest =
+  tick st;
+  let point = force st first in
+  match interval_endpoint st point with
+  | Some Interval_zero -> apply_all st (eval st env left) rest
+  | Some _ -> apply_all st (eval st env right) rest
+  | None -> (
+      let original = eval st env path in
+      let path = force st original in
+      match path_body st path point with
+      | This value -> apply_all st value rest
+      | Null ->
+          let right = eval st env right in
+          let left = eval st env left in
+          let family = eval st env family in
+          let level = eval st env level in
+          interval_stuck id
+            (level :: family :: left :: right :: original :: first :: rest)
+            [ point; path ])
 
 (* Reading a spine from right to left often visits the enclosing
    variables in order. [tail] is [env] without its first [next] cells.
@@ -1971,11 +2005,16 @@ and path_apply st id left right path point rest arguments =
   | Some Interval_zero -> apply_all st left rest
   | Some _ -> apply_all st right rest
   | None -> (
-      match force st path with
-      | VLam (_, closure) -> apply_all st (instantiate st closure point) rest
-      | VDef (head, _) as path when awaits_arguments st head ->
-          apply_all st (apply st path point) rest
-      | path -> interval_stuck id arguments [ point; path ])
+      let path = force st path in
+      match path_body st path point with
+      | This value -> apply_all st value rest
+      | Null -> interval_stuck id arguments [ point; path ])
+
+and path_body st path point =
+  match path with
+  | VLam (_, closure) -> This (instantiate st closure point)
+  | VDef (head, _) when awaits_arguments st head -> This (apply st path point)
+  | _ -> Null
 
 and awaits_arguments st id =
   match st.globals.(id).definition with
