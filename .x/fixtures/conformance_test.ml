@@ -114,6 +114,12 @@ let cases =
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Num.agda",
       haskell,
       Check (Ok 0) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Extra/Delay.agda",
+      haskell,
+      Check (Ok 10) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Applicative/FromMonad.agda",
+      haskell,
+      Check (Ok 8) );
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Semigroup/Def.agda",
       haskell,
       Check (Ok 8) );
@@ -370,6 +376,9 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Text/Regex/Properties.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 93) );
+    ( ".x/fixtures/git/standard_library/src/Data/Vec/Relation/Unary/AllPairs/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 7) );
     ("agda-oxide/semantics/elab/binders.agda", [], Check (Ok 25));
     ( ".x/fixtures/git/standard_library/src/Data/List/Kleene/AsList.agda",
       [ ".x/fixtures/git/standard_library/src" ],
