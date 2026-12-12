@@ -422,6 +422,42 @@ let cases =
     ( ".x/fixtures/git/cubical/Cubical/Foundations/Cubes/Dependent.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 18) );
+    ( ".x/fixtures/git/cubical/Cubical/Data/Containers/InductiveContainers.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 18) );
+    ( ".x/fixtures/git/cubical/Cubical/Foundations/Cubes/Subtypes.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 24) );
+    ( ".x/fixtures/git/cubical/Cubical/Foundations/Cubes/HLevels.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 15) );
+    ( ".x/fixtures/git/cubical/Cubical/Foundations/Cubes.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 42) );
+    ( ".x/fixtures/git/standard_library/src/Algebra/Module/Structures/Biased.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 329) );
+    ( ".x/fixtures/git/standard_library/src/Algebra/Module.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 0) );
+    ( ".x/fixtures/git/standard_library/src/Algebra/Properties/Lattice.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 87) );
+    ( ".x/fixtures/git/standard_library/src/Algebra/Properties/DistributiveLattice.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 97) );
+    ( ".x/fixtures/git/standard_library/src/Induction/InfiniteDescent.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 52) );
+    ( ".x/fixtures/git/standard_library/src/Relation/Binary/Construct/Closure/Equivalence.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 18) );
+    ( ".x/fixtures/git/standard_library/src/Relation/Binary/Construct/Closure/Equivalence/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 5) );
+    ( ".x/fixtures/git/standard_library/src/Relation/Binary/Rewriting.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 43) );
     ( ".x/fixtures/git/standard_library/src/Data/Fin/Induction.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 42) );
