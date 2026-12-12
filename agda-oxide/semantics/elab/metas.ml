@@ -31,7 +31,12 @@ let expect_meta_type ?(binder = false) e ctx token meta type_ =
   Sizes.bounded_meta e ctx token meta type_
 
 let typed_meta e ctx token type_ =
-  let term = fresh_meta e ctx in
+  (* A typed hole has a quantity obligation. Keep erased locals in
+     scope so the solution can pass them to erased arguments. *)
+  let term =
+    if Options.erasure e.options then Context.fresh_meta e.core ctx
+    else fresh_meta e ctx
+  in
   expect_meta_type e ctx token (eval e ctx term) type_;
   term
 
@@ -47,8 +52,9 @@ let weaken = function Strong -> Weak | position -> position
    are checked during elaboration, but inferred arguments can come from
    unification with a type, where erased names can appear freely. *)
 exception Erased_head
+exception Erased_variable
 
-let solution_erasure ~check_variables e ctx position expected solution =
+let solution_erasure ~index e ctx position expected solution =
   let core = e.core in
   let status = ref Usable in
   let wait () = if !status = Usable then status := Waiting in
@@ -105,8 +111,7 @@ let solution_erasure ~check_variables e ctx position expected solution =
     | VRigid (level, spine) ->
         let type_ =
           if level >= 0 && level < ctx.level then (
-            if check_variables && (slot_binder ctx level).erased then
-              raise Erased_head;
+            if (slot_binder ctx level).erased then raise Erased_variable;
             Some (slot_type ctx level))
           else None
         in
@@ -135,7 +140,7 @@ let solution_erasure ~check_variables e ctx position expected solution =
            its actual arguments here and leave the solution to that
            original obligation. A compile-time hole has no such guard. *)
         if
-          check_variables
+          index
           && List.exists
                (fun obligation ->
                  needs_erasure_check obligation
@@ -191,23 +196,28 @@ let usable_index_solution e ctx slot value =
   || (slot_binder ctx slot).erased
   ||
   try
-    solution_erasure ~check_variables:true e ctx Strong (slot_type ctx slot)
-      value
+    solution_erasure ~index:true e ctx Strong (slot_type ctx slot) value
     = Usable
-  with Erased_head -> false
+  with Erased_head | Erased_variable -> false
+
+let unsolved_argument e token =
+  fail e token
+    "unsolved metavariable: this implicit argument cannot be inferred"
 
 let check_solution_erasure e obligation solution =
   let ctx = obligation.obligation_ctx in
   let position = if obligation.obligation_irrelevant then Weak else Strong in
   try
-    solution_erasure ~check_variables:false e ctx position
-      obligation.obligation_type solution
-  with Erased_head ->
-    fail e obligation.obligation_token
-      (Printf.sprintf
-         "[MetaErasedSolution] Cannot instantiate a run-time metavariable to \
-          %s because the solution uses an erased definition"
-         (show e ctx solution))
+    solution_erasure ~index:false e ctx position obligation.obligation_type
+      solution
+  with
+  | Erased_variable -> unsolved_argument e obligation.obligation_token
+  | Erased_head ->
+      fail e obligation.obligation_token
+        (Printf.sprintf
+           "[MetaErasedSolution] Cannot instantiate a run-time metavariable to \
+            %s because the solution uses an erased definition"
+           (show e ctx solution))
 
 let finish_solution_erasure e obligation =
   let solution = obligation.obligation_meta in
@@ -710,10 +720,7 @@ let unsolved e first limit =
         (Core.meta_solved e.core meta
         || Core.meta_frozen e.core meta
         || (e.nesting > 0 && Core.meta_birth e.core meta < first))
-    then
-      fail e
-        (Core.meta_origin e.core meta)
-        "unsolved metavariable: this implicit argument cannot be inferred"
+    then unsolved_argument e (Core.meta_origin e.core meta)
   done
 
 let settle_constructors e =

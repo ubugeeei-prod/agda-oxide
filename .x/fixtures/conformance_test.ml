@@ -96,6 +96,15 @@ let cases =
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Data/List.agda",
       haskell,
       Check (Ok 20) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Num/Def.agda",
+      haskell,
+      Check (Ok 124) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Num/Integer.agda",
+      haskell,
+      Check (Ok 76) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Num/Nat.agda",
+      haskell,
+      Check (Ok 28) );
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Semigroup/Def.agda",
       haskell,
       Check (Ok 8) );

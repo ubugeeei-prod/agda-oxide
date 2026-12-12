@@ -61,6 +61,27 @@ erasedField : Shape (node n)
 erasedField = shape _
 |}
         ));
+  it "should infer erased locals only inside erased arguments" (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let declarations =
+        {|postulate
+  forget : @0 ℕ → ℕ
+  expose : ℕ → ℕ
+  P : ℕ → Set
+  infer : {x : ℕ} → P x
+|}
+      in
+      let check index rhs =
+        declarations ^ "test : (@0 n : ℕ) → P (" ^ index ^ ")\ntest n = " ^ rhs
+        ^ "\n"
+      in
+      List.iter
+        (fun rhs ->
+          accepts ~options (check "forget n" rhs);
+          accepts ~options (check "expose (forget n)" rhs);
+          rejects ~options (check "n" rhs) "unsolved metavariable";
+          rejects ~options (check "expose n" rhs) "unsolved metavariable")
+        [ "infer"; "infer {_}" ]);
   it "should recheck erasure after a blocked solution reduces" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let declarations =

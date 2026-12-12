@@ -881,8 +881,8 @@ let render_term e names term =
 let show_term e ctx term = render_term e (Context.display ctx) term
 let show e ctx value = show_term e ctx (quote e ctx value)
 
-(* In run-time mode a new metavariable cannot depend on erased variables, so
-   its solution cannot use them. *)
+(* Untyped metavariables have no quantity obligation. Exclude erased
+   variables from their scope in run-time mode. *)
 let fresh_meta e ctx =
   if e.compile_time > 0 then Context.fresh_meta e.core ctx
   else Context.fresh_meta e.core (Context.without_erased ctx)

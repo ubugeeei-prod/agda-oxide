@@ -1073,3 +1073,16 @@ The full corpus was running concurrently.
 
 [Ordinary projection control and samples](history/2026_12_12_overloaded_instances/README.md)
 for [decision 0809](../decisions/0809_overloaded_instances.md).
+
+## Erased locals in solutions
+
+For [decision 0811](../decisions/0811_erased_locals_in_solutions.md),
+check 192 definitions of the form
+`test : (@0 m : Nat) → (n : Nat) → P (expose (forget n))` with
+`test m n = infer`. The hidden argument uses the ordinary variable,
+with an erased local in scope. Agda 2.8.0 accepted the control with
+double checking. Both pinned OxCaml dev binaries reported 196 definitions.
+Ten alternating fresh-process pairs after two warm-up pairs on Darwin
+arm64 gave median wall times of 10.21 ms at `1cf5bead` and 10.20 ms
+with this change. The full corpus ran concurrently.
+[Raw samples](history/2026_12_12_erased_locals/erased_locals.csv).
