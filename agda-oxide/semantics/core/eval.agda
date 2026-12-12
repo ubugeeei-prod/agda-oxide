@@ -160,6 +160,26 @@ module CurriedProjection (V : Set) where
   run-capture [] env i = refl
   run-capture (x ∷ xs) env i = run-capture xs env i
 
+-- The terminal instruction projects the current record and applies the
+-- unconsumed arguments. Its observation may itself block or fail.
+module FieldCall {V R : Set} (finish : V → List V → R) where
+  ordinary : ℕ → List V → List V → Maybe R
+  ordinary zero [] args = nothing
+  ordinary zero (record-value ∷ env) args = just (finish record-value args)
+  ordinary (suc n) env [] = nothing
+  ordinary (suc n) env (next ∷ args) = ordinary n (next ∷ env) args
+
+  direct : ℕ → V → List V → Maybe R
+  direct zero current args = just (finish current args)
+  direct (suc n) current [] = nothing
+  direct (suc n) current (next ∷ args) = direct n next args
+
+  agrees : ∀ n current env args →
+    direct n current args ≡ ordinary n (current ∷ env) args
+  agrees zero current env args = refl
+  agrees (suc n) current env [] = refl
+  agrees (suc n) current env (x ∷ xs) = agrees n x (current ∷ env) xs
+
 -- A named helper forwards a macro operand through a simple leaf.
 -- The source includes its lexical context. Evaluation may identify
 -- different sources, so pair them with fresh leaf bindings by position.

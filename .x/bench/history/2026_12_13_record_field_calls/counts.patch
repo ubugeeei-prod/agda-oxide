@@ -1,0 +1,101 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 5ef1faaf..03e47598 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -616,6 +616,16 @@ let rec collect_slice values tail rest =
+       else collect_slice more tail (value :: rest)
+   | [] -> assert false
+
++let stats = Iarray.init 86 (fun _ -> Iarray.init 24 (fun _ -> Atomic.make 0))
++let note k i = Atomic.incr (Iarray.get (Iarray.get stats k) i)
++let () = at_exit (fun () -> Iarray.iteri (fun k row -> Iarray.iteri (fun i cell -> let n = Atomic.get cell in if n>0 then Printf.eprintf "count,%d,%d,%d\n" k i n) row) stats)
++let tag = function Var _->0 | Def _->1 | Con _->2 | Meta _->3 | Lam _->4 | Pi _->5 | App _->6 | Proj _->7 | Sort _->8 | Lit _->9
++let rec root = function App(f,_) -> root f | v -> tag v
++let rec max_slot n = function
++ | App(f,Var i) -> if i>n then max_slot i f else max_slot n f
++ | App _ -> -2 | Meta _ | Var _ | Def _ | Con _ -> n | _ -> -3
++let rec proj_root n = function Proj(r,_,_) -> proj_root (n+1) r | r -> #(tag r, min 23 n)
++let observe path size kind body = match body with Proj _ -> let #(t,n)=proj_root 0 body in note path t; note size n; (if t=0 then note kind n) | _ -> ()
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -664,6 +674,7 @@ and eval_variable_call st env supplied tail next count head =
+   | App (fn, Var index), _ :: more when index = next ->
+       eval_variable_call st env supplied more (index + 1) (count + 1) fn
+   | _ -> (
++      note 9 (tag head);
+       let result =
+         match head with
+         | Meta id -> eval_meta_slice st id supplied tail count
+@@ -676,12 +687,15 @@ and eval_variable_call st env supplied tail next count head =
+           eval_application_from st env tail next head first rest)
+
+ and eval_meta_slice st id supplied tail count =
++  note 2 (min count 23);
+   match st.metas.(id).solution with
+   | None -> This (VFlex (id, slice_spine supplied tail))
+   | Some (VLam (_, closure)) -> (
+       match applied_leaf closure.body (count - 1) with
+       | Null -> Null
+       | This body ->
++          observe 10 11 12 body; note 3 (tag body); note 4 (root body);
++          (if tag body = 6 then (note 5 (min 23 (max_slot (-1) body + 3)); note 6 (if tail == closure.env then 1 else 0)));
+           enter st;
+           let value =
+             match body with
+@@ -727,6 +741,7 @@ and eval_application_from st env tail next head first rest =
+           eval_application_from st env tail (index + 1) fn value (first :: rest)
+       | [] -> raise (Internal "unbound variable"))
+   | App (fn, argument) ->
++      note 7 (tag argument); note 8 (root argument);
+       let argument = eval st env argument in
+       eval_application_from st env tail next fn argument (first :: rest)
+   | Def id -> (
+@@ -747,7 +762,7 @@ and eval_application_from st env tail next head first rest =
+                   bind_call tree [ first ] 1 rest
+                 in
+                 match leaf with
+-                | Body body -> case_body st body env surplus
++                | Body body -> observe 52 53 54 body; (match body with Proj(Var i,_,_) -> note (60 + min 23 size) (min 23 i) | _ -> ()); case_body st body env surplus
+                 | _ -> run st id leaf env size surplus (first :: rest))
+           in
+           st.depth <- st.depth - 1;
+@@ -2336,6 +2351,7 @@ and builtin_nat st builtin arguments =
+   | _ -> Null
+
+ and case_body st body env arguments =
++  observe 13 14 15 body; note 0 (tag body); note 1 (root body);
+   tick st;
+   let value = eval st env body in
+   apply_all st value arguments
+@@ -2362,6 +2378,7 @@ and run st id tree env size arguments all =
+       let branch ordinal fields =
+         match Iarray.get branches ordinal with
+         | Some (count, subtree) ->
++            (match subtree with Body b -> observe 55 56 57 b; note 58 (tag b) | _ -> note 59 0);
+             run st id subtree (fields @ env) (size + count) arguments all
+         | None -> stuck_run st id all (VBlocked (id, spine_of all, rigid))
+       in
+@@ -2431,11 +2448,13 @@ and apply_from st fn argument rest =
+    A variable body selects an existing value. Other bodies need the environment
+    extended with exactly the consumed prefix, including for partial application. *)
+ and apply_body st env body argument rest =
++  observe 16 17 18 body;
+   enter st;
+   let #(value, surplus) =
+     match (body, rest) with
+     | Lam (_, inner), next :: more ->
+         let #(leaf, last, tail, distance) = curried_leaf inner next more 1 in
++        observe 19 20 21 leaf;
+         (* [distance] is the index of the outermost supplied binder. The
+            intervening arguments occur in reverse de Bruijn order in [rest]. *)
+         let value =
+@@ -2529,7 +2548,7 @@ and arguments_of spine =
+
+ and project st record field projection =
+   match record with
+-  | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
++  | VCon (_, fields) -> let n = List.length fields in note (24 + min 23 n) (min 23 (max 0 field)); field_at fields (n - 1 - field)
+   | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)
+   | VDef
+       ( id,

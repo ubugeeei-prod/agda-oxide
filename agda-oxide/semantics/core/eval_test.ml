@@ -438,6 +438,137 @@ let () =
             if Eval.eval st env call == expected then incr hits
           done;
           !hits));
+  it "should project a supplied or captured record in a solved meta" (fun () ->
+      let st = create ~max_depth:1 ~max_steps:0 () in
+      let id = fresh_meta st and pending = fresh_meta st in
+      let b = explicit "_" in
+      let first = VRigid (12, []) and second = VRigid (15, []) in
+      let pair = VCon (0, [ second; first ]) in
+      let env = [ VLit (Nat 0); pair; VFlex (pending, []); VLit (Nat 9) ] in
+      let captured = [ VCon (0, [ first; second ]) ] in
+      let call = App (App (Meta id, Var 2), Var 1) in
+      let solve index =
+        st.metas.(id).solution <-
+          Some
+            (Eval.eval st captured (Lam (b, Lam (b, Proj (Var index, 0, id)))))
+      in
+      solve 0;
+      require (Eval.eval st env call == first) "lost the supplied field";
+      let iterations = 100_000 in
+      Test.measure_allocation "meta_record_field" ~iterations
+        ~expected:iterations (fun () ->
+          let hits = ref 0 in
+          for _ = 1 to iterations do
+            if Eval.eval st env call == first then incr hits
+          done;
+          !hits);
+      solve 2;
+      require (Eval.eval st env call == second) "lost the captured field";
+      solve 1;
+      let blocked = Eval.eval st env call in
+      assert_eq ~expected:(VFlex (pending, [ EProj (0, id) ])) blocked;
+      st.metas.(pending).solution <- Some pair;
+      require (Eval.force st blocked == first) "lost the projected blocker";
+      equal_int ~expected:0 (remaining_steps st);
+      equal_int ~expected:0 (depth st);
+      solve 3;
+      raises ~expected:"unbound captured record"
+        ~matches:(function Internal "unbound variable" -> true | _ -> false)
+        (fun () -> ignore (Eval.eval st env call)));
+  it "should compile only bounded projections of the last parameter" (fun () ->
+      let rec bind n body = if n = 0 then body else bind (n - 1) (Bind body) in
+      let body = Body (Proj (Var 0, 1, 7)) in
+      List.iter
+        (fun arity ->
+          let tree = bind arity body in
+          match (tree, compile_field_call tree) with
+          | Bind next, Some plan ->
+              require (plan.after_first == next) "lost the installed tree";
+              assert_eq
+                ~expected:(arity - 1, 1, 7)
+                (plan.remaining_binders, plan.field, plan.projection)
+          | _ -> fail "missing field call")
+        [ 1; 2; 32 ];
+      List.iter
+        (fun tree -> assert_eq ~expected:None (compile_field_call tree))
+        [
+          body;
+          bind 33 body;
+          bind 2 (Body (Proj (Var 1, 0, 7)));
+          bind 2 (Bound (Var 0, body));
+        ]);
+  it "should agree with the installed projection tree at each call boundary"
+    (fun () ->
+      let run compiled args fuel depth_limit update =
+        let st =
+          create ~eval_mode:Native ~max_steps:fuel ~max_depth:depth_limit ()
+        in
+        let id = add st "project" set (function_ ()) in
+        let tree = Bind (Bind (Bind (Body (Proj (Var 0, 0, id))))) in
+        install st id tree;
+        if compiled then (global st id).field_call <- compile_field_call tree;
+        update st id;
+        let identity = Eval.eval st [] (Lam (explicit "x", Var 0)) in
+        let env =
+          [
+            VLit (Nat 12); VCon (0, [ identity ]); VRigid (7, []); VLit (Nat 4);
+          ]
+        in
+        let call =
+          List.fold_left (fun fn index -> App (fn, Var index)) (Def id) args
+        in
+        let result =
+          try Ok (Eval.eval st env call)
+          with (Internal _ | Resource_exhausted _) as exn -> Error exn
+        in
+        (result, remaining_steps st, depth st)
+      in
+      let unchanged _ _ = () in
+      let replace st id = install st id (Bind (Bind (Bind (Body (Var 1))))) in
+      let withhold st id =
+        match (global st id).definition with
+        | Function fn -> fn.tree <- None
+        | _ -> fail "expected a projection function"
+      in
+      let rewrite st id =
+        let rule =
+          add_rewrite_rule st
+            {
+              proof = erased;
+              head = id;
+              uninvertible = true;
+              patterns = [ Rewrite_variable 0; Rewrite_variable 1 ];
+              arity = 2;
+              variables = 2;
+              rhs = Lit (Nat 17);
+            }
+        in
+        activate_rewrite_rules st [ rule ]
+      in
+      let compare args fuel limit update =
+        let expected = run false args fuel limit update in
+        let actual = run true args fuel limit update in
+        assert_eq ~expected actual;
+        let value, _, _ = actual in
+        value
+      in
+      ignore (compare [ 3; 2 ] 0 1 unchanged);
+      assert_eq ~expected:(Ok (VLit (Nat 17))) (compare [ 3; 2 ] 16 3 rewrite);
+      (match compare [ 3; 2; 1 ] 0 1 withhold with
+      | Ok (VBlocked (id, _, blocker)) when blocker = undefined id -> ()
+      | _ -> fail "reduced a withheld projection");
+      ignore (compare [ 3; 2; 1 ] 1 1 unchanged);
+      assert_eq ~expected:(Ok (VLit (Nat 12)))
+        (compare [ 3; 2; 1; 0 ] 1 2 unchanged);
+      assert_eq ~expected:(Error (Resource_exhausted Depth))
+        (compare [ 3; 2; 1; 0 ] 1 1 unchanged);
+      assert_eq ~expected:(Error (Resource_exhausted Steps))
+        (compare [ 3; 2; 0 ] 0 1 unchanged);
+      assert_eq ~expected:(Error (Internal "unbound variable"))
+        (compare [ 4; 2; 1 ] 0 0 unchanged);
+      assert_eq
+        ~expected:(Ok (VRigid (7, [])))
+        (compare [ 3; 2; 1 ] 1 1 replace));
   it "should preserve every argument and the captured environment" (fun () ->
       let st = create ~max_depth:1 ~max_steps:0 () in
       let binder = explicit "_" in

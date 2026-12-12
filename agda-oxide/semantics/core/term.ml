@@ -427,7 +427,29 @@ type definition =
   | Constructor of constructor
   | Primitive of primitive
 
+(* A leading Bind has already consumed the first argument at the direct
+   entry. The remaining tree is immutable and identifies the compiled body. *)
+type field_call = {
+  after_first : tree;
+  remaining_binders : int;
+  field : int;
+  projection : int;
+}
+
+let compile_field_call = function
+  | Bind after_first ->
+      let rec scan remaining_binders = function
+        | Bind next when remaining_binders < 31 ->
+            scan (remaining_binders + 1) next
+        | Body (Proj (Var 0, field, projection)) ->
+            Some { after_first; remaining_binders; field; projection }
+        | _ -> None
+      in
+      scan 0 after_first
+  | _ -> None
+
 type global = {
+  mutable field_call : field_call option;
   name : string;
   mutable declared_fixity : declared_fixity option;
   mutable type_ : term;
@@ -665,6 +687,7 @@ let dummy_global () =
   {
     name = "";
     declared_fixity = None;
+    field_call = None;
     type_ = Var 0;
     type_value = VLit (Nat 0);
     definition = Axiom;
@@ -720,6 +743,7 @@ let add_global st ~name ~type_ ~type_value definition =
     {
       name;
       declared_fixity = None;
+      field_call = None;
       type_;
       type_value;
       definition;

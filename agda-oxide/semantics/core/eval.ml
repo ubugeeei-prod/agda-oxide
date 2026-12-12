@@ -627,6 +627,16 @@ let rec collect_slice values tail rest =
       else collect_slice more tail (value :: rest)
   | [] -> assert false
 
+let[@inline] slice_variable supplied count captured slot =
+  if slot < count then lookup supplied slot else lookup captured (slot - count)
+
+let rec field_argument remaining argument rest =
+  if remaining = 0 then #(This argument, rest)
+  else
+    match rest with
+    | next :: more -> field_argument (remaining - 1) next more
+    | [] -> #(Null, [])
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -663,6 +673,8 @@ let rec eval st env term =
           match fn with
           | App _ | Def _ -> eval_application st env fn argument []
           | _ -> apply st (eval st env fn) argument))
+  | Proj (Var slot, field, projection) ->
+      project st (lookup env slot) field projection
   | Proj (record, field, projection) ->
       project st (eval st env record) field projection
   | Sort sort -> VSort (eval_sort st env sort)
@@ -696,8 +708,11 @@ and eval_meta_slice st id supplied tail count =
           enter st;
           let value =
             match body with
-            | Var slot when slot >= count -> lookup closure.env (slot - count)
-            | Var slot -> lookup supplied slot
+            | Var slot -> slice_variable supplied count closure.env slot
+            | Proj (Var slot, field, projection) ->
+                project st
+                  (slice_variable supplied count closure.env slot)
+                  field projection
             | Def _ | Con _ | Lit _ | Meta _ -> eval st [] body
             | _ -> eval st (bind_slice supplied tail closure.env) body
           in
@@ -741,7 +756,8 @@ and eval_application_from st env tail next head first rest =
       let argument = eval st env argument in
       eval_application_from st env tail next fn argument (first :: rest)
   | Def id -> (
-      match st.globals.(id).definition with
+      let global = st.globals.(id) in
+      match global.definition with
       | Function { tree = Some (Bind tree); builtin = None; _ }
         when direct_case_entry st.evaluation rest ->
           (* The collector already holds [first] outside [rest]. A body can
@@ -749,17 +765,32 @@ and eval_application_from st env tail next head first rest =
              rewrite and need the original call, including surplus arguments. *)
           enter st;
           let value =
-            match rest with
-            | [] ->
-                let only = [ first ] in
-                run st id tree only 1 [] only
-            | _ -> (
-                let #(leaf, env, size, surplus) =
-                  bind_call tree [ first ] 1 rest
+            match global.field_call with
+            | Some plan when plan.after_first == tree -> (
+                let #(record, surplus) =
+                  field_argument plan.remaining_binders first rest
                 in
-                match leaf with
-                | Body body -> case_body st body env surplus
-                | _ -> run st id leaf env size surplus (first :: rest))
+                match record with
+                | This record ->
+                    tick st;
+                    apply_all st
+                      (project st record plan.field plan.projection)
+                      surplus
+                | Null ->
+                    let all = first :: rest in
+                    stuck_run st id all (VDef (id, spine_of all)))
+            | _ -> (
+                match rest with
+                | [] ->
+                    let only = [ first ] in
+                    run st id tree only 1 [] only
+                | _ -> (
+                    let #(leaf, env, size, surplus) =
+                      bind_call tree [ first ] 1 rest
+                    in
+                    match leaf with
+                    | Body body -> case_body st body env surplus
+                    | _ -> run st id leaf env size surplus (first :: rest)))
           in
           st.depth <- st.depth - 1;
           value
