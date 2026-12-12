@@ -440,6 +440,33 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Data/List/Relation/Binary/Sublist/Propositional/Example/UniqueBoundVariables.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 99) );
+    ( ".x/fixtures/git/cubical/Cubical/Structures/Product.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 5) );
+    ( ".x/fixtures/git/cubical/Cubical/Codata/M/MRecord.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 11) );
+    ( ".x/fixtures/git/cubical/Cubical/Codata/Containers/Coalgebras.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 11) );
+    ( ".x/fixtures/git/standard_library/src/Data/Product/Function/Dependent/Setoid.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 45) );
+    ( ".x/fixtures/git/standard_library/src/Data/Product/Function/Dependent/Setoid/WithK.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 0) );
+    ( ".x/fixtures/git/standard_library/src/Data/Product/Function/Dependent/Propositional/WithK.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 2) );
+    ( ".x/fixtures/git/standard_library/src/Codata/Sized/Stream/Bisimilarity.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 51) );
+    ( ".x/fixtures/git/standard_library/src/Codata/Sized/Stream/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 45) );
+    ( ".x/fixtures/git/standard_library/src/Codata/Sized/Colist/Bisimilarity.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 53) );
     ( ".x/fixtures/git/standard_library/src/Data/Trie.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 78) );
