@@ -628,8 +628,8 @@ let pattern_binding e (ctx : ctx) token (clause : Parse.clause) =
 
 (* Define a function from its clauses. Clauses that project the result
    define it field by field, each field as a function of its own. *)
-let rec define_group ?(allow_named = true) ?(defer_metas = false) ?field_modules
-    e ctx id name head mine =
+let rec define_group ?(allow_named = true) ?(defer_metas = false)
+    ?(path_field = false) ?field_modules e ctx id name head mine =
   let projected = List.exists Copatterns.projected mine in
   if
     (not projected)
@@ -644,7 +644,9 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false) ?field_modules
       (build_nodes ~allow_named e ctx name mine None)
   else
     let mark = Core.meta_count e.core in
-    let missing, boundaries, parts = Copatterns.plan e ctx id name head mine in
+    let missing, boundaries, parts =
+      Copatterns.plan ~path_field e ctx id name head mine
+    in
     (* A later field can determine an implicit argument of an earlier
        field, as when an identity law fixes the arguments of composition.
        Check every helper now and require all its metas at the enclosing
@@ -675,8 +677,9 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false) ?field_modules
     in
     let field_modules = if named then Some (ref []) else field_modules in
     Copatterns.define e id parts (fun (part : Copatterns.part) ->
-        define_group ?field_modules ~allow_named ~defer_metas:defer e ctx
-          part.auxiliary part.name part.token part.clauses);
+        define_group ?field_modules ~allow_named ~defer_metas:defer
+          ~path_field:(path_field || boundaries <> [])
+          e ctx part.auxiliary part.name part.token part.clauses);
     Copatterns.refute_missing e head missing;
     List.iter (Copatterns.check_boundary e head) boundaries;
     let own, others =

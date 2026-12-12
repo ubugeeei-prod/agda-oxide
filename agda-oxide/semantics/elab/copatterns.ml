@@ -168,8 +168,8 @@ let rec open_result e (ctx : ctx) type_ =
 (* Split the clauses of [id] by the field they define, declare a function for
    each field, and make [id] the constructor applied to those functions. The
    parts come back in the order their fields are first given. *)
-let plan e (ctx : ctx) id name head (clauses : (int * Parse.clause * lhs) list)
-    =
+let plan ~path_field e (ctx : ctx) id name head
+    (clauses : (int * Parse.clause * lhs) list) =
   let target = ref (Core.global e.core id).type_value in
   for slot = 0 to ctx.level - 1 do
     target := instantiate_pi e !target (slot_value ctx slot)
@@ -370,9 +370,10 @@ let plan e (ctx : ctx) id name head (clauses : (int * Parse.clause * lhs) list)
   (* An irrelevant field holds the one erased value, whatever its clauses
      say; they are checked all the same. *)
   let leaf =
-    (* A projected path can use a sibling field at the same point.
-       Building the whole constructor eagerly would re-enter the caller. *)
-    if lazy_ || boundaries <> [] then
+    (* A projected path can use a sibling field at the same point,
+       even after applying a field to arguments. Keep every nested
+       copattern lazy so selecting one field cannot re-enter its caller. *)
+    if lazy_ || path_field || boundaries <> [] then
       Copattern
         {
           record = data;

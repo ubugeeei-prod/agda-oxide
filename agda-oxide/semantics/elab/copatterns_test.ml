@@ -428,6 +428,28 @@ line : (r : R) → box (value r) ≡p r
         (line ^ "value (line r i) = suc (value r)\n")
         "at the endpoint i0";
       rejects ~options (line ^ "line r i = r\n") "at the endpoint i0");
+  it "should select a sibling after a path projection and an argument"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let program first second =
+        pair
+        ^ {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+point : (ℕ → ℕ × ℕ) × ℕ
+point = (λ n → n , n) , zero
+line : point ≡p point
+line i .fst n .fst = |}
+        ^ first ^ "\nline i .fst n .snd = " ^ second ^ "\nline i .snd = zero\n"
+      in
+      let sibling = "line i .fst n .fst" in
+      accepts ~options
+        (program "n" sibling
+       ^ "ok : (i : I) → line i .fst 2 .snd ≡p 2\nok i j = 2\n");
+      rejects ~options (program "suc n" sibling) "at the endpoint i0";
+      rejects ~options
+        (program "n" "line i .fst n .snd")
+        "termination checking failed");
   it "should follow only written nested projections at a path boundary"
     (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
