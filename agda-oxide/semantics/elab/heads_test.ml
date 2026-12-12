@@ -4,6 +4,27 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should share enclosing parameters when a postfix field infers its record"
+    (fun () ->
+      let fields =
+        {|
+module _ (A : Set) (x : A) where
+  record R (B : Set) : Set where
+    field
+      value : B
+      proof : x ≡ x
+  open R
+|}
+      in
+      let read body =
+        fields ^ "  read : ∀ r → r .value ≡ zero → ℕ\n  read r _ = " ^ body
+        ^ "\n"
+      in
+      accepts (read "r .value");
+      rejects (read "x") "A !=< Nat";
+      rejects
+        (fields ^ "  read : ∀ r → r .proof ≡ refl → ℕ\n  read r _ = zero\n")
+        "unsolved metavariable");
   it "should allow erased variables and definitions only in compile-time mode"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in

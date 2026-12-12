@@ -497,19 +497,25 @@ let postfix_projection e ctx token term type_ projection =
     with
     | VFlex _, Some (record, _) ->
         let info = Option.get (datatype_of e record) in
-        let rec parameters count record_type arguments =
-          if count = 0 then List.rev arguments
+        (* Parameters bound by an enclosing module are already in scope,
+           just as for a prefix application of the projection. *)
+        let shared = shared_parameters e ctx record in
+        let rec parameters slot record_type arguments =
+          if slot = info.parameters then List.rev arguments
           else
             match Core.force e.core record_type with
             | VPi (_, domain, closure) ->
-                let argument = eval e ctx (typed_meta e ctx token domain) in
-                parameters (count - 1)
+                let argument =
+                  if slot < shared then slot_value ctx slot
+                  else eval e ctx (typed_meta e ctx token domain)
+                in
+                parameters (slot + 1)
                   (Core.instantiate e.core closure argument)
                   (argument :: arguments)
             | _ -> raise (Internal "record parameter telescope")
         in
         let arguments =
-          parameters info.parameters (Core.global e.core record).type_value []
+          parameters 0 (Core.global e.core record).type_value []
         in
         (* The equation can wait for a later argument to determine a
          dependent family. Use the required record type now and retain
