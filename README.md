@@ -55,41 +55,41 @@ also passed all 216 selected successes and 388 selected rejections.
 
 ### Pinned package coverage
 
-The [agda2hs rerun at `f1c96972`](.x/bench/history/2026_12_12_branch_coverage_f1c96972/README.md#agda2hs)
-accepted **98 / 103** modules, retaining all 70 accepted at `7753ec97`.
-All checks finished. Agda 2.8.0 accepted all 103 with the manifest flags
-and 65 with the additional `--double-check` flag. The table keeps the
-last run of all five packages together.
+At [`6812d41e`](.x/bench/history/2026_12_12_package_coverage_6812d41e/README.md), `agx check` accepted **33 more modules**
+across three packages. Every previously accepted module still passed.
+Each check starts from the pinned source and includes its imports.
 
-| Compatibility corpus | Modules accepted | Incomplete | Measured revision |
-| --- | ---: | ---: | --- |
-| Agda standard library | 1,086 / 1,187 | 0 | [`c4bb382e`](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/all/standard_library.json) |
-| Cubical | 108 / 1,091 | 0 | [`c4bb382e`](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/all/cubical.json) |
-| agda-categories | 430 / 502 | 57 | [`c4bb382e`](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/all/agda_categories.json) |
-| agda2hs libraries | 83 / 103 | 0 | [`c4bb382e`](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/all/agda2hs.json) |
-| Agda primitive modules | 10 / 36 | 0 | [`c4bb382e`](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/all/agda.json) |
-| **Total** | **1,717 / 2,919** | **57** | [Full report](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/all/results.json) |
+| Package | Accepted | Coverage | Change | Rejected | Incomplete |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Agda standard library v2.4](.x/bench/history/2026_12_12_package_coverage_6812d41e/standard_library/comparison.json) | 1,102 / 1,187 | 92.84% | +16 | 84 | 1 |
+| [Cubical v0.9](.x/bench/history/2026_12_12_package_coverage_6812d41e/cubical/comparison.json) | 120 / 1,091 | 11.00% | +12 | 971 | 0 |
+| [agda2hs v1.4 libraries](.x/bench/history/2026_12_12_package_coverage_6812d41e/agda2hs/comparison.json) | 103 / 103 | 100% | +5 | 0 | 0 |
 
-All 1,646 previous acceptances still passed. The checker accepted 71 more
-modules. Of the 57 incomplete checks, 51 timed out and six exhausted the
-checker resource budget.
+Agda 2.8.0 also accepted the 33 gains. The standard library gained regex,
+rational arithmetic and list and vector proofs. `Data.Rational.Solver`
+timed out. In Cubical, 725 checks stop at the
+[same square endpoint](.x/decisions/0705_square_endpoint_oracle.md).
+[Remaining failures](agda-oxide/roadmap.md#where-the-standard-library-fixture-stands)
 
-[Run conditions and changes since `5035c396`](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
-· [Remaining failures](agda-oxide/roadmap.md#where-the-standard-library-fixture-stands)
+Changes use `c4bb382e` for the standard library and Cubical and `f1c96972`
+for agda2hs. The [last five-package run](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
+at `c4bb382e` accepted 1,717 of 2,919 modules with 57 incomplete checks.
+It also covered agda-categories (430 / 502) and Agda primitives (10 / 36).
+Recheck the two largest packages with
+`./x corpus --fixture standard_library --fixture cubical`.
 
 ### Native test coverage
 
-The [instrumented test run at `f1c96972`](.x/bench/history/2026_12_12_branch_coverage_f1c96972/README.md)
+The [instrumented run at `6812d41e`](.x/bench/history/2026_12_12_package_coverage_6812d41e/coverage.json)
 covered 114 implementations with zero skipped instrumentation points.
-Compared with `7753ec97`, tests missed seven more lines and three fewer branch outcomes.
 
 | Metric | Reached | Coverage |
 | --- | ---: | ---: |
-| Lines | 35,821 / 37,137 | 96.46% |
-| Branch outcomes | 18,033 / 19,806 | 91.05% |
+| Lines | 36,019 / 37,341 | 96.46% |
+| Branch outcomes | 18,187 / 19,992 | 90.97% |
 
-[CI at the same revision](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/48975060152)
-ran 4,370 named tests. All 138 audited modules have tests and safe Agda
+[CI at the same revision](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/48977502820)
+ran 4,412 named tests. All 138 audited modules have tests and safe Agda
 specifications. Refinement of the native implementation remains open.
 
 The [mutation tests](.x/bench/history/2026_12_12_branch_coverage_7753ec97/README.md#mutation-testing)
@@ -99,6 +99,8 @@ detected **256 / 360 (71.11%)** changes, with 104 survivors. Neither run
 excluded any mutations or timed out. The lexer tests detected **666 / 817** changes,
 with 128 survivors and 23 timeouts. The [size-change tests](.x/decisions/0774_size_change_boundaries.md)
 detected **310 / 334** changes, with 19 survivors and 5 timeouts.
+The [static map tests](.x/bench/history/2026_12_12_static_map_tests/after.txt)
+improved from 123 to **135 / 165**, with 29 survivors and one timeout.
 
 ### Performance
 

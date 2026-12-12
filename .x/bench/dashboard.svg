@@ -14,7 +14,7 @@ text{fill:currentColor}.muted{fill:#5b5149}.number{font-weight:600;letter-spacin
 <text class="header date" x="932" y="39" font-size="15">Verification · 2026-12-12</text>
 <text class="number" x="28" y="116" font-size="34">138 / 138</text>
 <text class="muted" x="28" y="142" font-size="15">modules with safe specifications</text>
-<text class="number" x="350" y="116" font-size="34">4,370</text>
+<text class="number" x="350" y="116" font-size="34">4,412</text>
 <text class="muted" x="350" y="142" font-size="15">named behavior tests</text>
 <text class="number" x="672" y="116" font-size="34">1,717 / 2,919</text>
 <text class="muted" x="672" y="142" font-size="15">pinned modules accepted · c4bb382</text>

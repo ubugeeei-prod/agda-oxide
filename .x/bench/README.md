@@ -131,8 +131,8 @@ a larger run. For example, compare the two retained agda2hs runs with
 
 ```sh
 ./x corpus compare agda2hs \
-  .x/bench/history/2026_12_12_branch_coverage_7753ec97/agda2hs \
-  .x/bench/history/2026_12_12_branch_coverage_f1c96972/agda2hs
+  .x/bench/history/2026_12_12_branch_coverage_f1c96972/agda2hs \
+  .x/bench/history/2026_12_12_package_coverage_6812d41e/agda2hs
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -172,8 +172,10 @@ the integration suites. These are distinct from language compatibility.
 The compatibility card reads the
 [five-fixture run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md).
 It shows the accepted modules and the incomplete checks from the same run.
-The [latest native coverage and agda2hs rerun](history/2026_12_12_branch_coverage_f1c96972/README.md)
-records 98 accepted modules, up from [70 at 7753ec97](history/2026_12_12_branch_coverage_7753ec97/README.md#agda2hs).
+The [three package checks at `6812d41e`](history/2026_12_12_package_coverage_6812d41e/README.md)
+record 1,102 standard library, 120 Cubical and 103 agda2hs acceptances.
+The [square constructor comparison](history/2026_12_12_square_constructors/README.md)
+measures a Cubical control with equal output.
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
 CI uses the same `./x dashboard` task with its artifact path as `--output`.

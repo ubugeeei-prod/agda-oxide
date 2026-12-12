@@ -52,28 +52,26 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The 2026-12-12 run at `c4bb382e` accepted 1,086 of the 1,187 modules under
-`src` of the pinned standard library. The remaining 101 checks returned
-ordinary diagnostics. The table groups roots by their first diagnostic,
-including diagnostics from imports.
-[Raw outcomes](../.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/all/standard_library.json)
+The [standard library run at `6812d41e`](../.x/bench/history/2026_12_12_package_coverage_6812d41e/standard_library/standard_library.json)
+accepted 1,102 of 1,187 modules. All 1,086 prior successes still passed.
+`Data.Rational.Solver` timed out after 30 seconds. Of the 84 rejections,
+the following groups share a first diagnostic, sometimes in an import.
 
 | Stops | First failure | Where |
 | ---: | --- | --- |
 | 21 | unsupported `NON_TERMINATING` pragma | `IO.Base:87` |
-| 6 | a pattern scrutinee's datatype is unresolved | `Text.Regex.Properties:69` |
-| 5 | conversion fails at a hidden function argument | `Data.List.Relation.Binary.Subset.Setoid.Properties:83` |
-| 5 | implicit evidence remains unsolved in `normalize-coprime` | `Data.Rational.Properties:258` |
-| 5 | an index equation blocks the `refl` constructor | `Data.Vec.Relation.Unary.AllPairs.Properties:88` |
+| 4 | ambiguous constructor | `Data.Tree.AVL.Indexed.Relation.Unary.Any.Properties.Insert:67` |
+| 4 | unsolved implicit argument | `Data.List.Fresh.Relation.Unary.All:47` |
+| 3 | unsolved implicit argument | `Data.List.Relation.Binary.BagAndSetEquality:222` |
+| 3 | too many arguments | `Effect.Monad.Partiality:448` |
 
-Each root can expose further diagnostics after its first failure is fixed.
-
-The [Cubical run at `c4bb382e`](../.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
-accepted 108 of 1,091 modules. Of the 983 rejections, 697 stopped in
-`Equiv.Properties` at a [disagreement between Agda's ordinary and internal
-checks](../.x/decisions/0705_square_endpoint_oracle.md). Conversion,
-FunctionExtensionality and Univalence in Cubical.Data.Equality now pass.
-Neither library had incomplete checks.
+The [Cubical run at the same revision](../.x/bench/history/2026_12_12_package_coverage_6812d41e/cubical/cubical.json)
+accepted 120 of 1,091 modules with no incomplete checks. Of the 971
+rejections, 725 first reached `Equiv.Properties:195`, where
+[Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
+As more imports check, more roots reach this point. Other shared stops
+include `BinProduct:25` (eight roots), `Slice.Base:100` (six) and
+`Cubes.Base:151` (five). Each root may expose more diagnostics.
 
 - [x] Operator sections, notations from `syntax` declarations, instance
   arguments that are passed explicitly, `rewrite` followed by `with`, the
