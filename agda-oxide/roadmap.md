@@ -52,24 +52,19 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `e6d1ad41`](../.x/bench/history/2026_12_13_package_coverage_e6d1ad41/standard_library.json)
-accepted 1,167 of 1,187 modules. All checks finished.
+The [standard library run at `712362ee`](../.x/bench/history/2026_12_13_package_coverage_712362ee/standard_library.json)
+accepted 1,174 of 1,187 modules. All checks finished.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
-accepted all 1,187. [Open natural addition](../.x/decisions/0951_open_natural_addition.md)
-now lets System.Clock pass. [Constant instance witnesses](../.x/decisions/0954_constant_instance_witnesses.md)
-let System.FilePath.Posix, System.Directory, System.Environment, System.Process
-and Test.Golden pass. These groups among the 20 rejections share a first
-diagnostic, sometimes in an import.
+accepted all 1,187. [Seven more modules](../.x/bench/history/2026_12_13_package_coverage_712362ee/README.md#seven-standard-library-modules)
+now pass across System.Random, Reflection.AnnotatedAST and Data.W.Sized.
+Two pairs among the 13 remaining rejections share a first diagnostic.
 
 | Stops | First failure | Where |
 | ---: | --- | --- |
-| 3 | irrelevant argument used in a relevant position | `System.Random:122` |
 | 2 | unresolved projection | `Codata.Guarded.Stream.Relation.Binary.Pointwise:164` |
 | 2 | unsolved implicit argument | `Data.Tree.AVL.Map.Membership.Propositional.Properties:60` |
-| 2 | reflexive equation without K | `Data.W.Sized:35` |
-| 2 | constructor parameters | `Reflection.AnnotatedAST:115` |
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_e6d1ad41/cubical.json)
+The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_712362ee/cubical.json)
 accepted 144 of 1,091 modules with no incomplete checks. Of the 947
 rejections, 745 first reached `Equiv.Properties:195:74`, where
 [Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
@@ -78,7 +73,7 @@ distinguishes the two endpoints. Another 173 checks encounter
 `--lossy-unification`. Slice.Base now checks all 126 definitions.
 The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
 accepted 323 of 1,257 modules. All 323 passed the
-[follow-up check](../.x/bench/history/2026_12_13_package_coverage_e6d1ad41/README.md#separate-upstream-cubical-checks).
+[follow-up check](../.x/bench/history/2026_12_13_package_coverage_712362ee/README.md#separate-upstream-cubical-checks).
 At the earlier revision, 527 roots first reached Algebra.AbGroup.Base
 line 128. [Qualified field operators](../.x/decisions/0950_qualified_operator_fields.md)
 now work there. Checking through line 220 exhausts the step budget.

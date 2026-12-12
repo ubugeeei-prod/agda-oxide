@@ -167,8 +167,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_13_package_coverage_81e9a119 \
-  .x/bench/history/2026_12_13_package_coverage_e6d1ad41
+  .x/bench/history/2026_12_13_package_coverage_e6d1ad41 \
+  .x/bench/history/2026_12_13_package_coverage_712362ee
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -205,7 +205,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `e6d1ad41`](history/2026_12_13_package_coverage_e6d1ad41/README.md).
+The compatibility card reads the [combined package run at `712362ee`](history/2026_12_13_package_coverage_712362ee/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -283,8 +283,10 @@ Package checks include measurements of
 [generalized fields](history/2026_12_13_generalized_fields/README.md),
 [qualified field operators](history/2026_12_13_qualified_fields/README.md),
 [open natural addition](history/2026_12_13_open_natural_addition/README.md),
-[constant instance witnesses](history/2026_12_13_constant_witnesses/README.md) and
-[dotted let values](history/2026_12_13_dotted_lets/README.md).
+[constant instance witnesses](history/2026_12_13_constant_witnesses/README.md),
+[dotted let values](history/2026_12_13_dotted_lets/README.md),
+[constructor dependencies](history/2026_12_13_constructor_parameter_dependencies/README.md) and
+[sized constructor fields](history/2026_12_13_sized_constructor_fields/README.md).
 
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
