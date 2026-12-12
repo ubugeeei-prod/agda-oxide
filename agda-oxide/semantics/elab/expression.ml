@@ -92,6 +92,39 @@ let waits_for_empty_domain e ctx visibility expected =
   in
   inspect ctx.level expected
 
+(* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p
+   determines whether [p i] computes at the endpoints. A later path
+   argument can supply it. Do not delay ordinary record families whose
+   result is needed to split the following arguments. *)
+let waits_for_path_domain e ctx (expr : Parse.expr) expected =
+  match expr.form with
+  | Parse.Lambda
+      ( [
+          {
+            visibility = Explicit;
+            names = [ name ];
+            type_ = None;
+            pattern = None;
+            _;
+          };
+        ],
+        { form = Parse.Raw_app (({ form = Parse.Ident; _ } as head) :: _); _ }
+      ) -> (
+      match Core.force e.core expected with
+      | VPi ({ visibility = Explicit; _ }, domain, { body = Sort _; _ }) -> (
+          match Core.force e.core domain with
+          | VFlex _ -> (
+              let spelling = text e head.first in
+              lookup ctx spelling < 0
+              && (not (String.equal spelling (text e name)))
+              &&
+              match find_entity e head with
+              | Some (Global { id; _ }) -> builtin e "PATHP" = Some id
+              | _ -> false)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 let rec check e ctx (expr : Parse.expr) expected =
   Core.tick e.core;
   Core.set_origin e.core expr.first;
@@ -106,8 +139,10 @@ let rec check e ctx (expr : Parse.expr) expected =
       check_do e ctx expr statements result expected
   | Parse.Lambda _
     when Options.cubical e.options <> `None
-         && match Core.force e.core expected with VFlex _ -> true | _ -> false
-    ->
+         &&
+         match Core.force e.core expected with
+         | VFlex _ -> true
+         | _ -> waits_for_path_domain e ctx expr expected ->
       (* A later operand can determine whether the binder belongs to
          a path or an ordinary function. *)
       postpone_lambda e ctx expr expected
@@ -2332,6 +2367,8 @@ let rec resolve_lambda ~force e obligation =
                   obligation.constructor_type
             | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
                 waits_for_telescope e ctx obligation.constructor_type
+            | Parse.Lambda _ when Options.cubical e.options <> `None ->
+                waits_for_path_domain e ctx lambda obligation.constructor_type
             | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
            || (system || ordinary)
               &&

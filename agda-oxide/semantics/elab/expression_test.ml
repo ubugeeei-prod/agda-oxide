@@ -3,6 +3,26 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should let a later path determine interval application in a family"
+    (fun () ->
+      let keep endpoints operands =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+apply : {A : Set} {B : A → Set} (x : A) → B x → B x
+apply x y = y
+module _ {D : Set} {a b : D} (P : D → Set) (x : P a) (y : P b)
+         (r : a ≡ b) (pr : PathP (λ i → P (r i)) x y) where
+  keep : PathP (λ i → P (r i)) x y
+  keep = apply {B = λ p → PathP (λ i → P (p i)) |}
+        ^ endpoints ^ "} " ^ operands ^ "\n"
+      in
+      accepts ~bare:true (keep "x y" "r pr");
+      rejects ~bare:true (keep "y y" "r pr") "P b !=< P a";
+      rejects ~bare:true (keep "x x" "r pr") "P a !=< P b";
+      rejects ~bare:true (keep "x y" "(λ i → r (primINeg i)) pr") "P a !=<";
+      rejects ~bare:true (keep "x y" "r (λ _ → x)") "P a !=<");
   it "should keep erased variables out of run-time code as the model does"
     (fun () ->
       (* [Quantities] in context.agda (decision 0526): run-time code uses
