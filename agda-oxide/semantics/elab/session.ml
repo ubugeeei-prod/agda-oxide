@@ -8,6 +8,22 @@ module Spellings = Set.MakePortable (String)
 
 type ctx = Context.t
 
+(* A coinductive path can occur in a local definition. Its field
+   observations must wait for termination of the enclosing group. *)
+module Record_boundary = struct
+  type t = {
+    outer : ctx;
+    later : int;
+    family : value;
+    body : term;
+    left : value;
+    right : value;
+    record : int;
+    info : datatype;
+    auxiliaries : int array;
+  }
+end
+
 type universe =
   | Set_name
   | Prop_name
@@ -635,6 +651,7 @@ type state = {
   (* Enclosing definitions while checking their copattern clauses. *)
   mutable active_copatterns : int list;
   mutable group : (int * int) list;
+  mutable coinductive_faces : (int * Record_boundary.t) list;
   mutable defined : string list;
   mutable declared : Spellings.t;
   mutable private_ : bool;

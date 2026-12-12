@@ -18,6 +18,28 @@ length : {A : Set} → List A → ℕ
 length [] = 0
 length (_ ∷ xs) = suc (length xs)
 |});
+  it "should require structural descent after an interval pattern" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source base step =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+module _ {A : Set} where
+  pass : (Nat → A) → Nat → A
+  pass f = f
+  law : (λ (x : _ → A) → pass x) ≡ (λ x → x)
+  law i f zero = |}
+        ^ base ^ "\n  law i f (suc n) = " ^ step ^ "\n"
+      in
+      let step = "law i (λ k → f (suc k)) n" in
+      accepts ~bare:true ~options (source "f zero" step);
+      rejects ~bare:true ~options
+        (source "f zero" "law i f (suc n)")
+        "termination checking failed";
+      rejects ~bare:true ~options
+        (source "f (suc zero)" step)
+        "at the endpoint i0");
   it "should place a constructor one step above its fields" (fun () ->
       (* Upstream's compareTerm': [n , n] is at most [suc n], so the field
          taken from the with-pattern is below it. *)

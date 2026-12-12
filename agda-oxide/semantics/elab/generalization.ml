@@ -103,6 +103,7 @@ let in_source e (variable : generalizable) run =
   e.auxiliaries <- origin.auxiliaries;
   e.pending <- origin.pending;
   e.group <- origin.group;
+  e.coinductive_faces <- origin.coinductive_faces;
   e.deferred <- origin.deferred;
   e.instance_obligations <- origin.instance_obligations;
   result

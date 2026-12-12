@@ -2433,8 +2433,17 @@ let rec resolve_lambda ~force e obligation =
       e.erasing <- lambda_erasing;
       e.compile_time <- lambda_compile_time;
       let system = leading_variable e clauses <> None in
-      let ordinary =
-        match lambda.form with Parse.Lambda _ -> true | _ -> false
+      let needs_carrier =
+        match lambda.form with
+        (* A typed binder rules out a path lambda. Once the other
+           operands have had their turn, use its annotation to infer
+           the function type before splitting a path clause. *)
+        | Parse.Lambda
+            ( { visibility = Explicit; type_ = Some _; pattern = None; _ } :: _,
+              _ ) ->
+            false
+        | Parse.Lambda _ -> true
+        | _ -> false
       in
       let restore () =
         e.scope <- scope;
@@ -2454,7 +2463,7 @@ let rec resolve_lambda ~force e obligation =
             | Parse.Lambda _ when Options.cubical e.options <> `None ->
                 waits_for_path_domain e ctx lambda obligation.constructor_type
             | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
-           || (system || ordinary)
+           || (system || needs_carrier)
               &&
               match Core.force e.core obligation.constructor_type with
               | VFlex _ -> true

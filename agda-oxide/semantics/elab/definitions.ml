@@ -41,7 +41,17 @@ let end_group e =
     Fun.protect
       ~finally:(fun () -> conceal e)
       (fun () -> Termination.check e group));
-  Positivity.close e
+  Positivity.close e;
+  (* Observe coinductive clauses only after checking all recursive
+     calls, including calls through an enclosing where block. *)
+  if
+    e.group = [] && e.pending = [] && e.nesting = 0 && e.coinductive_faces <> []
+  then (
+    let faces = List.rev e.coinductive_faces in
+    e.coinductive_faces <- [];
+    let mark = Core.meta_count e.core in
+    List.iter (fun (head, face) -> Copatterns.check_boundary e head face) faces;
+    finish_declaration e mark)
 
 (* The clauses of a sealed definition are checked where its own kind of
    sealed definitions unfold, and what they declare is sealed alike. *)
@@ -754,7 +764,12 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
           ~path_field:(path_field || boundaries <> [])
           e ctx part.auxiliary part.name part.token part.clauses);
     Copatterns.refute_missing e head missing;
-    List.iter (Copatterns.check_boundary e head) boundaries;
+    List.iter
+      (fun face ->
+        if Ids.mem e.session.coinductive face.Record_boundary.record then
+          e.coinductive_faces <- (head, face) :: e.coinductive_faces
+        else Copatterns.check_boundary e head face)
+      boundaries;
     let own, others =
       List.partition (fun (other, _, _) -> other = id) e.deferred
     in

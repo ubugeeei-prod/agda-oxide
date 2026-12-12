@@ -822,7 +822,7 @@ test op s .app x y = |}
       rejects ~bare:true ~options
         (law "fst x ≡ fst x" "_" false)
         "unsolved metavariable");
-  it "should check both endpoints of coinductive input projections" (fun () ->
+  it "should check coinductive path faces after guardedness" (fun () ->
       let options = "{-# OPTIONS --cubical --safe --guardedness #-}\n" in
       let path left right clauses =
         {|
@@ -857,7 +857,33 @@ eta : (s : Stream) → |}
         "at the endpoint i0";
       rejects ~bare:true ~options
         (path cons "s" "hd (eta s i) = hd s\ntl (eta s i) = tl (eta s i)\n")
-        "a path defined by copatterns into a coinductive record");
+        "termination checking failed";
+      let recursive = "hd (eta s i) = hd s\ntl (eta s i) = eta (tl s) i\n" in
+      accepts ~bare:true ~options (path "s" "s" recursive);
+      rejects ~bare:true ~options
+        (path "s" "cons zero (tl s)" recursive)
+        "at the endpoint i1";
+      rejects ~bare:true ~options
+        (path "s" "s" "hd (eta s i) = hd s\ntl (eta s i) = eta s i\n")
+        "at the endpoint i0";
+      let local head =
+        path "s" "s"
+          ("eta s = loop s\n\
+           \  where\n\
+           \  loop : (t : Stream) → t ≡ t\n\
+           \  hd (loop t i) = " ^ head ^ "\n  tl (loop t i) = loop (tl t) i\n")
+      in
+      accepts ~bare:true ~options (local "hd t");
+      rejects ~bare:true ~options (local "zero") "at the endpoint i0";
+      accepts ~bare:true ~options
+        (path "s" "s"
+           (recursive
+          ^ {|
+square : {s t : Stream} (p : s ≡ t) → p ≡ p
+hd (square p i j) = hd (p j)
+tl (square p i j) = square (λ k → tl (p k)) i j
+|}
+           )));
   it "should ensure that a value without eta unfolds only when projected"
     (fun () ->
       accepts ~options:guarded

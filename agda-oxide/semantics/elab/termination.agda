@@ -871,3 +871,20 @@ module Productivity where
 
     flat-sharp : ∀ {A : Set} (x : A) → ♭ (♯ x) ≡ x
     flat-sharp x = refl
+
+-- In a finite observation of a coinductive value, producing one more
+-- field than the call consumes leaves a strictly smaller observation.
+-- An interval pattern changes neither depth. Observing one matching
+-- projection cancels the guard, even across interval applications.
+module GuardDepth where
+  open import Agda.Builtin.Nat using (_+_)
+
+  remaining : ∀ produced consumed budget →
+    consumed < produced → consumed + budget < produced + budget
+  remaining (suc produced) .produced budget <-base = <-base
+  remaining (suc produced) consumed budget (<-step p) =
+    <-step (remaining produced consumed budget p)
+
+  cancel : ∀ depth budget → depth + budget < depth + budget →
+    ForcedShape.Impossible
+  cancel depth budget = ForcedShape.no-cycle (depth + budget) (<-wf (depth + budget))

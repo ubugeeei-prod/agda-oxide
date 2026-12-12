@@ -447,7 +447,14 @@ let structural_parameters e type_ =
         target level domain
         :: telescope (level + 1)
              (Core.instantiate core closure (VRigid (level, [])))
-    | _ -> []
+    | value -> (
+        match path_type e value with
+        | Some (_, family, _, _) ->
+            (* Keep the column aligned, but never count the interval as descent. *)
+            false
+            :: telescope (level + 1)
+                 (Core.apply core family (VRigid (level, [])))
+        | None -> [])
   in
   Array.of_list (telescope 0 type_)
 
@@ -787,6 +794,9 @@ let check e group =
       let count, root = depth caller in
       if
         Options.without_k e.options
+        (* The copattern planner has checked the record after all
+           interval patterns. Its declared type can still end in PathP. *)
+        && (not (Hashtbl.mem copatterns root))
         && not (ends_in_data e (Core.global core root).type_value)
       then Size_change.unknown
       else Size_change.decr ~cutoff ~usable:true (count - projections)
@@ -1315,7 +1325,7 @@ let check e group =
   let projected eliminations =
     List.exists (function Project _ -> true | Apply _ -> false) eliminations
   in
-  let rec projected_call head eliminations extra =
+  let rec path_call head eliminations extra =
     match (head, eliminations) with
     | ( Def id,
         Apply level
@@ -1326,27 +1336,42 @@ let check e group =
         :: Apply point
         :: rest )
       when (Core.global core id).definition = Primitive Path_apply ->
-        (* A path copattern has an interval argument. The primitive
-           stores its type and both endpoints too. Scan those terms
-           for calls without treating them as arguments of the field. *)
+        (* An interval pattern occupies a column, followed by the
+           arguments of the family. Also scan the four implicit terms
+           for calls, outside the guarded position. *)
         Core.tick core;
         let head, prefix = view path in
-        projected_call head
+        path_call head
           (prefix @ (Apply point :: rest))
           (Apply level :: Apply family :: Apply left :: Apply right :: extra)
-    | Def callee, _ when Hashtbl.mem copatterns callee ->
+    | _ -> (head, eliminations, extra)
+  in
+  let projected_call head eliminations =
+    match path_call head eliminations [] with
+    | Def callee, eliminations, extra when group_member callee functions ->
         let target, arguments, rest = through_fields callee [] eliminations in
-        if target <> callee && group_member target functions then
-          Field (target, arguments, List.rev_append extra rest)
+        if
+          (target <> callee || (extra <> [] && rest = []))
+          && group_member target functions
+        then Field (target, arguments, List.rev_append extra rest)
         else Ordinary
     | _ -> Ordinary
   in
+  let rec applies_path = function
+    | App (fn, _) -> applies_path fn
+    | Def id -> (Core.global core id).definition = Primitive Path_apply
+    | _ -> false
+  in
   let field_call term =
     match term with
+    | App _
+      when (not guarded_group) && core.faces.path >= 0 && applies_path term ->
+        let head, eliminations = view term in
+        projected_call head eliminations
     | (App _ | Proj _) when (not guarded_group) && Hashtbl.length copatterns > 0
       ->
         let head, eliminations = view term in
-        if projected eliminations then projected_call head eliminations []
+        if projected eliminations then projected_call head eliminations
         else Ordinary
     | _ -> Ordinary
   in
@@ -1538,6 +1563,19 @@ let check e group =
         calls ~guarded caller parameters env size unfolded
     | (App _ | Def _ | Meta _ | Proj _) when guarded_group -> (
         let head, eliminations = view term in
+        let head, eliminations =
+          match path_call head eliminations [] with
+          | (Def callee as path), spine, (_ :: _ as extra)
+            when Hashtbl.mem copatterns callee ->
+              List.iter
+                (function
+                  | Apply argument ->
+                      calls ~guarded:false caller parameters env size argument
+                  | Project _ -> ())
+                extra;
+              (path, spine)
+          | _ -> (head, eliminations)
+        in
         let arguments =
           List.filter_map
             (function Apply argument -> Some argument | Project _ -> None)

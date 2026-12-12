@@ -437,6 +437,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
       pending = [];
       active_copatterns = [];
       group = [];
+      coinductive_faces = [];
       defined = [];
       declared = Spellings.of_list [];
       private_ = false;
@@ -549,6 +550,9 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
   | (_, missing) :: _ ->
       fail e missing ("missing definition of " ^ text e missing)
   | [] -> ());
+  (match e.coinductive_faces with
+  | [] -> ()
+  | (head, _) :: _ -> fail e head "unchecked coinductive path boundary");
   Positivity.close ~force:true e;
   if
     e.instance_obligations <> []
