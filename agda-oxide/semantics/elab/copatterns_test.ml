@@ -594,6 +594,26 @@ value n .snd .snd = |}
       accepts (sibling ^ "ok : value 2 ≡ (2 , (3 , 3))\nok = refl\n");
       rejects (sibling ^ "bad : value 2 ≡ (2 , (3 , 2))\nbad = refl\n") "!=<";
       rejects (fields ^ "value n .snd .snd\n") "termination checking failed");
+  it "should restore relevance before checking a sibling projection" (fun () ->
+      let fields visible copy =
+        {|
+record View : Set where
+  field
+    .hidden : ℕ
+    visible : ℕ
+    copy : ℕ
+open View
+build : .ℕ → ℕ → View
+build secret n .hidden = secret
+build secret n .visible = |}
+        ^ visible ^ "\nbuild secret n .copy = " ^ copy ^ "\n"
+      in
+      let project = "build secret n .visible" in
+      let sibling = fields "suc n" project in
+      accepts (sibling ^ "ok : build 10 2 .copy ≡ 3\nok = refl\n");
+      rejects (sibling ^ "bad : build 10 2 .copy ≡ 10\nbad = refl\n") "!=<";
+      rejects (fields "secret" project) "secret is irrelevant";
+      rejects (fields "suc n" "secret") "secret is irrelevant");
   it "should distinguish calls to different fields of a path" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let path first second =
