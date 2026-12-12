@@ -86,6 +86,8 @@ let () =
                      "user.email=fixture@example.invalid";
                      "-c";
                      "user.name=Fixture";
+                     "-c";
+                     "maintenance.auto=false";
                      "commit";
                      "--no-gpg-sign";
                      "--no-verify";
