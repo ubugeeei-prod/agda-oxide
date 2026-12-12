@@ -35,6 +35,26 @@ cached and projection evaluators.
 | Effect.Monad.Partiality.All | 82 | [Check index universes after parameter inference](../../../decisions/0971_inferred_index_universes.md) | [Three controls](../2026_12_13_inferred_index_universes/README.md) |
 | Codata.Musical.Colist.Infinite-merge | 53 | [Pass generalized predicates to pattern lambdas](../../../decisions/0973_generalized_clauses.md) | [Explicit signature](../2026_12_13_generalized_clauses/README.md) |
 
+## Evaluator batches
+
+At 6271f06f, repeat the standard library check in the order of
+[standard_library.json](standard_library.json). Run the first 1,024
+files together and then the last 163 with the same settings.
+
+```sh
+agx check --diagnostics compact --eval-mode <mode> --jobs 4 \
+  --include .x/fixtures/git/standard_library/src <files>
+```
+
+For each of reference, native, cached and projection, the 1,187
+reported paths matched the input list in order. Concatenating the
+two batches within each mode gave identical output across modes.
+
+| Stream | Lines | SHA-256 |
+| --- | ---: | --- |
+| Standard output | 1,187 | `fa0c5a0b2074d30745f7076dd939740a55e10faa389f9e3cbabd2998a0505d61` |
+| Warnings | 25 | `5ecd02bb52d0017b7471027b0c97387f484ba70059d3b53500230f2cb1865113` |
+
 ## Source checks against Agda 2.8.0
 
 Agda accepted all [1,187 standard library modules](../2026_12_12_package_coverage_9cc34da5/upstream.md)

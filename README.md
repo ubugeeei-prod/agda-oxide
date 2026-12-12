@@ -55,29 +55,30 @@ also passed all 216 selected successes and 388 selected rejections.
 
 ### Pinned package coverage
 
-At [`6271f06f`](.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md), `agx check` accepted
-**1,434 of 2,381 modules**. All checks finished. No previous success was lost.
+At [`8dc89982`](.x/bench/history/2026_12_13_package_coverage_8dc89982/README.md), `agx check` accepted
+**1,439 of 2,381 modules**. All checks finished. No previous success was lost.
 Each check starts with a pinned source file and includes its imports.
 
 | Package | Accepted | Coverage | Cumulative gain | Rejected | Incomplete |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Agda standard library v2.4](.x/bench/history/2026_12_13_package_coverage_6271f06f/cumulative_standard_library.json) | 1,187 / 1,187 | 100% | +101 | 0 | 0 |
-| [Cubical v0.9](.x/bench/history/2026_12_13_package_coverage_6271f06f/cumulative_cubical.json) | 144 / 1,091 | 13.20% | +36 | 947 | 0 |
-| [agda2hs v1.4 libraries](.x/bench/history/2026_12_13_package_coverage_6271f06f/cumulative_agda2hs.json) | 103 / 103 | 100% | +5 | 0 | 0 |
+| [Agda standard library v2.4](.x/bench/history/2026_12_13_package_coverage_8dc89982/cumulative_standard_library.json) | 1,187 / 1,187 | 100% | +101 | 0 | 0 |
+| [Cubical v0.9](.x/bench/history/2026_12_13_package_coverage_8dc89982/cumulative_cubical.json) | 149 / 1,091 | 13.66% | +41 | 942 | 0 |
+| [agda2hs v1.4 libraries](.x/bench/history/2026_12_13_package_coverage_8dc89982/cumulative_agda2hs.json) | 103 / 103 | 100% | +5 | 0 | 0 |
 
-[Agda 2.8.0](.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#source-checks-against-agda-280)
-accepted all 1,187 standard library modules, the 144 Cubical successes
+[Agda 2.8.0](.x/bench/history/2026_12_13_package_coverage_8dc89982/README.md#source-checks-against-agda-280)
+accepted all 1,187 standard library modules, the 149 Cubical successes
 and all 103 agda2hs modules.
-The [last four standard library modules](.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#standard-library-v24)
-now pass with their original sources. Agda's separate internal check
-[still stops in some imports](.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#source-checks-against-agda-280).
+All four evaluators [checked the entire standard library](.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#evaluator-batches)
+with identical output. All four also agreed on [149 Cubical modules](.x/bench/history/2026_12_13_package_coverage_8dc89982/README.md#cubical-gains),
+including five new successes. Agda's separate internal check
+[still stops in some imports](.x/bench/history/2026_12_13_package_coverage_8dc89982/README.md#source-checks-against-agda-280).
 
-In Cubical v0.9, 745 [remaining rejections](agda-oxide/roadmap.md#where-the-standard-library-fixture-stands)
+In Cubical v0.9, 746 [remaining rejections](agda-oxide/roadmap.md#where-the-standard-library-fixture-stands)
 first reach the [same square endpoint](.x/decisions/0705_square_endpoint_oracle.md).
 The [last full run](.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
 on upstream Cubical `f92da774` with that endpoint corrected accepted
-**323 / 1,257**. Agda 2.8.0 and the [current agx build](.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#separate-upstream-cubical-checks)
-both checked all 323. The [Algebra.AbGroup.Base check](.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#separate-upstream-cubical-checks)
+**323 / 1,257**. Agda 2.8.0 and the [current agx build](.x/bench/history/2026_12_13_package_coverage_8dc89982/README.md#separate-upstream-cubical-checks)
+both checked those 323 and five more in a follow-up. The [Algebra.AbGroup.Base check](.x/bench/history/2026_12_13_package_coverage_8dc89982/README.md#separate-upstream-cubical-checks)
 exhausted its budget after resolving the qualified operator.
 These results stay outside the pinned total.
 
@@ -90,19 +91,23 @@ Recheck the two largest packages with
 
 ### Native test coverage
 
-The [instrumented run at `6271f06f`](.x/bench/history/2026_12_13_package_coverage_6271f06f/coverage.json)
+The [instrumented run at `8dc89982`](.x/bench/history/2026_12_13_package_coverage_8dc89982/coverage.json)
 covered 114 implementations with zero skipped instrumentation points.
 
 | Metric | Reached | Coverage |
 | --- | ---: | ---: |
-| Lines | 38,101 / 39,513 | 96.43% |
-| Branch outcomes | 19,516 / 21,537 | 90.62% |
+| Lines | 38,189 / 39,615 | 96.40% |
+| Branch outcomes | 19,576 / 21,625 | 90.52% |
 
-[CI at `6271f06f`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49025499123)
-ran 4,714 named tests. All 138 audited modules have tests and safe Agda
+[CI at `8dc89982`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49027074785)
+ran 4,718 named tests. All 138 audited modules have tests and safe Agda
 specifications. [Agda double-checks the terms](.x/decisions/0946_double_check_specifications.md)
 and all four agx modes check the same sources. Refinement of the native
 implementation remains open.
+
+The [new Cubical cases](.x/bench/history/2026_12_13_package_coverage_8dc89982/README.md#focused-mutation-check)
+detected **4 of 4** targeted mutations in path boundaries, carrier
+inference and nested operators.
 
 The [first-field tests](.x/bench/history/2026_12_13_package_coverage_de82bcc9/README.md#focused-mutation-check)
 detected **4 of 4** hand-picked mutations, up from 3. The added
