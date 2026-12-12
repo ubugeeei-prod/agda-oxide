@@ -29,6 +29,18 @@ let mock_checker () =
 let () =
   mock_checker ();
   describe "corpus" @@ fun it ->
+  it "should select each requested package once in manifest order" (fun () ->
+      let manifest =
+        In_channel.with_open_bin "../fixtures/manifest.json"
+          In_channel.input_all
+        |> Manifest.parse |> Result.get_ok
+      in
+      let selected =
+        Corpus.select manifest [ "cubical"; "standard_library"; "cubical" ]
+      in
+      Test.assert_eq
+        ~expected:[ "standard_library"; "cubical" ]
+        (List.map (fun (fixture : Manifest.fixture) -> fixture.name) selected));
   it "should distinguish rejection from incomplete execution" (fun () ->
       let file = "A.agda" in
       let check status stdout stderr expected =
@@ -138,11 +150,27 @@ let () =
             Unix.symlink self executable;
             action executable revision path))
   in
+  it "should reject an unknown fixture even before a valid selection" (fun () ->
+      with_fixture [ "src/A.agda" ] (fun executable _ _ ->
+          raises ~expected:"unknown fixture"
+            ~matches:(function
+              | Arg.Bad "unknown fixture: missing" -> true | _ -> false)
+            (fun () ->
+              Corpus.collect_main executable
+                [
+                  "--fixture";
+                  "missing";
+                  "--fixture";
+                  "example";
+                  "--output";
+                  "bad";
+                ]);
+          require (not (Sys.file_exists "bad")) "wrote a partial snapshot"));
   it "should report tracked sources in order and refuse modified inputs"
     (fun () ->
       with_fixture [ "src/B.agda"; "src/A.agda" ]
         (fun executable revision path ->
-          Corpus.run ~jobs:2 ~fixture:(Some "example") ~output:(Some "results")
+          Corpus.run ~jobs:2 ~names:[ "example" ] ~output:(Some "results")
             executable;
           let report = read "results/results.json" in
           let summary = field "summary" report in
@@ -179,12 +207,12 @@ let () =
               | Failure message -> Test.contains message "has changes"
               | _ -> false)
             (fun () ->
-              Corpus.run ~jobs:2 ~fixture:None ~output:(Some "dirty") executable);
+              Corpus.run ~jobs:2 ~names:[] ~output:(Some "dirty") executable);
           require (not (Sys.file_exists "dirty")) "dirty inputs left a snapshot"));
   it "should check without libraries only when asked" (fun () ->
       with_fixture [ "src/A.agda" ] (fun executable _ _ ->
-          Corpus.run ~libraries:false ~jobs:1 ~fixture:None
-            ~output:(Some "results") executable;
+          Corpus.run ~libraries:false ~jobs:1 ~names:[] ~output:(Some "results")
+            executable;
           let summary = read "results/results.json" |> field "summary" in
           equal_int ~expected:0 (integer "accepted" summary)));
   it "should retain every row when a check is incomplete" (fun () ->
@@ -194,8 +222,7 @@ let () =
               | Failure message -> String.equal message "1 incomplete checks"
               | _ -> false)
             (fun () ->
-              Corpus.run ~jobs:2 ~fixture:None ~output:(Some "results")
-                executable);
+              Corpus.run ~jobs:2 ~names:[] ~output:(Some "results") executable);
           let summary = read "results/results.json" |> field "summary" in
           equal_int ~expected:1 (integer "incomplete" summary);
           match read "results/example.json" with
@@ -244,7 +271,7 @@ let () =
       with_fixture [ "src/A.agda"; "src/B.agda"; "src/Crash.agda" ]
         (fun executable _ path ->
           let collect directory executable =
-            Corpus.run ~jobs:1 ~fixture:None ~output:(Some directory) executable
+            Corpus.run ~jobs:1 ~names:[] ~output:(Some directory) executable
           in
           raises ~expected:"incomplete baseline"
             ~matches:(function
@@ -288,9 +315,9 @@ let () =
           | _ -> fail "expected per-file changes and transition counts"));
   it "should refuse a comparison with different checking options" (fun () ->
       with_fixture [ "src/A.agda" ] (fun executable _ _ ->
-          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "before") executable;
-          Corpus.run ~jobs:1 ~fixture:None ~libraries:false
-            ~output:(Some "after") executable;
+          Corpus.run ~jobs:1 ~names:[] ~output:(Some "before") executable;
+          Corpus.run ~jobs:1 ~names:[] ~libraries:false ~output:(Some "after")
+            executable;
           refuses "different corpus inputs: arguments"));
   let update key f = function
     | Json.Object fields ->
@@ -311,15 +338,15 @@ let () =
             Filename.concat (Filename.dirname executable) "changed"
           in
           Unix.symlink self changed;
-          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "before") executable;
-          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "after") changed;
+          Corpus.run ~jobs:1 ~names:[] ~output:(Some "before") executable;
+          Corpus.run ~jobs:1 ~names:[] ~output:(Some "after") changed;
           ignore (comparison ());
           write "after/example.json"
             (In_channel.with_open_bin "before/example.json" In_channel.input_all);
           refuses "outcome digest mismatch"));
   it "should check checkout revisions and accepted warning counts" (fun () ->
       with_fixture [ "src/A.agda" ] (fun executable _ _ ->
-          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "before") executable;
+          Corpus.run ~jobs:1 ~names:[] ~output:(Some "before") executable;
           Unix.mkdir "after" 0o700;
           write "after/example.json"
             (In_channel.with_open_bin "before/example.json" In_channel.input_all);
@@ -335,7 +362,7 @@ let () =
   it "should compare shared checkout pins without requiring unrelated inputs"
     (fun () ->
       with_fixture [ "src/A.agda" ] (fun executable _ _ ->
-          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "before") executable;
+          Corpus.run ~jobs:1 ~names:[] ~output:(Some "before") executable;
           Unix.mkdir "after" 0o700;
           write "after/example.json"
             (In_channel.with_open_bin "before/example.json" In_channel.input_all);
@@ -367,7 +394,7 @@ let () =
   it "should verify legacy row identity and counts independently of file order"
     (fun () ->
       with_fixture [ "src/A.agda"; "src/B.agda" ] (fun executable _ _ ->
-          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "before") executable;
+          Corpus.run ~jobs:1 ~names:[] ~output:(Some "before") executable;
           Unix.mkdir "after" 0o700;
           let legacy = function
             | Json.Object fields ->

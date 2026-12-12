@@ -99,7 +99,16 @@ checker. Use `./x corpus --fixture agda --jobs 4 --output path/to/new-report`
 to select one fixture, adjust concurrency, or retain the snapshot outside
 the automatically named `.tools/corpus-<pid>` directory. Explicit output
 paths need an existing parent directory. The command writes one JSON
-array per fixture and a `results.json` summary.
+array per fixture and a `results.json` summary. Repeat `--fixture` to
+check several packages against the same build in one snapshot. For example,
+run the two large library checks together with
+
+```sh
+./x corpus --fixture standard_library --fixture cubical
+```
+
+The collector checks each selected package once in manifest order.
+An unknown name stops collection before the output directory is created.
 
 Each row of a fixture's array names the file, its `outcome`, and whether it
 was `accepted`. An accepted check may print Agda's warnings on standard error,

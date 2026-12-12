@@ -396,15 +396,18 @@ let date () =
 
 (* Every fixture, or the one named. *)
 let select fixtures = function
-  | None -> fixtures
-  | Some name -> (
-      match
-        List.find_opt
-          (fun (fixture : Manifest.fixture) -> fixture.name = name)
-          fixtures
-      with
-      | Some fixture -> [ fixture ]
-      | None -> raise (Arg.Bad ("unknown fixture: " ^ name)))
+  | [] -> fixtures
+  | names ->
+      let named name (fixture : Manifest.fixture) = fixture.name = name in
+      List.iter
+        (fun name ->
+          if not (List.exists (named name) fixtures) then
+            raise (Arg.Bad ("unknown fixture: " ^ name)))
+        names;
+      (* Preserve manifest order and count each source tree only once. *)
+      List.filter
+        (fun (fixture : Manifest.fixture) -> List.mem fixture.name names)
+        fixtures
 
 (* Replace [results.json] at once, so that a reader never sees part of it. *)
 let write_results directory report =
@@ -489,7 +492,7 @@ let report ~jobs ~date ~host inputs (total, accepted, incomplete) results
       ("input_checkouts", Json.array (List.map checkout checkouts));
     ]
 
-let run ?libraries ~jobs ~fixture ~output executable =
+let run ?libraries ~jobs ~names ~output executable =
   if jobs < 1 || jobs > 32 then raise (Arg.Bad "--jobs must be in 1–32");
   let manifest = Manifest.read () in
   let fixtures =
@@ -497,7 +500,7 @@ let run ?libraries ~jobs ~fixture ~output executable =
     | Ok fixtures -> fixtures
     | Error message -> failwith message
   in
-  let selected = select fixtures fixture in
+  let selected = select fixtures names in
   let checkouts, plans = prepare ?libraries fixtures selected in
   let inputs = observe_inputs ~manifest executable in
   let date = date () in
@@ -518,13 +521,13 @@ let run ?libraries ~jobs ~fixture ~output executable =
     failwith (Printf.sprintf "%d incomplete checks" incomplete)
 
 let collect_main executable arguments =
-  let jobs = ref 8 and fixture = ref None and output = ref None in
+  let jobs = ref 8 and names = ref [] and output = ref None in
   let libraries = ref true in
   let options =
     [
       ( "--fixture",
-        Arg.String (fun name -> fixture := Some name),
-        "NAME Check one fixture" );
+        Arg.String (fun name -> names := name :: !names),
+        "NAME Select a fixture (repeatable, default all)" );
       ( "--jobs",
         Arg.Int (fun count -> jobs := count),
         "N Concurrent checks (1–32, default 8)" );
@@ -539,9 +542,10 @@ let collect_main executable arguments =
   let argv = Array.of_list ("corpus" :: arguments) in
   Arg.parse_argv ~current:(ref 0) argv options
     (fun unknown -> raise (Arg.Bad ("unexpected argument: " ^ unknown)))
-    "Usage: x corpus [--fixture NAME] [--jobs N] [--output DIR] [--no-libraries]\n\
+    "Usage: x corpus [--fixture NAME]... [--jobs N] [--output DIR] \
+     [--no-libraries]\n\
     \       x corpus compare FIXTURE BEFORE AFTER";
-  run ~libraries:!libraries ~jobs:!jobs ~fixture:!fixture ~output:!output
+  run ~libraries:!libraries ~jobs:!jobs ~names:(List.rev !names) ~output:!output
     executable
 
 (* Compare one fixture even when the other fixtures selected in each run

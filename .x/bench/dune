@@ -69,11 +69,12 @@
  (name corpus_test)
  (modules corpus_test)
  (deps
+  ../fixtures/manifest.json
   history/2026_12_12_fixture_compatibility_5035c396/all/results.json
   history/2026_12_12_fixture_compatibility_5035c396/all/agda2hs.json
   history/2026_12_12_branch_coverage_f584101b/agda2hs/results.json
   history/2026_12_12_branch_coverage_f584101b/agda2hs/agda2hs.json)
- (libraries agx-dev.corpus agx-exec agx-json agx-test unix))
+ (libraries agx-dev.corpus agx-dev.manifest agx-exec agx-json agx-test unix))
 
 (test
  (name dashboard_test)
