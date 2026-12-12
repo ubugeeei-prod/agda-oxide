@@ -1,0 +1,79 @@
+--- a/trial/probe.ml
++++ b/trial/probe.ml
+@@ -1,35 +1,38 @@
+ open Core
+
+ let run shape arity iterations =
+-  let st = create ~max_depth:1 ~max_steps:(iterations + 10) () in
+-  let rec wrap n tree = if n = 0 then tree else wrap (n - 1) (Bind tree) in
+-  let neutral = shape = "blocked" in
+-  let env = List.init arity (fun i -> if neutral && i = 0 then VRigid (0, []) else VLit (Nat i)) in
+-  let index = arity / 2 in
+-  let ordinary = Body (Var index) in
+-  let body = match shape with
+-    | "split" | "blocked" ->
+-        Split_literal { slot = arity - 1; cases = [: :]; fallback = ordinary }
+-    | "bound" -> Bound (Var index, Body (Var 0))
+-    | "partial" -> Bind ordinary
+-    | _ -> ordinary in
+-  let fn = Function { tree = Some (wrap arity body); constant = None; builtin = None } in
+-  let id = add_global st ~name:"probe" ~type_:(Var 0) ~type_value:(VRigid (0, [])) fn in
+-  let term = List.fold_left (fun head i -> App (head, Var i)) (Def id)
+-    (List.init arity (fun i -> arity - i - 1)) in
+-  let expected = match shape with
+-    | "partial" -> VDef (id, List.map (fun v -> EApp v) env)
+-    | "blocked" -> VBlocked (id, List.map (fun v -> EApp v) env, rigid)
+-    | _ -> List.nth env index in
+-  let stuck = neutral || shape = "partial" in
++  let st = create ~eval_mode:Native ~max_steps:(iterations + 10) ~max_depth:2 () in
++  let add name definition =
++    add_global st ~name ~type_:(Var 0) ~type_value:(VRigid (0, [])) definition
++  in
++  let ctor = add "wrap" (Constructor {datatype=0; ordinal=0; parameters=0;
++      fields=1; index_fields=None}) in
++  let selected = VRigid (81, []) in
++  let record = VCon (ctor, [selected]) in
++  let rec bind n body = if n = 0 then body else bind (n - 1) (Bind body) in
++  let projected = shape = "field" || shape = "gap" in
++  let tree = if projected then bind arity (Body (Proj (Var 0, 0, erased)))
++    else
++      let body = match shape with
++        | "alias" -> Var 0
++        | "constant" -> Con ctor
++        | "application" -> App (Lam (explicit "_", Var 0), Var 0)
++        | _ -> failwith "unknown case" in
++      Bind (Split {slot=0; data=0; branches=[: Some (1, Bound (Var 0, Body body)) :];
++                   index_refinements=None}) in
++  let id = add "observe" (Function {tree=Some tree; builtin=None; constant=None}) in
++  (global st id).field_call <- compile_field_call tree;
++  let env = List.init (arity + 3) (fun i -> if i = 1 then record else VRigid (i, [])) in
++  let term = List.fold_left (fun h i -> App(h,Var i)) (Def id)
++      (List.init arity (fun i -> if shape="gap" && i=0 then arity+1 else arity-i)) in
++  let expected = if shape="constant" then VCon (ctor,[]) else selected in
++  let check value = value == expected || (shape="constant" && value=expected) in
+   let batch count =
+     let fuel = remaining_steps st in
+     for _ = 1 to count do
+-      let actual = eval st env term in
+-      if not (actual == expected || (stuck && actual = expected)) then failwith "wrong result"
++      if not (check (eval st env term)) then failwith "wrong value"
+     done;
+-    if remaining_steps st <> fuel - (if stuck then 0 else count) || depth st <> 0
+-    then failwith "wrong budget" in
++    if remaining_steps st <> fuel-count || depth st <> 0 then failwith "wrong budget" in
+   batch 5;
+   Gc.full_major ();
+   let {Bench.wall_ns; allocated_bytes; _} = Bench.measure ~iterations batch in
+--- a/trial/rounds.ml
++++ b/trial/rounds.ml
+@@ -18,8 +18,8 @@
+     let order n xs = if n mod 2 = 0 then xs else List.rev xs in
+     if Sys.argv.(1) = "micro" then (
+       print_endline "round,variant,shape,arity,iterations,wall_ns,allocated_bytes";
+-      let cases = ["body",1;"body",2;"body",3;"body",8;"body",32;
+-        "bound",8;"split",8;"partial",8;"blocked",8] in
++      let cases = ["field",2;"field",3;"field",8;"field",32;"gap",8;
++        "alias",1;"constant",1;"application",1] in
+       for round = 0 to rounds do
+         List.iter (fun (shape,n) -> List.iter (fun (v,root) ->
+           let _,row,err = run out err (root ^ "/trial/probe.exe")

@@ -236,8 +236,9 @@ Other controls cover [dependent projections](history/2026_12_13_refined_projecti
 [curried application depth](history/2026_12_13_curried_depth/README.md),
 [direct projection of curried arguments](history/2026_12_13_curried_projection/README.md),
 [collecting arguments for case trees](history/2026_12_13_case_bindings/README.md),
-[meta applications over consecutive variables](history/2026_12_13_meta_argument_runs/README.md)
-and [evaluating record field calls](history/2026_12_13_record_field_calls/README.md).
+[meta applications over consecutive variables](history/2026_12_13_meta_argument_runs/README.md),
+[evaluating record field calls](history/2026_12_13_record_field_calls/README.md)
+and [selecting fields without intermediate bindings](history/2026_12_13_field_observations/README.md).
 Package checks include measurements of
 [record pattern domains](history/2026_12_13_record_pattern_domains/README.md),
 [hidden patterns](history/2026_12_13_dotted_hidden_patterns/README.md),

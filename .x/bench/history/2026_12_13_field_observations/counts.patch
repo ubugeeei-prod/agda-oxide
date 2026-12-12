@@ -1,0 +1,44 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 36148d5b..69aa68b4 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -637,6 +637,13 @@ let rec field_argument remaining argument rest =
+     | next :: more -> field_argument (remaining - 1) next more
+     | [] -> #(Null, [])
+
++let field_observations = Iarray.init 3 (fun _ -> Atomic.make 0)
++let count_field i = Atomic.incr (Iarray.get field_observations i)
++let () =
++  at_exit (fun () ->
++    Iarray.iteri (fun i cell -> Printf.eprintf "observation,%d,%d\n" i (Atomic.get cell))
++      field_observations)
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -690,6 +697,14 @@ and eval_variable_call st env supplied tail next count head =
+       let result =
+         match head with
+         | Meta id -> eval_meta_slice st id supplied tail count
++        | Def id ->
++            let global = st.globals.(id) in
++            (match global.field_call, global.definition with
++            | Some plan, Function { tree = Some (Bind rest); builtin = None; _ }
++              when plan.remaining_binders = count - 1 && plan.after_first == rest ->
++                count_field 0
++            | _ -> ());
++            Null
+         | _ -> Null
+       in
+       match result with
+@@ -2404,6 +2419,10 @@ and run st id tree env size arguments all =
+       let branch ordinal fields =
+         match Iarray.get branches ordinal with
+         | Some (count, subtree) ->
++            (match subtree with
++            | Bound (Var 0, Body (Var (0 | 1))) -> count_field 1
++            | Bound (Var 0, Body (Con _ | Def _ | Lit _ | Meta _)) -> count_field 2
++            | _ -> ());
+             run st id subtree (fields @ env) (size + count) arguments all
+         | None -> stuck_run st id all (VBlocked (id, spine_of all, rigid))
+       in

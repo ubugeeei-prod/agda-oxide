@@ -598,7 +598,12 @@ let rec applied_leaf body remaining =
   if remaining = 0 then This body
   else
     match body with
-    | Lam (_, inner) -> applied_leaf inner (remaining - 1)
+    | Lam (_, inner) -> (
+        if remaining = 1 then This inner
+        else
+          match inner with
+          | Lam (_, leaf) -> applied_leaf leaf (remaining - 2)
+          | _ -> Null)
     | _ -> Null
 
 (* [tail] is a suffix of [values]. In this interval values already occur in
@@ -637,6 +642,18 @@ let rec field_argument remaining argument rest =
     | next :: more -> field_argument (remaining - 1) next more
     | [] -> #(Null, [])
 
+(* Only consume the next variable if its slot is present. Leave the first
+   gap, nonvariable or missing slot for the ordinary application collector. *)
+let[@zero_alloc] rec variable_run head tail next =
+  match (head, tail) with
+  | App (fn, Var slot), _ :: more when slot = next -> (
+      let next = next + 1 in
+      match (fn, more) with
+      | App (inner, Var slot), _ :: rest when slot = next ->
+          variable_run inner rest (next + 1)
+      | _ -> #(fn, more, next))
+  | _ -> #(head, tail, next)
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -652,8 +669,7 @@ let rec eval st env term =
     when previous = index + 1 && st.operand_capture = None -> (
       let supplied = drop_variables env index in
       match supplied with
-      | _ :: _ :: tail ->
-          eval_variable_call st env supplied tail (previous + 1) 2 head
+      | _ :: _ :: tail -> eval_variable_call st env supplied tail index head
       | _ -> raise (Internal "unbound variable"))
   | App (fn, operand) -> (
       (* Most operands are variables: read them without the stack check,
@@ -682,21 +698,36 @@ let rec eval st env term =
 
 (* Every consumed operand is an in-scope variable. [supplied] starts with
    the rightmost argument, and [tail] starts at the next unconsumed slot. *)
-and eval_variable_call st env supplied tail next count head =
-  match (head, tail) with
-  | App (fn, Var index), _ :: more when index = next ->
-      eval_variable_call st env supplied more (index + 1) (count + 1) fn
-  | _ -> (
-      let result =
-        match head with
-        | Meta id -> eval_meta_slice st id supplied tail count
-        | _ -> Null
-      in
-      match result with
-      | This value -> value
-      | Null ->
-          let #(first, rest) = collect_slice supplied tail [] in
-          eval_application_from st env tail next head first rest)
+and eval_variable_call st env supplied tail index head =
+  let #(head, tail, next) = variable_run head tail (index + 2) in
+  let count = next - index in
+  let result =
+    match head with
+    | Meta id -> eval_meta_slice st id supplied tail count
+    | Def id -> (
+        (* A saturated field call needs only the record at the head of [supplied]. *)
+        let global = st.globals.(id) in
+        match global.field_call with
+        | Some plan when plan.remaining_binders = count - 1 -> (
+            match global.definition with
+            | Function { tree = Some (Bind tree); builtin = None; _ }
+              when tree == plan.after_first ->
+                enter st;
+                tick st;
+                let value =
+                  project st (List.hd supplied) plan.field plan.projection
+                in
+                st.depth <- st.depth - 1;
+                This value
+            | _ -> Null)
+        | _ -> Null)
+    | _ -> Null
+  in
+  match result with
+  | This value -> value
+  | Null ->
+      let #(first, rest) = collect_slice supplied tail [] in
+      eval_application_from st env tail next head first rest
 
 and eval_meta_slice st id supplied tail count =
   match st.metas.(id).solution with
@@ -2403,6 +2434,20 @@ and run st id tree env size arguments all =
       let scrutinee = force st (lookup env (size - 1 - slot)) in
       let branch ordinal fields =
         match Iarray.get branches ordinal with
+        | Some (_, Bound (Var 0, Body body)) ->
+            (* Bind the newest value before charging the body. A nullary
+               branch takes it from the environment surrounding the split. *)
+            let value =
+              match fields with field :: _ -> field | [] -> lookup env 0
+            in
+            tick st;
+            let result =
+              match body with
+              | Var 0 | Var 1 -> value
+              | Con _ | Def _ | Lit _ | Meta _ -> eval st [] body
+              | _ -> eval st (value :: (fields @ env)) body
+            in
+            apply_all st result arguments
         | Some (count, subtree) ->
             run st id subtree (fields @ env) (size + count) arguments all
         | None -> stuck_run st id all (VBlocked (id, spine_of all, rigid))

@@ -475,6 +475,128 @@ let () =
       raises ~expected:"unbound captured record"
         ~matches:(function Internal "unbound variable" -> true | _ -> false)
         (fun () -> ignore (Eval.eval st env call)));
+  it "should select a record directly from a saturated variable run" (fun () ->
+      let iterations = 100_000 in
+      let st =
+        create ~eval_mode:Native ~max_steps:(iterations + 3) ~max_depth:1 ()
+      in
+      let id = add st "first" set (function_ ()) in
+      let tree = Bind (Bind (Bind (Body (Proj (Var 0, 0, id))))) in
+      install st id tree;
+      (global st id).field_call <- compile_field_call tree;
+      let field = VRigid (7, []) in
+      let env =
+        [
+          VLit (Nat 11);
+          VCon (0, [ field ]);
+          VLit (Nat 2);
+          VLit (Nat 3);
+          VLit (Nat 4);
+        ]
+      in
+      let call = App (App (App (Def id, Var 3), Var 2), Var 1) in
+      Test.measure_allocation "saturated_field_run" ~iterations
+        ~expected:iterations (fun () ->
+          let hits = ref 0 in
+          for _ = 1 to iterations do
+            if Eval.eval st env call == field then incr hits
+          done;
+          !hits);
+      equal_int ~expected:3 (remaining_steps st);
+      install st id (Bind (Bind (Bind (Body (Var 1)))));
+      assert_eq ~expected:(VLit (Nat 2)) (Eval.eval st env call);
+      install st id tree;
+      require (Eval.eval st env call == field) "lost the restored projection";
+      equal_int ~expected:0 (depth st));
+  it "should evaluate a selected constructor alias with the original surplus"
+    (fun () ->
+      let trial mode =
+        let store = create ~eval_mode:mode () in
+        let n, z, successor, _ = naturals store in
+        let head = add store "observe" set (function_ ()) in
+        let marker = VRigid (9, []) in
+        let identity = Eval.eval store [] (Lam (explicit "x", Var 0)) in
+        let check fields body surplus fuel =
+          let constructor = if fields = [] then z else successor in
+          let env = [ VCon (constructor, fields); marker ] in
+          let subtree = Bound (Var 0, Body body) in
+          let split =
+            Split
+              {
+                slot = 1;
+                data = n;
+                branches = [: Some (0, subtree); Some (1, subtree) :];
+                index_refinements = None;
+              }
+          in
+          let observe tree env size =
+            let state = fork store ~fuel in
+            let result =
+              try Ok (Eval.run state head tree env size surplus surplus)
+              with (Internal _ | Resource_exhausted _) as exn -> Error exn
+            in
+            (result, remaining_steps state, depth state)
+          in
+          let expected =
+            observe subtree (fields @ env) (2 + List.length fields)
+          in
+          let actual = observe split env 2 in
+          assert_eq ~expected actual;
+          let result, _, _ = actual in
+          (match (body, result) with
+          | Lam _, Ok (VLam (_, closure)) ->
+              require
+                (Eval.drop_variables closure.env (1 + List.length fields) == env)
+                "lost the branch environment suffix";
+              require (closure.env != env)
+                "reused the outer binding as the alias"
+          | _ -> ());
+          result
+        in
+        List.iter
+          (fun body ->
+            ignore (check [ marker ] body [] 1);
+            ignore (check [] body [] 1);
+            ignore (check [ marker ] body [] 0))
+          [
+            Var 0;
+            Var 1;
+            Var 2;
+            Var 7;
+            Con z;
+            Lit (Nat 5);
+            Def erased;
+            Lam (explicit "x", Var 2);
+          ];
+        assert_eq ~expected:(Ok marker)
+          (check [ identity ] (Var 0) [ marker ] 1);
+        ignore (check [ marker; VLit (Nat 2) ] (Var 3) [] 1)
+      in
+      List.iter trial [ Reference; Cached; Native; Projection ]);
+  it "should return the selected constructor field without a branch environment"
+    (fun () ->
+      let iterations = 100_000 in
+      let st = create ~max_steps:iterations () in
+      let nat, _, suc, id = naturals st in
+      let value = VRigid (3, []) in
+      let env = [ VCon (suc, [ value ]) ] in
+      let tree =
+        Split
+          {
+            slot = 0;
+            data = nat;
+            branches = [: None; Some (1, Bound (Var 0, Body (Var 0))) :];
+            index_refinements = None;
+          }
+      in
+      Test.measure_allocation "constructor_alias" ~iterations
+        ~expected:iterations (fun () ->
+          let hits = ref 0 in
+          for _ = 1 to iterations do
+            if Eval.run st id tree env 1 [] [] == value then incr hits
+          done;
+          !hits);
+      equal_int ~expected:0 (remaining_steps st));
   it "should compile only bounded projections of the last parameter" (fun () ->
       let rec bind n body = if n = 0 then body else bind (n - 1) (Bind body) in
       let body = Body (Proj (Var 0, 1, 7)) in

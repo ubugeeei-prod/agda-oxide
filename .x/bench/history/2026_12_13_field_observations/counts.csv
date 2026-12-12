@@ -1,0 +1,5 @@
+module,saturated_field_run,alias_result,closed_head_result
+Data/Rational/Solver,2553305,2873613,2830289
+Cubical/Foundations/Cubes/Subtypes,300,14,14
+Data/Bool/Solver,36345,548,23
+Data/Nat/Properties,26555,532,3

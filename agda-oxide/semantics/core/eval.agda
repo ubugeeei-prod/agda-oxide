@@ -180,6 +180,38 @@ module FieldCall {V R : Set} (finish : V → List V → R) where
   agrees (suc n) current env [] = refl
   agrees (suc n) current env (x ∷ xs) = agrees n x (current ∷ env) xs
 
+  open CurriedProjection V using (size; _++_)
+
+  -- A saturated call finishes with its rightmost argument and no surplus.
+  saturated : ∀ before first record-value →
+    direct (suc (size before)) first (before ++ (record-value ∷ [])) ≡
+    just (finish record-value [])
+  saturated [] first record-value = refl
+  saturated (x ∷ xs) first record-value = saturated xs x record-value
+
+module ConstructorAlias (V : Set) where
+  open CurriedProjection V using (read-slot; _++_)
+
+  newest : List V → List V → Maybe V
+  newest [] env = read-slot env zero
+  newest (x ∷ xs) env = just x
+
+  -- The bound alias prepends the value at slot zero to the branch scope.
+  -- Its two innermost slots then refer to the same value.
+  bound-slot : ℕ → List V → Maybe V
+  bound-slot i [] = nothing
+  bound-slot i (v ∷ vs) = read-slot (v ∷ v ∷ vs) i
+
+  alias : ∀ fields env → bound-slot zero (fields ++ env) ≡ newest fields env
+  alias [] [] = refl
+  alias [] (v ∷ vs) = refl
+  alias (v ∷ vs) env = refl
+
+  original : ∀ fields env → bound-slot 1 (fields ++ env) ≡ newest fields env
+  original [] [] = refl
+  original [] (v ∷ vs) = refl
+  original (v ∷ vs) env = refl
+
 -- A named helper forwards a macro operand through a simple leaf.
 -- The source includes its lexical context. Evaluation may identify
 -- different sources, so pair them with fresh leaf bindings by position.

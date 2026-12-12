@@ -1,0 +1,9 @@
+frame,samples
+main_thread,3976
+eval_application_from,437
+eval,402
+eval_variable_call,333
+lookup,267
+eval_meta_slice,223
+run,189
+bind_call,141
