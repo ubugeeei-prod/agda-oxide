@@ -2002,12 +2002,11 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
                 )
           | _ -> raise (Internal "not a section"))
       | VPi (binder, domain, closure)
-        when match tree with
-             | Mixfix.Section ((Mixfix.Before | Mixfix.Within _), _, _, _) ->
-                 true
-             | _ -> false -> (
+        when match tree with Mixfix.Section _ -> true | _ -> false -> (
           (* The expected type gives the type of the missing operand, and
-             its result type chooses between overloaded constructors. *)
+             its result type chooses between overloaded constructors.
+             In [f ∘_] a hidden binder in that result must scope over the
+             application of the missing operand as well. *)
           match tree with
           | Mixfix.Section (side, name, origin, arguments) ->
               let spelling = text e origin.last in

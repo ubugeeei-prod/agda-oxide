@@ -119,6 +119,35 @@ b = refl
 |};
       rejects "a : ℕ\na = (_+ 1) 2 3\n" "is not a function type";
       rejects "a : ℕ\na = _⊕ 1\n" "not in scope: _⊕");
+  it "should introduce hidden result binders inside a trailing section"
+    (fun () ->
+      let composition =
+        {|infixr 9 _∘_
+_∘_ : {A : Set} {B : A → Set} {C : {x : A} → B x → Set} →
+      (∀ {x} (y : B x) → C y) → (g : (x : A) → B x) → (x : A) → C (g x)
+f ∘ g = λ x → f (g x)
+module _ (P Q R : ℕ → Set) where
+  postulate step : ∀ {i} → Q i → R i
+|}
+      in
+      let after =
+        composition ^ "  after : (∀ {i} → P i → Q i) → ∀ {i} → P i → R i\n"
+      in
+      accepts (after ^ "  after = step ∘_\n");
+      accepts (after ^ "  after g = step ∘ g\n");
+      (* A partial application has no section binder to instantiate. *)
+      rejects (after ^ "  after = _∘_ step\n") "!=<";
+      rejects
+        (composition
+       ^ "  bad : (∀ {i} → P i → Q i) → ∀ {i} → P i → R 0\n  bad = step ∘_\n")
+        "!=<";
+      rejects ~options:"{-# OPTIONS --erasure #-}\n"
+        {|_∙_ : ℕ → ℕ → ℕ
+x ∙ y = y
+bad : @0 ℕ → ℕ
+bad = 0 ∙_
+|}
+        "[VariableIsErased]");
   it "should ensure that sections follow the precedence of their operator"
     (fun () ->
       let compose =
