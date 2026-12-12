@@ -1510,26 +1510,28 @@ and check_argument e ctx (argument : argument) expected =
   | None -> check_written_argument e ctx argument expected
 
 and check_written_argument e ctx (argument : argument) expected =
-  let rec bound ctx (binders : Parse.expr list) expected =
-    match binders with
-    | [] -> check_tree ~as_operand:true e ctx argument.arg_tree expected
-    | atom :: rest -> (
-        let spelling = text e atom.first in
-        match Core.force e.core expected with
-        | VPi (binder, domain, closure) when binder.visibility = Explicit ->
-            let binder = { binder with name = spelling } in
-            let inner =
-              bind e ctx (if spelling = "_" then "" else spelling) binder domain
-            in
-            Lam
-              ( binder,
-                bound inner rest
-                  (Core.instantiate e.core closure (VRigid (ctx.level, []))) )
-        | _ ->
-            fail e atom.first
-              "this notation binds a variable where no function is expected")
-  in
-  bound ctx argument.arg_binders expected
+  match argument.arg_binders with
+  | [] -> check_tree ~as_operand:true e ctx argument.arg_tree expected
+  | first :: _ as binders ->
+      (* A syntax binder stands for an ordinary lambda, including a path
+         lambda with both endpoint checks. Its body is already parsed. *)
+      let names =
+        List.map
+          (fun (atom : Parse.expr) ->
+            ( atom.first,
+              binder_spelling e atom.first,
+              Explicit,
+              None,
+              false,
+              false,
+              None,
+              None ))
+          binders
+      in
+      let continuation ctx expected =
+        check_tree ~as_operand:true e ctx argument.arg_tree expected
+      in
+      check_lambda ~continuation e ctx first.first names first expected
 
 (* Agda checks [♯ e] against [∞ A] as a fresh definition by copatterns,
    [♭ (♯-n Γ) = e] over the context, in the mutual block of the definition

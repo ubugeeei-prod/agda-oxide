@@ -48,6 +48,32 @@ x ∎ = refl
 chain : 1 + 1 ≡ 2
 chain = 1 + 1 ≡⟨ refl ⟩ 2 ≡⟨ refl ⟩ 2 ∎
 |});
+  it "should check both endpoints of a path introduced by a syntax binder"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let notation =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+
+through : (x y : Nat) → x ≡ y → x ≡ y
+through x y p = p
+syntax through x y (λ i → body) = x via[ i ] body to y
+|}
+      in
+      accepts ~options ~bare:true
+        (notation
+       ^ {|
+copy : (x y : Nat) → x ≡ y → x ≡ y
+copy x y p = x via[ i ] p i to y
+|}
+        );
+      let wrong body =
+        notation ^ "bad : 0 ≡ 1\nbad = 0 via[ i ] " ^ body ^ " to 1\n"
+      in
+      rejects ~options ~bare:true (wrong "1") "1 != 0 of type Nat";
+      rejects ~options ~bare:true (wrong "0") "0 != 1 of type Nat");
   it "should keep the visibility and label of a syntax hole" (fun () ->
       let example domain argument =
         "f : " ^ domain ^ " → (A → A) → A → A\nf g x = g x\nsyntax f "
