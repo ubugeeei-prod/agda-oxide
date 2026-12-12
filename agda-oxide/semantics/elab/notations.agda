@@ -126,3 +126,24 @@ module EarlySyntax where
 
   _ : shifted 3 4 ≡ 7
   _ = refl
+
+-- The syntax binder projects the two indices of the same pair.
+module PairBinder where
+  open import Agda.Builtin.Sigma
+
+  infix 2 Σ-syntax
+  Σ-syntax : (A : Set) → (A → Set) → Set
+  Σ-syntax = Σ
+  syntax Σ-syntax A (λ x → B) = Σ[ x ∈ A ] B
+
+  EqualPair : Set
+  EqualPair = Σ[ (m , n) ∈ (Σ ℕ (λ _ → ℕ)) ] m ≡ n
+
+  equal : (p : EqualPair) → fst (fst p) ≡ snd (fst p)
+  equal p = snd p
+
+  diagonal : (n : ℕ) → EqualPair
+  diagonal n = (n , n) , refl
+
+  computes : (n : ℕ) → equal (diagonal n) ≡ refl
+  computes n = refl

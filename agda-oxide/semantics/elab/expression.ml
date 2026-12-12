@@ -1461,6 +1461,7 @@ and head_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
                   Parse.expr)
               when atom.first = atom.last ->
                 atom
+            | Mixfix.Leaf ({ form = Parse.Paren _; _ } as atom) -> atom
             | tree ->
                 fail e (tree_token e tree)
                   "this notation binds a variable here: a name is expected"
@@ -1518,14 +1519,12 @@ and check_written_argument e ctx (argument : argument) expected =
       let names =
         List.map
           (fun (atom : Parse.expr) ->
-            ( atom.first,
-              binder_spelling e atom.first,
-              Explicit,
-              None,
-              false,
-              false,
-              None,
-              None ))
+            let spelling, pattern =
+              match atom.form with
+              | Parse.Paren inner -> ("_", Some inner)
+              | _ -> (binder_spelling e atom.first, None)
+            in
+            (atom.first, spelling, Explicit, None, false, false, pattern, None))
           binders
       in
       let continuation ctx expected =

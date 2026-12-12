@@ -48,6 +48,25 @@ x ∎ = refl
 chain : 1 + 1 ≡ 2
 chain = 1 + 1 ≡⟨ refl ⟩ 2 ≡⟨ refl ⟩ 2 ∎
 |});
+  it "should bind record patterns only in the body of a syntax hole" (fun () ->
+      let pair = "Σ ℕ (λ _ → ℕ)" in
+      let family pattern domain body =
+        sigma ^ "both : Σ[ (" ^ pattern ^ ") ∈ (" ^ domain ^ ") ] " ^ body
+        ^ "\n"
+      in
+      let equal = family "m , n" pair "m ≡ n" in
+      accepts (equal ^ "both = (2 , 2) , refl\n");
+      accepts (family "p" pair "p ≡ p" ^ "both = (2 , 3) , refl\n");
+      rejects (equal ^ "both = (2 , 3) , refl\n") "!=<";
+      rejects
+        (family "m , m" pair "m ≡ m" ^ "both = (2 , 2) , refl\n")
+        "repeated pattern variable";
+      rejects
+        (family "suc m" "ℕ" "m ≡ m" ^ "both = 2 , refl\n")
+        "a pattern binder needs the constructor of a record with eta";
+      rejects
+        (family "m , n" "Σ ℕ (λ _ → m ≡ m)" "m ≡ n" ^ "both = (2 , 2) , refl\n")
+        "not in scope: m");
   it "should check both endpoints of a path introduced by a syntax binder"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
