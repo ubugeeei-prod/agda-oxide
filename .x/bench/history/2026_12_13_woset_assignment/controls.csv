@@ -1,0 +1,13 @@
+step_limit,input,exit,operand_line,operand_column,origin_line,origin_column,solved_at_limit,active_frame,steps_before_assign
+8000000,original,3,694,37,694,48,64801,Rename.rename_full,5182138
+8000000,typed_q,3,694,37,694,48,64804,Rename.rename_full,5182166
+8000000,explicit_b,3,694,71,694,72,64807,Rename.rename_full,5206811
+8000000,explicit_a,3,694,80,694,81,64811,Unify.same_spine,
+8000000,explicit_both,3,694,104,694,105,64817,Unify.same_spine,
+8000000,projection,3,695,39,695,40,64801,Unify.prune_neutral_arguments,
+20000000,original,3,694,37,694,48,64801,Rename.rename_full,5182138
+20000000,typed_q,3,694,37,694,48,64804,Rename.rename_full,5182166
+20000000,explicit_b,3,694,71,694,72,64807,Rename.rename_full,5206811
+20000000,explicit_a,3,694,80,694,81,64811,Unify.same_spine,
+20000000,explicit_both,3,694,104,694,105,64817,Unify.same_spine,
+20000000,projection,3,695,39,695,40,64801,Unify.prune_neutral_arguments,

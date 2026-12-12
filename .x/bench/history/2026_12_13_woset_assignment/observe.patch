@@ -1,0 +1,205 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 61f504f7..6ba0feaa 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -1032,14 +1032,32 @@ let projection_hits st =
+ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
+
++let observe_heap phase st =
++  if Sys.getenv_opt "WOSET_HEAP" <> None then (
++    let allocated = Gc.allocated_bytes () in
++    Gc.full_major ();
++    let stats = Gc.stat () in
++    Printf.eprintf "heap %s allocated=%.0f live=%d reserved=%d\n%!" phase
++      allocated
++      (stats.live_words * (Sys.word_size / 8))
++      (stats.heap_words * (Sys.word_size / 8));
++    ignore (Sys.opaque_identity st))
++
++let observe_limit st =
++  observe_heap "limit" st;
++  Printf.eprintf "limit %d %d %d %d\n%s%!" st.origin st.depth st.solved
++    st.global_count
++    (Printexc.raw_backtrace_to_string (Printexc.get_callstack 192));
++  raise (Resource_exhausted Steps)
++
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then observe_limit st;
+   st.fuel <- st.fuel - 1
+
+ let charge st steps =
+   if steps > st.fuel then (
+     st.fuel <- 0;
+-    raise (Resource_exhausted Steps));
++    observe_limit st);
+   st.fuel <- st.fuel - steps
+
+ let enter st =
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 5b4978ef..99467ed2 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2602,6 +2602,47 @@ and narrow :
+ (* Solve [meta spine := value] when the spine is a pattern and the value stays
+    within the metavariable's scope. *)
+ and assign st level meta spine value =
++  let fuel = st.fuel and solved = st.solved and origin = st.origin in
++  match assign_inner st level meta spine value with
++  | result -> result
++  | exception (Resource_exhausted Steps as exn) ->
++      observe_heap "assignment" st;
++      let describe value =
++        let name id =
++          if id < 0 || id >= st.global_count then "internal"
++          else
++            let s = st.globals.(id).name in
++            String.sub s 0 (min 160 (String.length s))
++        in
++        match value with
++        | VCon (id, _) -> "constructor " ^ name id
++        | VDef (id, _) -> "def " ^ name id
++        | VBlocked (id, _, m) -> "blocked " ^ name id ^ " on " ^ string_of_int m
++        | VFlex (m, _) -> "flex " ^ string_of_int m
++        | VRigid (i, _) -> "rigid " ^ string_of_int i
++        | VLam _ -> "lam"
++        | VPi _ -> "pi"
++        | VSort _ -> "sort"
++        | VLevel _ -> "level"
++        | VLit _ -> "literal"
++      in
++      Printf.eprintf
++        "assignment fuel=%d solved=%d origin=%d level=%d meta=%d creation=%d \
++         full=%b rhs=%s\n\
++         %!"
++        fuel solved origin level meta st.metas.(meta).origin
++        (full_context level spine) (describe value);
++      (match value with
++      | VDef (_, sp) | VFlex (_, sp) | VBlocked (_, sp, _) | VRigid (_, sp) ->
++          List.iter
++            (function
++              | EApp arg -> Printf.eprintf "spine %s\n" (describe arg)
++              | EProj (i, _) -> Printf.eprintf "projection %d\n" i)
++            (List.take 16 sp)
++      | _ -> ());
++      raise exn
++
++and assign_inner st level meta spine value =
+   if st.metas.(meta).frozen then false
+   else
+     let depth = st.depth in
+diff --git a/agda-oxide/semantics/elab/expression.ml b/agda-oxide/semantics/elab/expression.ml
+index 695e7592..e6ae9409 100644
+--- a/agda-oxide/semantics/elab/expression.ml
++++ b/agda-oxide/semantics/elab/expression.ml
+@@ -1961,8 +1961,15 @@ and apply_with_instances e ctx token pending term type_ arguments =
+               rest)
+           else if matches then
+             let value =
+-              erased_position e binder.erased (fun () ->
+-                  check_argument e ctx argument domain)
++              try
++                erased_position e binder.erased (fun () ->
++                    check_argument e ctx argument domain)
++              with Resource_exhausted Steps as exn ->
++                let pos = Lex.token e.tokens argument_token in
++                let src = Lex.token e.tokens e.core.origin in
++                Printf.eprintf "operand %d %d %d near %d %d\n%!" pos.#line
++                  pos.#column ctx.level src.#line src.#column;
++                raise exn
+             in
+             (* Check the operand first. Its inferred family may now ignore
+                the value, even when the written codomain mentions it. *)
+diff --git a/.tools/woset_controls.ml b/.tools/woset_controls.ml
+new file mode 100644
+--- /dev/null
++++ b/.tools/woset_controls.ml
+@@ -0,0 +1,87 @@
++let binary = Sys.argv.(1)
++let upstream = Sys.argv.(2)
++let dir = Sys.argv.(3)
++let steps = Sys.argv.(4)
++let relative = "/Cubical/Relation/Binary/Order/Woset/Simulation.agda"
++let read path = In_channel.with_open_bin path In_channel.input_all
++
++let write path text =
++  Out_channel.with_open_bin path (fun out -> output_string out text)
++
++let source = read (upstream ^ relative)
++let indentation = String.make 36 ' '
++let arg = "(WosetPath (B ↓ q) (B ↓ p))"
++let domain = " {A = WosetEquiv (B ↓ q) (B ↓ p)}"
++let codomain = " {B = (B ↓ q) ≡ (B ↓ p)}"
++let application args = indentation ^ "(equivFun" ^ args ^ " " ^ arg
++
++let variant head annotate =
++  let lines = Array.of_list (String.split_on_char '\n' source) in
++  if lines.(693) <> application "" then failwith "unexpected section";
++  lines.(693) <- head;
++  if annotate then (
++    let suffix = "q = Iso.fun is (Iso.inv is p)" in
++    if String.trim lines.(698) <> "where " ^ suffix then failwith "unexpected q";
++    lines.(698) <-
++      indentation ^ "  where q : ⟨ B ⟩\n" ^ indentation ^ "        " ^ suffix);
++  String.concat "\n" (Array.to_list lines)
++
++let run (label, head, annotate) =
++  let path = dir ^ relative in
++  write path (variant head annotate);
++  let prefix = dir ^ "/" ^ label in
++  let fd suffix =
++    Unix.openfile (prefix ^ suffix) [ O_WRONLY; O_CREAT; O_EXCL ] 0o600
++  in
++  let out = fd ".out" and err = fd ".err" in
++  let argv =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      "native";
++      "--max-steps";
++      steps;
++      "--include";
++      upstream;
++      path;
++    |]
++  in
++  let pid = Unix.create_process binary argv Unix.stdin out err in
++  Unix.close out;
++  Unix.close err;
++  match snd (Unix.waitpid [] pid) with
++  | WEXITED code ->
++      Printf.printf "%s exit=%d\n%!" label code;
++      In_channel.with_open_bin (prefix ^ ".err") In_channel.input_lines
++      |> List.iter (fun s ->
++             if
++               List.exists
++                 (fun prefix -> String.starts_with ~prefix s)
++                 [ "limit "; "assignment "; "spine "; "operand "; "error " ]
++             then print_endline s)
++  | _ -> failwith label
++
++let () =
++  List.iter
++    (fun sub -> Unix.mkdir (dir ^ sub) 0o700)
++    [
++      "";
++      "/Cubical";
++      "/Cubical/Relation";
++      "/Cubical/Relation/Binary";
++      "/Cubical/Relation/Binary/Order";
++      "/Cubical/Relation/Binary/Order/Woset";
++    ];
++  write (dir ^ "/cubical.agda-lib") (read (upstream ^ "/cubical.agda-lib"));
++  List.iter run
++    [
++      ("original", application "", false);
++      ("typed_q", application "", true);
++      ("explicit_b", application codomain, false);
++      ("explicit_a", application domain, false);
++      ("explicit_both", application (domain ^ codomain), false);
++      ("projection", indentation ^ "(" ^ arg ^ " .fst", false);
++    ]

@@ -13,6 +13,8 @@ measure the effects of reusing completed work under stable assumptions.
 isolate the cost of projecting a supplied or path-derived equivalence.
 [Dependent value construction](history/2026_12_13_projected_demand/README.md)
 traces the first consumer and measures which work it can avoid.
+[Woset assignment profiles](history/2026_12_13_woset_assignment/README.md)
+locate the interrupted solution and measure its live heap during unwinding.
 
 ## Project metrics
 
