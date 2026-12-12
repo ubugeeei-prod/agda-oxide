@@ -2558,9 +2558,33 @@ and install st meta domain body =
 
 let convertible st level left right = same st level left right
 
+(* Only the entry solution state can publish or consume an opening.
+   A nested trial can restore that state, but cannot publish a speculative
+   result under the same counter. Globals are fixed during unification. *)
+let with_record_lines st (check @ local) =
+  match st.evaluation with
+  | Families cache
+    when st.faces.path >= 0 && cache.opening_at < 0 && st.operand_capture = None
+         && not (rewriting_active st) -> (
+      cache.opening_at <- st.solved;
+      let clear () =
+        cache.opening_at <- -1;
+        if cache.line_count > 0 then
+          Array.fill cache.lines 0
+            (min cache.line_count (Array.length cache.lines))
+            None;
+        cache.line_count <- 0
+      in
+      match check () with
+      | () -> clear ()
+      | exception error ->
+          clear ();
+          raise error)
+  | _ -> check ()
+
 let equate st level left right =
   let depth = st.depth in
-  try unify st true level left right
+  try with_record_lines st (fun () -> unify st true level left right)
   with Mismatch ->
     st.depth <- depth;
     raise Mismatch

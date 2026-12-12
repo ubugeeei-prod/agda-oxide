@@ -74,3 +74,28 @@ The last experiment charged 64 minus the remaining syntax budget on
 every mask calculation. At an unsupported shape it charged all 64.
 On Subtypes it spent 5,809,600 steps for the same 2,354,327,688 bytes.
 Keep the fixed bound on the guard and charge visited values as before.
+
+## Open record lines
+
+Compare 5a88e796 (support) to [one slot](opened.csv) with projection
+lookups only (three native pairs) and [four slots](record_lines.csv)
+with transport and projection lookups (four native pairs). The latter
+is [the retained design](../../../decisions/0963_open_record_lines.md).
+Each comparison has its own baseline. The table uses the four-slot run.
+
+| Module | Wall seconds | Wall change | Allocated | Steps |
+| --- | ---: | ---: | ---: | ---: |
+| Foundations.Cubes | 0.593 → 0.485 | −18.22% | −28.49% | 5,148,261 → 3,151,219 |
+| Foundations.Cubes.Subtypes | 0.413 → 0.302 | −26.38% | −33.28% | 4,571,589 → 2,574,547 |
+| Categories.Constructions.Slice.Base | 0.502 → 0.487 | −3.09% | −0.61% | 4,558,870 → 4,107,561 |
+| Categories.Isomorphism | 0.170 → 0.170 | +0.24% | −0.45% | 1,402,461 → 1,370,060 |
+| Categories.Displayed.BinProduct | 0.160 → 0.160 | +0.37% | +0.01% | 1,089,400 → 1,089,400 |
+| Foundations.HLevels | 0.114 → 0.114 | −0.08% | +0.01% | 486,047 → 486,047 |
+| Data.Nat.Properties | 0.190 → 0.189 | −0.51% | 0.00% | 423,804 → 423,804 |
+
+With one slot, Subtypes used 3,992,467 steps and 2,127,063,464 bytes,
+with a wall change of −7.84%. On the separate f92da774 Algebra.AbGroup.Base
+control both support and record_lines reached the default checking limit.
+One process per variant spent 15.33 and 14.10 CPU seconds and allocated
+54,617,237,432 and 54,666,519,320 bytes respectively. These samples do
+not establish a speedup on the incomplete input.

@@ -67,6 +67,74 @@ let () =
     record_fixture st ~name:"Unit" ~parameters:0 set (fun id -> Def id) []
   in
 
+  it
+    "should reuse open record lines only at the entry solutions of one \
+     comparison" (fun () ->
+      let st = create ~eval_mode:Native () in
+      let binder = explicit "_" in
+      let record, _ =
+        record_fixture st ~name:"R" ~parameters:1
+          (Pi (binder, set, set))
+          (fun id -> Pi (binder, set, App (Def id, Var 0)))
+          []
+      in
+      st.faces <- { st.faces with path = record };
+      let meta = fresh_meta st in
+      let family =
+        VLam (binder, { env = []; body = App (Def record, Meta meta) })
+      in
+      let read st =
+        let #(size, line) = Eval.open_record_line st family in
+        equal_int ~expected:0 size;
+        line
+      in
+      let empty st =
+        match st.evaluation with
+        | Families cache ->
+            equal_int ~expected:(-1) cache.opening_at;
+            equal_int ~expected:0 cache.line_count;
+            require
+              (Array.for_all Option.is_none cache.lines)
+              "retained a record line"
+        | _ -> fail "missing family cache"
+      in
+      Unify.with_record_lines st (fun () ->
+          let first = read st in
+          require (read st == first) "reopened the same family";
+          empty (fork st ~fuel:100);
+          assert_eq ~expected:Unify.Fits
+            (Unify.trial ~commit:false st (fun () ->
+                 Unify.set_solution st meta set_value;
+                 assert_eq
+                   ~expected:(VDef (record, [ EApp set_value ]))
+                   (read st)));
+          require (read st == first) "lost the entry state after rollback";
+          assert_eq ~expected:(VDef (record, [ EApp (VFlex (meta, [])) ])) first;
+          for n = 1 to 4 do
+            let other =
+              VLam (binder, { env = []; body = App (Def record, Lit (Nat n)) })
+            in
+            let #(_, opened) = Eval.open_record_line st other in
+            assert_eq ~expected:(VDef (record, [ EApp (VLit (Nat n)) ])) opened
+          done;
+          let reopened = read st in
+          require (reopened != first) "failed to evict an older opening";
+          assert_eq ~expected:first reopened);
+      empty st;
+      mismatch (fun () ->
+          Unify.with_record_lines st (fun () ->
+              ignore (read st);
+              raise Mismatch));
+      empty st;
+      raises ~expected:"step budget"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () ->
+          Unify.with_record_lines st (fun () ->
+              ignore (read st);
+              st.fuel <- 0;
+              ignore (read st)));
+      empty st);
+
   (* A case function with one constructor case, [select chosen x = x]. *)
   let selection ?(result_type = fun _ -> set) st =
     let add name type_ definition =

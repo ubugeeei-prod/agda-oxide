@@ -1839,8 +1839,7 @@ and transport st id names level family face base rest arguments =
           (* No live rigid variable of [family] is at [size] or above, so a
              variable there is fresh, and quotation at [size + 1] abstracts
              it. *)
-          let size = transport_bound st family in
-          let line = force st (apply st family (VRigid (size, []))) in
+          let #(size, line) = open_record_line st family in
           match transport_line st names size line with
           | `Base -> apply_all st base rest
           | `Glue (kit, la, lt, a, side, equiv)
@@ -2719,6 +2718,41 @@ and project st record field projection =
       | reduced -> project st reduced field projection)
   | _ -> raise (Internal "projected a value that is not a record")
 
+(* Within one conversion the stuck transport and its projections often
+   open the same record family. Reuse only the opened type. Each field
+   must still pass the record, telescope and dependency checks below. *)
+and remember_line st family size line =
+  match (st.evaluation, line) with
+  | Families cache, VDef (head, _) when cache.opening_at = st.solved -> (
+      match st.globals.(head).definition with
+      | Datatype { record = true; _ } ->
+          let index = cache.line_count mod Array.length cache.lines in
+          cache.lines.(index) <- Some (family, size, line);
+          cache.line_count <- cache.line_count + 1
+      | _ -> ())
+  | _ -> ()
+
+and open_record_line st family =
+  let open_line () =
+    let size = transport_bound st family in
+    let line = force st (apply st family (VRigid (size, []))) in
+    remember_line st family size line;
+    #(size, line)
+  in
+  match st.evaluation with
+  | Families cache when cache.opening_at = st.solved ->
+      let rec find i =
+        if i < 0 then open_line ()
+        else
+          match cache.lines.(i) with
+          | Some (original, size, line) when original == family ->
+              tick st;
+              #(size, line)
+          | _ -> find (i - 1)
+      in
+      find (min (Array.length cache.lines) cache.line_count - 1)
+  | _ -> open_line ()
+
 (* A field type can be a parameter or a family applied to an earlier
    projection. When both the family and its universe ignore that
    projection, transport needs no filler for the earlier field. *)
@@ -2729,7 +2763,7 @@ and project_transport st id spine family face base field projection =
     | _ -> None
   in
   let stuck () = VDef (id, EProj (field, projection) :: spine) in
-  let size = transport_bound st family in
+  let #(size, record) = open_record_line st family in
   let move type_ arg =
     match force st type_ with
     | VSort (VUniverse level) ->
@@ -2770,7 +2804,6 @@ and project_transport st id spine family face base field projection =
   (* The second projection may discard the dependency of its parent.
      Open the parent on a fresh record. Neither the final field domain
      nor its universe may mention this record. *)
-  let record = force st (apply st family (VRigid (size, []))) in
   let target =
     match (parent, record) with
     | None, _ -> record
