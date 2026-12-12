@@ -23,87 +23,104 @@ let validate_content_type value =
       | _ -> ())
     (match parts with [] -> [] | _ :: parameters -> parameters)
 
-(* The body length a Content-Length value advertises, within [max_bytes]. *)
-let content_length ~max_bytes text =
-  let text = String.trim text in
-  if text = "" then fail "empty Content-Length";
-  let length = ref 0 in
-  String.iter
-    (fun byte ->
-      if byte < '0' || byte > '9' then fail "invalid Content-Length";
-      let digit = Char.code byte - 48 in
-      if
-        !length > max_bytes / 10
-        || (!length = max_bytes / 10 && digit > max_bytes mod 10)
-      then fail "message body byte budget exhausted";
-      length := (!length * 10) + digit)
-    text;
-  !length
-
-(* A header line split at its first colon: the lowercase name and the value. *)
-let header_field text =
-  let colon =
-    match String.index_opt text ':' with
-    | Some offset when offset > 0 -> offset
-    | _ -> fail "invalid message header field"
+(* The line reader admits only visible ASCII and tabs. Trim the horizontal
+   whitespace around the decimal value without copying it out of the line. *)
+let content_length ~max_bytes header start stop =
+  let space i =
+    match Bytes.get header i with ' ' | '\t' -> true | _ -> false
   in
-  ( String.lowercase_ascii (String.sub text 0 colon),
-    String.sub text (colon + 1) (String.length text - colon - 1) )
-
-(* One CRLF-terminated header line without its line end. [header] is reused
-   line scratch, and [consumed] counts bytes against the 8 KiB budget shared by
-   every line of a frame. EOF before a frame's first byte ends the stream. *)
-let header_line next_byte header consumed =
-  let length = ref 0 in
-  let complete = ref false in
-  while not !complete do
-    if !consumed = 8192 then fail "message header byte budget exhausted";
-    let byte =
-      try next_byte ()
-      with End_of_file ->
-        if !consumed = 0 then raise End_of_file
-        else fail "truncated message header"
-    in
-    incr consumed;
-    if !length > 0 && Bytes.get header (!length - 1) = '\r' && byte <> '\n' then
-      fail "bare carriage return in message header";
-    if byte = '\n' then (
-      if !length = 0 || Bytes.get header (!length - 1) <> '\r' then
-        fail "message headers require CRLF";
-      decr length;
-      complete := true)
-    else (
-      if
-        byte <> '\r' && byte <> '\t'
-        && (Char.code byte < 32 || Char.code byte > 126)
-      then fail "invalid message header byte";
-      Bytes.set header !length byte;
-      incr length)
+  let mutable first = start in
+  let mutable last = stop in
+  while first < last && space first do
+    first <- first + 1
   done;
-  Bytes.sub_string header 0 !length
+  while first < last && space (last - 1) do
+    last <- last - 1
+  done;
+  if first = last then fail "empty Content-Length";
+  let limit = max_bytes / 10 in
+  let mutable length = 0 in
+  for position = first to last - 1 do
+    let byte = Bytes.get header position in
+    if byte < '0' || byte > '9' then fail "invalid Content-Length";
+    let digit = Char.code byte - 48 in
+    if length > limit || (length = limit && digit > max_bytes mod 10) then
+      fail "message body byte budget exhausted";
+    length <- (length * 10) + digit
+  done;
+  length
+
+let field_colon header stop =
+  let mutable colon = 0 in
+  while colon < stop && Bytes.get header colon <> ':' do
+    colon <- colon + 1
+  done;
+  if colon = 0 || colon = stop then fail "invalid message header field";
+  colon
+
+let field_is header colon name =
+  let rec matches i =
+    i = colon
+    || (Char.lowercase_ascii (Bytes.get header i) = name.[i] && matches (i + 1))
+  in
+  colon = String.length name && matches 0
+
+let header_limit = 8192
+
+(* Allocate only after reading a field. Reuse this line buffer for the
+   entire frame, growing at most twice even on a full-budget line. *)
+let grow header length =
+  let capacity =
+    if length = 0 then 96 else if length < 1024 then 1024 else header_limit
+  in
+  let expanded = Bytes.create capacity in
+  if length > 0 then Bytes.blit !header 0 expanded 0 length;
+  header := expanded
+
+(* Count both bytes of the terminator against the shared frame budget. *)
+let header_line next_byte header consumed =
+  let next () =
+    if !consumed = header_limit then fail "message header byte budget exhausted";
+    let byte = next_byte () in
+    incr consumed;
+    byte
+  in
+  let rec collect length =
+    match next () with
+    | '\r' ->
+        if next () <> '\n' then fail "bare carriage return in message header";
+        length
+    | '\n' -> fail "message headers require CRLF"
+    | byte ->
+        if byte <> '\t' && (Char.code byte < 32 || Char.code byte > 126) then
+          fail "invalid message header byte";
+        if length = Bytes.length !header then grow header length;
+        Bytes.set !header length byte;
+        collect (length + 1)
+  in
+  try collect 0
+  with End_of_file when !consumed > 0 -> fail "truncated message header"
 
 let read_length ?(max_bytes = default_body_limit) next_byte =
   if max_bytes < 0 then invalid_arg "Json_rpc.read_length: negative limit";
-  let header = Bytes.create 8192 in
+  let header = ref Bytes.empty in
   let consumed = ref 0 in
   let line () = header_line next_byte header consumed in
-  let rec headers count length content_type text =
-    if text = "" then length
+  let rec headers count length content_type stop =
+    if stop = 0 then length
     else (
       if count = 32 then fail "message header field budget exhausted";
-      let name, value = header_field text in
-      let length, content_type =
-        match name with
-        | "content-length" ->
-            if Option.is_some length then fail "duplicate Content-Length";
-            (Some (content_length ~max_bytes value), content_type)
-        | "content-type" ->
-            if content_type then fail "duplicate Content-Type";
-            validate_content_type value;
-            (length, true)
-        | _ -> (length, content_type)
-      in
-      headers (count + 1) length content_type (line ()))
+      let colon = field_colon !header stop in
+      let start = colon + 1 in
+      if field_is !header colon "content-length" then (
+        if Option.is_some length then fail "duplicate Content-Length";
+        let value = content_length ~max_bytes !header start stop in
+        headers (count + 1) (Some value) content_type (line ()))
+      else if field_is !header colon "content-type" then (
+        if content_type then fail "duplicate Content-Type";
+        validate_content_type (Bytes.sub_string !header start (stop - start));
+        headers (count + 1) length true (line ()))
+      else headers (count + 1) length content_type (line ()))
   in
   match line () with
   | exception End_of_file -> None
@@ -116,7 +133,19 @@ let frame_header ?(max_bytes = default_body_limit) length =
   if max_bytes < 0 then invalid_arg "Json_rpc.frame_header: negative limit";
   if length < 0 then invalid_arg "Json_rpc.frame_header: negative length";
   if length > max_bytes then fail "message body byte budget exhausted";
-  Printf.sprintf "Content-Length: %d\r\n\r\n" length
+  let prefix = "Content-Length: " in
+  (* At most the decimal width of max_int, including one digit for zero. *)
+  let rec digits n = if n < 10 then 1 else 1 + digits (n / 10) in
+  let stop = String.length prefix + digits length in
+  let header = Bytes.create (stop + 4) in
+  Bytes.blit_string prefix 0 header 0 (String.length prefix);
+  let mutable n = length in
+  for i = stop - 1 downto String.length prefix do
+    Bytes.set header i (Char.chr (Char.code '0' + (n mod 10)));
+    n <- n / 10
+  done;
+  Bytes.blit_string "\r\n\r\n" 0 header stop 4;
+  Bytes.unsafe_to_string header
 
 type request = { id : Json.t option; method_ : string; params : Json.t option }
 

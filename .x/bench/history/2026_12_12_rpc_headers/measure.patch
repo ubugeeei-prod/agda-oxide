@@ -1,0 +1,153 @@
+diff --git a/.tools/measure.ml b/.tools/measure.ml
+new file mode 100644
+index 00000000..47db05e6
+--- /dev/null
++++ b/.tools/measure.ml
+@@ -0,0 +1,147 @@
++let length n = Printf.sprintf "Content-Length: %d\r\n\r\n" n
++let content = "Content-Type: application/vscode-jsonrpc; charset=utf-8\r\n"
++let padded n =
++  let tail = "\r\n" ^ length 0 in
++  "X:" ^ String.make (n - 2 - String.length tail) 'x' ^ tail
++let many = String.concat "" (List.init 31 (fun _ -> "X: abc\r\n")) ^ length 4
++
++let read reader input =
++  let offset = ref 0 in
++  let next () =
++    let i = !offset in
++    if i = String.length input then raise End_of_file;
++    offset := i + 1;
++    input.[i]
++  in
++  let result =
++    try `Length (reader next)
++    with
++    | Baseline.Framing_error message | Candidate.Framing_error message -> `Error message
++    | Invalid_argument message -> `Negative message
++  in result, !offset
++
++let check ?(limit=16777216) input =
++  let b = read (Baseline.read_length ~max_bytes:limit) input in
++  let a = read (Candidate.read_length ~max_bytes:limit) input in
++  assert (a = b)
++
++let verify () =
++  let random = Random.State.make [|0x525043|] in
++  List.iter (fun input ->
++    check input;
++    for end_ = 0 to String.length input do check (String.sub input 0 end_) done;
++    for i = 0 to String.length input - 1 do
++      let s = Bytes.of_string input in
++      for byte = 0 to 255 do
++        Bytes.set s i (Char.chr byte);
++        check (Bytes.to_string s)
++      done
++    done)
++    [length 1024; content ^ length 4 ^ "null"; "x:y\r\nCONTenT-LengTh:\t00017 \t\r\n\r\n"];
++  List.iter (fun n -> check (padded n)) [90;95;96;97;120;121;122;8190;8191;8192;8193;8194];
++  check many; check ("X: x\r\n" ^ many);
++  for _ = 1 to 20000 do
++    let n = Random.State.full_int random max_int in
++    let frame = Baseline.frame_header ~max_bytes:max_int n in
++    assert (frame = Candidate.frame_header ~max_bytes:max_int n);
++    check ~limit:max_int frame;
++    let corrupt = Bytes.of_string frame in
++    Bytes.set corrupt (Random.State.int random (Bytes.length corrupt))
++      (Char.chr (Random.State.int random 256));
++    check ~limit:(Random.State.full_int random max_int) (Bytes.to_string corrupt)
++  done
++
++let sample f n =
++  Gc.full_major ();
++  let start = Unix.gettimeofday () in
++  let cpu = Sys.time () in
++  let count = Gc.allocated_bytes () in
++  let mutable checksum = 0 in
++  for i = 1 to n do checksum <- checksum + f i done;
++  let bytes = Gc.allocated_bytes () -. count in
++  let cpu = Sys.time () -. cpu in
++  let elapsed = Unix.gettimeofday () -. start in
++  elapsed *. 1e9 /. float n, bytes /. float n, cpu *. 1e9 /. float n, checksum
++
++let run name size n before after =
++  for i = -1 to 11 do
++    let b,a =
++      if i mod 2 <> 0 then let b = sample before n in b,sample after n
++      else let a = sample after n in sample before n,a
++    in
++    let t0,b0,c0,r0 = b and t1,b1,c1,r1 = a in
++    assert (r0 = r1);
++    if i > 0 then Printf.printf "%s,%d,%d,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d\n%!"
++      name size n i t0 t1 b0 b1 c0 c1 r0
++  done
++
++let incoming name input n =
++  check input;
++  let operation read_length =
++    let offset = ref 0 in
++    let next () =
++      let i = !offset in
++      if i = String.length input then raise End_of_file;
++      offset := i + 1;
++      input.[i]
++    in
++    fun _ ->
++      offset := 0;
++      match read_length next with
++      | Some len -> len + !offset
++      | None -> 0
++      | exception Baseline.Framing_error _ | exception Candidate.Framing_error _ -> -1
++  in
++  run name (String.length input) n (operation (fun cb -> Baseline.read_length cb))
++    (operation (fun cb -> Candidate.read_length cb))
++
++let exchange () =
++  let body =
++    {|{"jsonrpc":"2.0","id":3,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///A.agda"},"position":{"line":4,"character":2}}}|}
++  in
++  let frame = length (String.length body) ^ body in
++  let result = Json.object_ ["contents", Json.string "λ → A"] in
++  let operation read_length request_id response frame_header =
++    let offset = ref 0 in
++    let next () = let byte = frame.[!offset] in incr offset; byte in
++    fun () ->
++      offset := 0;
++      let n = Option.get (read_length next) in
++      let id = request_id (Json.parse (String.sub frame !offset n)) in
++      let payload = Json.render (response id result) in
++      frame_header (String.length payload) ^ payload
++  in
++  let before = operation (fun f -> Baseline.read_length f)
++    (fun value -> Option.get (Baseline.request value).id)
++    (fun id result -> Baseline.response ~id result)
++    (fun n -> Baseline.frame_header n) in
++  let after = operation (fun f -> Candidate.read_length f)
++    (fun value -> Option.get (Candidate.request value).id)
++    (fun id result -> Candidate.response ~id result)
++    (fun n -> Candidate.frame_header n) in
++  assert (before () = after ());
++  run "exchange" (String.length frame) 20000
++    (fun _ -> String.length (Sys.opaque_identity (before ())))
++    (fun _ -> String.length (Sys.opaque_identity (after ())))
++
++let () =
++  verify ();
++  print_endline "input,bytes,iterations,pair,before_ns,after_ns,before_alloc,after_alloc,before_cpu_ns,after_cpu_ns,checksum";
++  incoming "ordinary" (length 168) 30000;
++  incoming "type" (content ^ length 122110) 20000;
++  incoming "spaces" "cOntent-LenGth:\t00144  \r\n\r\n" 30000;
++  incoming "fields" many 6000;
++  incoming "edge96" (padded 119) 10000;
++  incoming "edge97" (padded 120) 10000;
++  incoming "edge1024" (padded 1047) 5000;
++  incoming "edge1025" (padded 1048) 5000;
++  incoming "large" (padded 8192) 800;
++  incoming "too_large" (padded 8193) 800;
++  incoming "truncated" "Content-Length: 0\r" 30000;
++  incoming "eof" "" 30000;
++  exchange ();
++  let counts = [|0;9;10;123;999;1024;65535;16777216|] in
++  let send format i = String.length (Sys.opaque_identity (format counts.(i land 7))) in
++  run "outgoing" 0 300000
++    (send (fun n -> Baseline.frame_header n))
++    (send (fun n -> Candidate.frame_header n))

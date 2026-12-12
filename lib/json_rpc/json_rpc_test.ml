@@ -41,6 +41,59 @@ let () =
   in
 
   let framed headers body = String.concat "" headers ^ "\r\n" ^ body in
+  it "should charge both line endings against the 8192-byte header limit"
+    (fun () ->
+      let header size =
+        let tail = "\r\nContent-Length: 1\r\n\r\n" in
+        "X:" ^ String.make (size - 2 - String.length tail) 'x' ^ tail
+      in
+      let frame = header 8192 in
+      equal_string ~expected:"0" (Option.get (read (frame ^ "0")));
+      fails_with "truncated message header" (String.sub frame 0 8191);
+      fails_with "message header byte budget exhausted"
+        (String.sub (header 8193) 0 8192);
+      fails_with "message header byte budget exhausted" (header 8193);
+      fails_with "message header byte budget exhausted" (header 8194));
+  it "should read short fields after a long line without using stale bytes"
+    (fun () ->
+      List.iter
+        (fun size ->
+          let extension = "X:" ^ String.make (size - 2) 'x' ^ "\r\n" in
+          let length = "CoNtEnT-lEnGtH:\t 0001 \t\r\n" in
+          let padded =
+            "Content-Length: " ^ String.make (size - 17) '0' ^ "1\r\n"
+          in
+          equal_string ~expected:"0" (Option.get (read (framed [ padded ] "0")));
+          equal_string ~expected:"0"
+            (Option.get (read (framed [ extension; length ] "0")));
+          fails_with "invalid message header field"
+            (framed [ extension; "X\r\n"; length ] "0");
+          fails_with "duplicate Content-Length"
+            (framed [ extension; length; "Content-Length: -1\r\n" ] "0"))
+        [ 95; 96; 97; 1023; 1024; 1025; 4096 ]);
+  it "should avoid allocating frame storage at a clean EOF" (fun () ->
+      let eof () = raise End_of_file in
+      let iterations = 100_000 in
+      Test.measure_allocation "json_rpc_clean_eof" ~iterations
+        ~expected:iterations (fun () ->
+          let mutable count = 0 in
+          for _ = 1 to iterations do
+            if Json_rpc.read_length eof = None then count <- count + 1
+          done;
+          count));
+  it "should format every decimal width without padding or overflow" (fun () ->
+      let check n =
+        let expected = Printf.sprintf "Content-Length: %d\r\n\r\n" n in
+        equal_string ~expected (Json_rpc.frame_header ~max_bytes:max_int n)
+      in
+      let rec powers n =
+        check (n - 1);
+        check n;
+        check (n + 1);
+        if n <= max_int / 10 then powers (n * 10)
+      in
+      powers 1;
+      check max_int);
   it "should preserve Unicode byte lengths and frame boundaries" (fun () ->
       with_input "Content-Length: 6\r\n\r\nλ😀Content-Length: 0\r\n\r\n"
         (fun read ->
