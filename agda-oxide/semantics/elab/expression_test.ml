@@ -1652,6 +1652,43 @@ test = use (λ e → e .snd .fst) |}
       in
       accepts (program "(λ n → Σ ℕ (λ _ → Bool))");
       rejects (program "(λ n → Bool)") "!=<");
+  it "should project from the supplied record through an instance opening"
+    (fun () ->
+      let fields =
+        {|
+record C (A : Set) : Set where
+  field a : A
+record R (A : Set) {{c : C A}} : Set where
+  field f : A → A
+open R {{...}}
+record S : Set where
+  field f : ℕ → ℕ
+open S
+|}
+      in
+      accepts
+        (fields
+       ^ {|
+read : (c : C ℕ) → R ℕ {{c}} → ℕ
+read c r = f r 3
+named : (c : C ℕ) → R ℕ {{c}} → ℕ
+named c r = f {{c = c}} r 3
+postfix : (c : C ℕ) → R ℕ {{c}} → ℕ
+postfix c r = r .f 3
+postulate t : C ℕ
+computed : postfix t (record { f = λ n → n }) ≡ 3
+computed = refl
+|}
+        );
+      rejects
+        (fields
+       ^ "bad : (c d : C ℕ) → R ℕ {{c}} → ℕ\nbad c d r = f {ℕ} {{d}} r 3\n")
+        "d !=< c";
+      rejects
+        (fields
+       ^ "bad : (c : C ℕ) → R ℕ {{c}} → ℕ\nbad c r = f {{c}} {{r}} r 3\n")
+        "[InvalidProjectionParameter]";
+      rejects (fields ^ "bad : ℕ\nbad = f 3\n") "not a record type");
   it "should let the record type choose an overloaded postfix projection"
     (fun () ->
       accepts

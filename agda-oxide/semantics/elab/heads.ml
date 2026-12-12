@@ -557,6 +557,73 @@ let principal_record e ctx token type_ =
            "its principal argument has type %s, which is not a record type"
            (show e ctx other))
 
+(* An overloaded projection opened with [R {{...}}] already has a
+   principal argument. Use the parameters of that record, including
+   instance parameters, and check any written ones against them. *)
+let project_known_instance ~check e ctx token origin projection_type principal
+    type_ values before =
+  let rec takes_instance values remaining =
+    match (values, Core.force e.core remaining) with
+    | [], VPi ({ visibility = Instance; _ }, domain, _) ->
+        Core.convertible e.core ctx.level domain type_
+    | value :: rest, VPi (binder, _, closure) when binder.visibility <> Explicit
+      ->
+        Core.tick e.core;
+        takes_instance rest (Core.instantiate e.core closure value)
+    | _ -> false
+  in
+  let rec parameters type_ values written =
+    match (values, written) with
+    | _, [] -> ()
+    | [], argument :: _ ->
+        fail e
+          (tree_token e argument.arg_tree)
+          "[InvalidProjectionParameter] unexpected projection parameter"
+    | value :: values, argument :: rest -> (
+        Core.tick e.core;
+        match Core.force e.core type_ with
+        | VPi (binder, domain, closure) ->
+            let matches =
+              binder.visibility = argument.arg_visibility
+              &&
+              match argument.arg_name with
+              | None -> true
+              | Some name -> String.equal name binder.name
+            in
+            (if matches then
+               let supplied =
+                 erased_position e binder.erased (fun () ->
+                     check e ctx argument domain)
+               in
+               unify e ctx
+                 (tree_token e argument.arg_tree)
+                 (eval e ctx supplied) value);
+            parameters
+              (Core.instantiate e.core closure value)
+              values
+              (if matches then rest else written)
+        | _ -> raise (Internal "projection telescope"))
+  in
+  if not (takes_instance values projection_type) then None
+  else (
+    parameters projection_type values before;
+    Some (postfix_projection e ctx token principal type_ origin))
+
+let instance_projection ~check e ctx token chosen projection_type principal
+    type_ before =
+  match alias_target chosen with
+  | Global { id; prefix; _ } -> (
+      match Ids.find_opt e.session.field_origins id with
+      | Some (origin, position) when position >= prefix -> (
+          match Core.force e.core type_ with
+          | VDef (_, spine) when position = List.length spine ->
+              let values = drop prefix (arguments_of_spine spine) in
+              project_known_instance ~check e ctx token origin projection_type
+                principal type_ values before
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
 (* The candidates that project from [record]. A candidate that still
    projects matches the fields of its record. One made from a given record
    value is a function. Where the context held the value of a record, as in

@@ -1068,3 +1068,8 @@ alternating fresh-process pairs after two warm-up pairs gave median
 wall times of 9.315 ms at `61fc305f` and 9.075 ms with the change.
 The full corpus was running concurrently.
 [Raw samples](history/2026_12_12_erased_instance_search/erased_instances.csv).
+
+## Overloaded instance projections
+
+[Ordinary projection control and samples](history/2026_12_12_overloaded_instances/README.md)
+for [decision 0809](../decisions/0809_overloaded_instances.md).

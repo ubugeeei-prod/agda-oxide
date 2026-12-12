@@ -1594,37 +1594,47 @@ and projection_head e ctx token candidates arguments expected =
         Some (List.rev before, principal, after)
     | argument :: after -> split (argument :: before) after
   in
-  let chosen, arguments =
-    match (split [] arguments, expected) with
-    | None, Some expected ->
-        (projection_for_expected e ctx token candidates expected, arguments)
-    | None, None ->
-        refuse_projection e token "it is not applied to a visible argument"
-    | Some (before, principal, after), _ ->
-        if principal.arg_binders <> [] || Option.is_some principal.arg_checker
-        then
-          refuse_projection e token
-            "the type of its principal argument cannot be inferred";
-        let principal_token = tree_token e principal.arg_tree in
-        let term, type_ = infer_tree e ctx principal.arg_tree in
-        let term, type_ = insert_implicit e ctx term type_ in
-        let record = principal_record e ctx token type_ in
-        let checked =
-          {
-            principal with
-            arg_checker =
-              Some
-                (fun ctx expected ->
-                  Sizes.subtype e ctx principal_token type_ expected;
-                  term);
-          }
-        in
-        ( projection_for_record e token candidates record,
-          before @ (checked :: after) )
+  let projection chosen =
+    match head_of_use e ctx token chosen with
+    | Head_term (term, type_) -> (term, type_)
+    | _ -> raise (Internal "an overloaded projection names a definition")
   in
-  match head_of_use e ctx token chosen with
-  | Head_term (term, type_) -> (term, type_, arguments)
-  | _ -> raise (Internal "an overloaded projection names a definition")
+  match (split [] arguments, expected) with
+  | None, Some expected ->
+      let term, type_ =
+        projection (projection_for_expected e ctx token candidates expected)
+      in
+      (term, type_, arguments)
+  | None, None ->
+      refuse_projection e token "it is not applied to a visible argument"
+  | Some (before, principal, after), _ -> (
+      if principal.arg_binders <> [] || Option.is_some principal.arg_checker
+      then
+        refuse_projection e token
+          "the type of its principal argument cannot be inferred";
+      let principal_token = tree_token e principal.arg_tree in
+      let term, type_ = infer_tree e ctx principal.arg_tree in
+      let term, type_ = insert_implicit e ctx term type_ in
+      let record = principal_record e ctx token type_ in
+      let chosen = projection_for_record e token candidates record in
+      let fn, domain = projection chosen in
+      match
+        instance_projection ~check:check_argument e ctx token chosen domain term
+          type_ before
+      with
+      | Some (term, type_) -> (term, type_, after)
+      | None ->
+          let checked =
+            {
+              principal with
+              arg_checker =
+                Some
+                  (fun ctx expected ->
+                    Sizes.subtype e ctx principal_token type_ expected;
+                    term);
+            }
+          in
+          (fn, domain, before @ (checked :: after)))
 
 and apply_arguments e ctx token term type_ arguments =
   apply_with_instances e ctx token [] term type_ arguments
@@ -1656,22 +1666,28 @@ and apply_with_instances e ctx token pending term type_ arguments =
             postfix_projection e ctx field.first term type_ id
         | chosen -> (
             match head_of_entity ~last:field.last e ctx field.first chosen with
-            | Head_term (projection, projection_type) ->
-                let record =
-                  {
-                    arg_visibility = Explicit;
-                    arg_name = None;
-                    arg_tree = Mixfix.Leaf field;
-                    arg_binders = [];
-                    arg_checker =
-                      Some
-                        (fun ctx expected ->
-                          unify e ctx field.first type_ expected;
-                          term);
-                  }
-                in
-                apply_arguments e ctx field.first projection projection_type
-                  [ record ]
+            | Head_term (projection, projection_type) -> (
+                match
+                  instance_projection ~check:check_argument e ctx field.first
+                    chosen projection_type term type_ []
+                with
+                | Some projected -> projected
+                | None ->
+                    let record =
+                      {
+                        arg_visibility = Explicit;
+                        arg_name = None;
+                        arg_tree = Mixfix.Leaf field;
+                        arg_binders = [];
+                        arg_checker =
+                          Some
+                            (fun ctx expected ->
+                              unify e ctx field.first type_ expected;
+                              term);
+                      }
+                    in
+                    apply_arguments e ctx field.first projection projection_type
+                      [ record ])
             | _ ->
                 raise (Internal "an overloaded projection names a definition"))
       in
