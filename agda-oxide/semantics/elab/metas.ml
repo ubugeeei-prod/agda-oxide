@@ -534,6 +534,28 @@ let adopt_record_fields e ~covered obligation solution =
   | _ -> ());
   !added
 
+(* Pruning replaces a metavariable with one that uses fewer variables.
+   Its type can become known later. For an empty eta record the unique
+   constructor needs no new fields in the smaller context. *)
+let pruned_unit e original found type_ =
+  Core.meta_birth e.core found = original
+  && (not (Ids.mem e.session.kept_types original))
+  &&
+  match Core.force e.core type_ with
+  | VDef (data, _) -> (
+      match datatype_of e data with
+      | Some
+          {
+            record = true;
+            defined = true;
+            eta = true;
+            constructors = [| id |];
+            _;
+          } ->
+          (constructor_of e id).fields = 0
+      | _ -> false)
+  | _ -> false
+
 let settle e =
   let progress = ref true in
   while !progress do
@@ -555,7 +577,9 @@ let settle e =
           ( Core.force e.core obligation.obligation_meta,
             obligation.obligation_meta )
         with
-        | VFlex (found, _), VFlex (original, _) when Int.equal found original ->
+        | VFlex (found, _), VFlex (original, _)
+          when Int.equal found original
+               || pruned_unit e original found obligation.obligation_type ->
             expand_eta e found obligation;
             e.obligations <- obligation :: e.obligations
         | solution, _ ->

@@ -4,6 +4,46 @@ open Source_cases
 
 let () =
   describe "metas" @@ fun it ->
+  it "should infer a pruned index only for an empty record with eta" (fun () ->
+      let indexed declaration binder =
+        {|
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Bool
+|}
+        ^ declaration
+        ^ {|
+
+data Tag {I : Set} (i : I) : Set where
+  mark : Tag i
+
+forget : {I : Set} {i : I} → Tag i → I → I
+forget _ x = x
+
+P : Key → Set
+P _ = ⊤
+
+test : ∀ {|}
+        ^ binder ^ {|} → P (forget t k)
+test = tt
+|}
+      in
+      let unit = "record Key : Set where\n  constructor k" in
+      accepts ~bare:true (indexed unit "t");
+      let bit = "Key = Bool\nk = true" in
+      accepts ~bare:true (indexed bit "t : Tag k");
+      let unresolved declaration =
+        rejects ~bare:true (indexed declaration "t") "unsolved metavariable"
+      in
+      unresolved bit;
+      unresolved "record Key : Set where\n  no-eta-equality\n  constructor k";
+      unresolved "data Key : Set where\n  k : Key";
+      unresolved
+        {|
+record Key : Set where
+  constructor mk
+  field bit : Bool
+k = mk true
+|});
   it "should infer an addend from a recursive projection awaiting its clauses"
     (fun () ->
       let source arguments =
