@@ -40,6 +40,30 @@ module NestedLambda where
   computes : ∀ k → run (box (λ _ → k)) ≡ box k
   computes k = refl
 
+module NestedCopattern where
+  record R (A : Set) : Set where
+    no-eta-equality
+    field force : A
+  open R
+
+  data Witness : Bool → Set where
+    witness : (x : Bool) → Witness x
+
+  data Family : (Bool → R Bool) → Set where
+    pack : ∀ {f} → (Σ Bool λ _ → (b : Bool) → R (Witness (force (f b)))) → Family f
+
+  wrap : Bool → R Bool
+  wrap b .force = b
+
+  test : (g : Bool → Bool) → Family (λ b → wrap (g b))
+  test g = pack (true , λ where b .force → witness (g _))
+
+  view : ∀ {f} → Family f → (b : Bool) → Witness (force (f b))
+  view (pack (_ , p)) b = force (p b)
+
+  computes : (g : Bool → Bool) (b : Bool) → view (test g) b ≡ witness (g b)
+  computes g b = refl
+
 module DependentOperand where
   data Choice (A B : Set) : Set where
     left : A → Choice A B

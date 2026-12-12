@@ -39,6 +39,44 @@ lift x y q = apply (map (λ p i → |}
       accepts ~bare:true ~options (lift "suc (p i)");
       rejects ~bare:true ~options (lift "suc y") "suc y != suc x";
       rejects ~bare:true ~options (lift "suc x") "suc x != suc y");
+  it "should infer a copattern inside a pair from the outer constructor index"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let family body =
+        {|
+open import Agda.Builtin.Sigma
+record R (A : Set) : Set where
+  no-eta-equality
+  field force : A
+open R
+
+data Witness : Bool → Set where
+  witness : (x : Bool) → Witness x
+
+data Family : (Bool → R Bool) → Set where
+  pack : ∀ {f} → (Σ Bool λ _ → (b : Bool) → R (Witness (force (f b)))) → Family f
+
+wrap : Bool → R Bool
+wrap b .force = b
+
+test : (g : Bool → Bool) → Family (λ b → wrap (g b))
+test g = pack (true , λ where b .force → |}
+        ^ body ^ ")\n"
+      in
+      accepts ~options
+        (family "witness (g _)"
+       ^ {|
+view : ∀ {f} → Family f → (b : Bool) → Witness (force (f b))
+view (pack (_ , p)) b = force (p b)
+
+computes : (g : Bool → Bool) (b : Bool) → view (test g) b ≡ witness (g b)
+computes g b = refl
+|}
+        );
+      rejects ~options (family "witness (g true)") "!=<";
+      rejects ~options
+        (family "witness ((λ _ → g b) _)")
+        "unsolved metavariable");
   it "should infer a dependent pair from the next type in a reasoning chain"
     (fun () ->
       let chain index result =

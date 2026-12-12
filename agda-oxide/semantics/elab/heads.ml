@@ -788,6 +788,13 @@ let[@zero_alloc strict] rec prepare_operands reversed (prepared @ local)
         (stack_
           Prepared { operand; delayed = false; checked = Null; rest = prepared })
 
+(* The entire expected type can constrain the variables of a clause. *)
+let rec clause_lambda (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Ext_lambda _ | Parse.Absurd_lambda _ -> true
+  | Parse.Paren inner -> clause_lambda inner
+  | _ -> false
+
 (* Check a term applied to arguments against the type the application is to
    have. While the rest of the function type does not depend on an argument,
    the argument is set aside; the result type is compared with the expected
@@ -828,14 +835,6 @@ let check_application ~check ~apply e ctx token term type_
     match expr.form with
     | Parse.Paren inner -> applied_lambda inner
     | Parse.Raw_app (_ :: arguments) -> List.exists written_function arguments
-    | _ -> false
-  in
-  (* A function given by clauses needs its whole type: what a clause may
-     assume about the variables in scope shows in the result as well. *)
-  let rec clauses (expr : Parse.expr) =
-    match expr.form with
-    | Parse.Ext_lambda _ | Parse.Absurd_lambda _ -> true
-    | Parse.Paren inner -> clauses inner
     | _ -> false
   in
   let rec unknown_result ~through_explicit level type_ =
@@ -946,7 +945,7 @@ let check_application ~check ~apply e ctx token term type_
            match Core.force e.core domain with
            | VPi _ -> unknown_domain ctx.level domain
            | _ -> false)
-        || clauses atom
+        || clause_lambda atom
            && (unknown_domain ctx.level domain
               || unknown_result ~through_explicit:false ctx.level domain
               || has_meta (quote e ctx domain))
@@ -1128,11 +1127,12 @@ let check_application ~check ~apply e ctx token term type_
   in
   let has_lambda argument =
     match argument.arg_tree with
-    | Mixfix.Leaf atom -> written_function atom || clauses atom
+    | Mixfix.Leaf atom -> written_function atom || clause_lambda atom
     | _ -> false
   in
   let has_clauses = function
-    | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } -> clauses atom
+    | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
+        clause_lambda atom
     | _ -> false
   in
   let function_result =
@@ -1600,14 +1600,18 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
      [(λ { (there ()) }) ∷ …] against [Apart (0 ∷ 1 ∷ [])]. Such an
      application is checked as a function application, which compares the
      result first, as Agda postpones the lambda until its type is known. *)
-  let rec absurd (expr : Parse.expr) =
+  (* In [inf (proof , λ where ...)], the result fixes the indices
+     needed inside the pair. Inspect just the immediate application so
+     nested constructors do not rescan every descendant. *)
+  let rec needs_result (expr : Parse.expr) =
     match expr.form with
-    | Parse.Absurd_lambda _ | Parse.Ext_lambda _ -> true
-    | Parse.Paren inner -> absurd inner
-    | _ -> false
+    | Parse.Paren inner -> needs_result inner
+    | Parse.Raw_app atoms -> List.exists clause_lambda atoms
+    | _ -> clause_lambda expr
   in
-  let absurd_operand = function
-    | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } -> absurd atom
+  let clause_operand = function
+    | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
+        needs_result atom
     | _ -> false
   in
   let check_id id parameters =
@@ -1629,7 +1633,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
       constructor_fields ~check ~fixed:(List.length fixed) e ctx id parameters
         arguments
     in
-    if List.exists absurd_operand arguments then
+    if List.exists clause_operand arguments then
       check_application ~check ~apply e ctx token (Con id) type_ arguments
         expected
     else
