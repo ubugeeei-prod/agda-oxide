@@ -618,6 +618,27 @@ postulate use : {r : Box} → box (λ n → |}
       in
       accepts (use "read r n");
       rejects (use "suc (read r n)") "!=<");
+  it "should restrict an inferred function under a map stuck on a variable"
+    (fun () ->
+      let mapped =
+        {|map : (ℕ → ℕ) → List ℕ → List ℕ
+map f [] = []
+map f (x ∷ xs) = f x ∷ map f xs
+h : List ℕ → List ℕ
+h [] = []
+h (x ∷ xs) = h xs
+postulate
+  P : List ℕ → Set
+  test : {ys : List ℕ} → ((i : ℕ) → P ys) → P (h ys)
+  mapped : {f : ℕ → ℕ} → (xs : List ℕ) → P (map f xs)
+ok : (xs : List ℕ) → P (h (map suc xs))
+|}
+      in
+      accepts (mapped ^ "ok xs = test (λ i → mapped xs)\n");
+      rejects
+        (mapped ^ "ok xs = test (λ i → mapped {λ _ → i} xs)\n")
+        "unsolved metavariable";
+      rejects (mapped ^ "ok xs = test (λ i → mapped {λ _ → 0} xs)\n") "!=<");
   it "should let an occurrence under a stuck call or a metavariable wait"
     (fun () ->
       (* Upstream's occurs check fails only for a strongly rigid occurrence.

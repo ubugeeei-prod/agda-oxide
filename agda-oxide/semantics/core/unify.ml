@@ -1980,9 +1980,11 @@ and solve st level meta spine value left right =
 (* A type [D (E (?A Γ x))] with rigid datatypes [D] and [E] cannot agree
    with [?T Γ] until its flexible argument no longer needs [x]. Follow
    rigid datatypes, postulates, function types, sorts, level maxima, and
-   open lambdas inside them. A stuck function can lose its arguments through
-   reduction, so stop there. Upstream prunes the same metavariables in its
-   occurs check, so [?B Γ = Set (?l Γ A)] makes [?l] independent of [A],
+   open lambdas inside them. A clause application blocked on a rigid
+   variable stays neutral. A call waiting for a metavariable, primitive
+   reduction or a rewrite can still lose its arguments. Upstream prunes
+   the same metavariables in its occurs check, so [?B Γ = Set (?l Γ A)]
+   makes [?l] independent of [A],
    and [?T Γ = ?A Γ x → C] makes [?A] independent of [x]. *)
 and restrict_datatype_arguments st level meta spine value =
   let rigid_head id =
@@ -1992,11 +1994,18 @@ and restrict_datatype_arguments st level meta spine value =
     | Axiom -> rewrite_rules_for st id = []
     | _ -> false
   in
+  let neutral id arguments blocker =
+    blocker = rigid && clause_neutral st id
+    && rewrite_rules_for st id = []
+    && List.for_all (function EApp _ -> true | EProj _ -> false) arguments
+    && nonvariant_arguments st id = 0
+  in
   let rigid_type =
     match value with
     | VDef (id, arguments) ->
         rigid_head id
         && List.for_all (function EApp _ -> true | EProj _ -> false) arguments
+    | VBlocked (id, arguments, blocker) -> neutral id arguments blocker
     | VSort (VUniverse _ | VProposition _ | VStrict _) | VPi _ -> true
     | _ -> false
   in
@@ -2019,6 +2028,9 @@ and restrict_datatype_arguments st level meta spine value =
               | _ -> ())
           | VDef (id, arguments) ->
               if rigid_head id then restrict_arguments scope allowed arguments
+          | VBlocked (id, arguments, blocker) ->
+              if neutral id arguments blocker then
+                restrict_arguments scope allowed arguments
           | VSort (VUniverse inner | VProposition inner | VStrict inner) ->
               restrict scope allowed inner
           | VLevel (_, atoms) -> restrict_atoms scope allowed atoms

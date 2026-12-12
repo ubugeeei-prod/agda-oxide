@@ -11,6 +11,27 @@ open import Agda.Builtin.Unit using (⊤)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 open import Agda.Primitive using (Level; _⊔_)
 
+-- The list expected by test is outside i's scope. Once the inferred
+-- mapping function is independent of i, the result fixes it to suc.
+module NeutralMap where
+  map : (ℕ → ℕ) → List ℕ → List ℕ
+  map f [] = []
+  map f (x ∷ xs) = f x ∷ map f xs
+
+  h : List ℕ → List ℕ
+  h [] = []
+  h (x ∷ xs) = h xs
+
+  module _ (P : List ℕ → Set)
+           (test : {ys : List ℕ} → ((i : ℕ) → P ys) → P (h ys))
+           (mapped : {f : ℕ → ℕ} → (xs : List ℕ) → P (map f xs)) where
+
+    inferred : (xs : List ℕ) → P (h (map suc xs))
+    inferred xs = test (λ i → mapped xs)
+
+    result : (xs : List ℕ) → inferred xs ≡ test (λ i → mapped {suc} xs)
+    result xs = refl
+
 module ReciprocalLevels where
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b
   same-result refl refl = refl
