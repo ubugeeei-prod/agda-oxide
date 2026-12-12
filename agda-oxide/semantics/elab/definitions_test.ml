@@ -4,6 +4,20 @@ open Source_cases
 
 let () =
   describe "definitions" @@ fun it ->
+  it "should infer a forward signature from a later clause of its mutual block"
+    (fun () ->
+      let declarations = "f : _ → Bool\ng : ℕ → Bool\n" in
+      accepts (declarations ^ "f _ = true\ng n = f n\n");
+      accepts
+        (declarations ^ "h : ℕ → Bool\nf _ = true\nh _ = true\ng n = f n\n");
+      rejects (declarations ^ "f _ = true\ng n = f (f n)\n") "Nat !=< Bool");
+  it
+    "should require signature and body holes to be solved before leaving the \
+     block" (fun () ->
+      let rejects_open source = rejects source "unsolved metavariable" in
+      rejects_open "f : _ → Bool\ng : ℕ → Bool\nf _ = true\ng n = true\n";
+      rejects_open "f : _ → Bool\ng : ℕ → Bool\nf _ = _\ng n = f n\n";
+      rejects_open "f : _ → Bool\nf _ = true\ng : ℕ → Bool\ng n = f n\n");
   it "should check erased definitions in compile-time mode" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       accepts ~options

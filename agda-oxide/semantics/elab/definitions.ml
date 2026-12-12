@@ -252,6 +252,42 @@ let signature_open_count e id =
 let mutual_block_open e waiting =
   List.exists (fun (other, _) -> not (List.mem other waiting)) e.pending
 
+(* The remaining clauses of a mutual block can still determine an earlier
+   function's signature. Hand its open ranges to the next pending function
+   so the last definition checks them before the group is closed. The
+   current clause bodies are still due at their ordinary boundary. *)
+let signature_ranges e id =
+  let own, others =
+    List.partition (fun (other, _, _) -> other = id) e.deferred
+  in
+  let next =
+    match e.pending with
+    | [] | [ _ ] -> None
+    | _
+      when own = [] || e.nesting <> 0 || e.defer_local_types
+           || signature_open_count e id = 0 ->
+        None
+    | pending ->
+        List.find_map
+          (fun (other, _) ->
+            if other = id then None
+            else
+              match (Core.global e.core other).definition with
+              | Function _ -> Some other
+              | _ -> None)
+          pending
+  in
+  match next with
+  | None ->
+      e.deferred <- others;
+      List.map (fun (_, first, limit) -> (first, limit)) own
+  | Some next ->
+      e.deferred <-
+        List.fold_left
+          (fun rest (_, first, limit) -> (next, first, limit) :: rest)
+          others own;
+      []
+
 (* The scope that the clauses of a definition are checked in. *)
 let current_scope e =
   {
@@ -394,12 +430,8 @@ and finish_function e ctx id token nodes mark outer_modules tree =
   | None -> ());
   check_catchalls e id nodes;
   (* The enclosing definition's mark also covers its where declarations. *)
-  let own, others =
-    List.partition (fun (other, _, _) -> other = id) e.deferred
-  in
-  e.deferred <- others;
-  finish_declaration ?defer:(where_deferral e) e mark
-    ~also:(List.map (fun (_, first, limit) -> (first, limit)) own);
+  let also = signature_ranges e id in
+  finish_declaration ?defer:(where_deferral e) e mark ~also;
   install e id (wrap ctx.level tree);
   (match tree with Body _ -> capture_let_value e id | _ -> ());
   List.iter

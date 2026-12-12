@@ -270,8 +270,9 @@ let find_meta e wanted term =
 (* Other metavariables that a signature leaves open, such as the level in
    [… → Set _], are solved later by the clauses, and their solutions may
    need the generalized arguments. Each is replaced by a new metavariable
-   that takes those as well. *)
-let rescope e (ctx : ctx) generalized term =
+   that takes those as well. A hole inherited from a forward declaration
+   must retain its own telescope, including when it has been pruned. *)
+let rescope e (ctx : ctx) ~mark generalized term =
   let core = e.core in
   let outer meta = Core.eval core ctx.env (Context.meta_term ctx meta) in
   let arguments = List.rev_map (fun meta -> EApp (outer meta)) generalized in
@@ -280,7 +281,8 @@ let rescope e (ctx : ctx) generalized term =
     match
       find_meta e
         (fun meta ->
-          (not (List.mem meta generalized))
+          Core.meta_birth core meta >= mark
+          && (not (List.mem meta generalized))
           && (not (List.mem meta seen))
           && not (Core.meta_frozen core meta))
         term
@@ -629,7 +631,7 @@ let generalize e (ctx : ctx) (g : generalization) term =
                     e.instance_obligations <-
                       List.filter (( != ) obligation) e.instance_obligations)
               waiting));
-      let term = rescope e ctx metas term in
+      let term = rescope e ctx ~mark:g.mark metas term in
       let arity = bound_arity ctx in
       let rec binders earlier = function
         | [] -> []
