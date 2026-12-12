@@ -205,6 +205,18 @@ module ReciprocalLevels where
   computes : ∀ a → inferred a ≡ a
   computes a = refl
 
+  -- The two unknown levels depend on c. Opposite bounds identify
+  -- them before the maximum fixes their common value.
+  choose : ∀ {a b : Level} (c : Level)
+         → (a ⊔ b) ≡ a → (b ⊔ a) ≡ b → (a ⊔ b) ≡ c → Level
+  choose {b = b} _ _ _ _ = b
+
+  shared : Level → Level
+  shared c = choose c refl refl refl
+
+  shared-computes : ∀ c → shared c ≡ c
+  shared-computes c = refl
+
   apply : ∀ {a} {A B : Set a} → List (A → B) → List A → List B
   apply fs xs = []
 

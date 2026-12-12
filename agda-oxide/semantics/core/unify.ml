@@ -1993,7 +1993,18 @@ and absorb_level_maximum st level left right =
   in
   let supported a b =
     match (a, b) with
-    | VFlex (x, []), VFlex (y, []) -> x <> y
+    | VFlex (x, xs), VFlex (y, ys) ->
+        (* Two applied metas can share a level when their arguments
+           name the same distinct slots in binder order. *)
+        let rec aligned limit xs ys =
+          match (xs, ys) with
+          | [], [] -> true
+          | EApp (VRigid (i, [])) :: xs, EApp (VRigid (j, [])) :: ys ->
+              tick st;
+              i = j && i >= 0 && i < limit && aligned i xs ys
+          | _ -> false
+        in
+        x <> y && aligned level xs ys
     | VRigid (x, []), VFlex (_, args) | VFlex (_, args), VRigid (x, []) ->
         (* Generalization can append earlier slots after written binders.
            Keep the ordered walk cheap and check the whole permutation

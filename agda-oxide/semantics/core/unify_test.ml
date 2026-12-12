@@ -3481,6 +3481,46 @@ let () =
       (* Its own successor is still a contradiction. *)
       let impossible = Eval.level_maximum st (Eval.level_successor st a) b in
       assert_eq ~expected:Unify.Different (Unify.probe_equate st 1 a impossible));
+  it "should share applied levels after both bounds and respect rollback"
+    (fun () ->
+      let st = create () in
+      let a = fresh_meta st and b = fresh_meta st in
+      let at meta i j = VFlex (meta, [ EApp j; EApp i ]) in
+      let i = variable 0 and j = variable 1 in
+      let l = at a i j and r = at b i j in
+      let join = Eval.level_maximum st in
+      Unify.equate st 2 (join l r) l;
+      equal_int ~expected:1 (List.length (postponed st));
+      assert_eq ~expected:Unify.Fits (Unify.probe_equate st 3 r (join r l));
+      equal_int ~expected:0 (solved_count st);
+      equal_int ~expected:1 (List.length (postponed st));
+      Unify.equate st 3 r (join r l);
+      Unify.equate st 2 (join l r) j;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (postponed st);
+      assert_eq ~expected:i (Eval.force st (at a j i));
+      assert_eq ~expected:i (Eval.force st (at b j i)));
+  it
+    "should keep applied level bounds separate without matching variable spines"
+    (fun () ->
+      let i = variable 0 and j = variable 1 and k = variable 2 in
+      let waits ?(guarded = false) xs ys =
+        let st = create () in
+        let applied xs = VFlex (fresh_meta st, List.map (fun x -> EApp x) xs) in
+        let l = applied xs and r = applied ys in
+        let join = Eval.level_maximum st in
+        if guarded then Unify.postpone_guarded st 3 l (join l r)
+        else Unify.equate st 3 l (join l r);
+        Unify.equate st 3 (join r l) r;
+        equal_int ~expected:0 (solved_count st);
+        equal_int ~expected:2 (List.length (postponed st))
+      in
+      waits [ j; i ] [ k; i ];
+      waits [ j; i ] [ j ];
+      waits [ j; j ] [ j; j ];
+      waits [ j; zero_level ] [ j; zero_level ];
+      waits [ j; i ] [ i; j ];
+      waits ~guarded:true [ j; i ] [ j; i ]);
   it "should reject a level bound containing its own successor" (fun () ->
       let st = create () in
       let a = VFlex (fresh_meta st, []) and b = VFlex (fresh_meta st, []) in
