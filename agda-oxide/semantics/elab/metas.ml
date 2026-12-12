@@ -870,7 +870,7 @@ let settle_pending ~defer e =
    and require every metavariable created since [mark] to be solved. With
    [defer], unsolved ones are left for the definition that follows a
    signature; the caller must check them then. *)
-let finish_declaration ?(defer = false) ?(also = []) e mark =
+let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
   let settle_and_retry () = settle_pending ~defer e in
   settle_and_retry ();
   if not defer then (
@@ -936,7 +936,20 @@ let finish_declaration ?(defer = false) ?(also = []) e mark =
       | c :: _ -> Sizes.cannot_solve e c "unsolved"
       | [] -> ());
       match Core.postponed e.core with
-      | equation :: _ -> fail e equation.origin "unsolved constraint"
+      | equation :: _ as pending ->
+          let blocked = function
+            | VBlocked (_, _, blocker) -> (
+                match wait_for with
+                | Some id -> blocker = Core.undefined id
+                | None -> false)
+            | _ -> false
+          in
+          let waits (eq : Core.postponed) =
+            Core.tick e.core;
+            (not eq.guarded) && (blocked eq.left || blocked eq.right)
+          in
+          if not (List.for_all waits pending) then
+            fail e equation.origin "unsolved constraint"
       | [] -> ()))
 
 (* Refine a type that is still a metavariable to a function type. The new

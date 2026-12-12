@@ -4,6 +4,37 @@ open Source_cases
 
 let () =
   describe "definitions" @@ fun it ->
+  it "should check both nested point endpoints after terminating the recursor"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let count left right value =
+        {|open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+
+data T : Set where
+  leaf : T
+  node : T → T
+  step : (x : T) → |}
+        ^ left ^ " ≡ " ^ right
+        ^ {|
+
+count : T → Nat
+count leaf = zero
+count (node x) = suc (count x)
+count (step x i) = |}
+        ^ value ^ "\n"
+      in
+      let twice = "node (node x)" and two = "suc (suc (count x))" in
+      accepts ~options ~bare:true (count twice twice two);
+      let reject = rejects ~options ~bare:true in
+      reject (count twice twice "suc (count x)") "at the endpoint i0";
+      reject (count twice "node x" two) "unsolved constraint";
+      reject (count "node x" twice two) "unsolved constraint";
+      reject (count twice twice "suc (suc zero)") "unsolved constraint";
+      reject
+        (count twice twice "suc (suc (count (step x i)))")
+        "termination checking failed";
+      reject (count twice twice "suc (suc _)") "unsolved metavariable");
   it "should infer a forward signature from a later clause of its mutual block"
     (fun () ->
       let declarations = "f : _ → Bool\ng : ℕ → Bool\n" in

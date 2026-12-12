@@ -455,7 +455,26 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
   check_catchalls e id nodes;
   (* The enclosing definition's mark also covers its where declarations. *)
   let also = signature_ranges e id in
-  finish_declaration ?defer:(declaration_deferral e ~defer_metas) e mark ~also;
+  (* At a nested point such as node (node x), the outer clause can
+     run during splitting. The inner call still waits for this tree.
+     Only the final transparent definition can close its group here. *)
+  let defer = declaration_deferral e ~defer_metas in
+  let wait_for =
+    match e.pending with
+    | [ (owner, _) ]
+      when owner = id
+           && Core.postponed e.core <> []
+           && e.nesting = 0 && e.deferred = [] && defer = None
+           && not (Ids.mem e.session.seals id) ->
+        let rec higher = function
+          | Bind rest -> higher rest
+          | Split { data; _ } -> Ids.mem e.session.higher_inductive data
+          | _ -> false
+        in
+        if higher tree then Some id else None
+    | _ -> None
+  in
+  finish_declaration ?wait_for ?defer e mark ~also;
   install e id (wrap ctx.level tree);
   (match tree with Body _ -> capture_let_value e id | _ -> ());
   (match field_modules with
@@ -467,7 +486,21 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
         (List.rev clause_modules));
   e.pending <- List.filter (fun (other, _) -> other <> id) e.pending;
   e.group <- (id, token) :: e.group;
-  end_group e
+  end_group e;
+  (* Termination and positivity must succeed before using the clauses.
+     All holes are already accounted for. Do not solve any by unfolding. *)
+  if wait_for <> None then
+    let rec discharge () =
+      match Core.postponed e.core with
+      | [] -> ()
+      | eq :: rest ->
+          Core.tick e.core;
+          if not (Core.convertible e.core eq.level eq.left eq.right) then
+            fail e eq.origin "unsolved constraint";
+          e.core.postponed <- rest;
+          discharge ()
+    in
+    discharge ()
 
 (* Check the definitions that wait for their signatures again: those whose
    signatures have fewer open metavariables, or all of them when the block
