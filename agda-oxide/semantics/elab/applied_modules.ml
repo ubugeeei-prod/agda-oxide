@@ -370,6 +370,52 @@ let instance_application e namespace (ctx : ctx) token
       in
       copy_scope entity filtered
 
+(* A closed argument can be shared under every remaining binder without
+   shifting. Substitute its checked syntax into the member signature
+   instead of quoting the normal form of a whole record at every use. *)
+let closed_member_type core arguments count type_ =
+  let rec subst depth term =
+    Core.tick core;
+    Core.enter core;
+    let result =
+      match term with
+      | Var index when index >= depth ->
+          (* Module parameters are supplied in telescope order. *)
+          arguments.(count - 1 - (index - depth))
+      | Var _ | Def _ | Con _ | Meta _ | Lit _
+      | Sort
+          ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
+          | Level_universe | Size_universe ) ->
+          term
+      | Lam (binder, body) ->
+          Lam (map_tactic (subst depth) binder, subst (depth + 1) body)
+      | Pi (binder, domain, body) ->
+          Pi
+            ( map_tactic (subst depth) binder,
+              subst depth domain,
+              subst (depth + 1) body )
+      | App (fn, argument) -> App (subst depth fn, subst depth argument)
+      | Proj (record, field, projection) ->
+          Proj (subst depth record, field, projection)
+      | Sort (Universe level) -> Sort (Universe (subst depth level))
+      | Sort (Proposition level) -> Sort (Proposition (subst depth level))
+      | Sort (Strict level) -> Sort (Strict (subst depth level))
+    in
+    Core.restore_depth core (Core.depth core - 1);
+    result
+  in
+  let rec drop n term =
+    if n = 0 then Some (subst 0 term)
+    else
+      match term with
+      | Pi (_, _, body) ->
+          Core.tick core;
+          drop (n - 1) body
+      (* The remaining telescope is visible only after reduction. *)
+      | _ -> None
+  in
+  drop count type_
+
 (* [filtered] is what of [contents] the application is to give names to; the
    arguments are read against all of [contents]. *)
 let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
@@ -436,6 +482,20 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         let supplied = List.length given in
         check_arity supplied;
         let values = List.map (eval e ctx) given in
+        let closed_arguments =
+          let record = function
+            | VCon (id, _ :: _) -> (
+                match datatype_of e (constructor_of e id).datatype with
+                | Some data -> data.record
+                | None -> false)
+            | _ -> false
+          in
+          if
+            ctx.level = 0 && (not e.defer_local_types)
+            && List.exists record values
+          then Some (Array.of_list given)
+          else None
+        in
         let datatype_copies = Hashtbl.create 4 in
 
         let rec bound count tree =
@@ -492,7 +552,15 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                  before the record value, and all but the last slot when
                  that slot is the record value. Any other copy takes the
                  context as it is bound. *)
-              let type_ = quote e ctx type_ in
+              let type_ =
+                match
+                  Option.bind closed_arguments (fun arguments ->
+                      closed_member_type e.core arguments count
+                        (Core.global e.core member).type_)
+                with
+                | Some type_ -> type_
+                | None -> quote e ctx type_
+              in
               let as_bound = close ctx type_ in
               let closed =
                 match site with

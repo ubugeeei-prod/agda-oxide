@@ -354,6 +354,62 @@ b : g (5 , false) ≡ 5
 b = refl
 |}
         ));
+  it "should copy signatures without unfolding a closed record argument"
+    (fun () ->
+      let declarations depth =
+        Printf.sprintf
+          {|
+data T : Set where
+  leaf : T
+  fork : T → T → T
+
+build : ℕ → T
+build zero = leaf
+build (suc n) = fork (build n) (build n)
+
+record R : Set where
+  constructor box
+  field tree : ℕ → T
+
+large : R
+large = box (λ _ → build %d)
+
+data At (k : ℕ) (r : R) (n : ℕ) : Set where
+  here : At k r n
+
+module Use (k : ℕ) (r : R) where
+  witness : (n : ℕ) → At k r n
+  witness n = here
+
+module Copy = Use 2 large
+|}
+          depth
+      in
+      (* Copying the signature should not construct the 65,536 leaves. *)
+      let source =
+        Source.of_string ("module Test where\n" ^ prelude ^ declarations 16)
+      in
+      let check max_steps = Check.run ~max_steps source in
+      let checked = Result.get_ok (check 10_000) in
+      let steps = 10_000 - Check.remaining_steps checked in
+      Test.assert_eq ~expected:Check.Resource
+        (Result.get_error (check (steps - 1))).kind;
+      accepts
+        (declarations 3
+       ^ {|
+test : At 2 large 3
+test = Copy.witness 3
+
+computes : test ≡ here
+computes = refl
+|}
+        );
+      List.iter
+        (fun expected ->
+          rejects
+            (declarations 3 ^ "bad : " ^ expected ^ "\nbad = Copy.witness 3\n")
+            "!=<")
+        [ "At 3 large 3"; "At 2 large 2"; "At 2 (box (λ _ → leaf)) 3" ]);
   it "should ensure that a module is applied to its parameters" (fun () ->
       accepts
         (parameterized
