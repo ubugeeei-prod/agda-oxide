@@ -141,6 +141,22 @@ f (suc n) =
   in f (id (suc n))
 |}
         "does not decrease");
+  it "should keep calls through a let-bound record match subject to termination"
+    (fun () ->
+      rejects
+        {|
+record Pair : Set where
+  constructor _,_
+  field fst snd : ℕ
+
+f : ℕ → ℕ
+f zero = zero
+f (suc n) =
+  let first : Pair → ℕ
+      first (x , y) = x
+  in f (first (suc n , n))
+|}
+        "does not decrease");
   it "should ensure that a call that does not decrease is rejected" (fun () ->
       rejects "loop : ℕ → ℕ\nloop n = loop n\n"
         "termination checking failed for loop";

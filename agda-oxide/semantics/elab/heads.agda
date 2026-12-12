@@ -11,6 +11,18 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Sigma using (Σ; _,_; snd)
 open import Agda.Primitive using (Level; lzero; _⊔_)
 
+module QuotedShadow where
+  open import Agda.Builtin.Reflection using (Name)
+
+  value = 1
+
+  -- The new variable only hides the definition after the right-hand side.
+  earlier : Name
+  earlier = let value = quote value in value
+
+  resolves : earlier ≡ quote value
+  resolves = refl
+
 module NestedLambda where
   data Box (A : Set) : Set where
     box : A → Box A

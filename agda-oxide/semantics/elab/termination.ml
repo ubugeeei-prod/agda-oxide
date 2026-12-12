@@ -560,7 +560,9 @@ let check e group =
   let remove () =
     List.iter
       (fun (id, _, (fn : function_), _) ->
-        if not (Ids.mem e.session.let_values id) then fn.tree <- None)
+        match Ids.find_opt e.session.let_values id with
+        | Some Inline_let -> ()
+        | Some Pattern_let | None -> fn.tree <- None)
       functions
   in
   remove ();

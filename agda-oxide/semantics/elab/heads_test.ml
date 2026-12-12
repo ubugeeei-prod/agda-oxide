@@ -1409,6 +1409,54 @@ record Use : Set₁ where
     same : (o : Outer) → inner.get o ≡ inner.get o
 |}
         "several matching candidates");
+  it "should reject quoting a let variable in its body or a sibling" (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let names = "open import Agda.Builtin.Reflection using (Name)\n" in
+      let check body variable =
+        rejects ~options (names ^ body) ("quote: " ^ variable ^ " is a variable")
+      in
+      List.iter
+        (fun rhs -> check ("test : Name\ntest = " ^ rhs ^ "\n") "x")
+        [
+          "let x = 1 in quote x";
+          "let x = 1; y = quote x in y";
+          "let x : ℕ; x = 1; y : Name; y = quote x in y";
+          "let x = 1 in let y = x in quote (x)";
+        ];
+      check "x = 1\ntest : Name\ntest = let x = 2 in quote x\n" "x";
+      check "x = 1\ntest : Name\ntest = let y = x in quote y\n" "y";
+      let pair =
+        {|
+record Pair : Set where
+  constructor _,_
+  field fst snd : ℕ
+|}
+      in
+      check
+        (pair
+       ^ "test : Pair → Name\ntest p = let x , y = p; key = quote y in key\n")
+        "y";
+      check
+        (pair
+       ^ "test : Name\ntest = let f : Pair → ℕ; f (x , y) = x in quote f\n")
+        "f");
+  it "should keep where and module names quotable across let scopes" (fun () ->
+      accepts ~options:"{-# OPTIONS --safe #-}\n"
+        {|
+open import Agda.Builtin.Reflection using (Name)
+module Lib (n : ℕ) where
+  value = n
+from-open : Name
+from-open = let open Lib 4 in quote value
+from-where : Name
+from-where = let x = 1 in quote helper where
+  helper = 3
+outer = 1
+from-rhs : Name
+from-rhs = let outer : Name; outer = quote outer in outer
+same : from-rhs ≡ quote outer
+same = refl
+|});
   it "should quote a defined name as a literal of the QNAME builtin" (fun () ->
       let reflection = "open import Agda.Builtin.Reflection\n" in
       let string = "open import Agda.Builtin.String\n" in

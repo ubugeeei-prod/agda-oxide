@@ -569,6 +569,19 @@ let register_macro e token id =
       Ids.replace e.session.macros id ()
   | _ -> ()
 
+(* Register each let variable before a sibling can quote it. Only a
+   simple body is transparent to termination, as in Agda's substitution
+   of let values. A function matching a record stays a call. *)
+let register_let e id =
+  let kind =
+    match (Core.global e.core id).definition with
+    | Function { tree = Some tree; _ } when Termination.inlinable tree ->
+        Ids.replace e.session.inline id ();
+        Inline_let
+    | _ -> Pattern_let
+  in
+  Ids.replace e.session.let_values id kind
+
 let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
     =
   match (clause.rhs, clause.where_) with
@@ -600,6 +613,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
       in
       install e id (wrap ctx.level (Body term));
       capture_let_value e id;
+      if e.shadowing && name <> "_" then register_let e id;
       if name <> "_" then declare e name (global_entity id ctx.level 0);
       e.group <- (id, token) :: e.group;
       end_group e;
@@ -626,10 +640,21 @@ let pattern_binding e (ctx : ctx) token (clause : Parse.clause) =
   in
   install e value (bound ctx.level (Body term));
   capture_let_value e value;
+  let before = e.defined in
   Binders.bind_pattern e ctx
     (Operators.tree_of ~sections:false ~constructors:true e ctx clause.lhs)
     (fst (Heads.global_reference e ctx value ctx.level))
     type_;
+  let rec register = function
+    | names when names == before -> ()
+    | name :: rest ->
+        (match Scope.find e.scope name with
+        | Some { entity = Global { id; _ }; _ } -> register_let e id
+        | _ -> raise (Internal "let pattern variable"));
+        register rest
+    | [] -> raise (Internal "let pattern scope")
+  in
+  register e.defined;
   ignore token
 
 (* Define a function from its clauses. Clauses that project the result
@@ -835,7 +860,9 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                           define_group e ctx id name head mine)));
               (if e.shadowing then
                  match Scope.find own name with
-                 | Some entry -> e.scope <- Scope.add e.scope name entry
+                 | Some entry ->
+                     register_let e id;
+                     e.scope <- Scope.add e.scope name entry
                  | None -> ());
               if name = "_" then on_anonymous head id
           | None -> (

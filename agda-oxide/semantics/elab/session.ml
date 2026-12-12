@@ -203,6 +203,7 @@ type import =
   | Refused of import_error
 
 type loader = string -> import
+type let_value = Inline_let | Pattern_let
 
 type session = {
   core : Core.t;
@@ -276,10 +277,9 @@ type session = {
   (* Functions marked INLINE. Termination looks through their definitions,
      and positivity exposes applications that they forward directly. *)
   inline : unit Ids.t;
-  (* Let definitions without patterns, which upstream substitutes into the
-     body: among those looked through as INLINE, they also stay readable
-     while the group that created them is checked. *)
-  let_values : unit Ids.t;
+  (* The private functions that stand for let variables. Only simple
+     definitions stay readable while their group is checked. *)
+  let_values : let_value Ids.t;
   (* How instances marked by OVERLAPPABLE, OVERLAPPING, OVERLAPS, or
      INCOHERENT take part in resolving overlap. *)
   overlap : overlap Ids.t;

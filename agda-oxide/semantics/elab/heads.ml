@@ -81,14 +81,19 @@ let rec quoted_name e ctx (name : Parse.expr) =
   match name.form with
   | Parse.Paren inner -> quoted_name e ctx inner
   | Parse.Ident -> (
-      if name.first = name.last && lookup ctx (text e name.first) >= 0 then
+      let variable () =
         fail e name.first
-          ("quote: " ^ text e name.first ^ " is a variable, not a defined name");
+          ("quote: " ^ text e name.first ^ " is a variable, not a defined name")
+      in
+      if name.first = name.last && lookup ctx (text e name.first) >= 0 then
+        variable ();
       match find_entry e name with
       | Some entry -> (
           match entry_names entry with
           | [ quoted ] ->
-              warn_named_use e name.first (Core.name_target quoted);
+              let id = Core.name_target quoted in
+              if Ids.mem e.session.let_values id then variable ();
+              warn_named_use e name.first id;
               quoted
           | [] -> (
               match entry.entity with
