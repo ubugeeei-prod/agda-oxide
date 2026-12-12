@@ -1689,14 +1689,7 @@ and delay e ctx token argument expected =
     (bound arity
        (Copattern { record = inf; fields = Iarray.init 1 (fun _ -> forced) }));
   e.group <- (delayed, token) :: (forced, token) :: e.group;
-  let reference = fst (global_reference e ctx delayed prefix) in
-  let applied =
-    List.fold_left (fun fn arg -> App (fn, arg)) reference arguments
-  in
-  let rec locals fn count =
-    if count = 0 then fn else locals (App (fn, Var (count - 1))) (count - 1)
-  in
-  locals applied (ctx.level - prefix)
+  signature_reference e ctx delayed prefix arguments
 
 (* After SHARP is bound, [♯_] is the only constructor that a scope names as
    a global. *)

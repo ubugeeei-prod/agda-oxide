@@ -991,6 +991,18 @@ let reference_with_type e ctx id prefix type_value =
 let global_reference e ctx id prefix =
   reference_with_type e ctx id prefix (Core.global e.core id).type_value
 
+(* A lifted helper takes the section's parameters, then generalized
+   arguments from its signature, then the local variables. *)
+let signature_reference e ctx id prefix arguments =
+  let reference = fst (global_reference e ctx id prefix) in
+  let applied =
+    List.fold_left (fun fn arg -> App (fn, arg)) reference arguments
+  in
+  let rec locals fn count =
+    if count = 0 then fn else locals (App (fn, Var (count - 1))) (count - 1)
+  in
+  locals applied (ctx.level - prefix)
+
 (* A definition of a module as the module takes its parameters: a copy that
    still projects with the context's own visibilities. *)
 let section_reference e ctx id prefix =

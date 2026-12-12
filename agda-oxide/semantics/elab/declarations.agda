@@ -7,6 +7,20 @@ open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
+module GeneralizedClause where
+  open import Agda.Builtin.Sigma using (Σ; _,_)
+  variable
+    P : Bool → Set
+
+  data Holds (F : Σ Bool (λ _ → Bool) → Set) : Set where
+    intro : F (true , false) → Holds F
+
+  test : P true → Holds (λ { (x , y) → P x })
+  test p = intro p
+
+  computed : (F : Bool → Set) (p : F true) → test {P = F} p ≡ intro p
+  computed F p = refl
+
 module LocalApplication where
   apply : {A : Set} → (A → A) → A → A
   apply f x = f x

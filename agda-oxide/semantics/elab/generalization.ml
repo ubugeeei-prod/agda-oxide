@@ -550,10 +550,10 @@ let telescope e ctx g variables metas term =
     (abstract_metas ~arity metas term)
 
 (* The signature cannot abstract occurrences hidden behind a fresh
-   copattern definition. Give that definition its own parameters between
+   helper definition. Give that definition its own parameters between
    the section and the local binders, leaving the actual metas visible at
    its call site. Do not freeze them until the whole signature is checked. *)
-let capture_signature e (ctx : ctx) (g : generalization) body =
+let signature_scope e (ctx : ctx) (g : generalization) =
   (* Implicit levels in the checked argument may still be aliases of a
      variable's level. Resolve those before replacing metas by binders. *)
   settle e;
@@ -566,17 +566,31 @@ let capture_signature e (ctx : ctx) (g : generalization) body =
     |> telescope e g.outer g variables metas
     |> close g.outer
   in
-  let body =
-    abstract_metas
-      ~depth:(ctx.level - g.outer.level)
-      ~arity:(bound_arity g.outer) metas (zonk e ctx body)
+  let arity = bound_arity g.outer in
+  let abstract inner term =
+    let level = ctx.level + inner in
+    let env =
+      if inner = 0 then ctx.env
+      else (
+        Core.charge e.core inner;
+        let rec extend env i =
+          if i = level then env else extend (VRigid (i, []) :: env) (i + 1)
+        in
+        extend ctx.env ctx.level)
+    in
+    abstract_metas ~depth:(level - g.outer.level) ~arity metas
+      (zonk e { ctx with level; env } term)
   in
   let arguments =
     List.map
       (fun meta -> quote e ctx (eval e g.outer (applied_meta g.outer meta)))
       metas
   in
-  (body, close_type, arguments)
+  (abstract, close_type, arguments)
+
+let capture_signature e ctx g body =
+  let abstract, close_type, arguments = signature_scope e ctx g in
+  (abstract 0 body, close_type, arguments)
 
 (* Make hidden arguments of the metavariables for generalizable variables
    that the signature left unsolved, in the order they were made: a variable

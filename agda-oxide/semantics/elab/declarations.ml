@@ -1402,6 +1402,54 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
   e.scoped_instances <- scoped_instances;
   result
 
+let map_lambda_tree ~visit ~slot ~offset ~rename_clause =
+  let rec rewrite inner tree =
+    visit ();
+    match tree with
+    | Unreachable -> Unreachable
+    | Copattern _ as tree -> tree
+    | Body term -> Body (rename_clause inner term)
+    | Bind rest -> Bind (rewrite (inner + 1) rest)
+    | Bound (term, rest) ->
+        Bound (rename_clause inner term, rewrite (inner + 1) rest)
+    | Split { slot = split; data; branches; index_refinements } ->
+        let index_refinements =
+          Option.map
+            (fun facts ->
+              Iarray.mapi
+                (fun ordinal refinements ->
+                  visit ();
+                  match Iarray.get branches ordinal with
+                  | None -> []
+                  | Some (fields, _) ->
+                      let inner = inner + fields in
+                      List.map
+                        (fun (index, term) ->
+                          (offset ~inner index, rename_clause inner term))
+                        refinements)
+                facts)
+            index_refinements
+        in
+        let branches =
+          Iarray.map
+            (fun branch ->
+              visit ();
+              Option.map
+                (fun (fields, branch) ->
+                  (fields, rewrite (inner + fields) branch))
+                branch)
+            branches
+        in
+        Split { slot = slot split; data; branches; index_refinements }
+    | Split_literal { slot = split; cases; fallback } ->
+        let cases =
+          Iarray.map (fun (key, branch) -> (key, rewrite inner branch)) cases
+        in
+        Split_literal
+          { slot = slot split; cases; fallback = rewrite inner fallback }
+  in
+  rewrite
+
 (* Strengthen a checked, private helper over the captures used by its tree
    and type. Each retained binder also retains the captures in its domain. *)
 let lambda_reference e (ctx : ctx) id =
@@ -1593,54 +1641,10 @@ let lambda_reference e (ctx : ctx) id =
             term
       in
       let rename_clause = rename ~outer:capture_count ~kept:retained in
-      let rec rewrite inner tree =
-        visit ();
-        match tree with
-        | Unreachable -> Unreachable
-        | Copattern _ as tree -> tree
-        | Body term -> Body (rename_clause inner term)
-        | Bind rest -> Bind (rewrite (inner + 1) rest)
-        | Bound (term, rest) ->
-            Bound (rename_clause inner term, rewrite (inner + 1) rest)
-        | Split { slot = split; data; branches; index_refinements } ->
-            let index_refinements =
-              Option.map
-                (fun facts ->
-                  Iarray.mapi
-                    (fun ordinal refinements ->
-                      visit ();
-                      match Iarray.get branches ordinal with
-                      | None -> []
-                      | Some (fields, _) ->
-                          let inner = inner + fields in
-                          List.map
-                            (fun (index, term) ->
-                              ( offset ~outer:capture_count ~kept:retained
-                                  ~inner index,
-                                rename_clause inner term ))
-                            refinements)
-                    facts)
-                index_refinements
-            in
-            let branches =
-              Iarray.map
-                (fun branch ->
-                  visit ();
-                  Option.map
-                    (fun (fields, branch) ->
-                      (fields, rewrite (inner + fields) branch))
-                    branch)
-                branches
-            in
-            Split { slot = slot split; data; branches; index_refinements }
-        | Split_literal { slot = split; cases; fallback } ->
-            let cases =
-              Iarray.map
-                (fun (key, branch) -> (key, rewrite inner branch))
-                cases
-            in
-            Split_literal
-              { slot = slot split; cases; fallback = rewrite inner fallback }
+      let rewrite =
+        map_lambda_tree ~visit ~slot
+          ~offset:(offset ~outer:capture_count ~kept:retained)
+          ~rename_clause
       in
       let closed =
         List.fold_left
@@ -1666,6 +1670,46 @@ let lambda_reference e (ctx : ctx) id =
       fn.tree <- Some tree;
       !reference
     with Keep -> original ()
+
+(* A clause lambda in a signature can mention generalizable variables
+   in the branches even when its type mentions none. Insert their
+   binders after the enclosing section and apply them at the use. *)
+let signature_lambda e (ctx : ctx) id (g : generalization) =
+  let global = Core.global e.core id in
+  match global.definition with
+  | Function ({ tree = Some tree; constant = None; builtin = None } as fn)
+    when Core.global_count e.core = id + 1 && ctx.level >= g.outer.level ->
+      let rec strip n type_ tree =
+        if n = 0 then (type_, tree)
+        else
+          match (type_, tree) with
+          | Pi (_, _, body), Bind rest -> strip (n - 1) body rest
+          | _ -> raise (Internal "lambda context")
+      in
+      let type_, tree = strip ctx.level global.type_ tree in
+      let rename_clause, close_type, arguments =
+        Generalization.signature_scope e ctx g
+      in
+      let count = List.length arguments in
+      if count = 0 then lambda_reference e ctx id
+      else
+        let prefix = g.outer.level in
+        let slot i = if i < prefix then i else i + count in
+        let offset ~inner i =
+          if i < ctx.level - prefix + inner then i else i + count
+        in
+        let closed = close_type type_ in
+        let tree =
+          map_lambda_tree
+            ~visit:(fun () -> Core.tick e.core)
+            ~slot ~offset ~rename_clause 0 tree
+        in
+        let type_value = Core.eval e.core [] closed in
+        global.type_ <- closed;
+        global.type_value <- type_value;
+        fn.tree <- Some (wrap (ctx.level + count) tree);
+        signature_reference e ctx id prefix arguments
+  | _ -> lambda_reference e ctx id
 
 (* A pattern-matching lambda is an auxiliary function over the context. *)
 let extended_lambda e ctx (expr : Parse.expr) expected =
@@ -1713,7 +1757,7 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
       in
       define_group ~allow_named:false e ctx id name expr.first mine;
       fst (global_reference e ctx id ctx.level)
-  | _ ->
+  | _ -> (
       let node patterns body =
         {
           token = expr.first;
@@ -1755,4 +1799,6 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
         | _ -> raise (Internal "not a pattern-matching lambda")
       in
       define_function e ctx id expr.first nodes;
-      lambda_reference e ctx id
+      match e.generalizing with
+      | Some ({ created = _ :: _; _ } as g) -> signature_lambda e ctx id g
+      | _ -> lambda_reference e ctx id)

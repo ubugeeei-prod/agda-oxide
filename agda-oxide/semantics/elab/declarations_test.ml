@@ -4,6 +4,35 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should pass generalized predicates to a signature's pattern lambda"
+    (fun () ->
+      let family =
+        {|
+open import Agda.Builtin.Sigma
+
+data Holds (F : Σ Bool (λ _ → Bool) → Set) : Set where
+  intro : F (true , false) → Holds F
+|}
+      in
+      let clause field body =
+        family
+        ^ {|
+variable P : Bool → Set
+test : P true → Holds (λ { (x , y) → P |}
+        ^ field ^ " })\ntest p = intro " ^ body ^ "\n"
+      in
+      accepts ~options:without_k (clause "x" "p");
+      rejects ~options:without_k (clause "y" "p") "P true !=< P false";
+      rejects ~options:without_k (clause "x" "_") "unsolved metavariable";
+      accepts ~options:without_k
+        (family
+       ^ {|
+module Outer (T : Set) where
+  variable P : Set → Bool → Bool → Set
+  test : (b : Bool) → P T b true → Holds (λ { (x , y) → P T b x })
+  test b p = intro p
+|}
+        ));
   it "should infer a local function from the enclosing application" (fun () ->
       let local use clauses =
         {|
