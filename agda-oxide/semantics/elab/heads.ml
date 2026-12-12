@@ -1473,6 +1473,9 @@ let constructor_from_arguments e ctx ids (arguments : argument list) =
   in
   if heads = [] then None else choose None ids
 
+(* Overloaded path constructors are owned by the datatype at a fresh
+   point of the path family. The resulting head is only a candidate
+   filter. The ordinary application check still verifies every endpoint. *)
 let rec constructor_result_head e level type_ =
   Core.tick e.core;
   match Core.force e.core type_ with
@@ -1480,6 +1483,12 @@ let rec constructor_result_head e level type_ =
       constructor_result_head e (level + 1)
         (Core.instantiate e.core closure (VRigid (level, [])))
   | VDef (data, _) when datatype_of e data <> None -> Some data
+  | VDef _ as target -> (
+      match path_type e target with
+      | Some (_, family, _, _) ->
+          constructor_result_head e (level + 1)
+            (Core.apply e.core family (VRigid (level, [])))
+      | None -> None)
   | _ -> None
 
 (* Later operands or local uses can determine which datatype this builds.
@@ -1626,12 +1635,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
       match ids with
       | [ id ] -> check_id id []
       | _ -> (
-          let data =
-            match type_ with
-            | VPi _ -> constructor_result_head e ctx.level type_
-            | _ -> None
-          in
-          match data with
+          match constructor_result_head e ctx.level type_ with
           | Some data ->
               check_id
                 (choose "ambiguous constructor" (known_candidates data))
@@ -1643,7 +1647,9 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
               with
               | Some id -> check_id id []
               | None
-                when match type_ with VFlex _ | VPi _ -> true | _ -> false ->
+                when match type_ with
+                     | VFlex _ | VPi _ -> true
+                     | _ -> Option.is_some (path_type e type_) ->
                   postpone_constructor e ctx token ~use ids arguments expected
               | None ->
                   fail e token

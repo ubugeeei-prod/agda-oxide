@@ -191,6 +191,74 @@ data Light : Set where
       rejects
         (overloaded ^ "c : ℕ\nc = red\n")
         "no constructor of this name builds");
+  it "should resolve path constructors by their carrier and check both ends"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let prefix =
+        {|
+open import Agda.Builtin.Cubical.Path
+data X (A : Set) : Set where
+  left right : A → X A
+  edge : (a : A) → left a ≡ right a
+data Y (A : Set) : Set where
+  first last : A → Y A
+  edge : (a : A) → first a ≡ last a
+data Box (A : Set) : Set where
+  box : A → Box A
+cong : {A B : Set} {x y : A} → (f : A → B) → x ≡ y → f x ≡ f y
+cong f p i = f (p i)
+|}
+      in
+      let through_box endpoint =
+        prefix ^ "test : {A : Set} (a : A) → box (left a) ≡ box (" ^ endpoint
+        ^ " a)\ntest a = cong box (edge a)\n"
+      in
+      accepts ~bare:true ~options (through_box "right");
+      rejects ~bare:true ~options (through_box "left") "!=< PathP";
+      accepts ~bare:true ~options
+        (prefix ^ "test : {A : Set} (a : A) → left a ≡ right a\ntest = edge\n"));
+  it "should wait for a later operand to determine an overloaded path"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let prefix =
+        {|
+open import Agda.Builtin.Cubical.Path
+data X : Set where
+  xl xr : X
+  edge : xl ≡ xr
+data Y : Set where
+  yl yr : Y
+  edge : yl ≡ yr
+pick : {A : Set} {x y : A} → x ≡ y → A → Set₁
+pick _ _ = Set
+|}
+      in
+      let pick value =
+        prefix ^ "test : Set₁\ntest = pick edge " ^ value ^ "\n"
+      in
+      accepts ~bare:true ~options (pick "xl");
+      accepts ~bare:true ~options (pick "yr");
+      rejects ~bare:true ~options (pick "_") "ambiguous constructor";
+      rejects ~bare:true ~options
+        (prefix ^ "test : xr ≡ xl\ntest = edge\n")
+        "!=< PathP";
+      rejects ~bare:true ~options
+        (prefix ^ "data Z : Set where\n  z : Z\ntest : z ≡ z\ntest = edge\n")
+        "no constructor of this name builds");
+  it "should inspect the inner path of a square constructor" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      accepts ~bare:true ~options
+        {|
+open import Agda.Builtin.Cubical.Path
+data X : Set where
+  x : X
+  square : _≡_ {A = x ≡ x} (λ _ → x) (λ _ → x)
+data Y : Set where
+  y : Y
+  square : _≡_ {A = y ≡ y} (λ _ → y) (λ _ → y)
+test : _≡_ {A = x ≡ x} (λ _ → x) (λ _ → x)
+test = square
+|});
   it "should infer an overloaded local constructor from later uses" (fun () ->
       let pairs =
         {|
