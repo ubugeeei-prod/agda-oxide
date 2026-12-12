@@ -67,6 +67,14 @@ module ProductScope (P : ℕ → Set)
   product-agrees : ∀ m k → inferred m k ≡ take {suc k} (λ i → give m {k})
   product-agrees m k = refl
 
+module SingletonCall where
+  choose : Bool → ⊤ → ⊤
+  choose true x = x
+  choose false x = x
+
+  agrees-with-call : ∀ b x → choose b x ≡ x
+  agrees-with-call b x = refl
+
 module ReciprocalLevels where
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b
   same-result refl refl = refl

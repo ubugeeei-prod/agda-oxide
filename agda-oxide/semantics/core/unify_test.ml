@@ -2722,7 +2722,20 @@ let () =
           Unify.equate_types st ~variable_type:no_variable_type 2 x y);
       mismatch (fun () -> Unify.equate st 2 (at x) (at y));
       Unify.equate_types st ~variable_type:no_variable_type 2 (at x) (at y);
+      let point =
+        add_global st ~name:"point" ~type_:(Def record)
+          ~type_value:(VDef (record, []))
+          Axiom
+      in
+      let neutral = VDef (point, []) in
+      let compare a b =
+        Unify.equate_types st ~variable_type:no_variable_type 2 (at a) (at b)
+      in
+      compare neutral x;
+      compare y neutral;
+      mismatch (fun () -> Unify.equate st 2 x neutral);
       unit.eta <- false;
+      mismatch (fun () -> compare neutral x);
       mismatch (fun () ->
           Unify.equate_types st ~variable_type:no_variable_type 2 (at x) (at y)));
   it "should compare applications of one head at its domains" (fun () ->

@@ -2725,6 +2725,17 @@ and equate_neutral st ~(variable_type @ local) level type_ left_value
     when left >= 0 && left < level && right >= 0 && right < level
          && eta_unit_type st level type_ ->
       ()
+  (* A neutral transport or a call stuck on a variable also inhabits
+     the unique element. Keep calls waiting for a meta on the retry path. *)
+  | (VRigid (variable, _), VDef (id, _) | VDef (id, _), VRigid (variable, _))
+    when id >= 0 && variable >= 0 && variable < level
+         && eta_unit_type st level type_ ->
+      ()
+  | VRigid (variable, _), VBlocked (_, _, blocker)
+  | VBlocked (_, _, blocker), VRigid (variable, _)
+    when blocker = rigid && variable >= 0 && variable < level
+         && eta_unit_type st level type_ ->
+      ()
   | VRigid (head, left), VRigid (other, right)
     when head = other && head >= 0 && head < level ->
       ignore
