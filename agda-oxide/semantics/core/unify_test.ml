@@ -638,6 +638,44 @@ let () =
       check ~whole:false ~expected:false ();
       check ~same:true ~expected:false ();
       check ~capture:true ~expected:false ());
+  it "should separate a bare field from its sibling under a rigid function"
+    (fun () ->
+      let check ?(eta = true) ?(irrelevant = false) ?(frozen = false)
+          ?(whole = true) ?(reverse = false) argument ~expected =
+        let st = create () in
+        let constructor, first, second = pair st ~irrelevant in
+        let data = (constructor_info st constructor).datatype in
+        (datatype_info st data).eta <- eta;
+        let projection id = if id = second then Some (data, 1) else None in
+        let meta = fresh_meta st in
+        if frozen then freeze_meta st meta;
+        let fst = VRigid (0, [ EProj (0, first) ]) in
+        let snd = VRigid (0, [ EProj (1, second) ]) in
+        let inputs = if whole then [ EApp (variable 0) ] else [] in
+        let left = VFlex (meta, EApp snd :: EApp (variable 1) :: inputs) in
+        let arg =
+          match argument with
+          | `First -> fst
+          | `Second -> snd
+          | `Whole -> variable 0
+        in
+        let right = VRigid (1, [ EApp arg ]) in
+        if reverse then Unify.equate st 2 right left
+        else Unify.equate st 2 left right;
+        assert_eq ~expected:false (meta_solved st meta);
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected (Unify.convertible st 2 left right);
+        equal_int ~expected:0 (depth st)
+      in
+      check `First ~expected:true;
+      check ~reverse:true `First ~expected:true;
+      check ~eta:false `First ~expected:false;
+      check ~irrelevant:true `First ~expected:false;
+      check ~frozen:true `First ~expected:false;
+      check ~whole:false `First ~expected:false;
+      check `Second ~expected:false;
+      check `Whole ~expected:false);
   it "should invert a unique projected input beside independent observations"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(source = 1)

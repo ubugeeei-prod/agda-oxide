@@ -3203,9 +3203,19 @@ let try_stuck_family ?(projection = fun _ -> None) st =
       | _ -> false
   in
   (* Upstream expands projected variables before pruning. For a single
-     applied field among variables, check its head after that expansion
+     field among variables, check its head after that expansion
      without constructing a new context or changing the result. *)
   let prune_field level meta spine source value =
+    (* In [?m p F (snd p) = F (fst p)] the record belongs to the
+       final argument, not to the rigid head of the result. *)
+    let #(source, bare) =
+      match (spine, value) with
+      | EApp argument :: _, VRigid (_, [ EApp _ ]) -> (
+          match force st argument with
+          | VRigid (record, [ EProj _ ]) -> #(record, true)
+          | _ -> #(source, false))
+      | _ -> #(source, false)
+    in
     let rec absent = function
       | [ EProj (field, id) ] -> (
           match projection id with
@@ -3236,6 +3246,9 @@ let try_stuck_family ?(projection = fun _ -> None) st =
               collect (arity + 1) (true :: keep)
                 (whole || variable = source)
                 projected rest
+          | VRigid (variable, ([ EProj _ ] as field))
+            when bare && arity = 0 && variable = source && absent field ->
+              exclave_ collect (arity + 1) (false :: keep) whole true rest
           | VRigid (variable, EApp _ :: rest_of_field)
             when (not projected) && variable = source && absent rest_of_field ->
               exclave_ collect (arity + 1) (false :: keep) whole true rest

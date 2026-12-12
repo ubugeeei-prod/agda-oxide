@@ -587,6 +587,15 @@ module AppliedFields where
             left r x + right r x ≡ right r x + right r x
   sibling r x eq = cong (λ o → o + _) eq
 
+  record Inputs : Set where
+    field slot₁ slot₂ : ℕ
+  open Inputs
+
+  -- The extra argument is slot₂ r. The inferred summand needs slot₁ r.
+  under-function : (r : Inputs) (F : ℕ → ℕ) → slot₂ r ≡ slot₂ r →
+                   slot₂ r + F (slot₁ r) ≡ slot₂ r + F (slot₁ r)
+  under-function r F eq = cong (λ x → x + _) eq
+
 -- The result of the only reducing clause of trans is its second argument.
 -- With q and r rigid, neither result can be headed by trans. The expected
 -- equality determines the missing proof even though trans is stuck on it.
