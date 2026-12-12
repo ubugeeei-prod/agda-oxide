@@ -811,3 +811,53 @@ module ByteSubtraction where
   -- A maximum subtrahend plus an incoming borrow costs a full byte.
   full : Difference.borrow (subtract-digit (digit 0 refl) (digit 255 refl) true) ≡ true
   full = refl
+
+  -- put uses land 255 even when the signed temporary is negative.
+  -- Its unsigned register value v then differs from x - d by a
+  -- multiple of 256. Keep this as d + v = k + x to avoid truncation.
+  open Digit
+  open Register using (Word; value; land; mask; lsr; partition; low-fits; unique; Same; cancel)
+  open Division using (swap; assoc; distribute)
+  open Bytes using (bit)
+
+  wrapped : ∀ a x d z v k → a + x ≡ d + z → d + v ≡ k + x → a + v ≡ k + z
+  wrapped a x d z v k balance stored = cancel d (a + v) (k + z) aligned
+    where
+    aligned : d + (a + v) ≡ d + (k + z)
+    aligned rewrite swap d a v | stored | swap a k x | balance | swap k d z = refl
+
+  masked : ∀ {n} (w : Word n) q c z →
+    spill c 256 + value w ≡ q * 256 + raw z →
+    value (land w (mask 8 n)) ≡ raw z
+  masked {n} w q c z eq =
+    Same.low (unique 256 (bit c + value (lsr 8 w)) (value (land w (mask 8 n)))
+      q (raw z) (low-fits 8 w) (bounded z) split-eq)
+    where
+    split-eq : (bit c + value (lsr 8 w)) * 256 + value (land w (mask 8 n)) ≡
+      q * 256 + raw z
+    split-eq rewrite distribute (bit c) (value (lsr 8 w)) 256 | weight c
+      | assoc (spill c 256) (value (lsr 8 w) * 256) (value (land w (mask 8 n)))
+      | partition 8 w = eq
+
+  write-back : ∀ {n} (w : Word n) q x y b →
+    (bit b + raw y) + value w ≡ q * 256 + raw x →
+    value (land w (mask 8 n)) ≡ raw (Difference.low (subtract-digit x y b))
+  write-back w q x y b stored with subtract-digit x y b
+  ... | difference c z eq = masked w q c z
+    (wrapped (spill c 256) (raw x) (bit b + raw y) (raw z) (value w) (q * 256) eq stored)
+
+  -- In two's complement, a negative result in an 8+n bit register
+  -- wraps by 2^(8+n), which is a multiple of 256.
+  open Register using (power)
+
+  wrap-weight : ∀ n → power (8 + n) ≡ power n * 256
+  wrap-weight zero = refl
+  wrap-weight (suc n)
+    rewrite Division.double (power (8 + n)) | wrap-weight n | Division.double (power n)
+          | distribute (power n) (power n) 256 = refl
+
+  negative-write-back : ∀ n (w : Word (8 + n)) x y b →
+    (bit b + raw y) + value w ≡ power (8 + n) + raw x →
+    value (land w (mask 8 (8 + n))) ≡ raw (Difference.low (subtract-digit x y b))
+  negative-write-back n w x y b stored rewrite wrap-weight n =
+    write-back w (power n) x y b stored
