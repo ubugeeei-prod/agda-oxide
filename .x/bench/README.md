@@ -907,6 +907,11 @@ measure an omitted instance followed by a two-clause pattern lambda.
 [Paired CLI checks](history/2026_12_12_rigid_postulate_arguments/README.md)
 measure competing list and map instances under a rigid type constructor.
 
+## Projected occurrences
+
+[Paired CLI checks](history/2026_12_12_projected_occurrences/README.md)
+measure equality proofs for triples with an explicit result type.
+
 ## Erased instance helpers
 
 [Paired CLI checks](history/2026_12_12_erased_instance_helpers/README.md)

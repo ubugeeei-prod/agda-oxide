@@ -263,8 +263,19 @@ let parameter st domain (inverse @ local) at =
         | Null -> raise (Internal "record argument without its constructor"))
     | Identity | Dense _ -> raise (Internal "record argument in a full inverse")
 
+(* A solution cannot contain its own metavariable. An occurrence through
+   a projection can disappear when a later equation supplies a constructor,
+   even if the projected field is then applied. Leave the original equation
+   for retry in that case. *)
+let rec reject_occurrence st = function
+  | [] -> raise Mismatch
+  | EProj _ :: _ -> raise Exit
+  | EApp _ :: rest ->
+      tick st;
+      reject_occurrence st rest
+
 (* Quote [value] from a context of [codomain] variables into the body of a
-   solution with [domain] parameters. [Exit] reports an escaping variable. *)
+   solution with [domain] parameters. [Exit] asks the caller to wait. *)
 let rec rename_with st meta domain codomain (inverse @ local) value =
   enter st;
   let term =
@@ -300,7 +311,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                     argument (projected_key variable field) outer
                 | _ -> raise Exit)))
     | VFlex (other, spine) -> (
-        if other = meta then raise Mismatch;
+        if other = meta then reject_occurrence st spine;
         match
           match inverse with
           | Sparse map when st.metas.(other).frozen ->

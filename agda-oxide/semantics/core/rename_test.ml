@@ -429,6 +429,12 @@ let () =
       (* and the metavariable itself would make the solution cyclic. *)
       mismatch (fun () ->
           Rename.rename st meta 1 4 [ (3, 0) ] (VFlex (meta, [])));
+      let self spine =
+        Rename.rename st meta 1 4 [ (3, 0) ] (VFlex (meta, spine))
+      in
+      mismatch (fun () -> self [ EApp (variable 3) ]);
+      escapes (fun () -> self [ EProj (0, 100) ]);
+      escapes (fun () -> self [ EApp (variable 3); EProj (0, 100) ]);
       require
         (Rename.rename st meta 1 4
            [ (3, 0) ]

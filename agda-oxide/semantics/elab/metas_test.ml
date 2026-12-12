@@ -534,6 +534,53 @@ z = refl
 |}
         )
         "unsolved metavariable");
+  it "should retry projected occurrences once a later argument fixes the record"
+    (fun () ->
+      let pair =
+        {|
+record Pair : Set where
+  no-eta-equality
+  pattern
+  constructor pair
+  field
+    first : ℕ
+    second : ℕ
+open Pair
+|}
+      in
+      let retry left right =
+        pair ^ "postulate use : {r : Pair} → " ^ left ^ " → r ≡ " ^ right
+        ^ " → Bool\nresult : Bool\nresult = use refl refl\n"
+      in
+      accepts (retry "pair 1 (second r) ≡ r" "pair 1 2");
+      accepts (retry "r ≡ pair 1 (second r)" "pair 1 2");
+      rejects (retry "pair 1 (second r) ≡ r" "pair 0 2") "!=<";
+      rejects (retry "pair 1 (suc (second r)) ≡ r" "pair 1 2") "!=<";
+      rejects
+        (pair
+       ^ "postulate use : {r : Pair} → pair 1 (second r) ≡ r → Bool\n\
+          bad : Bool\n\
+          bad = use refl\n")
+        "unsolved metavariable";
+      rejects
+        (pair
+       ^ "bad : (r : Pair) → pair (first r) (second r) ≡ r\nbad r = refl\n")
+        "!=<");
+  it "should retry a projection even when the field is applied" (fun () ->
+      let use body =
+        {|
+record Box : Set where
+  no-eta-equality
+  pattern
+  constructor box
+  field read : ℕ → ℕ
+open Box
+postulate use : {r : Box} → box (λ n → |}
+        ^ body
+        ^ ") ≡ r → r ≡ box suc → Bool\nresult : Bool\nresult = use refl refl\n"
+      in
+      accepts (use "read r n");
+      rejects (use "suc (read r n)") "!=<");
   it "should let an occurrence under a stuck call or a metavariable wait"
     (fun () ->
       (* Upstream's occurs check fails only for a strongly rigid occurrence.
