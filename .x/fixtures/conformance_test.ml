@@ -470,6 +470,21 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Codata/Sized/M/Bisimilarity.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 13) );
+    ( ".x/fixtures/git/cubical/Cubical/Categories/Constructions/BinProduct.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 40) );
+    ( ".x/fixtures/git/cubical/Cubical/Categories/Displayed/BinProduct.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 58) );
+    ( ".x/fixtures/git/standard_library/src/Data/List/Membership/Propositional/Properties/WithK.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 34) );
+    ( ".x/fixtures/git/standard_library/src/Data/List/Relation/Binary/BagAndSetEquality.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 233) );
+    ( ".x/fixtures/git/standard_library/src/Data/List/Relation/Binary/Permutation/Propositional/Properties/WithK.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 4) );
     ( ".x/fixtures/git/standard_library/src/Data/Trie.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 78) );
