@@ -237,6 +237,54 @@ r8 = refl
      g n@zero = quoteTerm n\n\
      g n@(suc m) = quoteTerm m\n"
     "unsupported: quoteTerm of a variable that a pattern defines";
+  let inspect computation shape =
+    Printf.sprintf
+      {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+inspect : Term → Term → TC ⊤
+inspect (%s) h = unify h (lit (nat 7))
+inspect _ _ = typeError (strErr "wrong index" ∷ [])
+f : ℕ → ℕ → ℕ
+f a b = unquote λ h → bindTC (%s) λ t → inspect t h
+ok : f 2 5 ≡ 7
+ok = refl
+|}
+      shape computation
+  in
+  it "should keep the quoteTC hole out of the reflected context" (fun () ->
+      accepts (inspect "quoteTC b" "var 0 []");
+      accepts
+        (inspect "quoteTC (λ (x : ℕ) → x)" "lam visible (abs _ (var 0 []))");
+      rejects (inspect "quoteTC b" "var 1 []") "wrong index");
+  let addition left right =
+    Printf.sprintf
+      "lam visible (abs _ (lam visible (abs _ (def (quote _+_) (arg _ (var %d \
+       []) ∷ arg _ (var %d []) ∷ [])))))"
+      left right
+  in
+  it "should shift only the free variables under quoted lambdas" (fun () ->
+      (* The reflected context is y, x, b, a in de Bruijn order. *)
+      let check body local outer =
+        inspect ("quoteTC (λ (x y : ℕ) → " ^ body ^ ")") (addition local outer)
+      in
+      accepts (check "x + a" 1 3);
+      accepts (check "y + b" 0 2);
+      rejects (check "x + a" 0 3) "wrong index";
+      rejects (check "x + a" 1 2) "wrong index");
+  it "should preserve a returned lambda's own binder under a new lambda"
+    (fun () ->
+      (* Substituting k under x puts z at index zero and shifts a past
+         both lambdas and the other argument b. *)
+      let captured argument =
+        Printf.sprintf
+          "bindTC (returnTC (λ (z : ℕ) → z + %s)) λ k → quoteTC (λ (x : ℕ) → k)"
+          argument
+      in
+      accepts (inspect (captured "a") (addition 0 3));
+      accepts (inspect (captured "b") (addition 0 2));
+      rejects (inspect (captured "a") (addition 1 3)) "wrong index";
+      rejects (inspect (captured "a") (addition 0 2)) "wrong index");
   it "should quote what unquote builds in the form it was written" (fun () ->
       (* Agda 2.8.0 accepts the first file and rejects the second: unquote
          builds [suc (suc zero)] from constructors, not the literal. *)
