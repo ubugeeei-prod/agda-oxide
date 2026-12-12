@@ -4,6 +4,39 @@ open Source_cases
 
 let () =
   describe "generalization" @@ fun it ->
+  it "should capture generalized levels and data in suspension helpers"
+    (fun () ->
+      let options = "{-# OPTIONS --guardedness #-}\n" in
+      let prefix =
+        {|open import Agda.Builtin.Coinduction
+open import Agda.Primitive
+abstract
+  f : {l : Level} {X : Set l} → X → X
+  f x = x
+data Later {k : Level} {B : Set k} : ∞ B → B → Set k where
+  tag : (x : ∞ B) → Later x (♭ x)
+variable
+  ℓ : Level
+  A : Set ℓ
+|}
+      in
+      let signature = prefix ^ "p : (x : A) → Later (♯ f x) (f x)\n" in
+      accepts ~options (signature ^ "p x = tag _\n");
+      rejects ~options (signature ^ "p x = tag (♯ f x)\n") "!=< Later";
+      rejects ~options
+        (prefix ^ "p : (x : A) → Later (♯ f x) x\np x = tag _\n")
+        "!=< Later";
+      let nested result =
+        prefix
+        ^ {|module Nested (C : Set) (c : C) where
+  variable B : Set
+  g : {T : Set} → C → T → T
+  g _ x = f x
+  p : (x y : B) → Later (♯ g c x) (f |}
+        ^ result ^ ")\n  p x y = tag _\n"
+      in
+      accepts ~options (nested "x");
+      rejects ~options (nested "y") "!=< Later");
   it "should keep a forward signature's holes in their original telescope"
     (fun () ->
       let group =

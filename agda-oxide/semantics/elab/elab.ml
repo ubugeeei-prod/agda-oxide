@@ -410,6 +410,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
       load = load_module ~load ~solve ~observe;
       solve;
       generalize = Generalization.instance;
+      capture_signature = Generalization.capture_signature;
       resolve_constructor = Expression.resolve_constructor;
       force_lambda = Expression.force_lambda;
       resolve_instance = Instances.resolve_obligation;

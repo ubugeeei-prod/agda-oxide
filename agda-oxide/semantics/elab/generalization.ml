@@ -163,7 +163,7 @@ let rec spine term arguments =
    applied to the [arity] variables in scope where it was made; the variable
    stands for that application. A slot that a split defined is not one of
    them ([Context.meta_term]), so [arity] counts the bound slots. *)
-let abstract_metas ~arity metas term =
+let abstract_metas ?(depth = 0) ~arity metas term =
   let count = List.length metas in
   let rec position meta index = function
     | [] -> None
@@ -202,7 +202,7 @@ let abstract_metas ~arity metas term =
         | Level_universe | Size_universe ) ->
         term
   in
-  go 0 term
+  go depth term
 
 (* A term with the metavariables that are solved replaced by what they were
    solved to. Only what stands under such a metavariable is normalized. *)
@@ -525,16 +525,65 @@ let bound_arity (ctx : ctx) =
     (fun count bound -> if bound then count + 1 else count)
     0 ctx.bound
 
+let binder_for g meta name =
+  match List.assoc_opt meta g.annotated_variables with
+  | Some binder -> { binder with name }
+  | None -> { (Core.explicit name) with visibility = Implicit }
+
+let open_variables e g =
+  List.filter
+    (fun (meta, _, _) -> not (Core.meta_solved e.core meta))
+    (List.rev g.created)
+
+let telescope e ctx g variables metas term =
+  let arity = bound_arity ctx in
+  let rec binders earlier = function
+    | [] -> []
+    | (meta, name, type_) :: rest ->
+        ( binder_for g meta name,
+          abstract_metas ~arity (List.rev earlier) (quote e ctx type_) )
+        :: binders (meta :: earlier) rest
+  in
+  List.fold_right
+    (fun (binder, type_) body -> Pi (binder, type_, body))
+    (binders [] variables)
+    (abstract_metas ~arity metas term)
+
+(* The signature cannot abstract occurrences hidden behind a fresh
+   copattern definition. Give that definition its own parameters between
+   the section and the local binders, leaving the actual metas visible at
+   its call site. Do not freeze them until the whole signature is checked. *)
+let capture_signature e (ctx : ctx) (g : generalization) body =
+  (* Implicit levels in the checked argument may still be aliases of a
+     variable's level. Resolve those before replacing metas by binders. *)
+  settle e;
+  inherit_open_metas e g.outer g;
+  let variables = order_variables e g.outer (open_variables e g) in
+  let metas = List.map (fun (meta, _, _) -> meta) variables in
+  let close_type type_ =
+    close_above g.outer.level ctx type_
+    |> zonk e g.outer
+    |> telescope e g.outer g variables metas
+    |> close g.outer
+  in
+  let body =
+    abstract_metas
+      ~depth:(ctx.level - g.outer.level)
+      ~arity:(bound_arity g.outer) metas (zonk e ctx body)
+  in
+  let arguments =
+    List.map
+      (fun meta -> quote e ctx (eval e g.outer (applied_meta g.outer meta)))
+      metas
+  in
+  (body, close_type, arguments)
+
 (* Make hidden arguments of the metavariables for generalizable variables
    that the signature left unsolved, in the order they were made: a variable
    after the variables its type mentions. *)
 let generalize e (ctx : ctx) (g : generalization) term =
   inherit_open_metas e ctx g;
-  let variables =
-    List.filter
-      (fun (meta, _, _) -> not (Core.meta_solved e.core meta))
-      (List.rev g.created)
-  in
+  let variables = open_variables e g in
   (* A variable written in the signature can be solved to the instance
      made for another variable's type, as [K] to [q.K] when [q : K ⇨ K′]
      comes first. The argument keeps the written name, as in Agda, so that
@@ -599,11 +648,6 @@ let generalize e (ctx : ctx) (g : generalization) term =
       List.iter (fun (meta, _, _) -> Core.freeze_meta e.core meta) held;
       let variables = order_variables e ctx (variables @ held) in
       let metas = List.map (fun (meta, _, _) -> meta) variables in
-      let binder_for meta name =
-        match List.assoc_opt meta g.annotated_variables with
-        | Some binder -> { binder with name }
-        | None -> { (Core.explicit name) with visibility = Implicit }
-      in
       (* A relevant instance argument that waited for the variables is
          searched for now that they stand for bound ones, before the other
          open metavariables take them as arguments. *)
@@ -619,7 +663,7 @@ let generalize e (ctx : ctx) (g : generalization) term =
           List.map
             (fun (meta, name, _) ->
               let level, type_ = Ids.find e.session.kept_types meta in
-              (meta, level, type_, binder_for meta name))
+              (meta, level, type_, binder_for g meta name))
             variables;
         Fun.protect
           ~finally:(fun () -> e.session.bound_generalized <- [])
@@ -632,19 +676,7 @@ let generalize e (ctx : ctx) (g : generalization) term =
                       List.filter (( != ) obligation) e.instance_obligations)
               waiting));
       let term = rescope e ctx ~mark:g.mark metas term in
-      let arity = bound_arity ctx in
-      let rec binders earlier = function
-        | [] -> []
-        | (meta, name, type_) :: rest ->
-            ( binder_for meta name,
-              abstract_metas ~arity (List.rev earlier) (quote e ctx type_) )
-            :: binders (meta :: earlier) rest
-      in
-      let body = abstract_metas ~arity metas term in
-      ( List.fold_right
-          (fun (binder, type_) body -> Pi (binder, type_, body))
-          (binders [] variables) body,
-        List.length variables )
+      (telescope e ctx g variables metas term, List.length variables)
 
 let variable_parameters e (g : generalization) mark name term =
   (* A level that the type leaves open, as in [Whatever : Set _], is

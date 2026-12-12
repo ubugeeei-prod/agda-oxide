@@ -1549,14 +1549,31 @@ and delay e ctx token argument expected =
   let rec bound count tree =
     if count = 0 then tree else bound (count - 1) (Bind tree)
   in
-  let forced = add_function e ctx (name ^ "-♭") (quote e ctx content) in
-  install e forced (bound ctx.level (Body body));
-  let delayed = add_function e ctx name (quote e ctx expected) in
+  let prefix, (body, close_type, arguments) =
+    match e.generalizing with
+    | Some ({ created = _ :: _; _ } as g) ->
+        (g.outer.level, e.hooks.capture_signature e ctx g body)
+    | _ -> (ctx.level, (body, close ctx, []))
+  in
+  let arity = ctx.level + List.length arguments in
+  let helper name type_ =
+    add_closed_function e name (close_type (quote e ctx type_))
+  in
+  let forced = helper (name ^ "-♭") content in
+  install e forced (bound arity (Body body));
+  let delayed = helper name expected in
   install e delayed
-    (bound ctx.level
+    (bound arity
        (Copattern { record = inf; fields = Iarray.init 1 (fun _ -> forced) }));
   e.group <- (delayed, token) :: (forced, token) :: e.group;
-  fst (global_reference e ctx delayed ctx.level)
+  let reference = fst (global_reference e ctx delayed prefix) in
+  let applied =
+    List.fold_left (fun fn arg -> App (fn, arg)) reference arguments
+  in
+  let rec locals fn count =
+    if count = 0 then fn else locals (App (fn, Var (count - 1))) (count - 1)
+  in
+  locals applied (ctx.level - prefix)
 
 (* After SHARP is bound, [♯_] is the only constructor that a scope names as
    a global. *)

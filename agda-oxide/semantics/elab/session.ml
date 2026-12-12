@@ -763,6 +763,10 @@ and hooks = {
   solve : (goal -> Parse.expr -> term option) option;
   (* The metavariable for a generalizable variable, and its type. *)
   generalize : state -> int -> value * value;
+  (* Close a lifted body and its types over the current signature's
+     generalizable variables. Pass these arguments after the outer slots. *)
+  capture_signature :
+    state -> ctx -> generalization -> term -> term * (term -> term) * term list;
   resolve_constructor : state -> constructor_obligation -> bool;
   (* Check a postponed lambda as it stands. *)
   force_lambda : state -> constructor_obligation -> unit;
