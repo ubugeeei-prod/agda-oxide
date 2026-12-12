@@ -103,7 +103,7 @@ let rec normalize e (p : problem) bounds =
       in
       let ctx = ref p.ctx in
       let bounds = ref bounds in
-      let path_point = ref false in
+      let intervals = ref [] in
       let slots =
         List.map
           (fun field ->
@@ -139,7 +139,9 @@ let rec normalize e (p : problem) bounds =
             | path
               when Ids.mem e.session.higher_inductive info.datatype
                    && Option.is_some (path_type e path) ->
-                path_point := true;
+                let _, family, _, _ = Option.get (path_type e path) in
+                type_ := Core.apply e.core family field;
+                intervals := Core.explicit "" :: !intervals;
                 let slot = !ctx.level in
                 bounds := quote e !ctx field :: !bounds;
                 ctx :=
@@ -151,7 +153,7 @@ let rec normalize e (p : problem) bounds =
       in
       let binders = field_binders e constructor in
       let binders =
-        if !path_point then binders @ [ Core.explicit "" ] else binders
+        match !intervals with [] -> binders | extra -> binders @ extra
       in
       let rows =
         List.filter_map
@@ -1329,7 +1331,25 @@ and split e p (row : row) variable absurd token =
                 in
                 let boundaries =
                   match Core.path_constructor e.core value with
-                  | Some (_, _, VRigid (slot, []), x, y) ->
+                  | Some (_, _, Square_faces (VRigid (i, []), VRigid (j, [])))
+                    ->
+                      (* Restrict the complete square one direction at a
+                         time. The opposite coordinate stays generic: at
+                         i0 and i1 the owner takes p j and q j. *)
+                      let square = quote e ctx value in
+                      let face slot name =
+                        let point = VDef (Option.get (builtin e name), []) in
+                        let at = refine e ctx ~flexible:slot slot point in
+                        let edge = Core.eval e.core at.env square in
+                        let env = edge :: List.tl p.ctx.env in
+                        Core.apply_global e.core p.owner
+                          (owner_arguments e p env)
+                      in
+                      let boundary slot =
+                        (slot, face slot "IZERO", face slot "IONE")
+                      in
+                      boundary i :: boundary j :: p.boundaries
+                  | Some (_, _, Line_faces (VRigid (slot, []), x, y)) ->
                       (* The owner is still under construction. Run the
                          already checked point branch for a constructor
                          endpoint, leaving recursive field calls neutral. *)

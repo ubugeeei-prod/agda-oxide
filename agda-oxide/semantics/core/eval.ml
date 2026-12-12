@@ -270,21 +270,22 @@ type interval_view =
   | Interval_complement of value
   | Interval_atom
 
-(* A path constructor in the interior of the interval still carries its
-   boundary. At an endpoint [path_apply] has already selected that end. *)
+(* Retain the interval arguments in the same order as ordinary fields,
+   newest first. At a face, path application has already selected the
+   specified endpoint instead of leaving this constructor in the interior. *)
+type constructor_faces =
+  | Line_faces of value * value * value
+  | Square_faces of value * value
+
 let path_constructor st = function
-  | VDef
-      ( head,
-        [
-          EApp point;
-          EApp (VCon (constructor, fields));
-          EApp y;
-          EApp x;
-          EApp _;
-          EApp _;
-        ] )
-    when st.globals.(head).definition = Primitive Path_apply ->
-      Some (constructor, fields, point, x, y)
+  | VDef (head, [ EApp j; EApp path; EApp y; EApp x; _; _ ])
+    when st.globals.(head).definition = Primitive Path_apply -> (
+      match path with
+      | VCon (id, fields) -> Some (id, j :: fields, Line_faces (j, x, y))
+      | VDef (inner, [ EApp i; EApp (VCon (id, fields)); _; _; _; _ ])
+        when inner = head ->
+          Some (id, j :: i :: fields, Square_faces (i, j))
+      | _ -> None)
   | _ -> None
 
 (* Recognize the reduction of a closed Boolean constructor to a global type.
@@ -2203,9 +2204,9 @@ and run st id tree env size arguments all =
           stuck_run st id all (VBlocked (id, spine_of all, blocker))
       | VDef _ -> (
           match path_constructor st scrutinee with
-          | Some (constructor, fields, point, _, _)
+          | Some (constructor, fields, _)
             when (constructor_info st constructor).datatype = data ->
-              branch (constructor_info st constructor).ordinal (point :: fields)
+              branch (constructor_info st constructor).ordinal fields
           | _ -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
       | VRigid _ -> stuck_run st id all (VBlocked (id, spine_of all, rigid))
       | _ -> raise (Internal "split on a non-data value"))

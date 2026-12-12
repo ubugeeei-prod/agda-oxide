@@ -118,17 +118,47 @@ north i k = h i
       rejects ~bare:true
         (bottle ^ "bad : (i : I) → face i i0 ≡ h i\nbad i j = h i\n")
         "at the endpoint i0");
-  it "should refuse to compile a square as a single interval split" (fun () ->
+  it "should require a complete square pattern and compatible faces" (fun () ->
       let read = square ^ "read : T Bool → Bool\nread (point b) = true\n" in
-      List.iter
-        (fun branch ->
-          rejects ~bare:true (read ^ branch)
-            "unsupported: pattern matching on higher inductive types")
-        [
-          "";
-          "read (squash x y p q i) = true\n";
-          "read (squash x y p q i j) = false\n";
-        ]);
+      rejects ~bare:true read "incomplete pattern matching";
+      rejects ~bare:true
+        (read ^ "read (squash x y p q i) = true\n")
+        "too few arguments";
+      rejects ~bare:true
+        (read ^ "read (squash x y p q i j) = false\n")
+        "unsolved constraint");
+  it "should check every face of a recursive square and compute inside"
+    (fun () ->
+      let copy =
+        square
+        ^ {|
+copy : T Bool → T Bool
+copy (point b) = point b
+copy (squash x y p q i j) = |}
+      in
+      let branch args =
+        copy ^ "squash (copy x) (copy y) (λ k → copy (p k)) (λ k → copy (q k)) "
+        ^ args ^ "\n"
+      in
+      accepts ~bare:true
+        (branch "i j"
+       ^ {|
+inside : (x y : T Bool) (p q : x ≡ y) (i j : I) →
+  copy (squash x y p q i j) ≡ squash (copy x) (copy y) (λ k → copy (p k)) (λ k → copy (q k)) i j
+inside x y p q i j k = squash (copy x) (copy y) (λ l → copy (p l)) (λ l → copy (q l)) i j
+|}
+        );
+      rejects ~bare:true (branch "i1 j") "at the endpoint i0";
+      rejects ~bare:true (branch "i0 j") "at the endpoint i1";
+      rejects ~bare:true
+        (branch "i (primIMax j (primIMin i (primINeg i)))")
+        "unsolved constraint";
+      rejects ~bare:true
+        (branch "i (primIMin j (primIMax i (primINeg i)))")
+        "unsolved constraint";
+      rejects ~bare:true
+        (copy ^ "copy (squash x y p q i j)\n")
+        "termination checking failed");
   it "should select a hidden parameter by its signature label" (fun () ->
       let tagged label =
         "data D {A : Set} {B : Set} (x : A) : Set\ndata D {" ^ label

@@ -898,34 +898,53 @@ let recursive_path_cases e (p : problem) variable token =
         let value = VCon (constructor, values) in
         match path_type e result with
         | None -> (constructor, fields, Refined (ctx, value))
-        | Some (level, family, x, y) ->
-            (* The branch compiler checks one pair of faces. A square
-               still has path type after the first interval application. *)
-            let point = VRigid (ctx.level, []) in
-            (match Core.force e.core (Core.apply e.core family point) with
-            | VDef (id, _) when id = data -> ()
-            | _ ->
-                unsupported e token "pattern matching on higher inductive types");
-            let endpoint = function
+        | Some (level, family, x, y) -> (
+            let fresh = function
               | VRigid (slot, []) -> slot >= p.ctx.level && slot < ctx.level
-              | VCon (id, _) -> (constructor_of e id).datatype = data
               | _ -> false
             in
-            if not (endpoint x && endpoint y) then
-              unsupported e token "pattern matching on higher inductive types";
+            let endpoint = function
+              | VCon (id, _) -> (constructor_of e id).datatype = data
+              | value -> fresh value
+            in
+            let refuse () =
+              unsupported e token "pattern matching on higher inductive types"
+            in
+            if not (endpoint x && endpoint y) then refuse ();
             let apply =
               match builtin e "PATHAPPLY" with
               | Some id -> id
               | None -> raise (Internal "missing path application")
             in
-            let ctx =
-              bind e ctx "" (Core.explicit "") (interval_type e token)
+            let open_path (ctx : ctx) value level family x y =
+              let point = VRigid (ctx.level, []) in
+              let ctx =
+                bind e ctx "" (Core.explicit "") (interval_type e token)
+              in
+              let value =
+                Core.apply_global e.core apply
+                  [ level; family; x; y; value; point ]
+              in
+              (ctx, value, Core.force e.core (Core.apply e.core family point))
             in
-            let value =
-              Core.apply_global e.core apply
-                [ level; family; x; y; value; point ]
+            let inner, value, target = open_path ctx value level family x y in
+            let finish (inner : ctx) value = function
+              | VDef (id, _) when id = data ->
+                  ( constructor,
+                    inner.level - p.ctx.level,
+                    Refined (inner, value) )
+              | _ -> refuse ()
             in
-            (constructor, fields + 1, Refined (ctx, value))
+            (* Only a homogeneous square with four field boundaries.
+               Closed squares and higher dimensions require other splits. *)
+            match path_type e target with
+            | None -> finish inner value target
+            | Some (level, family, a, b) ->
+                if not (fresh x && fresh y && fresh a && fresh b) then refuse ();
+                let inner, value, target =
+                  open_path inner value level family a b
+                in
+                finish inner value target)
       in
       Some (data, Array.map case (Core.datatype_info e.core data).constructors)
   | _ -> None

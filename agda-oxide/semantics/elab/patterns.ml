@@ -648,8 +648,7 @@ let canonical e ctx slot =
   | VCon (constructor, fields) -> Some (constructor, List.rev fields)
   | VDef _ as value -> (
       match Core.path_constructor e.core value with
-      | Some (constructor, fields, point, _, _) ->
-          Some (constructor, List.rev (point :: fields))
+      | Some (constructor, fields, _) -> Some (constructor, List.rev fields)
       | None -> None)
   | VLit ((Nat _ | Wide_nat _) as number) -> (
       match (builtin e "ZERO", builtin e "SUC") with

@@ -347,7 +347,7 @@ let closed_square e data slot left right x y =
   in
   let edge value =
     match Core.path_constructor e.core (Core.force e.core value) with
-    | Some (constructor, [], point, _, _) when earlier constructor -> (
+    | Some (constructor, [ point ], Line_faces _) when earlier constructor -> (
         match Core.force e.core point with
         | VRigid (i, []) -> i = slot
         | point -> (

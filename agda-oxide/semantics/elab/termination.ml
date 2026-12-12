@@ -1025,6 +1025,13 @@ let check e group =
         | Def id when id = sizes.successor && List.length arguments = 1 ->
             Core.apply core (Core.eval core [] head)
               (shape env (List.hd arguments))
+        | Def id
+          when core.faces.path >= 0
+               && (Core.global core id).definition = Primitive Path_apply -> (
+            match arguments with
+            | [ _; _; x; y; path; _ ] ->
+                square_edge env (shape env x) (shape env y) (shape env path)
+            | _ -> opaque)
         | Def id when Ids.mem e.session.inline id -> look_through env term
         | Def id -> (
             match canonical_projection id with
@@ -1044,6 +1051,32 @@ let check e group =
         | Lam _ -> opaque
         | contracted -> shape env contracted)
     | Def _ | Pi _ | Sort _ -> opaque
+  (* A square field applied to an interval is smaller than its
+     constructor even when application selects an endpoint. Require
+     the path and both endpoints to be fields of the same real split.
+     Keep scanning the entire application for calls in [ordinary_calls]. *)
+  and square_edge env x y path =
+    match (x, y, path) with
+    | VRigid (a, []), VRigid (b, []), VRigid (p, []) ->
+        let member slot fields =
+          List.exists
+            (fun field ->
+              Core.tick core;
+              match field with VRigid (k, []) -> k = slot | _ -> false)
+            fields
+        in
+        let square value =
+          Core.tick core;
+          match value with
+          | VCon (ctor, _ :: _ :: fields) ->
+              let info = Core.constructor_info core ctor in
+              Ids.mem e.session.higher_inductive info.datatype
+              && List.compare_length_with fields info.fields = 0
+              && member p fields && member a fields && member b fields
+          | _ -> false
+        in
+        if List.exists square env then VRigid (p, [ EApp opaque ]) else opaque
+    | _ -> opaque
   and solution_shape env bound body arguments =
     Core.tick core;
     match (body, arguments) with
