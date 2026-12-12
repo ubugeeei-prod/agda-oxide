@@ -2297,6 +2297,16 @@ and project st record field projection =
   match record with
   | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
   | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)
+  | VDef (id, ([ EApp base; EApp face; EApp family; EApp _ ] as spine))
+    when match st.globals.(id).definition with
+         | Primitive (Kan (Transport, _)) -> true
+         | _ -> false ->
+      enter st;
+      let result =
+        project_transport st id spine family face base field projection
+      in
+      st.depth <- st.depth - 1;
+      result
   | VDef (id, spine) -> VDef (id, EProj (field, projection) :: spine)
   | VFlex _ | VBlocked _ -> (
       match force st record with
@@ -2310,6 +2320,49 @@ and project st record field projection =
           | None -> VBlocked (id, EProj (field, projection) :: spine, blocker))
       | reduced -> project st reduced field projection)
   | _ -> raise (Internal "projected a value that is not a record")
+
+(* Transport a projected field whose type is a parameter of the record.
+   Its universe comes from the parameter telescope, not the record sort.
+   Other fields can require a filler for earlier projections. *)
+and project_transport st id spine family face base field projection =
+  let stuck () = VDef (id, EProj (field, projection) :: spine) in
+  let size = rigid_bound st family in
+  let rec follow remaining type_ args =
+    tick st;
+    match (force st type_, args) with
+    | VPi (_, domain, _), arg :: _ when remaining = 0 -> (
+        match force st domain with
+        | VSort (VUniverse level) ->
+            charge st size;
+            let outer = List.init size (fun i -> VRigid (size - 1 - i, [])) in
+            let line value =
+              VLam
+                ( Term.explicit "i",
+                  { env = outer; body = quote st (size + 1) value } )
+            in
+            apply_global st id
+              [ line level; line arg; face; project st base field projection ]
+        | _ -> stuck ())
+    | VPi (_, _, closure), arg :: rest ->
+        follow (remaining - 1) (instantiate st closure arg) rest
+    | _ -> stuck ()
+  in
+  match force st (apply st family (VRigid (size, []))) with
+  | VDef (head, parameters) when not st.globals.(head).sealed -> (
+      match st.globals.(head).definition with
+      | Datatype info
+        when info.record && info.eta && info.defined
+             && field < Array.length info.transport_parameters
+             && info.transport_parameters.(field) >= 0
+             && info.projections.(field) = projection
+             && List.compare_length_with parameters info.parameters = 0
+             && List.for_all (function EApp _ -> true | _ -> false) parameters
+        ->
+          follow
+            info.transport_parameters.(field)
+            st.globals.(head).type_value (arguments_of parameters)
+      | _ -> stuck ())
+  | _ -> stuck ()
 
 (* A definition by copatterns applied to all of its arguments is stuck until
    it is projected; the projection runs the function of that field. *)

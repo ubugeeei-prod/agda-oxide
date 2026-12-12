@@ -20,6 +20,7 @@ let () =
         record;
         eta;
         projections = [||];
+        transport_parameters = [||];
         irrelevant = [||];
         positive = [||];
         defined = false;

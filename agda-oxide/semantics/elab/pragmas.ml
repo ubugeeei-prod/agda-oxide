@@ -905,6 +905,7 @@ let musical e token builtin name bind has_type =
             record = true;
             eta = false;
             projections = [||];
+            transport_parameters = [||];
             irrelevant = [||];
             positive = [| true; true |];
             defined = true;

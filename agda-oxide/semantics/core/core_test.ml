@@ -30,6 +30,7 @@ let () =
              record = false;
              eta = false;
              projections = [||];
+             transport_parameters = [||];
              irrelevant = [||];
              positive = [||];
              defined = false;

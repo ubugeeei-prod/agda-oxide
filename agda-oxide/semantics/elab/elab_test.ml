@@ -1529,6 +1529,84 @@ wrong : primTransp (λ _ → Pair ℕ ℕ) i0 (pair 1 2) ≡p pair 2 1
 wrong = same
 |});
 
+  it "should transport direct record parameters at the field universe"
+    (fun () ->
+      let prelude =
+        interval
+        ^ {|
+open import Agda.Primitive
+open import Agda.Primitive.Cubical renaming (primTransp to transp)
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+reflp : ∀ {ℓ} {A : Set ℓ} {x : A} → x ≡p x
+reflp {x = x} = λ i → x
+|}
+      in
+      let box =
+        prelude
+        ^ {|
+record Box {ℓ} (k : Level) (A : Set ℓ) : Set (ℓ ⊔ k) where
+  constructor wrap
+  field get : A
+open Box
+|}
+      in
+      accepts ~options:cubical
+        (box
+       ^ {|
+move : ∀ {ℓ k} (A : I → Set ℓ) (b : Box k (A i0)) →
+       get (transp (λ i → Box k (A i)) i0 b) ≡p transp A i0 (get b)
+move A b = reflp
+constant : ∀ {ℓ k} {A : Set ℓ} (x : A) (r : I) →
+       get (transp (λ _ → Box k A) r (wrap x)) ≡p transp (λ _ → A) r x
+constant x r = reflp
+|}
+        );
+      accepts ~options:cubical
+        (prelude
+       ^ {|
+record Pair (A B : Set) : Set where
+  field first : A
+        second : B
+open Pair
+second-moves : (A B : I → Set) (p : Pair (A i0) (B i0)) →
+  second (transp (λ i → Pair (A i) (B i)) i0 p) ≡p transp B i0 (second p)
+second-moves A B p = reflp
+|}
+        );
+      accepts ~options:cubical
+        (prelude
+       ^ {|
+open import Agda.Builtin.Sigma
+first-moves : (A : I → Set) (B : (i : I) → A i → Set)
+              (p : Σ (A i0) (B i0)) →
+  fst (transp (λ i → Σ (A i) (B i)) i0 p) ≡p transp A i0 (fst p)
+first-moves A B p = reflp
+|}
+        );
+      rejects ~options:cubical
+        (box
+       ^ {|
+wrong : ∀ {ℓ k} {A : Set ℓ} (x : A) →
+       get (transp (λ _ → Box k A) i0 (wrap x)) ≡p x
+wrong x = reflp
+|}
+        )
+        "!=<";
+      rejects ~options:cubical
+        (prelude
+       ^ {|
+record Strict (A : Set) : Set where
+  no-eta-equality
+  pattern
+  field item : A
+open Strict
+neutral : (A : I → Set) (b : Strict (A i0)) →
+  item (transp (λ i → Strict (A i)) i0 b) ≡p transp A i0 (item b)
+neutral A b = reflp
+|}
+        )
+        "!=<");
+
   it "should reduce transp by type former and check its side condition"
     (fun () ->
       let transport =

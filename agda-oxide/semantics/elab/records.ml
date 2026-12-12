@@ -391,12 +391,32 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       let with_record = bind e inner "" (Core.explicit "r") record_type in
       let record_value = VRigid (inner.level, []) in
       let projections = Array.make count 0 in
+      let transport_parameters =
+        if
+          Options.cubical_compatible e.options
+          && (not !coinductive) && inner.level > 0
+          && (match !total with VUniverse _ -> true | _ -> false)
+          && List.for_all
+               (function VUniverse _, _, _ -> true | _ -> false)
+               !sorts
+          && List.for_all
+               (fun (_, (b : binder), _) -> not (b.irrelevant || b.erased))
+               fields
+        then Array.make count (-1)
+        else [||]
+      in
       let projection_env = ref inner.env in
       let space = ref (Scope.empty ()) in
       List.iteri
         (fun index (spelling, (binder : binder), term) ->
           let field_type = Core.eval e.core !projection_env term in
           let field_term = quote e with_record field_type in
+          (match field_term with
+          | Var slot
+            when slot > 0 && slot <= inner.level
+                 && Array.length transport_parameters > 0 ->
+              transport_parameters.(index) <- inner.level - slot
+          | _ -> ());
           let closed =
             close_hidden inner
               (Pi (Core.explicit "r", quote e inner record_type, field_term))
@@ -441,6 +461,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                  (field_fixity spelling)))
         fields;
       info.projections <- projections;
+      info.transport_parameters <- transport_parameters;
       info.irrelevant <-
         Array.of_list
           (List.map (fun (_, (binder : binder), _) -> binder.irrelevant) fields);

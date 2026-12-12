@@ -142,6 +142,7 @@ let data_header ?(is_record = false) e ctx token name params
            record = is_record;
            eta = false;
            projections = [||];
+           transport_parameters = [||];
            irrelevant = [||];
            positive = [||];
            defined = false;
