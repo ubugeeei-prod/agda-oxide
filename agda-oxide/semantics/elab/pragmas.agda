@@ -15,23 +15,31 @@ open import Agda.Builtin.List using (List; []; _∷_)
 data Declaration : Set where
   definition postulated : Declaration
   declared-primitive : Bool → Declaration
+  non-terminating : (body-checked : Bool) → Declaration
 
 admits : (safe : Bool) → Declaration → Bool
 admits safe definition = true
 admits false postulated = true
 admits true postulated = false
 admits safe (declared-primitive checked) = checked
+admits true (non-terminating _) = false
+admits false (non-terminating checked) = checked
 
 safe-admits-less : ∀ d → admits true d ≡ true → admits false d ≡ true
 safe-admits-less definition p = refl
 safe-admits-less postulated ()
 safe-admits-less (declared-primitive checked) p = p
+safe-admits-less (non-terminating _) ()
 
 -- A primitive is admitted only with a checked signature, regardless of mode.
 primitive-needs-signature : ∀ safe → admits safe (declared-primitive false) ≡ false
 primitive-needs-signature safe = refl
 
--- Definitions are always admitted; --safe only removes postulates.
+non-terminating-needs-body : ∀ safe → admits safe (non-terminating false) ≡ false
+non-terminating-needs-body true = refl
+non-terminating-needs-body false = refl
+
+-- Ordinary checked definitions remain available under --safe.
 definitions-admitted : ∀ safe → admits safe definition ≡ true
 definitions-admitted safe = refl
 

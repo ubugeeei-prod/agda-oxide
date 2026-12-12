@@ -1873,6 +1873,11 @@ let not_projection_like e ctx token name =
 
 let is_catchall e token = pragma_words (pragma_body e token) = [ "CATCHALL" ]
 
+let non_terminating_signature e =
+  (not (Options.safe e.options))
+  && e.pending = [] && e.nesting = 0 && e.group = [] && e.sealing = Transparent
+  && (not e.shadowing) && e.instance_block = None
+
 let invalid_catchall e token =
   warn e token InvalidCatchallPragma
     "The CATCHALL pragma can only precede a function clause."

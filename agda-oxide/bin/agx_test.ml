@@ -78,6 +78,23 @@ let () =
       equal_string ~expected:"false\n" (run source "true" 0).stdout;
       equal_string ~expected:""
         (run (body ^ "main true = 42\n") "false" 1).stdout);
+  it "should execute a NON_TERMINATING function with a checked body" (fun () ->
+      let input =
+        {|module test where
+open import Agda.Builtin.Bool
+{-# NON_TERMINATING #-}
+flip : Bool → Bool
+flip true = false
+flip false = true
+main : Bool → Bool
+main b = flip b
+|}
+      in
+      let run arg =
+        (run_with_exit ~input 0 [ "run"; "--arg"; arg; "-" ]).stdout
+      in
+      equal_string ~expected:"true\n" (run "false");
+      equal_string ~expected:"false\n" (run "true"));
   it "should withhold scalar output when Boolean constructors can rewrite"
     (fun () ->
       let header =

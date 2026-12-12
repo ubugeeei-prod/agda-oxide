@@ -284,12 +284,18 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
     conceal e
   in
   let rec loop (list : Parse.declaration list) (on_anonymous @ local) =
+    let prefix =
+      match list with
+      | { decl = Parse.Pragma; token } :: _ ->
+          pragma_words (pragma_body e token)
+      | _ -> []
+    in
     match list with
     | [] -> ()
     | first :: _
       when match first.decl with
            | Parse.Clause _ -> true
-           | Parse.Pragma -> is_catchall e first.token
+           | Parse.Pragma -> prefix = [ "CATCHALL" ]
            | _ -> false ->
         let rec run clauses pending = function
           | ({ decl = Parse.Pragma; token } : Parse.declaration) :: rest
@@ -340,6 +346,22 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
         | _ -> ());
         define_clauses e !ctx clauses on_anonymous;
         (match clauses with (token, _, _) :: _ -> step token | [] -> ());
+        loop rest on_anonymous
+    | { decl = Parse.Pragma; token }
+      :: ({ decl = Parse.Signature { names = [ name ]; _ }; _ } as signature)
+      :: ({ decl = Parse.Clause clause; _ } :: _ as rest)
+      when prefix = [ "NON_TERMINATING" ]
+           && non_terminating_signature e
+           && String.equal (text e name) (text e clause.lhs.first) ->
+        (* Seal before checking the clauses. Installation will retain the
+           checked tree for code generation without exposing it to conversion. *)
+        declare_one ~postulate_mode e !ctx signature;
+        (match e.pending with
+        | [ (id, declared) ] when declared = name ->
+            withhold e id
+              { owner = Non_terminating; withheld = None; eta = false }
+        | _ -> unsupported e token "NON_TERMINATING in a mutual group");
+        step signature.token;
         loop rest on_anonymous
     | declaration :: rest ->
         let before_final_clauses =

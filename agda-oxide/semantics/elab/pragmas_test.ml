@@ -422,8 +422,6 @@ identity-check = refl
   it "should ensure that pragmas that weaken checking are refused" (fun () ->
       rejects "{-# TERMINATING #-}\nloop : ℕ → ℕ\nloop n = loop n\n"
         "unsupported: pragma TERMINATING";
-      rejects "{-# NON_TERMINATING #-}\nloop : ℕ → ℕ\nloop n = loop n\n"
-        "unsupported: pragma NON_TERMINATING";
       rejects
         "{-# NO_POSITIVITY_CHECK #-}\n\
          data Bad : Set where\n\
@@ -433,6 +431,41 @@ identity-check = refl
       (* Pragmas for code generation do not affect checking. *)
       accepts
         "id : ℕ → ℕ\nid n = n\n{-# INLINE id #-}\n{-# COMPILE GHC id = id #-}\n");
+  it "should keep a NON_TERMINATING function stuck during checking" (fun () ->
+      let held = "held : ℕ → ℕ\nheld n = zero\n" in
+      let marked = "{-# NON_TERMINATING #-}\n" ^ held in
+      let proof = "bad : held 0 ≡ 0\nbad = refl\n" in
+      accepts (held ^ proof);
+      accepts (marked ^ "same : held 0 ≡ held 0\nsame = refl\n");
+      rejects (marked ^ proof) "!=<";
+      rejects
+        (marked ^ "opaque\n  unfolding held\n  bad : held 0 ≡ 0\n  bad = refl\n")
+        "!=<";
+      let modules = [ ("Held", "module Held where\n" ^ prelude ^ marked) ] in
+      rejects ~modules ("open import Held using (held)\n" ^ proof) "!=<");
+  it "should confine NON_TERMINATING to a single checked definition" (fun () ->
+      let mark = "{-# NON_TERMINATING #-}\n" in
+      let loop = "spin : ℕ → ℕ\nspin n = spin n\n" in
+      accepts (mark ^ loop);
+      rejects loop "termination checking failed";
+      rejects
+        (mark ^ "held : ℕ → ℕ\nheld n = zero\n" ^ loop)
+        "termination checking failed for spin";
+      rejects (mark ^ "held : ℕ → ℕ\nheld n = true\n") "Bool !=< Nat";
+      rejects
+        (mark ^ "held : ℕ → ℕ\nheld zero = zero\n")
+        "incomplete pattern matching";
+      rejects (mark ^ "held : ℕ → ℕ\nheld n = _\n") "unsolved";
+      rejects
+        (mark ^ "f g : ℕ → ℕ\nf n = g n\ng n = f n\n")
+        "unsupported: pragma NON_TERMINATING";
+      rejects
+        (mark
+       ^ "held : ℕ → ℕ\nheld n = aux\n  where\n    aux : ℕ\n    aux = n\n")
+        "NON_TERMINATING in a mutual group";
+      rejects
+        (mark ^ "data Bad : Set where\n")
+        "unsupported: pragma NON_TERMINATING");
   it "should mark a function as never projection-like" (fun () ->
       let header =
         "module test where\n\

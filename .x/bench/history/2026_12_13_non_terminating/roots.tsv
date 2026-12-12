@@ -1,0 +1,22 @@
+file	old_exit	old_message	new_exit	new_message
+Data/Bytestring/IO.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked Data/Bytestring/IO.agda (2 definitions)
+Effect/Monad/IO.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked Effect/Monad/IO.agda (18 definitions)
+Effect/Monad/IO/Instances.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked Effect/Monad/IO/Instances.agda (4 definitions)
+Effect/Monad/Random.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	1	System/Random.agda:122:25: typing: k≤toℕhi is irrelevant, so it cannot be used in a relevant position
+Effect/Monad/Random/Instances.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	1	System/Random.agda:122:25: typing: k≤toℕhi is irrelevant, so it cannot be used in a relevant position
+IO.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked IO.agda (26 definitions)
+IO/Base.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked IO/Base.agda (67 definitions)
+IO/Categorical.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked IO/Categorical.agda (0 definitions)
+IO/Effectful.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked IO/Effectful.agda (3 definitions)
+IO/Finite.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked IO/Finite.agda (6 definitions)
+IO/Handle.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked IO/Handle.agda (3 definitions)
+IO/Infinite.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked IO/Infinite.agda (5 definitions)
+IO/Instances.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked IO/Instances.agda (3 definitions)
+System/Clock.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	3	System/Clock.agda:1:1: resource: checking resource budget exhausted
+System/Directory.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	1	System/FilePath/Posix.agda:110:25: typing: Failed to solve the following constraints: Resolve instance argument of type Coercible lzero lzero (Extension → FilePath (_17080 n) → Maybe lzero (FilePath (_17080 n))) (Extension → FilePath n → Maybe lzero (FilePath n)); candidates coerce-fun, coerce-refl
+System/Environment.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	1	System/Environment.agda:28:30: typing: Failed to solve the following constraints: Resolve instance argument of type Coercible lzero lzero (IO lzero (Maybe lzero primStringType)) (IO lzero (Maybe lzero primStringType)); candidates coerce-IO, coerce-refl
+System/Exit.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	0	checked System/Exit.agda (6 definitions)
+System/FilePath/Posix.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	1	System/FilePath/Posix.agda:110:25: typing: Failed to solve the following constraints: Resolve instance argument of type Coercible lzero lzero (Extension → FilePath (_16229 n) → Maybe lzero (FilePath (_16229 n))) (Extension → FilePath n → Maybe lzero (FilePath n)); candidates coerce-fun, coerce-refl
+System/Process.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	1	System/Process.agda:48:16: typing: Failed to solve the following constraints: Resolve instance argument of type Coercible lzero lzero (List lzero primStringType) (List lzero primStringType); candidates coerce-list, coerce-refl
+System/Random.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	1	System/Random.agda:122:25: typing: k≤toℕhi is irrelevant, so it cannot be used in a relevant position
+Test/Golden.agda	1	IO/Base.agda:87:1: typing: unsupported: pragma NON_TERMINATING	3	Test/Golden.agda:1:1: resource: checking resource budget exhausted

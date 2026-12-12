@@ -16,16 +16,21 @@ let function_of e name =
     | Some { entity = Global { id; _ }; _ } when is_pending e id -> Some id
     | _ -> None
 
-(* Termination is checked through the clauses of every function of the
-   group, including those sealed in the current scope. *)
+(* Termination sees through abstract and opaque blocks. A standalone
+   NON_TERMINATING function stays sealed, so it has no tree to traverse.
+   Reject larger groups until their entire unfolding policy is known. *)
 let end_group e =
   if e.pending = [] && e.nesting = 0 && e.group <> [] then (
     let group = e.group in
     e.group <- [];
     let disclosed =
       List.filter_map
-        (fun (id, _) ->
+        (fun (id, token) ->
           match Ids.find_opt e.session.seals id with
+          | Some { owner = Non_terminating; _ } ->
+              if List.compare_length_with group 1 <> 0 then
+                unsupported e token "NON_TERMINATING in a mutual group";
+              None
           | Some seal when (Core.global e.core id).sealed ->
               disclose e id seal;
               Some id
@@ -49,6 +54,7 @@ let checking_body e id check =
   | Some seal ->
       let unfolding, sealing =
         match seal.owner with
+        | Non_terminating -> (concrete, Transparent)
         | Abstract_in _ -> ({ concrete with abstract = true }, Sealing_abstract)
         | Opaque_in block -> ({ concrete with block }, Sealing_opaque block)
       in

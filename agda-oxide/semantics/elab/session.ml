@@ -129,6 +129,8 @@ type seal_owner =
   | Abstract_in of { file : string; module_ : string }
   (* Opaque in this block: visible to the blocks that unfold it. *)
   | Opaque_in of int
+  (* A checked case tree available to code generation only. *)
+  | Non_terminating
 
 (* A sealed definition, and what it withholds while it is sealed: the case
    tree of a function, or the eta-equality of a record. *)
@@ -1639,9 +1641,9 @@ let within ~module_ qualifier =
 
 let shows e (seal : seal) =
   let unfolding = e.unfolding in
-  unfolding.everything
-  ||
   match seal.owner with
+  | Non_terminating -> false
+  | _ when unfolding.everything -> true
   | Abstract_in { file; module_ } ->
       unfolding.abstract && String.equal file e.path
       && within ~module_ e.qualifier
