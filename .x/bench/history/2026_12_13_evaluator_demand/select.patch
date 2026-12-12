@@ -1,0 +1,44 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 4961a999..f3962c92 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -654,6 +654,21 @@ let[@zero_alloc] rec variable_run head tail next =
+       | _ -> #(fn, more, next))
+   | _ -> #(head, tail, next)
+
++(* The spine of a waiting meta is already in de Bruijn order. Only an
++   uninterrupted sequence of lambda applications may reuse its values. *)
++let rec spine_leaf body spine =
++  match (body, spine) with
++  | _, [] -> This body
++  | Lam (_, inner), EApp _ :: rest -> spine_leaf inner rest
++  | _ -> Null
++
++let rec spine_variable spine captured slot =
++  match spine with
++  | EApp v :: rest ->
++      if slot = 0 then v else spine_variable rest captured (slot - 1)
++  | [] -> lookup captured slot
++  | EProj _ :: _ -> assert false
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -2814,6 +2829,17 @@ and force st value =
+   | VSort VLevel_universe when not st.level_universe -> set_zero
+   | VFlex (meta, spine) -> (
+       match st.metas.(meta).solution with
++      | Some (VLam (_, closure) as solution) -> (
++          match spine with
++          | EApp _ :: rest -> (
++              match spine_leaf closure.body rest with
++              | This (Var slot) ->
++                  enter st;
++                  let selected = spine_variable spine closure.env slot in
++                  st.depth <- st.depth - 1;
++                  force st selected
++              | _ -> force st (apply_spine st solution spine))
++          | _ -> force st (apply_spine st solution spine))
+       | Some solution -> force st (apply_spine st solution spine)
+       | None -> value)
+   | VBlocked (id, spine, blocker) ->

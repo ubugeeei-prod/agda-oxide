@@ -1,0 +1,171 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 4961a999..5591aedd 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -654,6 +654,27 @@ let[@zero_alloc] rec variable_run head tail next =
+       | _ -> #(fn, more, next))
+   | _ -> #(head, tail, next)
+
++(* The spine of a waiting meta is already in de Bruijn order. Only an
++   uninterrupted sequence of lambda applications may reuse its values. *)
++let rec spine_leaf body spine =
++  match (body, spine) with
++  | _, [] -> This body
++  | Lam (_, inner), EApp _ :: rest -> spine_leaf inner rest
++  | _ -> Null
++
++let rec spine_variable spine captured slot =
++  match spine with
++  | EApp v :: rest ->
++      if slot = 0 then v else spine_variable rest captured (slot - 1)
++  | [] -> lookup captured slot
++  | EProj _ :: _ -> assert false
++
++let[@tail_mod_cons] rec bind_spine spine captured =
++  match spine with
++  | EApp v :: rest -> v :: bind_spine rest captured
++  | [] -> captured
++  | EProj _ :: _ -> assert false
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -2814,7 +2835,7 @@ and force st value =
+   | VSort VLevel_universe when not st.level_universe -> set_zero
+   | VFlex (meta, spine) -> (
+       match st.metas.(meta).solution with
+-      | Some solution -> force st (apply_spine st solution spine)
++      | Some solution -> force st (resume_solution st solution spine)
+       | None -> value)
+   | VBlocked (id, spine, blocker) ->
+       (* Run the match again only once what it waited for has arrived, so
+@@ -2841,6 +2862,27 @@ and force st value =
+           atoms
+   | _ -> value
+
++(* Earlier lambda bodies construct closures without spending fuel or
++   entering a nested call. Only the last body observes the bindings. *)
++and resume_solution st solution spine =
++  match (solution, spine) with
++  | VLam (_, { env; body = Lam (_, inner) }), EApp _ :: EApp _ :: rest -> (
++      match spine_leaf inner rest with
++      | Null -> apply_spine st solution spine
++      | This body ->
++          enter st;
++          let result =
++            match body with
++            | Var slot -> spine_variable spine env slot
++            | Proj (Var slot, field, projection) ->
++                project st (spine_variable spine env slot) field projection
++            | Def _ | Con _ | Lit _ | Meta _ -> eval st [] body
++            | _ -> eval st (bind_spine spine env) body
++          in
++          st.depth <- st.depth - 1;
++          result)
++  | _ -> apply_spine st solution spine
++
+ and level_view st value =
+   match force st value with
+   | VLevel (constant, atoms) -> (constant, atoms)
+diff --git a/agda-oxide/semantics/core/eval_test.ml b/agda-oxide/semantics/core/eval_test.ml
+index 2aea5339..b5bea83b 100644
+--- a/agda-oxide/semantics/core/eval_test.ml
++++ b/agda-oxide/semantics/core/eval_test.ml
+@@ -360,6 +360,97 @@ let () =
+         equal_int ~expected:0 (remaining_steps st)
+       in
+       List.iter check [ Reference; Cached; Native; Projection ]);
++  it "should recheck both the selector and the selected meta after reuse"
++    (fun () ->
++      let trial mode =
++        let st = create ~eval_mode:mode ~max_steps:0 ~max_depth:1 () in
++        let id = fresh_meta st in
++        let other = fresh_meta st in
++        let binder = explicit "_" in
++        let open_value = VFlex (other, []) in
++        let call = VFlex (id, [ EApp (VLit (Nat 3)); EApp open_value ]) in
++        let solve index =
++          st.metas.(id).solution <-
++            Some (Eval.eval st [] (Lam (binder, Lam (binder, Var index))))
++        in
++        let run () = Eval.force st call in
++        solve 1;
++        assert_eq ~expected:open_value (run ());
++        st.metas.(other).solution <- Some (VLit (Nat 9));
++        assert_eq ~expected:(VLit (Nat 9)) (run ());
++        let child = fork st ~fuel:0 in
++        assert_eq ~expected:(VLit (Nat 9)) (Eval.force child call);
++        enter st;
++        raises ~expected:"depth on repeated evaluation"
++          ~matches:(function Resource_exhausted Depth -> true | _ -> false)
++          (fun () -> ignore (run ()));
++        restore_depth st 0;
++        st.metas.(other).solution <- None;
++        assert_eq ~expected:open_value (run ());
++        solve 0;
++        assert_eq ~expected:(VLit (Nat 3)) (run ());
++        let changed = VFlex (id, [ EApp (VLit (Nat 8)); EApp open_value ]) in
++        assert_eq ~expected:(VLit (Nat 8)) (Eval.force st changed);
++        let captured = VRigid (23, []) in
++        st.metas.(id).solution <-
++          Some (Eval.eval st [ captured ] (Lam (binder, Lam (binder, Var 2))));
++        require (run () == captured) "lost the captured value";
++        solve 2;
++        raises ~expected:"missing capture"
++          ~matches:(function Internal "unbound variable" -> true | _ -> false)
++          (fun () -> ignore (run ()));
++        restore_depth st 0;
++        st.metas.(id).solution <- None;
++        assert_eq ~expected:call (run ());
++        equal_int ~expected:0 (depth st);
++        equal_int ~expected:0 (remaining_steps st)
++      in
++      List.iter trial [ Reference; Cached; Native; Projection ]);
++  it "should resume a solved spine like one elimination at a time" (fun () ->
++      let st = create () in
++      let id = fresh_meta st in
++      let b = explicit "_" in
++      let record = VCon (17, [ VLit (Nat 42); VRigid (2, []) ]) in
++      let captured = [ VRigid (4, []) ] in
++      let args = [ EApp record; EApp (VRigid (7, [])); EApp (VLit (Nat 5)) ] in
++      let check body spine =
++        let solution =
++          Eval.eval st captured (Lam (b, Lam (b, Lam (b, body))))
++        in
++        st.metas.(id).solution <- Some solution;
++        let observe action =
++          let state = fork st ~fuel:1 in
++          let result =
++            try Ok (action state)
++            with (Internal _ | Resource_exhausted _) as exn -> Error exn
++          in
++          (result, depth state, remaining_steps state)
++        in
++        let expected =
++          observe (fun state ->
++              Eval.force state (Eval.apply_spine state solution spine))
++        in
++        assert_eq ~expected
++          (observe (fun state -> Eval.force state (VFlex (id, spine))))
++      in
++      List.iter
++        (fun body -> check body args)
++        [
++          Var 0;
++          Var 1;
++          Var 2;
++          Var 3;
++          Var 4;
++          Proj (Var 0, 0, 8);
++          Proj (Var 0, 2, 8);
++          Lit (Nat 6);
++          App (Var 1, Var 2);
++          Lam (b, App (Var 1, Var 2));
++        ];
++      check (Var 2) (List.tl args);
++      check (Var 0) (EProj (1, 8) :: args);
++      check (Var 1) (EApp (VLit (Nat 12)) :: args);
++      check (Var 2) [ EApp record; EProj (0, 8); EApp record ]);
+   it "should release the meta's depth slot before applying surplus arguments"
+     (fun () ->
+       let st = create ~max_depth:1 ~max_steps:0 () in

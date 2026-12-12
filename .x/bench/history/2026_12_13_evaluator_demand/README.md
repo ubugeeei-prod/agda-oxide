@@ -47,6 +47,37 @@ after collecting all operands. All retained step and family counts match.
 Single and con each passed the core suite with the extra tests in the
 respective patch. See the [decision](../../../decisions/0949_application_specialization.md).
 
+## Resuming solved metas
+
+These trials also apply independently on ce210087. The [result cache](reuse.patch)
+stores selected values. The [selector](select.patch) reads them directly.
+The [generalization](resume.patch) also resumes computed bodies without
+constructing intermediate lambda closures. Reuse and resume include core
+regressions. Both passed the core suite. All CLI results, step counts and
+family counts agree. There was other build activity during these measurements.
+
+| Trial, native pairs | Rational | Subtypes | Bool | Nat |
+| --- | ---: | ---: | ---: | ---: |
+| [Reuse](reuse.csv), 3 | +0.76% / −0.42% | +0.64% / −0.54% | −4.15% / −1.33% | +2.53% / −1.38% |
+| [Select](select.csv), 4 | +4.38% / −1.04% | −0.17% / −1.08% | +3.81% / −3.40% | −0.76% / −3.48% |
+| [Resume](resume.csv), 5 | +1.65% / −1.86% | +1.95% / −1.63% | +0.05% / −5.15% | −1.64% / −5.08% |
+
+Entries are elapsed time / allocation. In a [second comparison](spines.csv)
+of demand, reuse and resume with three measured rounds, the paired changes
+in instructions retired were −0.06%, −0.11%, −0.69%, +0.02% for reuse
+and −0.14%, −0.97%, +0.29%, −1.59% for resume, in table order. On Rational,
+resume's peak RSS fell 0.88% but elapsed time rose 6.65%. Apply
+[counted.patch](counted.patch) alongside measurement.patch and build counted.ml
+in place of rounds.ml to include Darwin time -lp in the subprocess measurement.
+Use `./counted 3 native demand.exe reuse.exe resume.exe`.
+
+To count eligible misses and hits, in the reuse trial return
+`(cache.inserted, cache.reused)` in the Families branch of Check.eval_hits
+and run one native check per root. Counts in table order were 86,930 / 71,195,
+23,399 / 26,316, 27,176 / 18,623 and 21,735 / 15,027. The timed builds
+report the original family counters.
+[Decision](../../../decisions/0953_solved_spine_reuse.md)
+
 ## Replay
 
 Apply [the instrumentation and driver](measurement.patch) to each checkout.

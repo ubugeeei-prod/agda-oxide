@@ -1,0 +1,149 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 4961a999..8a56d6fd 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -654,6 +654,15 @@ let[@zero_alloc] rec variable_run head tail next =
+       | _ -> #(fn, more, next))
+   | _ -> #(head, tail, next)
+
++(* A chain of applications ending in a variable selects an existing value.
++   Each application enters and leaves the same depth without consuming fuel. *)
++let rec selects_variable remaining body spine =
++  match (body, spine) with
++  | Var _, [] -> true
++  | Lam (_, body), EApp _ :: rest when remaining > 0 ->
++      selects_variable (remaining - 1) body rest
++  | _ -> false
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -2814,6 +2823,28 @@ and force st value =
+   | VSort VLevel_universe when not st.level_universe -> set_zero
+   | VFlex (meta, spine) -> (
+       match st.metas.(meta).solution with
++      | Some (VLam (_, closure) as solution) -> (
++          match (st.evaluation, spine) with
++          | Families cache, EApp _ :: rest ->
++              let slot = cache.selections.(meta land 15) in
++              let selected =
++                if slot.input == value && slot.solution_value == solution then (
++                  enter st;
++                  st.depth <- st.depth - 1;
++                  cache.reused <- cache.reused + 1;
++                  slot.selected)
++                else
++                  let result = apply_spine st solution spine in
++                  if selects_variable 31 closure.body rest then (
++                    slot.input <- value;
++                    slot.solution_value <- solution;
++                    slot.selected <- result;
++                    cache.inserted <- cache.inserted + 1);
++                  result
++              in
++              (* A selected value may itself have changed since the last force. *)
++              force st selected
++          | _ -> force st (apply_spine st solution spine))
+       | Some solution -> force st (apply_spine st solution spine)
+       | None -> value)
+   | VBlocked (id, spine, blocker) ->
+diff --git a/agda-oxide/semantics/core/eval_test.ml b/agda-oxide/semantics/core/eval_test.ml
+index 2aea5339..37b249c5 100644
+--- a/agda-oxide/semantics/core/eval_test.ml
++++ b/agda-oxide/semantics/core/eval_test.ml
+@@ -360,6 +360,49 @@ let () =
+         equal_int ~expected:0 (remaining_steps st)
+       in
+       List.iter check [ Reference; Cached; Native; Projection ]);
++  it "should recheck both the selector and the selected meta after reuse"
++    (fun () ->
++      let trial mode =
++        let st = create ~eval_mode:mode ~max_steps:0 ~max_depth:1 () in
++        let id = fresh_meta st in
++        let other = fresh_meta st in
++        let binder = explicit "_" in
++        let open_value = VFlex (other, []) in
++        let call = VFlex (id, [ EApp (VLit (Nat 3)); EApp open_value ]) in
++        let solve index =
++          st.metas.(id).solution <-
++            Some (Eval.eval st [] (Lam (binder, Lam (binder, Var index))))
++        in
++        let run () = Eval.force st call in
++        solve 1;
++        assert_eq ~expected:open_value (run ());
++        st.metas.(other).solution <- Some (VLit (Nat 9));
++        assert_eq ~expected:(VLit (Nat 9)) (run ());
++        let child = fork st ~fuel:0 in
++        (match (st.evaluation, child.evaluation) with
++        | Families parent, Families fresh ->
++            equal_int ~expected:1 parent.reused;
++            equal_int ~expected:0 fresh.inserted;
++            assert_eq ~expected:(VLit (Nat 9)) (Eval.force child call);
++            equal_int ~expected:1 fresh.inserted
++        | _ -> ());
++        enter st;
++        raises ~expected:"depth on a hit"
++          ~matches:(function Resource_exhausted Depth -> true | _ -> false)
++          (fun () -> ignore (run ()));
++        restore_depth st 0;
++        st.metas.(other).solution <- None;
++        assert_eq ~expected:open_value (run ());
++        solve 0;
++        assert_eq ~expected:(VLit (Nat 3)) (run ());
++        let changed = VFlex (id, [ EApp (VLit (Nat 8)); EApp open_value ]) in
++        assert_eq ~expected:(VLit (Nat 8)) (Eval.force st changed);
++        st.metas.(id).solution <- None;
++        assert_eq ~expected:call (run ());
++        equal_int ~expected:0 (depth st);
++        equal_int ~expected:0 (remaining_steps st)
++      in
++      List.iter trial [ Reference; Cached; Native; Projection ]);
+   it "should release the meta's depth slot before applying surplus arguments"
+     (fun () ->
+       let st = create ~max_depth:1 ~max_steps:0 () in
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 161dfb37..110ab43c 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -585,9 +585,18 @@ type family_plan = {
+   mutable native : Word_select.t option;
+ }
+
++type selection = {
++  mutable input : value;
++  mutable solution_value : value;
++  mutable selected : value;
++}
++
+ type family_cache = {
+   mode : eval_mode;
+   slots : family_plan option array;
++  selections : selection array;
++  mutable reused : int;
++  mutable inserted : int;
+   mutable hits : int;
+   mutable native_hits : int;
+ }
+@@ -622,7 +631,21 @@ let evaluation_cache = function
+           reductions = 0;
+         }
+   | (Native | Cached) as mode ->
+-      Families { mode; slots = Array.make 16 None; hits = 0; native_hits = 0 }
++      let empty = VLit (Nat 0) in
++      let selections =
++        Array.init 16 (fun _ ->
++            { input = empty; solution_value = empty; selected = empty })
++      in
++      Families
++        {
++          mode;
++          slots = Array.make 16 None;
++          hits = 0;
++          native_hits = 0;
++          selections;
++          reused = 0;
++          inserted = 0;
++        }
+
+ let fresh_evaluation_cache = function
+   | Uncached -> Uncached
