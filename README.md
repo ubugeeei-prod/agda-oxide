@@ -44,9 +44,9 @@ WebAssembly.
 
 <!-- feature-matrix:start -->
 The [feature suite](.x/fixtures/owned/features/README.md) agrees with Agda 2.8.0
-on **976 / 1067 cases (91.47%)** across 50 chapters.
-agx accepts 552 of 606 positive cases and rejects 424 of 461 negative cases.
-There are 89 unsupported cases, 0 exhausted, 2 other mismatches,
+on **978 / 1067 cases (91.66%)** across 50 chapters.
+agx accepts 553 of 606 positive cases and rejects 425 of 461 negative cases.
+There are 87 unsupported cases, 0 exhausted, 2 other mismatches,
 0 known wrong acceptances and 0 unrecorded cases.
 <!-- feature-matrix:end -->
 

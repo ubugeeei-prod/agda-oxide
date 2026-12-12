@@ -11,8 +11,8 @@ ex10_higher_order_argument	accept	accepted
 ex11_terminating_pragma	accept	unsupported	ch26_termination_checking/ex11_terminating_pragma.agda:10:1: typing: unsupported: pragma TERMINATING
 ex12_terminating_blocks	accept	unsupported	ch26_termination_checking/ex12_terminating_blocks.agda:10:1: typing: unsupported: pragma TERMINATING
 ex13_terminating_under_safe	reject	rejected	ch26_termination_checking/ex13_terminating_under_safe.agda:10:1: typing: [SafeFlagTerminating] Cannot use TERMINATING pragma with safe flag.
-ex14_non_terminating_pragma	accept	unsupported	ch26_termination_checking/ex14_non_terminating_pragma.agda:9:1: typing: unsupported: pragma NON_TERMINATING
-ex15_non_terminating_no_unfold	reject	unsupported	ch26_termination_checking/ex15_non_terminating_no_unfold.agda:11:1: typing: unsupported: pragma NON_TERMINATING
+ex14_non_terminating_pragma	accept	accepted
+ex15_non_terminating_no_unfold	reject	rejected	ch26_termination_checking/ex15_non_terminating_no_unfold.agda:17:13: typing: down 0 ≡ down 0 !=< down 0 ≡ 0
 ex16_terminating_unfolds	accept	unsupported	ch26_termination_checking/ex16_terminating_unfolds.agda:9:1: typing: unsupported: pragma TERMINATING
 ex17_non_terminating_under_safe	reject	rejected	ch26_termination_checking/ex17_non_terminating_under_safe.agda:10:1: typing: [SafeFlagNonTerminating] Cannot use NON_TERMINATING pragma with safe flag.
 ex18_depth_two	accept	accepted
