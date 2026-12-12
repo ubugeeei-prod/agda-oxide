@@ -1,0 +1,641 @@
+diff --git a/agda-oxide/semantics/check/check.ml b/agda-oxide/semantics/check/check.ml
+index 40597455..83aae3ce 100644
+--- a/agda-oxide/semantics/check/check.ml
++++ b/agda-oxide/semantics/check/check.ml
+@@ -597,6 +597,7 @@ let run ?eval_mode ?library ?max_bytes ?max_steps ?solve ?path ?load source =
+         (from_syntax ?eval_mode ?library ?max_steps ?solve ?path ?load))
+
+ let eval_hits checked =
++  Core.Demand.mark checked.session.core "done";
+   match checked.session.core.evaluation with
+   | Core.Families cache -> (cache.hits, cache.native_hits)
+   | Uncached | Projections _ -> (0, 0)
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 61f504f7..b983dc0c 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -662,7 +662,37 @@ let fresh_evaluation_cache = function
+   | Families cache -> evaluation_cache cache.mode
+   | Projections _ -> evaluation_cache Projection
+
++(* Development observer for a single root. Every weak slot is diagnostic. *)
++type watch = {
++  mutable event : int; mutable kind : string; mutable fresh_point : int;
++  mutable first : int; mutable uses : int; mutable strongest : int;
++  mutable weight : int; mutable declaration_name : int
++}
++
++type observation = {
++  mutable enabled : bool; mutable requests : int; mutable parent : int;
++  mutable nested : int; mutable emitted : int; mutable omitted : int;
++  mutable dropped : int; mutable current_phase : int; mutable scans : int;
++  mutable terms : int; mutable built : int; mutable saved : int;
++  mutable operand : int; mutable watched : bool; mutable traces : int;
++  paths : int array; mutable map_index : int;
++  mutable call_level : int; mutable trial : string; mutable declaration_name : string;
++  weak_slots : value Weak.t; uses : watch array; totals : int array;
++  aside : int array; spent : int array; tally : int array;
++}
++
++let observation () =
++  { enabled = false; requests = 0; parent = 0; nested = 0; emitted = 0;
++    omitted = 0; dropped = 0; current_phase = 0; scans = 0; terms = 0; built = 0;
++    saved = 0; operand = 0; watched = false; traces = 0; paths = Array.make 4 0; map_index = -1; call_level = -1;
++    trial = "-"; declaration_name = ""; weak_slots = Weak.create 256;
++    uses = Array.init 256 (fun _ -> {event = 0; kind = ""; fresh_point = -1;
++       first = 0; uses = 0; strongest = 0; weight = 0; declaration_name = 0});
++    totals = Array.make 24 0; aside = Array.make 24 0;
++    spent = Array.make 24 0; tally = Array.make 24 0 }
++
+ type t = {
++  trace : observation;
+   evaluation : evaluation_cache;
+   mutable globals : global array;
+   mutable global_count : int;
+@@ -764,7 +794,125 @@ let var index =
+   if index >= 0 && index < 64 then Iarray.get shared_variables index
+   else Var index
+
++module Demand = struct
++  let labels = [: "check"; "eval"; "inst"; "conv"; "bound"; "open"; "project";
++    "parent"; "level"; "domain"; "move"; "function"; "face"; "replay";
++    "trial"; "transp"; "path"; "union"; "proof"; "compare"; "plain"; "shared";
++    "fn-domain"; "fn-codomain" :]
++  let log d f =
++    if d.emitted < 2048 then (d.emitted <- d.emitted + 1; f ())
++    else d.omitted <- d.omitted + 1
++  let note d w status =
++    if w.event <> 0 then (
++      log d (fun () -> Printf.eprintf
++        "use %d %d %s %d cost=%d first=%d strongest=%d bits=%d %s\n"
++        w.event w.declaration_name w.kind w.fresh_point w.weight w.first w.strongest w.uses status);
++      w.event <- 0)
++  let watch st kind id fresh_point value weight =
++    let d = st.trace in
++    if d.enabled && weight >= 1000 then (
++      let key = Hashtbl.hash value land 255 in
++      let w = d.uses.(key) in
++      if w.event <> 0 then (
++        if Weak.check d.weak_slots key then d.dropped <- d.dropped + 1;
++        note d w "replaced");
++      d.watched <- true;
++      Weak.set d.weak_slots key (Some value);
++      w.event <- id; w.kind <- kind; w.declaration_name <- d.parent; w.fresh_point <- fresh_point;
++      w.weight <- weight; w.first <- 0; w.strongest <- 0; w.uses <- 0)
++  let use ?at st kind value =
++    let d = st.trace in
++    if d.watched then (
++      let key = Hashtbl.hash value land 255 in
++      let w = d.uses.(key) in
++      if w.event <> 0 then match Weak.get d.weak_slots key with
++      | Some other when value == other ->
++        let kind = match at with
++          | Some (VRigid (i, [])) when i = w.fresh_point -> 4
++          | Some _ -> 5 | None -> kind in
++        if w.first = 0 then w.first <- kind;
++        w.strongest <- max kind w.strongest;
++        w.uses <- w.uses lor (1 lsl kind)
++      | _ -> ())
++  let path st outcome =
++    let d = st.trace in
++    if d.enabled then (
++      d.paths.(outcome) <- d.paths.(outcome) + 1;
++      if outcome < 2 && d.map_index >= 0 then (
++        log d (fun () -> Printf.eprintf "endpoint %d %d %d\n"
++          d.map_index d.parent outcome);
++        d.map_index <- -1))
++  let mark st label =
++    let d = st.trace in
++    if d.enabled then (
++      log d (fun () -> Printf.eprintf
++          "end %s %d %d %d %d terms=%d values=%d scans=%d hits=%d drops=%d\n"
++          d.declaration_name st.global_count st.origin st.fuel d.requests d.terms d.built
++          d.scans d.saved d.dropped);
++      Array.iteri (fun i n -> if n > 0 then (
++        log d (fun () -> Printf.eprintf "total %s %d %d %d %d\n"
++          (Iarray.get labels i) n d.spent.(i) d.aside.(i) d.tally.(i));
++        d.totals.(i) <- 0; d.spent.(i) <- 0; d.aside.(i) <- 0;
++        d.tally.(i) <- 0)) d.totals;
++      log d (fun () -> Printf.eprintf "points %d %d %d %d\n"
++        d.paths.(0) d.paths.(1) d.paths.(2) d.paths.(3));
++      Array.fill d.paths 0 4 0;
++      if label <> "stop" then (
++        d.terms <- 0; d.built <- 0; d.scans <- 0; d.saved <- 0));
++    d.declaration_name <- String.sub label 0 (min 112 (String.length label));
++    if label = "done" || label = "stop" then (
++      Array.iter (fun w -> note d w "unknown") d.uses;
++      Printf.eprintf "finish %s %d %d %d %d %d %d\n%!" label st.fuel
++        st.global_count st.origin d.omitted d.dropped d.parent)
++  let declaration st name =
++    let d = st.trace in
++    if List.exists (fun prefix -> String.starts_with ~prefix name)
++      ["Second."; "Cubical.Foundations.Cubes.fillCube4";
++       "Cubical.Relation.Binary.Order.Woset.Simulation.";
++       "Cubical.Algebra.AbGroup.Base.InducedAbGroup";
++       "Cubical.Categories.Constructions.Slice.Base."] then (
++      mark st name; d.enabled <- true)
++  let sample = Sys.getenv_opt "MEASURE_ALLOC" <> None
++  let bytes () = if sample then int_of_float (Gc.allocated_bytes ()) else 0
++  let phase st phase (f @ local) =
++    let d = st.trace in
++    if not d.enabled then f () else (
++      let fuel = st.fuel and alloc = bytes () in
++      let caller = d.parent and outer = d.nested and old = d.current_phase in
++      let terms = d.terms and nodes = d.built and scans = d.scans in
++      let origin = st.origin and depth = st.depth in
++      d.requests <- d.requests + 1; let id = d.requests in
++      d.parent <- id; d.nested <- 0; d.current_phase <- phase;
++      let finish status =
++        let steps = fuel - st.fuel and size = bytes () - alloc in
++        let own = steps - d.nested in
++        d.totals.(phase) <- d.totals.(phase) + 1;
++        d.spent.(phase) <- d.spent.(phase) + steps;
++        d.aside.(phase) <- d.aside.(phase) + own;
++        d.tally.(phase) <- d.tally.(phase) + size;
++        d.parent <- caller; d.nested <- outer + steps; d.current_phase <- old;
++        if steps >= 100000 && (phase = 20 || phase = 21) && d.traces < 12 then (
++          d.traces <- d.traces + 1;
++          log d (fun () -> Printf.eprintf "stack %d %s\n" id
++              (Printexc.raw_backtrace_to_string (Printexc.get_callstack 10))));
++        if steps >= 30000 || phase = 7 && steps >= 500 || status <> "ok" then
++          log d (fun () -> Printf.eprintf
++            "event %d %d %s %d %d %d %d %d %s %s %d %d %d %d %d %d\n"
++            id caller (Iarray.get labels phase) st.global_count origin d.operand
++            d.call_level depth status d.trial steps own size (d.terms-terms)
++            (d.built-nodes) (d.scans-scans))
++      in
++      match f () with
++      | result -> finish "ok"; result
++      | exception exn ->
++          finish (match exn with Resource_exhausted _ -> "limit" | _ -> "exception");
++          raise exn)
++  let build st = let d = st.trace in if d.enabled then d.built <- d.built + 1
++  let syntax st = let d = st.trace in if d.enabled then d.terms <- d.terms + 1
++end
++
+ let add_global st ~name ~type_ ~type_value definition =
++  Demand.declaration st name;
+   if st.global_count = st.max_globals then raise (Resource_exhausted Globals);
+   if st.global_count = Array.length st.globals then (
+     let capacity = max 64 (2 * Array.length st.globals) in
+@@ -796,6 +944,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+   let st =
+     {
+       evaluation = evaluation_cache eval_mode;
++      trace = observation ();
+       globals = [||];
+       global_count = 0;
+       max_globals;
+@@ -895,6 +1044,7 @@ let fork st ~fuel =
+   done;
+   {
+     evaluation = fresh_evaluation_cache st.evaluation;
++    trace = observation ();
+     globals;
+     global_count = st.global_count;
+     max_globals = st.max_globals;
+@@ -1033,7 +1183,11 @@ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
+
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then (
++    if st.trace.enabled then Demand.log st.trace (fun () ->
++       Printf.eprintf "limit stack %s\n"
++         (Printexc.raw_backtrace_to_string (Printexc.get_callstack 42)));
++    Demand.mark st "stop"; raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - 1
+
+ let charge st steps =
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index c41b6b42..f9ba5053 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -815,7 +815,48 @@ let with_record_lines st (check @ local) =
+           raise error)
+   | _ -> check ()
+
++let detail = Sys.getenv_opt "TRACE_TERMS" <> None
++
++let describe st term =
++  let rec show budget = function
++    | _ when budget <= 0 -> "..."
++    | App _ as t ->
++        let h, args = spine_view [] t in
++        "(" ^ show (budget - 1) h ^ " " ^
++        String.concat " " (List.map (show (budget - 2)) (List.take 8 args)) ^ ")"
++    | Lam (_, body) -> "λ" ^ show (budget - 1) body
++    | Pi _ -> "Π"
++    | Def i | Con i when i >= 0 -> short_name (global st i).name
++    | Var i -> "v" ^ string_of_int i
++    | Meta i -> "?" ^ string_of_int i
++    | Proj (x,_,i) when i >= 0 -> show (budget-1) x ^ "." ^ short_name (global st i).name
++    | _ -> "_"
++  in
++  let s = show 6 term in
++  String.sub s 0 (min (String.length s) 350)
++let describe_value st = function
++  | VDef (i,_) | VCon (i,_) | VBlocked (i,_,_) when i >= 0 -> (global st i).name
++  | VLam _ -> "lambda" | VFlex _ -> "meta" | VRigid _ -> "rigid" | _ -> "_"
++
+ let rec eval st env term =
++  if detail && st.trace.enabled && st.trace.operand >= 100000 then (
++    let before = st.fuel in
++    let result = eval_inner st env term in
++    (match term with App _ when before-st.fuel > 100000 -> (
++       match fst (spine_view [] term) with
++       | Def h when h>=0 && short_name st.globals.(h).name="contr" ->
++         Demand.log st.trace (fun () ->
++          Printf.eprintf "contr %d plan=%s\n" h
++          (match st.globals.(h).call_plan with Pair_call plan -> "pair" ^ string_of_int plan.arity | _ -> "none"))
++       | _ -> ())
++    | _ -> ());
++    if before - st.fuel >= 90000 then
++      Demand.log st.trace (fun () ->
++        Printf.eprintf "tree %d %d %d %s => %s\n" st.depth before (before - st.fuel)
++        (describe st term) (String.sub (describe_value st result) 0 (min 124 (String.length (describe_value st result)))));
++    result)
++  else eval_inner st env term
++and eval_inner st env term =
+   match term with
+   | Var index -> lookup env index
+   | Def id -> global_value st id
+@@ -824,8 +865,8 @@ let rec eval st env term =
+       match st.metas.(id).solution with
+       | Some value -> value
+       | None -> VFlex (id, []))
+-  | Lam (binder, body) -> VLam (binder, { env; body })
+-  | Pi (binder, domain, body) -> VPi (binder, eval st env domain, { env; body })
++  | Lam (binder, body) -> Demand.build st; VLam (binder, { env; body })
++  | Pi (binder, domain, body) -> Demand.build st; VPi (binder, eval st env domain, { env; body })
+   | App (App (head, Var previous), Var index)
+     when previous = index + 1 && st.operand_capture = None -> (
+       let supplied = drop_variables env index in
+@@ -870,7 +911,24 @@ and project_application st env fn arg i p j q =
+   let arg = eval st env arg in
+   let fn = eval st env fn in
+   let finish value = if j < 0 then value else project st value j q in
+-  let ordinary () = finish (project st (apply st fn arg) i p) in
++  let ordinary () =
++    let before = st.fuel in
++    let result = finish (project st (apply st fn arg) i p) in
++    if detail && st.trace.enabled && before - st.fuel > 10000 then
++      Demand.log st.trace (fun () ->
++        let show id =
++          let g = st.globals.(id) in
++          Printf.sprintf "%s plan=%s sealed=%b" g.name
++            (match g.call_plan with Pair_call plan -> "pair" ^ string_of_int plan.arity | _ -> "none") g.sealed in
++        let describe_fn = function
++          | VLam (_,c) ->
++              let head,_ = spine_view [] c.body in
++              let extra = match head with Def id -> show id | _ -> "" in
++              "Lam " ^ describe st c.body ^ " " ^ extra
++          | VDef (id,sp) -> Printf.sprintf "VDef/%d %s" (List.length sp) (show id)
++          | v -> describe_value st v in
++        Printf.eprintf "miss %d %d %d %d %d %d %s\n" (before-st.fuel) st.depth i p j q (describe_fn fn));
++    result in
+   match (st.evaluation, fn) with
+   | Families _, VDef (id, spine) ->
+       let first = pair_field st id spine i p in
+@@ -1116,7 +1174,7 @@ and apply_definition st id definition arguments =
+       | Sub_out inclusion, _ :: _ :: face :: partial :: element :: rest ->
+           sub_out st id inclusion face partial element rest arguments
+       | Path_apply, _ :: _ :: left :: right :: path :: point :: rest ->
+-          path_apply st id left right path point rest arguments
++          Demand.phase st 16 (fun () -> path_apply st id left right path point rest arguments)
+       | ( Partial_union _,
+           level :: left_face :: right_face :: family :: left :: right :: rest )
+         ->
+@@ -1131,7 +1189,7 @@ and apply_definition st id definition arguments =
+                   :: rest )
+             | [] -> (rest, arguments)
+           in
+-          partial_union st id left_face right_face left right rest arguments
++          Demand.phase st 17 (fun () -> partial_union st id left_face right_face left right rest arguments)
+       | Kan (Face_forall, names), [ line ] ->
+           face_forall st id names line arguments
+       | Kan (Glue_type _, _), _ :: _ :: _ :: face :: side :: _ :: rest
+@@ -1170,7 +1228,7 @@ and apply_definition st id definition arguments =
+                   apply_all st base rest
+               | element -> interval_stuck id arguments [ face; element ]))
+       | Kan (Transport, names), level :: family :: face :: base :: rest ->
+-          transport st id names level family face base rest arguments
++          Demand.phase st 15 (fun () -> transport st id names level family face base rest arguments)
+       | ( Kan (Homogeneous_composition, names),
+           level :: type_ :: face :: sides :: base :: rest ) ->
+           composition st id names level type_ face sides base rest arguments
+@@ -1929,14 +1987,14 @@ and path_apply st id left right path point rest arguments =
+   tick st;
+   let point = force st point in
+   match interval_endpoint st point with
+-  | Some Interval_zero -> apply_all st left rest
+-  | Some _ -> apply_all st right rest
++  | Some Interval_zero -> Demand.path st 0; apply_all st left rest
++  | Some _ -> Demand.path st 1; apply_all st right rest
+   | None -> (
+       match force st path with
+-      | VLam (_, closure) -> apply_all st (instantiate st closure point) rest
++      | VLam (_, closure) -> Demand.path st 2; apply_all st (instantiate st closure point) rest
+       | VDef (head, _) as path when awaits_arguments st head ->
+-          apply_all st (apply st path point) rest
+-      | path -> interval_stuck id arguments [ point; path ])
++          Demand.path st 2; apply_all st (apply st path point) rest
++      | path -> Demand.path st 3; interval_stuck id arguments [ point; path ])
+
+ and awaits_arguments st id =
+   match st.globals.(id).definition with
+@@ -2014,9 +2072,9 @@ and transport st id names level family face base rest arguments =
+               match rest with
+               | argument :: rest ->
+                   apply_all st
+-                    (transport_function st id names size level
++                    (Demand.phase st 11 (fun () -> transport_function st id names size level
+                        binder.transport_levels face base domain codomain
+-                       argument)
++                       argument))
+                     rest
+               | [] ->
+                   (* Upstream keeps the transport of a function unreduced
+@@ -2391,7 +2449,7 @@ and transport_function st id names size level levels face base domain codomain
+     | `Interval -> None
+     | `Fibrant domain ->
+         let line =
+-          VLam (binder "i", { env = outer; body = quote st (size + 1) domain })
++          VLam (binder "i", { env = outer; body = Demand.phase st 22 (fun () -> quote st (size + 1) domain) })
+         in
+         (* [i ∨ ~ j] under [λ i] and [λ j]. *)
+         let point =
+@@ -2416,7 +2474,7 @@ and transport_function st id names size level levels face base domain codomain
+   let codomain =
+     Lam
+       ( binder "x",
+-        quote st (size + 2) (instantiate st codomain (VRigid (size + 1, []))) )
++        Demand.phase st 23 (fun () -> quote st (size + 2) (instantiate st codomain (VRigid (size + 1, [])))) )
+   in
+   let line, start =
+     match filler with
+@@ -2480,6 +2538,7 @@ and variable_bound st live value =
+     | _ -> seen := Array.make 256 (VLit (Nat 0))
+   in
+   let rec go bound value =
++    if st.trace.enabled then st.trace.scans <- st.trace.scans + 1;
+     tick st;
+     enter st;
+     let bound =
+@@ -2802,6 +2861,7 @@ and apply_body st env body argument rest =
+   apply_all st value surplus
+
+ and apply st fn argument =
++  (match fn with VLam _ -> Demand.use ~at:argument st 5 fn | _ -> ());
+   match fn with
+   | VLam (_, closure) -> instantiate st closure argument
+   | VRigid (level, spine) -> VRigid (level, EApp argument :: spine)
+@@ -2869,6 +2929,7 @@ and arguments_of spine =
+     spine
+
+ and project st record field projection =
++  Demand.use st 3 record;
+   match record with
+   | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
+   | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)
+@@ -2881,7 +2942,7 @@ and project st record field projection =
+          | _ -> false ->
+       enter st;
+       let result =
+-        project_transport st id spine family face base field projection
++        Demand.phase st 6 (fun () -> project_transport st id spine family face base field projection)
+       in
+       st.depth <- st.depth - 1;
+       result
+@@ -2915,8 +2976,8 @@ and remember_line st family size line =
+
+ and open_record_line st family =
+   let open_line () =
+-    let size = transport_bound st family in
+-    let line = force st (apply st family (VRigid (size, []))) in
++    let size = Demand.phase st 4 (fun () -> transport_bound st family) in
++    let line = Demand.phase st 5 (fun () -> force st (apply st family (VRigid (size, [])))) in
+     remember_line st family size line;
+     #(size, line)
+   in
+@@ -2950,18 +3011,27 @@ and project_transport st id spine family face base field projection =
+     | VSort (VUniverse level) ->
+         charge st size;
+         let outer = List.init size (fun i -> VRigid (size - 1 - i, [])) in
+-        let line value =
+-          VLam
+-            ( Term.explicit "i",
+-              { env = outer; body = quote_line st (size + 1) value } )
++        let line part value =
++          let before = st.fuel and event = st.trace.requests + 1 in
++          let body = Demand.phase st part (fun () -> quote_line st (size + 1) value) in
++          Demand.build st;
++          let result = VLam (Term.explicit "i", {env = outer; body}) in
++          Demand.watch st (if part = 8 then "level" else "domain") event size result (before-st.fuel);
++          result
+         in
+         let base =
+           match parent with
+           | None -> base
+           | Some (index, name) -> project st base index name
+         in
+-        apply_global st id
+-          [ line level; line arg; face; project st base field projection ]
++        let result = Demand.phase st 10 (fun () ->
++          let args = [ line 8 level; line 9 arg; face; project st base field projection ] in
++          let result = apply_global st id args in
++          (match result with VDef (h,_) | VBlocked (h,_,_) when h=id ->
++             Demand.use st 6 (List.hd args); Demand.use st 6 (List.nth args 1)
++            | _ -> ());
++          result) in
++        result
+     | _ -> stuck ()
+   in
+   let rec follow remaining type_ args =
+@@ -3040,7 +3110,7 @@ and project_transport st id spine family face base field projection =
+               let level, domain = (eval st env level, eval st env domain) in
+               if
+                 parent <> None
+-                && (free_in 0 (quote st (size + 2) level)
++                && Demand.phase st 7 (fun () -> free_in 0 (quote st (size + 2) level)
+                    || free_in 0 (quote st (size + 2) domain))
+               then stuck ()
+               else move (VSort (VUniverse level)) domain)
+@@ -3087,6 +3157,7 @@ and reapply st id spine =
+   List.fold_left (apply_elim st) (apply_global st id arguments) rest
+
+ and force st value =
++  (match value with VLam _ | VCon _ -> Demand.use st 1 value | _ -> ());
+   match value with
+   | VDef
+       ( id,
+@@ -3214,7 +3285,7 @@ and force_for_quote st = function
+   | VDef _ as value -> value
+   | value -> force st value
+
+-and quote st level value = quote_part st None level value
++and quote st level value = Demand.phase st 20 (fun () -> quote_part st None level value)
+
+ and quote_line st level value =
+   match st.evaluation with
+@@ -3238,7 +3309,7 @@ and quote_part st recent level value =
+         if Array.length table.levels = 0 then Recent.start table;
+         let bucket = Recent.bucket level value in
+         match Recent.find table bucket level value with
+-        | This term -> term
++        | This term -> st.trace.saved <- st.trace.saved + 1; term
+         | Null ->
+             let term = quote_node st recent level value in
+             Recent.remember table bucket level value term;
+@@ -3248,6 +3319,8 @@ and quote_part st recent level value =
+   term
+
+ and quote_node st recent level value =
++  Demand.syntax st;
++  (match value with VLam _ -> Demand.use st 8 value | _ -> ());
+   match force_for_quote st value with
+   | VRigid (variable, spine) ->
+       quote_spine st recent level (var (level - variable - 1)) spine
+@@ -3448,6 +3521,8 @@ let rec quote_shared st quotation level value =
+               term))
+
+ and read_back st quotation level value =
++  Demand.syntax st;
++  (match value with VLam _ -> Demand.use st 8 value | _ -> ());
+   enter st;
+   let term =
+     match force_for_quote st value with
+@@ -3507,7 +3582,7 @@ and quote_elims st quotation level head spine =
+       Proj (quote_elims st quotation level head rest, field, projection)
+
+ let quote st level value =
+-  quote_shared st { remaining = Quoted.threshold; table = Ordinary } level value
++  Demand.phase st 21 (fun () -> quote_shared st { remaining = Quoted.threshold; table = Ordinary } level value)
+
+ let quote_faces st level value =
+   quote_shared st
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 5b4978ef..5dcd2c4d 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -645,7 +645,7 @@ let clause_inverse st id =
+    failure. The work spent stays in the step budget. *)
+ type trial = Fits | Different | Waits
+
+-let trial ~commit st run =
++let trial_body ~commit st run =
+   (* A trial may run inside another; what an inner trial commits is undone
+      with the outer one. *)
+   let outer = st.solution_trail in
+@@ -684,6 +684,17 @@ let trial ~commit st run =
+       rollback ();
+       raise error
+
++let trial ~commit st run =
++  let d = st.trace in
++  let old = d.trial in
++  d.trial <- if commit then "commit" else "probe";
++  match Demand.phase st 14 (fun () ->
++      let result = trial_body ~commit st run in
++      d.trial <- (match result with Fits when commit -> "fits" | Fits -> "rollback" | Different -> "different" | Waits -> "waits");
++      result) with
++  | result -> d.trial <- old; result
++  | exception exn -> d.trial <- old; raise exn
++
+ (* Projected paths compute only the requested field to allow a field to
+    use its siblings. During whole-record conversion expose the constructor
+    again, but only for fully applied definitions of records with eta. *)
+@@ -818,7 +829,7 @@ let compare_faces st names level maps left right (compare @ local) =
+             match !saved with
+             | Some (solved, body) when st.solved = solved -> body
+             | _ ->
+-                let body = quote_faces st level value in
++                let body = Demand.phase st 12 (fun () -> quote_faces st level value) in
+                 saved := Some (st.solved, body);
+                 body
+         in
+@@ -830,9 +841,15 @@ let compare_faces st names level maps left right (compare @ local) =
+     | [] -> ()
+     | map :: rest ->
+         let env = if map = [] then [] else face_environment names level map in
+-        compare map
+-          (apply st (left map env) proof)
+-          (apply st (right map env) proof);
++        let apply_one side =
++          let v = Demand.phase st 13 (fun () -> side map env) in
++          Demand.phase st 18 (fun () -> apply st v proof)
++        in
++        st.trace.map_index <- st.trace.totals.(19);
++        let b = apply_one right in
++        let a = apply_one left in
++        Demand.phase st 19 (fun () -> compare map a b);
++        st.trace.map_index <- -1;
+         each rest
+   in
+   each maps [@nontail]
+@@ -2665,7 +2682,9 @@ let convertible st level left right = same st level left right
+
+ let equate st level left right =
+   let depth = st.depth in
+-  try with_record_lines st (fun () -> unify st true level left right)
++  try Demand.phase st 3 (fun () ->
++     Demand.use st 7 left; Demand.use st 7 right;
++     with_record_lines st (fun () -> unify st true level left right))
+   with Mismatch ->
+     st.depth <- depth;
+     raise Mismatch
+diff --git a/agda-oxide/semantics/elab/expression.ml b/agda-oxide/semantics/elab/expression.ml
+index eada1d5b..daae717a 100644
+--- a/agda-oxide/semantics/elab/expression.ml
++++ b/agda-oxide/semantics/elab/expression.ml
+@@ -1931,21 +1931,40 @@ and apply_with_instances e ctx token pending term type_ arguments =
+               (Core.instantiate e.core closure argument_value)
+               rest)
+           else if matches then
++            let d = e.core.trace in
++            let previous = d.operand and previous_level = d.call_level in
++            if d.enabled then (
++              let location = Lex.token e.tokens argument_token in
++              d.operand <- 10000 * location.#line + location.#column;
++              d.call_level <- ctx.level);
+             let value =
+-              erased_position e binder.erased (fun () ->
+-                  check_argument e ctx argument domain)
++              Demand.phase e.core 0 (fun () -> erased_position e binder.erased (fun () ->
++                  check_argument e ctx argument domain))
+             in
+-            (* Check the operand first. Its inferred family may now ignore
+-               the value, even when the written codomain mentions it. *)
+             let argument_value =
+-              if Core.codomain_needs_argument e.core closure then
+-                eval e ctx value
++              if Core.codomain_needs_argument e.core closure then (
++                let before = e.core.fuel and id = d.requests + 1 in
++                let v = Demand.phase e.core 1 (fun () -> eval e ctx value) in
++                if d.enabled && before - e.core.fuel >= 10000 then (
++                  let rec head n = function
++                    | _ when n <= 0 -> "..."
++                    | Var i -> "v" ^ string_of_int i
++                    | Def i when i >= 0 -> (Core.global e.core i).name
++                    | App (f,x) -> "(" ^ head (n-1) f ^ " " ^ head (n-1) x ^ ")"
++                    | Proj (r,_,i) when i >= 0 -> head (n-1) r ^ "." ^ (Core.global e.core i).name
++                    | Pi (_,_,t) -> "Pi." ^ head (n-1) t
++                    | Meta i -> "?" ^ string_of_int i
++                    | _ -> "_" in
++                  let clip s = String.sub s 0 (min 300 (String.length s)) in
++                  Demand.log d (fun () -> Printf.eprintf "operand %d %s -> %s\n" id
++                    (clip (head 7 value)) (clip (head 6 closure.body))));
++                Demand.watch e.core "operand" id ctx.level v (before - e.core.fuel);
++                v)
+               else VDef (Core.erased, [])
+             in
+-            apply_with_instances e ctx token pending
+-              (App (term, value))
+-              (Core.instantiate e.core closure argument_value)
+-              rest
++            let result = Demand.phase e.core 2 (fun () -> Core.instantiate e.core closure argument_value) in
++            d.operand <- previous; d.call_level <- previous_level;
++            apply_with_instances e ctx token pending (App (term, value)) result rest
+           else if binder.visibility = Implicit && binder.irrelevant then (
+             Core.set_origin e.core token;
+             let evidence =

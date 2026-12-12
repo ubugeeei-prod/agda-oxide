@@ -735,6 +735,32 @@ let pair_field st id spine field projection =
       | _ -> -1)
   | _ -> -1
 
+(* A projected function can be a wrapper that just forwards all its
+   arguments to a pair producer. Match one complete application, with
+   the newest binder last. Never follow a second wrapper or a partial
+   application. The target still has to pass [pair_field]. *)
+let forwarded_pair st id spine =
+  let rec arguments index arity = function
+    | App (fn, Var i) when i = index && index < arity ->
+        arguments (index + 1) arity fn
+    | Def target when index = arity && target >= 0 && target < st.global_count
+      ->
+        target
+    | _ -> -1
+  in
+  let rec parameters count tree supplied =
+    match (tree, supplied) with
+    | Bind rest, EApp _ :: tail when count < 31 ->
+        parameters (count + 1) rest tail
+    | Bind (Body body), [] -> arguments 0 (count + 1) body
+    | _ -> -1
+  in
+  let g = st.globals.(id) in
+  match g.definition with
+  | Function { tree = Some tree; builtin = None; _ } when not g.sealed ->
+      parameters 0 tree spine
+  | _ -> -1
+
 (* Projected lines can repeatedly unfold the same closure under the same
    binder depth. Keep only completed reads within one quotation. The most
    recent entries replace older ones even when the structural hashes agree. *)
@@ -873,9 +899,7 @@ and project_application st env fn arg i p j q =
   let ordinary () = finish (project st (apply st fn arg) i p) in
   match (st.evaluation, fn) with
   | Families _, VDef (id, spine) ->
-      let first = pair_field st id spine i p in
-      if first < 0 then ordinary ()
-      else
+      let select first =
         let args = arguments_of (EApp arg :: spine) in
         let second = if j < 0 then -1 else pair_field st first spine j q in
         enter st;
@@ -889,6 +913,19 @@ and project_application st env fn arg i p j q =
           tick st;
           let value = apply_global st second args in
           st.depth <- st.depth - 2;
+          value)
+      in
+      let first = pair_field st id spine i p in
+      if first >= 0 then select first
+      else
+        let target = forwarded_pair st id spine in
+        let first = if target < 0 then -1 else pair_field st target spine i p in
+        if first < 0 then ordinary ()
+        else (
+          enter st;
+          tick st;
+          let value = select first in
+          st.depth <- st.depth - 1;
           value)
   | _ -> ordinary ()
 

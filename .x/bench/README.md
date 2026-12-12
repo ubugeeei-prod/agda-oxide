@@ -11,6 +11,8 @@ roots and two separate resource limits.
 measure the effects of reusing completed work under stable assumptions.
 [Dependent projection controls](history/2026_12_13_dependent_demand/README.md)
 isolate the cost of projecting a supplied or path-derived equivalence.
+[Dependent value construction](history/2026_12_13_projected_demand/README.md)
+traces the first consumer and measures which work it can avoid.
 
 ## Project metrics
 

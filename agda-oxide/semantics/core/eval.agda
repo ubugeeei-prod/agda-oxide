@@ -374,6 +374,13 @@ module EtaFields {Args : Set} (A : Args → Set) (B : (xs : Args) → A xs → S
     (k : (b : B xs (left xs)) → R b) → k (snd (build xs)) ≡ k (right xs)
   select-second xs k = refl
 
+  -- A wrapper may select a dependent field only when it passes
+  -- the original argument tuple to its producer unchanged.
+  forward : ∀ {R : Set} (observe : (xs : Args) → Σ (A xs) (B xs) → R)
+              {xs ys : Args} → ys ≡ xs →
+    observe ys (build ys) ≡ observe xs (left xs , right xs)
+  forward observe refl = refl
+
 module ConstructorAlias (V : Set) where
   open CurriedProjection V using (read-slot; _++_)
 

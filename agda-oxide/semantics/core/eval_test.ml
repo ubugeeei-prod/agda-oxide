@@ -716,6 +716,34 @@ let () =
         assert_eq ~expected:y (Eval.eval st env (Proj (result, 1, snd)));
         assert_eq ~expected:(VCon (ctor, [ y; x ])) (Eval.eval st env left);
         equal_int ~expected:0 (depth st);
+        let forward head x y = App (App (Def head, Var x), Var y) in
+        let wrapper, source = helper "wrapper" (forward outer 1 0) in
+        let wrapped st =
+          let env = [ VCon (ctor, [ y; VDef (wrapper, spine) ]); y ] in
+          Eval.eval st env (Proj (left, 0, fst))
+        in
+        let before = remaining_steps st in
+        assert_eq ~expected:x (wrapped st);
+        equal_int ~expected:(spent + 1) (before - remaining_steps st);
+        equal_int ~expected:0 (depth st);
+        let limited = fork st ~fuel:spent in
+        raises ~expected:"wrapper step budget"
+          ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+          (fun () -> ignore (wrapped limited));
+        let captured = remaining_steps st in
+        assert_eq ~expected:x
+          (Eval.with_operand_capture st ~quotation:erased ~return:None
+             (fun () -> wrapped st));
+        equal_int ~expected:6 (captured - remaining_steps st);
+        (global st wrapper).sealed <- true;
+        equal_int ~expected:(-1) (Eval.forwarded_pair st wrapper spine);
+        (global st wrapper).sealed <- false;
+        equal_int ~expected:(-1) (Eval.forwarded_pair st wrapper []);
+        equal_int ~expected:(-1)
+          (Eval.forwarded_pair st wrapper [ EProj (0, fst) ]);
+        install st wrapper (Bind (Bind (Body (forward outer 0 1))));
+        assert_eq ~expected:y (wrapped st);
+        install st wrapper source;
         let select = Eval.pair_field st outer in
         equal_int ~expected:(-1) (select [] 0 fst);
         equal_int ~expected:(-1) (select [ EProj (0, fst) ] 0 fst);
