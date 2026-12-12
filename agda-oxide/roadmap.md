@@ -52,27 +52,27 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `8087cd60`](../.x/bench/history/2026_12_13_package_coverage_8087cd60/standard_library.json)
+The [standard library run at `01e4d24d`](../.x/bench/history/2026_12_13_package_coverage_01e4d24d/standard_library.json)
 accepted all 1,187 modules with their imports.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
 also accepted every module. The [last four changes](../.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#standard-library-v24)
 address nested copatterns, arrow scope, inferred index universes
 and generalized predicates in pattern lambdas.
-[Internal checks on dependencies](../.x/bench/history/2026_12_13_package_coverage_8087cd60/README.md#source-checks-against-agda-280)
+[Internal checks on dependencies](../.x/bench/history/2026_12_13_package_coverage_01e4d24d/README.md#source-checks-against-agda-280)
 and equivalence of elaborated terms remain open.
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_8087cd60/cubical.json)
-accepted 166 of 1,091 modules with no incomplete checks. The
-[guarded path check](../.x/bench/history/2026_12_13_package_coverage_8087cd60/README.md#cubical-gains)
-allows Stream.Properties, Stream and CoinductiveContainers to check. Of the 925
+The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_01e4d24d/cubical.json)
+accepted 167 of 1,091 modules with no incomplete checks. The
+[local path family check](../.x/bench/history/2026_12_13_package_coverage_01e4d24d/README.md#cubical-gains)
+allows Experiments.EscardoSIP to check. Of the 924
 rejections, 747 first reached `Equiv.Properties:195:74`, where
 [Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
 The [corner model](../.x/decisions/0837_square_corner_conversion.md)
 distinguishes the two endpoints. Another 173 checks encounter
 `--lossy-unification`. Slice.Base now checks all 126 definitions.
 The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
-accepted 323 of 1,257 modules. Those 323 and 22 more passed the
-[follow-up check](../.x/bench/history/2026_12_13_package_coverage_8087cd60/README.md#separate-upstream-cubical-checks).
+accepted 323 of 1,257 modules. Those 323 and 23 more passed the
+[follow-up check](../.x/bench/history/2026_12_13_package_coverage_01e4d24d/README.md#separate-upstream-cubical-checks).
 At the earlier revision, 527 roots first reached Algebra.AbGroup.Base
 line 128. [Qualified field operators](../.x/decisions/0950_qualified_operator_fields.md)
 now work there. [Sharing projected reads](../.x/decisions/0983_projected_reads.md)
