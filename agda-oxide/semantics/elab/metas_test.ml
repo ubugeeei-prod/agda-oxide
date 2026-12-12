@@ -292,6 +292,29 @@ test a = choose {a} refl refl
       rejects (choose "a" "a") "unsolved metavariable";
       rejects (choose "b" "b") "unsolved metavariable");
 
+  it "should infer the level of a relation path from its endpoints" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let relation left right sort =
+        {|
+open import Agda.Primitive
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+
+module _ {a b : Level} {A : Set a} (R : A → A → Set b)
+         (S : A → A → Set (lsuc b)) where
+  RelPath : Set |}
+        ^ sort ^ "\n  RelPath = PathP (λ i → A → A → Set _) " ^ left ^ " "
+        ^ right ^ "\n"
+      in
+      let sort = "(a ⊔ lsuc b)" in
+      accepts ~bare:true ~options (relation "R" "R" sort);
+      accepts ~bare:true ~options (relation "R" "R" "_");
+      rejects ~bare:true ~options (relation "R" "S" sort) "!=<";
+      rejects ~bare:true ~options (relation "R" "R" "(a ⊔ lsuc (lsuc b))") "!=<";
+      rejects ~bare:true ~options
+        (relation "(λ _ _ → _)" "(λ _ _ → _)" sort)
+        "unsolved metavariable");
+
   it "should solve the missing level only when the maximum forces a raise"
     (fun () ->
       let lift maximum level =

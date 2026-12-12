@@ -2629,6 +2629,33 @@ let () =
         (check (fun inner -> VUniverse (VLevel (1, [ (inner, 0) ]))));
       (* A frozen metavariable stands for a variable and keeps waiting. *)
       assert_eq ~expected:(false, 2) (check ~frozen:true universe));
+  it "should restrict a raised level to the context of an outer universe"
+    (fun () ->
+      let check ?(frozen = false) ?(rigid = 0) ?(reverse = false) ?(shift = 1)
+          ~expected () =
+        let st = create ~max_steps:4096 () in
+        let outside = fresh_meta st and inside = fresh_meta st in
+        if frozen then freeze_meta st inside;
+        let a = variable 0 in
+        let level = VFlex (inside, [ EApp (variable 1); EApp a ]) in
+        let outer = VFlex (outside, [ EApp a ]) in
+        let atoms = [ (variable rigid, 0); (level, shift) ] in
+        let maximum = VLevel (0, if reverse then List.rev atoms else atoms) in
+        assert_eq ~expected (Unify.try_equate st 2 outer maximum);
+        assert_eq ~expected (meta_solved st outside);
+        assert_eq ~expected (meta_solved st inside);
+        if expected then (
+          assert_eq ~expected:true (Unify.try_equate st 2 level zero_level);
+          assert_eq ~expected:true
+            (Unify.convertible st 2 outer
+               (Eval.level_maximum st a (Eval.level_successor st zero_level))));
+        assert_eq ~expected:[] (postponed st)
+      in
+      check ~expected:true ();
+      check ~reverse:true ~expected:true ();
+      check ~frozen:true ~expected:false ();
+      check ~rigid:1 ~expected:false ();
+      check ~shift:0 ~expected:false ());
   it "should retain a lambda binder when restricting a datatype argument"
     (fun () ->
       let check ~frozen =

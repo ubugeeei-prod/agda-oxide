@@ -2086,6 +2086,18 @@ and restrict_datatype_arguments st level meta spine value =
     | VCon (id, _ :: _) -> rigid_constructor id
     | VBlocked (id, arguments, blocker) -> neutral id arguments blocker
     | VRigid (_, EApp _ :: _) -> true
+    (* The sort of [λ i → A i → Set _] compares [?p Γ] directly
+       with [a ⊔ lsuc (?l Γ i)]. The level [a] is already in Γ.
+       Drop just the last binder from [?l], leaving the endpoints
+       to determine its value. Avoid pruning arbitrary level bounds. *)
+    | VLevel (0, [ (x, a); (y, b) ]) -> (
+        match (force st x, a, force st y, b) with
+        | VRigid (local, []), 0, VFlex (other, args), 1
+        | VFlex (other, args), 1, VRigid (local, []), 0 ->
+            other <> meta && full_context level args
+            && full_context (level - 1) spine
+            && local < level - 1
+        | _ -> false)
     | VSort (VUniverse _ | VProposition _ | VStrict _) | VPi _ -> true
     | _ -> false
   in

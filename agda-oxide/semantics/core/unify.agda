@@ -145,6 +145,23 @@ module PendingSummand where
   build zero = zero , refl
   build (suc n) = build n .fst , step _ _
 
+-- The family has one more binder than its universe. The endpoint
+-- equations then determine the hidden relation level.
+module RelationLevels where
+  open import Agda.Primitive using (lsuc)
+
+  data End : Set where
+    lo hi : End
+
+  module _ {a b : Level} (A : End → Set a)
+           (R : (i : End) → A i → A i → Set b)
+           (P : {c : Level} (B : End → Set c) → B lo → B hi → Set c) where
+    inferred : Set (a ⊔ lsuc b)
+    inferred = P (λ i → A i → A i → Set _) (R lo) (R hi)
+
+    computes : inferred ≡ P (λ i → A i → A i → Set b) (R lo) (R hi)
+    computes = refl
+
 module ReciprocalLevels where
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b
   same-result refl refl = refl
