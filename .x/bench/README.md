@@ -275,8 +275,10 @@ Package checks include measurements of
 [Woset projections](history/2026_12_13_woset_projection/README.md),
 [let names](history/2026_12_13_let_quotation/README.md),
 [let values](history/2026_12_13_quoted_let_values/README.md),
-[generalized fields](history/2026_12_13_generalized_fields/README.md) and
-[qualified field operators](history/2026_12_13_qualified_fields/README.md).
+[generalized fields](history/2026_12_13_generalized_fields/README.md),
+[qualified field operators](history/2026_12_13_qualified_fields/README.md),
+[open natural addition](history/2026_12_13_open_natural_addition/README.md) and
+[constant instance witnesses](history/2026_12_13_constant_witnesses/README.md).
 
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).

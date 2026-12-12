@@ -272,6 +272,40 @@ let blockers e =
       (equation, !found))
     (Core.postponed e.core)
 
+(* A constant instance such as [fn {{p}} {{q}} = trust] has no
+   dependencies in its witness. Compare that constructor even when the
+   premises are pending. Committing the chosen candidate still requires
+   every premise. Never reduce through a split or inspect an open field. *)
+let constant_witness e term =
+  let rec body count = function
+    | Body (Con id as witness)
+      when count = 0
+           && (Core.constructor_info e.core id).fields = 0
+           && Core.rewrite_rules_for e.core id = [] ->
+        Some witness
+    | Bind tree when count > 0 ->
+        Core.tick e.core;
+        body (count - 1) tree
+    | _ -> None
+  in
+  let rec head count = function
+    | App (fn, _) ->
+        Core.tick e.core;
+        head (count + 1) fn
+    | Def id when id >= 0 -> (
+        match Core.global e.core id with
+        | {
+         definition = Function { tree = Some tree; builtin = None; _ };
+         sealed = false;
+         _;
+        }
+          when Core.rewrite_rules_for e.core id = [] ->
+            body count tree
+        | _ -> None)
+    | _ -> None
+  in
+  head 0 term
+
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
@@ -296,10 +330,9 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
         in
         Core.wake ~awake e.core;
         arguments instances;
-        (* As in Agda's [dropSameCandidates], the candidate as applied,
-           not its unfolding, decides whether a metavariable the
-           comparison made is still open: [i1 {_X}] gives no solution to
-           compare even when [i1] does not use [X]. *)
+        (* Inspect the applied candidate before normalizing. A record
+           body can hide a fresh dependency under a field. Only a direct
+           constant constructor supplies a witness in that case. *)
         let rec open_meta meta =
           meta >= first
           && exists_meta
@@ -307,7 +340,8 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
                (Core.quote e.core ctx.level (eval e ctx (Meta meta)))
         in
         if not (exists_meta open_meta term) then
-          solution := Some (Core.quote e.core ctx.level (eval e ctx term)))
+          solution := Some (Core.quote e.core ctx.level (eval e ctx term))
+        else solution := constant_witness e term)
   in
   (trial, !solution)
 

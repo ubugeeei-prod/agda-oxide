@@ -36,6 +36,38 @@ instance
       accepts ~bare:true (source numbers "1");
       rejects ~bare:true (source numbers "0") "Nat is not a function type";
       rejects ~bare:true (source "" "1") "No instance of type");
+  it "should compare constant instance witnesses and check the chosen premises"
+    (fun () ->
+      let prefix =
+        {|data C (A B : Set) : Set where trust other : C A B
+instance
+|}
+      in
+      let fn premise =
+        "  fn : " ^ premise
+        ^ "{A B D E : Set} → {{C A B}} → {{C D E}} → C (B → D) (A → E)\n"
+        ^ "  fn = trust\n"
+      in
+      let same witness =
+        "  same : {A : Set} → C A A\n  same = " ^ witness ^ "\n"
+      in
+      let goal =
+        {|
+pick : {A B : Set} → {{C A B}} → A → C A B
+pick {{p}} _ = p
+data Tag (n : ℕ) : Set where tag : Tag n
+identity : {n : ℕ} → ℕ → Tag n → Tag n
+identity _ t = t
+check : {n : ℕ} → C (ℕ → Tag n → Tag n) (ℕ → Tag n → Tag n)
+check = pick identity
+|}
+      in
+      accepts (prefix ^ fn "" ^ same "trust" ^ goal);
+      accepts (prefix ^ same "trust" ^ fn "" ^ goal);
+      rejects (prefix ^ fn "" ^ same "other" ^ goal) "candidates fn, same";
+      let missing = fn "{{C ℕ (ℕ → ℕ)}} → " in
+      rejects (prefix ^ missing ^ same "trust" ^ goal) "No instance of type C";
+      accepts (prefix ^ same "trust" ^ missing ^ goal));
   it "should not use an erased local instance at run time" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let class_ = "record C : Set where\n  field val : ℕ\nopen C {{...}}\n" in
