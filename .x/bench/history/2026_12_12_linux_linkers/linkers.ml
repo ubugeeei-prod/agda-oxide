@@ -1,4 +1,4 @@
-(* Run in a fresh checkout. Keep all builds under .tools and retain the
+(* Run in a fresh checkout. Use distinct build directories and retain the
    cargo target directory between rounds. Only the final native linker
    search path changes. *)
 let target = "agda-oxide/bin/agx.exe"
@@ -57,7 +57,7 @@ let check name exe =
 let measure csv kind round name =
   let dir = directory name in
   let build =
-    Printf.sprintf "%s/run%d" dir (if kind = "clean" then round + 1 else 0)
+    Printf.sprintf "_link_%s_%d" name (if kind = "clean" then round + 1 else 0)
   in
   let exe = build ^ "/default/" ^ target in
   if kind = "relink" then Unix.unlink exe;
