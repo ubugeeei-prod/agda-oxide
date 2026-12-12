@@ -4,11 +4,15 @@ Build with OxCaml 5.4.0+ox in the release profile. The samples use
 macOS arm64 and the pinned Cubical v0.9 and standard library fixtures.
 Apply the two CLI changes from [measurement.patch](../2026_12_13_evaluator_demand/measurement.patch)
 to each source revision. Save each executable under its variant name.
-Run [cubical.ml](cubical.ml) from the repository root as follows.
+Apply the [replay driver](cubical.patch) in the measurement checkout.
+It lives under `.tools` because it requires the temporary CLI counters.
+The [implementation audit](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49017632310)
+still covers every checked-in implementation.
 
 ```sh
 dune build --profile release agda-oxide/bin/agx.exe
-ocaml -I +unix unix.cma .x/bench/history/2026_12_13_cubical_demand/cubical.ml 3 native /path/to/before.exe /path/to/after.exe
+git apply .x/bench/history/2026_12_13_cubical_demand/cubical.patch
+ocaml -I +unix unix.cma .tools/cubical.ml 3 native /path/to/before.exe /path/to/after.exe
 ```
 
 Each sample checks the full root and its imports in a fresh process with
