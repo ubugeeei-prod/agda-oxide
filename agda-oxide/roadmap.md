@@ -52,10 +52,10 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `28c1a3f4`](../.x/bench/history/2026_12_12_package_coverage_28c1a3f4/standard_library.json)
-accepted 1,113 of 1,187 modules, including `Data.Rational.Solver`.
+The [standard library run at `5a949b42`](../.x/bench/history/2026_12_12_package_coverage_5a949b42/standard_library.json)
+accepted 1,120 of 1,187 modules, including `Data.Rational.Solver`.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
-accepted all 1,187. All checks finished. These groups among the 74
+accepted all 1,187. All checks finished. These groups among the 67
 rejections share a first diagnostic, sometimes in an import.
 
 | Stops | First failure | Where |
@@ -66,14 +66,14 @@ rejections share a first diagnostic, sometimes in an import.
 | 3 | carrier mismatch | `Data.Product.Function.Dependent.Setoid:81` |
 | 3 | too many arguments | `Effect.Monad.Partiality:448` |
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_12_package_coverage_28c1a3f4/cubical.json)
-accepted 128 of 1,091 modules with no incomplete checks. Of the 963
+The [Cubical run at the same revision](../.x/bench/history/2026_12_12_package_coverage_5a949b42/cubical.json)
+accepted 130 of 1,091 modules with no incomplete checks. Of the 961
 rejections, 729 first reached `Equiv.Properties:195:74`, where
 [Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
 The [corner model](../.x/decisions/0837_square_corner_conversion.md)
 distinguishes the two endpoints. Another 173 checks encounter
 `--lossy-unification`. Other shared stops include `BinProduct:25` (eight
-roots), `Slice.Base:264` (six) and `Cubes.HLevels:126` (two). Each root may
+roots), `Slice.Base:264` (six) and `M.MRecord:34` (three). Each root may
 expose more diagnostics.
 
 - [x] Operator sections, notations from `syntax` declarations, instance
