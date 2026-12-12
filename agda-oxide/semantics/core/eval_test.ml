@@ -1641,6 +1641,53 @@ let () =
     let transp = add st "transp" set (Primitive (Kan (Transport, names))) in
     (names, transp)
   in
+  it "should keep a dependent function base neutral under universe transport"
+    (fun () ->
+      let st = create () in
+      let names, transp = transport_fixture st in
+      st.transp_proof <- true;
+      let hcomp =
+        add st "hcomp" set (Primitive (Kan (Homogeneous_composition, names)))
+      in
+      let a = add st "A" set Axiom in
+      let b = add st "B" (Pi (explicit "_", Def a, set)) Axiom in
+      let point = Var 0 in
+      let face =
+        App
+          (App (Def names.endpoints.max, point), App (Def names.negation, point))
+      in
+      let constant body = Lam (explicit "i", body) in
+      let applied id = List.fold_left (fun f x -> App (f, x)) (Def id) in
+      let move codomain =
+        let fn = Pi (explicit "x", Def a, codomain) in
+        let value = add st "f" fn Axiom in
+        let family =
+          applied hcomp
+            [
+              App (Def level_suc, Def level_zero);
+              set;
+              face;
+              constant (constant fn);
+              fn;
+            ]
+        in
+        Eval.eval st []
+          (applied transp
+             [
+               constant (Def level_zero);
+               constant family;
+               Def names.endpoints.zero;
+               Def value;
+             ])
+      in
+      require
+        (match move (App (Def b, Var 0)) with
+        | VDef (id, _) -> id = transp
+        | _ -> false)
+        "the dependent transport must retain its shared family";
+      require
+        (match move (Def a) with VLam _ -> true | _ -> false)
+        "a nondependent function should still transport");
   it "should resume constructor transport when the field type or base is solved"
     (fun () ->
       let st = create () in
