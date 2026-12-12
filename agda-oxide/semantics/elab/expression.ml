@@ -88,6 +88,22 @@ let generated e key ctx expected =
   | Some check -> check ctx expected
   | None -> raise (Internal "a generated term outside its declaration")
 
+(* The domain of an absurd lambda can have a known head but open indices.
+   A later argument of an enclosing application may determine emptiness. *)
+let waits_for_empty_domain e ctx visibility expected =
+  let rec inspect level type_ =
+    match Core.force e.core type_ with
+    | VFlex _ -> true
+    | VPi (binder, domain, _) when binder.visibility = visibility ->
+        term_has_meta e (Core.quote e.core level domain)
+    | VPi (binder, _, closure) when binder.visibility <> Explicit ->
+        Core.tick e.core;
+        inspect (level + 1)
+          (Core.instantiate e.core closure (VRigid (level, [])))
+    | _ -> false
+  in
+  inspect ctx.level expected
+
 let rec check e ctx (expr : Parse.expr) expected =
   Core.tick e.core;
   Core.set_origin e.core expr.first;
@@ -121,6 +137,9 @@ let rec check e ctx (expr : Parse.expr) expected =
       | _ -> check_variable_then_system e ctx expr clauses expected)
   | Parse.Ext_lambda (_, clauses) when waits_for_domain e ctx clauses expected
     ->
+      postpone_lambda e ctx expr expected
+  | Parse.Absurd_lambda visibility
+    when waits_for_empty_domain e ctx (visibility_of visibility) expected ->
       postpone_lambda e ctx expr expected
   | Parse.Absurd_lambda _ | Parse.Ext_lambda _ ->
       (* Compile written hidden patterns before inserting any omitted ones. *)
@@ -2276,7 +2295,11 @@ let rec resolve_lambda ~force e obligation =
       in
       if
         (not force)
-        && (waits_for_domain e ctx clauses obligation.constructor_type
+        && ((match lambda.form with
+            | Parse.Absurd_lambda visibility ->
+                waits_for_empty_domain e ctx (visibility_of visibility)
+                  obligation.constructor_type
+            | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
            || (system || ordinary)
               &&
               match Core.force e.core obligation.constructor_type with

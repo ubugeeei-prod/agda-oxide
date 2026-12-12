@@ -669,6 +669,20 @@ value = select (λ x → x) false (λ n → suc n) 4 (λ n → n)
 value-proof : value ≡ 5
 value-proof = refl
 |});
+  it "should let a later outer argument determine absurdity" (fun () ->
+      let example input output =
+        {|
+postulate
+  At : ℕ → Set
+  choose : {i j : ℕ} → (i ≡ j → ⊥) → At i → At j
+  test : {i j : ℕ} → (ℕ → At i → At j) → At i → At j
+  at0 : |}
+        ^ input ^ "\nanswer : At " ^ output
+        ^ "\nanswer = test (λ n → choose (λ ())) at0\n"
+      in
+      accepts (example "At 0" "1");
+      rejects (example "At 0" "0") "not absurd";
+      rejects (example "{i : ℕ} → At i" "1") "cannot decide whether");
   it "should check an absurd function after the result solves its domain"
     (fun () ->
       let mk =

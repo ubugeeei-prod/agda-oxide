@@ -1106,3 +1106,13 @@ builds reported 136 definitions. Ten alternating fresh-process pairs after
 two warm-up pairs on Darwin arm64 gave median wall times of 10.715 ms
 at `5407d6d2` and 10.365 ms with the change. Other builds ran concurrently.
 [Raw samples](history/2026_12_12_mixfix_domain/control.csv).
+
+## Absurd lambda indices
+
+For [decision 0821](../decisions/0821_absurd_indices.md), repeat the
+nested example with explicit indices `choose {0} {1} (λ ())` 96 times.
+Agda 2.8.0 accepted the control with double checking. Both pinned OxCaml
+dev binaries reported 197 definitions. Ten alternating fresh-process pairs
+after two warm-up pairs on Darwin arm64 gave median wall times of 10.58 ms
+at `5d680076` and 10.695 ms with the additional domain check. Other builds
+ran concurrently. [Raw samples](history/2026_12_12_absurd_indices/control.csv).
