@@ -14,10 +14,10 @@ text{fill:currentColor}.muted{fill:#5b5149}.number{font-weight:600;letter-spacin
 <text class="header date" x="932" y="39" font-size="15">Verification · 2026-12-12</text>
 <text class="number" x="28" y="116" font-size="34">138 / 138</text>
 <text class="muted" x="28" y="142" font-size="15">modules with safe specifications</text>
-<text class="number" x="350" y="116" font-size="34">4,642</text>
+<text class="number" x="350" y="116" font-size="34">4,655</text>
 <text class="muted" x="350" y="142" font-size="15">named behavior tests</text>
-<text class="number" x="672" y="116" font-size="34">1,394 / 2,381</text>
-<text class="muted" x="672" y="142" font-size="15">pinned modules accepted · 3ba9b5a</text>
+<text class="number" x="672" y="116" font-size="34">1,396 / 2,381</text>
+<text class="muted" x="672" y="142" font-size="15">pinned modules accepted · bc3dd2d</text>
 <text class="muted" x="672" y="162" font-size="14">0 incomplete</text>
 <text class="" x="28" y="212" font-size="19">Serial checking</text>
 <text class="muted" x="28" y="237" font-size="14">32 roots importing Data.Nat.Properties</text>
