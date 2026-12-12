@@ -395,8 +395,9 @@ type datatype = {
   mutable record : bool;
   mutable eta : bool;
   mutable projections : int array;
-  (* For a cubical field whose type is a record parameter, its zero-based
-     position in the telescope. Other fields have -1 or no entry. *)
+  (* For a cubical field typed by a record parameter or its application
+     to an earlier projection, the parameter's zero-based position in
+     the telescope. Other fields have -1 or no entry. *)
   mutable transport_parameters : int array;
   (* For a record, which fields are irrelevant. All values of such a field
      are equal, so its projection is the one erased value. *)

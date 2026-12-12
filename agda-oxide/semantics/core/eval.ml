@@ -2369,28 +2369,40 @@ and project st record field projection =
       | reduced -> project st reduced field projection)
   | _ -> raise (Internal "projected a value that is not a record")
 
-(* Transport a projected field whose type is a parameter of the record.
-   Its universe comes from the parameter telescope, not the record sort.
-   Other fields can require a filler for earlier projections. *)
+(* A field type can be a parameter or a family applied to an earlier
+   projection. When both the family and its universe ignore that
+   projection, transport needs no filler for the earlier field. *)
 and project_transport st id spine family face base field projection =
   let stuck () = VDef (id, EProj (field, projection) :: spine) in
   let size = rigid_bound st family in
+  let move type_ arg =
+    match force st type_ with
+    | VSort (VUniverse level) ->
+        charge st size;
+        let outer = List.init size (fun i -> VRigid (size - 1 - i, [])) in
+        let line value =
+          VLam
+            ( Term.explicit "i",
+              { env = outer; body = quote st (size + 1) value } )
+        in
+        apply_global st id
+          [ line level; line arg; face; project st base field projection ]
+    | _ -> stuck ()
+  in
   let rec follow remaining type_ args =
     tick st;
     match (force st type_, args) with
     | VPi (_, domain, _), arg :: _ when remaining = 0 -> (
         match force st domain with
-        | VSort (VUniverse level) ->
-            charge st size;
-            let outer = List.init size (fun i -> VRigid (size - 1 - i, [])) in
-            let line value =
-              VLam
-                ( Term.explicit "i",
-                  { env = outer; body = quote st (size + 1) value } )
-            in
-            apply_global st id
-              [ line level; line arg; face; project st base field projection ]
-        | _ -> stuck ())
+        | VPi (_, _, codomain) when not (free_in 0 codomain.body) -> (
+            match force st arg with
+            | VLam (_, body) when not (free_in 0 body.body) ->
+                let unused = VDef (erased, []) in
+                move
+                  (instantiate st codomain unused)
+                  (instantiate st body unused)
+            | _ -> stuck ())
+        | domain -> move domain arg)
     | VPi (_, _, closure), arg :: rest ->
         follow (remaining - 1) (instantiate st closure arg) rest
     | _ -> stuck ()

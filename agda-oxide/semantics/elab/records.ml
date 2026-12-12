@@ -412,7 +412,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           let field_type = Core.eval e.core !projection_env term in
           let field_term = quote e with_record field_type in
           (match field_term with
-          | Var slot
+          | (Var slot | App (Var slot, Proj (Var 0, _, _)))
             when slot > 0 && slot <= inner.level
                  && Array.length transport_parameters > 0 ->
               transport_parameters.(index) <- inner.level - slot

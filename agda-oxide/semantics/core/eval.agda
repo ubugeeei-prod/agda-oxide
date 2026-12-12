@@ -2379,6 +2379,18 @@ module ProjectedTransport
   reduce φ L c p x =
     tr (λ q → A (L p q)) (holds p φ) (field-side φ L c p) (project (L p at0) x)
 
+  -- Specializing the second field of a dependent pair to a constant
+  -- family makes transport independent of the first field's filler.
+  module ConstantFamily {b : Level} (First : Params → Set b) where
+    Second : (u : Params) → First u → Set a
+    Second u _ = A u
+
+    omit-filler : ∀ φ L (c : Constant φ L) p →
+      (fill : ∀ q → First (L p q)) → ∀ x →
+      tr (λ q → Second (L p q) (fill q)) (holds p φ) (field-side φ L c p)
+         (project (L p at0) x) ≡ reduce φ L c p x
+    omit-filler φ L c p fill x = refl
+
   -- Projecting after a cast along the parameter equality agrees with
   -- casting the field along its own type equality.
   project-cast : ∀ {u v} (e : v ≡ u) (x : R u) →

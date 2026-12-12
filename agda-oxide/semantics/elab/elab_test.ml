@@ -1657,6 +1657,51 @@ neutral A b = reflp
         )
         "!=<");
 
+  it "should transport the second projection of a constant family" (fun () ->
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let sigma =
+        {|
+open import Agda.Primitive
+open import Agda.Primitive.Cubical renaming (primTransp to tr)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+
+refl : ∀ {ℓ} {X : Set ℓ} {x : X} → x ≡ x
+refl {x = x} i = x
+|}
+      in
+      accepts ~bare:true ~options
+        (sigma
+       ^ {|
+move : ∀ {a b} (A : I → Set a) (B : I → Set b)
+       (p : Σ (A i0) (λ _ → B i0)) →
+       snd (tr (λ i → Σ (A i) (λ _ → B i)) i0 p) ≡ tr B i0 (snd p)
+move A B p = refl
+extent : ∀ {a b} (A : Set a) (B : Set b) (φ : I) (p : Σ A (λ _ → B)) →
+         snd (tr (λ _ → Σ A (λ _ → B)) φ p) ≡ tr (λ _ → B) φ (snd p)
+extent A B φ p = refl
+|}
+        );
+      rejects ~bare:true ~options
+        (sigma
+       ^ {|
+wrong : (A B : Set) (p : Σ A (λ _ → B)) →
+        snd (tr (λ _ → Σ A (λ _ → B)) i0 p) ≡ snd p
+wrong A B p = refl
+|}
+        )
+        "!=<";
+      rejects ~bare:true ~options
+        (sigma
+       ^ {|
+wrong : (B : Nat → Set) (p : Σ Nat B) →
+        snd (tr (λ _ → Σ Nat (λ x → B x)) i0 p) ≡ snd p
+wrong B p = refl
+|}
+        )
+        "!=<");
   it "should reduce transp by type former and check its side condition"
     (fun () ->
       let transport =
