@@ -44,6 +44,50 @@ bad x y p q i = p
       rejects ~bare:true (constructor "T Bool")
         "applied to the declared parameters";
       rejects ~bare:true (constructor "A") "unsupported: higher inductive types");
+  let square_edge rhs =
+    {|{-# OPTIONS --cubical --safe #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+cong : {A B : Set} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
+cong f p i = f (p i)
+{-# INLINE cong #-}
+data H (A : Set) : Set where
+  η : A → H A
+  ε : (a b : A) → a ≡ b → η a ≡ η b
+  δ : (a b : A) (p : a ≡ b) → ε a b p ≡ |}
+    ^ rhs ^ "\n"
+  in
+  let delta = square_edge "cong η p" in
+  it "should check that the second edge runs in the declared direction"
+    (fun () ->
+      accepts ~bare:true (square_edge "ε a b p");
+      rejects ~bare:true
+        (square_edge "cong η (λ i → p (primINeg i))")
+        "unsupported: higher inductive types");
+  it "should compute a square between an earlier path and a congruence"
+    (fun () ->
+      accepts ~bare:true
+        (delta
+       ^ {|
+test : {A : Set} (a b : A) (p : a ≡ b) (j : I) → δ a b p i1 j ≡ η (p j)
+test a b p j k = η (p j)
+west : {A : Set} (a b : A) (p : a ≡ b) (j : I) → δ a b p i0 j ≡ ε a b p j
+west a b p j k = ε a b p j
+bottom : {A : Set} (a b : A) (p : a ≡ b) (i : I) → δ a b p i i0 ≡ η a
+bottom a b p i k = η a
+top : {A : Set} (a b : A) (p : a ≡ b) (i : I) → δ a b p i i1 ≡ η b
+top a b p i k = η b
+|}
+        );
+      rejects ~bare:true
+        (delta
+       ^ {|
+bad : {A : Set} (a b : A) (p : a ≡ b) (j : I) → δ a b p i0 j ≡ η (p j)
+bad a b p j k = η (p j)
+|}
+        )
+        "at the endpoint i0");
   it "should compute all six cube faces and the innermost fourth boundary"
     (fun () ->
       let cells =
