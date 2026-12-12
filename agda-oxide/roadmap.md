@@ -52,30 +52,33 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `066084a8`](../.x/bench/history/2026_12_13_package_coverage_066084a8/standard_library.json)
-accepted 1,145 of 1,187 modules, including `Data.Rational.Solver`.
+The [standard library run at `3ba9b5af`](../.x/bench/history/2026_12_13_package_coverage_3ba9b5af/standard_library.json)
+accepted 1,147 of 1,187 modules, including `Data.Container.Indexed.FreeMonad`.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
-accepted all 1,187. All checks finished. These groups among the 42
+accepted all 1,187. All checks finished. These groups among the 40
 rejections share a first diagnostic, sometimes in an import.
 
 | Stops | First failure | Where |
 | ---: | --- | --- |
 | 21 | unsupported `NON_TERMINATING` pragma | `IO.Base:87` |
 | 2 | unresolved projection | `Codata.Guarded.Stream.Relation.Binary.Pointwise:164` |
-| 2 | unsolved implicit argument | `Data.Container.Indexed.Combinator:161` |
+| 2 | unsolved implicit argument | `Data.Tree.AVL.Map.Membership.Propositional.Properties:60` |
+| 2 | unsolved implicit argument | `Relation.Binary.Reasoning.MultiSetoid:47` |
+| 2 | reflexive equation without K | `Data.W.Sized:35` |
+| 2 | constructor parameters | `Reflection.AnnotatedAST:115` |
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_066084a8/cubical.json)
+The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_3ba9b5af/cubical.json)
 accepted 144 of 1,091 modules with no incomplete checks. Of the 947
 rejections, 745 first reached `Equiv.Properties:195:74`, where
 [Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
 The [corner model](../.x/decisions/0837_square_corner_conversion.md)
 distinguishes the two endpoints. Another 173 checks encounter
 `--lossy-unification`. Slice.Base now checks all 126 definitions.
-The [separate upstream run](../.x/bench/history/2026_12_13_package_coverage_066084a8/README.md#cubical-after-the-upstream-correction)
-checks 231 of 1,257 modules, including Reflection.RecordEquiv and
-Relation.Binary.Properties. Of the remaining rejections, 628 first
-reach the auxiliary definition in Displayed.Auto at line 360. Another
-35 first reach HITs.SetQuotients.Properties at line 82.
+The [separate upstream run](../.x/bench/history/2026_12_13_package_coverage_3ba9b5af/README.md#cubical-after-the-upstream-correction)
+checks 242 of 1,257 modules, including Displayed.Auto and
+HITs.SetQuotients.Properties. Of the remaining rejections, 642 first
+reach the unsupported `quoteωTC` operation in Displayed.Record at line 227.
+Another 33 first reach Structures.Function at line 59.
 
 - [x] Operator sections, notations from `syntax` declarations, instance
   arguments that are passed explicitly, `rewrite` followed by `with`, the

@@ -162,8 +162,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_13_package_coverage_938e98dc \
-  .x/bench/history/2026_12_13_package_coverage_066084a8
+  .x/bench/history/2026_12_13_package_coverage_066084a8 \
+  .x/bench/history/2026_12_13_package_coverage_3ba9b5af
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -200,7 +200,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `066084a8`](history/2026_12_13_package_coverage_066084a8/README.md).
+The compatibility card reads the [combined package run at `3ba9b5af`](history/2026_12_13_package_coverage_3ba9b5af/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -255,8 +255,15 @@ Package checks include measurements of
 [projected arguments](history/2026_12_13_projected_arguments/README.md),
 [narrowed evidence](history/2026_12_13_narrowed_evidence/README.md),
 [relation levels](history/2026_12_13_relation_path_levels/README.md),
-[inferred pairs](history/2026_12_13_inferred_pairs/README.md) and
-[sibling projection](history/2026_12_13_sibling_projection/README.md).
+[inferred pairs](history/2026_12_13_inferred_pairs/README.md),
+[sibling projection](history/2026_12_13_sibling_projection/README.md),
+[permuted level bounds](history/2026_12_13_permuted_level_bounds/README.md),
+[named field modules](history/2026_12_13_named_field_modules/README.md),
+[overloaded path constructors](history/2026_12_13_overloaded_path_constructors/README.md),
+[hidden projection arguments](history/2026_12_13_hidden_projection_arguments/README.md),
+[macro auxiliaries](history/2026_12_13_macro_auxiliaries/README.md),
+[inferred macros](history/2026_12_13_inferred_macros/README.md) and
+[nested path fields](history/2026_12_13_nested_path_fields/README.md).
 
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).

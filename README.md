@@ -55,28 +55,28 @@ also passed all 216 selected successes and 388 selected rejections.
 
 ### Pinned package coverage
 
-At [`066084a8`](.x/bench/history/2026_12_13_package_coverage_066084a8/README.md), `agx check` accepted
-**1,392 of 2,381 modules**. All checks finished with no regressions.
+At [`3ba9b5af`](.x/bench/history/2026_12_13_package_coverage_3ba9b5af/README.md), `agx check` accepted
+**1,394 of 2,381 modules**. All checks finished with no regressions.
 Each check starts with a pinned source file and includes its imports.
 
 | Package | Accepted | Coverage | Cumulative gain | Rejected | Incomplete |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Agda standard library v2.4](.x/bench/history/2026_12_13_package_coverage_066084a8/cumulative_standard_library.json) | 1,145 / 1,187 | 96.46% | +59 | 42 | 0 |
-| [Cubical v0.9](.x/bench/history/2026_12_13_package_coverage_066084a8/cumulative_cubical.json) | 144 / 1,091 | 13.20% | +36 | 947 | 0 |
-| [agda2hs v1.4 libraries](.x/bench/history/2026_12_13_package_coverage_066084a8/cumulative_agda2hs.json) | 103 / 103 | 100% | +5 | 0 | 0 |
+| [Agda standard library v2.4](.x/bench/history/2026_12_13_package_coverage_3ba9b5af/cumulative_standard_library.json) | 1,147 / 1,187 | 96.63% | +61 | 40 | 0 |
+| [Cubical v0.9](.x/bench/history/2026_12_13_package_coverage_3ba9b5af/cumulative_cubical.json) | 144 / 1,091 | 13.20% | +36 | 947 | 0 |
+| [agda2hs v1.4 libraries](.x/bench/history/2026_12_13_package_coverage_3ba9b5af/cumulative_agda2hs.json) | 103 / 103 | 100% | +5 | 0 | 0 |
 
-[Agda 2.8.0](.x/bench/history/2026_12_13_package_coverage_066084a8/README.md#source-checks-against-agda-280)
+[Agda 2.8.0](.x/bench/history/2026_12_13_package_coverage_3ba9b5af/README.md#source-checks-against-agda-280)
 accepted all 1,187 standard library modules, the 144 Cubical successes
-and all 103 agda2hs modules. Since [938e98dc](.x/bench/history/2026_12_13_package_coverage_938e98dc/README.md),
-Data.Digit.Properties and Data.Nat.Show.Properties now pass.
+and all 103 agda2hs modules. Since [066084a8](.x/bench/history/2026_12_13_package_coverage_066084a8/README.md),
+Data.Container.Indexed.Combinator and Data.Container.Indexed.FreeMonad now pass.
 
 In Cubical v0.9, 745 [remaining rejections](agda-oxide/roadmap.md#where-the-standard-library-fixture-stands)
 first reach the [same square endpoint](.x/decisions/0705_square_endpoint_oracle.md).
-On a [separately measured upstream revision](.x/bench/history/2026_12_13_package_coverage_066084a8/README.md#cubical-after-the-upstream-correction)
-(`f92da774`) with that endpoint corrected, agx went from [210](.x/bench/history/2026_12_13_package_coverage_066084a8/upstream/compare_after.json)
-to **231 / 1,257**. The 21 additions include Reflection.RecordEquiv,
-Relation.Binary.Properties and Data.IterativeSets.Identity. Agda 2.8.0
-accepted all 231. These results stay outside the pinned total.
+On a [separately measured upstream revision](.x/bench/history/2026_12_13_package_coverage_3ba9b5af/README.md#cubical-after-the-upstream-correction)
+(`f92da774`) with that endpoint corrected, agx went from [231](.x/bench/history/2026_12_13_package_coverage_3ba9b5af/upstream/compare_after.json)
+to **242 / 1,257**. The 11 additions include Displayed.Auto,
+HITs.SetQuotients.Properties and HITs.SetQuotients.EqClass. Agda 2.8.0
+accepted all 242. These results stay outside the pinned total.
 
 Cumulative gains use `c4bb382e` for the standard library and Cubical and
 `f1c96972` for agda2hs. The [last five-package run](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
@@ -87,17 +87,21 @@ Recheck the two largest packages with
 
 ### Native test coverage
 
-The [instrumented run at `066084a8`](.x/bench/history/2026_12_13_package_coverage_066084a8/coverage.json)
+The [instrumented run at `3ba9b5af`](.x/bench/history/2026_12_13_package_coverage_3ba9b5af/coverage.json)
 covered 114 implementations with zero skipped instrumentation points.
 
 | Metric | Reached | Coverage |
 | --- | ---: | ---: |
-| Lines | 37,146 / 38,510 | 96.46% |
-| Branch outcomes | 18,926 / 20,844 | 90.80% |
+| Lines | 37,291 / 38,664 | 96.45% |
+| Branch outcomes | 19,031 / 20,960 | 90.80% |
 
-[CI at `066084a8`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49002075635)
-ran 4,618 named tests. All 138 audited modules have tests and safe Agda
+[CI at `3ba9b5af`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49005338418)
+ran 4,642 named tests. All 138 audited modules have tests and safe Agda
 specifications. Refinement of the native implementation remains open.
+
+The [sibling relevance tests](.x/decisions/0926_sibling_relevance.md) raised
+mutation detection in `Copatterns.define` from 4 to **8 / 9**. The projection
+selector stayed at **5 / 7**. Both reruns covered only those regions.
 
 The [dashboard tests](.x/decisions/0888_dashboard_pairs.md) detected
 **97 / 150** mutations, up from 71 on the same implementation.
