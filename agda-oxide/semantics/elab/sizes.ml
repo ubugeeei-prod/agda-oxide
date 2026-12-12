@@ -358,8 +358,11 @@ and builtin_polarities e id =
   else None
 
 and compute e id (info : datatype) =
-  let type_ = (Core.global e.core id).type_ in
-  let arguments, _ = full_telescope type_ in
+  (* As in Agda's [dependentPolarity], instantiate solved metas before
+     checking both the size domains and their uses in later binders.
+     In [data D i], a constructor field can be what fixes [i : Size]. *)
+  let type_ = Core.instantiate_solved e.core 0 (Core.global e.core id).type_ in
+  let arguments, target = full_telescope type_ in
   let count = List.length arguments in
   let parameters = info.parameters in
   (* Assume the most permissive polarities for the type itself and refine
@@ -408,7 +411,6 @@ and compute e id (info : datatype) =
           && Core.free_in (position - k - 1) domain
           || go (position + 1) rest
     in
-    let _, target = full_telescope type_ in
     go 0 arguments || Core.free_in (count - 1 - k) target
   in
   let rec iterate () =

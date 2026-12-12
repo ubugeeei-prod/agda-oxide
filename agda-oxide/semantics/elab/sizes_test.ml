@@ -220,6 +220,31 @@ F false = ⊤
         (streams
        ^ "g : {A : Set} (i : Size) → Stream i A → Stream ∞ A\ng i s = s\n")
         "!=<");
+  it "should compute both polarities of an inferred size parameter" (fun () ->
+      let coerce fields direction =
+        thunks ^ "data D (A : Set) i : Set where\n  step : " ^ fields
+        ^ " → D A i\ncoerce : ∀ {A} (i : Size) (j : Size< i) → " ^ direction
+        ^ "\ncoerce i j p = p\n"
+      in
+      let down = "D A i → D A j" and up = "D A j → D A i" in
+      let delayed = coerce "A → Thunk (D A) i" in
+      accepts ~options:sized (delayed down);
+      rejects ~options:sized (delayed up) "!=<";
+      let bounded = coerce "Size< i" in
+      accepts ~options:sized (bounded up);
+      rejects ~options:sized (bounded down) "!=<";
+      let mixed = coerce "Size< i → Thunk (D A) i" in
+      rejects ~options:sized (mixed down) "!=<";
+      rejects ~options:sized (mixed up) "!=<");
+  it "should preserve dependencies on an inferred size parameter" (fun () ->
+      rejects ~options:sized
+        {|open import Agda.Builtin.Size
+data D i (k : Size< i) : Set where
+  step : Size< k → D i k
+coerce : (i : Size) (k : Size< i) → D i k → D ∞ k
+coerce i k p = p
+|}
+        "!=<");
   it "should ensure that size metavariables are solved by the solver" (fun () ->
       (* The arguments of [node] are solved from the subtrees. *)
       accepts ~options:sized
