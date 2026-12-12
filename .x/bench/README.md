@@ -1009,3 +1009,13 @@ definitions in Data.Nat.Properties. Ten alternating fresh-process
 pairs after two warm-up pairs on Darwin arm64 gave median wall times
 of 415.375 and 413.635 ms. Other builds were running on this host.
 [Raw times](history/2026_12_12_record_parameter_visibility/control.csv).
+
+## Nested generalized instances
+
+[Decision 0803](../decisions/0803_nested_generalized_instances.md)
+retains successful checks of Haskell.Law.Eq.Def (21 definitions).
+The checker built for decision 0802 and the revised checker gave
+identical output. Median wall time was 61.595 and 60.13 ms over ten
+alternating fresh-process pairs after two warm-up pairs with the
+pinned OxCaml dev profile on Darwin arm64. This is a control on a
+shared machine. [Raw samples](history/2026_12_12_nested_instances/control.csv).

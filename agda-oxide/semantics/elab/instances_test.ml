@@ -1752,6 +1752,32 @@ variable
         "No instance of type Eq";
       (* The instance field of the bound [S] serves [Eq (Carrier S)]. *)
       accepts (eq ^ "q : (y ≈ y) ≡ (y ≈ y)\nq = refl\n"));
+  it "should keep generalized variables rigid in nested instance searches"
+    (fun () ->
+      let prefix =
+        {|
+record C (A : Set) : Set where
+  field pick : A
+instance
+  n : C ℕ
+  n = record { pick = zero }
+  cs : {A : Set} {{_ : C A}} → C (List A)
+  cs = record { pick = [] }
+record P (A : Set) {{p : C A}} : Set where
+  field holds : A
+variable
+  A B : Set
+postulate
+  q : |}
+      in
+      let nested = prefix ^ "{{c : C A}} → P (List (List A))\n" in
+      accepts nested;
+      accepts ~options:"{-# OPTIONS --backtracking-instance-search #-}\n" nested;
+      rejects (prefix ^ "P (List A)\n") "No instance of type C A";
+      rejects (prefix ^ "{{c : C B}} → P (List A)\n") "No instance of type C A";
+      rejects
+        (prefix ^ "{{c d : C A}} → P (List A)\n")
+        "Failed to solve the following constraints");
   it "should wait with backtracking for a class argument not yet known"
     (fun () ->
       accepts ~options:"{-# OPTIONS --backtracking-instance-search #-}\n"

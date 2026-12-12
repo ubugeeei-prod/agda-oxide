@@ -677,6 +677,16 @@ let rec search ?(bound = false) e ctx token ~depth ~relevant goal =
    frozen metavariables, so a comparison that waits on one is a mismatch, as
    it is in Agda against the bound variable. *)
 and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
+  (* A candidate can introduce new inference variables of its own. Treat
+     a nested goal as bound only once its remaining metas are frozen. *)
+  let bound =
+    bound
+    && (depth = 0
+       || not
+            (exists_meta
+               (fun meta -> not (Core.meta_frozen e.core meta))
+               (Core.quote e.core ctx.level goal)))
+  in
   if depth + 1 > Options.instance_search_depth e.options then
     raise
       (Depth_exhausted
@@ -691,7 +701,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
       (fun ((binder : binder), domain, argument) ->
         match
           erased_position e binder.erased (fun () ->
-              search e ctx token ~depth:(depth + 1)
+              search ~bound e ctx token ~depth:(depth + 1)
                 ~relevant:(relevant && not binder.irrelevant)
                 domain)
         with
@@ -790,13 +800,13 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
           | Some fits -> fits
           | None -> candidate
       in
-      Found (commit e ctx token ~depth candidate goal)
+      Found (commit e ctx token ~bound ~depth candidate goal)
   | _ ->
       Waiting
         (Printf.sprintf "%s; candidates %s" (show e ctx goal)
            (String.concat ", " (List.map (candidate_name e ctx) survivors)))
 
-and commit e ctx token ~depth candidate goal =
+and commit e ctx token ~bound ~depth candidate goal =
   Core.set_origin e.core token;
   let term, result, instances =
     instantiate e ctx ~fresh:(argument_meta e ctx token) candidate
@@ -808,14 +818,15 @@ and commit e ctx token ~depth candidate goal =
         if binder.irrelevant then Context.fresh_meta e.core ctx else argument
       in
       erased_position e binder.erased (fun () ->
-          require e ctx token ~depth:(depth + 1)
+          require ~bound e ctx token ~depth:(depth + 1)
             ~relevant:(not binder.irrelevant) (eval e ctx meta) domain))
     instances;
   term
 
 (* Solve the metavariable [meta] of type [goal] by instance search now, or
    record the search to be repeated. *)
-and require ?(deferred = false) e ctx token ~depth ~relevant meta goal =
+and require ?(bound = false) ?(deferred = false) e ctx token ~depth ~relevant
+    meta goal =
   let obligation =
     {
       instance_ctx = ctx;
@@ -832,7 +843,9 @@ and require ?(deferred = false) e ctx token ~depth ~relevant meta goal =
       instance_erasing = e.erasing;
       instance_compile_time = e.compile_time;
       instance_reason = "";
-      instance_deferred = deferred;
+      (* A child of a generalized search can run immediately. If it has
+         to wait, remember the same treatment of frozen variables. *)
+      instance_deferred = deferred || bound;
     }
   in
   if
