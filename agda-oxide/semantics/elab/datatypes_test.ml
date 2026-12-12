@@ -265,7 +265,8 @@ flip (surf i j k) = |}
         "surf k (primIMin j (primIMax k (primINeg k))) i";
       check "surf (primIMax k (primIMin j (primINeg j))) j i"
         "surf (primIMin k (primIMax j (primINeg j))) j i";
-      rejects ~bare:true (flip "flip (surf i j k)") "unsolved constraint");
+      rejects ~bare:true (flip "flip (surf i j k)")
+        "termination checking failed for flip");
   it "should keep nonconstant loops outside the constant cube rule" (fun () ->
       (* Agda accepts this cube. Its generic edge is a loop, even though
          both ends of that loop reduce to the same point. *)

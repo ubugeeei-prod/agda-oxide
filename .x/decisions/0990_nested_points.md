@@ -33,3 +33,9 @@ three isolated mutations to eligibility, equality and queue handling.
 All four modes now check the six definitions in Properties and the
 public re-export. Agda accepted both under the library flags. See
 [the timing comparison](../bench/history/2026_12_13_nested_points/README.md).
+
+The closed cube test `flip (surf i j k) = flip (surf i j k)` used to
+fail on a pending equation before reaching termination. With the new
+order it fails termination. Agda 2.8.0 with double checking reports
+`TerminationIssue` on this exact call. Require the specific failure
+in the test and keep all six endpoint rejection checks.
