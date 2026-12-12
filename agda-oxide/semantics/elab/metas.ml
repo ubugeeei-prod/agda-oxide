@@ -30,13 +30,14 @@ let expect_meta_type ?(binder = false) e ctx token meta type_ =
     :: e.obligations;
   Sizes.bounded_meta e ctx token meta type_
 
+(* A typed hole has a quantity obligation. Keep erased locals in
+   scope so the solution can pass them to erased arguments. *)
+let fresh_argument e ctx =
+  if Options.erasure e.options then Context.fresh_meta e.core ctx
+  else fresh_meta e ctx
+
 let typed_meta e ctx token type_ =
-  (* A typed hole has a quantity obligation. Keep erased locals in
-     scope so the solution can pass them to erased arguments. *)
-  let term =
-    if Options.erasure e.options then Context.fresh_meta e.core ctx
-    else fresh_meta e ctx
-  in
+  let term = fresh_argument e ctx in
   expect_meta_type e ctx token (eval e ctx term) type_;
   term
 

@@ -3,6 +3,37 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should specialize a polymorphic proof before comparing relation indices"
+    (fun () ->
+      let proof parameters conclusion application =
+        {|
+open import Agda.Builtin.Equality
+open import Agda.Primitive
+
+Trans : {A : Set} → (A → A → Set) → Set
+Trans R = ∀ {i j k} → R i j → R j k → R i k
+
+trans : ∀ |}
+        ^ parameters ^ {|{ℓ} {A : Set ℓ} {i j k : A} → i ≡ j → j ≡ k → |}
+        ^ conclusion
+        ^ {|
+trans refl q = q
+
+carry : {A : Set} {R : A → A → Set} → Trans R → Trans R
+carry p = p
+
+test : {A : Set} → Trans {A} _≡_
+test {i = i} {k = k} = carry |}
+        ^ application ^ " {k = k}\n"
+      in
+      let implicit = "trans {i = i}" in
+      accepts ~bare:true (proof "" "i ≡ k" implicit);
+      accepts ~bare:true (proof "" "i ≡ k" ("{R = _≡_} " ^ implicit));
+      rejects ~bare:true (proof "" "i ≡ k" "trans {i = k}") "!=<";
+      rejects ~bare:true
+        (proof "{T : Set} " "i ≡ k" implicit)
+        "unsolved metavariable";
+      rejects ~bare:true (proof "" "j ≡ k" implicit) "unsolved metavariable");
   it "should let a later path determine interval application in a family"
     (fun () ->
       let keep endpoints operands =

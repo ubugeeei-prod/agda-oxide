@@ -653,6 +653,54 @@ f = g _
       rejects
         (selection "(select c r)" "select c (select c r)")
         "unsolved metavariable");
+  it "should recognize a constructor passed through an application alias"
+    (fun () ->
+      let setup =
+        {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat
+
+data Tree : Set where
+  tree : Nat → Tree
+
+apply : {A B : Set} → (A → B) → A → B
+apply f x = f x
+
+via : {A B : Set} → (A → B) → A → B
+via = apply
+|}
+      in
+      let goal fn argument =
+        setup ^ {|
+insert : Tree → Tree
+insert (tree n) = |} ^ fn
+        ^ {| tree (suc n)
+
+witness : {t : Tree} → insert t ≡ insert t
+witness = refl
+
+test : (s : Tree) → insert s ≡ insert s
+test s = witness|}
+        ^ argument ^ "\n"
+      in
+      accepts ~bare:true (goal "apply" "");
+      accepts ~bare:true (goal "via" "");
+      rejects ~bare:true (goal "via" " {tree zero}") "!=<";
+      rejects ~bare:true
+        (setup
+       ^ {|
+insert : (Tree → Tree) → Tree → Tree
+insert f (tree n) = via f (tree n)
+
+witness : {f : Tree → Tree} {t : Tree} → insert f t ≡ insert f t
+witness = refl
+
+test : (f : Tree → Tree) (s : Tree) → insert f s ≡ insert f s
+test f s = witness {f}
+|}
+        )
+        "unsolved metavariable");
+
   (* The conformance programs of record 0525. Pinned Agda 2.8.0 gives the
      same answer to each. *)
   it "should invert a blocked call only through its single candidate clause"

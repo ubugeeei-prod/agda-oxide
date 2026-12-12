@@ -448,16 +448,27 @@ and body_head st slots term arguments =
       | Function { tree = Some tree; builtin = None; _ } -> (
           match alias_body 0 tree with
           | Some (arity, body) when arity <= List.length arguments -> (
+              let surplus = List.drop arity arguments in
+              (* Charge forwarded arguments again on each unfolding. *)
+              if surplus <> [] then charge st (List.length surplus);
               let rec strip arguments = function
                 | App (fn, _) -> strip (arguments + 1) fn
                 | head -> (head, arguments)
               in
               match strip 0 body with
-              | Var index, extra when index < arity ->
+              | Var index, extra when index < arity -> (
                   let argument = List.nth arguments (arity - 1 - index) in
-                  if extra = 0 then body_head st slots argument []
-                  else Head_unknown
-              | _ -> body_head st [] body [])
+                  (* In [apply tree x = tree x], the supplied constructor
+                     survives application. An arbitrary function need not. *)
+                  if extra = 0 && surplus = [] then
+                    body_head st slots argument []
+                  else
+                    match application_head argument with
+                    | Con constructor -> Head_constant constructor
+                    | _ -> Head_unknown)
+              (* A point-free alias may forward the remaining arguments
+                 to another alias. Its bound variables are not clause slots. *)
+              | _ -> body_head st [] body surplus)
           | _ -> Head_unknown)
       | _ -> Head_unknown)
   | Pi _ -> Head_pi

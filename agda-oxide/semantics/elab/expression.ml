@@ -26,6 +26,56 @@ let relation_on_hidden_variables e ctx expected =
   in
   inspect ctx.level expected
 
+(* A polymorphic proof may take a level and a carrier before the
+   relation's indices. Insert only the surplus parameters so that the
+   indices are still rigid when we compare the two relations. *)
+let specialize_relation e ctx token term type_ expected =
+  let rec arity level type_ =
+    match Core.force e.core type_ with
+    | VPi ({ visibility = Implicit; _ }, _, body) ->
+        Core.tick e.core;
+        arity (level + 1) (Core.instantiate e.core body (VRigid (level, [])))
+    | _ -> level
+  in
+  let extra = arity ctx.level type_ - arity ctx.level expected in
+  if extra <= 0 then None
+  else
+    let arguments = ref [] in
+    let rec insert n type_ =
+      if n = 0 then Core.equate e.core ctx.level type_ expected
+      else
+        match Core.force e.core type_ with
+        | VPi
+            ( {
+                visibility = Implicit;
+                irrelevant = false;
+                erased = false;
+                tactic = None;
+                _;
+              },
+              domain,
+              body ) ->
+            let arg = fresh_argument e ctx in
+            let value = eval e ctx arg in
+            arguments := (arg, value, domain) :: !arguments;
+            insert (n - 1) (Core.instantiate e.core body value)
+        | _ -> raise Mismatch
+    in
+    (* Only core assignments are trailed. Register the ordinary type and
+       quantity obligations after the comparison commits. *)
+    match
+      Core.trial ~commit:true e.core (fun () ->
+          Core.set_origin e.core token;
+          insert extra type_)
+    with
+    | Different | Waits -> None
+    | Fits ->
+        let apply term (arg, value, domain) =
+          expect_meta_type e ctx token value domain;
+          App (term, arg)
+        in
+        Some (List.fold_left apply term (List.rev !arguments))
+
 let do_match_name e ctx token name =
   name <> "_"
   && lookup ctx name < 0
@@ -1988,9 +2038,12 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
                     match Core.force e.core type_ with
                     | VPi (given, _, _)
                       when given.visibility = binder.visibility
-                           && given.irrelevant = binder.irrelevant
-                           && Core.try_equate e.core ctx.level type_ expected ->
-                        Some term
+                           && given.irrelevant = binder.irrelevant ->
+                        if Core.try_equate e.core ctx.level type_ expected then
+                          Some term
+                        else
+                          specialize_relation e ctx (tree_token e tree) term
+                            type_ expected
                     | _ -> None)
                 | _ -> None)
             | _ -> None
