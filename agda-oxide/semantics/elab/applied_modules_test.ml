@@ -543,6 +543,59 @@ fixed : Base.R ℕ 1 → ℕ
 fixed r = Fixed.f r 2
 |}
         ));
+  it "should supply the record receiver to its nested module once" (fun () ->
+      let nested =
+        {|
+record Ops : Set where
+  field seed : ℕ
+  module Offset (k : ℕ) where
+    value : ℕ
+    value = k + seed
+
+record Use : Set where
+  field ops : Ops
+  open Ops ops
+  field proof : (n : ℕ) → let open Offset n in value ≡ n + Ops.seed ops
+
+ops : Ops
+ops = record { seed = 3 }
+module Applied = Ops ops
+|}
+      in
+      accepts
+        (nested
+       ^ {|
+module At = Applied.Offset 2
+computed : At.value ≡ 5
+computed = refl
+|}
+        );
+      rejects
+        (nested
+       ^ "module At = Applied.Offset 2\nwrong : At.value ≡ 4\nwrong = refl\n")
+        "!=<";
+      rejects (nested ^ "module Missing = Ops.Offset 2\n") "Nat !=< Ops";
+      rejects
+        (nested ^ "module Extra = Applied.Offset ops 2\n")
+        "the module takes 1 argument");
+  it "should specialize a nested parameter depending on the receiver" (fun () ->
+      let family =
+        {|
+record Family : Set₁ where
+  field A : Set
+  module Fiber (x : A) where
+    value : A
+    value = x
+
+numbers : Family
+numbers = record { A = ℕ }
+module N = Family numbers
+|}
+      in
+      accepts
+        (family
+       ^ "module One = N.Fiber 1\ncheck : One.value ≡ 1\ncheck = refl\n");
+      rejects (family ^ "module Wrong = N.Fiber true\n") "Bool !=< Nat");
   it "should pass on the submodules of an applied module it re-exports"
     (fun () ->
       (* What the record module of an applied module still takes are its own

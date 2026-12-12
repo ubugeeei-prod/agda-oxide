@@ -70,6 +70,21 @@ module _ (p : Pair ℕ Bool) where
   declared : swapped ≡ (snd , fst)
   declared = refl
 
+-- A record application also fixes the receiver in the nested module's
+-- parameter type. The remaining argument may depend on its field.
+record Family : Set₁ where
+  field A : Set
+  module Fiber (x : A) where
+    value : A
+    value = x
+
+module FiberLaw (f : Family) (x : Family.A f) where
+  module Applied = Family f
+  module At = Applied.Fiber x
+
+  specialize : At.value ≡ x
+  specialize = refl
+
 -- How many arguments a name still takes for the modules it is seen
 -- through. Leaving a module adds its parameters; applying the module to n
 -- arguments takes n away, and may not take more than there are.

@@ -254,7 +254,18 @@ let section_type e ctx prefix (telescope : Scope.telescope) =
    The new section identity distinguishes a copy from its source when it
    is applied again. *)
 let copy_sections e ctx (contents : entity Scope.t) ~prefix values =
-  match contents.telescope with
+  let source =
+    match contents.telescope with
+    | Some telescope -> Some telescope.sections
+    | None when Scope.Names.is_empty contents.modules -> None
+    | None ->
+        (* Record modules get their parameters from projections. Their
+           nested declarations still carry the enclosing section path,
+           including the record receiver we have just supplied. *)
+        Option.map (List.map fst)
+          (Hashtbl.find_opt e.session.module_sections contents.identity)
+  in
+  match source with
   | None -> Fun.id
   | Some source -> (
       e.session.section_count <- e.session.section_count + 1;
@@ -264,7 +275,7 @@ let copy_sections e ctx (contents : entity Scope.t) ~prefix values =
         | [] -> None
         | here :: rest as path ->
             Core.tick e.core;
-            if path = source.sections then Some []
+            if path = source then Some []
             else Option.map (fun rest -> here :: rest) (relative rest)
       in
       fun (scope : entity Scope.t) ->
