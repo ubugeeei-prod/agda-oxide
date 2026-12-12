@@ -130,7 +130,10 @@ The collector checks each selected package once in manifest order.
 An unknown name stops collection before the output directory is created.
 
 Each row of a fixture's array names the file, its `outcome`, and whether it
-was `accepted`. An accepted check may print Agda's warnings on standard error,
+was `accepted`. Success requires exit zero and exactly one line on standard
+output, `checked FILE (N definitions)`, with the requested path, a canonical
+nonnegative decimal count and a final newline. Truncated or extra output
+counts as a process failure. An accepted check may print Agda's warnings on standard error,
 one compact diagnostic per line. The row keeps them as `warnings`, separate
 from acceptance, so that they can be compared with the warnings pinned Agda
 prints for the same module. Any other output on standard error from an exit-0
@@ -146,12 +149,12 @@ and cause a nonzero exit. This collection is independent of `./x oracle`.
 
 Use `./x corpus compare FIXTURE BEFORE AFTER` with directories containing
 `results.json` and the selected fixture's row file. Either directory may hold
-a larger run. For example, compare the two retained agda2hs runs with
+a larger run. For example, compare two standard library runs with
 
 ```sh
-./x corpus compare agda2hs \
-  .x/bench/history/2026_12_12_package_coverage_6812d41e/agda2hs \
-  .x/bench/history/2026_12_12_package_coverage_9cc34da5
+./x corpus compare standard_library \
+  .x/bench/history/2026_12_12_package_coverage_9cc34da5 \
+  .x/bench/history/2026_12_12_package_coverage_8daf687e
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -188,13 +191,17 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `9cc34da5`](history/2026_12_12_package_coverage_9cc34da5/README.md).
+The compatibility card reads the [combined package run at `8daf687e`](history/2026_12_12_package_coverage_8daf687e/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
 different denominator.
 The [square constructor comparison](history/2026_12_12_square_constructors/README.md)
-measures a Cubical control with equal output.
+measures a Cubical control with equal output. The latest controls cover
+[mutual signatures](history/2026_12_12_mutual_signature_scope/README.md),
+[closed record arguments](history/2026_12_12_closed_record_arguments/README.md),
+[higher paths](history/2026_12_12_higher_paths/README.md) and
+[nested path inference](history/2026_12_12_nested_path_assignment/README.md).
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
 CI uses the same `./x dashboard` task with its artifact path as `--output`.
