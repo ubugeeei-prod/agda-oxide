@@ -464,28 +464,26 @@ let data e ctx token name params signature constructors =
                           (not cubical)
                           || not (known_endpoint left && known_endpoint right)
                         then higher_inductive ();
-                        let target =
-                          Core.apply e.core family (VRigid (level, []))
-                        in
-                        (* A homogeneous square [p ≡ q] between fields
-                           [p q : x ≡ y] has two interval arguments. All four
-                           endpoints must be fields whose types have already
-                           been checked. No new endpoint expressions are
-                           hidden from positivity inside the path family. *)
-                        let level, target =
+                        (* In a tower of homogeneous paths, every boundary
+                           must be a checked field. Keep the original field
+                           range fixed as we introduce fresh intervals. *)
+                        let rec open_path depth family left right =
+                          let target =
+                            Core.apply e.core family (VRigid (depth, []))
+                          in
                           match path_type e target with
-                          | Some (_, edge, x, y)
-                            when field_endpoint left && field_endpoint right
-                                 && field_endpoint x && field_endpoint y
-                                 && not
-                                      (Core.free_in 0
-                                         (Core.quote e.core (level + 1) target))
-                            ->
-                              ( level + 2,
-                                Core.apply e.core edge (VRigid (level + 1, []))
-                              )
-                          | _ -> (level + 1, target)
+                          | None -> (depth + 1, target)
+                          | Some (_, edge, x, y) ->
+                              if
+                                (not
+                                   (field_endpoint left && field_endpoint right
+                                  && field_endpoint x && field_endpoint y))
+                                || Core.free_in 0
+                                     (Core.quote e.core (depth + 1) target)
+                              then higher_inductive ();
+                              open_path (depth + 1) edge x y
                         in
+                        let level, target = open_path level family left right in
                         match Core.force e.core target with
                         | VDef (data, _) when data = id ->
                             Ids.replace e.session.higher_inductive id ();

@@ -43,10 +43,56 @@ bad x y p q i = p
       in
       rejects ~bare:true (constructor "T Bool")
         "applied to the declared parameters";
-      rejects ~bare:true (constructor "A") "unsupported: higher inductive types";
+      rejects ~bare:true (constructor "A") "unsupported: higher inductive types");
+  it "should compute all six cube faces and the innermost fourth boundary"
+    (fun () ->
+      let cells =
+        cubical
+        ^ {|
+  cube : (x y : T A) (p q : x ≡ y) (r s : p ≡ q) → r ≡ s
+  cell : (x y : T A) (p q : x ≡ y) (r s : p ≡ q) (t u : r ≡ s) → t ≡ u
+module _ {A : Set} (x y : T A) (p q : x ≡ y) (r s : p ≡ q) where
+  left : cube x y p q r s i0 ≡ r
+  left i = r
+  right : cube x y p q r s i1 ≡ s
+  right i = s
+  front : (i : I) → cube x y p q r s i i0 ≡ p
+  front i j = p
+  back : (i : I) → cube x y p q r s i i1 ≡ q
+  back i j = q
+  bottom : (i j : I) → cube x y p q r s i j i0 ≡ x
+  bottom i j k = x
+  top : (i j : I) → cube x y p q r s i j i1 ≡ y
+  top i j k = y
+  deep : (t u : r ≡ s) (i j k : I) → cell x y p q r s t u i j k i1 ≡ y
+  deep t u i j k l = y
+|}
+      in
+      accepts ~bare:true cells;
       rejects ~bare:true
-        (cubical ^ "  cube : (x y : T A) (p q : x ≡ y) (r s : p ≡ q) → r ≡ s\n")
-        "unsupported: higher inductive types");
+        (cells
+       ^ {|
+  wrong : (t u : r ≡ s) (i j k : I) → cell x y p q r s t u i j k i1 ≡ x
+  wrong t u i j k l = x
+|}
+        )
+        "at the endpoint i0");
+  it "should preserve parameter, positivity and split checks on cubes"
+    (fun () ->
+      let cube domain =
+        cubical ^ "  cube : (x y : " ^ domain
+        ^ ") (p q : x ≡ y) (r s : p ≡ q) → r ≡ s\n"
+      in
+      rejects ~bare:true (cube "T Bool") "applied to the declared parameters";
+      rejects ~bare:true (cube "A") "unsupported: higher inductive types";
+      rejects ~bare:true
+        (cubical
+       ^ "  neg : (f : T A → A) (x y : T A) (p q : x ≡ y) (r s : p ≡ q) → r ≡ s\n"
+        )
+        "not strictly positive";
+      rejects ~bare:true
+        (cube "T A" ^ "read : T Bool → Bool\nread (point x) = x\n")
+        "unsupported: pattern matching on higher inductive types");
   it "should refuse to compile a square as a single interval split" (fun () ->
       let read = square ^ "read : T Bool → Bool\nread (point b) = true\n" in
       List.iter
