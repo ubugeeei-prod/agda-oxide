@@ -297,7 +297,7 @@ Issue4786a.agda	VariableIsErased	@14:18: typing: [VariableIsErased] Variable A i
 Issue4786c.agda	VariableIsErased	@7:48: typing: [VariableIsErased] Variable A is declared erased
 Issue4986a.agda	VariableIsErased	@12:16: typing: [VariableIsErased] Variable g is declared erased
 Issue5058.agda	UnsolvedConstraints,UnsolvedMetaVariables	@26:9: typing: unsolved metavariable: this implicit argument cannot be inferred
-Issue5058b.agda	UnsolvedConstraints,UnsolvedMetaVariables	@13:9: typing: unsolved metavariable: this implicit argument cannot be inferred
+Issue5058b.agda	UnsolvedConstraints,UnsolvedMetaVariables	@16:8: typing: unsolved metavariable: this implicit argument cannot be inferred
 Issue5079.agda	SplitError.ErasedDatatype.SeveralConstructors	@9:6: typing: [SplitError.ErasedDatatype.SeveralConstructors] Cannot branch on erased argument of datatype Bool
 Issue5363b.agda	VariableIsErased	@10:17: typing: [VariableIsErased] Variable a is declared erased
 Issue5410-1.agda	DefinitionIsErased	@18:7: typing: [DefinitionIsErased] Identifier A.M′.some-boolean is declared erased

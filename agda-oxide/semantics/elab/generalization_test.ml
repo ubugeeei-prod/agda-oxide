@@ -4,6 +4,26 @@ open Source_cases
 
 let () =
   describe "generalization" @@ fun it ->
+  it "should infer the family index before checking an erased use" (fun () ->
+      let options = "{-# OPTIONS --cubical-compatible --erasure #-}\n" in
+      let signature =
+        {|
+postulate
+  A : Set
+  P : A → Set
+  Q : {x : A} → P x → P x → Set
+variable
+  B : Set
+  @0 q : B
+postulate
+  F : ∀ p → Q p q → Set
+|}
+      in
+      accepts ~options signature;
+      rejects ~options
+        (signature
+       ^ "use : {@0 x : A} ({q} p : P x) (r : Q p q) → Set\nuse = F\n")
+        "unsolved metavariable");
   let indexed =
     {|
 postulate
