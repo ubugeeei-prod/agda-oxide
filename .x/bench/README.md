@@ -1035,3 +1035,15 @@ detected 256 of 360 changes with 104 survivors, zero exclusions and
 zero timeouts. Removing the record exclusion changed the set of sites.
 For the improvement on a fixed implementation see
 [decision 0796](../decisions/0796_index_splitting_tests.md).
+
+## Record sorts
+
+For [decision 0806](../decisions/0806_record_sort_quantity.md),
+check 128 records of the form `record R (A : Set ℓ) : Set ℓ` with
+one field of type A and a shared generalizable level under erasure.
+Agda 2.8.0 with double checking accepted the control. Both pinned
+OxCaml dev builds reported 384 definitions. Across ten alternating
+fresh-process pairs after two warm-ups on Darwin arm64, the median
+wall time was 9.66 ms at `c4bb382e` and 9.87 ms with the change.
+The full corpus was running concurrently.
+[Raw samples](history/2026_12_12_record_sorts/record_sorts.csv).

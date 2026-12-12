@@ -76,7 +76,12 @@ let data_header ?(is_record = false) e ctx token name params
       0 params
   in
   let term =
-    if is_record then fst (Expression.check_type e inner signature)
+    if is_record then
+      (* The telescope already includes variables from the sort. Check it
+         at the same quantity as a datatype signature without generalizing
+         it a second time. *)
+      erased_position e true (fun () ->
+          fst (Expression.check_type e inner signature))
     else
       (* Generalization after the parameter telescope introduces indices. *)
       let term, _, _ = Generalization.signature ~sorts:true e inner signature in

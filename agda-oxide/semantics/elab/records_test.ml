@@ -148,6 +148,28 @@ record Sub (R : ℕ → ℕ → Set) : Set₁ where
 
 let () =
   describe "records" @@ fun it ->
+  it "should use an erased level in the record sort only at compile time"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let levels = "open import Agda.Primitive using (Level)\n" in
+      let explicit =
+        levels
+        ^ "record R (@0 ℓ : Level) (A : Set ℓ) : Set ℓ where\n  field x : A\n"
+      in
+      accepts ~options explicit;
+      accepts ~options:"{-# OPTIONS --erasure --without-K #-}\n" explicit;
+      accepts ~options
+        (levels
+       ^ "variable\n\
+         \  @0 ℓ : Level\n\
+          record R (A : Set ℓ) : Set ℓ where\n\
+         \  field x : A\n");
+      rejects ~options
+        (explicit ^ "  leak : Level\n  leak = ℓ\n")
+        "Variable ℓ is declared erased";
+      rejects ~options
+        (levels ^ "record R (@0 ℓ : Level) : Set ℓ where\n  field x : Set ℓ\n")
+        "a field does not fit");
   it "should keep instance parameters in the record module and its constructor"
     (fun () ->
       let source =

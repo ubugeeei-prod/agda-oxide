@@ -35,6 +35,9 @@ let cases =
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Prim/Double.agda",
       haskell,
       Check (Ok 6) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Prim/Strict.agda",
+      haskell,
+      Check (Ok 3) );
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Prim/Monoid.agda",
       haskell,
       Check (Ok 118) );
