@@ -29,6 +29,20 @@ module PairEquality {A : Set} {B : A → Set} {p@(x , u) q@(y , v) : Σ A B} whe
   from-fields : Σ (x ≡ y) (λ eq → transport-field B eq u ≡ v) → p ≡ q
   from-fields (refl , refl) = refl
 
+-- The two second fields can live in different families. Refinement at
+-- the first projection transports the right payload in its own family.
+module Compare {I : Set} (A B : I → Set)
+               ((x , u) : Σ I A) ((y , v) : Σ I B) where
+  align : x ≡ y → B y → B x
+  align refl w = w
+
+  keep : x ≡ y → B x
+  keep refl = v
+
+keeps-right : {I : Set} (A B : I → Set) (x : I) (u : A x) (v : B x) →
+              Compare.keep A B (x , u) (x , v) refl ≡ v
+keeps-right A B x u v = refl
+
 -- Matching on a value of an indexed family unifies the family's indices with
 -- those of each constructor. The unifier uses four rules; these are the facts
 -- about constructors that justify them, stated for ℕ.

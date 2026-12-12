@@ -149,6 +149,33 @@ let depends_through_types e (ctx : ctx) slot term =
       done;
       seen.(slot)
 
+(* Two instances of an eta record can have the same first field type
+   and different families for the remaining fields. Project each type
+   at its own parameters. No earlier field is needed for this domain. *)
+let same_first_field e ctx ~domain slot other projection left right =
+  let relevant slot =
+    let binder = slot_binder ctx slot in
+    not (binder.irrelevant || binder.erased)
+  in
+  match (left, Core.force e.core right) with
+  | VDef (data, _), VDef (other_data, _)
+    when data = other_data && relevant slot && relevant other
+         && not (Ids.mem e.session.erased projection) -> (
+      let field_type slot type_ =
+        Session.spine_type e type_ (slot_value ctx slot)
+          [ EProj (0, projection) ]
+      in
+      match (field_type slot left, field_type other right) with
+      | Some a, Some b ->
+          Core.convertible e.core ctx.level a b
+          && Option.fold ~none:true
+               ~some:(Core.convertible e.core ctx.level a)
+               domain
+          && not
+               (depends_through_types e ctx slot (Var (ctx.level - 1 - other)))
+      | _ -> false)
+  | _ -> false
+
 (* A fresh constructor field may be bound by the pattern of a run-time
    index instead of its erased declaration. For both data and record
    constructors, only a full application exposes its run-time fields.
@@ -274,7 +301,11 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
         let type_ = Core.force e.core (slot_type ctx slot) in
         let compatible () =
           if field = other_field && projection = other_projection then
-            Core.convertible e.core ctx.level type_ (slot_type ctx other)
+            let other_type = slot_type ctx other in
+            Core.convertible e.core ctx.level type_ other_type
+            || field = 0
+               && same_first_field e ctx ~domain slot other projection type_
+                    other_type
           else
             match product_field e ctx slot field projection with
             | None -> false

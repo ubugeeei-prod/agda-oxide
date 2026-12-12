@@ -927,6 +927,64 @@ same refl refl refl = refl
         (triple
        ^ "bad : {p q : Triple} → right p ≡ right q → p ≡ q\nbad refl = refl\n")
         "!=<");
+  it "should refine a shared first field without identifying the two families"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let pairs =
+        {|
+open import Agda.Builtin.Sigma
+
+module Compare {I : Set} (A B : I → Set)
+               ((x , u) : Σ I A) ((y , v) : Σ I B) where
+|}
+      in
+      accepts ~options
+        (pairs
+       ^ {|
+  align : x ≡ y → B y → B x
+  align refl w = w
+
+  keep : x ≡ y → B x
+  keep refl = v
+
+  reverse : y ≡ x → A x → A y
+  reverse refl w = w
+|}
+        );
+      rejects ~options (pairs ^ "  bad : x ≡ y → B x\n  bad refl = u\n") "!=<";
+      rejects ~options
+        (pairs ^ "  bad : x ≡ y → x ≡ y → ℕ\n  bad refl refl = 0\n")
+        "cannot eliminate the reflexive equation";
+      let witness =
+        pairs
+        ^ {|
+  data Witness : I → Bool → Set where
+    hit : Witness x true
+|}
+      in
+      accepts ~options (witness ^ "  empty : Witness y false → ℕ\n  empty ()\n");
+      rejects ~options
+        (witness ^ "  bad : Witness y true → ℕ\n  bad ()\n")
+        "the constructor hit applies");
+  it "should require eta when matching keys at distinct record parameters"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let record directive =
+        "record Bundle (A : Set) : Set where\n" ^ directive
+        ^ {|
+  constructor make
+  field
+    key : ℕ
+    content : A
+open Bundle
+same : (x : Bundle ℕ) (y : Bundle Bool) → key x ≡ key y → ℕ
+same x y refl = key x
+|}
+      in
+      accepts ~options (record "");
+      rejects ~options
+        (record "  no-eta-equality\n")
+        "cannot decide whether the constructor refl applies");
   it "should refine only the selected fields across distinct projections"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
