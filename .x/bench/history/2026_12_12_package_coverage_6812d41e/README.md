@@ -39,6 +39,15 @@ Data.Rational, vector and subset modules plus Data.Rational.Solver.
 Check Data.List.Relation.Unary.Sufficient as a separate root.
 Both checks passed, including the solver in the upstream run.
 
+Agda 2.8.0 also accepted one module importing **all 1,102 accepted roots**
+in path order. Use plain imports as in the Cubical procedure below and
+`--warning=noUnsupportedIndexedMatch` from the standard library. Set
+`{-# OPTIONS --guardedness --sized-types --rewriting #-}` on the importer
+only. Without guardedness the importer cannot import Codata.Guarded.M.
+The check emitted warnings, including deprecations. This aggregate run
+shares interfaces within the exported tree. It checks the positive set
+and leaves the 84 rejections unclassified by upstream.
+
 ## Cubical
 
 The [per-root outcomes](cubical/cubical.json) add NatMinusOne and
