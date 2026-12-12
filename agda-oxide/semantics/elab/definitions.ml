@@ -536,6 +536,33 @@ let lambda_binders e ctx (arguments : Parse.expr Mixfix.tree list) =
              fail e (Operators.tree_token e tree) "not a valid let binding")
        arguments)
 
+(* Agda's [checkMacroType]: the last argument of a macro is the hole, of
+   type [Term], and its result is [TC ⊤]. *)
+let check_macro_type e token id =
+  let term_type = Quotation.tactic_type e token in
+  let rec last level type_ =
+    match Core.force e.core type_ with
+    | VPi (binder, domain, closure) -> (
+        let codomain = Core.instantiate e.core closure (VRigid (level, [])) in
+        match Core.force e.core codomain with
+        | VPi _ -> last (level + 1) codomain
+        | _ -> (level, VPi (binder, domain, closure)))
+    | other -> (level, other)
+  in
+  let level, result = last 0 (Core.global e.core id).type_value in
+  let expected = Core.eval e.core [] term_type in
+  match Core.equate e.core level result expected with
+  | () -> ()
+  | exception Mismatch ->
+      fail e token "Result type of a macro must be Term → TC ⊤"
+
+let register_macro e token id =
+  match e.macro_block with
+  | Some nesting when nesting = e.nesting ->
+      check_macro_type e token id;
+      Ids.replace e.session.macros id ()
+  | _ -> ()
+
 let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
     =
   match (clause.rhs, clause.where_) with
@@ -560,6 +587,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
         ?defer:(declaration_deferral e ~defer_metas:false)
         e mark;
       let id = add_function e ctx name (quote e ctx type_) in
+      register_macro e token id;
       if e.compile_time > 0 then Ids.replace e.session.erased id ();
       let rec wrap count tree =
         if count = 0 then tree else wrap (count - 1) (Bind tree)

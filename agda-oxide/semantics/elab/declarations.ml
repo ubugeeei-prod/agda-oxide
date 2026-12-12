@@ -120,26 +120,6 @@ let face_systems e (clauses : (int * Parse.clause) list) =
   in
   group clauses
 
-(* Agda's [checkMacroType]: the last argument of a macro is the hole, of
-   type [Term], and its result is [TC ⊤]. *)
-let check_macro_type e token id =
-  let term_type = Quotation.tactic_type e token in
-  let rec last level type_ =
-    match Core.force e.core type_ with
-    | VPi (binder, domain, closure) -> (
-        let codomain = Core.instantiate e.core closure (VRigid (level, [])) in
-        match Core.force e.core codomain with
-        | VPi _ -> last (level + 1) codomain
-        | _ -> (level, VPi (binder, domain, closure)))
-    | other -> (level, other)
-  in
-  let level, result = last 0 (Core.global e.core id).type_value in
-  let expected = Core.eval e.core [] term_type in
-  match Core.equate e.core level result expected with
-  | () -> ()
-  | exception Mismatch ->
-      fail e token "Result type of a macro must be Term → TC ⊤"
-
 (* An interleaved block puts all clauses at the first clause's position,
    and all constructors at the first data body's position. Signatures
    stay in place, so a later signature does not enter an earlier scope. *)
@@ -418,11 +398,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
         | None -> false
       in
       let declared id =
-        (match e.macro_block with
-        | Some nesting when nesting = e.nesting ->
-            check_macro_type e token id;
-            Ids.replace e.session.macros id ()
-        | _ -> ());
+        register_macro e token id;
         if global_instance then (
           e.instance_declared <- id :: e.instance_declared;
           Instances.register ~prefix:ctx.level e token id)

@@ -16,6 +16,24 @@ let () =
       ]
   in
   let run tactic = header ^ "x : ℕ\nx = unquote (λ h → " ^ tactic ^ ")\n" in
+  it "should check inferred macro types and quote arguments of aliases"
+    (fun () ->
+      let alias =
+        header
+        ^ {|
+doCopy : Term → Term → TC ⊤
+doCopy x h = unify x h
+macro
+  copy = doCopy
+answer : ℕ
+answer = copy 4
+|}
+      in
+      accepts (alias ^ "ok : answer ≡ 4\nok = refl\n");
+      rejects (alias ^ "bad : answer ≡ 5\nbad = refl\n") "!=<";
+      rejects
+        (header ^ "macro\n  copy = zero\n")
+        "Result type of a macro must be Term → TC ⊤");
   it "should preserve hidden record parameters through inferType and normalise"
     (fun () ->
       accepts ~bare:true
