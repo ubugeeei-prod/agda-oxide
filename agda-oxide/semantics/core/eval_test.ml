@@ -307,6 +307,49 @@ let () =
       raises ~expected:"depth budget"
         ~matches:(function Resource_exhausted Depth -> true | _ -> false)
         (fun () -> ignore (Eval.eval (create ~max_depth:0 ()) [] applied)));
+  it "should preserve every argument and the captured environment" (fun () ->
+      let st = create ~max_depth:1 ~max_steps:0 () in
+      let binder = explicit "_" in
+      let value i = VLit (Nat i) in
+      for count = 1 to 8 do
+        let arguments = List.init count (fun i -> value (i + 1)) in
+        for index = 0 to count do
+          let term =
+            List.fold_left
+              (fun body _ -> Lam (binder, body))
+              (Var index) arguments
+          in
+          let fn = Eval.eval st [ value 0 ] term in
+          let actual = Eval.apply_all st fn arguments in
+          assert_eq ~expected:(value (count - index)) actual;
+          equal_int ~expected:0 (depth st)
+        done
+      done);
+  it "should keep the final curried body inside its depth limit" (fun () ->
+      let binder = explicit "_" in
+      let rec wrap n term =
+        if n = 0 then term else wrap (n - 1) (Lam (binder, term))
+      in
+      let count = 128 in
+      let nested = App (Lam (binder, Var count), Var 0) in
+      let term = wrap count nested in
+      let arguments = List.init count (fun i -> VLit (Nat i)) in
+      let run st = Eval.apply_all st (Eval.eval st [] term) arguments in
+      raises ~expected:"nested application depth"
+        ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+        (fun () -> ignore (run (create ~max_depth:1 ())));
+      let st = create ~max_depth:2 ~max_steps:0 () in
+      assert_eq ~expected:(VLit (Nat 0)) (run st);
+      equal_int ~expected:0 (depth st));
+  it "should release curried depth before applying surplus arguments" (fun () ->
+      let binder = explicit "_" in
+      let first = Lam (binder, Lam (binder, Var 1)) in
+      let identity = Lam (binder, Var 0) in
+      let call = App (App (first, identity), Lit (Nat 5)) in
+      let st = create ~max_depth:1 ~max_steps:0 () in
+      let result = Eval.eval st [] (App (call, Lit (Nat 13))) in
+      assert_eq ~expected:(VLit (Nat 13)) result;
+      equal_int ~expected:0 (depth st));
   it "should quote neutral applications in their original argument order"
     (fun () ->
       let st = create () in

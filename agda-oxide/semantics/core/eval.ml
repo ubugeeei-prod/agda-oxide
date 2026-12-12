@@ -2226,52 +2226,38 @@ and[@inline never] run_literal st id slot cases fallback env size arguments all
   | _ -> raise (Internal "split on a non-literal value")
 
 and instantiate st closure argument =
-  enter st;
-  let value =
-    match closure.body with
-    | Var 0 -> argument
-    | Var index -> lookup closure.env (index - 1)
-    | body -> eval st (argument :: closure.env) body
-  in
-  st.depth <- st.depth - 1;
-  value
+  instantiate_body st closure.env closure.body argument
 
-(* [instantiate] for a closure that has not been built: the last binder of a
-   curried lambda applied in [apply_body]. *)
-and instantiate_body st env body argument =
-  enter st;
-  let value =
-    match body with
-    | Var 0 -> argument
-    | Var index -> lookup env (index - 1)
-    | body -> eval st (argument :: env) body
-  in
-  st.depth <- st.depth - 1;
-  value
+and instantiate_body st env body argument = apply_body st env body argument []
 
-(* Apply a value to several arguments in order. A lambda whose body is
-   another lambda takes the next argument straight into its environment,
-   instead of building the inner closure only to apply it at once. Each
-   binder taken this way passes the depth check that [instantiate] makes. *)
 and apply_all st fn = function
   | [] -> fn
   | argument :: rest -> apply_from st fn argument rest
 
 and apply_from st fn argument rest =
-  match (fn, rest) with
-  | VLam (_, { env; body = Lam (_, inner) }), next :: rest ->
-      enter st;
-      st.depth <- st.depth - 1;
-      apply_body st (argument :: env) inner next rest
+  match fn with
+  | VLam (_, { env; body }) -> apply_body st env body argument rest
   | _ -> apply_all st (apply st fn argument) rest
 
+(* Consecutive lambdas move each argument straight into the environment.
+   Each intermediate application would release its depth and immediately
+   re-enter at the same depth. Keep that slot until the final body returns. *)
 and apply_body st env body argument rest =
-  match (body, rest) with
-  | Lam (_, inner), next :: rest ->
-      enter st;
-      st.depth <- st.depth - 1;
-      apply_body st (argument :: env) inner next rest
-  | _ -> apply_all st (instantiate_body st env body argument) rest
+  enter st;
+  let rec take env body argument rest =
+    match (body, rest) with
+    | Lam (_, inner), next :: rest -> take (argument :: env) inner next rest
+    | _ ->
+        let value =
+          match body with
+          | Var 0 -> argument
+          | Var index -> lookup env (index - 1)
+          | body -> eval st (argument :: env) body
+        in
+        st.depth <- st.depth - 1;
+        apply_all st value rest
+  in
+  take env body argument rest
 
 and apply st fn argument =
   match fn with
