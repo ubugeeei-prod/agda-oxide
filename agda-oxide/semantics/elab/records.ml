@@ -104,6 +104,9 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       if not (is_pending e id) then e.pending <- (id, name) :: e.pending
   | Some body ->
       e.pending <- List.filter (fun (other, _) -> other <> id) e.pending;
+      let info = Option.get (datatype_of e id) in
+      if not info.record then
+        fail e name "a datatype cannot be defined as a record";
       let outer_fixities = e.fixities and outer_notations = e.field_notations in
       let record_fixities = declared_fixities e (Scope.no_names ()) body in
       let field_fixity spelling =
@@ -112,7 +115,6 @@ let record ~body:elaborate ~between e ctx token name params signature body =
         | Some fixity -> fixity
       in
       e.fixities <- Names.fold Names.add record_fixities outer_fixities;
-      let info = Option.get (datatype_of e id) in
       let sort = data_sort e inner id in
       let constructor_name = ref None in
       let eta = ref None in

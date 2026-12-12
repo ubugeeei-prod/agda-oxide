@@ -129,6 +129,28 @@ module _ {A : Set} (equal : A → A → Set) where
   recover : {x y : A} {r : Related x y} → IsEquality r → equal x y
   recover (exact evidence) = evidence
 
+-- The last constructor fixes the universe of A in the index and in
+-- the first constructor. Both cases return the same index.
+module InferredUniverse where
+  open import Agda.Primitive using (Level) renaming (_⊔_ to _⊔ˡ_)
+
+  module _ {a p : Level} where
+    data AtLevel (A : Set a) : Set where
+      here : AtLevel A
+
+    data AtIndex {A} (P : A → Set p) : A → Set (a ⊔ˡ p) where
+      direct : (x : A) → P x → AtIndex P x
+      tagged : (x : A) → AtLevel A → AtIndex P x
+
+    index : {A : Set a} {P : A → Set p} {x : A} → AtIndex P x → A
+    index (direct x _) = x
+    index (tagged x _) = x
+
+    index-law : {A : Set a} {P : A → Set p} {x : A} (w : AtIndex P x) →
+                index w ≡ x
+    index-law (direct _ _) = refl
+    index-law (tagged _ _) = refl
+
 ------------------------------------------------------------------------
 -- A homogeneous square between two previously checked paths. A is the
 -- target family at one fixed parameter spine. Both the edges and the

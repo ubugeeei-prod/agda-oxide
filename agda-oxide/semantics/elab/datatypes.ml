@@ -17,7 +17,7 @@ let rec flatten_instances (declarations : Parse.declaration list) =
    a small family indexed by a large type would otherwise decide equations
    between large values. A datatype in [Prop l] is compared as [Set l]. The
    sort cannot depend on the indices, so it is valid under all of them. *)
-let index_sorts e inner (signature : Parse.expr) type_ sort =
+let index_sorts e inner token type_ sort =
   let sort =
     match sort with VProposition level -> VUniverse level | sort -> sort
   in
@@ -27,7 +27,7 @@ let index_sorts e inner (signature : Parse.expr) type_ sort =
         let index_sort =
           try Kernel.core_sort e ctx (quote e ctx domain)
           with Kernel.Ill_typed reason ->
-            fail e signature.first
+            fail e token
               ("the sort of the index " ^ show e ctx domain ^ " is not known: "
              ^ reason)
         in
@@ -36,7 +36,7 @@ let index_sorts e inner (signature : Parse.expr) type_ sort =
           (match index_sort with VSize_universe -> false | _ -> true)
           && not (Core.sort_leq e.core ctx.level index_sort sort)
         then
-          fail e signature.first
+          fail e token
             ("without K, the index " ^ show e ctx domain ^ " of sort "
             ^ show e ctx (VSort index_sort)
             ^ " does not fit in the datatype's sort " ^ show e ctx (VSort sort)
@@ -132,8 +132,11 @@ let data_header ?(is_record = false) e ctx token name params
   in
   finish_declaration ~defer e mark;
   let limit = Core.meta_count e.core in
-  if Options.without_k e.options then
-    index_sorts e inner signature (eval e inner term) sort;
+  (* A later constructor can fix the universe of an untyped parameter.
+     Check its indices when the same header range is discharged in [data]. *)
+  let deferred = defer && limit > mark in
+  if Options.without_k e.options && not deferred then
+    index_sorts e inner signature.first (eval e inner term) sort;
   let spelling = text e name in
   fresh e name spelling Definition;
   let closed = close inner term in
@@ -157,7 +160,7 @@ let data_header ?(is_record = false) e ctx token name params
   if e.root then e.session.definitions <- e.session.definitions + 1;
   Ids.replace e.session.datatype_sections id e.sections;
   if e.compile_time > 0 then Ids.replace e.session.erased id ();
-  if defer && limit > mark then e.deferred <- (id, mark, limit) :: e.deferred;
+  if deferred then e.deferred <- (id, mark, limit) :: e.deferred;
   (* An abstract datatype hides its constructors; an opaque block leaves it
      transparent. *)
   if e.sealing = Sealing_abstract then seal e id;
@@ -179,6 +182,13 @@ let untyped_parameters e (params : Parse.binding list) =
             ("unexpected modality annotation in parameter " ^ text e name)
       | _ -> ())
     params
+
+let instantiate_parameters e (ctx : ctx) id =
+  let type_ = ref (Core.global e.core id).type_value in
+  for slot = 0 to ctx.level - 1 do
+    type_ := instantiate_pi e !type_ (slot_value ctx slot)
+  done;
+  !type_
 
 (* As in Agda's [bindParameters], the definition binds only the parameters
    its header names: a written name goes to the next parameter of its
@@ -205,10 +215,7 @@ let reopen_parameters e ctx id (params : Parse.binding list) token =
           binding.names)
       params
   in
-  let type_ = ref (Core.global e.core id).type_value in
-  for slot = 0 to ctx.level - 1 do
-    type_ := instantiate_pi e !type_ (slot_value ctx slot)
-  done;
+  let type_ = ref (instantiate_parameters e ctx id) in
   let inner = ref ctx in
   let names = ref names in
   (* Parameters that came from generalizable variables keep those names; the
@@ -257,10 +264,7 @@ let reopen_parameters e ctx id (params : Parse.binding list) token =
 let data_sort e (inner : ctx) id =
   (* The datatype's sort, as a value over its parameters. *)
   let info = Option.get (datatype_of e id) in
-  let type_ = ref (Core.global e.core id).type_value in
-  for slot = 0 to inner.level - 1 do
-    type_ := instantiate_pi e !type_ (slot_value inner slot)
-  done;
+  let type_ = ref (instantiate_parameters e inner id) in
   let level = ref inner.level in
   for _ = 1 to info.indices do
     type_ := instantiate_pi e !type_ (VRigid (!level, []));
@@ -398,7 +402,21 @@ let data e ctx token name params signature constructors =
   | Some constructors ->
       e.pending <- List.filter (fun (other, _) -> other <> id) e.pending;
       let info = Option.get (datatype_of e id) in
+      if info.record then fail e name "a record cannot be defined as a datatype";
       let sort = data_sort e inner id in
+      let pending_sorts = ref [] in
+      let check_constructor_sort ~defer origin constructor_sort =
+        if not (Core.sort_leq e.core inner.level constructor_sort sort) then
+          if
+            defer
+            && List.exists (fun (other, _, _) -> other = id) e.deferred
+            && (sort_has_meta e inner.level constructor_sort
+               || sort_has_meta e inner.level sort)
+          then pending_sorts := (origin, constructor_sort) :: !pending_sorts
+          else
+            fail e origin
+              "this constructor does not fit in the universe of its datatype"
+      in
       let ids = ref [] in
       let count = ref 0 in
       let names = ref [] in
@@ -562,12 +580,8 @@ let data e ctx token name params signature constructors =
                      may still occur in the type of an inferred field. *)
                   let fields = peel inner.level 0 value in
                   finish_declaration e mark;
-                  if
-                    not (Core.sort_leq e.core inner.level constructor_sort sort)
-                  then
-                    fail e type_.first
-                      "this constructor does not fit in the universe of its \
-                       datatype";
+                  check_constructor_sort ~defer:true type_.first
+                    constructor_sort;
                   let spelling = text e constructor_name in
                   if Spellings.mem spelling !spellings then
                     fail e constructor_name ("duplicate constructor " ^ spelling);
@@ -630,9 +644,19 @@ let data e ctx token name params signature constructors =
          List.partition (fun (other, _, _) -> other = id) e.deferred
        in
        e.deferred <- others;
-       if own <> [] then
+       if own <> [] then (
          finish_declaration e (Core.meta_count e.core)
-           ~also:(List.map (fun (_, first, last) -> (first, last)) own));
+           ~also:(List.map (fun (_, first, last) -> (first, last)) own);
+         if info.indices > 0 && Options.without_k e.options then
+           let origin =
+             match signature with Some x -> x.first | None -> name
+           in
+           index_sorts e inner origin (instantiate_parameters e inner id) sort);
+       (* A constructor preceding the one that solved the level still has
+          to fit. Retry only blocked comparisons, in declaration order. *)
+       List.iter
+         (fun (origin, sort) -> check_constructor_sort ~defer:false origin sort)
+         (List.rev !pending_sorts));
       List.iter
         (fun (token, constructor) -> Instances.register e token constructor)
         (List.rev !instances);

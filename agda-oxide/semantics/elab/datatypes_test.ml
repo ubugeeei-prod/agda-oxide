@@ -459,6 +459,39 @@ module _ {A : Set} (equal : A → A → Set) where
        ^ "data D i : ℕ → Set where\n  c : D i zero\n  d : P i → D i 1\n");
       accepts (positive ^ "data D i : Set\ndata D i where\n  c : P i → D i\n");
       rejects "data D i : Set where\n  c : D i\n" "unsolved metavariable");
+  it "should use a later constructor to infer index and field universes"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let header =
+        {|
+open import Agda.Primitive using (Level; _⊔_)
+module _ {a p : Level} where
+  data Fix (A : Set a) : Set where
+  data D {A} (P : A → Set p) : A → Set (a ⊔ p)|}
+      in
+      let first = " where\n    first : (x : A) → P x → D P x\n" in
+      let second = "    second : (x : A) → Fix A → D P x\n" in
+      accepts ~options (header ^ first ^ second);
+      accepts ~options (header ^ "\n  data D {A} P" ^ first ^ second);
+      rejects ~options (header ^ first) "unsolved metavariable");
+  it "should reject large indices and fields after inferring a parameter"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let header = "data Fix (A : Set₁) : Set where\ndata D {A} (x : A) : " in
+      let indexed = header ^ "A → Set" in
+      let witness = " where\n  witness : Fix A → D x x\n" in
+      let mismatch = "without K, the index A of sort Set₁ does not fit" in
+      accepts ~options:"{-# OPTIONS --safe --with-K #-}\n" (indexed ^ witness);
+      rejects ~options (indexed ^ witness) mismatch;
+      rejects ~options (indexed ^ "\ndata D {A} x" ^ witness) mismatch;
+      rejects ~options
+        (header ^ "Set where\n  first : A → D x\n  witness : Fix A → D x\n")
+        "this constructor does not fit";
+      rejects ~options
+        (indexed ^ "\nrecord D {A} x where\n  field witness : Fix A\n")
+        "a datatype cannot be defined as a record";
+      rejects ~options "record R : Set\ndata R where\n  c : R\n"
+        "a record cannot be defined as a datatype");
   it "should infer a shared parameter annotation from the constructors"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
