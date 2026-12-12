@@ -434,6 +434,21 @@ let cases =
     ( ".x/fixtures/git/cubical/Cubical/Foundations/Cubes.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 42) );
+    ( ".x/fixtures/git/cubical/Cubical/Experiments/FunExtFromUA.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 33) );
+    ( ".x/fixtures/git/standard_library/src/Data/List/Relation/Binary/Sublist/Propositional/Example/UniqueBoundVariables.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 99) );
+    ( ".x/fixtures/git/standard_library/src/Data/Trie.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 78) );
+    ( ".x/fixtures/git/standard_library/src/Data/Trie/NonEmpty.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 110) );
+    ( ".x/fixtures/git/standard_library/src/Data/Vec/Functional/Relation/Unary/All/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 17) );
     ( ".x/fixtures/git/standard_library/src/Algebra/Module/Structures/Biased.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 329) );
