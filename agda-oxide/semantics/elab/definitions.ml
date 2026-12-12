@@ -856,7 +856,8 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                   let binders =
                     List.map
                       (fun (b : binder) ->
-                        if b.irrelevant then { b with irrelevant = false } else b)
+                        if b.irrelevant then { b with irrelevant = false }
+                        else b)
                       ctx.binders
                   in
                   { ctx with binders }
