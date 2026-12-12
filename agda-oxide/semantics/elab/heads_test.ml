@@ -99,6 +99,47 @@ data Light : Set where
       rejects
         (overloaded ^ "c : ℕ\nc = red\n")
         "no constructor of this name builds");
+  it "should infer an overloaded local constructor from later uses" (fun () ->
+      let pairs =
+        {|
+infixr 4 _,_
+record A : Set where
+  constructor _,_
+  field fst snd : ℕ
+record B : Set where
+  constructor _,_
+  field fst snd : ℕ
+use : A → ℕ
+use = A.fst
+useB : B → ℕ
+useB = B.snd
+|}
+      in
+      accepts
+        (pairs
+       ^ {|
+first : ℕ → ℕ
+first n = f
+  where
+  p = n , 1
+  f = use p
+
+second : ℕ → ℕ
+second n = let p = 0 , n in useB p
+
+both : ∀ n → first n ≡ second n
+both n = refl
+|}
+        );
+      rejects
+        (pairs ^ "ok : ℕ\nok = 0\n  where\n  p = 0 , 1\n")
+        "ambiguous constructor";
+      rejects
+        (pairs ^ "bad : ℕ\nbad = use p\n  where\n  p = 0 , true\n")
+        "Bool !=< Nat";
+      rejects
+        (pairs ^ "bad : ℕ\nbad = use p + useB p\n  where\n  p = 0 , 1\n")
+        "A !=< B");
   it "should check an overloaded constructor section after its result is known"
     (fun () ->
       let prefix =

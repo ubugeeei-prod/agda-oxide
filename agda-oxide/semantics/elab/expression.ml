@@ -1581,22 +1581,30 @@ and infer_tree_now e ctx tree =
       in
       check_kan_application e ctx token term;
       result
-  | Head_constructors (ids, reference) ->
-      let id =
+  | Head_constructors (ids, reference) -> (
+      let choice =
         match ids with
-        | [ id ] -> id
-        | _ -> (
-            match constructor_from_arguments e ctx ids arguments with
-            | Some id -> id
-            | None ->
-                fail e token
-                  "ambiguous constructor: its datatype cannot be inferred here")
+        | [ id ] -> Some id
+        | _ -> constructor_from_arguments e ctx ids arguments
       in
-      warn_constructor_use e (Written_use reference) ids id;
-      let type_, arguments =
-        constructor_fields ~check:check_argument e ctx id [] arguments
-      in
-      apply_arguments e ctx token (Con id) type_ arguments
+      match choice with
+      | Some id ->
+          warn_constructor_use e (Written_use reference) ids id;
+          let type_, arguments =
+            constructor_fields ~check:check_argument e ctx id [] arguments
+          in
+          apply_arguments e ctx token (Con id) type_ arguments
+      | None when e.defer_local_types && arguments <> [] ->
+          (* A later use of this local binding may determine its type. *)
+          let expected = eval e ctx (fresh_meta e ctx) in
+          let term =
+            postpone_constructor e ctx token ~use:(Written_use reference) ids
+              arguments expected
+          in
+          (term, expected)
+      | None ->
+          fail e token
+            "ambiguous constructor: its datatype cannot be inferred here")
   | Head_sort universe ->
       sort_application ~check:check_tree e ctx token universe arguments
   | Head_synonym (synonym, reference) ->

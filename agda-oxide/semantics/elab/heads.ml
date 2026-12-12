@@ -1403,6 +1403,67 @@ let rec constructor_result_head e level type_ =
   | VDef (data, _) when datatype_of e data <> None -> Some data
   | _ -> None
 
+(* Later operands or local uses can determine which datatype this builds.
+   The deferred work owns syntax and lexical data only. *)
+let postpone_constructor e ctx token ~use ids arguments expected =
+  let no_instance_arguments id =
+    let rec fields parameters type_ =
+      Core.tick e.core;
+      match type_ with
+      | Pi (_, _, rest) when parameters > 0 -> fields (parameters - 1) rest
+      | Pi ({ visibility = Instance; _ }, _, _) -> false
+      | Pi ({ visibility = Implicit; _ }, _, rest) -> fields 0 rest
+      | Pi (_, _, rest) when arguments <> [] -> fields 0 rest
+      | _ -> true
+    in
+    let constructor = constructor_of e id in
+    fields constructor.parameters (Core.global e.core id).type_
+  in
+  if
+    not
+      (List.for_all (fun arg -> Option.is_none arg.arg_checker) arguments
+      && List.for_all no_instance_arguments ids)
+  then fail e token "ambiguous constructor: the expected type is not yet known";
+  let operands =
+    match arguments with
+    | [] -> Bare_constructor use
+    | arguments ->
+        Written_constructor
+          {
+            use;
+            operands =
+              List.map
+                (fun argument ->
+                  {
+                    constructor_visibility = argument.arg_visibility;
+                    constructor_name = argument.arg_name;
+                    constructor_tree = argument.arg_tree;
+                    constructor_binders = argument.arg_binders;
+                  })
+                arguments;
+            operand_scope = e.scope;
+            operand_fixities = e.fixities;
+            operand_notations = e.field_notations;
+            operand_erasing = e.erasing;
+            operand_compile_time = e.compile_time;
+          }
+  in
+  Core.set_origin e.core token;
+  let constructor_meta = Core.meta_count e.core in
+  let term = typed_meta e ctx token expected in
+  e.constructor_obligations <-
+    {
+      constructor_ctx = ctx;
+      constructor_meta;
+      constructor_placeholder = eval e ctx term;
+      constructor_type = expected;
+      constructor_token = token;
+      constructor_candidates = ids;
+      constructor_operands = operands;
+    }
+    :: e.constructor_obligations;
+  term
+
 (* Check the unique candidate as an ordinary constructor. Only a datatype
    value expected directly in this context supplies its parameters. *)
 let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
@@ -1472,60 +1533,6 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
               ("no constructor of this name builds " ^ show e ctx expected)
         | candidates -> candidates)
   in
-  let no_instance_arguments id =
-    let rec fields parameters type_ =
-      Core.tick e.core;
-      match type_ with
-      | Pi (_, _, rest) when parameters > 0 -> fields (parameters - 1) rest
-      | Pi ({ visibility = Instance; _ }, _, _) -> false
-      | Pi ({ visibility = Implicit; _ }, _, rest) -> fields 0 rest
-      | Pi (_, _, rest) when arguments <> [] -> fields 0 rest
-      | _ -> true
-    in
-    let constructor = constructor_of e id in
-    fields constructor.parameters (Core.global e.core id).type_
-  in
-  let postpone () =
-    let operands =
-      match arguments with
-      | [] -> Bare_constructor use
-      | arguments ->
-          Written_constructor
-            {
-              use;
-              operands =
-                List.map
-                  (fun argument ->
-                    {
-                      constructor_visibility = argument.arg_visibility;
-                      constructor_name = argument.arg_name;
-                      constructor_tree = argument.arg_tree;
-                      constructor_binders = argument.arg_binders;
-                    })
-                  arguments;
-              operand_scope = e.scope;
-              operand_fixities = e.fixities;
-              operand_notations = e.field_notations;
-              operand_erasing = e.erasing;
-              operand_compile_time = e.compile_time;
-            }
-    in
-    Core.set_origin e.core token;
-    let constructor_meta = Core.meta_count e.core in
-    let term = typed_meta e ctx token expected in
-    e.constructor_obligations <-
-      {
-        constructor_ctx = ctx;
-        constructor_meta;
-        constructor_placeholder = eval e ctx term;
-        constructor_type = expected;
-        constructor_token = token;
-        constructor_candidates = ids;
-        constructor_operands = operands;
-      }
-      :: e.constructor_obligations;
-    term
-  in
   match Core.force e.core expected with
   | VDef (data, spine) when datatype_of e data <> None ->
       let id = choose "ambiguous constructor" (known_candidates data) in
@@ -1557,14 +1564,8 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
               with
               | Some id -> check_id id []
               | None
-                when (match type_ with VFlex _ | VPi _ -> true | _ -> false)
-                     && List.for_all
-                          (fun arg -> Option.is_none arg.arg_checker)
-                          arguments
-                     && List.for_all no_instance_arguments ids ->
-                  (* Later operands can determine which datatype this builds.
-                     The deferred work owns syntax and lexical data only. *)
-                  postpone ()
+                when match type_ with VFlex _ | VPi _ -> true | _ -> false ->
+                  postpone_constructor e ctx token ~use ids arguments expected
               | None ->
                   fail e token
                     "ambiguous constructor: the expected type is not yet known")
