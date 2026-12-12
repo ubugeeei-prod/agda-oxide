@@ -962,6 +962,52 @@ let () =
       let result = Eval.eval st [] (App (call, Lit (Nat 13))) in
       assert_eq ~expected:(VLit (Nat 13)) result;
       equal_int ~expected:0 (depth st));
+  it "should find the transport parent exactly where readback would" (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let b = explicit "x" in
+        let parent = VRigid (1, []) and other = VRigid (0, []) in
+        let meta = fresh_meta st in
+        let head = add st "neutral" set Axiom in
+        let pending = VFlex (meta, []) in
+        let env = [ parent; other ] in
+        let run expected value =
+          assert_eq ~expected (free_in 0 (Eval.quote st 2 value));
+          assert_eq ~expected (Eval.mentions_parent st 1 value);
+          equal_int ~expected:0 (depth st)
+        in
+        let arg = [ EProj (0, head); EApp parent ] in
+        run true (VRigid (0, arg));
+        run true (VDef (head, arg));
+        run true (VFlex (meta, arg));
+        run true (VBlocked (head, arg, meta));
+        run false (VCon (head, [ other; VLit (Nat 0) ]));
+        run true (VCon (head, [ other; parent ]));
+        run false (VLam (b, { env; body = Var 0 }));
+        run true (VLam (b, { env; body = Lam (b, Var 2) }));
+        run false (VPi (b, other, { env; body = Var 2 }));
+        run true (VPi (b, parent, { env; body = Var 0 }));
+        run true (VPi (b, other, { env; body = Var 1 }));
+        let tactic = { b with tactic = Some (Var 0) } in
+        run true (VPi (tactic, other, { env; body = Var 0 }));
+        run false (VLam (tactic, { env; body = Var 0 }));
+        let universe = VSort (VUniverse (VLevel (1, [ (pending, 2) ]))) in
+        run false universe;
+        st.metas.(meta).solution <- Some parent;
+        run true universe;
+        run true (VSort (VStrict pending));
+        run true (VSort (VProposition pending));
+        st.metas.(meta).solution <- None;
+        run false universe
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
+  it "should respect readback depth when checking a transport parent" (fun () ->
+      let st = create ~eval_mode:Native ~max_depth:1 () in
+      raises ~expected:"nested parent query"
+        ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+        (fun () ->
+          ignore
+            (Eval.mentions_parent st 1 (VSort (VUniverse (VRigid (1, [])))))));
   it "should quote neutral applications in their original argument order"
     (fun () ->
       let st = create () in
@@ -2561,6 +2607,52 @@ let () =
     let transp = add st "transp" set (Primitive (Kan (Transport, names))) in
     (names, transp)
   in
+  it
+    "should keep both projections if the field type or its level needs the \
+     parent" (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let names, transp = transport_fixture st in
+        let record name n =
+          add st name set (datatype ~record:true ~eta:true ~parameters:n ())
+        in
+        let outer = record "Outer" 0 and inner = record "Inner" 1 in
+        let b = explicit "x" in
+        let fst =
+          add st "first" (Pi (b, Def outer, App (Def inner, Var 0))) Axiom
+        in
+        let snd = add st "second" set Axiom in
+        let field id projection plan =
+          complete st id [||] [| projection |];
+          match (global st id).definition with
+          | Datatype info -> info.transport_parameters <- [| plan |]
+          | _ -> fail "missing record"
+        in
+        field outer fst Needs_filler;
+        let const body = Eval.eval st [] (Lam (b, body)) in
+        let base = VRigid (0, []) in
+        let spine =
+          [
+            EProj (0, fst);
+            EApp base;
+            EApp (VDef (names.endpoints.zero, []));
+            EApp (const (Def outer));
+            EApp (const (Def level_zero));
+          ]
+        in
+        let run level domain =
+          field inner snd (Independent_field { level; domain });
+          Eval.project st (VDef (transp, spine)) 0 snd
+        in
+        let expected = VDef (transp, EProj (0, snd) :: spine) in
+        assert_eq ~expected (run (Var 1) set);
+        assert_eq ~expected (run (Def level_zero) (Var 1));
+        assert_eq
+          ~expected:(VRigid (0, [ EProj (0, snd); EProj (0, fst) ]))
+          (run (Def level_zero) set);
+        equal_int ~expected:0 (depth st)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
   it "should open a transport above the live levels of nested closures"
     (fun () ->
       let st = create ~eval_mode:Native () in

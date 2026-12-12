@@ -3077,8 +3077,8 @@ and project_transport st id spine family face base field projection =
               let level, domain = (eval st env level, eval st env domain) in
               if
                 parent <> None
-                && (free_in 0 (quote st (size + 2) level)
-                   || free_in 0 (quote st (size + 2) domain))
+                && (mentions_parent st (size + 1) level
+                   || mentions_parent st (size + 1) domain)
               then stuck ()
               else move (VSort (VUniverse level)) domain)
       | _ -> stuck ())
@@ -3252,6 +3252,46 @@ and force_for_quote st = function
   | value -> force st value
 
 and quote st level value = quote_part st None level value
+
+(* Test the same occurrence as [free_in 0 (quote st (parent + 1) value)].
+   Quotation shifts the index under binders, but the parent's rigid
+   level stays fixed. Only Pi tactics participate in [free_in]. *)
+and mentions_parent st parent value =
+  match st.evaluation with
+  | Families _ when st.operand_capture = None && not (rewriting_active st) ->
+      occurs_in_readback st parent (parent + 1) value
+  | _ -> free_in 0 (quote st (parent + 1) value)
+
+and occurs_in_readback st parent level value =
+  enter st;
+  let occurs value = occurs_in_readback st parent level value in
+  let argument = function EApp arg -> occurs arg | EProj _ -> false in
+  let body closure =
+    occurs_in_readback st parent (level + 1)
+      (instantiate st closure (VRigid (level, [])))
+  in
+  let found =
+    match force_for_quote st value with
+    | VRigid (i, spine) -> i = parent || List.exists argument spine
+    | VFlex (_, spine) | VDef (_, spine) | VBlocked (_, spine, _) ->
+        List.exists argument spine
+    | VCon (_, fields) -> List.exists occurs fields
+    | VLam (_, closure) -> body closure
+    | VPi (binder, domain, closure) ->
+        (match binder.tactic with
+        | None -> false
+        | Some tactic -> occurs (eval st closure.env tactic))
+        || occurs domain || body closure
+    | VSort (VUniverse v | VProposition v | VStrict v) -> occurs v
+    | VLevel (_, atoms) -> List.exists (fun (atom, _) -> occurs atom) atoms
+    | VSort
+        ( VOmega _ | VStrict_omega _ | VProposition_omega _ | VInterval_universe
+        | VLevel_universe | VSize_universe )
+    | VLit _ ->
+        false
+  in
+  st.depth <- st.depth - 1;
+  found
 
 and quote_line st level value =
   match st.evaluation with

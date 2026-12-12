@@ -73,3 +73,16 @@ The finish record includes skipped log entries beyond 2,048 and live
 slot replacements. Syntax counts cover readback misses at the observed
 constructors. Value counts cover lambda and Pi evaluation and projected
 lines. They are not heap sizes. The observer is absent from production.
+
+## 2. Check dependence before moving a field
+
+In the Slice.Base scope the observer saw 831 parent tests (35,412
+inclusive steps) and 2,340 moves (101,498 inclusive steps). The parent
+test did not occur in the observed Woset, AbGroup or Cubes scopes.
+The [five paired rounds](parent.csv) compare forwarding alone with
+direct occurrence testing. Slice.Base fell from 3,675,941 to 3,675,395
+steps and 1,839,961,512 to 1,826,358,992 bytes (−0.74%). Median paired
+wall and CPU differences were −1.67% and −2.19%. Categories.Isomorphism
+allocated 345,616 fewer bytes with +0.06% CPU. Subtypes and two snd
+bindings had unchanged steps and allocation. Their paired CPU changes
+were −0.27% and −0.08%.
