@@ -486,6 +486,11 @@ let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
     | meta :: rest -> (
         match type_of meta with
         | None -> take parent count rest
+        | Some type_
+          when !(e.size_constraints) <> []
+               && Option.is_some (Sizes.size_type e type_)
+               && Sizes.constrained e meta ->
+            take parent count rest
         | Some type_ ->
             let name = parent ^ "." ^ string_of_int (count + 1) in
             Core.keep_meta e.core meta;

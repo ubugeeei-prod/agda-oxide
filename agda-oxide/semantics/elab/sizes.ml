@@ -705,6 +705,19 @@ let rec solver_expression e value =
       Some (Size_solver.Flex (meta, 0), Some (meta, spine))
   | _ -> None
 
+(* A size inferred in the type of a generalizable variable can be an
+   endpoint of a pending comparison. It must stay writable for the size
+   solver, even when its owner becomes a parameter of the signature. *)
+let constrained e meta =
+  let mentions value =
+    List.exists
+      (function Meta_size (id, _, _) -> id = meta | _ -> false)
+      (max_view e value)
+  in
+  List.exists
+    (fun c -> mentions c.size_left || mentions c.size_right)
+    !(e.size_constraints)
+
 type domain_inhabitation = Inhabited | Possibly_empty | Waiting
 
 let is_waiting e = function
@@ -888,6 +901,25 @@ let assign e (meta, spine) expression =
       else wrap (count - 1) (Lam (Core.explicit "x", term))
     in
     Core.set_solution e.core meta (Core.eval e.core [] (wrap count body))
+
+(* At a top-level signature Agda defaults unconstrained sizes before
+   checking clauses. Local definitions can still learn their sizes from
+   the enclosing clause. Leave pending comparisons for the solver. *)
+let default_signature e mark =
+  if active e && e.nesting = 0 && Core.postponed e.core = [] then
+    List.iter
+      (fun obligation ->
+        match Core.force e.core obligation.obligation_meta with
+        | VFlex (meta, spine)
+          when meta >= mark
+               && size_type e obligation.obligation_type = Some None
+               && List.for_all
+                    (function EApp _ -> true | EProj _ -> false)
+                    spine
+               && not (constrained e meta) ->
+            assign e (meta, spine) Size_solver.Infinity
+        | _ -> ())
+      e.obligations
 
 (* [solveSizeConstraints]. With [default], metavariables that remain
    unsolved become ∞ ([DefaultToInfty]). Unconstrained size metavariables

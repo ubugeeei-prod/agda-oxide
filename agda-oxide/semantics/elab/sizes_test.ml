@@ -236,6 +236,78 @@ swap l r = node r l
           f zero = zero\n\
           f (suc {i} m) = f {i} zero\n")
         "Cannot solve size constraints");
+  it "should solve the inferred size of a generalized thunk" (fun () ->
+      let options =
+        "{-# OPTIONS --sized-types --erasure --no-projection-like #-}\n"
+      in
+      let delay =
+        {|open import Agda.Builtin.Size
+record Thunk (F : @0 Size → Set) (@0 i : Size) : Set where
+  coinductive
+  field force : {@0 j : Size< i} → F j
+open Thunk
+private variable
+  a : Set
+  y : a
+  @0 i : Size
+data Delay (a : Set) (@0 i : Size) : Set where
+  now : a → Delay a i
+  later : Thunk (Delay a) i → Delay a i
+data HasResult (x : a) : Delay a i → Set where
+  now : HasResult x (now x)
+|}
+      in
+      accepts ~options
+        (delay
+       ^ {|  later : HasResult x (y .force) → HasResult x (later y)
+runDelay : {@0 x : a} (y : Delay a ∞) → @0 HasResult x y → a
+runDelay (now x) now = x
+runDelay (later y) (later p) = runDelay (y .force) p
+|}
+        );
+      (* With a written size the thunk must work for every i. *)
+      rejects ~options
+        (delay
+       ^ {|  later : {y : Thunk (Delay a) i} → HasResult x (y .force) → HasResult x (later y)
+|}
+        )
+        "unsolved constraint");
+  let invariant = "open import Agda.Builtin.Size\npostulate P : Size → Set\n" in
+  it "should default signature sizes before checking top-level clauses"
+    (fun () ->
+      accepts ~options:sized (invariant ^ "f : P _ → P ∞\nf x = x\n");
+      rejects ~options:sized
+        (invariant ^ "f : (i : Size) → P _ → P i\nf i x = x\n")
+        "P ∞ !=< P i";
+      rejects ~options:sized
+        (invariant ^ "f : (i : Size) → P i → P _\nf i x = x\n")
+        "P i !=< P ∞";
+      accepts ~options:sized
+        (invariant
+       ^ {|w : (i : Size) → P i → P i
+w i x = aux x where
+  aux : P _ → P i
+  aux y = y
+|}
+        ));
+  it "should distinguish bounded sizes from unrelated signature holes"
+    (fun () ->
+      rejects ~options:sized
+        (invariant
+       ^ {|postulate Q : (i : Size) → Size< (↑ i) → Set
+f : (i : Size) → Q i _ → P _ → P i
+f i q x = x
+|}
+        )
+        "P ∞ !=< P i";
+      rejects ~options:sized
+        (invariant
+       ^ {|postulate Q : (i : Size) → Size< i → Set
+f : (i j : Size) → Q (i ⊔ˢ j) _ → P i → P i
+f i j q x = x
+|}
+        )
+        "Cannot solve size constraints");
   it "should ensure that sizes decrease for termination" (fun () ->
       accepts ~options:sized
         (naturals

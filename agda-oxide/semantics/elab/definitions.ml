@@ -760,6 +760,7 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
       ~finally:(fun () -> e.sealing <- sealing)
       (fun () -> signature ~sorts:check_size_postulate e ctx type_)
   in
+  if not postulate then Sizes.default_signature e mark;
   (* A clause can determine its local assumptions as well as its own
      signature. The enclosing check owns their metavariable range.
      A size postulate still needs a known sort at this boundary. *)
