@@ -549,6 +549,21 @@ let float_ratio ids pair x =
     if e >= 0 then ratio (integral_float ids x) (small 1)
     else ratio (small n) (integral_float ids (ldexp 1. (-e)))
 
+(* Count only binders with a supplied argument. [last] is the innermost
+   argument and [rest] starts at the first surplus argument. *)
+let rec curried_leaf body last rest distance =
+  match (body, rest) with
+  | Lam (_, inner), next :: more -> curried_leaf inner next more (distance + 1)
+  | _ -> #(body, last, rest, distance)
+
+(* [tail] is the original list suffix returned by [curried_leaf]. *)
+let rec bind_prefix env arguments tail =
+  if arguments == tail then env
+  else
+    match arguments with
+    | next :: more -> bind_prefix (next :: env) more tail
+    | [] -> assert false
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -2290,14 +2305,26 @@ and apply_from st fn argument rest =
   | VLam (_, { env; body }) -> apply_body st env body argument rest
   | _ -> apply_all st (apply st fn argument) rest
 
-(* Consecutive lambdas move each argument straight into the environment.
-   Each intermediate application would release its depth and immediately
-   re-enter at the same depth. Keep that slot until the final body returns. *)
+(* Consecutive lambdas share one depth slot until the final body returns.
+   A variable body selects an existing value. Other bodies need the environment
+   extended with exactly the consumed prefix, including for partial application. *)
 and apply_body st env body argument rest =
   enter st;
-  let rec take env body argument rest =
+  let #(value, surplus) =
     match (body, rest) with
-    | Lam (_, inner), next :: rest -> take (argument :: env) inner next rest
+    | Lam (_, inner), next :: more ->
+        let #(leaf, last, tail, distance) = curried_leaf inner next more 1 in
+        (* [distance] is the index of the outermost supplied binder. The
+           intervening arguments occur in reverse de Bruijn order in [rest]. *)
+        let value =
+          match leaf with
+          | Var 0 -> last
+          | Var i when i = distance -> argument
+          | Var i when i > distance -> lookup env (i - distance - 1)
+          | Var i when i > 0 -> lookup rest (distance - i - 1)
+          | leaf -> eval st (bind_prefix (argument :: env) rest tail) leaf
+        in
+        #(value, tail)
     | _ ->
         let value =
           match body with
@@ -2305,10 +2332,10 @@ and apply_body st env body argument rest =
           | Var index -> lookup env (index - 1)
           | body -> eval st (argument :: env) body
         in
-        st.depth <- st.depth - 1;
-        apply_all st value rest
+        #(value, rest)
   in
-  take env body argument rest
+  st.depth <- st.depth - 1;
+  apply_all st value surplus
 
 and apply st fn argument =
   match fn with

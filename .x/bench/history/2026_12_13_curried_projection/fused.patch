@@ -1,0 +1,56 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 16f2844a..e06a44d1 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -549,6 +549,13 @@ let float_ratio ids pair x =
+     if e >= 0 then ratio (integral_float ids x) (small 1)
+     else ratio (small n) (integral_float ids (ldexp 1. (-e)))
+
++(* Rebuild the environment only when evaluation needs the consumed arguments. *)
++let rec bind_prefix env arguments tail =
++  if arguments == tail then env
++  else match arguments with
++  | next :: more -> bind_prefix (next :: env) more tail
++  | [] -> assert false
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -2295,20 +2302,24 @@ and apply_from st fn argument rest =
+    re-enter at the same depth. Keep that slot until the final body returns. *)
+ and apply_body st env body argument rest =
+   enter st;
+-  let rec take env body argument rest =
+-    match (body, rest) with
+-    | Lam (_, inner), next :: rest -> take (argument :: env) inner next rest
+-    | _ ->
+-        let value =
+-          match body with
+-          | Var 0 -> argument
+-          | Var index -> lookup env (index - 1)
+-          | body -> eval st (argument :: env) body
+-        in
+-        st.depth <- st.depth - 1;
+-        apply_all st value rest
++  let finish value surplus =
++    st.depth <- st.depth - 1;
++    apply_all st value surplus
++  in
++  let rec take extra leaf last tail =
++    match leaf, tail with
++    | Lam (_, inner), next :: more -> take (extra + 1) inner next more
++    | Var 0, _ -> finish last tail
++    | Var i, _ when i = extra -> finish argument tail
++    | Var i, _ when i > extra -> finish (lookup env (i - extra - 1)) tail
++    | Var i, _ when i > 0 -> finish (lookup rest (extra - i - 1)) tail
++    | _ -> finish (eval st (bind_prefix (argument :: env) rest tail) leaf) tail
+   in
+-  take env body argument rest
++  match body, rest with
++  | Lam (_, inner), next :: more -> take 1 inner next more
++  | Var 0, _ -> finish argument rest
++  | Var i, _ -> finish (lookup env (i - 1)) rest
++  | _ -> finish (eval st (argument :: env) body) rest
+
+ and apply st fn argument =
+   match fn with

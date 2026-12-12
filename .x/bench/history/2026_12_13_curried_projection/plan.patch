@@ -1,0 +1,87 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 16f2844a..fda671f1 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -549,6 +549,18 @@ let float_ratio ids pair x =
+     if e >= 0 then ratio (integral_float ids x) (small 1)
+     else ratio (small n) (integral_float ids (ldexp 1. (-e)))
+
++let rec prepare_lambda body extra =
++  match body with
++  | Lam (_, inner) when extra < 128 -> prepare_lambda inner (extra + 1)
++  | Var index when index >= 0 -> #(extra, index)
++  | _ -> #(0, 0)
++
++let rec skip_lambda n last tail =
++  if n = 0 then #(This last, tail)
++  else match tail with
++    | [] -> #(Null, [])
++    | h :: t -> skip_lambda (n - 1) h t
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -2308,7 +2320,26 @@ and apply_body st env body argument rest =
+         st.depth <- st.depth - 1;
+         apply_all st value rest
+   in
+-  take env body argument rest
++  match body, rest with
++  | Lam _, second :: more ->
++      let plan = st.lambda_projection in
++      if plan.key_body != body then (
++        let #(extra, index) = prepare_lambda body 0 in
++        plan.key_body <- body; plan.extra <- extra; plan.index <- index);
++      if plan.extra = 0 then take env body argument rest
++      else (
++        let #(last, tail) = skip_lambda (plan.extra - 1) second more in
++        match last with
++        | Null -> take env body argument rest
++        | This last ->
++            let index = plan.index in
++            let value = if index = 0 then last
++              else if index = plan.extra then argument
++              else if index < plan.extra then lookup rest (plan.extra - index - 1)
++              else lookup env (index - plan.extra - 1) in
++            st.depth <- st.depth - 1;
++            apply_all st value tail)
++  | _ -> take env body argument rest
+
+ and apply st fn argument =
+   match fn with
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index eda324f6..4489ad29 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -606,7 +606,15 @@ let fresh_evaluation_cache = function
+   | Families cache -> evaluation_cache cache.mode
+   | Projections _ -> evaluation_cache Projection
+
++type lambda_projection = {
++  mutable key_body : term;
++  mutable extra : int;
++  mutable index : int;
++}
++let empty_lambda_projection () = { key_body = Var 0; extra = 0; index = 0 }
++
+ type t = {
++  lambda_projection : lambda_projection;
+   evaluation : evaluation_cache;
+   mutable globals : global array;
+   mutable global_count : int;
+@@ -737,6 +745,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+     invalid_arg "Core.create: invalid resource limit";
+   let st =
+     {
++      lambda_projection = empty_lambda_projection ();
+       evaluation = evaluation_cache eval_mode;
+       globals = [||];
+       global_count = 0;
+@@ -836,6 +845,7 @@ let fork st ~fuel =
+     metas.(id) <- { solution; origin; birth; frozen; kept; irrelevant_goal }
+   done;
+   {
++    lambda_projection = empty_lambda_projection ();
+     evaluation = fresh_evaluation_cache st.evaluation;
+     globals;
+     global_count = st.global_count;

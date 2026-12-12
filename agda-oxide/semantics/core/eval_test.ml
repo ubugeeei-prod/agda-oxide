@@ -325,6 +325,60 @@ let () =
           equal_int ~expected:0 (depth st)
         done
       done);
+  it "should index the captured environment beyond the supplied arguments"
+    (fun () ->
+      let binder = explicit "_" in
+      let outer = VRigid (0, []) in
+      let select index =
+        let st = create ~max_depth:1 ~max_steps:0 () in
+        let fn =
+          Eval.eval st [ VLit (Nat 1); outer ]
+            (Lam (binder, Lam (binder, Var index)))
+        in
+        Eval.apply_all st fn [ VLit (Nat 2); VLit (Nat 3) ]
+      in
+      require (select 3 == outer) "lost the captured value";
+      List.iter
+        (fun index ->
+          raises ~expected:"unbound variable"
+            ~matches:(function
+              | Internal "unbound variable" -> true | _ -> false)
+            (fun () -> ignore (select index)))
+        [ -1; 4; max_int ]);
+  it "should project a neutral argument without allocating an environment"
+    (fun () ->
+      let st = create ~max_depth:1 ~max_steps:0 () in
+      let binder = explicit "_" in
+      let fn =
+        Eval.eval st [] (Lam (binder, Lam (binder, Lam (binder, Var 1))))
+      in
+      let selected = VRigid (0, []) in
+      let arguments =
+        Sys.opaque_identity [ VLit (Nat 1); selected; VLit (Nat 3) ]
+      in
+      let iterations = 100_000 in
+      Test.measure_allocation "curried_projection" ~iterations
+        ~expected:iterations (fun () ->
+          let hits = ref 0 in
+          for _ = 1 to iterations do
+            if Eval.apply_all st fn arguments == selected then incr hits
+          done;
+          !hits);
+      equal_int ~expected:0 (depth st);
+      equal_int ~expected:0 (remaining_steps st));
+  it "should bind only the consumed prefix before applying a computed closure"
+    (fun () ->
+      let st = create ~max_depth:2 ~max_steps:0 () in
+      let binder = explicit "_" in
+      let identity = Lam (binder, Var 0) in
+      let body = App (identity, Lam (binder, Var 3)) in
+      let fn =
+        Eval.eval st [] (Lam (binder, Lam (binder, Lam (binder, body))))
+      in
+      let first = VRigid (0, []) in
+      let args = [ first; VLit (Nat 2); VLit (Nat 3); VLit (Nat 4) ] in
+      require (Eval.apply_all st fn args == first) "lost the first binder";
+      equal_int ~expected:0 (depth st));
   it "should keep the final curried body inside its depth limit" (fun () ->
       let binder = explicit "_" in
       let rec wrap n term =

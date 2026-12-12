@@ -108,6 +108,36 @@ list-string-round-trip = refl
 +-zero zero = refl
 +-zero (suc m) rewrite +-zero m = refl
 
+-- Applying a lambda prefix pushes its arguments in call order. The variable
+-- at the selected binder is indexed by the number of arguments after it.
+module CurriedProjection (V : Set) where
+  size : List V → ℕ
+  size [] = zero
+  size (_ ∷ xs) = suc (size xs)
+
+  read-slot : List V → ℕ → Maybe V
+  read-slot [] _ = nothing
+  read-slot (x ∷ xs) zero = just x
+  read-slot (x ∷ xs) (suc i) = read-slot xs i
+
+  bind-prefix : List V → List V → List V
+  bind-prefix [] env = env
+  bind-prefix (x ∷ xs) env = bind-prefix xs (x ∷ env)
+
+  captured : ∀ xs env i →
+    read-slot (bind-prefix xs env) (i + size xs) ≡ read-slot env i
+  captured [] env i rewrite +-zero i = refl
+  captured (x ∷ xs) env i rewrite +-suc i (size xs) = captured xs (x ∷ env) (suc i)
+
+  _++_ : List V → List V → List V
+  [] ++ ys = ys
+  (x ∷ xs) ++ ys = x ∷ (xs ++ ys)
+
+  supplied : ∀ before x after env →
+    read-slot (bind-prefix (before ++ (x ∷ after)) env) (size after) ≡ just x
+  supplied [] x after env = captured after (x ∷ env) zero
+  supplied (y ∷ before) x after env = supplied before x after (y ∷ env)
+
 +-∸-cancelʳ : ∀ m n → (m + n) - n ≡ m
 +-∸-cancelʳ m zero rewrite +-zero m = refl
 +-∸-cancelʳ m (suc n) rewrite +-suc m n = +-∸-cancelʳ m n

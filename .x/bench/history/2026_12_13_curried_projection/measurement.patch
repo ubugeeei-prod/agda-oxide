@@ -1,0 +1,115 @@
+diff --git a/agda-oxide/bin/agx.ml b/agda-oxide/bin/agx.ml
+index 0efbc64a..b0bd4e41 100644
+--- a/agda-oxide/bin/agx.ml
++++ b/agda-oxide/bin/agx.ml
+@@ -300,4 +300,6 @@ let () =
+           : Gc.alarm)
+   | None -> ()
+
++let () = at_exit (fun () -> Printf.eprintf "allocated %.0f\n" (Gc.allocated_bytes ()))
++
+ let () = exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
+diff --git a/trial/dune b/trial/dune
+new file mode 100644
+--- /dev/null
++++ b/trial/dune
+@@ -0,0 +1,10 @@
++(executable
++ (name project)
++ (modules project)
++ (libraries agx-semantics.core agx-bench)
++ (ocamlopt_flags (:standard -O3 -zero-alloc-check all)))
++
++(executable
++ (name rounds)
++ (modules rounds)
++ (libraries unix))
+diff --git a/trial/project.ml b/trial/project.ml
+new file mode 100644
+--- /dev/null
++++ b/trial/project.ml
+@@ -0,0 +1,28 @@
++open Core
++
++let run shape n iterations =
++  let binder = explicit "_" in
++  let rec wrap k body = if k = 0 then body else wrap (k - 1) (Lam (binder, body)) in
++  let st = create ~max_depth:4 ~max_steps:0 () in
++  let cap = VLit (Nat 0) in
++  let args = List.init n (fun i -> VLit (Nat (i + 1))) in
++  let idx = match shape with "first" -> n-1 | "middle" -> n/2 | "captured" -> n | _ -> 0 in
++  let value = if idx = n then cap else List.nth args (n - idx - 1) in
++  let term = match shape with
++    | "partial" -> wrap (n+1) (Var 1)
++    | "computed" -> wrap n (App (Lam (binder, Var 0), Var 0))
++    | _ -> wrap n (Var idx) in
++  let fn = eval st [cap] term in
++  let check actual = match shape,actual with
++    | "partial", VLam (_,closure) when instantiate st closure cap == value -> ()
++    | _ when actual == value -> ()
++    | _ -> failwith "wrong result" in
++  let batch count =
++    for _ = 1 to count do check (apply_all st fn args) done;
++    if depth st <> 0 || remaining_steps st <> 0 then failwith "budget changed" in
++  batch 10;
++  Gc.full_major ();
++  let {Bench.wall_ns;allocated_bytes;_} = Bench.measure ~iterations batch in
++  Printf.printf "%s,%d,%d,%Ld,%.0f\n%!" shape n iterations wall_ns allocated_bytes
++
++let () = run Sys.argv.(1) (int_of_string Sys.argv.(2)) (int_of_string Sys.argv.(3))
+diff --git a/trial/rounds.ml b/trial/rounds.ml
+new file mode 100644
+--- /dev/null
++++ b/trial/rounds.ml
+@@ -0,0 +1,51 @@
++let read_file path = In_channel.with_open_bin path In_channel.input_all
++let run out err exe args =
++  let open Unix in
++  let file path = openfile path [O_WRONLY; O_TRUNC] 0o600 in
++  let stdout = file out and stderr = file err in
++  let start = gettimeofday () in
++  let pid = create_process exe (Array.of_list (exe :: args)) stdin stdout stderr in
++  close stdout; close stderr;
++  let _, status = waitpid [] pid in
++  let elapsed = gettimeofday () -. start in
++  if status <> WEXITED 0 then failwith (read_file err);
++  elapsed, String.trim (read_file out), String.trim (read_file err)
++let () =
++  let out = Filename.temp_file "projection" ".out" and err = Filename.temp_file "projection" ".err" in
++  Fun.protect ~finally:(fun () -> Sys.remove out; Sys.remove err) (fun () ->
++    let root1 = Sys.argv.(2) and root2 = Sys.argv.(3) and rounds = int_of_string Sys.argv.(4) in
++    let variants = ["before",root1;"after",root2] in
++    let order n xs = if n mod 2 = 0 then xs else List.rev xs in
++    if Sys.argv.(1) = "micro" then (
++      print_endline "round,variant,shape,arity,iterations,wall_ns,allocated_bytes";
++      let cases = ["last",1;"middle",2;"first",3;"middle",3;"last",3;
++        "captured",3;"middle",8;"last",32;"middle",128;"partial",8;"computed",8] in
++      for round = 0 to rounds do
++        List.iter (fun (shape,n) -> List.iter (fun (v,root) ->
++          let _,row,err = run out err (root ^ "/trial/project.exe")
++            [shape;string_of_int n;string_of_int (1200000 / n)] in
++          if err <> "" then failwith err;
++          if round > 0 then Printf.printf "%d,%s,%s\n%!" round v row)
++          (order round variants)) (order round cases)
++      done)
++    else (
++      print_endline "round,variant,module,seconds,instructions,allocated_bytes,rss_bytes";
++      let roots = ["Data/Nat/Properties",2099;"Data/Bool/Solver",118;
++                   "Cubical/Foundations/Cubes/Subtypes",24;"Data/Rational/Solver",59] in
++      for round = 0 to rounds do
++        List.iter (fun (name,defs) ->
++          let lib = ".x/fixtures/git/" ^ (if name.[0] = 'C' then "cubical" else "standard_library/src") in
++          let path = lib ^ "/" ^ name ^ ".agda" in
++          List.iter (fun (v,root) ->
++            let elapsed,actual,metrics = run out err "/usr/bin/time"
++              (["-lp";root ^ "/agda-oxide/bin/agx.exe";"check";"--jobs";"1";"--include";lib;path]) in
++            if actual <> Printf.sprintf "checked %s (%d definitions)" path defs then failwith actual;
++            let lines = String.split_on_char '\n' metrics |> List.map String.trim in
++            let metric suffix = let line = List.find (String.ends_with ~suffix) lines in
++              List.hd (String.split_on_char ' ' line) in
++            let allocated = List.find (String.starts_with ~prefix:"allocated ") lines in
++            let bytes = String.sub allocated 10 (String.length allocated - 10) in
++            if round > 0 then Printf.printf "%d,%s,%s,%.6f,%s,%s,%s\n%!"
++              round v name elapsed (metric "instructions retired") bytes (metric "maximum resident set size"))
++          (order round variants)) (order round roots)
++      done))

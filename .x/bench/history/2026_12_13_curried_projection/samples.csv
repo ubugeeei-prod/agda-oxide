@@ -1,0 +1,4 @@
+run,samples,Eval.eval_application_from,Eval.run,Eval.eval,Eval.apply_body,Term.lookup,Heads.consider,Eval.drop_variables,Eval.apply_definition
+1,3318,589,528,409,281,238,188,129,85
+2,3533,620,557,388,261,313,178,123,82
+3,3494,564,585,423,253,275,181,136,74

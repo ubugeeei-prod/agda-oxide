@@ -1,0 +1,32 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 16f2844a..0becb3f6 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -549,6 +549,19 @@ let float_ratio ids pair x =
+     if e >= 0 then ratio (integral_float ids x) (small 1)
+     else ratio (small n) (integral_float ids (ldexp 1. (-e)))
+
++let calls = Atomic.make 0 and multiple = Atomic.make 0 and selected = Atomic.make 0 and cells = Atomic.make 0
++let two = Atomic.make 0 and three = Atomic.make 0 and longer = Atomic.make 0
++let count_projection body rest =
++  Atomic.incr calls;
++  let rec go depth body rest = match body,rest with
++  | Lam (_,inner), _::more -> go (depth + 1) inner more
++  | Var _,_ -> Atomic.incr selected; ignore (Atomic.fetch_and_add cells (depth - 1));
++      Atomic.incr (if depth = 2 then two else if depth = 3 then three else longer)
++  | _ -> () in
++  match body,rest with
++  | Lam (_,inner), _::more -> Atomic.incr multiple; go 2 inner more
++  | _ -> ()
++let () = at_exit (fun () -> Printf.eprintf "%d,%d,%d,%d,%d,%d,%d\n" (Atomic.get calls) (Atomic.get multiple) (Atomic.get selected) (Atomic.get cells) (Atomic.get two) (Atomic.get three) (Atomic.get longer))
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -2294,6 +2307,7 @@ and apply_from st fn argument rest =
+    Each intermediate application would release its depth and immediately
+    re-enter at the same depth. Keep that slot until the final body returns. *)
+ and apply_body st env body argument rest =
++  count_projection body rest;
+   enter st;
+   let rec take env body argument rest =
+     match (body, rest) with
