@@ -71,6 +71,33 @@ let cases =
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Eq/Def.agda",
       haskell,
       Check (Ok 21) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Eq/Instances.agda",
+      haskell,
+      Check (Ok 51) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Eq.agda",
+      haskell,
+      Check (Ok 0) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Ord/Bool.agda",
+      haskell,
+      Check (Ok 14) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Ord/Def.agda",
+      haskell,
+      Check (Ok 85) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Ord/Maybe.agda",
+      haskell,
+      Check (Ok 50) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Ord/Ordering.agda",
+      haskell,
+      Check (Ok 14) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Ord.agda",
+      haskell,
+      Check (Ok 0) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law.agda",
+      haskell,
+      Check (Ok 0) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Data/List.agda",
+      haskell,
+      Check (Ok 20) );
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Semigroup/Def.agda",
       haskell,
       Check (Ok 8) );
