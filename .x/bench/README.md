@@ -9,6 +9,8 @@ isolate readback, freshness and dependency analysis on 155 accepted
 roots and two separate resource limits.
 [Cubical sharing trials](history/2026_12_13_cubical_sharing/README.md)
 measure the effects of reusing completed work under stable assumptions.
+[Dependent projection controls](history/2026_12_13_dependent_demand/README.md)
+isolate the cost of projecting a supplied or path-derived equivalence.
 
 ## Project metrics
 

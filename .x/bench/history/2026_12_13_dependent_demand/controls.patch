@@ -1,0 +1,85 @@
+diff --git a/.tools/expansion_prefixes.ml b/.tools/selectors.ml
+copy from .tools/expansion_prefixes.ml
+copy to .tools/selectors.ml
+index 98b7224f..d33e3a3d 100644
+--- a/.tools/expansion_prefixes.ml
++++ b/.tools/selectors.ml
+@@ -109,18 +109,15 @@ let () =
+     "round,input,exit,definitions,steps,cpu_seconds,allocated_bytes\n%!";
+-  let cubes =
+-    prefix pinned "Foundations/Cubes" "cubes" [ 208; 215; 222; 229; 235 ]
+-    @ prefix pinned "Foundations/Cubes/Subtypes" "subtypes"
+-        [ 207; 211; 214; 218 ]
+-  in
+-  let other =
++  let cases =
+     [
+       projection "base" "";
+-      projection "first" "        first = fst weq\n";
+       projection "second" "        second = snd weq\n";
+-      projection "twice" "        second = snd weq\n        again = snd weq\n";
++      projection "forward" "        f = IsWosetEquiv.pres≺ (snd weq)\n";
++      projection "backward" "        g = IsWosetEquiv.pres≺⁻ (snd weq)\n";
++      projection "both"
++        "        f = IsWosetEquiv.pres≺ (snd weq)\n\
++        \        g = IsWosetEquiv.pres≺⁻ (snd weq)\n";
+     ]
+-    @ prefix upstream "Algebra/AbGroup/Base" "abgroup" [ 216; 220 ]
++    @ prefix upstream "Algebra/AbGroup/Base" "abgroup" [ 223 ]
+   in
+   for round = 1 to trials do
+-    let cases = if round <= 2 then cubes @ other else cubes in
+     List.iter
+diff --git a/.tools/expansion_prefixes.ml b/.tools/operands.ml
+copy from .tools/expansion_prefixes.ml
+copy to .tools/operands.ml
+index 98b7224f..f163230b 100644
+--- a/.tools/expansion_prefixes.ml
++++ b/.tools/operands.ml
+@@ -71,3 +71,3 @@ let prefix root file label sizes =
+
+-let projection label suffix round =
++let projection source label suffix round =
+   let file = dir ^ "/Second.agda" in
+@@ -80,8 +80,9 @@ open import Cubical.Relation.Binary.Order.Woset.Base
+
+-probe : {ℓ ℓ' : Level} (A B : Woset ℓ ℓ') → A ≡ B → Woset ℓ ℓ'
+-probe A B p = A
+-  where weq = invEq (WosetPath A B) p
+-|}
+-   ^ suffix);
+-  measure round label file upstream
++probe : {ℓ ℓ' : Level} (A B : Woset ℓ ℓ') → A ≡ B → WosetEquiv A B → Woset ℓ ℓ'
++probe A B p e = A
++  where weq = |}
++   ^ source ^ "\n" ^ suffix);
++  measure round
++    ((if source = "e" then "rigid_" else "path_") ^ label)
++    file upstream
+
+@@ -109,8 +110,4 @@ let () =
+     "round,input,exit,definitions,steps,cpu_seconds,allocated_bytes\n%!";
+-  let cubes =
+-    prefix pinned "Foundations/Cubes" "cubes" [ 208; 215; 222; 229; 235 ]
+-    @ prefix pinned "Foundations/Cubes/Subtypes" "subtypes"
+-        [ 207; 211; 214; 218 ]
+-  in
+-  let other =
++  let using source =
++    let projection = projection source in
+     [
+@@ -119,8 +116,11 @@ let () =
+       projection "second" "        second = snd weq\n";
+-      projection "twice" "        second = snd weq\n        again = snd weq\n";
++      projection "forward" "        f = IsWosetEquiv.pres≺ (snd weq)\n";
++      projection "backward" "        g = IsWosetEquiv.pres≺⁻ (snd weq)\n";
++      projection "both"
++        "        f = IsWosetEquiv.pres≺ (snd weq)\n\
++        \        g = IsWosetEquiv.pres≺⁻ (snd weq)\n";
+     ]
+-    @ prefix upstream "Algebra/AbGroup/Base" "abgroup" [ 216; 220 ]
+   in
++  let cases = using "e" @ using "invEq (WosetPath A B) p" in
+   for round = 1 to trials do
+-    let cases = if round <= 2 then cubes @ other else cubes in
+     List.iter
