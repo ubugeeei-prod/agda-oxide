@@ -237,4 +237,126 @@ let () =
               ignore
                 (Corpus.Comparison.compare_fixture ~fixture ~before:"before"
                    ~after:"after")))
-        [ "results"; "."; "group/library" ])
+        [ "results"; "."; "group/library" ]);
+  (* The fixed six-file report omits the optional digest so the reader must
+     reconcile the supplied rows with the declared counts. *)
+  let snapshot ?(timeout = 30000) ?(dependency = 'b') rows use =
+    let directory = Filename.temp_dir "corpus_rows" "" in
+    let results = Filename.concat directory "results.json" in
+    let sources = Filename.concat directory "example.json" in
+    let cleanup () =
+      List.iter
+        (fun path -> if Sys.file_exists path then Sys.remove path)
+        [ results; sources ];
+      Sys.rmdir directory
+    in
+    Fun.protect ~finally:cleanup (fun () ->
+        let pin = String.make 40 'a' and sha = String.make 64 'c' in
+        let metadata =
+          Printf.sprintf
+            {|{"schema":1,"manifest_sha256":"%s","profile":"release",
+               "timeout_ms":%d,"max_output_bytes_per_stream":65536,
+               "compiler_revision":"%s","working_tree":false,
+               "executable_sha256":"%s","host":"test","jobs":1,
+               "input_checkouts":[{"name":"example","revision":"%s"},
+                                  {"name":"dependency","revision":"%s"}],
+               "summary":{"total":6,"accepted":3,"incomplete":0},
+               "fixtures":[{"name":"example","revision":"%s","roots":["src"],
+                 "arguments":["--check"],"outcomes":"example.json",
+                 "total":6,"accepted":3,"rejected":3,"resource":0,"timeout":0,
+                 "internal":0,"io":0,"output_limit":0,"process_failure":0}]}|}
+            sha timeout pin sha pin
+            (String.make 40 dependency)
+            pin
+        in
+        let row (file, outcome) = Corpus.row file outcome None "" "" in
+        Out_channel.with_open_bin results (fun ch -> output_string ch metadata);
+        Out_channel.with_open_bin sources (fun ch ->
+            output_string ch (Json.render (Json.array (List.map row rows))));
+        use directory)
+  in
+  let baseline : (string * Corpus.outcome) list =
+    [
+      ("src/A.agda", Accepted);
+      ("src/B.agda", Rejected);
+      ("src/Left/A.agda", Accepted);
+      ("src/Left/B.agda", Rejected);
+      ("src/Right/A.agda", Rejected);
+      ("src/Right/B.agda", Accepted);
+    ]
+  in
+  let compare before after =
+    Corpus.Comparison.compare_fixture ~fixture:"example" ~before ~after
+  in
+  it "should list every loss and gain when all package totals stay fixed"
+    (fun () ->
+      let changed : (string * Corpus.outcome) list =
+        [
+          ("src/Right/B.agda", Rejected);
+          ("src/Right/A.agda", Accepted);
+          ("src/Left/B.agda", Accepted);
+          ("src/Left/A.agda", Rejected);
+          ("src/B.agda", Rejected);
+          ("src/A.agda", Accepted);
+        ]
+      in
+      let result =
+        snapshot baseline (fun before -> snapshot changed (compare before))
+      in
+      let field, string, array = Corpus.Comparison.(field, string, array) in
+      let rows key = array (field result key) in
+      assert_eq ~expected:(Json.int 1) (field result "schema");
+      assert_eq
+        ~expected:
+          [
+            ("src/Left/A.agda", "accepted", "rejected");
+            ("src/Left/B.agda", "rejected", "accepted");
+            ("src/Right/A.agda", "rejected", "accepted");
+            ("src/Right/B.agda", "accepted", "rejected");
+          ]
+        (List.map
+           (fun row ->
+             (string row "file", string row "before", string row "after"))
+           (rows "changes"));
+      assert_eq
+        ~expected:
+          [
+            ("accepted", "accepted", Json.int 1);
+            ("accepted", "rejected", Json.int 2);
+            ("rejected", "accepted", Json.int 2);
+            ("rejected", "rejected", Json.int 1);
+          ]
+        (List.map
+           (fun row ->
+             (string row "before", string row "after", field row "count"))
+           (rows "transitions")));
+  it "should reject different limits and dependency pins even on identical rows"
+    (fun () ->
+      snapshot baseline (fun before ->
+          let refuse expected after =
+            raises ~expected
+              ~matches:(function
+                | Failure message -> message = expected | _ -> false)
+              (fun () -> ignore (compare before after))
+          in
+          snapshot ~timeout:1 baseline
+            (refuse "different corpus inputs: timeout_ms");
+          snapshot ~dependency:'d' baseline
+            (refuse "different corpus checkout: dependency")));
+  it "should detect a missing rejection and an unreported loss of acceptance"
+    (fun () ->
+      let refuse expected rows =
+        snapshot rows (fun directory ->
+            raises ~expected
+              ~matches:(function
+                | Corpus.Comparison.Invalid message -> message = expected
+                | _ -> false)
+              (fun () ->
+                ignore (Corpus.Comparison.snapshot ~fixture:"example" directory)))
+      in
+      let without_b = List.remove_assoc "src/B.agda" baseline in
+      refuse "inconsistent count for total" without_b;
+      refuse "invalid source path src/B.txt"
+        (("src/B.txt", Rejected) :: without_b);
+      refuse "inconsistent count for accepted"
+        (("src/A.agda", Rejected) :: List.remove_assoc "src/A.agda" baseline))
