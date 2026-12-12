@@ -1,0 +1,135 @@
+diff --git a/.tools/inventory.ml b/.tools/inventory.ml
+new file mode 100644
+--- /dev/null
++++ b/.tools/inventory.ml
+@@ -0,0 +1,72 @@
++let root = ".x/fixtures/git/cubical"
++
++let inputs =
++  ".x/bench/history/2026_12_13_package_coverage_63c373f2/cubical.json"
++
++let data = Sys.argv.(1)
++
++let run binary mode path =
++  let out = data ^ "/out" and err = data ^ "/err" in
++  let args =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      mode;
++      "--include";
++      root;
++      path;
++    |]
++  in
++  let fd file = Unix.openfile file [ O_WRONLY; O_TRUNC; O_CREAT ] 0o600 in
++  let o = fd out and e = fd err in
++  let pid = Unix.create_process binary args Unix.stdin o e in
++  Unix.close o;
++  Unix.close e;
++  let _, status = Unix.waitpid [] pid in
++  let summary = In_channel.with_open_bin out In_channel.input_all in
++  let diagnostics = In_channel.with_open_bin err In_channel.input_lines in
++  if status <> WEXITED 0 then
++    failwith (path ^ " " ^ mode ^ " " ^ String.concat "\n" diagnostics);
++  (summary, diagnostics)
++
++let measure round path expected =
++  let variants =
++    [
++      ("before", "native", Sys.argv.(2));
++      ("after", "native", Sys.argv.(3));
++      ("after", "reference", Sys.argv.(3));
++      ("after", "cached", Sys.argv.(3));
++    ]
++  in
++  List.iter
++    (fun (name, mode, binary) ->
++      let summary, diagnostics = run binary mode path in
++      if summary <> expected ^ "\n" then
++        failwith (path ^ " " ^ mode ^ " " ^ summary);
++      match String.split_on_char ',' (List.hd (List.rev diagnostics)) with
++      | [ left; _; _; seconds; bytes ] ->
++          Printf.printf "%s,%s,%s,%d,%s,%s\n%!" path name mode
++            (100_000_000 - int_of_string left)
++            seconds bytes
++      | _ -> failwith path)
++    (if round mod 2 = 0 then List.rev variants else variants)
++
++let () =
++  Unix.mkdir data 0o700;
++  print_endline "path,binary,mode,steps,cpu_seconds,allocated_bytes";
++  let seen = ref 0 in
++  In_channel.with_open_bin inputs In_channel.input_lines
++  |> List.iter (fun line ->
++         match String.split_on_char '"' line with
++         | _ :: "file" :: _ :: path :: _ :: "outcome" :: _ :: "accepted" :: _ ->
++             Scanf.sscanf line
++               {|  {"file":%S,"outcome":"accepted","accepted":true,"warnings":[],"code":0,"signal":null,"stdout":%S|}
++               (fun file summary ->
++                 if file <> path then failwith path;
++                 incr seen;
++                 measure !seen path (String.trim summary))
++         | _ -> ());
++  if !seen <> 155 then failwith "unexpected coverage inventory"
+diff --git a/.tools/negative.ml b/.tools/negative.ml
+new file mode 100644
+--- /dev/null
++++ b/.tools/negative.ml
+@@ -0,0 +1,53 @@
++let root = ".x/fixtures/git/cubical"
++
++let inputs =
++  ".x/bench/history/2026_12_13_package_coverage_63c373f2/cubical.json"
++
++let data = Sys.argv.(1)
++
++let run binary mode root path =
++  let out = data ^ "/out" and err = data ^ "/err" in
++  let args =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      mode;
++      "--include";
++      root;
++      path;
++    |]
++  in
++  let fd file = Unix.openfile file [ O_WRONLY; O_TRUNC; O_CREAT ] 0o600 in
++  let o = fd out and e = fd err in
++  let pid = Unix.create_process binary args Unix.stdin o e in
++  Unix.close o;
++  Unix.close e;
++  let _, status = Unix.waitpid [] pid in
++  let summary = In_channel.with_open_bin out In_channel.input_all in
++  let diagnostics = In_channel.with_open_bin err In_channel.input_lines in
++  if status <> WEXITED 1 || summary <> "" then
++    failwith (path ^ " " ^ mode ^ " " ^ String.concat "\n" diagnostics);
++  List.rev (List.tl (List.rev diagnostics))
++
++let () =
++  Unix.mkdir data 0o700;
++  let metas = ".x/fixtures/owned/rejected/metas" in
++  List.iter
++    (fun (dir, path) ->
++      let file = dir ^ "/" ^ path ^ ".agda" in
++      let before = run Sys.argv.(2) "native" dir file in
++      if before = [] then failwith file;
++      List.iter
++        (fun mode ->
++          if run Sys.argv.(3) mode dir file <> before then failwith (mode ^ file))
++        [ "reference"; "projection"; "cached"; "native" ];
++      Printf.printf "%s %s\n%!" file (List.hd before))
++    [
++      (metas, "nonvariant_alias");
++      (metas, "nonvariant_argument");
++      (root, "Cubical/Algebra/AbGroup/Base");
++      (root, "Cubical/Foundations/Equiv/Properties");
++    ]

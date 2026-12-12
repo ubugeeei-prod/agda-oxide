@@ -141,3 +141,80 @@ The [256-slot trial](mask256.csv) changed only capacity. It saved
 another 24,551 steps on Cubes at +0.15% CPU and none on Subtypes
 at +1,024,512 allocated bytes. The earlier locality probe had only
 16 slots. Its observed repeat cost was sensitive to collisions.
+
+## Combined results
+
+[Three alternating native pairs](combined.csv) include all four changes.
+Use before and larger in the driver. Apply the core changes from
+2febab2e, 0320d22c, d5691048 and f647b804 in order to the fixed base,
+including Context.eval from 0320d22c. The intervening formatting of
+the App and Proj pattern in a3f70080 leaves the guard unchanged.
+
+| Root | Wall seconds | Wall change | Allocated | Steps |
+| --- | ---: | ---: | ---: | ---: |
+| AbGroup.Base through 220 | 9.285 → 5.326 | −42.69% | −62.46% | 49,354,915 → 9,082,251 |
+| Woset second projection twice | 1.437 → 0.972 | −33.43% | −1.18% | 26,890,870 → 7,865,504 |
+| Cubes | 0.498 → 0.393 | −21.36% | −31.07% | 3,281,608 → 2,193,303 |
+| Cubes.Subtypes | 0.297 → 0.220 | −26.05% | −35.41% | 2,650,022 → 1,688,057 |
+| Slice.Base | 0.542 → 0.543 | +0.37% | +0.20% | 4,121,424 → 3,675,937 |
+| Categories.Isomorphism | 0.191 → 0.196 | +2.41% | +0.51% | 1,385,129 → 1,371,854 |
+| Data.Nat.Properties | 0.228 → 0.228 | −0.93% | −0.10% | 444,623 both |
+
+Run the [inventory drivers](inventory.patch) with the same CLI meter.
+Use a fresh output directory for each driver. The
+[accepted set](../2026_12_13_package_coverage_63c373f2/cubical.json)
+is fixed to the 155 roots used in the initial profile. Each root
+checks its imports independently. The separate upstream examples
+above are outside that set.
+
+```sh
+ocaml -I +unix unix.cma .tools/inventory.ml "$D/success" "$D/before.exe" "$D/larger.exe"
+ocaml -I +unix unix.cma .tools/negative.ml "$D/failures" "$D/before.exe" "$D/larger.exe"
+```
+
+All [620 successful checks](inventory.csv) matched their recorded
+summaries. Cached and native steps agreed on every root. Each of
+nonvariant_alias, nonvariant_argument, the pinned AbGroup.Base and
+Equiv.Properties still exited 1 with the same diagnostic as before
+in reference, projection, cached and native modes. The two pinned
+Cubical failures go through the same rejected import.
+
+| Mode | Steps | Cumulative allocated bytes | CPU seconds |
+| --- | ---: | ---: | ---: |
+| Native before | 63,227,235 | 41,649,121,224 | 14.563 |
+| Native after | 59,610,518 | 40,341,695,816 | 14.388 |
+| Cached after | 59,610,518 | 40,341,692,216 | 14.449 |
+| Reference after | 101,370,761 | 49,714,727,968 | 17.076 |
+
+Native steps decreased on 79 roots and stayed constant on 76. The
+aggregate changes were −5.72% steps, −3.14% allocation and −1.21%
+CPU. The inventory is a single pass. Its elapsed CPU differences are
+too small to establish a general speedup. Cubes, Cubes.HLevels and
+Cubes.Subtypes account for 82.91% of the saved steps. On the other
+152 roots, steps fell by 1.13% while cumulative allocation rose by
+0.48% and CPU by 0.70%. Only the three Cubes roots allocated less.
+
+Full upstream runs under `/usr/bin/time -lp` with one worker and
+the default 100 million steps still reported resource exhaustion
+with exit 3. The table measures work to the limit, once per variant.
+Both peaks increased. Successful prefix checks do not imply successful
+checks of these larger modules.
+
+| Root | Variant | CPU seconds | Allocated bytes | Peak RSS bytes |
+| --- | --- | ---: | ---: | ---: |
+| Woset.Simulation | before | 5.73 | 8,981,065,920 | 201,424,896 |
+| Woset.Simulation | larger | 6.38 | 15,812,878,376 | 228,147,200 |
+| AbGroup.Base | before | 19.14 | 53,041,040,056 | 1,899,495,424 |
+| AbGroup.Base | larger | 14.67 | 38,988,481,544 | 1,991,081,984 |
+
+## Integration check
+
+The uninstrumented checker at f647b804, including the concurrent
+elaborator changes, passed `./x check --full` with 138 safe specifications
+and 4,734 native tests. After merging the dashboard update at 46554c85,
+`./x check` passed incrementally. Check each accepted file from the
+[updated set](../2026_12_13_package_coverage_1f83aadc/cubical.json)
+in a fresh process with the pinned Cubical include path and one job.
+All 160 files in each of reference, cached, native and projection
+matched the recorded standard output with exit 0 and empty standard
+error. These 640 checks are separate from the fixed-base measurements.
