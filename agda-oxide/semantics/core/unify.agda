@@ -1357,6 +1357,91 @@ module LevelOrder where
   _ = refl
 
 ------------------------------------------------------------------------
+-- Reciprocal bounds on applied level metavariables
+
+-- A bound postponed under fewer binders can meet the new bound if
+-- both applications still read the same variables in the same order.
+-- The two functions must then agree on every tuple of that arity.
+module AppliedLevelBounds where
+  open import Agda.Primitive using (lzero)
+  open PatternFragment lzero using (Env; _∈_; map; map-cong; count; Distinct; unique; sym)
+
+  Meta : Set
+  Meta = List Level → Level
+
+  -- Each assignment to the original variables can be extended to the
+  -- other scope without changing a slot mentioned in the spine.
+  Preserves : List ℕ → (Env → Env) → Set
+  Preserves xs extend = ∀ ρ x → x ∈ xs → extend ρ x ≡ ρ x
+
+  Bound : List ℕ → Meta → Meta → Env → Set
+  Bound xs f g ρ = f (map ρ xs) ≡ (f (map ρ xs) ⊔ g (map ρ xs))
+
+  module Meet (xs : List ℕ) (f g : Meta) (extend : Env → Env)
+              (same : Preserves xs extend)
+              (first : ∀ ρ → Bound xs f g ρ)
+              (opposite : ∀ ρ → Bound xs g f (extend ρ)) where
+    -- Matching the spines transports the opposite bound back through
+    -- the additional binders. The join itself may be written backwards.
+    restored : ∀ ρ → Bound xs g f ρ
+    restored ρ with opposite ρ
+    ... | eq rewrite map-cong (extend ρ) ρ xs (same ρ) = eq
+
+    pointwise : ∀ ρ → f (map ρ xs) ≡ g (map ρ xs)
+    pointwise ρ = ReciprocalLevels.antisymmetry (first ρ) (restored ρ)
+
+    -- Distinctness lets us realize any tuple as the values of xs.
+    -- No function extensionality or equality at other arities is needed.
+    all-arguments : Distinct xs → ∀ vs → count vs ≡ count xs → f vs ≡ g vs
+    all-arguments distinct =
+      unique xs (λ ρ → f (map ρ xs)) f g distinct
+        (λ ρ → refl) (λ ρ → sym (pointwise ρ))
+
+  -- Conversely, identifying the two functions at the given arity
+  -- satisfies either bound in any scope.
+  arity : ∀ ρ xs → count (map ρ xs) ≡ count xs
+  arity ρ [] = refl
+  arity ρ (x ∷ xs) rewrite arity ρ xs = refl
+
+  equal-bound : ∀ {a b : Level} → a ≡ b → a ≡ (a ⊔ b)
+  equal-bound refl = refl
+
+  satisfies : ∀ xs f g → (∀ vs → count vs ≡ count xs → f vs ≡ g vs) →
+    ∀ ρ → Bound xs f g ρ
+  satisfies xs f g agree ρ = equal-bound (agree (map ρ xs) (arity ρ xs))
+
+-- Two counterexamples in the natural-number interpretation of levels.
+-- Different projections can meet both bounds under every assignment
+-- when the spines differ, or when a repeated slot hides their difference.
+module UnmatchedLevelSpines where
+  open PatternFragment zero using (Env; map; count)
+  open LevelOrder using (max; max-≤; ≤-refl; Empty)
+
+  left right : List ℕ → ℕ
+  left [] = 0
+  left (x ∷ _) = x
+  right [] = 0
+  right (_ ∷ xs) = left xs
+
+  data Both (a b : ℕ) : Set where
+    both : max a b ≡ a → max b a ≡ b → Both a b
+
+  identical : ∀ a → Both a a
+  identical a = both (max-≤ (≤-refl a)) (max-≤ (≤-refl a))
+
+  exchanged : ∀ (ρ : Env) →
+    Both (left (map ρ (0 ∷ 1 ∷ []))) (right (map ρ (1 ∷ 0 ∷ [])))
+  exchanged ρ = identical (ρ 0)
+
+  repeated : ∀ (ρ : Env) →
+    Both (left (map ρ (0 ∷ 0 ∷ []))) (right (map ρ (0 ∷ 0 ∷ [])))
+  repeated ρ = identical (ρ 0)
+
+  disagree : (∀ vs → count vs ≡ 2 → left vs ≡ right vs) → Empty
+  disagree equal with equal (0 ∷ 1 ∷ []) refl
+  ... | ()
+
+------------------------------------------------------------------------
 -- Zero is the only addend that returns the other
 
 -- `invert_successor_sum` in `unify.ml` solves `?x + m ≟ m`, with m a
