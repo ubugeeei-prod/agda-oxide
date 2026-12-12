@@ -4,6 +4,60 @@ open Source_cases
 
 let () =
   describe "datatypes" @@ fun it ->
+  let cubical =
+    {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data T (A : Set) : Set where
+  point : A → T A
+|}
+  in
+  let square = cubical ^ "  squash : (x y : T A) (p q : x ≡ y) → p ≡ q\n" in
+  it "should compute all four boundaries of a square constructor" (fun () ->
+      accepts ~bare:true
+        (square
+       ^ {|
+start : {A : Set} (x y : T A) (p q : x ≡ y) → squash x y p q i0 ≡ p
+start x y p q i = p
+end : {A : Set} (x y : T A) (p q : x ≡ y) → squash x y p q i1 ≡ q
+end x y p q i = q
+bottom : {A : Set} (x y : T A) (p q : x ≡ y) (i : I) → squash x y p q i i0 ≡ x
+bottom x y p q i j = x
+top : {A : Set} (x y : T A) (p q : x ≡ y) (i : I) → squash x y p q i i1 ≡ y
+top x y p q i j = y
+|}
+        );
+      rejects ~bare:true
+        (square
+       ^ {|
+bad : {A : Set} (x y : T A) (p q : x ≡ y) → squash x y p q i1 ≡ p
+bad x y p q i = p
+|}
+        )
+        "at the endpoint i0");
+  it "should check the family and parameters beneath both paths" (fun () ->
+      let constructor domain =
+        cubical ^ "  squash : (x y : " ^ domain ^ ") (p q : x ≡ y) → p ≡ q\n"
+      in
+      rejects ~bare:true (constructor "T Bool")
+        "applied to the declared parameters";
+      rejects ~bare:true (constructor "A") "unsupported: higher inductive types";
+      rejects ~bare:true
+        (cubical ^ "  cube : (x y : T A) (p q : x ≡ y) (r s : p ≡ q) → r ≡ s\n")
+        "unsupported: higher inductive types");
+  it "should refuse to compile a square as a single interval split" (fun () ->
+      let read = square ^ "read : T Bool → Bool\nread (point b) = true\n" in
+      List.iter
+        (fun branch ->
+          rejects ~bare:true (read ^ branch)
+            "unsupported: pattern matching on higher inductive types")
+        [
+          "";
+          "read (squash x y p q i) = true\n";
+          "read (squash x y p q i j) = false\n";
+        ]);
   it "should select a hidden parameter by its signature label" (fun () ->
       let tagged label =
         "data D {A : Set} {B : Set} (x : A) : Set\ndata D {" ^ label

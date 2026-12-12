@@ -1120,6 +1120,12 @@ let cubical_postulate e token kind name =
   happened e (Interface.Bound (kind, id));
   if kind = "PATHP" then
     let () = bind_faces e.core kind id in
+    (* As in Agda's builtinPathPHook, the family occurs strictly
+       positively. Neither endpoint inherits that polarity. *)
+    let () =
+      Ids.replace e.session.occurrences id
+        [| Unused; Strict_pos; Mixed; Mixed |]
+    in
     (* The hidden primitive of path application:
        [{ℓ} {A : I → Set ℓ} {x : A i0} {y : A i1} → PathP A x y → (r : I) →
        A r]. *)

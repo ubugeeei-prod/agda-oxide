@@ -177,6 +177,32 @@ data Bad : Set where
           rejects ~bare:true (source path)
             "in an endpoint of the target of the higher constructor p")
         [ "g (f (A f)) ≡ g true"; "g true ≡ g (f (A f))" ]);
+  it "should keep negative occurrences in a path family negative" (fun () ->
+      rejects ~bare:true
+        {|{-# OPTIONS --safe --cubical #-}
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+data Bad : Set where
+  bad : PathP (λ _ → Bad → Bool) (λ _ → true) (λ _ → true) → Bad
+|}
+        "to the left of an arrow in the second argument of PathP");
+  it "should treat both path endpoints as mixed even under a positive function"
+    (fun () ->
+      let source =
+        {|{-# OPTIONS --cubical #-}
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+postulate f : Set → Bool
+{-# POLARITY f ++ #-}
+data Bad : Set where
+  bad : |}
+      in
+      List.iter
+        (fun path ->
+          rejects ~bare:true
+            (source ^ path ^ " → Bad\n")
+            "Bad is not strictly positive")
+        [ "f Bad ≡ true"; "true ≡ f Bad" ]);
   it "should count parameters used in cubical index transport" (fun () ->
       let source =
         "data Eq (A : Set) (x : A) : A → Set where\n\

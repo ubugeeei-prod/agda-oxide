@@ -897,6 +897,13 @@ let recursive_path_cases e (p : problem) variable token =
         match path_type e result with
         | None -> (constructor, fields, Refined (ctx, value))
         | Some (level, family, x, y) ->
+            (* The branch compiler checks one pair of faces. A square
+               still has path type after the first interval application. *)
+            let point = VRigid (ctx.level, []) in
+            (match Core.force e.core (Core.apply e.core family point) with
+            | VDef (id, _) when id = data -> ()
+            | _ ->
+                unsupported e token "pattern matching on higher inductive types");
             let endpoint = function
               | VRigid (slot, []) -> slot >= p.ctx.level && slot < ctx.level
               | VCon (id, _) -> (constructor_of e id).datatype = data
@@ -909,7 +916,6 @@ let recursive_path_cases e (p : problem) variable token =
               | Some id -> id
               | None -> raise (Internal "missing path application")
             in
-            let point = VRigid (ctx.level, []) in
             let ctx =
               bind e ctx "" (Core.explicit "") (interval_type e token)
             in

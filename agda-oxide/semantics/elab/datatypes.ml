@@ -446,16 +446,19 @@ let data e ctx token name params signature constructors =
                         let _, family, left, right =
                           Option.get (path_type e other)
                         in
-                        let known_endpoint endpoint =
-                          match Core.force e.core endpoint with
+                        let field_endpoint = function
                           | VRigid (slot, []) ->
                               slot >= inner.level && slot < level
+                          | _ -> false
+                        in
+                        let known_endpoint endpoint =
+                          match Core.force e.core endpoint with
                           | VCon (constructor, fields) ->
                               let point = constructor_of e constructor in
                               point.datatype = id
                               && List.compare_length_with fields point.fields
                                  = 0
-                          | _ -> false
+                          | other -> field_endpoint other
                         in
                         if
                           (not cubical)
@@ -464,10 +467,29 @@ let data e ctx token name params signature constructors =
                         let target =
                           Core.apply e.core family (VRigid (level, []))
                         in
+                        (* A homogeneous square [p ≡ q] between fields
+                           [p q : x ≡ y] has two interval arguments. All four
+                           endpoints must be fields whose types have already
+                           been checked. No new endpoint expressions are
+                           hidden from positivity inside the path family. *)
+                        let level, target =
+                          match path_type e target with
+                          | Some (_, edge, x, y)
+                            when field_endpoint left && field_endpoint right
+                                 && field_endpoint x && field_endpoint y
+                                 && not
+                                      (Core.free_in 0
+                                         (Core.quote e.core (level + 1) target))
+                            ->
+                              ( level + 2,
+                                Core.apply e.core edge (VRigid (level + 1, []))
+                              )
+                          | _ -> (level + 1, target)
+                        in
                         match Core.force e.core target with
                         | VDef (data, _) when data = id ->
                             Ids.replace e.session.higher_inductive id ();
-                            peel (level + 1) fields target
+                            peel level fields target
                         | _ -> higher_inductive ())
                     | other ->
                         fail e type_position
