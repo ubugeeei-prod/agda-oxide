@@ -104,6 +104,78 @@ let () =
       assert_eq ~expected:(0, 0, 0) (Corpus.totals []);
       assert_eq ~expected:(11, 5, 3)
         (Corpus.totals [ fixture 6 2 3; fixture 5 3 0 ]));
+  let package name ~total ~accepted ~rejected ~resource ~timeout =
+    Json.object_
+      [
+        ("name", Json.string name);
+        ("total", Json.int total);
+        ("accepted", Json.int accepted);
+        ("rejected", Json.int rejected);
+        ("resource", Json.int resource);
+        ("timeout", Json.int timeout);
+        ("internal", Json.int 0);
+        ("io", Json.int 0);
+        ("output_limit", Json.int 0);
+        ("process_failure", Json.int 0);
+      ]
+  in
+  let report fixtures ~total ~accepted ~incomplete =
+    let summary =
+      Json.object_
+        [
+          ("total", Json.int total);
+          ("accepted", Json.int accepted);
+          ("incomplete", Json.int incomplete);
+        ]
+    in
+    Json.object_ [ ("summary", summary); ("fixtures", Json.array fixtures) ]
+  in
+  let refuse expected snapshot =
+    raises ~expected
+      ~matches:(function
+        | Corpus.Comparison.Invalid message -> message = expected | _ -> false)
+      (fun () -> ignore (Corpus.Comparison.select snapshot "selected"))
+  in
+  it "should reconcile all packages when selecting a single fixture" (fun () ->
+      let selected =
+        package "selected" ~total:3 ~accepted:2 ~rejected:1 ~resource:0
+          ~timeout:0
+      in
+      let other =
+        package "other" ~total:5 ~accepted:1 ~rejected:1 ~resource:2 ~timeout:1
+      in
+      let snapshot = report [ other; selected ] in
+      assert_eq ~expected:selected
+        (Corpus.Comparison.select
+           (snapshot ~total:8 ~accepted:3 ~incomplete:3)
+           "selected");
+      refuse "inconsistent summary count for total"
+        (snapshot ~total:3 ~accepted:3 ~incomplete:3);
+      refuse "inconsistent summary count for accepted"
+        (snapshot ~total:8 ~accepted:2 ~incomplete:3);
+      refuse "inconsistent summary count for incomplete"
+        (snapshot ~total:8 ~accepted:3 ~incomplete:1);
+      refuse "duplicate fixture other in fixtures"
+        (report [ selected; other; other ] ~total:13 ~accepted:4 ~incomplete:6));
+  it "should reject impossible counts in an unselected package" (fun () ->
+      let selected =
+        package "selected" ~total:1 ~accepted:1 ~rejected:0 ~resource:0
+          ~timeout:0
+      in
+      let snapshot ~total ~resource ~timeout =
+        let other =
+          package "other" ~total ~accepted:0 ~rejected:0 ~resource ~timeout
+        in
+        report [ selected; other ] ~total:2 ~accepted:1 ~incomplete:1
+      in
+      refuse "inconsistent fixture total for other"
+        (snapshot ~total:1 ~resource:1 ~timeout:1);
+      refuse "invalid count for other: timeout"
+        (snapshot ~total:1 ~resource:2 ~timeout:(-1));
+      refuse "corpus count overflow"
+        (snapshot ~total:max_int ~resource:max_int ~timeout:1);
+      refuse "corpus count overflow"
+        (snapshot ~total:max_int ~resource:max_int ~timeout:0));
   it "should restrict tracked sources to the declared roots and path budget"
     (fun () ->
       let manifest =

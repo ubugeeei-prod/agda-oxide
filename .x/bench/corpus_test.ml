@@ -332,6 +332,21 @@ let () =
           refuses "inconsistent checkout revision";
           revise "fixtures" "accepted_with_warnings" (Json.int 0);
           refuses "inconsistent count for accepted_with_warnings"));
+  it "should refuse a summary that hides an incomplete check" (fun () ->
+      with_fixture [ "src/A.agda"; "src/Crash.agda" ] (fun executable _ _ ->
+          raises ~expected:"incomplete run"
+            ~matches:(function
+              | Failure message -> String.equal message "1 incomplete checks"
+              | _ -> false)
+            (fun () ->
+              Corpus.run ~jobs:1 ~names:[] ~output:(Some "before") executable);
+          Unix.mkdir "after" 0o700;
+          write "after/example.json"
+            (In_channel.with_open_bin "before/example.json" In_channel.input_all);
+          read "before/results.json"
+          |> update "summary" (update "incomplete" (fun _ -> Json.int 0))
+          |> Json.render |> write "after/results.json";
+          refuses "inconsistent summary count for incomplete"));
   it "should compare shared checkout pins without requiring unrelated inputs"
     (fun () ->
       with_fixture [ "src/A.agda" ] (fun executable _ _ ->

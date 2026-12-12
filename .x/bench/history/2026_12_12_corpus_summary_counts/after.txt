@@ -1,0 +1,143 @@
+.x/bench/corpus.ml: 243 sites, 0 left out, 243 mutants: 101 killed, 0 timed out, 142 survived
+  .x/bench/corpus.ml:34:17  65536 -> 65537
+  .x/bench/corpus.ml:41:42  4 -> 5
+  .x/bench/corpus.ml:41:46  1024 -> 1025
+  .x/bench/corpus.ml:41:53  1024 -> 1025
+  .x/bench/corpus.ml:43:5  condition negated
+  .x/bench/corpus.ml:43:5  <> -> =
+  .x/bench/corpus.ml:43:34  0 -> 1
+  .x/bench/corpus.ml:85:5  condition negated
+  .x/bench/corpus.ml:85:5  <> -> =
+  .x/bench/corpus.ml:87:5  condition negated
+  .x/bench/corpus.ml:87:5  <> -> =
+  .x/bench/corpus.ml:93:5  condition negated
+  .x/bench/corpus.ml:93:5  <> -> =
+  .x/bench/corpus.ml:95:5  condition negated
+  .x/bench/corpus.ml:95:5  <> -> =
+  .x/bench/corpus.ml:98:4  condition negated
+  .x/bench/corpus.ml:98:4  <> -> =
+  .x/bench/corpus.ml:112:26  true flipped
+  .x/bench/corpus.ml:119:14  condition negated
+  .x/bench/corpus.ml:119:14  not removed
+  .x/bench/corpus.ml:119:18  right operand of && dropped
+  .x/bench/corpus.ml:135:2  call skipped
+  .x/bench/corpus.ml:153:11  condition negated
+  .x/bench/corpus.ml:153:11  = -> <>
+  .x/bench/corpus.ml:156:16  condition negated
+  .x/bench/corpus.ml:197:2  > -> >=
+  .x/bench/corpus.ml:223:5  condition negated
+  .x/bench/corpus.ml:223:5  < -> <=
+  .x/bench/corpus.ml:223:28  64 -> 65
+  .x/bench/corpus.ml:224:30  0 -> 1
+  .x/bench/corpus.ml:224:32  64 -> 65
+  .x/bench/corpus.ml:225:5  condition negated
+  .x/bench/corpus.ml:225:5  not removed
+  .x/bench/corpus.ml:284:2  call skipped
+  .x/bench/corpus.ml:312:25  > -> >=
+  .x/bench/corpus.ml:312:29  0 -> 1
+  .x/bench/corpus.ml:312:39  - -> +
+  .x/bench/corpus.ml:312:44  1 -> 2
+  .x/bench/corpus.ml:367:2  call skipped
+  .x/bench/corpus.ml:368:6  call skipped
+  .x/bench/corpus.ml:369:22  true flipped
+  .x/bench/corpus.ml:371:8  call skipped
+  .x/bench/corpus.ml:372:11  condition negated
+  .x/bench/corpus.ml:372:32  false flipped
+  .x/bench/corpus.ml:373:8  call skipped
+  .x/bench/corpus.ml:376:6  call skipped
+  .x/bench/corpus.ml:381:2  call skipped
+  .x/bench/corpus.ml:403:27  0o755 -> 494
+  .x/bench/corpus.ml:409:50  + -> -
+  .x/bench/corpus.ml:409:64  1900 -> 1901
+  .x/bench/corpus.ml:410:4  + -> -
+  .x/bench/corpus.ml:410:17  1 -> 2
+  .x/bench/corpus.ml:416:52  = -> <>
+  .x/bench/corpus.ml:417:6  call skipped
+  .x/bench/corpus.ml:419:13  condition negated
+  .x/bench/corpus.ml:419:13  not removed
+  .x/bench/corpus.ml:430:2  call skipped
+  .x/bench/corpus.ml:449:4  <> -> =
+  .x/bench/corpus.ml:461:2  right operand of && dropped
+  .x/bench/corpus.ml:461:2  = -> <>
+  .x/bench/corpus.ml:462:5  right operand of && dropped
+  .x/bench/corpus.ml:462:5  = -> <>
+  .x/bench/corpus.ml:463:5  right operand of && dropped
+  .x/bench/corpus.ml:463:5  = -> <>
+  .x/bench/corpus.ml:464:5  = -> <>
+  .x/bench/corpus.ml:495:26  1 -> 2
+  .x/bench/corpus.ml:511:5  condition negated
+  .x/bench/corpus.ml:511:5  right operand of || dropped
+  .x/bench/corpus.ml:511:5  < -> <=
+  .x/bench/corpus.ml:511:12  1 -> 2
+  .x/bench/corpus.ml:511:17  > -> >=
+  .x/bench/corpus.ml:511:24  32 -> 33
+  .x/bench/corpus.ml:526:2  call skipped
+  .x/bench/corpus.ml:526:23  0o755 -> 494
+  .x/bench/corpus.ml:528:2  call skipped
+  .x/bench/corpus.ml:529:5  condition negated
+  .x/bench/corpus.ml:529:5  not removed
+  .x/bench/corpus.ml:532:2  call skipped
+  .x/bench/corpus.ml:534:2  call skipped
+  .x/bench/corpus.ml:535:5  condition negated
+  .x/bench/corpus.ml:535:5  > -> >=
+  .x/bench/corpus.ml:535:18  0 -> 1
+  .x/bench/corpus.ml:539:17  8 -> 9
+  .x/bench/corpus.ml:540:22  true flipped
+  .x/bench/corpus.ml:558:2  call skipped
+  .x/bench/corpus.ml:558:31  0 -> 1
+  .x/bench/corpus.ml:589:20  16 -> 17
+  .x/bench/corpus.ml:589:25  1024 -> 1025
+  .x/bench/corpus.ml:589:32  1024 -> 1025
+  .x/bench/corpus.ml:591:11  condition negated
+  .x/bench/corpus.ml:591:11  > -> >=
+  .x/bench/corpus.ml:599:42  = -> <>
+  .x/bench/corpus.ml:625:9  > -> >=
+  .x/bench/corpus.ml:679:7  condition negated
+  .x/bench/corpus.ml:679:7  <> -> =
+  .x/bench/corpus.ml:684:9  condition negated
+  .x/bench/corpus.ml:684:9  not removed
+  .x/bench/corpus.ml:684:13  right operand of && dropped
+  .x/bench/corpus.ml:686:9  condition negated
+  .x/bench/corpus.ml:689:44  = -> <>
+  .x/bench/corpus.ml:693:9  condition negated
+  .x/bench/corpus.ml:693:9  <> -> =
+  .x/bench/corpus.ml:693:43  = -> <>
+  .x/bench/corpus.ml:695:6  call skipped
+  .x/bench/corpus.ml:702:7  condition negated
+  .x/bench/corpus.ml:702:7  = -> <>
+  .x/bench/corpus.ml:702:15  0 -> 1
+  .x/bench/corpus.ml:704:9  condition negated
+  .x/bench/corpus.ml:704:9  <> -> =
+  .x/bench/corpus.ml:707:4  call skipped
+  .x/bench/corpus.ml:708:4  call skipped
+  .x/bench/corpus.ml:711:7  condition negated
+  .x/bench/corpus.ml:717:7  condition negated
+  .x/bench/corpus.ml:717:7  <> -> =
+  .x/bench/corpus.ml:717:41  1 -> 2
+  .x/bench/corpus.ml:723:25  <> -> =
+  .x/bench/corpus.ml:729:9  condition negated
+  .x/bench/corpus.ml:729:9  not removed
+  .x/bench/corpus.ml:733:50  > -> >=
+  .x/bench/corpus.ml:733:58  0 -> 1
+  .x/bench/corpus.ml:733:70  false flipped
+  .x/bench/corpus.ml:735:41  <> -> =
+  .x/bench/corpus.ml:735:56  false flipped
+  .x/bench/corpus.ml:738:13  false flipped
+  .x/bench/corpus.ml:742:13  false flipped
+  .x/bench/corpus.ml:745:27  right operand of && dropped
+  .x/bench/corpus.ml:745:27  = -> <>
+  .x/bench/corpus.ml:745:47  64 -> 65
+  .x/bench/corpus.ml:746:13  false flipped
+  .x/bench/corpus.ml:765:59  true flipped
+  .x/bench/corpus.ml:765:71  false flipped
+  .x/bench/corpus.ml:789:4  call skipped
+  .x/bench/corpus.ml:791:11  condition negated
+  .x/bench/corpus.ml:791:11  <> -> =
+  .x/bench/corpus.ml:796:4  call skipped
+  .x/bench/corpus.ml:799:26  <> -> =
+  .x/bench/corpus.ml:813:25  + -> -
+  .x/bench/corpus.ml:813:26  1 -> 2
+  .x/bench/corpus.ml:813:52  0 -> 1
+  .x/bench/corpus.ml:817:11  condition negated
+  .x/bench/corpus.ml:817:11  = -> <>
+  .x/bench/corpus.ml:844:28  1 -> 2

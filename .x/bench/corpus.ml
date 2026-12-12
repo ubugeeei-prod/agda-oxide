@@ -568,6 +568,7 @@ let collect_main executable arguments =
 module Comparison = struct
   module Files = Map.Make (String)
   module Checkouts = Map.Make (String)
+  module Fixtures = Map.Make (String)
 
   module Transitions = Map.Make (struct
     type t = outcome * outcome
@@ -617,14 +618,51 @@ module Comparison = struct
     | Json.Array values -> values
     | _ -> invalid "expected a JSON array"
 
+  (* A focused comparison only needs one row file, but all package counts
+     in results.json must still account for the reported run. *)
   let select report fixture =
-    match
-      array (field report "fixtures")
-      |> List.filter (fun entry -> string entry "name" = fixture)
-    with
-    | [ entry ] -> entry
-    | [] -> invalid ("missing fixture " ^ fixture ^ " in fixtures")
-    | _ -> invalid ("duplicate fixture " ^ fixture ^ " in fixtures")
+    let add left right =
+      if right > max_int - left then invalid "corpus count overflow";
+      left + right
+    in
+    let collect (fixtures, total, accepted, incomplete) entry =
+      let name = string entry "name" in
+      if Fixtures.mem name fixtures then
+        invalid ("duplicate fixture " ^ name ^ " in fixtures");
+      let count key =
+        match Json.integer (field entry key) with
+        | Some n when n >= 0 -> n
+        | _ -> invalid ("invalid count for " ^ name ^ ": " ^ key)
+      in
+      let files =
+        List.fold_left
+          (fun sum outcome -> add sum (count (label outcome)))
+          0 outcomes
+      in
+      if files <> count "total" then
+        invalid ("inconsistent fixture total for " ^ name);
+      let passed = count "accepted" in
+      let unfinished = files - passed - count "rejected" in
+      ( Fixtures.add name entry fixtures,
+        add total files,
+        add accepted passed,
+        add incomplete unfinished )
+    in
+    let fixtures, total, accepted, incomplete =
+      List.fold_left collect (Fixtures.empty, 0, 0, 0)
+        (array (field report "fixtures"))
+    in
+    let summary = field report "summary" in
+    let verify key expected =
+      if Json.integer (field summary key) <> Some expected then
+        invalid ("inconsistent summary count for " ^ key)
+    in
+    verify "total" total;
+    verify "accepted" accepted;
+    verify "incomplete" incomplete;
+    match Fixtures.find_opt fixture fixtures with
+    | Some entry -> entry
+    | None -> invalid ("missing fixture " ^ fixture ^ " in fixtures")
 
   let checkout_pins report =
     let add pins entry =
