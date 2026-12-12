@@ -159,6 +159,34 @@ inside x y p q i j k = squash (copy x) (copy y) (λ l → copy (p l)) (λ l → 
       rejects ~bare:true
         (copy ^ "copy (squash x y p q i j)\n")
         "termination checking failed");
+  it "should reconstruct the point enclosing a path field" (fun () ->
+      let join branch =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data T (A : Set) : Set where
+  up : A → T A
+  squash : (x y : T A) → x ≡ y
+join : T (T Bool) → T Bool
+join (up (up b)) = up b
+join (up (squash x y i)) = |}
+        ^ branch ^ "\njoin (squash x y i) = squash (join x) (join y) i\n"
+      in
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      accepts ~bare:true ~options
+        (join "squash (join (up x)) (join (up y)) i"
+        ^ {|
+inside : (x y : T Bool) (i : I) → join (up (squash x y i)) ≡ squash (join (up x)) (join (up y)) i
+inside x y i j = squash (join (up x)) (join (up y)) i
+|}
+        );
+      rejects ~bare:true ~options
+        (join "squash (join (up x)) (join (up x)) i")
+        "at the endpoint i1";
+      rejects ~bare:true ~options
+        (join "join (up (squash x y i))")
+        "termination checking failed");
   it "should select a hidden parameter by its signature label" (fun () ->
       let tagged label =
         "data D {A : Set} {B : Set} (x : A) : Set\ndata D {" ^ label

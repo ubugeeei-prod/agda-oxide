@@ -875,20 +875,29 @@ let is_one_empty e type_ =
 let constructor_cases e (p : problem) variable =
   cases_of_type e p.ctx ~flexible:0 (slot_type p.ctx variable)
 
-(* A direct split on a recursive path constructor exposes its fields and
-   one interval variable. Keep the path application in the refinement so
-   restricting the interval still computes the declared endpoints. This
-   split is never used to infer emptiness or to solve an index equation. *)
+let direct_argument (p : problem) variable =
+  match p.exposed with
+  | latest :: _ -> variable = latest.exposed_slot && variable = p.ctx.level - 1
+  | [] -> false
+
+(* Split the newest argument or a field of its refined constructor.
+   Keep the path application so that restricting an interval computes
+   its face. Index unification and emptiness never use this split. *)
 let recursive_path_cases e (p : problem) variable token =
   match Core.force e.core (slot_type p.ctx variable) with
   | VDef (data, spine)
     when Ids.mem e.session.higher_inductive data
          && Options.cubical e.options = `Full
-         && variable = p.ctx.level - 1
-         && (match p.exposed with
-            | latest :: _ -> latest.exposed_slot = variable
-            | [] -> false)
-         && p.boundaries = [] ->
+         && p.boundaries = []
+         && (direct_argument p variable
+            ||
+            match p.exposed with
+            | latest :: _ when variable > latest.exposed_slot -> (
+                match slot_value p.ctx latest.exposed_slot with
+                | VCon _ as point -> mentions e p.ctx variable point
+                | _ -> false)
+            | _ -> false) ->
+      let direct = direct_argument p variable in
       let parameters = arguments_of_spine spine in
       let case constructor =
         let fields = (constructor_of e constructor).fields in
@@ -904,7 +913,7 @@ let recursive_path_cases e (p : problem) variable token =
               | _ -> false
             in
             let endpoint = function
-              | VCon (id, _) -> (constructor_of e id).datatype = data
+              | VCon (id, _) -> direct && (constructor_of e id).datatype = data
               | value -> fresh value
             in
             let refuse () =
@@ -940,7 +949,8 @@ let recursive_path_cases e (p : problem) variable token =
             match path_type e target with
             | None -> finish inner value target
             | Some (level, family, a, b) ->
-                if not (fresh x && fresh y && fresh a && fresh b) then refuse ();
+                if not (direct && fresh x && fresh y && fresh a && fresh b) then
+                  refuse ();
                 let inner, value, target =
                   open_path inner value level family a b
                 in

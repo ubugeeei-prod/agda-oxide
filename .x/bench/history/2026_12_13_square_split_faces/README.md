@@ -18,3 +18,14 @@ output. Other builds ran concurrently.
 The changes cost 320 KiB in median peak RSS and 0.05% in instructions
 on this control. Keep them to check additional definitions. A square
 recursor itself fails on the baseline, so its time is excluded.
+
+## A path inside a point
+
+The same protocol on c6261d36 and after [enclosing point refinement](../../../decisions/0900_nested_path_fields.md)
+uses ObserveElim from [the square split](../../../decisions/0902_recursive_square_splits.md).
+Both executables check the same seven definitions with equal output.
+Across [nine pairs](nested.csv) median wall time was 0.52 → 0.51 s,
+user CPU 0.50 → 0.49 s, peak RSS 79,200,256 → 79,216,640 bytes and
+retired instructions 4,555,652,147 → 4,556,283,153.
+The time difference is one clock tick. This tests the cost of
+rebuilding the owner call on square faces, not a speedup claim.

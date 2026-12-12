@@ -683,6 +683,22 @@ let owner_arguments e (p : problem) env =
   in
   collect (p.ctx.level - 1) p.exposed [] env
 
+(* Restrict the whole scrutinee one direction at a time. A square
+   keeps its opposite coordinate generic. A field split rebuilds the
+   surrounding constructors before we select the owner's arguments. *)
+let recursive_boundary e (p : problem) ctx fields slot =
+  let face name =
+    let point =
+      match builtin e name with
+      | Some id -> VDef (id, [])
+      | None -> raise (Internal "a path split without its endpoints")
+    in
+    let at = refine e ctx ~flexible:p.flexible slot point in
+    let args = owner_arguments e p (drop fields at.env) in
+    Core.apply_global e.core p.owner args
+  in
+  (slot, face "IZERO", face "IONE")
+
 let rec compile e (p : problem) =
   let normalized, bounds = normalize e p [] in
   let tree =
@@ -1333,22 +1349,12 @@ and split e p (row : row) variable absurd token =
                   match Core.path_constructor e.core value with
                   | Some (_, _, Square_faces (VRigid (i, []), VRigid (j, [])))
                     ->
-                      (* Restrict the complete square one direction at a
-                         time. The opposite coordinate stays generic: at
-                         i0 and i1 the owner takes p j and q j. *)
-                      let square = quote e ctx value in
-                      let face slot name =
-                        let point = VDef (Option.get (builtin e name), []) in
-                        let at = refine e ctx ~flexible:slot slot point in
-                        let edge = Core.eval e.core at.env square in
-                        let env = edge :: List.tl p.ctx.env in
-                        Core.apply_global e.core p.owner
-                          (owner_arguments e p env)
-                      in
-                      let boundary slot =
-                        (slot, face slot "IZERO", face slot "IONE")
-                      in
-                      boundary i :: boundary j :: p.boundaries
+                      recursive_boundary e p ctx fields i
+                      :: recursive_boundary e p ctx fields j
+                      :: p.boundaries
+                  | Some (_, _, Line_faces (VRigid (slot, []), _, _))
+                    when not (direct_argument p variable) ->
+                      recursive_boundary e p ctx fields slot :: p.boundaries
                   | Some (_, _, Line_faces (VRigid (slot, []), x, y)) ->
                       (* The owner is still under construction. Run the
                          already checked point branch for a constructor
