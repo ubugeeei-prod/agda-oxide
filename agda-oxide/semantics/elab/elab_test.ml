@@ -1013,6 +1013,32 @@ quantified : (i : I) → IsOne (primFaceForall (λ j → primIMax i (primINeg j)
 quantified i p = p
 |}
         ));
+  it "should transport through the three edges of a universe composition"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let check ?(proof = true) middle =
+        (if proof then "open import Agda.Builtin.Cubical.HCompU\n" else "")
+        ^ {|
+open import Agda.Primitive.Cubical renaming (primINeg to ~_; primIMax to _∨_)
+open import Agda.Builtin.Cubical.Path
+
+module _ (A B C D : Set) (p : B ≡ A) (q q′ : B ≡ C) (r : C ≡ D) (x : A) where
+  line : A ≡ D
+  line i = primHComp {φ = ~ i ∨ i}
+             (λ j → λ { (i = i0) → p j ; (i = i1) → r j }) (q i)
+  result : D
+  result = primTransp (λ i → r i) i0
+             (primTransp (λ i → |}
+        ^ middle
+        ^ {| i) i0 (primTransp (λ i → p (~ i)) i0 x))
+  test : primTransp (λ i → line i) i0 x ≡ result
+  test _ = result
+|}
+      in
+      Source_cases.accepts ~bare:true ~options (check "q");
+      Source_cases.rejects ~bare:true ~options (check "q′") "at the endpoint i0";
+      Source_cases.rejects ~bare:true ~options (check ~proof:false "q")
+        "at the endpoint i0");
   it "should check the base on each face of a fully applied glueU" (fun () ->
       Source_cases.rejects ~options:cubical ~bare:true
         (universe

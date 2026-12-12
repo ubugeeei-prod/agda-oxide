@@ -1633,7 +1633,9 @@ let bind_builtin e token builtin name =
         (if builtin = "TRANSPPROOF" then "Agda.Builtin.Cubical.HCompU"
          else "Agda.Builtin.Cubical.Equiv");
       match Scope.find e.scope name with
-      | Some { entity = Global { id; _ }; _ } -> bind builtin id
+      | Some { entity = Global { id; _ }; _ } ->
+          bind builtin id;
+          if builtin = "TRANSPPROOF" then core.transp_proof <- true
       | _ -> fail e token ("not in scope: " ^ name))
   | "PATH" -> (
       (* Agda.Builtin.Cubical.Path, embedded verbatim, defines [_≡_] as

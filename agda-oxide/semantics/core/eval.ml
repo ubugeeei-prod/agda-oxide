@@ -1474,14 +1474,15 @@ and glue_image st equiv_fun la lt base family equiv element =
 (* On the total face a universe composition reduces to its final type.
    Both unglueU and the glueU boundary check transport back to the base. *)
 and transport_back st names transport level family element =
+  transport_side st names transport ~reverse:true level family element
+
+and transport_side st names transport ~reverse level family element =
   let level_line = VLam (explicit "i", { env = [ level ]; body = Var 1 }) in
+  let point = if reverse then App (Def names.negation, Var 0) else Var 0 in
   let family_line =
     VLam
       ( explicit "i",
-        {
-          env = [ family ];
-          body = App (App (Var 1, App (Def names.negation, Var 0)), Def erased);
-        } )
+        { env = [ family ]; body = App (App (Var 1, point), Def erased) } )
   in
   apply_global st transport
     [ level_line; family_line; VDef (names.endpoints.zero, []); element ]
@@ -1550,6 +1551,7 @@ and partial_union st id left_face right_face left right rest arguments =
      and the result forwards along the codomain.
    - Glue on the endpoint faces at extent zero transports through
      the source equivalence, the base line and the inverse target.
+   - A composition in Set on the same faces traverses its three edges.
    Every other line keeps the application stuck. *)
 and transport st id names level family face base rest arguments =
   tick st;
@@ -1579,7 +1581,15 @@ and transport st id names level family face base rest arguments =
               in
               st.depth <- st.depth - 1;
               apply_all st result rest
-          | `Glue _ -> stuck line
+          | `Universe (la, sides, a)
+            when interval_endpoint st face = Some Interval_zero ->
+              enter st;
+              let result =
+                transport_universe st id names size la sides a base
+              in
+              st.depth <- st.depth - 1;
+              apply_all st result rest
+          | `Glue _ | `Universe _ -> stuck line
           | `Function (binder, domain, codomain) -> (
               match rest with
               | argument :: rest ->
@@ -1649,14 +1659,33 @@ and transport_constructor st names size head parameters constructor fields =
     open_parameters (global st constructor).type_value (arguments_of parameters)
   else `Stuck (VDef (head, parameters))
 
+(* Abstract the fresh point of a line once for all its components. *)
+and abstract_line st size =
+  let env = List.init size (fun index -> VRigid (size - 1 - index, [])) in
+  fun value -> VLam (explicit "i", { env; body = quote st (size + 1) value })
+
+(* In Agda's [doHCompUKanOp], the endpoint-only system has empty
+   uniform extent. At zero transport extent, unglueU transports back
+   down the left edge, gcomp follows the base and transpProof at zero
+   transports forward up the right edge. *)
+and transport_universe st id names size la sides a base =
+  let line = abstract_line st size in
+  let zero = VDef (names.endpoints.zero, []) in
+  let one = VDef (names.endpoints.one, []) in
+  let levels = line la and system = line sides in
+  let source =
+    transport_back st names id (apply st levels zero) (apply st system zero)
+      base
+  in
+  let target = apply_global st id [ levels; line a; zero; source ] in
+  transport_side st names id ~reverse:false (apply st levels one)
+    (apply st system one) target
+
 (* On the two endpoint faces the uniform part of the system is empty.
    At extent zero, Agda's gcomp is ordinary transport and equivProof
    selects the centre of the fibre of the final equivalence. *)
 and transport_glue st id names size kit la lt a side equiv base =
-  let env = List.init size (fun index -> VRigid (size - 1 - index, [])) in
-  let line value =
-    VLam (explicit "i", { env; body = quote st (size + 1) value })
-  in
+  let line = abstract_line st size in
   let zero = VDef (names.endpoints.zero, []) in
   let one = VDef (names.endpoints.one, []) in
   let levels = line la and types = line a and equivalences = line equiv in
@@ -1785,6 +1814,20 @@ and heterogeneous_composition st ~transport ~composition names level family face
       in
       apply_all st (eval st (environment builder) (term 0)) rest
 
+and endpoint_faces st size face =
+  let positive v =
+    match force st v with VRigid (i, []) -> i = size | _ -> false
+  in
+  let negative v =
+    match interval_view st (force st v) with
+    | Interval_complement i -> positive i
+    | _ -> false
+  in
+  match interval_view st (force st face) with
+  | Interval_join (x, y) ->
+      (positive x && negative y) || (negative x && positive y)
+  | _ -> false
+
 (* What [transp] does on a line whose value at the fresh variable [size] is
    [line]. *)
 and transport_line st names size line =
@@ -1799,23 +1842,21 @@ and transport_line st names size line =
              && type_in_universe st (size + 1) line
          | _ -> false ->
       `Data (head, parameters)
+  | VDef (head, [ EApp a; EApp sides; EApp face; EApp type_; _ ])
+    when st.transp_proof
+         && (match (global st head).definition with
+            | Primitive (Kan (Homogeneous_composition, system)) ->
+                system = names
+            | _ -> false)
+         && endpoint_faces st size face -> (
+      match force st type_ with
+      | VSort (VUniverse la) -> `Universe (la, sides, a)
+      | _ -> `Stuck)
   | VDef (head, [ EApp equiv; EApp side; EApp face; EApp a; EApp lt; EApp la ])
     -> (
       match st.globals.(head).definition with
-      | Primitive (Kan (Glue_type kit, _)) -> (
-          let positive v =
-            match force st v with VRigid (i, []) -> i = size | _ -> false
-          in
-          let negative v =
-            match interval_view st (force st v) with
-            | Interval_complement i -> positive i
-            | _ -> false
-          in
-          match interval_view st (force st face) with
-          | Interval_join (x, y)
-            when (positive x && negative y) || (negative x && positive y) ->
-              `Glue (kit, la, lt, a, side, equiv)
-          | _ -> `Stuck)
+      | Primitive (Kan (Glue_type kit, _)) when endpoint_faces st size face ->
+          `Glue (kit, la, lt, a, side, equiv)
       | _ -> `Stuck)
   | VDef (head, []) when not st.globals.(head).sealed -> (
       match st.globals.(head).definition with

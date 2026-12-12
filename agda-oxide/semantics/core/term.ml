@@ -624,6 +624,7 @@ type t = {
   mutable bool_false : int;
   mutable level_universe : bool;
   mutable faces : faces;
+  mutable transp_proof : bool;
   (* Every rewrite rule checked in this state, by number, and the rules of
      the modules that the module being checked sees. *)
   mutable rewrite_rules : rewrite_rule array;
@@ -753,6 +754,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       bool_false = -1;
       level_universe = false;
       faces = no_faces;
+      transp_proof = false;
       rewrite_rules = [||];
       rewrite_rule_count = 0;
       rewriting = no_rewriting;
@@ -851,6 +853,7 @@ let fork st ~fuel =
     bool_false = st.bool_false;
     level_universe = st.level_universe;
     faces = st.faces;
+    transp_proof = st.transp_proof;
     rewrite_rules = Array.copy st.rewrite_rules;
     rewrite_rule_count = st.rewrite_rule_count;
     rewriting = st.rewriting;
