@@ -122,3 +122,153 @@ module _ {A : Set} (equal : A → A → Set) where
 
   recover : {x y : A} {r : Related x y} → IsEquality r → equal x y
   recover (exact evidence) = evidence
+
+------------------------------------------------------------------------
+-- A homogeneous square between two previously checked paths. A is the
+-- target family at one fixed parameter spine. Both the edges and the
+-- proposed common endpoints may have been computed in a field context.
+module SquareEdges where
+  data End : Set where
+    lo hi : End
+
+  data I : Set where
+    end : End → I
+    neutral : ℕ → I
+
+  choose : ∀ {A : Set} → A → A → End → A
+  choose x y lo = x
+  choose x y hi = y
+
+  record Edge (A : Set) : Set where
+    constructor edge
+    field
+      point : End → A
+      run : I → A
+      computes : ∀ j → run (end j) ≡ point j
+
+  open Edge
+
+  trans : ∀ {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
+  trans refl eq = eq
+
+  sym : ∀ {A : Set} {x y : A} → x ≡ y → y ≡ x
+  sym refl = refl
+
+  module Square {A : Set} (edges : End → Edge A) (shared : End → A)
+                (inside : ℕ → ℕ → A) where
+    -- Compare both declared endpoints of both edges to the shared ones.
+    Checked : Set
+    Checked = ∀ i j → point (edges i) j ≡ shared j
+
+    -- Either coordinate can reach an endpoint first.
+    outer-first inner-first : I → I → A
+    outer-first (end i) j = run (edges i) j
+    outer-first (neutral i) (end j) = shared j
+    outer-first (neutral i) (neutral j) = inside i j
+
+    inner-first i (end j) = shared j
+    inner-first (end i) (neutral j) = run (edges i) (neutral j)
+    inner-first (neutral i) (neutral j) = inside i j
+
+    Agree : Set
+    Agree = ∀ i j → outer-first i j ≡ inner-first i j
+
+    sufficient : Checked → Agree
+    sufficient ok (end i) (end j) = trans (computes (edges i) j) (ok i j)
+    sufficient ok (end i) (neutral j) = refl
+    sufficient ok (neutral i) (end j) = refl
+    sufficient ok (neutral i) (neutral j) = refl
+
+    necessary : Agree → Checked
+    necessary agree i j = trans (sym (computes (edges i) j)) (agree (end i) (end j))
+
+  -- Pointwise congruence computes its endpoints even when the original
+  -- path is an arbitrary field of the constructor.
+  image : ∀ {A B : Set} → (A → B) → Edge A → Edge B
+  image f p = edge (λ j → f (point p j)) (λ j → f (run p j)) law
+    where
+      law : ∀ j → f (run p (end j)) ≡ f (point p j)
+      law j rewrite computes p j = refl
+
+  module Delta {A H : Set} (η : A → H) (p : Edge A) (ε : Edge H)
+               (earlier : ∀ j → point ε j ≡ η (point p j))
+               (inside : ℕ → ℕ → H) where
+    common : End → H
+    common j = η (point p j)
+
+    module δ = Square (choose ε (image η p)) common inside
+
+    checked : δ.Checked
+    checked lo j = earlier j
+    checked hi j = refl
+
+    agrees : δ.Agree
+    agrees = δ.sufficient checked
+
+    -- TestDelta's computation at i1 still holds when j is neutral.
+    right : ∀ j → δ.inner-first (end hi) j ≡ η (run p j)
+    right j = sym (agrees (end hi) j)
+
+    -- The same argument permits two copies of an earlier edge.
+    module Repeat = Square (choose ε ε) common inside
+
+    repeated : Repeat.Agree
+    repeated = Repeat.sufficient (λ { lo j → earlier j ; hi j → earlier j })
+
+    -- Reversing the congruence edge can only work when the two images
+    -- agree. The behavior of interval negation away from the endpoints
+    -- is immaterial to this obstruction.
+    module Reversal (neg : I → I) (neg0 : neg (end lo) ≡ end hi)
+                    (neg1 : neg (end hi) ≡ end lo) where
+      reverse : Edge A
+      reverse = edge (choose (point p hi) (point p lo)) (λ j → run p (neg j)) law
+        where
+          law : ∀ j → run p (neg (end j)) ≡ choose (point p hi) (point p lo) j
+          law lo rewrite neg0 = computes p hi
+          law hi rewrite neg1 = computes p lo
+
+      module Wrong = Square (choose ε (image η reverse)) common inside
+
+      forces-equality : Wrong.Agree → common lo ≡ common hi
+      forces-equality agree = sym (Wrong.necessary agree hi lo)
+
+      coincident : common lo ≡ common hi → Wrong.Agree
+      coincident eq = Wrong.sufficient consistent
+        where
+          consistent : Wrong.Checked
+          consistent lo j = earlier j
+          consistent hi lo = sym eq
+          consistent hi hi = eq
+
+  -- The edges may differ at an open position. Reversing one of them
+  -- here forces a contradiction at the corner (hi , lo).
+  module Example where
+    line : ℕ → Edge ℕ
+    line n = edge (choose 0 1) apply (λ _ → refl)
+      where
+        apply : I → ℕ
+        apply (end j) = choose 0 1 j
+        apply (neutral _) = n
+
+    module Good = Delta (λ x → x) (line 2) (line 3) (λ _ → refl) (λ _ _ → 4)
+
+    left : Good.δ.outer-first (end lo) (neutral 0) ≡ 3
+    left = refl
+
+    right : Good.δ.inner-first (end hi) (neutral 0) ≡ 2
+    right = Good.right (neutral 0)
+
+    flip : I → I
+    flip (end lo) = end hi
+    flip (end hi) = end lo
+    flip (neutral i) = neutral i
+
+    module Bad = Good.Reversal flip refl refl
+
+    data Empty : Set where
+
+    impossible : 0 ≡ 1 → Empty
+    impossible ()
+
+    disagreement : Bad.Wrong.Agree → Empty
+    disagreement agree = impossible (Bad.forces-equality agree)
