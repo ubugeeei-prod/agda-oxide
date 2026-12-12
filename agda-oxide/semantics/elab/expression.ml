@@ -30,14 +30,42 @@ let relation_on_hidden_variables e ctx expected =
    relation's indices. Insert only the surplus parameters so that the
    indices are still rigid when we compare the two relations. *)
 let specialize_relation e ctx token term type_ expected =
-  let rec arity level type_ =
+  let rec open_hidden level type_ =
     match Core.force e.core type_ with
     | VPi ({ visibility = Implicit; _ }, _, body) ->
         Core.tick e.core;
-        arity (level + 1) (Core.instantiate e.core body (VRigid (level, [])))
-    | _ -> level
+        open_hidden (level + 1)
+          (Core.instantiate e.core body (VRigid (level, [])))
+    | result -> #(level, result)
   in
-  let extra = arity ctx.level type_ - arity ctx.level expected in
+  (* [fold sym convert] needs the relation supplied by [convert].
+     Only specialize a proof with successive premises [R x y] and
+     [R y z] on three distinct hidden indices. *)
+  let #(level, premises) = open_hidden ctx.level expected in
+  let follows relation x y body =
+    match
+      Core.force e.core (Core.instantiate e.core body (VRigid (level, [])))
+    with
+    | VPi ({ visibility = Explicit; _ }, second, _) -> (
+        match Core.force e.core second with
+        | VFlex (other, EApp (VRigid (z, [])) :: EApp (VRigid (middle, [])) :: _)
+          ->
+            relation = other && y = middle && z >= ctx.level && z < level
+            && z <> x && z <> y
+        | _ -> false)
+    | _ -> false
+  in
+  let extra =
+    match premises with
+    | VPi ({ visibility = Explicit; _ }, first, body) -> (
+        match Core.force e.core first with
+        | VFlex (relation, EApp (VRigid (y, [])) :: EApp (VRigid (x, [])) :: _)
+          when follows relation x y body ->
+            let #(stop, _) = open_hidden ctx.level type_ in
+            stop - level
+        | _ -> 0)
+    | _ -> 0
+  in
   if extra <= 0 then None
   else
     let arguments = ref [] in

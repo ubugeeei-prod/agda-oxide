@@ -5,7 +5,7 @@ let () =
   describe "expression" @@ fun it ->
   it "should specialize a polymorphic proof before comparing relation indices"
     (fun () ->
-      let proof parameters conclusion application =
+      let proof ?(parameters = "{ℓ} {A : Set ℓ}") conclusion application =
         {|
 open import Agda.Builtin.Equality
 open import Agda.Primitive
@@ -14,8 +14,7 @@ Trans : {A : Set} → (A → A → Set) → Set
 Trans R = ∀ {i j k} → R i j → R j k → R i k
 
 trans : ∀ |}
-        ^ parameters ^ {|{ℓ} {A : Set ℓ} {i j k : A} → i ≡ j → j ≡ k → |}
-        ^ conclusion
+        ^ parameters ^ {| {i j k : A} → i ≡ j → j ≡ k → |} ^ conclusion
         ^ {|
 trans refl q = q
 
@@ -27,13 +26,49 @@ test {i = i} {k = k} = carry |}
         ^ application ^ " {k = k}\n"
       in
       let implicit = "trans {i = i}" in
-      accepts ~bare:true (proof "" "i ≡ k" implicit);
-      accepts ~bare:true (proof "" "i ≡ k" ("{R = _≡_} " ^ implicit));
-      rejects ~bare:true (proof "" "i ≡ k" "trans {i = k}") "!=<";
+      accepts ~bare:true (proof "i ≡ k" implicit);
+      accepts ~bare:true
+        (proof ~parameters:"{A : Set}" "i ≡ k" implicit
+        ^ {|
+open import Agda.Builtin.Nat
+compute : test {Nat} {zero} {zero} {zero} refl refl ≡ refl
+compute = refl
+|}
+        );
+      accepts ~bare:true (proof "i ≡ k" ("{R = _≡_} " ^ implicit));
+      rejects ~bare:true (proof "i ≡ k" "trans {i = k}") "!=<";
       rejects ~bare:true
-        (proof "{T : Set} " "i ≡ k" implicit)
+        (proof ~parameters:"{T : Set} {ℓ} {A : Set ℓ}" "i ≡ k" implicit)
         "unsolved metavariable";
-      rejects ~bare:true (proof "" "j ≡ k" implicit) "unsolved metavariable");
+      rejects ~bare:true (proof "j ≡ k" implicit) "unsolved metavariable");
+  it "should let a later conversion determine the relation for symmetry"
+    (fun () ->
+      let fold target =
+        {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat
+
+Sym : (Nat → Nat → Set) → Set
+Sym S = ∀ {x y} → S x y → S y x
+
+sym : ∀ {a} {A : Set a} {x y : A} → x ≡ y → y ≡ x
+sym refl = refl
+
+data Box (R : Nat → Nat → Set) (x y : Nat) : Set where
+  box : R x y → Box R x y
+
+fold : {R S : Nat → Nat → Set} → Sym S →
+       (∀ {x y} → R x y → S x y) → (∀ {x y} → Box R x y → S y x)
+fold flip convert (box p) = flip (convert p)
+
+convert : ∀ {x y} → x ≡ y → suc x ≡ suc y
+convert refl = refl
+
+test : ∀ {x y} → Box _≡_ x y → |}
+        ^ target ^ "\ntest = fold sym convert\n"
+      in
+      accepts ~bare:true (fold "suc y ≡ suc x");
+      rejects ~bare:true (fold "y ≡ x") "!=<");
   it "should let a later path determine interval application in a family"
     (fun () ->
       let keep endpoints operands =

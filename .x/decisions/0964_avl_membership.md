@@ -41,3 +41,18 @@ and set proof (101 definitions).
 
 [Paired measurements](../bench/history/2026_12_13_avl_membership/README.md)
 cover their common dependency.
+
+## Preserve specialization by a later operand
+
+At 6076090f the full comparison found 247 lost successes. They first
+failed at Data.Nat.DivMod:497, where `fold sym convert` needs symmetry
+at the relation determined by `convert`. The inference trial specialized
+that relation to equality too early. The [CI failure](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49019966630)
+included the same diagnostic.
+
+Limit the extra prefix trial to two successive premises `R x y` and
+`R y z` with the same unknown relation and three distinct hidden indices.
+Single-premise symmetry keeps its previous inference order. Agda 2.8.0
+double-checked the reduced fold with equality under successor and rejected
+a result at the wrong indices. A one-parameter version of transitivity
+also checks computation by reflexivity.
