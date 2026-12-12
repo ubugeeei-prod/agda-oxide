@@ -4,6 +4,31 @@ open Source_cases
 
 let () =
   describe "metas" @@ fun it ->
+  it "should infer a square only when all four faces agree" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let square ?(boundary = "{r : x ≡ y} (s : q ≡ r)") body =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+
+module _ (x y : Nat) (q p : x ≡ y) (F : (I → I → Nat) → Set) where
+  helper : |}
+        ^ boundary
+        ^ {| → F (λ i j → s i j) → F (λ i j → s i j)
+  helper _ t = t
+  test : F (λ i j → |}
+        ^ body ^ ") → F (λ i j → " ^ body ^ ")\n  test t = helper _ t\n"
+      in
+      accepts ~bare:true ~options (square "q j");
+      let mismatch source =
+        rejects ~bare:true ~options source "unsolved metavariable"
+      in
+      mismatch (square "x");
+      mismatch (square ~boundary:"(s : q ≡ p)" "q j");
+      (* Leave both i faces unchanged and break one j face at a time. *)
+      mismatch (square "q (primIMax j (primIMin i (primINeg i)))");
+      mismatch (square "q (primIMin j (primIMax i (primINeg i)))"));
   it "should require closed solutions under --allow-unsolved-metas" (fun () ->
       let options = "{-# OPTIONS --allow-unsolved-metas #-}\n" in
       let id = "id : {A : Set} → A → A\nid x = x\n" in

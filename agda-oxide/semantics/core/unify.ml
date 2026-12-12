@@ -1134,40 +1134,49 @@ and path_application st id =
   | Primitive Path_apply -> true
   | _ -> false
 
-(* Solve [?p @ i = v] by abstracting a neutral right side over a fresh
-   interval variable. Keep path eliminators so both endpoints compute.
-   The ordinary assignment checks scope and occurrence. *)
+(* Solve [?p @ i @ j … = v] by abstracting a neutral right side over
+   consecutive fresh interval variables. Keep each path eliminator so
+   both faces of each dimension compute after assignment. *)
 and assign_path st level blocked rhs =
-  match blocked with
-  | [ EApp i; EApp path; EApp right; EApp left; _; _ ] -> (
-      let names = st.faces.endpoints in
-      match (force st i, force st path) with
-      | (VRigid (x, []) as point), VFlex (meta, args)
-        when x = level - 1
-             && names.zero >= 0 && names.one >= 0
-             && List.for_all
-                  (function
-                    | EApp v -> (
-                        match force st v with
-                        | VRigid (k, []) -> k < x
-                        | _ -> false)
-                    | _ -> false)
-                  args ->
-          (* A failed comparison can be retried at a known type. Do not
-             expose a candidate to that retry until both ends agree. *)
-          trial ~commit:true st (fun () ->
-              if not (assign st level meta (EApp point :: args) rhs) then
-                raise Mismatch;
-              let solution = force st path in
-              unify st true level
-                (apply st solution (VDef (names.zero, [])))
-                left;
-              unify st true level
-                (apply st solution (VDef (names.one, [])))
-                right)
-          = Fits
-      | _ -> false)
-  | _ -> false
+  let names = st.faces.endpoints in
+  let check (path, left, right) =
+    let solution = force st path in
+    unify st true level (apply st solution (VDef (names.zero, []))) left;
+    unify st true level (apply st solution (VDef (names.one, []))) right
+  in
+  let rec collect next points faces = function
+    | [ EApp i; EApp path; EApp right; EApp left; _; _ ] -> (
+        tick st;
+        match force st i with
+        | VRigid (x, []) as point when x = next -> (
+            let points = EApp point :: points in
+            let faces = (path, left, right) :: faces in
+            match force st path with
+            | VBlocked (id, args, _) when path_application st id ->
+                collect (x - 1) points faces args
+            | VFlex (meta, args)
+              when List.for_all
+                     (function
+                       | EApp v -> (
+                           match force st v with
+                           | VRigid (k, []) -> k < x
+                           | _ -> false)
+                       | _ -> false)
+                     args ->
+                (* Roll back the whole candidate if any face disagrees
+                 or would leave an equation pending. *)
+                trial ~commit:true st (fun () ->
+                    if
+                      not
+                        (assign st level meta (List.rev_append points args) rhs)
+                    then raise Mismatch;
+                    List.iter check faces)
+                = Fits
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  names.zero >= 0 && names.one >= 0 && collect (level - 1) [] [] blocked
 
 (* A neutral path application against something else. Eta for paths
    applies the other side to a fresh variable as a function, so compare
