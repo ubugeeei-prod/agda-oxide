@@ -1,0 +1,335 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 6ba0feaa..4787143b 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -675,6 +675,7 @@ type t = {
+   mutable solution_trail : (int * value option) list option;
+   mutable preserved_meta_scopes : int list;
+   mutable operand_capture : operand_capture option;
++  counters : int array;
+   mutable fuel : int;
+   mutable depth : int;
+   max_depth : int;
+@@ -808,6 +809,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+       preserved_meta_scopes = [];
+       operand_capture = None;
+       fuel = max_steps;
++      counters = Array.make 5 0;
+       depth = 0;
+       max_depth;
+       origin = 0;
+@@ -907,6 +909,7 @@ let fork st ~fuel =
+     preserved_meta_scopes = st.preserved_meta_scopes;
+     operand_capture = None;
+     fuel;
++    counters = Array.make 5 0;
+     depth = st.depth;
+     max_depth = st.max_depth;
+     origin = st.origin;
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 4a29163b..572779a4 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -2558,6 +2558,7 @@ and variable_bound st live value =
+     | _ -> seen := Array.make 256 (VLit (Nat 0))
+   in
+   let rec go bound value =
++    if st.counters.(0) > 0 then st.counters.(2) <- st.counters.(2) + 1;
+     tick st;
+     enter st;
+     let bound =
+@@ -2993,6 +2994,7 @@ and remember_line st family size line =
+
+ and open_record_line st family =
+   let open_line () =
++    if st.counters.(0) > 0 then st.counters.(1) <- st.counters.(1) + 1;
+     let size = transport_bound st family in
+     let line = force st (apply st family (VRigid (size, []))) in
+     remember_line st family size line;
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 4f291ecb..b6213428 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -409,8 +409,209 @@ and rename_atoms st meta domain codomain (inverse @ local) = function
+ let rename st meta domain codomain (map @ local) value =
+   rename_with st meta domain codomain (stack_ Sparse map) value [@nontail]
+
++(* Diagnostic only. Keep the visit order of the native identity inverse,
++   including right-to-left evaluation of Pi and level atoms. *)
++let diagnose st meta initial root emit sample =
++  let visit = ref 0 and open_count = ref 0 and pending = ref 0 in
++  let nodes = ref 0 and words = ref 0 and apps = ref 0 in
++  let stored = Array.make 6 0 and outstanding = Array.make 6 0 in
++  let phase = Array.make 7 0 and current = ref 0 and before = ref st.fuel in
++  let switch i =
++    phase.(!current) <- phase.(!current) + !before - st.fuel;
++    before := st.fuel;
++    current := i
++  in
++  let start = st.fuel and arg = ref 0 in
++  let report () =
++    switch 0;
++    let row name counts =
++      Printf.eprintf "%s" name;
++      Array.iter (Printf.eprintf " %d") counts;
++      Printf.eprintf "\n%!"
++    in
++    row "walk" [|start - st.fuel; !visit; !pending; !nodes; !apps; 8 * !words;
++                 !open_count; st.counters.(1); st.counters.(2); !arg|];
++    row "active" outstanding;
++    row "held" (Array.map (( * ) 8) stored);
++    row "phase" phase
++  in
++  let hits = ref 0 and avoid = ref 0 and covered = ref false in
++  let evicted = ref 0 and lookups = ref 0 and same_body = ref 0 in
++  let other_env = ref 0 and replaced = ref 0 in
++  let length = if sample then 8192 else 0 in
++  let values = Weak.create length and levels = Array.make length (-1) in
++  let cursors = Array.make (length / 8) 0 and closures = Weak.create length in
++  let remember bucket level value =
++    let slot = bucket * 8 + cursors.(bucket) in
++    if Weak.check values slot then incr evicted;
++    cursors.(bucket) <- (cursors.(bucket) + 1) mod 8;
++    levels.(slot) <- level;
++    Weak.set values slot (Some value)
++  in
++  let rec found i stop level value =
++    if i = stop then false
++    else if levels.(i) = level && (match Weak.get values i with
++      | Some other -> other == value | None -> false) then true
++    else found (i + 1) stop level value
++  in
++  let sample_closure (c : closure) =
++    let i = Hashtbl.hash c.body land (length - 1) in
++    (match Weak.get closures i with
++    | Some old when old.body == c.body ->
++        incr same_body;
++        if old.env != c.env then incr other_env
++    | Some _ -> incr replaced
++    | None -> ());
++    Weak.set closures i (Some c)
++  in
++  let count n size = nodes := !nodes + n; words := !words + size in
++  let dummy = Var 0 in
++  let rec go depth level value =
++    enter st;
++    incr visit;
++    incr pending;
++    let at = st.fuel in
++    let bucket = match value with
++      | VRigid (_, []) | VLit _ | VDef (_, []) | VCon (_, []) -> -1
++      | _ -> if sample then (incr lookups; Recent.bucket level value) else -1 in
++    let hit = bucket >= 0 && found (bucket * 8) (bucket * 8 + 8) level value in
++    let outer = hit && not !covered in
++    if hit then (incr hits; covered := true);
++    let saved = !current in
++    switch 0;
++    let child phase kind base v =
++      let held = !words - base in
++      stored.(kind) <- stored.(kind) + held;
++      outstanding.(kind) <- outstanding.(kind) + 1;
++      switch phase;
++      let t = go (depth + 1) level v in
++      stored.(kind) <- stored.(kind) - held;
++      outstanding.(kind) <- outstanding.(kind) - 1;
++      t
++    in
++    let app fn a =
++      incr apps;
++      count 1 3;
++      if emit then App (fn, a) else dummy
++    in
++    let neutral rigid head spine =
++      let base = !words in
++      count 1 2;
++      let rec loop = function
++        | [] -> head
++        | EApp a :: rest ->
++            let fn = loop rest in
++            if depth = 0 then (
++              incr arg;
++              Printf.eprintf "argument %d %d %d\n%!" !arg (start - st.fuel) !words);
++            app fn (child 1 0 base a)
++        | EProj (i,p) :: rest ->
++            let r = loop rest in
++            count 1 4;
++            if emit then Proj (r,i,p) else dummy
++      in
++      try loop spine with Mismatch when not rigid -> raise Exit
++    in
++    let body kind (c : closure) =
++      switch kind;
++      incr open_count;
++      if sample then sample_closure c;
++      outstanding.(kind) <- outstanding.(kind) + 1;
++      let v = instantiate st c (VRigid (level, [])) in
++      let t = go (depth + 1) (level + 1) v in
++      outstanding.(kind) <- outstanding.(kind) - 1;
++      t
++    in
++    let term =
++      match force_for_quote st value with
++      | VRigid (i, sp) ->
++          if i < 0 || i >= level then raise Exit;
++          neutral true (if emit then Var (level - 1 - i) else dummy) sp
++      | VFlex (id, sp) ->
++          if id = meta then reject_occurrence st sp;
++          neutral false (if emit then Meta id else dummy) sp
++      | VBlocked (id, sp, _) ->
++          neutral false (if emit then Def id else dummy) sp
++      | VDef (id, sp) ->
++          let rigid = st.faces.path < 0 || id = erased || not (awaits_arguments st id) in
++          neutral rigid (if emit then Def id else dummy) sp
++      | VCon (id, fields) ->
++          let base = !words in
++          count 1 2;
++          let rec loop = function
++            | [] -> if emit then Con id else dummy
++            | a :: rest -> let fn = loop rest in app fn (child 2 1 base a)
++          in loop fields
++      | VLam (b,c) ->
++          let t = body 3 c in count 1 3;
++          if emit then Lam (b,t) else dummy
++      | VPi (b,ty,c) ->
++          let base = !words in
++          let t = body 4 c in
++          let a = child 5 2 base ty in
++          let b = match b.tactic with
++          | None -> b
++          | Some tac ->
++              switch 6;
++              let tactic = child 6 5 base (eval st c.env tac) in
++              if emit then { b with tactic = Some tactic } else b
++          in
++          count 1 4;
++          if emit then Pi (b,a,t) else dummy
++      | VSort sort ->
++          let sub v = go (depth + 1) level v in
++          count 1 2;
++          let sort = match sort with
++          | VUniverse l -> Universe (sub l)
++          | VProposition l -> Proposition (sub l)
++          | VStrict l -> Strict (sub l)
++          | VOmega l -> Omega l
++          | VStrict_omega l -> Strict_omega l
++          | VProposition_omega l -> Proposition_omega l
++          | VInterval_universe -> Interval_universe
++          | VLevel_universe -> Level_universe
++          | VSize_universe -> Size_universe in
++          if emit then Sort sort else dummy
++      | VLit l -> count 1 2; if emit then Lit l else dummy
++      | VLevel (k,atoms) ->
++          let rec loop = function
++          | [] -> []
++          | (a,n)::rest ->
++              let rest = loop rest in
++              let t = go (depth + 1) level a in
++              count (2 * n) (5 * n);
++              if emit then (t,n)::rest else []
++          in
++          let args = loop atoms in
++          if k > 0 || atoms = [] then count (1 + 2 * k) (2 + 5 * k);
++          let m = List.length atoms - (if k <= 0 && atoms <> [] then 1 else 0) in
++          count (3 * m) (8 * m);
++          if emit then level_term k args else dummy
++    in
++    if outer then (avoid := !avoid + at - st.fuel; covered := false);
++    if bucket >= 0 && not hit then remember bucket level value;
++    decr pending;
++    st.depth <- st.depth - 1;
++    switch saved;
++    term
++  in
++  st.counters.(0) <- 1;
++  let finish () =
++    st.counters.(0) <- 0;
++    report ();
++    Printf.eprintf "sample %d %d %d %d %d %d %d\n%!" !lookups !hits !evicted !avoid !same_body !other_env !replaced
++  in
++  match go 0 initial root with
++  | result -> finish (); result
++  | exception ex -> finish (); raise ex
++
+ let rename_full st meta level value =
+-  rename_with st meta level level Identity value
++  if meta = 69187 && st.origin = 11776 then (
++    let emit = Sys.getenv_opt "DISCARD" = None in
++    let result = diagnose st meta level value emit (Sys.getenv_opt "SAMPLE" <> None) in
++    if not emit then raise (Internal "diagnostic only");
++    result)
++  else rename_with st meta level level Identity value
+
+ type solution = { arity : int; body : term @@ global }
+
+diff --git a/agda-oxide/semantics/core/rename.mli b/agda-oxide/semantics/core/rename.mli
+index ec28aa73..7e5a56a9 100644
+--- a/agda-oxide/semantics/core/rename.mli
++++ b/agda-oxide/semantics/core/rename.mli
+@@ -25,6 +25,8 @@ val rename :
+   Term.value ->
+   Term.term
+
++val diagnose : Term.t -> int -> int -> Term.value -> bool -> bool -> Term.term
++
+ val rename_full : Term.t -> int -> int -> Term.value -> Term.term
+
+ type solution = { arity : int; body : Term.term @@ global }
+diff --git a/agda-oxide/semantics/core/dune b/agda-oxide/semantics/core/dune
+index f51cc099..86c15383 100644
+--- a/agda-oxide/semantics/core/dune
++++ b/agda-oxide/semantics/core/dune
+@@ -89,6 +89,7 @@
+  (libraries
+   agx-semantics.term
+   agx-semantics.eval
++  agx-semantics.rename
+   agx-semantics.unify
+   agx-test))
+
+diff --git a/agda-oxide/semantics/core/unify_test.ml b/agda-oxide/semantics/core/unify_test.ml
+index 02b1aefa..605cebfa 100644
+--- a/agda-oxide/semantics/core/unify_test.ml
++++ b/agda-oxide/semantics/core/unify_test.ml
+@@ -5,6 +5,42 @@ open Term
+
+ let () =
+   describe "unify" @@ fun it ->
++  it "should agree on the outcomes of both identity walks" (fun () ->
++    let st = create () in
++    let m = fresh_meta st and other = fresh_meta st in
++    let self = VFlex (m, []) and flex = VFlex (other, []) in
++    let var i = VRigid (i, []) in
++    let check v =
++      let outcome run =
++        st.depth <- 0;
++        let fuel = st.fuel in
++        let result = try Ok (run ()) with Exit -> Error `Retry | Mismatch -> Error `Occurs in
++        (result, fuel - st.fuel, st.depth)
++      in
++      let expected, steps, depth = outcome (fun () -> Rename.rename_full st m 1 v) in
++      assert_eq ~expected:(expected,steps,depth)
++        (outcome (fun () -> Rename.diagnose st m 1 v true false));
++      assert_eq ~expected:(Result.map (fun _ -> Var 0) expected,steps,depth)
++        (outcome (fun () -> Rename.diagnose st m 1 v false false))
++    in
++    let pi v =
++      VPi ({ (explicit "x") with tactic = Some (Var 0) }, var 0,
++        { env = [v]; body = Var 0 })
++    in
++    List.iter check [var 0; var 1; var (-1); self; VFlex (m, [EApp (var 0)]);
++      VFlex (m, [EApp (var 0); EProj (0,7)]);
++      VFlex (other, [EApp self]); VBlocked (7, [EApp self], rigid);
++      VRigid (0, [EApp self]); pi self; pi (var 1); pi (var 0);
++      VSort (VUniverse (VLevel (1,[self,2]))); VLevel (1,[var 0,2]);
++      VLam (explicit "x", {env=[self];body=Var 1}); flex];
++    st.depth <- 0;
++    let result = Unify.trial ~commit:false st (fun () ->
++      Unify.set_solution st other self;
++      check flex)
++    in
++    assert_eq ~expected:Unify.Fits result;
++    assert_eq ~expected:None st.metas.(other).solution;
++    check flex);
+   let set = Sort (Universe (Def level_zero)) in
+
+   let set_value = VSort (VUniverse zero_level) in

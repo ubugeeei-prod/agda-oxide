@@ -1,0 +1,692 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index c03d9cf2..20e88163 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -610,6 +610,7 @@ type family_cache = {
+   mutable native_hits : int;
+   (* Only active during a single conversion or operand evaluation. *)
+   mutable opening_at : int;
++  mutable identities : (int * value * int * value) list;
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+   mutable bounds : (value array * int array) option;
+@@ -653,6 +654,7 @@ let evaluation_cache = function
+           hits = 0;
+           native_hits = 0;
+           opening_at = -1;
++          identities = [];
+           lines = Array.make 4 None;
+           line_count = 0;
+           bounds = None;
+@@ -677,6 +679,9 @@ type t = {
+   mutable solution_trail : (int * value option) list option;
+   mutable preserved_meta_scopes : int list;
+   mutable operand_capture : operand_capture option;
++  mutable tracking : bool;
++  mutable rollbacks : int;
++  mutable reused : int;
+   mutable fuel : int;
+   mutable depth : int;
+   max_depth : int;
+@@ -825,6 +830,9 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+       preserved_meta_scopes = [];
+       operand_capture = None;
+       fuel = max_steps;
++      tracking = false;
++      rollbacks = 0;
++      reused = 0;
+       depth = 0;
+       max_depth;
+       origin = 0;
+@@ -924,6 +932,9 @@ let fork st ~fuel =
+     preserved_meta_scopes = st.preserved_meta_scopes;
+     operand_capture = None;
+     fuel;
++    tracking = false;
++    rollbacks = 0;
++    reused = 0;
+     depth = st.depth;
+     max_depth = st.max_depth;
+     origin = st.origin;
+@@ -1060,7 +1071,16 @@ let observe_heap phase st =
+       (stats.heap_words * (Sys.word_size / 8));
+     ignore (Sys.opaque_identity st))
+
++(* Stages and identifiers refer to the pinned input and revision only. *)
++let stage = int_of_string (Sys.getenv "WOSET_STAGE")
++
++let progress label st =
++  Printf.eprintf "progress %s %d %d %d %d %d %d %d %d\n%!" label st.fuel
++    st.origin st.global_count st.meta_count st.solved (List.length st.postponed)
++    st.rollbacks st.reused
++
+ let observe_limit st =
++  progress "limit" st;
+   observe_heap "limit" st;
+   Printf.eprintf "limit %d %d %d %d\n%s%!" st.origin st.depth st.solved
+     st.global_count
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 02495810..57f1fe04 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -850,6 +850,25 @@ let with_record_lines st (check @ local) =
+
+ type readback_query = Parent of int | Pending of (int -> bool)
+
++let cached_identity st meta solution spine =
++  let rec full size = function
++    | [] -> size = 0
++    | EApp (VRigid (i, [])) :: rest ->
++        size > 0 && i = size - 1 && full (size - 1) rest
++    | _ -> false
++  in
++  let rec lookup = function
++    | [] -> Null
++    | (m, v, n, original) :: rest ->
++        if m = meta && v == solution && full n spine then (
++          st.reused <- st.reused + 1;
++          This original)
++        else lookup rest
++  in
++  match st.evaluation with
++  | Families cache -> lookup cache.identities
++  | _ -> Null
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -972,6 +991,14 @@ and eval_variable_call st env supplied tail index head =
+       eval_application_from st env tail next head first rest
+
+ and eval_meta_slice st id supplied tail count =
++  match st.metas.(id).solution with
++  | Some v when st.tracking && stage >= 4 && id >= 69116 && id < 69350 -> (
++      match cached_identity st id v (slice_spine supplied tail) with
++      | This _ as hit -> hit
++      | Null -> ordinary_slice st id supplied tail count)
++  | _ -> ordinary_slice st id supplied tail count
++
++and ordinary_slice st id supplied tail count =
+   match st.metas.(id).solution with
+   | None -> This (VFlex (id, slice_spine supplied tail))
+   | Some (VLam (_, closure)) -> (
+@@ -3204,7 +3231,10 @@ and force st value =
+   | VSort VLevel_universe when not st.level_universe -> set_zero
+   | VFlex (meta, spine) -> (
+       match st.metas.(meta).solution with
+-      | Some solution -> force st (apply_spine st solution spine)
++      | Some solution -> (
++          match cached_identity st meta solution spine with
++          | This v -> force st v
++          | Null -> force st (apply_spine st solution spine))
+       | None -> value)
+   | VBlocked (id, spine, blocker) ->
+       (* Run the match again only once what it waited for has arrived, so
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 7682c2d8..b90fa760 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -658,6 +658,7 @@ let trial ~commit st run =
+     if st.meta_count > count then
+       Array.fill st.metas count (st.meta_count - count) (dummy_meta ());
+     st.meta_count <- count;
++    if st.tracking then st.rollbacks <- st.rollbacks + 1;
+     st.solved <- solved;
+     st.postponed <- postponed;
+     st.depth <- depth;
+@@ -1809,6 +1810,7 @@ and invert_clause st level id spine blocker arguments clause other =
+     if st.meta_count > count then
+       Array.fill st.metas count (st.meta_count - count) (dummy_meta ());
+     st.meta_count <- count;
++    if st.tracking then st.rollbacks <- st.rollbacks + 1;
+     st.solved <- solved;
+     st.postponed <- postponed;
+     st.depth <- depth;
+@@ -2435,8 +2437,16 @@ and prune st level meta spine value =
+         narrow st meta arity arguments (stack_ fun head ->
+             contains st head mentioned)
+         [@nontail]
+-    | Rigidly_blocked_argument | Unsupported_argument ->
+-        prune_neutral_arguments st level meta spine value
++    | Rigidly_blocked_argument | Unsupported_argument -> (
++        (* The outermost projection makes the neutral argument collector
++           stop before its first argument. No variable in the right-hand
++           side can change that result. Leave the equation for retry. *)
++        match (spine, st.evaluation) with
++        | EProj _ :: _, Families _
++          when stage >= 5 && st.operand_capture = None
++               && not (rewriting_active st) ->
++            if st.tracking then progress "skip" st
++        | _ -> prune_neutral_arguments st level meta spine value)
+     | Variables _ -> ()
+
+ (* A neutral argument cannot be inspected by pattern matching: a call to
+@@ -2647,12 +2657,27 @@ and assign_inner st level meta spine value =
+   else
+     let depth = st.depth in
+     try
++      let commit arity body =
++        let ok = install st meta arity body in
++        (match st.evaluation with
++        | Families cache
++          when ok && st.tracking && stage >= 4
++               && (stage >= 6 || meta = 69116 || meta = 69117)
++               && st.origin >= 11776 && st.origin < 12100 && meta >= 69116
++               && arity = 6 && full_context arity spine
++               && List.length cache.identities < 48 ->
++            cache.identities <-
++              (meta, Option.get st.metas.(meta).solution, arity, value)
++              :: cache.identities
++        | _ -> ());
++        ok
++      in
+       if full_context level spine then
+-        install st meta level (rename_full st meta level value)
++        commit level (rename_full st meta level value)
+       else
+         match rename_pattern st meta level spine value with
+         | None -> project_kept_argument st meta spine value
+-        | Some { arity; body } -> install st meta arity body
++        | Some { arity; body } -> commit arity body
+     with Exit ->
+       st.depth <- depth;
+       false
+@@ -2700,6 +2725,8 @@ and install st meta domain body =
+     if count = 0 then term else wrap (count - 1) (Lam (solution_binder, term))
+   in
+   set_solution st meta (eval st [] (wrap domain body));
++  if st.tracking && st.origin >= 11773 && st.origin <= 12100 then
++    progress (string_of_int meta) st;
+   true
+
+ let convertible st level left right = same st level left right
+@@ -2871,6 +2898,7 @@ let undo_on_error st run =
+       if st.meta_count > count then
+         Array.fill st.metas count (st.meta_count - count) (dummy_meta ());
+       st.meta_count <- count;
++      if st.tracking then st.rollbacks <- st.rollbacks + 1;
+       st.solved <- solved;
+       st.postponed <- postponed;
+       st.depth <- depth;
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 781a61bd..45577788 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -195,12 +195,60 @@ let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
+       fill_positions positions (slot - 1) rest
+   | _ -> raise (Internal "non-variable argument in a dense inverse")
+
+-type inverse = Identity | Sparse of (int * int) list | Dense of int array
++let available st limit body =
++  let rec collect depth remaining mask term =
++    if remaining <= 0 then #(0, -1)
++    else
++      let remaining = remaining - 1 in
++      match term with
++      | Var index when index >= depth ->
++          let slot = index - depth in
++          if slot >= Sys.int_size - 1 then #(0, -1)
++          else #(remaining, mask lor (1 lsl slot))
++      | Meta m when m >= limit || st.metas.(m).solution = None -> #(0, -1)
++      | Var _ | Def _ | Con _ | Lit _ | Meta _
++      | Sort
++          ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
++          | Level_universe | Size_universe ) ->
++          #(remaining, mask)
++      | Proj (value, _, _)
++      | Sort (Universe value | Proposition value | Strict value) ->
++          collect depth remaining mask value
++      | App (head, argument) ->
++          let #(remaining, mask) = collect depth remaining mask head in
++          collect depth remaining mask argument
++      | Lam ({ tactic = None; _ }, body) ->
++          collect (depth + 1) remaining mask body
++      | Pi ({ tactic = None; transport_levels; _ }, domain, body) ->
++          let #(remaining, mask) =
++            match transport_levels with
++            | Open_levels (d, c) ->
++                let #(remaining, mask) = collect depth remaining mask d in
++                collect depth remaining mask c
++            | _ -> #(remaining, mask)
++          in
++          let #(remaining, mask) = collect depth remaining mask domain in
++          collect (depth + 1) remaining mask body
++      | Lam _ | Pi _ -> #(0, -1)
++  in
++  let #(_, mask) = collect 1 1024 0 body in
++  mask
++
++let cap = explicit "cap"
++
++type inverse =
++  | Identity
++  | Shared of { table : Recent.t @@ global; limit : int; skip : int }
++  | Sparse of (int * int) list
++  | Dense of int array
+
+ let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
+     variable =
+   match inverse with
+-  | Identity ->
++  | Shared { skip; _ } when skip >= 0 && variable >= skip ->
++      if variable > skip && variable < codomain then This (variable - 1)
++      else Null
++  | Identity | Shared _ ->
+       if variable >= 0 && variable < codomain then This variable else Null
+   | Sparse map -> position variable map
+   | Dense positions ->
+@@ -214,7 +262,7 @@ let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
+ let extend domain codomain (inverse @ local) @ local =
+   match inverse with
+   | Sparse map -> exclave_ Sparse ((codomain, domain) :: map)
+-  | Identity | Dense _ -> inverse
++  | Identity | Shared _ | Dense _ -> inverse
+
+ (* The variables of a context of [level] slots that a term mentions. *)
+ let free_variables level term =
+@@ -266,7 +314,8 @@ let parameter st domain (inverse @ local) at =
+                 field,
+                 (datatype_info st data).projections.(field) )
+         | Null -> raise (Internal "record argument without its constructor"))
+-    | Identity | Dense _ -> raise (Internal "record argument in a full inverse")
++    | Identity | Shared _ | Dense _ ->
++        raise (Internal "record argument in a full inverse")
+
+ (* A solution cannot contain its own metavariable. An occurrence through
+    a projection can disappear when a later equation supplies a constructor,
+@@ -284,89 +333,134 @@ let rec reject_occurrence st = function
+ let rec rename_with st meta domain codomain (inverse @ local) value =
+   enter st;
+   let term =
+-    match force_for_quote st value with
+-    | VRigid (variable, spine) -> (
+-        match rigid_position domain codomain inverse variable with
+-        | This position when position = repeated -> raise Exit
+-        | This position ->
+-            rename_spine st meta domain codomain inverse
+-              (parameter st domain inverse position)
+-              spine
+-        | Null -> (
+-            (* Not an argument itself, but perhaps its projection is: the
++    match (inverse, value) with
++    | Shared _, (VRigid (_, []) | VLit _ | VDef (_, []) | VCon (_, [])) ->
++        rename_node st meta domain codomain inverse value
++    | Shared { table; _ }, _ when table.remaining > 0 ->
++        table.remaining <- table.remaining - 1;
++        let term = rename_node st meta domain codomain inverse value in
++        if Array.length table.levels > 0 then
++          Recent.remember table
++            (Recent.bucket codomain value)
++            codomain value term;
++        term
++    | Shared { table; _ }, _ -> (
++        if Array.length table.levels = 0 then Recent.start table;
++        let bucket = Recent.bucket codomain value in
++        match Recent.find table bucket codomain value with
++        | This term -> term
++        | Null ->
++            let term = rename_node st meta domain codomain inverse value in
++            Recent.remember table bucket codomain value term;
++            term)
++    | _ -> rename_node st meta domain codomain inverse value
++  in
++  st.depth <- st.depth - 1;
++  term
++
++and rename_node st meta domain codomain (inverse @ local) value =
++  match force_for_quote st value with
++  | VRigid (variable, spine) -> (
++      match rigid_position domain codomain inverse variable with
++      | This position when position = repeated -> raise Exit
++      | This position ->
++          rename_spine st meta domain codomain inverse
++            (parameter st domain inverse position)
++            spine
++      | Null -> (
++          (* Not an argument itself, but perhaps its projection is: the
+                innermost elimination is the last of the spine. *)
+-            match inverse with
+-            | Identity | Dense _ -> raise Exit
+-            | Sparse map -> (
+-                let argument key rest =
+-                  match position key map with
+-                  | This position when position = repeated -> raise Exit
+-                  | This position ->
+-                      rename_spine st meta domain codomain inverse
+-                        (parameter st domain inverse position)
+-                        (List.rev rest)
+-                  | Null -> raise Exit
+-                in
+-                match List.rev spine with
+-                | EProj (inner, _) :: EProj (outer, _) :: rest
+-                  when inner < field_limit && outer < field_limit
+-                       && not (mapped (projected_key variable inner) map) ->
+-                    argument (nested_key variable inner outer) rest
+-                | EProj (field, _) :: outer when field < field_limit ->
+-                    argument (projected_key variable field) outer
+-                | _ -> raise Exit)))
+-    | VFlex (other, spine) -> (
+-        if other = meta then reject_occurrence st spine;
+-        match
+           match inverse with
+-          | Sparse map when st.metas.(other).frozen ->
+-              position (frozen_key other) map
+-          | _ -> Null
+-        with
+-        | This position -> Var (domain - position - 1)
+-        | Null -> flexible st meta domain codomain inverse (Meta other) spine)
+-    | VBlocked (id, spine, _) ->
+-        flexible st meta domain codomain inverse (Def id) spine
+-    | VDef (id, spine)
+-      when st.faces.path >= 0 && id <> erased && awaits_arguments st id ->
+-        (* A checked definition waiting for an interval can discard
++          | Identity | Shared _ | Dense _ -> raise Exit
++          | Sparse map -> (
++              let argument key rest =
++                match position key map with
++                | This position when position = repeated -> raise Exit
++                | This position ->
++                    rename_spine st meta domain codomain inverse
++                      (parameter st domain inverse position)
++                      (List.rev rest)
++                | Null -> raise Exit
++              in
++              match List.rev spine with
++              | EProj (inner, _) :: EProj (outer, _) :: rest
++                when inner < field_limit && outer < field_limit
++                     && not (mapped (projected_key variable inner) map) ->
++                  argument (nested_key variable inner outer) rest [@nontail]
++              | EProj (field, _) :: outer when field < field_limit ->
++                  argument (projected_key variable field) outer [@nontail]
++              | _ -> raise Exit)))
++  | VFlex (other, spine) -> (
++      if other = meta then reject_occurrence st spine;
++      match
++        match inverse with
++        | Sparse map when st.metas.(other).frozen ->
++            position (frozen_key other) map
++        | _ -> Null
++      with
++      | This position -> Var (domain - position - 1)
++      | Null -> flexible st meta domain codomain inverse (Meta other) spine)
++  | VBlocked (id, spine, _) ->
++      flexible st meta domain codomain inverse (Def id) spine
++  | VDef (id, spine)
++    when st.faces.path >= 0 && id <> erased && awaits_arguments st id ->
++      (* A checked definition waiting for an interval can discard
+            arguments when eta comparison supplies the point. *)
+-        flexible st meta domain codomain inverse (Def id) spine
+-    | VDef (id, spine) ->
+-        rename_spine st meta domain codomain inverse (Def id) spine
+-    | VCon (constructor, fields) ->
+-        rename_fields st meta domain codomain inverse constructor fields
+-    | VLam (binder, closure) ->
++      flexible st meta domain codomain inverse (Def id) spine
++  | VDef (id, spine) ->
++      rename_spine st meta domain codomain inverse (Def id) spine
++  | VCon (constructor, fields) ->
++      rename_fields st meta domain codomain inverse constructor fields
++  | VLam (binder, closure) ->
++      let mask =
++        match inverse with
++        | Shared { limit; _ } when limit >= 0 && binder.tactic = None ->
++            available st limit closure.body
++        | _ -> -1
++      in
++      if mask >= 0 then
++        let rec build term mask env =
++          if mask = 0 then term
++          else
++            match env with
++            | [] -> raise (Internal "missing env")
++            | v :: rest ->
++                let arg =
++                  if mask land 1 = 0 then Def erased
++                  else rename_with st meta domain codomain inverse v
++                in
++                let body = build (Lam (cap, term)) (mask lsr 1) rest in
++                App (body, arg)
++        in
++        build (Lam (binder, closure.body)) mask closure.env [@nontail]
++      else
+         Lam
+           ( binder,
+             rename_with st meta (domain + 1) (codomain + 1)
+               (extend domain codomain inverse)
+               (instantiate st closure (VRigid (codomain, []))) )
+-    | VPi (binder, type_, closure) ->
+-        Pi
+-          ( rename_binder st meta domain codomain inverse binder closure,
+-            rename_with st meta domain codomain inverse type_,
+-            rename_with st meta (domain + 1) (codomain + 1)
+-              (extend domain codomain inverse)
+-              (instantiate st closure (VRigid (codomain, []))) )
+-    | VSort (VUniverse level) ->
+-        Sort (Universe (rename_with st meta domain codomain inverse level))
+-    | VSort (VProposition level) ->
+-        Sort (Proposition (rename_with st meta domain codomain inverse level))
+-    | VSort (VOmega level) -> Sort (Omega level)
+-    | VSort (VStrict level) ->
+-        Sort (Strict (rename_with st meta domain codomain inverse level))
+-    | VSort (VStrict_omega level) -> Sort (Strict_omega level)
+-    | VSort (VProposition_omega level) -> Sort (Proposition_omega level)
+-    | VSort VInterval_universe -> Sort Interval_universe
+-    | VSort VLevel_universe -> Sort Level_universe
+-    | VSort VSize_universe -> Sort Size_universe
+-    | VLit literal -> Lit literal
+-    | VLevel (constant, atoms) ->
+-        level_term constant (rename_atoms st meta domain codomain inverse atoms)
+-  in
+-  st.depth <- st.depth - 1;
+-  term
++  | VPi (binder, type_, closure) ->
++      Pi
++        ( rename_binder st meta domain codomain inverse binder closure,
++          rename_with st meta domain codomain inverse type_,
++          rename_with st meta (domain + 1) (codomain + 1)
++            (extend domain codomain inverse)
++            (instantiate st closure (VRigid (codomain, []))) )
++  | VSort (VUniverse level) ->
++      Sort (Universe (rename_with st meta domain codomain inverse level))
++  | VSort (VProposition level) ->
++      Sort (Proposition (rename_with st meta domain codomain inverse level))
++  | VSort (VOmega level) -> Sort (Omega level)
++  | VSort (VStrict level) ->
++      Sort (Strict (rename_with st meta domain codomain inverse level))
++  | VSort (VStrict_omega level) -> Sort (Strict_omega level)
++  | VSort (VProposition_omega level) -> Sort (Proposition_omega level)
++  | VSort VInterval_universe -> Sort Interval_universe
++  | VSort VLevel_universe -> Sort Level_universe
++  | VSort VSize_universe -> Sort Size_universe
++  | VLit literal -> Lit literal
++  | VLevel (constant, atoms) ->
++      level_term constant (rename_atoms st meta domain codomain inverse atoms)
+
+ (* A tactic belongs to the type. Transport levels are optional
+    evidence: a variable can occur in the inferred sort without
+@@ -430,8 +524,144 @@ and rename_atoms st meta domain codomain (inverse @ local) = function
+ let rename st meta domain codomain (map @ local) value =
+   rename_with st meta domain codomain (stack_ Sparse map) value [@nontail]
+
++let check_dependencies st target term =
++  let size = 16384 and ways = 16 in
++  let seen = Array.make (size * ways) (Var (-1)) and n = Array.make size 0 in
++  let writes = ref 0 in
++  let known t =
++    let h = Hashtbl.hash t land (size - 1) in
++    let rec loop i =
++      if i >= ways || i >= n.(h) then (
++        seen.((h * ways) + (n.(h) mod ways)) <- t;
++        n.(h) <- n.(h) + 1;
++        incr writes;
++        false)
++      else seen.((h * ways) + i) == t || loop (i + 1)
++    in
++    loop 0
++  in
++  let globals = Array.make st.global_count false
++  and metas = Array.make st.meta_count false in
++  let ng = ref 0 and nm = ref 0 and unknown = ref 0 in
++  let rec go term =
++    if not (known term) then (
++      tick st;
++      enter st;
++      (match term with
++      | Var _ | Lit _
++      | Sort
++          ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
++          | Level_universe | Size_universe ) ->
++          ()
++      | Meta m -> meta m
++      | Con _ -> ()
++      | Def id -> definition id
++      | App (a, b) ->
++          go a;
++          go b
++      | Proj (a, _, id) ->
++          go a;
++          definition id
++      | Lam (b, t) ->
++          binder b;
++          go t
++      | Pi (b, a, t) ->
++          binder b;
++          go a;
++          go t
++      | Sort (Universe a | Proposition a | Strict a) -> go a);
++      st.depth <- st.depth - 1)
++  and binder b =
++    ignore
++      (binder_uses
++         (fun t ->
++           go t;
++           false)
++         b)
++  and meta m =
++    if m = target then raise (Internal "cyclic candidate");
++    if not metas.(m) then (
++      metas.(m) <- true;
++      incr nm;
++      match st.metas.(m).solution with
++      | None -> incr unknown
++      | Some v -> value v)
++  and definition id =
++    if id >= 0 && not globals.(id) then (
++      globals.(id) <- true;
++      incr ng;
++      match st.globals.(id).definition with
++      | Function { tree = Some t; _ } -> tree t
++      | Function { constant = Some v; _ } -> value v
++      | _ -> ())
++  and tree = function
++    | Bind t -> tree t
++    | Bound (x, t) ->
++        go x;
++        tree t
++    | Body t -> go t
++    | Copattern { fields; _ } -> Iarray.iter definition fields
++    | Split { branches; _ } ->
++        Iarray.iter (function None -> () | Some (_, t) -> tree t) branches
++    | Split_literal { cases; fallback; _ } ->
++        tree fallback;
++        Iarray.iter (fun (_, t) -> tree t) cases
++    | Unreachable -> ()
++  and value v =
++    tick st;
++    enter st;
++    (match v with
++    | VFlex (m, s) ->
++        meta m;
++        List.iter elim s
++    | VRigid (_, s) -> List.iter elim s
++    | VDef (i, s) | VBlocked (i, s, _) ->
++        definition i;
++        List.iter elim s
++    | VCon (_, vs) -> List.iter value vs
++    | VLam (b, c) ->
++        binder b;
++        go c.body;
++        List.iter value c.env
++    | VPi (b, t, c) ->
++        binder b;
++        value t;
++        go c.body;
++        List.iter value c.env
++    | VLevel (_, a) -> List.iter (fun (v, _) -> value v) a
++    | VSort (VUniverse v | VProposition v | VStrict v) -> value v
++    | VSort _ | VLit _ -> ());
++    st.depth <- st.depth - 1
++  and elim = function EApp v -> value v | EProj (_, id) -> definition id in
++  let fuel = st.fuel in
++  go term;
++  Printf.eprintf "dependencies nodes=%d\n%!" !writes;
++  Printf.eprintf "dependencies globals=%d metas=%d unknown=%d steps=%d\n%!" !ng
++    !nm !unknown (fuel - st.fuel);
++  if !unknown <> 0 then raise (Internal "open dependencies in profile")
++
+ let rename_full st meta level value =
+-  rename_with st meta level level Identity value
++  let first = meta = 69116 && st.origin = 11776 && st.global_count = 5842 in
++  if first then (
++    st.tracking <- true;
++    progress "entry" st);
++  let extra =
++    stage >= 6 && st.tracking && st.origin < 12100 && meta >= 69116 && level = 6
++    && match value with VDef (_, _ :: _) -> true | _ -> false
++  in
++  if stage = 0 || not (first || extra) then
++    rename_with st meta level level Identity value
++  else
++    let limit = if stage = 1 then -1 else meta in
++    let fuel = st.fuel in
++    let t =
++      rename_with st meta level level
++        (stack_ Shared { table = Recent.create (); limit; skip = -1 })
++        value
++    in
++    Printf.eprintf "diagnostic full %d %d\n%!" meta (fuel - st.fuel);
++    check_dependencies st meta t;
++    t
+
+ type solution = { arity : int; body : term @@ global }
+
+@@ -449,5 +679,25 @@ let rename_pattern st meta level spine value @ local =
+     match invert st spine with
+     | None -> None
+     | Some (arity, map) ->
+-        let body = rename st meta arity level map value in
++        let body =
++          if
++            st.tracking && stage >= 3
++            && (meta = 69117 || stage >= 6)
++            && st.origin >= 11776 && st.origin < 12100 && meta >= 69116
++            && level = 7 && arity = 6 && full_context arity spine
++          then (
++            (* Only the newest level is missing. Binders above it shift by one. *)
++            let limit = meta in
++            let fuel = st.fuel in
++            let t =
++              rename_with st meta arity level
++                (stack_
++                  Shared { table = Recent.create (); limit; skip = arity })
++                value
++            in
++            Printf.eprintf "diagnostic pattern %d %d\n%!" meta (fuel - st.fuel);
++            check_dependencies st meta t;
++            t)
++          else rename st meta arity level map value
++        in
+         exclave_ Some { arity; body }
+diff --git a/agda-oxide/semantics/elab/elab.ml b/agda-oxide/semantics/elab/elab.ml
+index 6530a2fd..6ea828b8 100644
+--- a/agda-oxide/semantics/elab/elab.ml
++++ b/agda-oxide/semantics/elab/elab.ml
+@@ -570,6 +570,8 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
+     (List.rev e.deferred_usages);
+   let mode = Options.warning_mode e.options in
+   Hashtbl.replace e.session.module_sections e.qualifier e.sections;
++  (* Counterfactual representations are only for finding the next consumer. *)
++  if root then raise (Internal "Woset profile cannot validate a module");
+   let exports = Scope.identify (Imports.retag 0 e.exports) e.qualifier in
+   let exports = declared_section e ctx ~prefix:0 exports in
+   ( exports,

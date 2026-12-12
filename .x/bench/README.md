@@ -29,6 +29,8 @@ traces the first consumer and measures which work it can avoid.
 locate the interrupted solution and measure its live heap during unwinding.
 [Pruning projected holes](history/2026_12_13_woset_solution/guard.md)
 measures when an outer projection makes free-variable readback unnecessary.
+[Woset solution experiments](history/2026_12_13_woset_solution/README.md)
+trace retained fields, delayed solutions and their first repeated use.
 
 ## Project metrics
 

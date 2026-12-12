@@ -52,6 +52,33 @@ the limit moved from neutral pruning at 695:40 to full renaming at
 memory also increased from 338.2 to 595.5 MB as a different partial
 solution accumulated. Every interrupted run returned resource status 3.
 
+## Integration check
+
+Repeat against 32e84090 after the concurrent eta and transport changes.
+The production sources of e04b0b29 include the projection guard.
+The two added roots were checked separately against the same binaries
+and joined to the preceding 168. All [170 summaries](integrated.csv)
+matched the [updated inventory](../2026_12_13_package_coverage_32e84090/README.md).
+Cached and native steps agreed. Native work fell on 12 roots and stayed
+equal on 158, from 60,301,494 to 60,301,288 steps in total. Allocation
+went from 42,397,464,504 to 42,396,235,504 bytes. No root allocated
+more. All four negative cases retained the baseline diagnostics in
+all four modes. The small projected-hole control still took 327,825
+and 262,291 steps.
+
+The [peak samples](rss.csv) use one fresh parent and merged process
+per input under /usr/bin/time -lp, with the CLI meter but no observer.
+The second projection, Cubes, Slice, Subtypes and the 172-definition
+AbGroup prefix all finished with identical summaries. All five peak
+RSS samples increased, by 0.10–10.16 MB. Full upstream Woset and
+AbGroup still stopped at 100M steps with matching resource diagnostics.
+Woset peak RSS was 3.263 and 3.261 GB. CPU was 12.13 and 12.54 seconds.
+AbGroup peak RSS was 2.017 and 1.830 GB. CPU was 12.70 and 12.72
+seconds. These single runs include concurrent work and are unsuitable
+for inferring a timing improvement. In separate 8M observations on the
+merged source, Woset still stopped at 694:48 and the direct projection
+control at 696:52. The stage experiments use the earlier pinned revision.
+
 ## Replay
 
 Use only the agda-oxide/bin hunks of the earlier
