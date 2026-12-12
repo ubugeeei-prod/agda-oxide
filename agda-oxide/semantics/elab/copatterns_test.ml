@@ -210,6 +210,58 @@ box .other = 5
 |}
         )
         "termination checking failed for box");
+  let getter = {|
+record Box : Set where
+  field get : ℕ
+open Box
+|} in
+  it "should count hidden as-patterns before projection by their braces"
+    (fun () ->
+      let program binders lhs zero use =
+        getter ^ "f : " ^ binders ^ " → ℕ → Box\n" ^ "f " ^ lhs
+        ^ " .get = whole + x\n" ^ "f " ^ zero ^ " x .get = x\n" ^ "ok : get (f "
+        ^ use ^ " 2) ≡ 5\nok = refl\n"
+      in
+      let implicit lhs = program "{n : ℕ}" lhs "{zero}" "{3}" in
+      accepts ~options (implicit "whole@{suc n} x");
+      accepts ~options (implicit "whole@{n = suc n} x");
+      accepts ~options
+        (program "{{n : ℕ}}" "whole@{{suc n}} x" "{{zero}}" "{{3}}");
+      rejects ~options
+        (getter
+       ^ {|
+f : {n : ℕ} → ℕ → Box
+f whole@{suc n} .get = whole
+f {zero} x .get = x
+|}
+        )
+        "but 0 are matched here";
+      rejects ~options (implicit "whole@{suc n} x y") "but 2 are matched here";
+      accepts ~options
+        (getter
+       ^ {|
+f : ℕ → Box
+f whole@(suc n) .get = whole
+f zero .get = zero
+ok : get (f 3) ≡ 3
+ok = refl
+|}
+        ));
+  it "should check dotted hidden indices before projection" (fun () ->
+      let program dot =
+        getter
+        ^ {|
+data Tag : ℕ → Set where
+  tag : (x : ℕ) → Tag (suc x)
+f : {n : ℕ} → Tag n → Box
+f .{n = |}
+        ^ dot ^ {|} (tag x) .get = x
+ok : get (f (tag 4)) ≡ 4
+ok = refl
+|}
+      in
+      accepts ~options (program "suc x");
+      rejects ~options (program "zero") "forced to be suc x");
   it "should resolve an infix copattern by the result record" (fun () ->
       let select body =
         {|

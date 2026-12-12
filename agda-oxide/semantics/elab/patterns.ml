@@ -19,6 +19,14 @@ let constructor_pattern e token uses =
   Heads.remember_fixed_constructors e token uses;
   constructor_ids uses
 
+(* Count and elaborate hidden arguments through the same outer modifier.
+   Only a modifier immediately outside the braces moves inside them. *)
+let[@inline] argument_form (atom : Parse.expr) =
+  match atom.form with
+  | Parse.As (name, inner) -> #(`As name, inner.form)
+  | Parse.Dot inner -> #(`Dot, inner.form)
+  | form -> #(`Plain, form)
+
 let rec pattern_of e ctx (expr : Parse.expr) =
   match expr.form with
   | Parse.Paren inner -> pattern_of e ctx inner
@@ -252,17 +260,13 @@ and argument_pattern e ctx (tree : Parse.expr Mixfix.tree) =
       origin = tree_token e tree;
     }
   in
-  let argument modifier (expr : Parse.expr) =
-    match expr.form with
-    | Parse.Braces inner -> hidden modifier Implicit inner
-    | Parse.Double_braces inner -> hidden modifier Instance inner
-    | _ -> explicit ()
-  in
   match tree with
-  | Mixfix.Leaf { form = Parse.As (name, inner); _ } ->
-      argument (`As name) inner
-  | Mixfix.Leaf { form = Parse.Dot inner; _ } -> argument `Dot inner
-  | Mixfix.Leaf atom -> argument `Plain atom
+  | Mixfix.Leaf atom -> (
+      let #(modifier, form) = argument_form atom in
+      match form with
+      | Parse.Braces inner -> hidden modifier Implicit inner
+      | Parse.Double_braces inner -> hidden modifier Instance inner
+      | _ -> explicit ())
   | _ -> explicit ()
 
 (* The head of a clause: a function applied to patterns, an ellipsis, or the

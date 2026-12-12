@@ -10,6 +10,19 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 
 data ⊥ : Set where
 
+module HiddenArguments where
+  record Box : Set where
+    field get : ℕ
+  open Box
+
+  add : {n : ℕ} → ℕ → Box
+  add whole@{suc n} x .get = whole + x
+  add {zero} x .get = x
+
+  computes : ∀ n x → get (add {n} x) ≡ n + x
+  computes zero x = refl
+  computes (suc n) x = refl
+
 module NestedSibling where
   Pair : Set → Set → Set
   Pair A B = Σ A (λ _ → B)

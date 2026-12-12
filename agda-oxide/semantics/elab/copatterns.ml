@@ -126,7 +126,11 @@ let mixed_branches e ctx clauses =
 
 let hidden_pattern (tree : Parse.expr Mixfix.tree) =
   match tree with
-  | Mixfix.Leaf { form = Parse.Braces _ | Parse.Double_braces _; _ } -> true
+  | Mixfix.Leaf atom -> (
+      let #(_, form) = argument_form atom in
+      match form with
+      | Parse.Braces _ | Parse.Double_braces _ -> true
+      | _ -> false)
   | _ -> false
 
 (* Take the innermost projection off a clause head: [π (f p̄) q̄] becomes the
