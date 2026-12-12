@@ -556,6 +556,17 @@ let pruned_unit e original found type_ =
       | _ -> false)
   | _ -> false
 
+(* A solved value may still contain unsolved metas. Generalizable
+   variables kept by the session do not delay the obligation. *)
+let solution_has_meta e level solution =
+  match e.core.evaluation with
+  | Families _
+    when e.core.operand_capture = None && not (Core.rewriting_active e.core) ->
+      Core.readback_has_meta e.core level
+        (fun id -> not (Ids.mem e.session.kept_types id))
+        solution
+  | _ -> term_has_meta e (Core.quote e.core level solution)
+
 let settle e =
   let progress = ref true in
   while !progress do
@@ -624,9 +635,7 @@ let settle e =
                    [∀ {A} (f : B → A) → ! ≡ f] does until [!] fixes [A] in
                    [Set]. Try again after more is known: Agda compares the
                    sort of such a solution when it solves the type. *)
-                && (term_has_meta e
-                      (Core.quote e.core obligation.obligation_ctx.level
-                         solution)
+                && (solution_has_meta e obligation.obligation_ctx.level solution
                    ||
                    match Core.force e.core solution with
                    | VPi _ -> true

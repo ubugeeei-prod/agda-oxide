@@ -1001,6 +1001,47 @@ let () =
         run false universe
       in
       List.iter check [ Reference; Projection; Cached; Native ]);
+  it "should observe pending solution metas without retaining a previous answer"
+    (fun () ->
+      let st = create ~eval_mode:Native () in
+      let kept = fresh_meta st and hole = fresh_meta st in
+      let pending id = id <> kept in
+      let query v = Eval.readback_has_meta st 1 pending v in
+      let b = { (explicit "x") with tactic = Some (Meta hole) } in
+      let head = add st "opaque" set Axiom in
+      let arg = VFlex (hole, []) and general = VFlex (kept, []) in
+      let body = { env = [ arg ]; body = Var 0 } in
+      assert_eq ~expected:false (query (VPi (b, general, body)));
+      assert_eq ~expected:true (query (VPi (b, arg, body)));
+      assert_eq ~expected:true (query (VLam (b, { body with body = Var 1 })));
+      assert_eq ~expected:false (query (VBlocked (head, [], hole)));
+      let sort = VSort (VStrict (VLevel (0, [ (arg, 1) ]))) in
+      let solution =
+        VCon (head, [ general; VDef (head, [ EProj (0, head); EApp sort ]) ])
+      in
+      assert_eq ~expected:true (query solution);
+      st.metas.(hole).solution <- Some general;
+      assert_eq ~expected:false (query solution);
+      st.metas.(hole).solution <- None;
+      assert_eq ~expected:true (query solution);
+      equal_int ~expected:0 (depth st));
+  it "should share completed negative meta queries within one traversal"
+    (fun () ->
+      let st = create ~eval_mode:Cached () in
+      let id = fresh_meta st in
+      let calls = ref 0 in
+      let pending _ =
+        incr calls;
+        false
+      in
+      let arg = VFlex (id, []) in
+      let fields = List.init (Eval.Quoted.threshold + 40) (fun _ -> arg) in
+      let solution = VCon (0, fields) in
+      assert_eq ~expected:false (Eval.readback_has_meta st 0 pending solution);
+      equal_int ~expected:Eval.Quoted.threshold !calls;
+      assert_eq ~expected:true
+        (Eval.readback_has_meta st 0 (fun _ -> true) solution);
+      equal_int ~expected:0 (depth st));
   it "should respect readback depth when checking a transport parent" (fun () ->
       let st = create ~eval_mode:Native ~max_depth:1 () in
       raises ~expected:"nested parent query"

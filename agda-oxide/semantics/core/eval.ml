@@ -841,6 +841,8 @@ let with_record_lines st (check @ local) =
           raise error)
   | _ -> check ()
 
+type readback_query = Parent of int | Pending of (int -> bool)
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -3259,28 +3261,33 @@ and quote st level value = quote_part st None level value
 and mentions_parent st parent value =
   match st.evaluation with
   | Families _ when st.operand_capture = None && not (rewriting_active st) ->
-      occurs_in_readback st parent (parent + 1) value
+      let query = Parent parent in
+      let rec visit level value = readback_occurs st query visit level value in
+      visit (parent + 1) value
   | _ -> free_in 0 (quote st (parent + 1) value)
 
-and occurs_in_readback st parent level value =
+and readback_occurs st query visit level value =
   enter st;
-  let occurs value = occurs_in_readback st parent level value in
+  let occurs value = visit level value in
   let argument = function EApp arg -> occurs arg | EProj _ -> false in
   let body closure =
-    occurs_in_readback st parent (level + 1)
-      (instantiate st closure (VRigid (level, [])))
+    visit (level + 1) (instantiate st closure (VRigid (level, [])))
   in
   let found =
     match force_for_quote st value with
-    | VRigid (i, spine) -> i = parent || List.exists argument spine
-    | VFlex (_, spine) | VDef (_, spine) | VBlocked (_, spine, _) ->
-        List.exists argument spine
+    | VRigid (i, spine) ->
+        (match query with Parent parent -> i = parent | Pending _ -> false)
+        || List.exists argument spine
+    | VFlex (id, spine) ->
+        (match query with Pending p -> p id | Parent _ -> false)
+        || List.exists argument spine
+    | VDef (_, spine) | VBlocked (_, spine, _) -> List.exists argument spine
     | VCon (_, fields) -> List.exists occurs fields
     | VLam (_, closure) -> body closure
     | VPi (binder, domain, closure) ->
-        (match binder.tactic with
-        | None -> false
-        | Some tactic -> occurs (eval st closure.env tactic))
+        (match (query, binder.tactic) with
+        | Parent _, Some tactic -> occurs (eval st closure.env tactic)
+        | _ -> false)
         || occurs domain || body closure
     | VSort (VUniverse v | VProposition v | VStrict v) -> occurs v
     | VLevel (_, atoms) -> List.exists (fun (atom, _) -> occurs atom) atoms
@@ -3479,6 +3486,57 @@ end
 type quote_table = Ordinary | Sibling_faces | Sharing of Quoted.t
 type quotation = { mutable remaining : int; mutable table : quote_table }
 
+(* Both full readback and a predicate can share completed visits. The
+   caller owns the table and decides which results to publish. *)
+let[@inline always] share_read quotation level value (read @ local)
+    (publish @ local) (hit @ local) =
+  match quotation.table with
+  | (Ordinary | Sibling_faces) as kind ->
+      if quotation.remaining > 0 then
+        quotation.remaining <- quotation.remaining - 1
+      else
+        quotation.table <-
+          Sharing (Quoted.create ~faces:(kind = Sibling_faces) ());
+      let result = read () in
+      (* A child may have started the table. *)
+      (match quotation.table with
+      | Sharing table -> publish table (Quoted.hash_key value level) result
+      | Ordinary | Sibling_faces -> ());
+      result
+  | Sharing table -> (
+      let hash = Quoted.hash_key value level in
+      match Quoted.find table ~hash value level with
+      | This term -> hit term
+      | Null ->
+          let result = read () in
+          publish table hash result;
+          result)
+
+(* The pending-meta test ignores binder tactics. A match stops the
+   traversal. Until then membership of this private table records
+   absence only, so no syntax for the observed value is retained. *)
+let readback_has_meta st level pending value =
+  let query = Pending pending in
+  let quotation = { remaining = Quoted.threshold; table = Ordinary } in
+  let rec visit level value =
+    match value with
+    | VRigid (_, [])
+    | VDef (_, [])
+    | VCon (_, [])
+    | VLit _
+    | VSort
+        ( VOmega _ | VStrict_omega _ | VProposition_omega _ | VInterval_universe
+        | VLevel_universe | VSize_universe ) ->
+        false
+    | _ ->
+        share_read quotation level value
+          (fun () -> readback_occurs st query visit level value)
+          (fun table hash found ->
+            if not found then Quoted.add table ~hash value level (Def erased))
+          (fun _ -> false)
+  in
+  visit level value
+
 (* Leaves need no forcing, evaluation, or depth: read them back directly. *)
 (* The binder of a [VPi] for a [Pi] over a context of [level] slots: its
    tactic is a term in the environment of [closure]. *)
@@ -3498,31 +3556,11 @@ let rec quote_shared st quotation level value =
   | VSort VLevel_universe -> Sort Level_universe
   | VSort VSize_universe -> Sort Size_universe
   | VLit literal -> Lit literal
-  | _ -> (
-      match quotation.table with
-      | (Ordinary | Sibling_faces) as kind -> (
-          if quotation.remaining > 0 then
-            quotation.remaining <- quotation.remaining - 1
-          else
-            quotation.table <-
-              Sharing (Quoted.create ~faces:(kind = Sibling_faces) ());
-          let term = read_back st quotation level value in
-          (* The table can start while this value is read back. *)
-          match quotation.table with
-          | Sharing table ->
-              Quoted.add table
-                ~hash:(Quoted.hash_key value level)
-                value level term;
-              term
-          | Ordinary | Sibling_faces -> term)
-      | Sharing table -> (
-          let hash = Quoted.hash_key value level in
-          match Quoted.find table ~hash value level with
-          | This term -> term
-          | Null ->
-              let term = read_back st quotation level value in
-              Quoted.add table ~hash value level term;
-              term))
+  | _ ->
+      share_read quotation level value
+        (fun () -> read_back st quotation level value)
+        (fun table hash term -> Quoted.add table ~hash value level term)
+        Fun.id
 
 and read_back st quotation level value =
   enter st;

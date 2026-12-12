@@ -86,3 +86,32 @@ wall and CPU differences were −1.67% and −2.19%. Categories.Isomorphism
 allocated 345,616 fewer bytes with +0.06% CPU. Subtypes and two snd
 bindings had unchanged steps and allocation. Their paired CPU changes
 were −0.27% and −0.08%.
+
+## 3. Follow the projected line past its first opening
+
+In the AbGroup.Base prefix through 220 the observer sees three domain
+reads of 444,955 steps each during InducedAbGroupEquiv. Each includes
+301,587 readback visits and 164,988 bound visits. The generated
+environment contains ten outer variables. All three lines are opened
+at their fresh point and escape in a neutral transport. Two are also
+read back (use bits 338, versus 82 for the other). One live slot was
+replaced. No absence of later demand can be inferred. Keep the level
+and domain representations on escape.
+
+A stack sample locates a 596,918-step solution read at Metas.settle.
+A separate probe found a constructor at level 10 and a negative
+term_has_meta answer. The pending-meta predicate can traverse this
+value directly. The [three paired rounds](query.csv) use the occurrence
+version as control. Both complete 172 definitions. Steps fell from
+9,030,965 to 9,030,953. Allocation fell from 11,663,319,184 to
+11,464,021,184 bytes (−1.71%). Wall was +1.69% and CPU −0.11%.
+On Slice.Base, Isomorphism, the two projections and Cubes, allocation
+fell 0.05–0.31%. This change primarily saves intermediate storage.
+
+[Extending the face overflow table](allrecent.csv) to all large
+family-mode quotations instead left steps unchanged, raised prefix
+allocation by 8.63% and CPU by 19.61% over two rounds. Discard that
+version. At the step limit on the full upstream root, the observer
+finds a 75,335,452-step unfinished conversion in InducedAbGroupPath.
+The [separate conversion samples](../../../decisions/0992_conversion_samples.md)
+show why avoiding the earlier syntax alone cannot solve this limit.
