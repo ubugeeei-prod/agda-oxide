@@ -1,0 +1,445 @@
+diff --git a/agda-oxide/semantics/check/check.ml b/agda-oxide/semantics/check/check.ml
+index 40597455..285db08b 100644
+--- a/agda-oxide/semantics/check/check.ml
++++ b/agda-oxide/semantics/check/check.ml
+@@ -597,6 +597,7 @@ let run ?eval_mode ?library ?max_bytes ?max_steps ?solve ?path ?load source =
+         (from_syntax ?eval_mode ?library ?max_steps ?solve ?path ?load))
+
+ let eval_hits checked =
++  Core.mark checked.session.core "done";
+   match checked.session.core.evaluation with
+   | Core.Families cache -> (cache.hits, cache.native_hits)
+   | Uncached | Projections _ -> (0, 0)
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 8f71a16a..87b07303 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -658,7 +658,51 @@ let fresh_evaluation_cache = function
+   | Families cache -> evaluation_cache cache.mode
+   | Projections _ -> evaluation_cache Projection
+
++(* Remember completed observations only. Never return a cached term. *)
++type history = {
++  mutable keys : value array;
++  mutable depths : int array;
++  mutable cursors : int array;
++  mutable active : bool;
++  mutable repeats : int;
++  mutable work : int;
++  mutable nodes : int;
++}
++
++let history () =
++  { keys = [||]; depths = [||]; cursors = [||]; active = false;
++    repeats = 0; work = 0; nodes = 0 }
++
++let start_read h value level hash =
++  if Array.length h.keys = 0 then (
++    h.keys <- Array.make 32768 (VLit (Nat 0));
++    h.depths <- Array.make 32768 (-1);
++    h.cursors <- Array.make 4096 0);
++  let offset = (hash land 4095) * 8 in
++  let rec found i =
++    i >= offset &&
++    ((h.depths.(i) = level && h.keys.(i) == value) || found (i - 1))
++  in
++  let repeated = found (offset + 7) in
++  if repeated then h.repeats <- h.repeats + 1;
++  let root = repeated && not h.active in
++  if root then h.active <- true;
++  root
++
++let end_read h value level hash root steps nodes =
++  if root then (
++    h.active <- false;
++    h.work <- h.work + steps;
++    h.nodes <- h.nodes + nodes);
++  let bucket = hash land 4095 in
++  let slot = h.cursors.(bucket) in
++  let i = bucket * 8 + slot in
++  h.cursors.(bucket) <- (slot + 1) land 7;
++  h.keys.(i) <- value;
++  h.depths.(i) <- level
++
+ type t = {
++  mutable plain : history option;
+   evaluation : evaluation_cache;
+   mutable globals : global array;
+   mutable global_count : int;
+@@ -760,7 +804,41 @@ let var index =
+   if index >= 0 && index < 64 then Iarray.get shared_variables index
+   else Var index
+
++(* Diagnostic-only counters for a single serial root. *)
++let metrics = Iarray.init 32 (fun _ -> Atomic.make 0)
++let measured i = Atomic.get (Iarray.get metrics i)
++let count i = Atomic.incr (Iarray.get metrics i)
++let add_count i n = ignore (Atomic.fetch_and_add (Iarray.get metrics i) n)
++
++let serial = Atomic.make 0
++let queried = Iarray.init 16 (fun _ -> Atomic.make (-1, -1))
++let recent = Iarray.init 16 (fun _ -> Atomic.make (VLit (Nat 0), -1, -1))
++
++let observe_family st family =
++  let same = ref false and body = ref false in
++  Iarray.iter (fun slot ->
++    let previous, globals, solved = Atomic.get slot in
++    if globals = st.global_count && solved = st.solved then (
++      if previous == family then same := true;
++      match previous, family with
++      | VLam (_, a), VLam (_, b) when a.body == b.body -> body := true
++      | _ -> ())) recent;
++  Atomic.set (Iarray.get recent (measured 3 land 15)) (family, st.global_count, st.solved);
++  (!same, !body)
++
++let mark st label =
++  Printf.eprintf "@\t%s\t%d\t%d\t%d\t%d\t%.6f\t%.0f" label st.fuel
++    st.global_count st.origin st.solved (Sys.time ()) (Gc.allocated_bytes ());
++  Iarray.iter (fun n -> Printf.eprintf "\t%d" (Atomic.get n)) metrics;
++  Printf.eprintf "\n%!"
++
+ let add_global st ~name ~type_ ~type_value definition =
++  if List.exists (fun prefix -> String.starts_with ~prefix name)
++      ["Cubical.Foundations.Cubes.fill";
++       "Cubical.Foundations.Cubes.Subtypes.";
++       "Cubical.Relation.Binary.Order.Woset.Simulation.";
++       "Cubical.Algebra.AbGroup.Base.InducedAbGroup"]
++  then mark st name;
+   if st.global_count = st.max_globals then raise (Resource_exhausted Globals);
+   if st.global_count = Array.length st.globals then (
+     let capacity = max 64 (2 * Array.length st.globals) in
+@@ -792,6 +870,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+   let st =
+     {
+       evaluation = evaluation_cache eval_mode;
++      plain = None;
+       globals = [||];
+       global_count = 0;
+       max_globals;
+@@ -891,6 +970,7 @@ let fork st ~fuel =
+   done;
+   {
+     evaluation = fresh_evaluation_cache st.evaluation;
++    plain = None;
+     globals;
+     global_count = st.global_count;
+     max_globals = st.max_globals;
+@@ -1029,12 +1109,13 @@ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
+
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then (mark st "exhausted"; raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - 1
+
+ let charge st steps =
+   if steps > st.fuel then (
+     st.fuel <- 0;
++    mark st "exhausted";
+     raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - steps
+
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 05ba1e82..476b0b50 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -2371,6 +2371,8 @@ and transport_bound st family =
+   variable_bound st live family
+
+ and variable_bound st live value =
++  count 0;
++  let before = st.fuel in
+   (* The bound only grows as the traversal visits values. Once an
+      entire subtree has contributed to it, every subsequent visit to
+      that exact subtree can be skipped. Use a bounded direct map only
+@@ -2378,6 +2380,7 @@ and variable_bound st live value =
+   let remaining = ref 256 and seen = ref [||] in
+   let rec go bound value =
+     tick st;
++    count 1;
+     enter st;
+     let bound =
+       if !remaining > 0 then (
+@@ -2386,7 +2389,7 @@ and variable_bound st live value =
+       else (
+         if Array.length !seen = 0 then seen := Array.make 256 (VLit (Nat 0));
+         let index = Hashtbl.hash value land 255 in
+-        if !seen.(index) == value then bound
++        if !seen.(index) == value then (count 2; bound)
+         else
+           let result = visit bound value in
+           !seen.(index) <- value;
+@@ -2413,7 +2416,9 @@ and variable_bound st live value =
+         List.fold_left (fun bound (atom, _) -> go bound atom) bound atoms
+   and captured bound binder closure =
+     if live && binder.tactic = None then
+-      slots bound (closure_slots closure.body) closure.env
++      let mask = closure_slots closure.body in
++      count (if mask = -1 then 22 else 21);
++      slots bound mask closure.env
+     else List.fold_left go bound closure.env
+   and slots bound mask env =
+     match (mask, env) with
+@@ -2427,7 +2432,9 @@ and variable_bound st live value =
+       (fun bound -> function EApp value -> go bound value | EProj _ -> bound)
+       bound spine
+   in
+-  go 0 value
++  let bound = go 0 value in
++  if before - st.fuel >= 4096 then count 20;
++  bound
+
+ (* A stuck interval operation waits for the first operand that waits for a
+    metavariable, so it runs again once that is solved. *)
+@@ -2805,7 +2812,12 @@ and remember_line st family size line =
+
+ and open_record_line st family =
+   let open_line () =
++    count 3;
++    let same, body = if measured 3 < 50000 then observe_family st family else (false, false) in
++    let visits = measured 1 in
+     let size = transport_bound st family in
++    if same then (count 27; add_count 28 (measured 1 - visits));
++    if body then (count 29; add_count 30 (measured 1 - visits));
+     let line = force st (apply st family (VRigid (size, []))) in
+     remember_line st family size line;
+     #(size, line)
+@@ -2817,17 +2829,19 @@ and open_record_line st family =
+         else
+           match cache.lines.(i) with
+           | Some (original, size, line) when original == family ->
++              count 5;
+               tick st;
+               #(size, line)
+           | _ -> find (i - 1)
+       in
+       find (min (Array.length cache.lines) cache.line_count - 1)
+-  | _ -> open_line ()
++  | _ -> count 4; open_line ()
+
+ (* A field type can be a parameter or a family applied to an earlier
+    projection. When both the family and its universe ignore that
+    projection, transport needs no filler for the earlier field. *)
+ and project_transport st id spine family face base field projection =
++  count 6;
+   let parent =
+     match spine with
+     | EProj (index, name) :: _ -> Some (index, name)
+@@ -2841,9 +2855,20 @@ and project_transport st id spine family face base field projection =
+         charge st size;
+         let outer = List.init size (fun i -> VRigid (size - 1 - i, [])) in
+         let line value =
+-          VLam
+-            ( Term.explicit "i",
+-              { env = outer; body = quote st (size + 1) value } )
++          count 7;
++          let before = st.fuel and allocated = Gc.allocated_bytes () in
++          let nodes = measured 19 in
++          let saved = st.plain in
++          let h = history () in
++          st.plain <- (if size = 10 then Some h else None);
++          let body = quote st (size + 1) value in
++          st.plain <- saved;
++          add_count 8 (before - st.fuel);
++          if before - st.fuel > 100000 then
++            Printf.eprintf "line\t%d\t%d\t%d\t%d\t%s\t%d\t%.0f\t%d\t%d\t%d\t%d\n"
++              st.global_count st.origin before st.fuel st.globals.(projection).name size
++              (Gc.allocated_bytes () -. allocated) (measured 19 - nodes) h.repeats h.work h.nodes;
++          VLam (Term.explicit "i", { env = outer; body })
+         in
+         let base =
+           match parent with
+@@ -3105,6 +3130,19 @@ and force_for_quote st = function
+   | value -> force st value
+
+ and quote st level value =
++  match st.plain, value with
++  | None, _ | _, (VRigid (_, []) | VLit _ | VDef (_, []) | VCon (_, [])) ->
++      plain_read st level value
++  | Some h, _ ->
++      let hash = Hashtbl.hash value lxor (level * 0x9e37_79b9) in
++      let root = start_read h value level hash in
++      let before = st.fuel and nodes = measured 19 in
++      let result = plain_read st level value in
++      end_read h value level hash root (before - st.fuel) (measured 19 - nodes);
++      result
++
++and plain_read st level value =
++  count 19;
+   enter st;
+   let term =
+     match force_for_quote st value with
+@@ -3171,6 +3209,7 @@ module Quoted = struct
+     mutable levels : int array;
+     mutable values : value array;
+     mutable terms : term array;
++    history : history;
+     mutable count : int;
+   }
+
+@@ -3188,6 +3227,7 @@ module Quoted = struct
+       levels = Array.make initial_capacity (-1);
+       values = Array.make initial_capacity (VLit (Nat 0));
+       terms = Array.make initial_capacity (Var 0);
++      history = history ();
+       count = 0;
+     }
+
+@@ -3196,9 +3236,10 @@ module Quoted = struct
+   let hash_key value level = Hashtbl.hash value lxor (level * 0x9e37_79b9)
+
+   let find table ~hash value level =
++    count 31;
+     let mask = Array.length table.levels - 1 in
+     let rec probe index remaining =
+-      if remaining = 0 then Null
++      if remaining = 0 then (count 23; Null)
+       else
+         let found = Array.unsafe_get table.levels index in
+         if found < 0 then Null
+@@ -3247,6 +3288,7 @@ let quote_binder st level binder closure =
+   map_tactic (fun tactic -> quote st level (eval st closure.env tactic)) binder
+
+ let rec quote_shared st quotation level value =
++  count 15;
+   match value with
+   | VRigid (variable, []) -> var (level - variable - 1)
+   | VCon (constructor, []) when not st.rewriting.constructor_heads ->
+@@ -3277,13 +3319,19 @@ let rec quote_shared st quotation level value =
+       | Some table -> (
+           let hash = Quoted.hash_key value level in
+           match Quoted.find table ~hash value level with
+-          | This term -> term
++          | This term -> count 17; term
+           | Null ->
++              let root = start_read table.history value level hash in
++              let before = st.fuel and nodes = measured 15 in
+               let term = read_back st quotation level value in
++              end_read table.history value level hash root (before - st.fuel)
++                (1 + measured 15 - nodes);
+               Quoted.add table ~hash value level term;
+               term))
+
+ and read_back st quotation level value =
++  count 16;
++  (match value with VLam _ -> count 18 | _ -> ());
+   enter st;
+   let term =
+     match force_for_quote st value with
+@@ -3343,7 +3391,20 @@ and quote_elims st quotation level head spine =
+       Proj (quote_elims st quotation level head rest, field, projection)
+
+ let quote st level value =
+-  quote_shared st { remaining = Quoted.threshold; table = None } level value
++  let before = st.fuel and nodes = measured 15 and hits = measured 17 in
++  let reads = measured 16 and lams = measured 18 in
++  let full = measured 23 and lookups = measured 31 in
++  let quotation = { remaining = Quoted.threshold; table = None } in
++  let term = quote_shared st quotation level value in
++  if before - st.fuel > 10000 || measured 15 - nodes > 100000 then (
++    let used, capacity = match quotation.table with
++    | None -> 0, 0 | Some tab -> tab.count, Array.length tab.levels in
++    let h = match quotation.table with Some t -> t.history | None -> history () in
++    Printf.eprintf "shared\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n"
++      st.global_count st.origin before st.fuel (measured 15 - nodes)
++      (measured 17 - hits) level used capacity (measured 16 - reads) (measured 18 - lams)
++      (measured 23 - full) (measured 31 - lookups) h.repeats h.work h.nodes);
++  term
+
+ (* A named tactic is evaluated before it receives the reflected hole.
+    Its partial application retains values, not the checked arguments.
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index c47995ba..046767b9 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -309,6 +309,23 @@ let rec nonvariant_arguments ?(aliases = true) st id =
+           unused land lnot (telescope 0 [] type_)
+   | _ -> 0
+
++let nonvariant_arguments st id =
++  count 13;
++  let before = st.fuel in
++  let mask = nonvariant_arguments st id in
++  add_count 14 (before - st.fuel);
++  (match st.evaluation with
++  | Families cache when cache.opening_at = st.solved ->
++      count 24;
++      let slot = Iarray.get queried (id land 15) in
++      let epoch = Atomic.get serial in
++      if Atomic.get slot = (epoch, id) then (
++        count 25;
++        add_count 26 (before - st.fuel));
++      Atomic.set slot (epoch, id)
++  | _ -> ());
++  mask
++
+ (* A sealed function waits for clauses it is not shown here, which no
+    equation can supply: its applications are stuck for good. *)
+ let[@inline] settled st blocker =
+@@ -766,6 +783,17 @@ let face_branch st names level map value =
+    increments [solved]. A failed trial restores both solutions and count.
+    Neither quotation nor its guard escapes this comparison. *)
+ let compare_faces st names level maps left right (compare @ local) =
++  let quote st level value =
++    count 9;
++    let before = st.fuel and allocated = Gc.allocated_bytes () and time = Sys.time () in
++    let body = quote st level value in
++    add_count 10 (before - st.fuel);
++    if before - st.fuel > 5000 then
++      Printf.eprintf "face\t%d\t%d\t%d\t%d\t%d\t%.0f\t%.6f\n"
++        st.global_count st.origin before st.fuel (List.length maps)
++        (Gc.allocated_bytes () -. allocated) (Sys.time () -. time);
++    body
++  in
+   let specialize () =
+     match st.evaluation with
+     | Families _ -> st.operand_capture = None && not (rewriting_active st)
+@@ -783,13 +811,16 @@ let compare_faces st names level maps left right (compare @ local) =
+           if (not multiple) || branch != value then quote st level branch
+           else
+             match !saved with
+-            | Some (solved, body) when st.solved = solved -> body
++            | Some (solved, body) when st.solved = solved -> count 11; body
+             | _ ->
+                 let body = quote st level value in
+                 saved := Some (st.solved, body);
+                 body
+         in
+-        eval st env body
++        let before = st.fuel in
++        let result = eval st env body in
++        add_count 12 (before - st.fuel);
++        result
+   in
+   let left = operand left and right = operand right in
+   let proof = VDef (erased, []) in
+@@ -2615,6 +2646,7 @@ let with_record_lines st (check @ local) =
+     when st.faces.path >= 0 && cache.opening_at < 0 && st.operand_capture = None
+          && not (rewriting_active st) -> (
+       cache.opening_at <- st.solved;
++      Atomic.incr serial;
+       let clear () =
+         cache.opening_at <- -1;
+         if cache.line_count > 0 then
+diff --git a/agda-oxide/semantics/elab/expression.ml b/agda-oxide/semantics/elab/expression.ml
+index eada1d5b..285ffe72 100644
+--- a/agda-oxide/semantics/elab/expression.ml
++++ b/agda-oxide/semantics/elab/expression.ml
+@@ -1938,8 +1938,15 @@ and apply_with_instances e ctx token pending term type_ arguments =
+             (* Check the operand first. Its inferred family may now ignore
+                the value, even when the written codomain mentions it. *)
+             let argument_value =
+-              if Core.codomain_needs_argument e.core closure then
+-                eval e ctx value
++              if Core.codomain_needs_argument e.core closure then (
++                let before = e.core.fuel and visits = Core.measured 1 in
++                let result = eval e ctx value in
++                if before - e.core.fuel > 100000 then (
++                  let location = Lex.token e.tokens token in
++                  Printf.eprintf "argument\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n"
++                    e.core.global_count e.core.origin before e.core.fuel
++                    location.#line location.#column (Core.measured 1 - visits));
++                result)
+               else VDef (Core.erased, [])
+             in
+             apply_with_instances e ctx token pending

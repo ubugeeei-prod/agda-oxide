@@ -1,0 +1,209 @@
+diff --git a/.tools/expansion_prefixes.ml b/.tools/expansion_prefixes.ml
+new file mode 100644
+index 00000000..98b7224f
+--- /dev/null
++++ b/.tools/expansion_prefixes.ml
+@@ -0,0 +1,129 @@
++let pinned = ".x/fixtures/git/cubical"
++let binary = Sys.argv.(1)
++let upstream = Sys.argv.(2)
++let dir = Sys.argv.(3)
++let trials = int_of_string Sys.argv.(4)
++let read path = In_channel.with_open_bin path In_channel.input_all
++
++let write path value =
++  Out_channel.with_open_bin path (fun ch -> output_string ch value)
++
++let measure round name path root =
++  let out = dir ^ "/out" and err = dir ^ "/err" in
++  let args =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      "native";
++      "--include";
++      root;
++      path;
++    |]
++  in
++  let fd file = Unix.openfile file [ O_WRONLY; O_TRUNC; O_CREAT ] 0o600 in
++  let o = fd out and e = fd err in
++  let pid = Unix.create_process binary args Unix.stdin o e in
++  Unix.close o;
++  Unix.close e;
++  let _, status = Unix.waitpid [] pid in
++  let summary = read out and diagnostics = read err in
++  let metrics =
++    List.hd (List.rev (String.split_on_char '\n' (String.trim diagnostics)))
++  in
++  let mismatch () = failwith (name ^ ": " ^ summary ^ diagnostics) in
++  match (status, String.split_on_char ',' metrics) with
++  | WEXITED 0, [ left; _; _; cpu; bytes ] ->
++      let header = "checked " ^ path ^ " (" in
++      if not (String.starts_with ~prefix:header summary) then mismatch ();
++      let defs =
++        Scanf.sscanf
++          (String.sub summary (String.length header)
++             (String.length summary - String.length header))
++          "%d definitions)\n%!" Fun.id
++      in
++      Printf.printf "%d,%s,0,%d,%d,%s,%s\n%!" round name defs
++        (100_000_000 - int_of_string left)
++        cpu bytes
++  | WEXITED 3, [ cpu; bytes ]
++    when summary = ""
++         && String.starts_with
++              ~prefix:"error · resource: checking resource budget exhausted"
++              diagnostics ->
++      Printf.printf "%d,%s,3,,,%s,%s\n%!" round name cpu bytes
++  | _ -> mismatch ()
++
++let prefix root file label sizes =
++  let relative = "/Cubical/" ^ file ^ ".agda" in
++  let lines =
++    In_channel.with_open_text (root ^ relative) In_channel.input_lines
++  in
++  List.map
++    (fun n round ->
++      if List.length lines < n then failwith file;
++      let path = dir ^ "/" ^ label ^ relative in
++      Out_channel.with_open_text path (fun ch ->
++          List.iteri (fun i s -> if i < n then Printf.fprintf ch "%s\n" s) lines);
++      measure round (label ^ "_" ^ string_of_int n) path root)
++    sizes
++
++let projection label suffix round =
++  let file = dir ^ "/Second.agda" in
++  write file
++    ({|module Second where
++open import Cubical.Foundations.Prelude
++open import Cubical.Foundations.Equiv
++open import Cubical.Data.Sigma
++open import Cubical.Relation.Binary.Order.Woset.Base
++
++probe : {ℓ ℓ' : Level} (A B : Woset ℓ ℓ') → A ≡ B → Woset ℓ ℓ'
++probe A B p = A
++  where weq = invEq (WosetPath A B) p
++|}
++   ^ suffix);
++  measure round label file upstream
++
++let () =
++  if read (pinned ^ "/cubical.agda-lib") <> read (upstream ^ "/cubical.agda-lib")
++  then failwith "different library flags";
++  List.iter
++    (fun sub -> Unix.mkdir (dir ^ sub) 0o700)
++    [
++      "";
++      "/cubes";
++      "/cubes/Cubical";
++      "/cubes/Cubical/Foundations";
++      "/subtypes";
++      "/subtypes/Cubical";
++      "/subtypes/Cubical/Foundations";
++      "/subtypes/Cubical/Foundations/Cubes";
++      "/abgroup";
++      "/abgroup/Cubical";
++      "/abgroup/Cubical/Algebra";
++      "/abgroup/Cubical/Algebra/AbGroup";
++    ];
++  write (dir ^ "/cubical.agda-lib") (read (pinned ^ "/cubical.agda-lib"));
++  Printf.printf
++    "round,input,exit,definitions,steps,cpu_seconds,allocated_bytes\n%!";
++  let cubes =
++    prefix pinned "Foundations/Cubes" "cubes" [ 208; 215; 222; 229; 235 ]
++    @ prefix pinned "Foundations/Cubes/Subtypes" "subtypes"
++        [ 207; 211; 214; 218 ]
++  in
++  let other =
++    [
++      projection "base" "";
++      projection "first" "        first = fst weq\n";
++      projection "second" "        second = snd weq\n";
++      projection "twice" "        second = snd weq\n        again = snd weq\n";
++    ]
++    @ prefix upstream "Algebra/AbGroup/Base" "abgroup" [ 216; 220 ]
++  in
++  for round = 1 to trials do
++    let cases = if round <= 2 then cubes @ other else cubes in
++    List.iter
++      (fun f -> f round)
++      (if round mod 2 = 1 then cases else List.rev cases)
++  done
+diff --git a/.tools/expansion_roots.ml b/.tools/expansion_roots.ml
+new file mode 100644
+index 00000000..8328dda9
+--- /dev/null
++++ b/.tools/expansion_roots.ml
+@@ -0,0 +1,68 @@
++let root = ".x/fixtures/git/cubical"
++
++let inputs =
++  ".x/bench/history/2026_12_13_package_coverage_63c373f2/cubical.json"
++
++let data = Sys.argv.(1)
++
++let run binary path =
++  let out = data ^ "/out" and err = data ^ "/err" in
++  let args =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      "native";
++      "--include";
++      root;
++      path;
++    |]
++  in
++  let fd file = Unix.openfile file [ O_WRONLY; O_TRUNC; O_CREAT ] 0o600 in
++  let o = fd out and e = fd err in
++  let pid = Unix.create_process binary args Unix.stdin o e in
++  Unix.close o;
++  Unix.close e;
++  let _, status = Unix.waitpid [] pid in
++  let summary = In_channel.with_open_bin out In_channel.input_all in
++  let diagnostics = In_channel.with_open_bin err In_channel.input_lines in
++  if status <> WEXITED 0 then failwith path;
++  (summary, diagnostics)
++
++let measure path expected =
++  let summary, diagnostics = run Sys.argv.(2) path in
++  let same, events = run Sys.argv.(3) path in
++  if summary <> same || summary <> expected ^ "\n" then failwith path;
++  let done_line = List.find (String.starts_with ~prefix:"@\tdone\t") events in
++  match
++    ( String.split_on_char ',' (List.hd (List.rev diagnostics)),
++      String.split_on_char '\t' done_line )
++  with
++  | ( [ left; _; _; seconds; bytes ],
++      _ :: _ :: remaining :: _ :: _ :: _ :: _ :: _ :: counts ) ->
++      Printf.printf "%s,%d,%s,%s,%d,%s\n%!" path
++        (100_000_000 - int_of_string left)
++        seconds bytes
++        (100_000_000 - int_of_string remaining)
++        (String.concat "," counts)
++  | _ -> failwith path
++
++let () =
++  Unix.mkdir data 0o700;
++  print_endline
++    "path,steps,cpu_seconds,allocated_bytes,observed_steps,bounds,bound_visits,bound_hits,open,outside,line_hits,projections,line_quotes,line_steps,face_reads,face_steps,face_reuses,replay_steps,polarity,polarity_steps,shared_visits,shared_reads,shared_hits,lambda_reads,plain_nodes,big_bounds,live_slots,all_slots,full_probes,within,polarity_repeat,repeat_steps,seen_family,seen_visits,seen_body,body_visits,probing";
++  let seen = ref 0 in
++  In_channel.with_open_bin inputs In_channel.input_lines
++  |> List.iter (fun line ->
++         match String.split_on_char '"' line with
++         | _ :: "file" :: _ :: path :: _ :: "outcome" :: _ :: "accepted" :: _ ->
++             Scanf.sscanf line
++               {|  {"file":%S,"outcome":"accepted","accepted":true,"warnings":[],"code":0,"signal":null,"stdout":%S|}
++               (fun file summary ->
++                 if file <> path then failwith path;
++                 incr seen;
++                 measure path (String.trim summary))
++         | _ -> ());
++  if !seen <> 155 then failwith "unexpected coverage inventory"
