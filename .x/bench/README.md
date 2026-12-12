@@ -153,8 +153,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_12_package_coverage_28c1a3f4 \
-  .x/bench/history/2026_12_12_package_coverage_5a949b42
+  .x/bench/history/2026_12_12_package_coverage_5a949b42 \
+  .x/bench/history/2026_12_12_package_coverage_84d4194d
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -191,7 +191,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `5a949b42`](history/2026_12_12_package_coverage_5a949b42/README.md).
+The compatibility card reads the [combined package run at `84d4194d`](history/2026_12_12_package_coverage_84d4194d/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -206,9 +206,12 @@ measures a Cubical control with equal output. The latest controls cover
 [operator shadowing](history/2026_12_12_syntax_shadowing/README.md).
 The Cubical controls include [partial applications](history/2026_12_12_partial_comparisons/README.md),
 [local functions](history/2026_12_12_where_function_arguments/README.md),
-[projected paths](history/2026_12_12_projected_path_inference/README.md)
-and [reflected copatterns](history/2026_12_12_reflected_copatterns/README.md).
+[projected paths](history/2026_12_12_projected_path_inference/README.md),
+[reflected copatterns](history/2026_12_12_reflected_copatterns/README.md),
+[record path assignment](history/2026_12_12_record_path_assignment/README.md)
+and [projected transport](history/2026_12_12_projected_transport/README.md).
 See [argument scopes](history/2026_12_12_rigid_argument_scopes/README.md)
+and [competing infix levels](history/2026_12_12_infix_parse_choice/README.md)
 for standard library comparisons.
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
