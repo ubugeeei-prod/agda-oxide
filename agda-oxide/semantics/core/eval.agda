@@ -2278,6 +2278,128 @@ module TransportCasts where
   subst : ∀ {a b} {X : Set a} (F : X → Set b) {x y : X} → x ≡ y → F x → F y
   subst F refl z = z
 
+-- The projection and field number must select the same direct parameter.
+-- Model the result of checking the record head and its application spine.
+-- Only a defined, unsealed eta record with a complete application spine
+-- can supply a table. A missing parameter entry means the telescope
+-- did not expose a Set universe at that slot.
+module TransportSelection (Line : Set) where
+  open import Agda.Builtin.Nat using (_==_)
+  open FaceClauses using (==-sound)
+
+  data Parameter : Set where
+    in-set : (level type : Line) → Parameter
+
+  data Field : Set where
+    dependent : Field
+    direct : (projection slot : ℕ) → Field
+
+  data Head : Set where
+    blocked : Head
+    table : List Field → List (Maybe Parameter) → Head
+
+  lookup : ∀ {X : Set} → List X → ℕ → Maybe X
+  lookup [] i = nothing
+  lookup (x ∷ xs) zero = just x
+  lookup (x ∷ xs) (suc i) = lookup xs i
+
+  select : Head → ℕ → ℕ → Maybe Parameter
+  select blocked i name = nothing
+  select (table fs ps) i name with lookup fs i
+  ... | nothing = nothing
+  ... | just dependent = nothing
+  ... | just (direct f slot) with f == name
+  ...   | false = nothing
+  ...   | true with lookup ps slot
+  ...     | nothing = nothing
+  ...     | just result = result
+
+  -- The level and argument come from one and the same telescope cell.
+  data Selected : Head → ℕ → ℕ → Parameter → Set where
+    found : ∀ {fs ps i name slot p} →
+      lookup fs i ≡ just (direct name slot) →
+      lookup ps slot ≡ just (just p) →
+      Selected (table fs ps) i name p
+
+  selected : ∀ head i name p → select head i name ≡ just p → Selected head i name p
+  selected blocked i name p ()
+  selected (table fs ps) i name p ok with lookup fs i in entry
+  selected (table fs ps) i name p () | nothing
+  selected (table fs ps) i name p () | just dependent
+  ... | just (direct f slot) with f == name in matches
+  selected (table fs ps) i name p () | just (direct f slot) | false
+  ... | true with ==-sound f name matches
+  ...   | refl with lookup ps slot in argument
+  selected (table fs ps) i .f p () | just (direct f slot) | true | refl | nothing
+  ... | just result with ok
+  ...   | refl = found entry argument
+
+  -- The second field may select the first parameter. The field index
+  -- alone cannot determine the transport level or validate a projection.
+  example-head : Line → Line → Head
+  example-head l t = table (dependent ∷ direct 9 0 ∷ []) (just (in-set l t) ∷ [])
+
+  second-field : ∀ l t → select (example-head l t) 1 9 ≡ just (in-set l t)
+  second-field l t = refl
+
+  wrong-projection : ∀ l t → select (example-head l t) 1 8 ≡ nothing
+  wrong-projection l t = refl
+
+  needs-filler : ∀ l t name → select (example-head l t) 0 name ≡ nothing
+  needs-filler l t name = refl
+
+  unknown-sort : select (table (direct 9 0 ∷ []) (nothing ∷ [])) 0 9 ≡ nothing
+  unknown-sort = refl
+
+-- A direct field of a record can live in a different universe from
+-- the record. Model the checked parameter spine by a code in Params.
+-- At a given code u the projection lands in A u, independently of any
+-- earlier fields. A dependent second projection need not have this form.
+module ProjectedTransport
+  (a r : Level) (Params : Set)
+  (R : Params → Set r) (A : Params → Set a)
+  (project : (u : Params) → R u → A u)
+  (tr : (B : FaceSystems.Position → Set a) (φ : Bool) →
+    (φ ≡ true → ∀ q → B q ≡ B FaceSystems.at0) →
+    B FaceSystems.at0 → B FaceSystems.at1)
+  (rule : ∀ B φ (h : φ ≡ true) c x →
+    tr B φ c x ≡ TransportCasts.back (c h FaceSystems.at1) x)
+  where
+  open FaceSystems using (Position; at0; at1; Point; Face; holds)
+  open TransportSide Params
+  open TransportCasts
+
+  -- The same face that checks the record line suffices for the
+  -- projected transport. Retain its extent even when it is symbolic.
+  field-side : ∀ φ L → Constant φ L → ∀ p → holds p φ ≡ true →
+    ∀ q → A (L p q) ≡ A (L p at0)
+  field-side φ L c p h q = cong₁ A (c p h q)
+
+  reduce : ∀ φ L → Constant φ L → ∀ p → R (L p at0) → A (L p at1)
+  reduce φ L c p x =
+    tr (λ q → A (L p q)) (holds p φ) (field-side φ L c p) (project (L p at0) x)
+
+  -- Projecting after a cast along the parameter equality agrees with
+  -- casting the field along its own type equality.
+  project-cast : ∀ {u v} (e : v ≡ u) (x : R u) →
+    back (cong₁ A e) (project u x) ≡ project v (back (cong₁ R e) x)
+  project-cast refl x = refl
+
+  on-face : ∀ φ L (c : Constant φ L) p → (h : holds p φ ≡ true) →
+    ∀ x → reduce φ L c p x ≡ project (L p at1) (back (cong₁ R (c p h at1)) x)
+  on-face φ L c p h x
+    rewrite rule (λ q → A (L p q)) (holds p φ) h
+      (field-side φ L c p) (project (L p at0) x) =
+    project-cast (c p h at1) x
+
+  -- Discharge the constancy premise from checks on the consistent
+  -- conjunctions of the face, including points inside the cube.
+  checked-face : ∀ φ L (ext : Extensional L) (ok : Checked φ L) p →
+    (h : holds p φ ≡ true) → ∀ x →
+    reduce φ L (checked-constant φ L ext ok) p x ≡
+    project (L p at1) (back (cong₁ R (checked-constant φ L ext ok p h at1)) x)
+  checked-face φ L ext ok = on-face φ L (checked-constant φ L ext ok)
+
 -- The function rule. The domain and codomain have independent fixed
 -- levels. The backward filler uses trA and the result uses trB.
 -- Each operation transports along a line of types over one
