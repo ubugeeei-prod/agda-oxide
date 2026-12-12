@@ -735,6 +735,57 @@ let pair_field st id spine field projection =
       | _ -> -1)
   | _ -> -1
 
+(* Projected lines can repeatedly unfold the same closure under the same
+   binder depth. Keep only completed reads within one quotation. The most
+   recent entries replace older ones even when the structural hashes agree. *)
+module Recent = struct
+  let threshold = 4096
+  let buckets = 1024
+  let ways = 8
+
+  type t = {
+    mutable remaining : int;
+    mutable cursors : int array;
+    mutable levels : int array;
+    mutable values : value array;
+    mutable terms : term array;
+  }
+
+  let create () =
+    {
+      remaining = threshold;
+      cursors = [||];
+      levels = [||];
+      values = [||];
+      terms = [||];
+    }
+
+  let start table =
+    table.cursors <- Array.make buckets 0;
+    table.levels <- Array.make (buckets * ways) (-1);
+    table.values <- Array.make (buckets * ways) (VLit (Nat 0));
+    table.terms <- Array.make (buckets * ways) (Var 0)
+
+  let bucket level value = Hashtbl.hash value lxor level land (buckets - 1)
+
+  let find table bucket level value =
+    let rec search slot remaining =
+      if remaining = 0 || table.levels.(slot) < 0 then Null
+      else if table.levels.(slot) = level && table.values.(slot) == value then
+        This table.terms.(slot)
+      else search (slot + 1) (remaining - 1)
+    in
+    search (bucket * ways) ways
+
+  let remember table bucket level value term =
+    let cursor = table.cursors.(bucket) in
+    let slot = (bucket * ways) + cursor in
+    table.cursors.(bucket) <- (cursor + 1) mod ways;
+    table.levels.(slot) <- level;
+    table.values.(slot) <- value;
+    table.terms.(slot) <- term
+end
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -2843,7 +2894,7 @@ and project_transport st id spine family face base field projection =
         let line value =
           VLam
             ( Term.explicit "i",
-              { env = outer; body = quote st (size + 1) value } )
+              { env = outer; body = quote_line st (size + 1) value } )
         in
         let base =
           match parent with
@@ -3104,57 +3155,89 @@ and force_for_quote st = function
   | VDef _ as value -> value
   | value -> force st value
 
-and quote st level value =
+and quote st level value = quote_part st None level value
+
+and quote_line st level value =
+  match st.evaluation with
+  | Families _ when st.operand_capture = None && not (rewriting_active st) ->
+      quote_part st (Some (Recent.create ())) level value
+  | _ -> quote st level value
+
+and quote_part st recent level value =
   enter st;
   let term =
-    match force_for_quote st value with
-    | VRigid (variable, spine) ->
-        quote_spine st level (var (level - variable - 1)) spine
-    | VFlex (meta, spine) -> quote_spine st level (Meta meta) spine
-    | VDef (id, spine) | VBlocked (id, spine, _) ->
-        quote_spine st level (Def id) spine
-    | VCon (constructor, fields) ->
-        List.fold_right
-          (fun field head -> App (head, quote st level field))
-          fields (Con constructor)
-    | VLam (binder, closure) ->
-        Lam
-          ( binder,
-            quote st (level + 1) (instantiate st closure (VRigid (level, [])))
-          )
-    | VPi (binder, type_, closure) ->
-        Pi
-          ( map_tactic
-              (fun tactic -> quote st level (eval st closure.env tactic))
-              binder,
-            quote st level type_,
-            quote st (level + 1) (instantiate st closure (VRigid (level, [])))
-          )
-    | VSort (VUniverse sort) -> Sort (Universe (quote st level sort))
-    | VSort (VProposition sort) -> Sort (Proposition (quote st level sort))
-    | VSort (VOmega sort) -> Sort (Omega sort)
-    | VSort (VStrict sort) -> Sort (Strict (quote st level sort))
-    | VSort (VStrict_omega sort) -> Sort (Strict_omega sort)
-    | VSort (VProposition_omega sort) -> Sort (Proposition_omega sort)
-    | VSort VInterval_universe -> Sort Interval_universe
-    | VSort VLevel_universe -> Sort Level_universe
-    | VSort VSize_universe -> Sort Size_universe
-    | VLit literal -> Lit literal
-    | VLevel (constant, atoms) ->
-        level_term constant
-          (List.map (fun (atom, offset) -> (quote st level atom, offset)) atoms)
+    match (recent, value) with
+    | None, _ | _, (VRigid (_, []) | VLit _ | VDef (_, []) | VCon (_, [])) ->
+        quote_node st recent level value
+    | Some table, _ when table.remaining > 0 ->
+        table.remaining <- table.remaining - 1;
+        let term = quote_node st recent level value in
+        if Array.length table.levels > 0 then
+          Recent.remember table (Recent.bucket level value) level value term;
+        term
+    | Some table, _ -> (
+        if Array.length table.levels = 0 then Recent.start table;
+        let bucket = Recent.bucket level value in
+        match Recent.find table bucket level value with
+        | This term -> term
+        | Null ->
+            let term = quote_node st recent level value in
+            Recent.remember table bucket level value term;
+            term)
   in
   st.depth <- st.depth - 1;
   term
 
-and quote_spine st level head spine =
+and quote_node st recent level value =
+  match force_for_quote st value with
+  | VRigid (variable, spine) ->
+      quote_spine st recent level (var (level - variable - 1)) spine
+  | VFlex (meta, spine) -> quote_spine st recent level (Meta meta) spine
+  | VDef (id, spine) | VBlocked (id, spine, _) ->
+      quote_spine st recent level (Def id) spine
+  | VCon (constructor, fields) ->
+      List.fold_right
+        (fun field head -> App (head, quote_part st recent level field))
+        fields (Con constructor)
+  | VLam (binder, closure) ->
+      Lam
+        ( binder,
+          quote_part st recent (level + 1)
+            (instantiate st closure (VRigid (level, []))) )
+  | VPi (binder, type_, closure) ->
+      Pi
+        ( map_tactic
+            (fun tactic ->
+              quote_part st recent level (eval st closure.env tactic))
+            binder,
+          quote_part st recent level type_,
+          quote_part st recent (level + 1)
+            (instantiate st closure (VRigid (level, []))) )
+  | VSort (VUniverse sort) -> Sort (Universe (quote_part st recent level sort))
+  | VSort (VProposition sort) ->
+      Sort (Proposition (quote_part st recent level sort))
+  | VSort (VOmega sort) -> Sort (Omega sort)
+  | VSort (VStrict sort) -> Sort (Strict (quote_part st recent level sort))
+  | VSort (VStrict_omega sort) -> Sort (Strict_omega sort)
+  | VSort (VProposition_omega sort) -> Sort (Proposition_omega sort)
+  | VSort VInterval_universe -> Sort Interval_universe
+  | VSort VLevel_universe -> Sort Level_universe
+  | VSort VSize_universe -> Sort Size_universe
+  | VLit literal -> Lit literal
+  | VLevel (constant, atoms) ->
+      level_term constant
+        (List.map
+           (fun (atom, offset) -> (quote_part st recent level atom, offset))
+           atoms)
+
+and quote_spine st recent level head spine =
   match spine with
   | [] -> head
   | EApp argument :: rest ->
-      let fn = quote_spine st level head rest in
-      App (fn, quote st level argument)
+      let fn = quote_spine st recent level head rest in
+      App (fn, quote_part st recent level argument)
   | EProj (field, projection) :: rest ->
-      Proj (quote_spine st level head rest, field, projection)
+      Proj (quote_spine st recent level head rest, field, projection)
 
 (* Quotation reads a value graph back as a term tree. Evaluation shares a
    value wherever an environment holds it, and the normal form of a copied

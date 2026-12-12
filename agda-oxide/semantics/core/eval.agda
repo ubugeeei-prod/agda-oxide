@@ -3430,6 +3430,27 @@ module GlueComposition where
       rule true u u0 tt = refl
       rule false u u0 ()
 
+-- Each publication is a completed read under a fixed evaluator state.
+-- The hash and the order of replacement may choose a candidate but
+-- cannot establish equality of its value or binder level.
+module CompletedReadback {V T : Set} (read : ℕ → V → T) where
+  data Lookup (n : ℕ) (v : V) : Set where
+    miss : Lookup n v
+    found : ∀ {m w} (term : T) → read m w ≡ term → m ≡ n → w ≡ v →
+      Lookup n v
+
+  result : ∀ {n v} → Lookup n v → T
+  result {n} {v} miss = read n v
+  result (found term _ _ _) = term
+
+  correct : ∀ {n v} (entry : Lookup n v) → result entry ≡ read n v
+  correct miss = refl
+  correct (found _ refl refl refl) = refl
+
+  binder-read : ∀ (lam : T → T) {n v} (entry : Lookup (suc n) v) →
+    lam (result entry) ≡ lam (read (suc n) v)
+  binder-read lam entry rewrite correct entry = refl
+
 module ConstructorReadback where
   -- A nullary constructor can take another rewrite step without arguments.
   -- Exhausting the bound has a separate result from reaching a normal form.

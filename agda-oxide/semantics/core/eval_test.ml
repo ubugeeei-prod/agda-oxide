@@ -2201,6 +2201,62 @@ let () =
       | App (App (_, left), right) ->
           require (left == right) "a repeated value was read back twice"
       | _ -> fail "expected an application of the pair");
+  it "should share completed projected reads only within one binder level"
+    (fun () ->
+      let binder = explicit "i" in
+      let rec graph n =
+        if n = 0 then VRigid (0, [])
+        else
+          let child = graph (n - 1) in
+          VDef (erased, [ EApp child; EApp child; EApp (VLit (Nat n)) ])
+      in
+      let value = graph 14 in
+      let under = VLam (binder, { env = [ value ]; body = Var 1 }) in
+      let input = VDef (erased, [ EApp under; EApp value; EApp value ]) in
+      let expected = Eval.quote_line (create ()) 1 input in
+      let shared = function
+        | App (App (App (_, first), second), Lam (_, third)) ->
+            require (first != third) "reused a quotation under another binder";
+            first == second
+        | _ -> fail "missing projected fields"
+      in
+      List.iter
+        (fun eval_mode ->
+          let st = create ~eval_mode () in
+          let result = Eval.quote_line st 1 input in
+          assert_eq ~expected result;
+          assert_eq
+            ~expected:(eval_mode = Native || eval_mode = Cached)
+            (shared result);
+          equal_int ~expected:0 (depth st);
+          let captured =
+            Eval.with_operand_capture st ~quotation:erased ~return:None
+              (fun () -> Eval.quote_line st 1 input)
+          in
+          require (not (shared captured)) "shared a captured operand")
+        [ Reference; Projection; Cached; Native ];
+      let limited = create ~eval_mode:Native ~max_depth:8 () in
+      raises ~expected:"depth budget"
+        ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+        (fun () -> ignore (Eval.quote_line limited 1 input)));
+  it "should replace colliding recent reads without trusting their hash"
+    (fun () ->
+      let table = Eval.Recent.create () in
+      Eval.Recent.start table;
+      let values = Array.init (Eval.Recent.ways + 1) (fun i -> VLit (Nat i)) in
+      Array.iteri
+        (fun i value -> Eval.Recent.remember table 0 1 value (Var i))
+        values;
+      let found i level =
+        match Eval.Recent.find table 0 level values.(i) with
+        | This term ->
+            assert_eq ~expected:(Var i) term;
+            true
+        | Null -> false
+      in
+      require (not (found 0 1)) "retained an evicted value";
+      require (not (found 1 2)) "ignored the binder level";
+      require (found 1 1 && found Eval.Recent.ways 1) "lost a recent value");
   it "should keep a quotation table's entries as it grows" (fun () ->
       let table = Eval.Quoted.create () in
       let count = 3 * Eval.Quoted.initial_capacity in

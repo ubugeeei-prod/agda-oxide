@@ -7,6 +7,8 @@ compare fresh checks including imports, conversion work and allocation.
 [First expansion profiles](history/2026_12_13_cubical_expansion/README.md)
 isolate readback, freshness and dependency analysis on 155 accepted
 roots and two separate resource limits.
+[Cubical sharing trials](history/2026_12_13_cubical_sharing/README.md)
+measure the effects of reusing completed work under stable assumptions.
 
 ## Project metrics
 

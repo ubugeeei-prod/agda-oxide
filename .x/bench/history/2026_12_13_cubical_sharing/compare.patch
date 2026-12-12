@@ -1,0 +1,95 @@
+diff --git a/.tools/compare.ml b/.tools/compare.ml
+new file mode 100644
+index 00000000..30539487
+--- /dev/null
++++ b/.tools/compare.ml
+@@ -0,0 +1,89 @@
++let dir = Sys.argv.(1)
++let upstream = Sys.argv.(2)
++let rounds = int_of_string Sys.argv.(3)
++let mode = Sys.argv.(4)
++let left = Sys.argv.(5)
++let right = Sys.argv.(6)
++let cases = List.init (Array.length Sys.argv - 7) (fun i -> Sys.argv.(i + 7))
++let pinned = ".x/fixtures/git/cubical"
++let inputs = dir ^ "/inputs"
++
++let root = function
++  | "prefix" -> (upstream, inputs ^ "/Cubical/Algebra/AbGroup/Base.agda", 172)
++  | "second" -> (upstream, inputs ^ "/Second.agda", 4)
++  | "woset" ->
++      ( upstream,
++        upstream ^ "/Cubical/Relation/Binary/Order/Woset/Simulation.agda",
++        -1 )
++  | "abgroup" -> (upstream, upstream ^ "/Cubical/Algebra/AbGroup/Base.agda", -1)
++  | "nat" ->
++      let lib = ".x/fixtures/git/standard_library/src" in
++      (lib, lib ^ "/Data/Nat/Properties.agda", 2099)
++  | key ->
++      let file, defs =
++        match key with
++        | "cubes" -> ("Foundations/Cubes", 42)
++        | "subtypes" -> ("Foundations/Cubes/Subtypes", 24)
++        | "slice" -> ("Categories/Constructions/Slice/Base", 126)
++        | "iso" -> ("Categories/Isomorphism", 78)
++        | _ -> failwith key
++      in
++      (pinned, pinned ^ "/Cubical/" ^ file ^ ".agda", defs)
++
++let measure round name key =
++  let lib, path, defs = root key in
++  let binary = dir ^ "/" ^ name ^ ".exe" in
++  let args =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      mode;
++      "--include";
++      lib;
++      path;
++    |]
++  in
++  let out = dir ^ "/" ^ left ^ "_" ^ right ^ ".out"
++  and err = dir ^ "/" ^ left ^ "_" ^ right ^ ".err" in
++  let fd f = Unix.openfile f [ O_WRONLY; O_CREAT; O_TRUNC ] 0o600 in
++  let o = fd out and e = fd err in
++  let start = Unix.gettimeofday () in
++  let pid = Unix.create_process binary args Unix.stdin o e in
++  Unix.close o;
++  Unix.close e;
++  let _, status = Unix.waitpid [] pid in
++  let elapsed = Unix.gettimeofday () -. start in
++  let read f = In_channel.with_open_bin f In_channel.input_all in
++  let summary = read out and diag = read err in
++  let metrics =
++    List.hd (List.rev (String.split_on_char '\n' (String.trim diag)))
++  in
++  let code, work, cpu, bytes =
++    match (status, String.split_on_char ',' metrics) with
++    | WEXITED 0, [ left; _; _; cpu; bytes ]
++      when summary = Printf.sprintf "checked %s (%d definitions)\n" path defs ->
++        (0, string_of_int (100_000_000 - int_of_string left), cpu, bytes)
++    | WEXITED 3, [ cpu; bytes ]
++      when defs = -1 && summary = ""
++           && String.starts_with
++                ~prefix:"error · resource: checking resource budget exhausted"
++                diag ->
++        (3, "", cpu, bytes)
++    | _ -> failwith (summary ^ diag)
++  in
++  Printf.printf "%d,%s,%s,%s,%d,%d,%s,%.6f,%s,%s\n%!" round mode key name code
++    defs work elapsed cpu bytes
++
++let () =
++  print_endline
++    "round,mode,input,binary,exit,definitions,steps,wall_seconds,cpu_seconds,allocated_bytes";
++  for i = 1 to rounds do
++    let variants, order =
++      if i mod 2 = 1 then ([ left; right ], cases)
++      else ([ right; left ], List.rev cases)
++    in
++    List.iter (fun key -> List.iter (fun v -> measure i v key) variants) order
++  done
