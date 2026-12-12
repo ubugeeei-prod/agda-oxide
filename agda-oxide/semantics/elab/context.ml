@@ -96,7 +96,7 @@ let define core ctx name binder type_ value =
 
 let eval core ctx term =
   match term with
-  | App _ | Proj _ when core.faces.path >= 0 ->
+  | (App _ | Proj _) when core.faces.path >= 0 ->
       Core.with_record_lines core (fun () -> Core.eval core ctx.env term)
   | _ -> Core.eval core ctx.env term
 
