@@ -503,6 +503,42 @@ record Stream (A : Set) : Set where
 open Stream
 |}
   in
+  it "should check both endpoints of coinductive input projections" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe --guardedness #-}\n" in
+      let path left right clauses =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+
+record Stream : Set where
+  coinductive
+  constructor cons
+  field
+    hd : Nat
+    tl : Stream
+open Stream
+
+eta : (s : Stream) → |}
+        ^ left ^ " ≡ " ^ right ^ "\n" ^ clauses
+      in
+      let cons = "cons (hd s) (tl s)" in
+      let fields = "hd (eta s i) = hd s\ntl (eta s i) = tl s\n" in
+      accepts ~bare:true ~options (path cons "s" fields);
+      accepts ~bare:true ~options
+        (path cons "s" "eta s i .hd = s .hd\neta s i .tl = s .tl\n");
+      rejects ~bare:true ~options
+        (path "cons zero (tl s)" "s" fields)
+        "at the endpoint i0";
+      rejects ~bare:true ~options
+        (path cons "cons zero (tl s)" fields)
+        "at the endpoint i1";
+      rejects ~bare:true ~options
+        (path "cons (hd s) s" "s" fields)
+        "at the endpoint i0";
+      rejects ~bare:true ~options
+        (path cons "s" "hd (eta s i) = hd s\ntl (eta s i) = tl (eta s i)\n")
+        "a path defined by copatterns into a coinductive record");
   it "should ensure that a value without eta unfolds only when projected"
     (fun () ->
       accepts ~options:guarded

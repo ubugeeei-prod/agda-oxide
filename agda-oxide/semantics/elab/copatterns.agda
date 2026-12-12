@@ -10,6 +10,23 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 
 data ⊥ : Set where
 
+module FieldBoundaries where
+  record Stream : Set where
+    coinductive
+    constructor cons
+    field
+      hd : ℕ
+      tl : Stream
+  open Stream
+
+  -- Check both observations of the constructor endpoint. The tail
+  -- remains a whole stream and no equality of streams by eta is used.
+  head-boundary : ∀ s → hd (cons (hd s) (tl s)) ≡ hd s
+  head-boundary s = refl
+
+  tail-boundary : ∀ s → tl (cons (hd s) (tl s)) ≡ tl s
+  tail-boundary s = refl
+
 -- A function into a record is defined by giving each field of its result.
 -- The implementation makes one function per field and defines the function
 -- itself as the constructor applied to them.

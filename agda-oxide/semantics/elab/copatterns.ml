@@ -201,7 +201,10 @@ let plan e (ctx : ctx) id name head (clauses : (int * Parse.clause * lhs) list)
     | _ -> not_a_record ()
   in
   let lazy_ = (not info.eta) || Ids.mem e.session.coinductive data in
-  if boundaries <> [] && Ids.mem e.session.coinductive data then
+  if
+    List.compare_length_with boundaries 1 > 0
+    && Ids.mem e.session.coinductive data
+  then
     unsupported e head "a path defined by copatterns into a coinductive record";
   (* A record that clauses can match on without eta could then tell a
      value by copatterns from its constructor. *)
@@ -473,12 +476,56 @@ let plan e (ctx : ctx) id name head (clauses : (int * Parse.clause * lhs) list)
                 clauses = List.rev groups.(index);
               })) )
 
+(* A projection of an input can be checked without unfolding a
+   coinductive computation. In particular, evaluating its two faces
+   cannot recursively force another clause of this path. *)
+let input_projection e ~arity parameters index projection auxiliary =
+  (* The last binder is the interval variable, so every input has
+     positive de Bruijn index. Check prefix and postfix projections. *)
+  let rec check remaining = function
+    | Bind tree when remaining > 0 ->
+        Core.tick e.core;
+        check (remaining - 1) tree
+    | Body (Proj (Var slot, field, id)) when remaining = 0 ->
+        slot > 0 && index = field && projection = id
+    | Body (App (fn, Var slot)) when remaining = 0 && slot > 0 -> (
+        match Core.spine_view [] fn with
+        | Def id, args when projection = id ->
+            List.compare_length_with args parameters = 0
+            && List.for_all
+                 (fun arg ->
+                   Core.tick e.core;
+                   match Core.instantiate_solved e.core arity arg with
+                   | Var i -> i > 0
+                   | _ -> false)
+                 args
+        | _ -> false)
+    | _ -> false
+  in
+  match (Core.global e.core auxiliary).definition with
+  | Function { tree = Some tree; _ } -> check arity tree
+  | _ -> false
+
 (* Evaluate the compiled clauses directly. Path application at an endpoint
    would return the declared value without consulting any clause. Check
    fields in telescope order, using path eta at a path-valued field. *)
 let check_boundary e head
     { outer = ctx; later; family; body; left; right; record; info; auxiliaries }
     =
+  if Ids.mem e.session.coinductive record then (
+    if later <> 0 then
+      unsupported e head
+        "a path defined by copatterns into a coinductive record";
+    Array.iteri
+      (fun index projection ->
+        if
+          not
+            (input_projection e ~arity:(ctx.level + 1) info.parameters index
+               projection auxiliaries.(index))
+        then
+          unsupported e head
+            "a path defined by copatterns into a coinductive record")
+      info.projections);
   (* Descend only through fields themselves defined by copatterns.
      A whole no-eta value at the same type still needs conversion. *)
   let nested auxiliary record =
