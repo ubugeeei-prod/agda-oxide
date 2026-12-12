@@ -1860,6 +1860,9 @@ and apply_with_instances e ctx token pending term type_ arguments =
           apply_with_instances e ctx token pending term
             (Core.apply e.core family (eval e ctx point))
             rest
+      | VBlocked (_, _, blocker)
+        when blocker >= 0 && Instances.resolve_blocker e blocker ->
+          apply_with_instances e ctx token pending term type_ arguments
       | other -> not_a_function e ctx argument_token other)
 
 and not_a_function e ctx token type_ =

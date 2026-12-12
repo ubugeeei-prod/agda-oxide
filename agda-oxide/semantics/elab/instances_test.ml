@@ -4,6 +4,38 @@ open Source_cases
 
 let () =
   describe "instances" @@ fun it ->
+  it "should resolve a numeral instance before applying its indexed result"
+    (fun () ->
+      let source instance_ n =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.FromNat
+open import Agda.Builtin.Unit
+|}
+        ^ instance_
+        ^ {|
+Family : Nat → Set
+Family zero = Nat
+Family (suc n) = Nat → Nat
+
+apply : (n : Nat) → Family n
+apply zero = zero
+apply (suc n) = suc
+
+test : Nat
+test = apply |}
+        ^ n ^ " zero\n"
+      in
+      let numbers =
+        {|
+instance
+  numbers : Number Nat
+  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
+|}
+      in
+      accepts ~bare:true (source numbers "1");
+      rejects ~bare:true (source numbers "0") "Nat is not a function type";
+      rejects ~bare:true (source "" "1") "No instance of type");
   it "should not use an erased local instance at run time" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let class_ = "record C : Set where\n  field val : ℕ\nopen C {{...}}\n" in

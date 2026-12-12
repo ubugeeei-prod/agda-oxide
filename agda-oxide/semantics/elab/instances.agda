@@ -1061,3 +1061,23 @@ module OverlapExamples where
 
   _ : resolve (2 ∷ 1 ∷ 0 ∷ []) ≡ 0 ∷ []
   _ = refl
+
+-- The instance supplies the index before the next argument is checked.
+module IndexedApplication where
+  open import Agda.Builtin.Nat using (zero)
+  open import Agda.Builtin.FromNat
+
+  instance
+    numbers : Number ℕ
+    numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
+
+  Family : ℕ → Set
+  Family zero = ℕ
+  Family (suc n) = ℕ → ℕ
+
+  apply : (n : ℕ) → Family n
+  apply zero = zero
+  apply (suc n) = suc
+
+  computes : apply 1 zero ≡ suc zero
+  computes = refl

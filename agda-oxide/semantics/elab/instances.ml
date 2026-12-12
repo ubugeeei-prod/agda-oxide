@@ -992,6 +992,22 @@ let resolve_obligation e ~final obligation =
   e.instance_obligations <- origin.instance_obligations;
   solved
 
+(* An intermediate result type can compute its next binder from a field
+   of an instance, for example an overloaded numeral used as an index.
+   Search only for that blocker. Other operands can still constrain the
+   remaining goals before the enclosing application finishes. *)
+let resolve_blocker e blocker =
+  match
+    List.find_opt
+      (fun goal -> Metas.instance_meta goal = blocker)
+      e.instance_obligations
+  with
+  | Some goal
+    when goal.instance_relevant && resolve_obligation e ~final:false goal ->
+      e.instance_obligations <- List.filter (( != ) goal) e.instance_obligations;
+      true
+  | _ -> false
+
 (* The metavariable of an irrelevant instance argument, which stands under
    [Core.erased] in the application. Conversion can solve it from a checked
    witness, as Agda's [compareIrrelevant] assigns an irrelevant
