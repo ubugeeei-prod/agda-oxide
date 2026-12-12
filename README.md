@@ -55,26 +55,28 @@ also passed all 216 selected successes and 388 selected rejections.
 
 ### Pinned package coverage
 
-At [`87aaf90e`](.x/bench/history/2026_12_12_package_coverage_87aaf90e/README.md), `agx check` accepted
-**1,342 of 2,381 modules**. All 1,336 previous successes still pass.
+At [`28c1a3f4`](.x/bench/history/2026_12_12_package_coverage_28c1a3f4/README.md), `agx check` accepted
+**1,344 of 2,381 modules**. All 1,342 previous successes still pass.
 Each check starts with a pinned source file and includes its imports.
 
 | Package | Accepted | Coverage | Cumulative gain | Rejected | Incomplete |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Agda standard library v2.4](.x/bench/history/2026_12_12_package_coverage_87aaf90e/cumulative_standard_library.json) | 1,113 / 1,187 | 93.77% | +27 | 74 | 0 |
-| [Cubical v0.9](.x/bench/history/2026_12_12_package_coverage_87aaf90e/cumulative_cubical.json) | 126 / 1,091 | 11.55% | +18 | 965 | 0 |
-| [agda2hs v1.4 libraries](.x/bench/history/2026_12_12_package_coverage_87aaf90e/cumulative_agda2hs.json) | 103 / 103 | 100% | +5 | 0 | 0 |
+| [Agda standard library v2.4](.x/bench/history/2026_12_12_package_coverage_28c1a3f4/cumulative_standard_library.json) | 1,113 / 1,187 | 93.77% | +27 | 74 | 0 |
+| [Cubical v0.9](.x/bench/history/2026_12_12_package_coverage_28c1a3f4/cumulative_cubical.json) | 128 / 1,091 | 11.73% | +20 | 963 | 0 |
+| [agda2hs v1.4 libraries](.x/bench/history/2026_12_12_package_coverage_28c1a3f4/cumulative_agda2hs.json) | 103 / 103 | 100% | +5 | 0 | 0 |
 
-[Agda 2.8.0](.x/bench/history/2026_12_12_package_coverage_87aaf90e/README.md#source-checks-against-agda-280)
-accepted all 1,187 standard library modules, the 126 Cubical successes
-and all 103 agda2hs modules. The six latest gains cover induction and
-substitution for finite indices and two modules about cubes.
+[Agda 2.8.0](.x/bench/history/2026_12_12_package_coverage_28c1a3f4/README.md#source-checks-against-agda-280)
+accepted all 1,187 standard library modules, the 128 Cubical successes
+and all 103 agda2hs modules. Since [8daf687e](.x/bench/history/2026_12_12_package_coverage_8daf687e/README.md),
+four more standard library modules check induction and substitution for
+finite indices. Cubical gained InductiveContainers, Cubes.Base,
+Cubes.Dependent and Cubes.Subtypes.
 
 In Cubical v0.9, 729 [remaining rejections](agda-oxide/roadmap.md#where-the-standard-library-fixture-stands)
 first reach the [same square endpoint](.x/decisions/0705_square_endpoint_oracle.md).
-On a [separately measured upstream revision](.x/bench/history/2026_12_12_package_coverage_87aaf90e/README.md#cubical-after-the-upstream-correction)
-with that endpoint corrected, agx went from 111 to **124 / 1,257**.
-All 13 new successes passed with Agda 2.8.0.
+On a [separately measured upstream revision](.x/bench/history/2026_12_12_package_coverage_28c1a3f4/README.md#cubical-after-the-upstream-correction)
+with that endpoint corrected, agx went from 111 to **126 / 1,257**.
+Agda 2.8.0 accepted all 126. These results stay outside the pinned total.
 
 Cumulative gains use `c4bb382e` for the standard library and Cubical and
 `f1c96972` for agda2hs. The [last five-package run](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
@@ -85,16 +87,16 @@ Recheck the two largest packages with
 
 ### Native test coverage
 
-The [instrumented run at `d5d504d1`](.x/bench/history/2026_12_12_package_coverage_87aaf90e/coverage.json)
+The [instrumented run at `28c1a3f4`](.x/bench/history/2026_12_12_package_coverage_28c1a3f4/coverage.json)
 covered 114 implementations with zero skipped instrumentation points.
 
 | Metric | Reached | Coverage |
 | --- | ---: | ---: |
-| Lines | 36,260 / 37,589 | 96.46% |
-| Branch outcomes | 18,368 / 20,183 | 91.01% |
+| Lines | 36,292 / 37,622 | 96.46% |
+| Branch outcomes | 18,394 / 20,209 | 91.02% |
 
-[CI at the same revision](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/48982434877)
-ran 4,472 named tests. All 138 audited modules have tests and safe Agda
+[CI at the same revision](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/48983674063)
+ran 4,474 named tests. All 138 audited modules have tests and safe Agda
 specifications. Refinement of the native implementation remains open.
 
 The [corpus row tests](.x/decisions/0855_corpus_summary_counts.md)

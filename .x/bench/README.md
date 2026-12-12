@@ -153,8 +153,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_12_package_coverage_8daf687e \
-  .x/bench/history/2026_12_12_package_coverage_87aaf90e
+  .x/bench/history/2026_12_12_package_coverage_87aaf90e \
+  .x/bench/history/2026_12_12_package_coverage_28c1a3f4
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -191,7 +191,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `87aaf90e`](history/2026_12_12_package_coverage_87aaf90e/README.md).
+The compatibility card reads the [combined package run at `28c1a3f4`](history/2026_12_12_package_coverage_28c1a3f4/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -200,8 +200,10 @@ The [square constructor comparison](history/2026_12_12_square_constructors/READM
 measures a Cubical control with equal output. The latest controls cover
 [mutual signatures](history/2026_12_12_mutual_signature_scope/README.md),
 [closed record arguments](history/2026_12_12_closed_record_arguments/README.md),
-[higher paths](history/2026_12_12_higher_paths/README.md) and
-[nested path inference](history/2026_12_12_nested_path_assignment/README.md).
+[higher paths](history/2026_12_12_higher_paths/README.md),
+[nested path inference](history/2026_12_12_nested_path_assignment/README.md),
+[record patterns](history/2026_12_12_notation_patterns/README.md) and
+[operator shadowing](history/2026_12_12_syntax_shadowing/README.md).
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
 CI uses the same `./x dashboard` task with its artifact path as `--output`.

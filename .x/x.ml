@@ -123,7 +123,7 @@ let dashboard output =
       benchmark;
       "dashboard";
       ".tools/check_logs/verification.json";
-      ".x/bench/history/2026_12_12_package_coverage_87aaf90e/results.json";
+      ".x/bench/history/2026_12_12_package_coverage_28c1a3f4/results.json";
       ".x/bench/history/2026_12_11_shared_import_state/trunk_samples.csv";
       output;
     ]
