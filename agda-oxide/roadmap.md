@@ -52,17 +52,19 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `5618fdd2`](../.x/bench/history/2026_12_13_package_coverage_5618fdd2/standard_library.json)
-accepted 1,182 of 1,187 modules. All checks finished.
+The [standard library run at `de82bcc9`](../.x/bench/history/2026_12_13_package_coverage_de82bcc9/standard_library.json)
+accepted 1,183 of 1,187 modules. All checks finished.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
 accepted all 1,187. The checker now handles
 [sibling projections](../.x/decisions/0967_sibling_argument.md),
 [unused let captures](../.x/decisions/0968_unused_captures.md) and
 [sections with implicit arguments](../.x/decisions/0966_section_operand_domains.md).
-The [five remaining rejections](../.x/bench/history/2026_12_13_package_coverage_5618fdd2/README.md#remaining-standard-library-failures)
-affect three Codata modules, Data.List.Countdown and Effect.Monad.Partiality.All.
+In Data.List.Countdown, a [Boolean equation](../.x/decisions/0969_first_field_constructor.md)
+now determines one field while preserving the dependent proof.
+The [four remaining rejections](../.x/bench/history/2026_12_13_package_coverage_de82bcc9/README.md#remaining-standard-library-failures)
+affect three Codata modules and Effect.Monad.Partiality.All.
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_5618fdd2/cubical.json)
+The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_de82bcc9/cubical.json)
 accepted 144 of 1,091 modules with no incomplete checks. Of the 947
 rejections, 745 first reached `Equiv.Properties:195:74`, where
 [Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
@@ -71,7 +73,7 @@ distinguishes the two endpoints. Another 173 checks encounter
 `--lossy-unification`. Slice.Base now checks all 126 definitions.
 The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
 accepted 323 of 1,257 modules. All 323 passed the
-[follow-up check](../.x/bench/history/2026_12_13_package_coverage_5618fdd2/README.md#separate-upstream-cubical-checks).
+[follow-up check](../.x/bench/history/2026_12_13_package_coverage_de82bcc9/README.md#separate-upstream-cubical-checks).
 At the earlier revision, 527 roots first reached Algebra.AbGroup.Base
 line 128. [Qualified field operators](../.x/decisions/0950_qualified_operator_fields.md)
 now work there. Checking through line 220 exhausts the step budget.
