@@ -968,6 +968,14 @@ via-with d p with d | p
         "!=<";
       rejects ~options
         (choice ""
+       ^ {|
+bad : (d : Choice (λ _ → Bool)) → tag d ≡ true → payload d ≡ true
+bad d refl = refl
+|}
+        )
+        "!=<";
+      rejects ~options
+        (choice ""
        ^ "bad : ∀ {P} (d : Choice P) → tag d ≡ true → P true\nbad d ()\n")
         "the constructor refl applies");
   it "should refine a shared first field without identifying the two families"
