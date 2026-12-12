@@ -68,44 +68,53 @@ let check_synonym ~apply ~check e ctx place ~reference (synonym : synonym)
   let token = tree_token e place in
   let given, missing = aligned e place synonym arguments in
   let rec under (ctx : ctx) given missing expected =
-    match missing with
-    | [] ->
+    Core.tick e.core;
+    match (missing, Core.force e.core expected) with
+    (* The expanded body is checked just like a written lambda body.
+       An omitted hidden binder does not consume a synonym parameter. *)
+    | _, VPi (binder, domain, closure) when binder.visibility <> Explicit ->
+        Lam
+          ( binder,
+            under
+              (bind e ctx "" binder domain)
+              given missing
+              (Core.instantiate e.core closure (VRigid (ctx.level, []))) )
+    | [], _ ->
         synonym_term ~apply ~check e ctx place ~reference given
           synonym.stands_for expected
-    | parameter :: rest -> (
-        match Core.force e.core expected with
-        | VPi (binder, domain, closure) when binder.visibility = Explicit ->
-            let level = ctx.level in
-            let binder = { binder with name = parameter } in
-            let variable =
-              {
-                arg_visibility = Explicit;
-                arg_name = None;
-                arg_tree = place;
-                arg_binders = [];
-                arg_checker =
-                  Some
-                    (fun (ctx : ctx) expected ->
-                      let index = ctx.level - 1 - level in
-                      unify e ctx token (List.nth ctx.types index) expected;
-                      Var index);
-              }
-            in
-            Lam
-              ( binder,
-                under
-                  (bind e ctx "" binder domain)
-                  ((parameter, Some variable) :: given)
-                  rest
-                  (Core.instantiate e.core closure (VRigid (level, []))) )
-        | other ->
-            fail e token
-              (Printf.sprintf
-                 "the pattern synonym %s needs %d more argument%s to have the \
-                  type %s"
-                 synonym.synonym_name (List.length missing)
-                 (if List.length missing = 1 then "" else "s")
-                 (show e ctx other)))
+    | parameter :: rest, VPi (binder, domain, closure) ->
+        let level = ctx.level in
+        let binder = { binder with name = parameter } in
+        let variable =
+          {
+            arg_visibility = Explicit;
+            arg_name = None;
+            arg_tree = place;
+            arg_binders = [];
+            arg_checker =
+              Some
+                (fun (ctx : ctx) expected ->
+                  let index = ctx.level - 1 - level in
+                  relevant_use ~parameter e ctx token index;
+                  unify e ctx token (List.nth ctx.types index) expected;
+                  Var index);
+          }
+        in
+        Lam
+          ( binder,
+            under
+              (bind e ctx "" binder domain)
+              ((parameter, Some variable) :: given)
+              rest
+              (Core.instantiate e.core closure (VRigid (level, []))) )
+    | _ :: _, other ->
+        fail e token
+          (Printf.sprintf
+             "the pattern synonym %s needs %d more argument%s to have the type \
+              %s"
+             synonym.synonym_name (List.length missing)
+             (if List.length missing = 1 then "" else "s")
+             (show e ctx other))
   in
   under ctx given missing expected
 

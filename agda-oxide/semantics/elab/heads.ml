@@ -21,11 +21,12 @@ let require_prop e token =
 
 (* A variable whose type is in Prop is irrelevant, but every position that
    accepts it is in Prop too: whatever is built from it is a proof. *)
-let relevant_use e ctx token index =
+let relevant_use ?parameter e ctx token index =
   let binder : binder = List.nth ctx.binders index in
   let name () =
     let name = List.nth ctx.names index in
-    if name = "" then text e token else name
+    if name <> "" then name
+    else match parameter with Some name -> name | None -> text e token
   in
   if
     e.erasing = 0 && binder.irrelevant

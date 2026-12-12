@@ -72,6 +72,31 @@ c = refl
 d : g [ 5 ] ≡ 5
 d = refl
 |});
+  it "should insert hidden binders in partially applied synonyms" (fun () ->
+      let declarations =
+        {|
+open import Agda.Builtin.Unit
+data T : Set where
+  box : ℕ → T
+pattern up n = box (suc n)
+|}
+      in
+      accepts ~options:"{-# OPTIONS --cubical #-}\n"
+        (declarations
+       ^ {|
+lift : ℕ → {{u : ⊤}} → T
+lift = up
+test : lift 1 {{tt}} ≡ box 2
+test = refl
+|}
+        );
+      rejects ~options:"{-# OPTIONS --erasure #-}\n"
+        (declarations ^ "bad : (@0 n : ℕ) → T\nbad = up\n")
+        "[VariableIsErased]";
+      rejects ~options:"{-# OPTIONS --erasure #-}\n"
+        (declarations ^ "bad : (@0 n : ℕ) → {{u : ⊤}} → T\nbad = up\n")
+        "[VariableIsErased]";
+      rejects (declarations ^ "bad : .ℕ → T\nbad = up\n") "irrelevant");
   it "should merge synonyms with the same shape after parameter renaming"
     (fun () ->
       accepts

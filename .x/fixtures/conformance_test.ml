@@ -255,6 +255,9 @@ let cases =
     ( ".x/fixtures/git/cubical/Cubical/Data/FinData/Base.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 17) );
+    ( ".x/fixtures/git/cubical/Cubical/Data/NatMinusOne/Base.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 9) );
     ( ".x/fixtures/git/cubical/Cubical/Functions/FunExtEquiv.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 50) );

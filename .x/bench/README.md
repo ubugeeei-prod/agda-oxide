@@ -1116,3 +1116,14 @@ dev binaries reported 197 definitions. Ten alternating fresh-process pairs
 after two warm-up pairs on Darwin arm64 gave median wall times of 10.58 ms
 at `5d680076` and 10.695 ms with the additional domain check. Other builds
 ran concurrently. [Raw samples](history/2026_12_12_absurd_indices/control.csv).
+
+## Pattern synonym binders
+
+For [decision 0827](../decisions/0827_synonym_binders.md), check 128
+functions `Nat → T` using the partially applied synonym `up` for a
+constructor applied to a successor. Agda 2.8.0 with double checking
+accepted the control. Both pinned OxCaml dev binaries reported 130
+definitions. Ten alternating fresh-process pairs after two warm-up pairs
+on Darwin arm64 gave wall medians of 9.64 ms with the earlier code at
+`e1834bdd` and 9.595 ms with this change. Other builds ran concurrently.
+[Raw samples](history/2026_12_12_synonym_binders/control.csv).
