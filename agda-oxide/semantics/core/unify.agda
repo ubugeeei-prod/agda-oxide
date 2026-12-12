@@ -11,6 +11,36 @@ open import Agda.Builtin.Unit using (⊤)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 open import Agda.Primitive using (Level; _⊔_)
 
+-- The law supplies the two projections of r. The inferred operation
+-- must also compute when given the fields as separate arguments.
+module WrappedPair where
+  record Pair : Set where
+    constructor pair
+    field
+      fst snd : ℕ
+  open Pair
+
+  data Wrapped : Set where
+    wrap : Pair → Wrapped
+
+  pick : (F : ℕ → ℕ → Wrapped) → ((r : Pair) → F (fst r) (snd r) ≡ wrap r) → Wrapped
+  pick F law = F 0 1
+
+  result : Wrapped
+  result = pick _ (λ r → refl)
+
+  computes : result ≡ wrap (pair 0 1)
+  computes = refl
+
+  swapped : Wrapped
+  swapped = flip _ (λ r → refl)
+    where
+      flip : (F : ℕ → ℕ → Wrapped) → ((r : Pair) → F (snd r) (fst r) ≡ wrap r) → Wrapped
+      flip F law = F 0 1
+
+  swapped-computes : swapped ≡ wrap (pair 1 0)
+  swapped-computes = refl
+
 -- The list expected by test is outside i's scope. Once the inferred
 -- mapping function is independent of i, the result fixes it to suc.
 module NeutralMap where

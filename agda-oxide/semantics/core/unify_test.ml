@@ -416,6 +416,64 @@ let () =
       require
         (not (meta_solved st meta))
         "a variable beside its projection was a pattern");
+  it "should reconstruct a wrapped eta pair from exactly its two fields"
+    (fun () ->
+      let check ?(eta = true) ?(irrelevant = false) ?(frozen = false)
+          ?(other = 0) fields expected =
+        let st = create ~max_steps:4096 () in
+        let constructor, first, second = pair st ~irrelevant in
+        let data = (constructor_info st constructor).datatype in
+        (datatype_info st data).eta <- eta;
+        let _, wrap =
+          record_fixture st ~name:"Wrapped" ~parameters:0 set
+            (fun record -> Pi (explicit "x", Def data, Def record))
+            [
+              ( "unwrap",
+                false,
+                fun record -> Pi (explicit "w", Def record, Def data) );
+            ]
+        in
+        let projection id =
+          if id = first then Some (data, 0)
+          else if id = second then Some (data, 1)
+          else None
+        in
+        let meta = fresh_meta st in
+        if frozen then freeze_meta st meta;
+        let argument field =
+          let source, id = if field = 0 then (0, first) else (other, second) in
+          EApp (VRigid (source, [ EProj (field, id) ]))
+        in
+        let left = VFlex (meta, List.rev_map argument fields) in
+        let right = VCon (wrap, [ variable 0 ]) in
+        (* Test the postponed equation before ordinary pruning can
+           replace a mixed-source spine by a narrower metavariable. *)
+        st.postponed <-
+          [
+            {
+              level = 2;
+              left;
+              right;
+              origin = 0;
+              inversion = 0;
+              guarded = false;
+            };
+          ];
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected (meta_solved st meta);
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected (Unify.convertible st 2 left right);
+        equal_int ~expected:0 (depth st)
+      in
+      check [ 0; 1 ] true;
+      check [ 1; 0 ] true;
+      check [ 0 ] false;
+      check [ 0; 0 ] false;
+      check [ 1; 0; 1 ] false;
+      check ~other:1 [ 0; 1 ] false;
+      check ~eta:false [ 0; 1 ] false;
+      check ~irrelevant:true [ 0; 1 ] false;
+      check ~frozen:true [ 0; 1 ] false);
   it "should prune an applied eta field only when its sibling suffices"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(whole = true)

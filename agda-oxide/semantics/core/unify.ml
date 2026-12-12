@@ -3087,6 +3087,33 @@ let try_stuck_family ?(projection = fun _ -> None) st =
     if st.metas.(meta).kept || st.metas.(meta).frozen then false
     else
       match (spine, value) with
+      | ( EApp (VRigid (a, [ EProj (i, p) ]) as x)
+          :: EApp (VRigid (b, [ EProj (j, q) ]) as y)
+          :: _,
+          VCon (outer, [ VRigid (source, []) ]) )
+        when a = source && b = source && (constructor_info st outer).fields = 1
+        ->
+          (* In [?f (fst r) (snd r) = wrap r] expand [r] inside
+             [wrap] only if both relevant fields are available. Keep
+             the original spine so ordinary inversion checks all
+             arguments, including duplicates in the enclosing context. *)
+          let expand first second fst snd =
+            match projection fst with
+            | Some (data, 0) when eta_record st data ->
+                let info = datatype_info st data in
+                info.defined
+                && Array.length info.projections = 2
+                && info.projections.(0) = fst
+                && info.projections.(1) = snd
+                && (not (irrelevant_field info 0 || irrelevant_field info 1))
+                && assign st level meta spine
+                     (VCon
+                        ( outer,
+                          [ VCon (info.constructors.(0), [ second; first ]) ] ))
+            | _ -> false
+          in
+          if i = 1 && j = 0 then expand y x q p
+          else i = 0 && j = 1 && expand x y p q
       | _, VRigid (source, (_ :: _ as elims)) -> (
           prune_field level meta spine source value
           ||
