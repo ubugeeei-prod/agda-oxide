@@ -1,0 +1,106 @@
+agda-oxide/semantics/elab/indices.ml: 362 sites, 0 left out, 362 mutants: 257 killed, 0 timed out, 105 survived
+  agda-oxide/semantics/elab/indices.ml:11:4  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:11:4  > -> >=
+  agda-oxide/semantics/elab/indices.ml:11:13  0 -> 1
+  agda-oxide/semantics/elab/indices.ml:11:18  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:17:11  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:24:25  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:40:11  > -> >=
+  agda-oxide/semantics/elab/indices.ml:41:8  call skipped
+  agda-oxide/semantics/elab/indices.ml:50:8  call skipped
+  agda-oxide/semantics/elab/indices.ml:53:32  < -> <=
+  agda-oxide/semantics/elab/indices.ml:82:4  call skipped
+  agda-oxide/semantics/elab/indices.ml:113:15  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:113:15  < -> <=
+  agda-oxide/semantics/elab/indices.ml:117:18  call skipped
+  agda-oxide/semantics/elab/indices.ml:119:32  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:146:8  call skipped
+  agda-oxide/semantics/elab/indices.ml:158:26  > -> >=
+  agda-oxide/semantics/elab/indices.ml:159:38  - -> +
+  agda-oxide/semantics/elab/indices.ml:160:11  false flipped
+  agda-oxide/semantics/elab/indices.ml:163:4  >= -> >
+  agda-oxide/semantics/elab/indices.ml:165:24  0 -> 1
+  agda-oxide/semantics/elab/indices.ml:165:29  right operand of || dropped
+  agda-oxide/semantics/elab/indices.ml:166:25  - -> +
+  agda-oxide/semantics/elab/indices.ml:169:28  - -> +
+  agda-oxide/semantics/elab/indices.ml:170:22  false flipped
+  agda-oxide/semantics/elab/indices.ml:172:6  call skipped
+  agda-oxide/semantics/elab/indices.ml:174:32  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:181:12  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:182:15  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:183:15  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:193:17  right operand of || dropped
+  agda-oxide/semantics/elab/indices.ml:296:19  < -> <=
+  agda-oxide/semantics/elab/indices.ml:304:20  call skipped
+  agda-oxide/semantics/elab/indices.ml:315:22  call skipped
+  agda-oxide/semantics/elab/indices.ml:322:44  = -> <>
+  agda-oxide/semantics/elab/indices.ml:349:44  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:349:44  >= -> >
+  agda-oxide/semantics/elab/indices.ml:352:14  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:352:43  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:355:17  > -> >=
+  agda-oxide/semantics/elab/indices.ml:361:31  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:362:31  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:365:13  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:365:23  >= -> >
+  agda-oxide/semantics/elab/indices.ml:366:13  condition negated
+  agda-oxide/semantics/elab/indices.ml:366:13  > -> >=
+  agda-oxide/semantics/elab/indices.ml:373:13  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:435:34  = -> <>
+  agda-oxide/semantics/elab/indices.ml:436:17  condition negated
+  agda-oxide/semantics/elab/indices.ml:461:19  false flipped
+  agda-oxide/semantics/elab/indices.ml:482:8  call skipped
+  agda-oxide/semantics/elab/indices.ml:486:17  <= -> <
+  agda-oxide/semantics/elab/indices.ml:495:27  - -> +
+  agda-oxide/semantics/elab/indices.ml:495:27  + -> -
+  agda-oxide/semantics/elab/indices.ml:497:36  1 -> 2
+  agda-oxide/semantics/elab/indices.ml:521:42  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:521:42  = -> <>
+  agda-oxide/semantics/elab/indices.ml:521:61  = -> <>
+  agda-oxide/semantics/elab/indices.ml:544:6  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:546:12  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:586:6  = -> <>
+  agda-oxide/semantics/elab/indices.ml:591:9  right operand of || dropped
+  agda-oxide/semantics/elab/indices.ml:591:73  false flipped
+  agda-oxide/semantics/elab/indices.ml:603:18  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:605:21  false flipped
+  agda-oxide/semantics/elab/indices.ml:608:9  false flipped
+  agda-oxide/semantics/elab/indices.ml:616:6  call skipped
+  agda-oxide/semantics/elab/indices.ml:620:10  right operand of || dropped
+  agda-oxide/semantics/elab/indices.ml:630:44  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:630:44  >= -> >
+  agda-oxide/semantics/elab/indices.ml:630:57  >= -> >
+  agda-oxide/semantics/elab/indices.ml:631:13  condition negated
+  agda-oxide/semantics/elab/indices.ml:631:13  > -> >=
+  agda-oxide/semantics/elab/indices.ml:633:38  >= -> >
+  agda-oxide/semantics/elab/indices.ml:634:49  = -> <>
+  agda-oxide/semantics/elab/indices.ml:638:17  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:638:17  = -> <>
+  agda-oxide/semantics/elab/indices.ml:638:50  = -> <>
+  agda-oxide/semantics/elab/indices.ml:653:21  64 -> 65
+  agda-oxide/semantics/elab/indices.ml:660:33  < -> <=
+  agda-oxide/semantics/elab/indices.ml:675:11  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:678:10  right operand of || dropped
+  agda-oxide/semantics/elab/indices.ml:678:10  > -> >=
+  agda-oxide/semantics/elab/indices.ml:678:24  - -> +
+  agda-oxide/semantics/elab/indices.ml:679:13  right operand of || dropped
+  agda-oxide/semantics/elab/indices.ml:705:13  right operand of || dropped
+  agda-oxide/semantics/elab/indices.ml:711:14  right operand of || dropped
+  agda-oxide/semantics/elab/indices.ml:727:8  call skipped
+  agda-oxide/semantics/elab/indices.ml:753:12  call skipped
+  agda-oxide/semantics/elab/indices.ml:755:12  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:783:13  + -> -
+  agda-oxide/semantics/elab/indices.ml:783:22  1 -> 2
+  agda-oxide/semantics/elab/indices.ml:785:11  false flipped
+  agda-oxide/semantics/elab/indices.ml:787:7  0 -> 1
+  agda-oxide/semantics/elab/indices.ml:804:12  > -> >=
+  agda-oxide/semantics/elab/indices.ml:885:9  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:886:12  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:887:12  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:888:12  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:888:36  - -> +
+  agda-oxide/semantics/elab/indices.ml:901:37  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:901:60  < -> <=
+  agda-oxide/semantics/elab/indices.ml:903:21  false flipped
+  agda-oxide/semantics/elab/indices.ml:905:19  right operand of && dropped
+  agda-oxide/semantics/elab/indices.ml:920:35  1 -> 2

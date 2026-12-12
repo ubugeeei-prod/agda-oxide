@@ -30,6 +30,48 @@ bad n (c m) = n
       rejects ~options
         "bad : (@0 n : ℕ) (m : ℕ) → suc n ≡ m → ℕ\nbad n m refl = m\n"
         "cannot use suc n as a run-time solution for m");
+  it "should recover an earlier erased field from a nested list index"
+    (fun () ->
+      accepts ~options:"{-# OPTIONS --erasure #-}\n"
+        {|
+data D : List ℕ → Set where
+  c : (@0 n : ℕ) (m k : ℕ) → D (m ∷ k ∷ n ∷ [])
+pick : (xs : List ℕ) → D xs → ℕ
+pick .(m ∷ k ∷ n ∷ []) (c n m k) = n
+computed : pick (3 ∷ 4 ∷ 2 ∷ []) (c 2 3 4) ≡ 2
+computed = refl
+|});
+  it "should recover only the run-time component of a parameterized index"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let pair =
+        {|
+data Pair (A B : Set) : Set where
+  pair : @0 A → B → Pair A B
+data D : Pair ℕ ℕ → Set where
+  c : (@0 n m : ℕ) → D (pair n m)
+pick : (p : Pair ℕ ℕ) → D p → ℕ
+|}
+      in
+      accepts ~options
+        (pair
+       ^ {|
+pick p (c n m) = m
+computed : pick (pair 2 3) (c 2 3) ≡ 3
+computed = refl
+|}
+        );
+      rejects ~options
+        (pair ^ "pick p (c n m) = n\n")
+        "Variable n is declared erased");
+  it "should keep a forced field erased when its index is erased" (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let pick quantity =
+        "data D : ℕ → Set where\n  c : (@0 n : ℕ) → D (suc n)\npick : ("
+        ^ quantity ^ "x : ℕ) → D x → ℕ\npick x (c n) = n\n"
+      in
+      accepts ~options (pick "");
+      rejects ~options (pick "@0 ") "Variable n is declared erased");
   it "should distinguish dependent and independent clashes inside a record"
     (fun () ->
       let options = "{-# OPTIONS --without-K #-}\n" in
@@ -78,6 +120,8 @@ ok : (@0 n : ℕ) (m : ℕ) → tag n ≡ m → ℕ
 ok n m refl = m
 keep : (@0 n : ℕ) (m : ℕ) → n ≡ m → ℕ
 keep n m refl = m
+opposite : (@0 n : ℕ) (m : ℕ) → m ≡ n → ℕ
+opposite n m refl = m
 @0 erased : (@0 n : ℕ) (m : ℕ) → n + 0 ≡ m → ℕ
 erased n m refl = m
 |};
@@ -894,6 +938,43 @@ sym refl = refl
       in
       accepts ~options (compare "fst");
       rejects ~options (compare "snd") "!=<");
+  it "should compare the selected field types across different record shapes"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let records =
+        {|
+record Tagged : Set where
+  field
+    number : ℕ
+    flag : Bool
+record Count : Set where
+  field count : ℕ
+open Tagged
+open Count
+|}
+      in
+      accepts ~options
+        (records
+       ^ {|
+same : {p : Tagged} {q : Count} → number p ≡ count q → count q ≡ number p
+same refl = refl
+back : {p : Tagged} {q : Count} → count q ≡ number p → number p ≡ count q
+back refl = refl
+|}
+        );
+      rejects ~options
+        (records
+       ^ "bad : {p : Tagged} {q : Count} → number p ≡ count q → flag p ≡ true\n\
+          bad refl = refl\n")
+        "!=<";
+      rejects ~options:"{-# OPTIONS --without-K --erasure #-}\n"
+        (records
+       ^ {|
+same : (@0 p : Tagged) {q : Count} → number p ≡ count q → count q ≡ number p
+same p refl = refl
+|}
+        )
+        "cannot decide whether the constructor refl applies");
   it "should require eta and independent fields for cross-projection refinement"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
