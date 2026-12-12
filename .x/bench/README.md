@@ -2,7 +2,7 @@
 
 ## Cubical evaluation
 
-[Inference through record projections](history/2026_12_13_projected_arguments/README.md)
+[Inference through record projections](history/2026_12_13_eta_pair_inference/README.md)
 compares Stream and HLevels on the same accepted inputs.
 
 [Open transport levels](history/2026_12_13_open_transport_levels/README.md)

@@ -24,6 +24,6 @@ both modules. All four agx modes checked 20 and 59 definitions
 respectively. Nine native suites passed. Reversing the fields, skipping
 the blocked projection or ignoring field irrelevance each compiled
 and failed a separate unification test. The original 166 tests then
-passed again. [Paired controls](../bench/history/2026_12_13_projected_arguments/README.md)
+passed again. [Paired controls](../bench/history/2026_12_13_eta_pair_inference/README.md)
 include the Stream wall time increase. Can the inverse safely handle
 a complete telescope of more than two fields?
