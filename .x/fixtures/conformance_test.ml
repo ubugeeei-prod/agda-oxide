@@ -335,11 +335,13 @@ let cases =
       Check (Ok 0) );
     ( ".x/fixtures/git/standard_library/src/Data/Container/Indexed/Relation/Binary/Equality/Setoid.agda",
       [ ".x/fixtures/git/standard_library/src" ],
-      Check
-        (Error
-           ".x/fixtures/git/standard_library/src/Data/Container/Indexed/Relation/Binary/Pointwise.agda:43:7: \
-            typing: cannot decide whether the constructor refl applies: _ .fst \
-            ≟ _ .fst\n") );
+      Check (Ok 6) );
+    ( ".x/fixtures/git/standard_library/src/Data/Container/Indexed/Relation/Binary/Pointwise.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 10) );
+    ( ".x/fixtures/git/standard_library/src/Data/Container/Indexed/Relation/Binary/Pointwise/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 4) );
     ( ".x/fixtures/git/standard_library/src/Data/Fin/Show.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 3) );
