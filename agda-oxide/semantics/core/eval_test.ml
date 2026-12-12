@@ -483,7 +483,7 @@ let () =
       let id = add st "first" set (function_ ()) in
       let tree = Bind (Bind (Bind (Body (Proj (Var 0, 0, id))))) in
       install st id tree;
-      (global st id).field_call <- compile_field_call tree;
+      (global st id).call_plan <- compile_call tree;
       let field = VRigid (7, []) in
       let env =
         [
@@ -597,14 +597,83 @@ let () =
           done;
           !hits);
       equal_int ~expected:0 (remaining_steps st));
+  it "should dispatch only current Boolean family trees" (fun () ->
+      let st = create ~eval_mode:Cached ~max_depth:2 () in
+      let bool, first, second = booleans st in
+      bind_boolean st ~value:true first;
+      bind_boolean st ~value:false second;
+      let left = add st "Left" set Axiom in
+      let right = add st "Right" set Axiom in
+      let type_ = Pi (explicit "b", Def bool, set) in
+      let id = add st "F" type_ (function_ ()) in
+      let fn = global st id in
+      let family a b =
+        Bind
+          (Split
+             {
+               slot = 0;
+               data = bool;
+               index_refinements = None;
+               branches = [: Some (0, Body (Def a)); Some (0, Body (Def b)) :];
+             })
+      in
+      let tree = family left right in
+      install st id tree;
+      let hits state =
+        match state.evaluation with Families c -> c.hits | _ -> assert false
+      in
+      let check state constructor target count =
+        let before = remaining_steps state in
+        assert_eq
+          ~expected:(VDef (target, []))
+          (Eval.eval state [] (App (Def id, Con constructor)));
+        equal_int ~expected:count (hits state);
+        equal_int ~expected:(before - 1) (remaining_steps state);
+        equal_int ~expected:0 (depth state)
+      in
+      check st first left 0;
+      fn.call_plan <- compile_call tree;
+      check st first left 1;
+      check st second right 2;
+      check (fork st ~fuel:1) second right 1;
+      fn.type_ <- set;
+      check st second right 2;
+      fn.type_ <- type_;
+      install st id (family right left);
+      check st second left 2;
+      install st id tree;
+      fn.call_plan <- compile_call tree;
+      check st first left 3;
+      let rule =
+        add_rewrite_rule st
+          {
+            proof = id;
+            head = first;
+            uninvertible = false;
+            patterns = [];
+            arity = 0;
+            variables = 0;
+            rhs = Con second;
+          }
+      in
+      activate_rewrite_rules st [ rule ];
+      let shallow = fork st ~fuel:2 in
+      enter shallow;
+      raises ~expected:"rewrite depth"
+        ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+        (fun () -> ignore (Eval.apply_global shallow id [ VCon (first, []) ]));
+      assert_eq
+        ~expected:(VDef (right, []))
+        (Eval.apply_global st id [ VCon (first, []) ]);
+      equal_int ~expected:3 (hits st));
   it "should compile only bounded projections of the last parameter" (fun () ->
       let rec bind n body = if n = 0 then body else bind (n - 1) (Bind body) in
       let body = Body (Proj (Var 0, 1, 7)) in
       List.iter
         (fun arity ->
           let tree = bind arity body in
-          match (tree, compile_field_call tree) with
-          | Bind next, Some plan ->
+          match (tree, compile_call tree) with
+          | Bind next, Field_call plan ->
               require (plan.after_first == next) "lost the installed tree";
               assert_eq
                 ~expected:(arity - 1, 1, 7)
@@ -612,7 +681,7 @@ let () =
           | _ -> fail "missing field call")
         [ 1; 2; 32 ];
       List.iter
-        (fun tree -> assert_eq ~expected:None (compile_field_call tree))
+        (fun tree -> assert_eq ~expected:Ordinary_call (compile_call tree))
         [
           body;
           bind 33 body;
@@ -628,7 +697,7 @@ let () =
         let id = add st "project" set (function_ ()) in
         let tree = Bind (Bind (Bind (Body (Proj (Var 0, 0, id))))) in
         install st id tree;
-        if compiled then (global st id).field_call <- compile_field_call tree;
+        if compiled then (global st id).call_plan <- compile_call tree;
         update st id;
         let identity = Eval.eval st [] (Lam (explicit "x", Var 0)) in
         let env =
@@ -674,6 +743,9 @@ let () =
         let value, _, _ = actual in
         value
       in
+      (match compare [ 3 ] 0 1 unchanged with
+      | Ok (VDef (_, [ EApp (VLit (Nat 4)) ])) -> ()
+      | _ -> fail "lost the single argument of a partial projection");
       ignore (compare [ 3; 2 ] 0 1 unchanged);
       assert_eq ~expected:(Ok (VLit (Nat 17))) (compare [ 3; 2 ] 16 3 rewrite);
       (match compare [ 3; 2; 1 ] 0 1 withhold with

@@ -3366,6 +3366,40 @@ module ConstructorReadback where
   cycle rules (suc remaining) constructor-id self rewrite self =
     cycle rules remaining constructor-id self
 
+-- After checking the current tree and constructor, a Boolean family exposes
+-- two global leaves. The proposal can be any global number. A mismatch
+-- takes the ordinary branch, which charges the same single body step.
+module FamilyEntry (Result : Set) (read-global : ℕ → ℕ → Result) where
+  leaf : ℕ → ℕ → Bool → ℕ
+  leaf low high false = low
+  leaf low high true = high
+
+  body : ℕ → ℕ → Maybe Result
+  body target zero = nothing
+  body target (suc fuel) = just (read-global target fuel)
+
+  checked : ℕ → ℕ → ℕ → Maybe Result
+  checked target candidate fuel with compare candidate target
+  ... | less _ = body target fuel
+  ... | equal _ = body candidate fuel
+  ... | greater _ = body target fuel
+
+  agrees : ∀ target candidate fuel →
+    checked target candidate fuel ≡ body target fuel
+  agrees target candidate fuel with compare candidate target
+  ... | less _ = refl
+  ... | equal refl = refl
+  ... | greater _ = refl
+
+  ordinary : ℕ → ℕ → Bool → ℕ → Maybe Result
+  ordinary low high false fuel = body low fuel
+  ordinary low high true fuel = body high fuel
+
+  dispatch : ∀ low high tag candidate fuel →
+    checked (leaf low high tag) candidate fuel ≡ ordinary low high tag fuel
+  dispatch low high false candidate fuel = agrees low candidate fuel
+  dispatch low high true candidate fuel = agrees high candidate fuel
+
 -- Specializing a constructor split to a local result. A symbolic environment
 -- keeps the origins of its slots. Reading an origin gives the same value as
 -- first materializing the whole environment and reading the corresponding slot.

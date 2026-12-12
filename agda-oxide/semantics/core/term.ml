@@ -427,29 +427,41 @@ type definition =
   | Constructor of constructor
   | Primitive of primitive
 
-(* A leading Bind has already consumed the first argument at the direct
-   entry. The remaining tree is immutable and identifies the compiled body. *)
-type field_call = {
-  after_first : tree;
-  remaining_binders : int;
-  field : int;
-  projection : int;
-}
+(* The two shapes are disjoint. Keep only the immutable tree evidence here.
+   Native handles and promotion counters belong to a single evaluator. *)
+type call_plan =
+  | Ordinary_call
+  | Field_call of {
+      after_first : tree;
+      remaining_binders : int;
+      field : int;
+      projection : int;
+    }
+  | Family_call of { source : tree; data : int; no : int; yes : int }
 
-let compile_field_call = function
+let compile_call = function
+  | Bind
+      (Split
+        {
+          slot = 0;
+          data;
+          branches = [: Some (0, Body (Def no)); Some (0, Body (Def yes)) :];
+          _;
+        }) as source ->
+      Family_call { source; data; no; yes }
   | Bind after_first ->
       let rec scan remaining_binders = function
         | Bind next when remaining_binders < 31 ->
             scan (remaining_binders + 1) next
         | Body (Proj (Var 0, field, projection)) ->
-            Some { after_first; remaining_binders; field; projection }
-        | _ -> None
+            Field_call { after_first; remaining_binders; field; projection }
+        | _ -> Ordinary_call
       in
       scan 0 after_first
-  | _ -> None
+  | _ -> Ordinary_call
 
 type global = {
-  mutable field_call : field_call option;
+  mutable call_plan : call_plan;
   name : string;
   mutable declared_fixity : declared_fixity option;
   mutable type_ : term;
@@ -578,9 +590,6 @@ type eval_mode = Reference | Cached | Native | Projection
 
 type family_plan = {
   tree : tree;
-  datatype : int;
-  no : int;
-  yes : int;
   mutable calls : int;
   mutable native : Word_select.t option;
 }
@@ -687,7 +696,7 @@ let dummy_global () =
   {
     name = "";
     declared_fixity = None;
-    field_call = None;
+    call_plan = Ordinary_call;
     type_ = Var 0;
     type_value = VLit (Nat 0);
     definition = Axiom;
@@ -743,7 +752,7 @@ let add_global st ~name ~type_ ~type_value definition =
     {
       name;
       declared_fixity = None;
-      field_call = None;
+      call_plan = Ordinary_call;
       type_;
       type_value;
       definition;

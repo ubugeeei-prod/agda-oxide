@@ -313,64 +313,53 @@ let path_constructor st = function
       | _ -> None)
   | _ -> None
 
-(* Recognize the reduction of a closed Boolean constructor to a global type.
-   A cached leaf id is a one-step reduction witness. Check native candidates
-   against it before looking up the current global in this kernel state. *)
-let family_plan st cache id tree =
+(* Reinstalling the same immutable tree may produce a fresh call plan.
+   Keep promotion local to this evaluator and keyed by the original tree. *)
+let family_plan cache id tree =
   let slot = id land 15 in
   match cache.slots.(slot) with
-  | Some plan when plan.tree == tree -> Some plan
+  | Some plan as saved when plan.tree == tree -> saved
   | Some _ -> None
-  | None -> (
-      match (tree, st.globals.(id).type_) with
-      | ( Bind
-            (Split
-              {
-                slot = 0;
-                data;
-                branches =
-                  [: Some (0, Body (Def no)); Some (0, Body (Def yes)) :];
-                _;
-              }),
-          Pi (_, Def domain, Sort (Universe _)) )
-        when data = domain ->
-          let plan =
-            { tree; datatype = data; no; yes; calls = 0; native = None }
-          in
-          let saved = Some plan in
-          cache.slots.(slot) <- saved;
-          saved
-      | _ -> None)
+  | None ->
+      let saved = Some { tree; calls = 0; native = None } in
+      cache.slots.(slot) <- saved;
+      saved
+
+(* The installed leaf witnesses one reduction. Always check native results
+   before looking up the chosen global in the current kernel state. *)
+let select_family cache plan no yes high =
+  let target = if high then yes else no in
+  cache.hits <- cache.hits + 1;
+  if cache.mode = Native && plan.calls < 8 then (
+    plan.calls <- plan.calls + 1;
+    if plan.calls = 8 then
+      plan.native <- Word_select.compile ~if_false:no ~if_true:yes);
+  match plan.native with
+  | None -> target
+  | Some code ->
+      let proposed = Word_select.call code high in
+      if proposed = target then (
+        cache.native_hits <- cache.native_hits + 1;
+        proposed)
+      else -1
 
 let family_target st cache id tree = function
-  | [ VCon (constructor, []) ]
+  | VCon (constructor, [])
     when (not st.rewriting.constructor_heads)
          && (constructor = st.bool_false || constructor = st.bool_true) -> (
-      match family_plan st cache id tree with
-      | Some plan -> (
+      let global = st.globals.(id) in
+      match (global.call_plan, global.type_) with
+      | ( Family_call { source; data; no; yes },
+          Pi (_, Def domain, Sort (Universe _)) )
+        when source == tree && data = domain -> (
           let info = constructor_info st constructor in
-          if
-            info.datatype <> plan.datatype
-            || (info.ordinal <> 0 && info.ordinal <> 1)
+          if info.datatype <> data || (info.ordinal <> 0 && info.ordinal <> 1)
           then -1
           else
-            let high = info.ordinal = 1 in
-            let target = if high then plan.yes else plan.no in
-            cache.hits <- cache.hits + 1;
-            if cache.mode = Native && plan.calls < 8 then (
-              plan.calls <- plan.calls + 1;
-              if plan.calls = 8 then
-                plan.native <-
-                  Word_select.compile ~if_false:plan.no ~if_true:plan.yes);
-            match plan.native with
-            | None -> target
-            | Some code ->
-                let proposed = Word_select.call code high in
-                if proposed = target then (
-                  cache.native_hits <- cache.native_hits + 1;
-                  proposed)
-                else -1)
-      | None -> -1)
+            match family_plan cache id tree with
+            | Some plan -> select_family cache plan no yes (info.ordinal = 1)
+            | None -> -1)
+      | _ -> -1)
   | _ -> -1
 
 (* Resolve de Bruijn variables to positions in the original argument list or
@@ -575,12 +564,13 @@ let rec bind_prefix env arguments tail =
     | next :: more -> bind_prefix (next :: env) more tail
     | [] -> assert false
 
-(* Family plans recognize exactly one Boolean operand. A longer call cannot
-   consult a family plan. Projection plans accept different arities. *)
-let[@inline] direct_case_entry mode rest =
+(* Only a unary call to a candidate family needs the family dispatch.
+   The general case tree is always valid for an unclassified definition. *)
+let[@inline] direct_case_entry mode plan rest =
   match mode with
   | Uncached -> true
-  | Families _ -> not (List.is_empty rest)
+  | Families _ -> (
+      match plan with Family_call _ -> not (List.is_empty rest) | _ -> true)
   | Projections _ -> false
 
 (* Only Bind consumes an argument without observing it. Stop at the first
@@ -728,8 +718,8 @@ and eval_variable_call st env supplied tail index head =
     | Def id -> (
         (* A saturated field call needs only the record at the head of [supplied]. *)
         let global = st.globals.(id) in
-        match global.field_call with
-        | Some plan when plan.remaining_binders = count - 1 -> (
+        match global.call_plan with
+        | Field_call plan when plan.remaining_binders = count - 1 -> (
             match global.definition with
             | Function { tree = Some (Bind tree); builtin = None; _ }
               when tree == plan.after_first ->
@@ -811,14 +801,14 @@ and eval_application_from st env tail next head first rest =
       let global = st.globals.(id) in
       match global.definition with
       | Function { tree = Some (Bind tree); builtin = None; _ }
-        when direct_case_entry st.evaluation rest ->
+        when direct_case_entry st.evaluation global.call_plan rest ->
           (* The collector already holds [first] outside [rest]. A body can
              use its bindings immediately. Other nodes can get stuck or
              rewrite and need the original call, including surplus arguments. *)
           enter st;
           let value =
-            match global.field_call with
-            | Some plan when plan.after_first == tree -> (
+            match global.call_plan with
+            | Field_call plan when plan.after_first == tree -> (
                 let #(record, surplus) =
                   field_argument plan.remaining_binders first rest
                 in
@@ -899,21 +889,21 @@ and apply_definition st id definition arguments =
           | Null ->
               enter st;
               let value =
-                match st.evaluation with
-                | Uncached -> run st id tree [] 0 arguments arguments
-                | Projections cache -> (
+                match (st.evaluation, arguments) with
+                | Projections cache, _ -> (
                     match Case_projection.reduce st cache id tree arguments with
                     | Null -> run st id tree [] 0 arguments arguments
                     | This value ->
                         tick st;
                         cache.reductions <- cache.reductions + 1;
                         value)
-                | Families cache ->
-                    let target = family_target st cache id tree arguments in
+                | Families cache, [ first ] ->
+                    let target = family_target st cache id tree first in
                     if target < 0 then run st id tree [] 0 arguments arguments
                     else (
                       tick st;
                       global_value st target)
+                | _ -> run st id tree [] 0 arguments arguments
               in
               st.depth <- st.depth - 1;
               value))
