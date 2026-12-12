@@ -16,6 +16,65 @@ let () =
       ]
   in
   let run tactic = header ^ "x : ℕ\nx = unquote (λ h → " ^ tactic ^ ")\n" in
+  it "should preserve hidden record parameters through inferType and normalise"
+    (fun () ->
+      accepts ~bare:true
+        {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+record R {A : Set} (B : A → Set) : Set where
+  field
+    x : A
+    y : B x
+inspect : Term → TC ⊤
+inspect (pi (arg (arg-info hidden _) _) _) = returnTC tt
+inspect _ = typeError []
+z : Nat
+z = unquote λ h → bindTC (inferType (def (quote R) [])) λ t →
+  bindTC (normalise t) λ t′ →
+  bindTC (inspect t′) λ _ → unify h (lit (nat 0))
+vArg : {A : Set} → A → Arg A
+vArg = arg (arg-info visible (modality relevant quantity-ω))
+f : {A : Set} → A → {B : Set} → B → B
+f _ b = b
+partial : Nat
+partial = unquote λ h →
+  bindTC (inferType (def (quote f) (vArg (lit (nat 0)) ∷ []))) λ t →
+  bindTC (normalise t) λ t′ →
+  bindTC (inspect t′) λ _ → unify h (lit (nat 0))
+|});
+  it "should check reflected products over universe levels" (fun () ->
+      accepts ~bare:true
+        {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+open import Agda.Primitive
+vArg : {A : Set} → A → Arg A
+vArg = arg (arg-info visible (modality relevant quantity-ω))
+family : Term
+family = pi (vArg (def (quote Level) [])) (abs "ℓ" (agda-sort (set (var 0 []))))
+unquoteDecl F = declarePostulate (vArg F) family
+test : (ℓ : Level) → Set ℓ
+test = F
+|});
+  it "should keep unknown reflected sorts outside catchTC recovery" (fun () ->
+      rejects ~bare:true
+        {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+z : Nat
+z = unquote λ h → catchTC
+  (bindTC (inferType unknown) λ t → bindTC (normalise t) λ _ → unify h (lit (nat 0)))
+  (unify h (lit (nat 1)))
+|}
+        "unsupported: the sort of a reflected type: an unsolved metavariable");
   it "should reflect and unquote canonical float literals" (fun () ->
       accepts
         (header

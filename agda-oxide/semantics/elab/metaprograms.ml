@@ -289,7 +289,7 @@ let define_projected r ctx id spelling clauses =
 
 (* A reflected term as a term of type [expected] in [ctx], checked by the
    elaborator as Agda checks the abstract syntax it unquotes to. *)
-let rec unreflect r ctx value expected =
+let rec unreflect ?(infer = false) r ctx value expected =
   let e = r.e and kit = r.kit in
   tick e.core;
   let typed term type_ =
@@ -353,7 +353,8 @@ let rec unreflect r ctx value expected =
   | VCon (id, [ index; spine ]) when id = kit.var -> (
       match variable r ctx (natural r index) with
       | Some index ->
-          apply r ctx (var index) (List.nth ctx.types index) spine expected
+          apply ~infer r ctx (var index) (List.nth ctx.types index) spine
+            expected
       | None -> raise (Failed "a reflected variable is out of scope"))
   | VCon (id, [ defined; spine ]) when id = kit.def ->
       let id = name r defined in
@@ -367,7 +368,7 @@ let rec unreflect r ctx value expected =
         global_reference e ctx id
           (Quotation.free_parameters e { kit with outer = ctx.level } id)
       in
-      apply r ctx term type_ spine expected
+      apply ~infer r ctx term type_ spine expected
   | VCon (id, [ constructor; spine ]) when id = kit.con -> (
       let id = name r constructor in
       match (Core.global e.core id).definition with
@@ -416,26 +417,9 @@ let rec unreflect r ctx value expected =
           Session.unify e ctx r.token function_type expected;
           unreflect r ctx value function_type
       | _, value -> non_canonical r ~value "abstraction")
-  | VCon (id, [ domain; codomain ]) when id = kit.pi -> (
-      match (view r domain, view r codomain) with
-      | VCon (_, [ info; domain ]), VCon (_, [ text; codomain ]) ->
-          let binder =
-            {
-              name = text_of r text;
-              visibility = argument_info r info;
-              irrelevant = false;
-              erased = false;
-              tactic = None;
-              transport_levels = Unknown_levels;
-            }
-          in
-          let domain, domain_sort = type_of r ctx domain in
-          let inner = bind e ctx binder.name binder (eval e ctx domain) in
-          let codomain, codomain_sort = type_of r inner codomain in
-          typed
-            (Pi (binder, domain, codomain))
-            (VSort (Core.pi_sort e.core ctx.level domain_sort codomain_sort))
-      | _ -> non_canonical r "function type")
+  | VCon (id, [ _; _ ]) when id = kit.pi ->
+      let term, sort = type_of r ctx value in
+      typed term (VSort sort)
   | VCon (id, [ sort ]) when id = kit.sort -> (
       match view r sort with
       | VCon (id, [ level ]) when id = kit.sort_set ->
@@ -572,12 +556,40 @@ and text_of r value =
   | VLit (Text (bytes, start)) -> Core.text_contents bytes start
   | value -> non_canonical r ~value "string"
 
-(* A reflected type, in a universe whose level is inferred. *)
+(* A dependent product can live in Setω even when both sides have
+   finite levels. Compute its sort before checking any enclosing type. *)
 and type_of r ctx value =
-  let e = r.e in
-  let level = Metas.typed_meta e ctx r.token (VDef (Core.level_type, [])) in
-  let sort = VUniverse (eval e ctx level) in
-  (unreflect r ctx value (VSort sort), sort)
+  let e = r.e and kit = r.kit in
+  match view r value with
+  | VCon (id, [ domain; codomain ]) when id = kit.pi -> (
+      match (view r domain, view r codomain) with
+      | VCon (_, [ info; domain ]), VCon (_, [ text; codomain ]) ->
+          let binder =
+            {
+              name = text_of r text;
+              visibility = argument_info r info;
+              irrelevant = false;
+              erased = false;
+              tactic = None;
+              transport_levels = Unknown_levels;
+            }
+          in
+          let domain, domain_sort = type_of r ctx domain in
+          let inner = bind e ctx binder.name binder (eval e ctx domain) in
+          let codomain, codomain_sort = type_of r inner codomain in
+          let sort =
+            try Core.pi_sort e.core ctx.level domain_sort codomain_sort
+            with Invalid_function_sort ->
+              raise
+                (Failed
+                   (Metas.function_sort_error e ctx domain_sort codomain_sort))
+          in
+          (Pi (binder, domain, codomain), sort)
+      | _ -> non_canonical r "function type")
+  | _ ->
+      let level = Metas.typed_meta e ctx r.token (VDef (Core.level_type, [])) in
+      let sort = VUniverse (eval e ctx level) in
+      (unreflect r ctx value (VSort sort), sort)
 
 and argument r value =
   match view r value with
@@ -601,11 +613,20 @@ and stand_in r item =
       { (placeholder r.token) with form = Parse.Ext_lambda (None, []) }
   | _ -> placeholder r.token
 
-and apply r ctx term type_ spine expected =
-  Heads.check_application ~check:Expression.check_argument
-    ~apply:Expression.apply_arguments r.e ctx r.token term type_
-    (List.map (argument r) (items r spine))
-    expected
+and apply ~infer r ctx term type_ spine expected =
+  let arguments = List.map (argument r) (items r spine) in
+  if infer then (
+    (* inferType preserves trailing implicit binders. Only insert the
+       arguments needed to reach a supplied operand. *)
+    let term, type_ =
+      Expression.apply_arguments r.e ctx r.token term type_ arguments
+    in
+    Session.unify r.e ctx r.token type_ expected;
+    term)
+  else
+    Heads.check_application ~check:Expression.check_argument
+      ~apply:Expression.apply_arguments r.e ctx r.token term type_ arguments
+      expected
 
 (* The unquoting declaration that runs the computation: declaring and
    defining names is refused anywhere else, and inside [catchTC], whose
@@ -963,13 +984,16 @@ let rec run r ctx computation continuations =
             (quote_value r ctx ~normalising (eval e ctx term) (lazy type_))
             continuations
       | Some (("AGDATCMNORMALISE" | "AGDATCMREDUCE") as operation), [ term ] ->
-          let normalising =
-            operation = "AGDATCMNORMALISE" && can_reflect r term
-          in
           let type_ = eval e ctx (fresh_meta e ctx) in
           let term = unreflect r ctx term type_ in
+          (* A withheld type can have a representable normal form. Check
+             for stand-ins after unquoting it in the caller's context. *)
+          let value = eval e ctx term in
+          let normalising =
+            operation = "AGDATCMNORMALISE" && can_reflect r value
+          in
           proceed r ctx
-            (quote_value r ctx ~normalising (eval e ctx term) (lazy type_))
+            (quote_value r ctx ~normalising value (lazy type_))
             continuations
       | Some "AGDATCMQUOTETERM", [ _; type_; value ] ->
           if mentions_stand_in r value then
@@ -1095,11 +1119,16 @@ and quote_value r ctx ~normalising value type_ =
 and inferred r ctx term =
   let e = r.e in
   let type_ = eval e ctx (fresh_meta e ctx) in
-  ignore (unreflect r ctx term type_);
+  ignore (unreflect ~infer:true r ctx term type_);
   type_
 
 and sort_of r ctx type_ =
-  Kernel.core_infer r.e ctx (Core.quote r.e.core ctx.level type_)
+  reflected_sort r ctx (Core.quote r.e.core ctx.level type_)
+
+and reflected_sort r ctx term =
+  try VSort (Kernel.core_sort r.e ctx term)
+  with Kernel.Ill_typed reason ->
+    unsupported r.e r.token ("the sort of a reflected type: " ^ reason)
 
 (* A name and a reflected [Arg Type] as a binder and its domain. *)
 and context_entry r ctx text argument =
@@ -1244,7 +1273,7 @@ and context r ctx =
             let name = if binder.name = "" then "_" else binder.name in
             let type_ = Lazy.force type_ in
             let inner = Context.truncate ctx slot in
-            let sort = lazy (Kernel.core_infer e inner type_) in
+            let sort = lazy (reflected_sort r inner type_) in
             let stand = withhold r inner (eval e inner type_) sort in
             Quotation.construct pair
               [
