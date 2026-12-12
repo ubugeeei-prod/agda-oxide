@@ -618,12 +618,17 @@ and eval_application_from st env tail next head first rest =
       | definition -> apply_definition st id definition (first :: rest))
   | _ -> apply_from st (eval st env head) first rest
 
-and drop_variables env n =
+(* A restart at slot zero needs no traversal. For a gap, skip four cells
+   per iteration as in [Term.lookup], retaining the original suffix. *)
+and[@zero_alloc] drop_variables env n =
   if n = 0 then env
   else
     match env with
-    | _ :: tail -> drop_variables tail (n - 1)
-    | [] -> raise (Internal "unbound variable")
+    | _ :: _ :: _ :: _ :: tail when n >= 4 -> drop_variables tail (n - 4)
+    | _ :: tail when n = 1 -> tail
+    | _ :: _ :: tail when n = 2 -> tail
+    | _ :: _ :: _ :: tail when n = 3 -> tail
+    | _ -> raise (Internal "unbound variable")
 
 and global_value st id =
   match st.globals.(id).definition with

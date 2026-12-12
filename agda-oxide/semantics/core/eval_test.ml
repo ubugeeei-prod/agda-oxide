@@ -359,6 +359,22 @@ let () =
       in
       let term = App (App (Def head, Lit (Nat 17)), Lit (Nat 25)) in
       assert_eq ~expected:term (normal st term));
+  it "should reuse every environment suffix across variable gaps" (fun () ->
+      let reject env n =
+        raises ~expected:"unbound variable"
+          ~matches:(function Internal "unbound variable" -> true | _ -> false)
+          (fun () -> ignore (Eval.drop_variables env n))
+      in
+      for length = 0 to 17 do
+        let env = List.init length (fun i -> VLit (Nat i)) in
+        let rec check n suffix =
+          let actual = Eval.drop_variables env n in
+          require (actual == suffix) "copied an environment suffix";
+          match suffix with [] -> () | _ :: tail -> check (n + 1) tail
+        in
+        check 0 env;
+        List.iter (reject env) [ min_int; -1; length + 1; length + 4; max_int ]
+      done);
   it "should read variable runs with gaps, repetitions and nested arguments"
     (fun () ->
       let st = create ~max_steps:0 ~max_depth:0 () in
