@@ -773,6 +773,18 @@ and unify st solving level left right =
     | other, VCon (constructor, fields)
       when eta_record st (constructor_info st constructor).datatype ->
         unify_eta st solving level constructor fields other false
+    (* A path can be the constant line at a call stuck on a variable.
+       Keep both endpoint checks inside the ordinary assignment trial. *)
+    | VBlocked (id, blocked, _), VBlocked (_, _, blocker)
+      when solving && st.faces.path >= 0 && path_application st id
+           && blocker = rigid
+           && assign_path st level blocked right ->
+        ()
+    | VBlocked (_, _, blocker), VBlocked (id, blocked, _)
+      when solving && st.faces.path >= 0 && path_application st id
+           && blocker = rigid
+           && assign_path st level blocked left ->
+        ()
     | ( VBlocked (left_id, left_spine, left_blocker),
         VBlocked (right_id, right_spine, right_blocker) )
       when left_id = right_id ->

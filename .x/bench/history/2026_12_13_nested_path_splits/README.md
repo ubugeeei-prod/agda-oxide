@@ -19,3 +19,13 @@ respectively.
 These controls include imports. The first wall median increased by
 one timer tick. The second pair exercises existing copatterns in the
 imports. Neither comparison times a rejection against a successful check.
+
+## Path inference at a stuck call
+
+Repeat the ObserveBinary protocol with 87a27a3b and the rigid call
+assignment change. [Nine pairs](rigid.csv) give a wall median of
+0.45 → 0.46 s, user CPU 0.44 → 0.44 s, median peak RSS
+75,399,168 → 75,366,400 bytes and 3,989,010,345 → 3,989,078,338
+retired instructions. Retain the extra comparison for correctness.
+The complete Properties file is excluded from the timing comparison
+because only the second build accepts it.

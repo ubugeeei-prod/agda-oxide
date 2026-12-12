@@ -26,6 +26,31 @@ module PendingSummand where
       accepts ~bare:true (source "_ _");
       rejects ~bare:true (source "zero _") "unsolved constraint";
       rejects ~bare:true (source "_ n") "!=<");
+  it "should infer a line at a call stuck on its argument" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let line endpoints =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+step : Nat → Nat
+step zero = 1
+step (suc n) = n
+
+data F (f : I → Nat) : Set where
+  tag : F f
+
+pick : (n : Nat) {p : |}
+        ^ endpoints
+        ^ {|} → F (λ i → p i) → Nat
+pick n f = n
+infer : (n : Nat) → F (λ _ → step n) → Nat
+infer n f = pick n f
+|}
+      in
+      accepts ~bare:true ~options (line "step n ≡ step n");
+      rejects ~bare:true ~options (line "step n ≡ n") "unsolved metavariable";
+      rejects ~bare:true ~options (line "n ≡ step n") "unsolved metavariable");
   it "should infer a square only when all four faces agree" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let square ?(boundary = "{r : x ≡ y} (s : q ≡ r)") body =
