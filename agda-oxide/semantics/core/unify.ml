@@ -124,7 +124,7 @@ let alias_arguments st callee call =
    depends on them. Matching on an eta record is not a proper match there;
    only uses of its fields count. A value computed from arguments uses them
    when it is used. Arguments beyond a clause's patterns are used. *)
-let rec nonvariant_arguments ?(aliases = true) st id =
+let rec compute_nonvariant ~aliases st id =
   match (global st id).definition with
   | Function { tree = Some tree; builtin = None; _ } ->
       let used = ref 0 and patterns = ref max_int in
@@ -154,9 +154,7 @@ let rec nonvariant_arguments ?(aliases = true) st id =
             | Def callee when aliases && callee >= 0 -> (
                 match alias_arguments st callee call with
                 | Some arguments ->
-                    let unused =
-                      nonvariant_arguments ~aliases:false st callee
-                    in
+                    let unused = compute_nonvariant ~aliases:false st callee in
                     forwarded slots depth mask unused arguments
                 | None -> mentions_spine slots depth mask call)
             | Meta meta when meta_solved st meta -> solved slots depth mask call
@@ -308,6 +306,41 @@ let rec nonvariant_arguments ?(aliases = true) st id =
           let type_ = instantiate_solved st 0 (global st id).type_ in
           unused land lnot (telescope 0 [] type_)
   | _ -> 0
+
+let nonvariant_slots = 64
+
+(* A conversion fixes visible definitions, their types and aliases.
+   Reuse only at the entry solutions. Alias recursion has different
+   semantics and never consults or populates these slots. *)
+let nonvariant_arguments st id =
+  match (st.evaluation, global st id) with
+  | ( Families cache,
+      {
+        sealed = false;
+        definition = Function { tree = Some tree; builtin = None; _ };
+        _;
+      } )
+    when cache.opening_at = st.solved
+         && st.operand_capture = None
+         && not (rewriting_active st) -> (
+      let slot = id land (nonvariant_slots - 1) in
+      match
+        if Array.length cache.nonvariant = 0 then None
+        else cache.nonvariant.(slot)
+      with
+      | Some (head, source, mask) when head = id && source == tree ->
+          tick st;
+          mask
+      | _ ->
+          let before = st.fuel in
+          let mask = compute_nonvariant ~aliases:true st id in
+          (* A hit costs one step. Skip cheaper or incomplete analyses. *)
+          if before - st.fuel > 1 then (
+            if Array.length cache.nonvariant = 0 then
+              cache.nonvariant <- Array.make nonvariant_slots None;
+            cache.nonvariant.(slot) <- Some (id, tree, mask));
+          mask)
+  | _ -> compute_nonvariant ~aliases:true st id
 
 (* A sealed function waits for clauses it is not shown here, which no
    equation can supply: its applications are stuck for good. *)

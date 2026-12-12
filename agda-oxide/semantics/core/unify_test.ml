@@ -2648,6 +2648,104 @@ let () =
       equal_int ~expected:0 (mask (call (define "dependent" dependent (Var 0))));
       (global st second).sealed <- true;
       equal_int ~expected:0 (mask (call second)));
+  it "should reuse only complete polarity analyses with the same solutions"
+    (fun () ->
+      let run eval_mode =
+        let st = create ~eval_mode () in
+        let binder = explicit "_" in
+        let binary = Pi (binder, set, Pi (binder, set, set)) in
+        let define name body =
+          function_of st name binary (Bind (Bind (Body body)))
+        in
+        let first = define "first" (Var 1) in
+        let meta = fresh_meta st in
+        let caller =
+          define "caller" (App (App (Def first, App (Meta meta, Var 1)), Var 0))
+        in
+        let nested = define "nested" (App (App (Def caller, Var 1), Var 0)) in
+        st.faces <- { st.faces with path = first };
+        let read st expected =
+          let before = remaining_steps st in
+          equal_int ~expected (Unify.nonvariant_arguments st caller);
+          before - remaining_steps st
+        in
+        let cost = read st 0b10 in
+        let hit = match eval_mode with Native | Cached -> 1 | _ -> cost in
+        require (cost > 1) "expected a nontrivial alias";
+        Eval.with_record_lines st (fun () ->
+            equal_int ~expected:cost (read st 0b10);
+            equal_int ~expected:hit (read st 0b10);
+            (* Alias analysis stops after a single hop. *)
+            equal_int ~expected:0 (Unify.nonvariant_arguments st nested);
+            equal_int ~expected:cost (read (fork st ~fuel:1000) 0b10);
+            equal_int ~expected:cost
+              (Eval.with_operand_capture st ~quotation:erased ~return:None
+                 (fun () -> read st 0b10));
+            assert_eq ~expected:Unify.Fits
+              (Unify.trial ~commit:false st (fun () ->
+                   Unify.set_solution st meta (eval st [] (Lam (binder, set)));
+                   require (read st 0b11 > 1) "used a speculative mask";
+                   require (read st 0b11 > 1) "published a speculative mask"));
+            equal_int ~expected:hit (read st 0b10));
+        equal_int ~expected:cost (read st 0b10);
+        let rule =
+          add_rewrite_rule st
+            {
+              proof = first;
+              head = first;
+              uninvertible = false;
+              patterns = [];
+              arity = 0;
+              variables = 0;
+              rhs = set;
+            }
+        in
+        activate_rewrite_rules st [ rule ];
+        Eval.with_record_lines st (fun () ->
+            ignore (read st 0);
+            ignore (read st 0));
+        activate_rewrite_rules st [];
+        (global st first).sealed <- true;
+        Eval.with_record_lines st (fun () -> ignore (read st 0));
+        (global st first).sealed <- false;
+        Unify.set_solution st meta (eval st [] (Lam (binder, set)));
+        Eval.with_record_lines st (fun () -> ignore (read st 0b11))
+      in
+      List.iter run [ Reference; Projection; Cached; Native ]);
+  it "should evict colliding argument masks and drop them on exhaustion"
+    (fun () ->
+      let st = create ~eval_mode:Native () in
+      let binder = explicit "_" in
+      let binary = Pi (binder, set, Pi (binder, set, set)) in
+      let define body = function_of st "f" binary (Bind (Bind (Body body))) in
+      let first = define (Var 1) in
+      let call a b = App (App (Def first, Var a), Var b) in
+      let left = define (call 1 0) in
+      for _ = 1 to Unify.nonvariant_slots - 1 do
+        ignore (define (Var 1))
+      done;
+      let right = define (call 0 1) in
+      st.faces <- { st.faces with path = first };
+      let check id expected =
+        equal_int ~expected (Unify.nonvariant_arguments st id)
+      in
+      let exhausted action =
+        raises ~expected:"step budget"
+          ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+          action
+      in
+      exhausted (fun () ->
+          Eval.with_record_lines st (fun () ->
+              check left 0b10;
+              check right 0b01;
+              st.fuel <- 1;
+              exhausted (fun () -> check left 0b10);
+              st.fuel <- 1;
+              check right 0b01;
+              check right 0b01));
+      st.fuel <- 1;
+      exhausted (fun () ->
+          Eval.with_record_lines st (fun () -> check right 0b01)));
   it "should count the head and all arguments of ordinary calls" (fun () ->
       let st = create () in
       let binder = explicit "_" in

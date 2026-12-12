@@ -116,3 +116,28 @@ steps before, 0 and 267,972 after (−33.79% on the expensive one).
 The other seven maps reused both terms. For each of the eight maps
 in both runs, evaluation to the proof functions cost zero additional
 steps, the two proof applications together cost 18 and comparison cost 5.
+
+## Argument dependencies
+
+[Five native pairs](masks_kept.csv) compare side with
+[the 64-slot mask table](../../../decisions/0987_polarity_scope.md)
+(larger). This includes the first analysis, one step per hit and the
+cost of discarded results at the end of each scope.
+
+| Root | Wall seconds | Wall change | Allocated | Steps |
+| --- | ---: | ---: | ---: | ---: |
+| Cubes.Subtypes | 0.285 → 0.201 | −28.40% | −35.49% | 2,567,095 → 1,688,057 |
+| Cubes | 0.433 → 0.356 | −17.71% | −28.51% | 3,057,614 → 2,193,303 |
+| Slice.Base | 0.485 → 0.485 | +0.12% | +37,120 bytes | 3,676,054 → 3,675,937 |
+| Categories.Isomorphism | 0.170 → 0.170 | +0.05% | +0.01% | 1,371,971 → 1,371,854 |
+| Data.Nat.Properties | 0.191 → 0.195 | +1.33% | +8 bytes | 444,623 both |
+| Woset second projection twice | 0.895 → 0.888 | −0.09% | −0.09% | 7,873,318 → 7,865,504 |
+
+The [16-slot prototype](mask16.csv) reached 2,216,869 steps on
+Subtypes and 2,713,366 on Cubes. Its run included +11.86% wall on
+Slice and +4.83% on Nat. The [64-slot trial](mask64.csv) also moved
+the eligibility match to one pattern on evaluator and definition.
+The [256-slot trial](mask256.csv) changed only capacity. It saved
+another 24,551 steps on Cubes at +0.15% CPU and none on Subtypes
+at +1,024,512 allocated bytes. The earlier locality probe had only
+16 slots. Its observed repeat cost was sensitive to collisions.

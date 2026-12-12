@@ -611,6 +611,7 @@ type family_cache = {
   lines : (value * int * value) option array;
   mutable line_count : int;
   mutable bounds : (value array * int array) option;
+  mutable nonvariant : (int * tree * int) option array;
 }
 
 type projection_source = Argument of int | Constructor_field of int
@@ -653,6 +654,7 @@ let evaluation_cache = function
           lines = Array.make 4 None;
           line_count = 0;
           bounds = None;
+          nonvariant = [||];
         }
 
 let fresh_evaluation_cache = function

@@ -799,6 +799,7 @@ let with_record_lines st (check @ local) =
       let clear () =
         cache.opening_at <- -1;
         cache.bounds <- None;
+        cache.nonvariant <- [||];
         if cache.line_count > 0 then
           Array.fill cache.lines 0
             (min cache.line_count (Array.length cache.lines))

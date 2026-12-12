@@ -763,6 +763,29 @@ module NonvariantArguments where
   same-abbreviated : ∀ n x y → R (abbreviated n x) → R (abbreviated n y)
   same-abbreviated n x y r = r
 
+-- Fix the visible definitions and the alias policy of a top-level
+-- analysis. Each solve adds one to the counter. Rollback restores an
+-- earlier history together with its counter. Only the initial state
+-- may publish, so two different speculative histories cannot share.
+module PolarityScope {Solutions Head Mask : Set}
+  (analyse : Solutions → Head → Mask) where
+  data Changes (s : Solutions) : ℕ → Solutions → Set where
+    initial : Changes s zero s
+    solve : ∀ {n t u} → Changes s n t → Changes s (suc n) u
+
+  cancel : ∀ {n m} → suc n ≡ suc m → n ≡ m
+  cancel refl = refl
+
+  no-extra : ∀ n k → n + k ≡ n → k ≡ zero
+  no-extra zero k eq = eq
+  no-extra (suc n) k eq = no-extra n k (cancel eq)
+
+  reuse : ∀ {s t k} (n : ℕ) (f : Head) → Changes s k t → n + k ≡ n →
+          analyse s f ≡ analyse t f
+  reuse {k = k} n f changes eq with no-extra n k eq
+  ... | refl with changes
+  ...   | initial = refl
+
 -- A generalized variable is a fixed unknown once its signature is
 -- generalized: m + _ against m + n is stuck on it for good and compared
 -- argument by argument.
