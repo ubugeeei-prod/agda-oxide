@@ -52,38 +52,37 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `81e9a119`](../.x/bench/history/2026_12_13_package_coverage_81e9a119/standard_library.json)
-accepted 1,161 of 1,187 modules, including `IO.Base` and `IO.Finite`.
+The [standard library run at `e6d1ad41`](../.x/bench/history/2026_12_13_package_coverage_e6d1ad41/standard_library.json)
+accepted 1,167 of 1,187 modules. All checks finished.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
-accepted all 1,187. [Standalone NON_TERMINATING functions](../.x/decisions/0938_non_terminating_functions.md)
-allow 12 new successes. System.Clock and Test.Golden hit the
-[depth limit](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#systemclock).
-These groups among the 24 rejections share a first diagnostic,
-sometimes in an import.
+accepted all 1,187. [Open natural addition](../.x/decisions/0951_open_natural_addition.md)
+now lets System.Clock pass. [Constant instance witnesses](../.x/decisions/0954_constant_instance_witnesses.md)
+let System.FilePath.Posix, System.Directory, System.Environment, System.Process
+and Test.Golden pass. These groups among the 20 rejections share a first
+diagnostic, sometimes in an import.
 
 | Stops | First failure | Where |
 | ---: | --- | --- |
 | 3 | irrelevant argument used in a relevant position | `System.Random:122` |
-| 2 | ambiguous `Coercible` instance | `System.FilePath.Posix:110` |
 | 2 | unresolved projection | `Codata.Guarded.Stream.Relation.Binary.Pointwise:164` |
 | 2 | unsolved implicit argument | `Data.Tree.AVL.Map.Membership.Propositional.Properties:60` |
 | 2 | reflexive equation without K | `Data.W.Sized:35` |
 | 2 | constructor parameters | `Reflection.AnnotatedAST:115` |
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_81e9a119/cubical.json)
+The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_e6d1ad41/cubical.json)
 accepted 144 of 1,091 modules with no incomplete checks. Of the 947
 rejections, 745 first reached `Equiv.Properties:195:74`, where
 [Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
 The [corner model](../.x/decisions/0837_square_corner_conversion.md)
 distinguishes the two endpoints. Another 173 checks encounter
 `--lossy-unification`. Slice.Base now checks all 126 definitions.
-The [separate upstream run](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
-checks 323 of 1,257 modules, including Algebra.Group.MorphismProperties
-after [generalized field recovery](../.x/decisions/0947_generalized_fields.md).
-Of the remaining rejections, 527 first reach a [qualified operator field](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#qualified-operator-fields)
-in Algebra.AbGroup.Base at line 128.
-Another 33 first reach Structures.Function at line 59. One module,
-Relation.Binary.Order.Woset.Simulation, exhausted the step budget.
+The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
+accepted 323 of 1,257 modules. All 323 passed the
+[follow-up check](../.x/bench/history/2026_12_13_package_coverage_e6d1ad41/README.md#separate-upstream-cubical-checks).
+At the earlier revision, 527 roots first reached Algebra.AbGroup.Base
+line 128. [Qualified field operators](../.x/decisions/0950_qualified_operator_fields.md)
+now work there. Checking through line 220 exhausts the step budget.
+[Woset.Simulation](../.x/decisions/0939_woset_projection.md) is also open.
 
 - [x] Operator sections, notations from `syntax` declarations, instance
   arguments that are passed explicitly, `rewrite` followed by `with`, the
