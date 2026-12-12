@@ -63,8 +63,8 @@ let aligned e place (synonym : synonym) (arguments : argument list) =
 
 (* Checked against a type, a synonym without all of its arguments is the
    function of those that are not there. *)
-let check_synonym ~apply ~check e ctx place ~reference (synonym : synonym)
-    arguments expected =
+let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
+    (synonym : synonym) arguments expected =
   let token = tree_token e place in
   let given, missing = aligned e place synonym arguments in
   let rec under (ctx : ctx) given missing expected =
@@ -82,39 +82,56 @@ let check_synonym ~apply ~check e ctx place ~reference (synonym : synonym)
     | [], _ ->
         synonym_term ~apply ~check e ctx place ~reference given
           synonym.stands_for expected
-    | parameter :: rest, VPi (binder, domain, closure) ->
+    | parameter :: rest, other -> (
         let level = ctx.level in
-        let binder = { binder with name = parameter } in
-        let variable =
-          {
-            arg_visibility = Explicit;
-            arg_name = None;
-            arg_tree = place;
-            arg_binders = [];
-            arg_checker =
-              Some
-                (fun (ctx : ctx) expected ->
-                  let index = ctx.level - 1 - level in
-                  relevant_use ~parameter e ctx token index;
-                  unify e ctx token (List.nth ctx.types index) expected;
-                  Var index);
-          }
+        let body binder domain result =
+          let variable =
+            {
+              arg_visibility = Explicit;
+              arg_name = None;
+              arg_tree = place;
+              arg_binders = [];
+              arg_checker =
+                Some
+                  (fun (ctx : ctx) expected ->
+                    let index = ctx.level - 1 - level in
+                    relevant_use ~parameter e ctx token index;
+                    unify e ctx token (List.nth ctx.types index) expected;
+                    Var index);
+            }
+          in
+          under
+            (bind e ctx "" binder domain)
+            ((parameter, Some variable) :: given)
+            rest result
         in
-        Lam
-          ( binder,
-            under
-              (bind e ctx "" binder domain)
-              ((parameter, Some variable) :: given)
-              rest
-              (Core.instantiate e.core closure (VRigid (level, []))) )
-    | _ :: _, other ->
-        fail e token
-          (Printf.sprintf
-             "the pattern synonym %s needs %d more argument%s to have the type \
-              %s"
-             synonym.synonym_name (List.length missing)
-             (if List.length missing = 1 then "" else "s")
-             (show e ctx other))
+        let fresh = VRigid (level, []) in
+        match other with
+        | VPi (binder, domain, closure) ->
+            let binder = { binder with name = parameter } in
+            Lam
+              ( binder,
+                body binder domain (Core.instantiate e.core closure fresh) )
+        | _ -> (
+            match path_type e other with
+            | Some (_, family, left, right) ->
+                (* The omitted argument is an interval variable. Like a
+                 written path lambda, the synonym must meet both endpoints. *)
+                let binder = Core.explicit parameter in
+                let term =
+                  body binder (interval_type e token)
+                    (Core.apply e.core family fresh)
+                in
+                path_boundary e ctx token family term left right;
+                Lam (binder, term)
+            | None ->
+                fail e token
+                  (Printf.sprintf
+                     "the pattern synonym %s needs %d more argument%s to have \
+                      the type %s"
+                     synonym.synonym_name (List.length missing)
+                     (if List.length missing = 1 then "" else "s")
+                     (show e ctx other))))
   in
   under ctx given missing expected
 

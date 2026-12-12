@@ -40,6 +40,31 @@ a = refl
       rejects
         (decisions ^ "f : {A : Set} → Dec A → Bool\nf yes = true\nf _ = false\n")
         "the pattern synonym yes needs 1 more argument");
+  it "should check both endpoints of an omitted interval argument" (fun () ->
+      let segment =
+        {|
+{-# OPTIONS --cubical --safe #-}
+module test where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+data Segment : Set where
+  tip : Bool → Segment
+  side : (b : Bool) → tip b ≡ tip true
+pattern step b i = side b i
+|}
+      in
+      let path result =
+        segment ^ "p : (b : Bool) → " ^ result ^ "\np b = step b\n"
+      in
+      accepts ~bare:true (path "tip b ≡ tip true");
+      accepts ~bare:true
+        (segment ^ "p : (b : Bool) → tip b ≡ tip true\np = step\n");
+      rejects ~bare:true
+        (path "tip false ≡ tip true")
+        "tip b != tip false of type Segment";
+      rejects ~bare:true
+        (path "tip b ≡ tip false")
+        "tip true != tip false of type Segment");
   it "should ensure that arguments are checked where the constructors put them"
     (fun () ->
       (* The absurd function gets its type from the constructor it is given

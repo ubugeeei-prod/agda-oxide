@@ -2256,8 +2256,8 @@ and check_application_head e ctx tree token head arguments expected =
       unify e ctx token type_ expected;
       term
   | Head_synonym (synonym, reference) ->
-      check_synonym ~apply:apply_arguments ~check:check_argument e ctx tree
-        ~reference synonym arguments expected
+      check_synonym ~apply:apply_arguments ~check:check_argument ~path_boundary
+        e ctx tree ~reference synonym arguments expected
 
 and record_expression e ctx (expr : Parse.expr) fields modules expected =
   match expected with
