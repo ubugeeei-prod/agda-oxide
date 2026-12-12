@@ -1047,3 +1047,15 @@ fresh-process pairs after two warm-ups on Darwin arm64, the median
 wall time was 9.66 ms at `c4bb382e` and 9.87 ms with the change.
 The full corpus was running concurrently.
 [Raw samples](history/2026_12_12_record_sorts/record_sorts.csv).
+
+## Erased instance search
+
+For [decision 0807](../decisions/0807_erased_instance_search.md),
+check 192 definitions that read a natural number through an instance
+projection under erasure. One ordinary instance supplies all reads.
+Agda 2.8.0 with double checking accepted the source. Both pinned
+OxCaml dev builds reported 198 definitions on Darwin arm64. Ten
+alternating fresh-process pairs after two warm-up pairs gave median
+wall times of 9.315 ms at `61fc305f` and 9.075 ms with the change.
+The full corpus was running concurrently.
+[Raw samples](history/2026_12_12_erased_instance_search/erased_instances.csv).

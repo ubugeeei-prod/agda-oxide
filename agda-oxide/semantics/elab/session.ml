@@ -894,6 +894,16 @@ let erased_position e erased f =
     Fun.protect ~finally:(fun () -> e.compile_time <- e.compile_time - 1) f)
   else f ()
 
+(* Inspect a reference before unfolding can hide its declared quantity.
+   A projection path crosses every intermediate field. The arguments
+   of a section reference are checked under their own modalities. *)
+let rec erased_reference e = function
+  | Def id | Con id -> Ids.mem e.session.erased id
+  | App (fn, _) -> erased_reference e fn
+  | Proj (record, _, id) ->
+      Ids.mem e.session.erased id || erased_reference e record
+  | _ -> false
+
 let refresh e ctx value = Context.refresh e.core ctx value
 
 let refine e ctx ~flexible slot value =

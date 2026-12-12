@@ -807,6 +807,13 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
            (String.concat ", " (List.map (candidate_name e ctx) survivors)))
 
 and commit e ctx token ~bound ~depth candidate goal =
+  (* Erased declarations still participate in ambiguity resolution. *)
+  if e.compile_time = 0 && erased_reference e candidate.candidate_term then
+    fail e token
+      (Printf.sprintf
+         "[MetaErasedSolution] Cannot use %s as a run-time instance because it \
+          uses an erased definition"
+         (candidate_name e ctx candidate));
   Core.set_origin e.core token;
   let term, result, instances =
     instantiate e ctx ~fresh:(argument_meta e ctx token) candidate

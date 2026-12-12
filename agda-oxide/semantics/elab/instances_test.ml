@@ -12,15 +12,59 @@ let () =
       rejects ~options
         (class_ ^ "f : {{@0 c : C}} → ℕ\nf = val\n")
         "No instance of type";
+      let erased =
+        class_ ^ "instance\n  @0 c : C\n  c = record { val = 0 }\n"
+      in
+      accepts ~options (erased ^ "@0 g : ℕ\ng = val\n");
+      rejects ~options (erased ^ "g : ℕ\ng = val\n") "[MetaErasedSolution]";
       rejects ~options
-        (class_ ^ "instance\n  @0 c : C\n  c = record { val = 0 }\n")
-        "an erased instance";
+        (erased
+       ^ "instance\n  d : C\n  d = record { val = 1 }\ng : ℕ\ng = val\n")
+        "candidates c, d";
       rejects ~options
         (class_ ^ "instance\n  postulate @0 c : C\ng : ℕ\ng = val\n")
-        "an erased instance";
+        "[MetaErasedSolution]";
       rejects ~options
         (class_ ^ "postulate\n  instance @0 c : C\ng : ℕ\ng = val\n")
-        "an erased instance");
+        "[MetaErasedSolution]");
+  it "should accept erased instance definitions only for compile-time uses"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let prefix =
+        {|
+record C : Set where
+  field val : ℕ
+open C {{...}}
+use : {{@0 c : C}} → ℕ
+use = 1
+|}
+      in
+      let local body =
+        prefix ^ "f : ℕ\nf = " ^ body
+        ^ "\n\
+          \  where\n\
+          \    instance\n\
+          \      @0 c : C\n\
+          \      c = record { val = 2 }\n"
+      in
+      accepts ~options (local "use");
+      rejects ~options (local "val") "[MetaErasedSolution]";
+      let projection =
+        prefix
+        ^ "record R : Set where\n\
+          \  constructor mk\n\
+          \  field @0 {{c}} : C\n\
+           f : R → ℕ\n"
+      in
+      accepts ~options (projection ^ "f r = use\n");
+      accepts ~options (projection ^ "f = λ (mk {{z}}) → use\n");
+      rejects ~options (projection ^ "f r = val\n") "[MetaErasedSolution]";
+      rejects ~options
+        (projection ^ "f = λ (mk {{z}}) → val\n")
+        "[MetaErasedSolution]";
+      rejects ~options
+        (projection ^ "f = λ (mk {{z}}) → C.val z\n")
+        "[DefinitionIsErased]");
   it
     "should check an erased where helper inside an instance at its own quantity"
     (fun () ->
@@ -57,7 +101,7 @@ instance
       k = get
 |}
         )
-        "an erased instance");
+        "[MetaErasedSolution]");
   it "should search for a trailing erased instance in compile-time mode"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in

@@ -56,6 +56,12 @@ let cases =
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Extra/Dec.agda",
       haskell,
       Check (Ok 16) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Extra/Erase.agda",
+      haskell,
+      Check (Ok 18) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Control/Monad.agda",
+      haskell,
+      Check (Ok 1) );
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Prim/List.agda",
       haskell,
       Check (Ok 30) );

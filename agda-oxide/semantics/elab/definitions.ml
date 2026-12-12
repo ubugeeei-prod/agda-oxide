@@ -747,7 +747,7 @@ let refuse_tactic e = function
   | Some (tactic : Parse.expr) ->
       unsupported e tactic.first "a tactic attribute outside a record's fields"
 
-let declare_signature ~instance ?(irrelevant = false) ?(erased = false)
+let declare_signature ?(irrelevant = false) ?(erased = false)
     ?(declared = ignore) e ctx ~postulate name (type_ : Parse.expr) =
   let mark = Core.meta_count e.core in
   (* Like upstream, what a type signature declares, such as a
@@ -781,9 +781,7 @@ let declare_signature ~instance ?(irrelevant = false) ?(erased = false)
   if irrelevant then Ids.replace e.session.irrelevant id ();
   (* In compile-time mode every new definition is erased, as in Agda's hard
      compile-time mode. *)
-  if erased || e.compile_time > 0 then (
-    if instance then unsupported e name "an erased instance";
-    Ids.replace e.session.erased id ());
+  if erased || e.compile_time > 0 then Ids.replace e.session.erased id ();
   if postulate then (
     Ids.remove e.session.seals id;
     (Core.global e.core id).definition <- Axiom;

@@ -122,6 +122,8 @@ let bind_pattern ?(lambda = false) e ctx tree term type_ =
            record projections, proofs in Prop remain usable as proofs. *)
         if binder.irrelevant && not (proposition e ctx type_) then
           Ids.replace e.session.irrelevant id ();
+        if binder.erased || erased_reference e term then
+          Ids.replace e.session.erased id ();
         let rec wrap count tree =
           if count = 0 then tree else wrap (count - 1) (Bind tree)
         in

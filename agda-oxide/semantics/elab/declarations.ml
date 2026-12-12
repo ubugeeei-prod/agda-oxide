@@ -405,7 +405,6 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
         | Some nesting -> nesting = e.nesting
         | None -> false
       in
-      let instance = global_instance || postulate_mode = `Instance_block in
       let declared id =
         (match e.macro_block with
         | Some nesting when nesting = e.nesting ->
@@ -418,9 +417,8 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       in
       List.iter
         (fun name ->
-          declare_signature ~instance ~irrelevant
-            ~erased:(Option.is_some erasure) ~declared e ctx ~postulate:false
-            name type_)
+          declare_signature ~irrelevant ~erased:(Option.is_some erasure)
+            ~declared e ctx ~postulate:false name type_)
         names
   | Parse.Block (kind, inner) -> (
       match kind with
@@ -880,9 +878,8 @@ and postulates e ctx mode (inner : Parse.declaration list) =
           in
           List.iter
             (fun name ->
-              declare_signature ~instance:(mode <> `Ordinary) ~irrelevant
-                ~erased:(Option.is_some erasure) ~declared e ctx ~postulate:true
-                name type_)
+              declare_signature ~irrelevant ~erased:(Option.is_some erasure)
+                ~declared e ctx ~postulate:true name type_)
             names
       | Parse.Block (Parse.Instance_block, children) ->
           postulates e ctx
