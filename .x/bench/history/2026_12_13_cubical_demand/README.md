@@ -99,3 +99,68 @@ control both support and record_lines reached the default checking limit.
 One process per variant spent 15.33 and 14.10 CPU seconds and allocated
 54,617,237,432 and 54,666,519,320 bytes respectively. These samples do
 not establish a speedup on the incomplete input.
+
+## Projection chains
+
+[Four native pairs](fields.csv) compare c89a04d5 (before_fields) with
+[generated pair selection](../../../decisions/0977_copattern_pairs.md)
+(fields) on that revision. This step followed the record-line trial.
+
+| Module | Wall seconds | Wall change | Allocated | Steps |
+| --- | ---: | ---: | ---: | ---: |
+| Foundations.Cubes | 0.441 → 0.410 | −6.92% | −18.33% | 3,151,219 → 2,343,135 |
+| Foundations.Cubes.Subtypes | 0.278 → 0.236 | −15.29% | −22.94% | 2,574,547 → 1,765,631 |
+| Categories.Constructions.Slice.Base | 0.457 → 0.464 | +1.70% | −0.01% | 4,107,579 → 4,107,191 |
+| Categories.Isomorphism | 0.159 → 0.158 | −1.04% | −0.02% | 1,370,060 → 1,369,672 |
+| Categories.Displayed.BinProduct | 0.151 → 0.153 | +2.64% | −0.02% | 1,089,400 → 1,089,012 |
+| Foundations.HLevels | 0.111 → 0.108 | −0.89% | −0.04% | 486,047 → 485,659 |
+| Data.Nat.Properties | 0.175 → 0.170 | −1.15% | 0.00% | 423,822 → 423,822 |
+
+## Combined comparison
+
+Concurrent elaborator and conversion changes affect these workloads.
+For [five native pairs](combined.csv) use the **same** 23ebca8c base.
+The combined variant adds the production changes of the pair selection
+commit to that base. For without_cubical, start at 23ebca8c and reverse
+the production core changes from c89a04d5, 5a88e796 and f7079c2c in that
+order. Limit the reverse patches to eval.ml, term.ml and unify.ml.
+Both builds use the same CLI instrumentation. Each section above is an
+independent comparison. The percentages do not compose.
+
+| Module | Wall seconds | Wall change | Allocated | Steps |
+| --- | ---: | ---: | ---: | ---: |
+| Foundations.Cubes | 1.713 → 0.446 | −74.17% | −66.33% | 9,900,859 → 3,281,608 |
+| Foundations.Cubes.Subtypes | 0.447 → 0.264 | −40.35% | −49.52% | 6,141,232 → 2,650,022 |
+| Categories.Constructions.Slice.Base | 0.712 → 0.480 | −32.85% | −20.58% | 13,677,817 → 4,121,424 |
+| Categories.Isomorphism | 0.193 → 0.173 | −11.91% | −7.17% | 2,784,864 → 1,385,129 |
+| Categories.Displayed.BinProduct | 0.180 → 0.164 | −5.25% | −8.67% | 1,719,788 → 1,103,615 |
+| Foundations.HLevels | 0.119 → 0.117 | −0.28% | −2.03% | 575,610 → 497,742 |
+| Data.Nat.Properties | 0.193 → 0.203 | +5.86% | +432 bytes | 444,623 → 444,623 |
+
+The Nat result motivated a [15-pair control](controls.csv) with the
+same binaries and the driver roots replaced by Data/Nat/Properties
+(2,099 definitions) and Data/Bool/Solver (118). The paired wall
+differences were −0.33% and −0.34%. Each used 432 more allocated
+bytes and identical steps. The initial timing regression did not
+repeat. Neither control establishes a speedup.
+
+### Checking the four modes
+
+For each of the 144 previously [accepted Cubical v0.9 roots](../2026_12_13_package_coverage_6271f06f/cubical.json)
+run the combined executable once per mode in a fresh process in the
+order native, cached, reference, projection. Require exit zero, compare
+the entire standard output and require equal native and cached step
+counts. [All 576 checks](four_modes.csv) passed. These tests compare
+acceptance and declaration counts. They do not prove term equivalence.
+The total includes repeated imports. Other verification was running,
+so use these samples for work and allocation, not timing.
+
+| Mode | Total steps | Cumulative allocated bytes |
+| --- | ---: | ---: |
+| Reference | 90,317,601 | 46,239,379,520 |
+| Projection | 90,317,601 | 46,493,380,240 |
+| Cached | 58,381,032 | 38,436,913,464 |
+| Native | 58,381,032 | 38,436,916,680 |
+
+The combined native binary still exhausted the default checking budget
+on both f92da774 controls, Woset.Simulation and Algebra.AbGroup.Base.

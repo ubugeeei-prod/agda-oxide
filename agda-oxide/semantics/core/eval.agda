@@ -323,6 +323,25 @@ module FieldCall {V R : Set} (finish : V → List V → R) where
   saturated [] first record-value = refl
   saturated (x ∷ xs) first record-value = saturated xs x record-value
 
+-- A generated eta body forwards one telescope to the two helpers.
+-- The second helper may have a type depending on the first result.
+-- A further projection is the continuation of the selected field.
+module EtaFields {Args : Set} (A : Args → Set) (B : (xs : Args) → A xs → Set)
+                 (left : (xs : Args) → A xs)
+                 (right : (xs : Args) → B xs (left xs)) where
+  open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+
+  build : (xs : Args) → Σ (A xs) (B xs)
+  build xs = left xs , right xs
+
+  select-first : ∀ xs {R : A xs → Set} (k : (a : A xs) → R a) →
+    k (fst (build xs)) ≡ k (left xs)
+  select-first xs k = refl
+
+  select-second : ∀ xs {R : B xs (left xs) → Set}
+    (k : (b : B xs (left xs)) → R b) → k (snd (build xs)) ≡ k (right xs)
+  select-second xs k = refl
+
 module ConstructorAlias (V : Set) where
   open CurriedProjection V using (read-slot; _++_)
 

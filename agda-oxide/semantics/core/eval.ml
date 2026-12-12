@@ -699,6 +699,40 @@ let closure_slots body =
   let #(_, mask) = collect 1 64 0 body in
   mask
 
+(* Select a generated eta field only while its source and both helpers
+   are visible. The helper takes the same arguments as the producer. *)
+let pair_field st id spine field projection =
+  let rec saturated remaining = function
+    | [] -> remaining = 1
+    | EApp _ :: tail when remaining > 1 -> saturated (remaining - 1) tail
+    | _ -> false
+  in
+  let ready helper =
+    let g = st.globals.(helper) in
+    (not g.sealed)
+    &&
+    match g.definition with
+    | Function { tree = Some _; builtin = None; _ } -> true
+    | _ -> false
+  in
+  let g = st.globals.(id) in
+  match (g.call_plan, g.definition) with
+  | Pair_call plan, Function { tree = Some tree; builtin = None; _ }
+    when tree == plan.source && (not g.sealed)
+         && (field = 0 || field = 1)
+         && saturated plan.arity spine -> (
+      let owner = st.globals.(plan.record) in
+      match owner.definition with
+      | Datatype info
+        when (not owner.sealed) && info.record && info.defined && info.eta
+             && Array.length info.projections = 2
+             && info.projections.(field) = projection
+             && (not (irrelevant_field info 0 || irrelevant_field info 1))
+             && ready plan.first && ready plan.second ->
+          if field = 0 then plan.first else plan.second
+      | _ -> -1)
+  | _ -> -1
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -736,10 +770,45 @@ let rec eval st env term =
           | _ -> apply st (eval st env fn) argument))
   | Proj (Var slot, field, projection) ->
       project st (lookup env slot) field projection
+  | Proj (Proj (App ((Proj _ as fn), arg), i, p), j, q)
+    when st.operand_capture = None && not (rewriting_active st) ->
+      project_application st env fn arg i p j q
+  | Proj (App ((Proj _ as fn), arg), i, p)
+    when st.operand_capture = None && not (rewriting_active st) ->
+      project_application st env fn arg i p (-1) (-1)
   | Proj (record, field, projection) ->
       project st (eval st env record) field projection
   | Sort sort -> VSort (eval_sort st env sort)
   | Lit literal -> VLit literal
+
+(* Observe one or two fields immediately after applying a projected
+   function. Each fused body consumes its ordinary depth and step. A
+   miss on the second field still projects the first helper's result. *)
+and project_application st env fn arg i p j q =
+  let arg = eval st env arg in
+  let fn = eval st env fn in
+  let finish value = if j < 0 then value else project st value j q in
+  let ordinary () = finish (project st (apply st fn arg) i p) in
+  match (st.evaluation, fn) with
+  | Families _, VDef (id, spine) ->
+      let first = pair_field st id spine i p in
+      if first < 0 then ordinary ()
+      else
+        let args = arguments_of (EApp arg :: spine) in
+        let second = if j < 0 then -1 else pair_field st first spine j q in
+        enter st;
+        tick st;
+        if second < 0 then (
+          let value = apply_global st first args in
+          st.depth <- st.depth - 1;
+          finish value)
+        else (
+          enter st;
+          tick st;
+          let value = apply_global st second args in
+          st.depth <- st.depth - 2;
+          value)
+  | _ -> ordinary ()
 
 (* Every consumed operand is an in-scope variable. [supplied] starts with
    the rightmost argument, and [tail] starts at the next unconsumed slot. *)

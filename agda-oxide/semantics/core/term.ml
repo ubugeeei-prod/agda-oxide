@@ -427,7 +427,7 @@ type definition =
   | Constructor of constructor
   | Primitive of primitive
 
-(* The two shapes are disjoint. Keep only the immutable tree evidence here.
+(* These shapes are disjoint. Keep only the immutable tree evidence here.
    Native handles and promotion counters belong to a single evaluator. *)
 type call_plan =
   | Ordinary_call
@@ -438,6 +438,13 @@ type call_plan =
       projection : int;
     }
   | Family_call of { source : tree; data : int; no : int; yes : int }
+  | Pair_call of {
+      source : tree;
+      arity : int;
+      record : int;
+      first : int;
+      second : int;
+    }
 
 let compile_call = function
   | Bind

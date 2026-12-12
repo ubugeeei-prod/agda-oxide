@@ -403,7 +403,26 @@ let plan ~path_field e (ctx : ctx) id name head
   let rec bound count tree =
     if count = 0 then tree else bound (count - 1) (Bind tree)
   in
-  install e id (bound inner.level leaf);
+  let source = bound inner.level leaf in
+  install e id source;
+  (* The eager eta body above passes every binder to both auxiliaries
+     in order. Keep this evidence only for visible binary records. *)
+  (match (e.core.evaluation, leaf) with
+  | Families _, Body _
+    when count = 2 && inner.level > 0 && inner.level <= 32
+         && not (irrelevant_field info 0 || irrelevant_field info 1) ->
+      let global = Core.global e.core id in
+      if not global.sealed then
+        global.call_plan <-
+          Pair_call
+            {
+              source;
+              arity = inner.level;
+              record = data;
+              first = auxiliaries.(0);
+              second = auxiliaries.(1);
+            }
+  | _ -> ());
   (* Agda's [inferMissingClause]: a field with a tactic that no clause
      defines is the solution its tactic finds, once the given fields are
      defined. Its earlier fields are projections of the definition. *)

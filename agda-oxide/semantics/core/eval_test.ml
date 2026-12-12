@@ -666,6 +666,80 @@ let () =
         ~expected:(VDef (right, []))
         (Eval.apply_global st id [ VCon (first, []) ]);
       equal_int ~expected:3 (hits st));
+  it
+    "should follow visible eta helpers through both projections of a field call"
+    (fun () ->
+      let run eval_mode =
+        let st = create ~eval_mode () in
+        let record = add st "Pair" set (datatype ~record:true ~eta:true ()) in
+        let ctor =
+          add st "pair" set
+            (Constructor
+               {
+                 datatype = record;
+                 ordinal = 0;
+                 parameters = 0;
+                 fields = 2;
+                 index_fields = None;
+               })
+        in
+        let fst = add st "fst" set Axiom and snd = add st "snd" set Axiom in
+        complete st record [| ctor |] [| fst; snd |];
+        let helper name body =
+          let id = add st name set (function_ ()) in
+          let tree = Bind (Bind (Body body)) in
+          install st id tree;
+          (id, tree)
+        in
+        let pair name first second =
+          let call id = App (App (Def id, Var 1), Var 0) in
+          let id, source =
+            helper name (App (App (Con ctor, call first), call second))
+          in
+          (global st id).call_plan <-
+            Pair_call { source; arity = 2; record; first; second };
+          id
+        in
+        let a, _ = helper "a" (Var 1) and b, _ = helper "b" (Var 0) in
+        let inner = pair "inner" a b in
+        let outer = pair "outer" inner b in
+        let x = VLit (Nat 3) and y = VLit (Nat 7) in
+        let spine = [ EApp x ] in
+        let env = [ VCon (ctor, [ y; VDef (outer, spine) ]); y ] in
+        let result = App (Proj (Var 0, 0, fst), Var 1) in
+        let left = Proj (result, 0, fst) in
+        let observe st i p = Eval.eval st env (Proj (left, i, p)) in
+        let before = remaining_steps st in
+        assert_eq ~expected:x (observe st 0 fst);
+        let spent = before - remaining_steps st in
+        assert_eq ~expected:y (observe st 1 snd);
+        assert_eq ~expected:y (Eval.eval st env (Proj (result, 1, snd)));
+        assert_eq ~expected:(VCon (ctor, [ y; x ])) (Eval.eval st env left);
+        equal_int ~expected:0 (depth st);
+        let select = Eval.pair_field st outer in
+        equal_int ~expected:(-1) (select [] 0 fst);
+        equal_int ~expected:(-1) (select [ EProj (0, fst) ] 0 fst);
+        equal_int ~expected:(-1) (select spine 0 snd);
+        (global st b).sealed <- true;
+        equal_int ~expected:(-1) (select spine 0 fst);
+        (global st b).sealed <- false;
+        equal_int ~expected:inner (select spine 0 fst);
+        let limited = fork st ~fuel:(spent - 1) in
+        raises ~expected:"step budget"
+          ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+          (fun () -> ignore (observe limited 0 fst));
+        install st inner
+          (Bind (Bind (Body (App (App (Con ctor, Var 0), Var 1)))));
+        assert_eq ~expected:y (observe st 0 fst);
+        install st outer
+          (Bind (Bind (Body (App (App (Con ctor, Var 0), Var 1)))));
+        equal_int ~expected:(-1) (select spine 0 fst);
+        assert_eq ~expected:y (Eval.eval st env left);
+        spent
+      in
+      equal_int ~expected:5 (run Reference);
+      equal_int ~expected:3 (run Native);
+      equal_int ~expected:3 (run Cached));
   it "should compile only bounded projections of the last parameter" (fun () ->
       let rec bind n body = if n = 0 then body else bind (n - 1) (Bind body) in
       let body = Body (Proj (Var 0, 1, 7)) in
