@@ -4,6 +4,42 @@ open Source_cases
 
 let () =
   describe "metas" @@ fun it ->
+  it "should keep a hole open when a let or alias discards the argument"
+    (fun () ->
+      let definition body =
+        {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat
+second : Nat → Nat → Nat
+second a b = b
+
+g : Nat → Nat → Nat
+g a zero = zero
+g a (suc n) = |}
+        ^ body ^ "\n"
+      in
+      let equality = {|
+ok : ∀ x y z → g x z ≡ g y z
+ok x y z = refl
+|} in
+      let hole =
+        {|
+proof : ∀ x y → g x y ≡ g x y
+proof x y = refl
+test : ∀ x y → g x y ≡ g x y
+test x y = proof _ y
+|}
+      in
+      List.iter
+        (fun body ->
+          accepts ~bare:true (definition body ^ equality);
+          rejects ~bare:true (definition body ^ hole) "unsolved metavariable")
+        [ "let m = n in m"; "second a n" ];
+      List.iter
+        (fun body ->
+          rejects ~bare:true (definition body ^ equality) "!=<";
+          accepts ~bare:true (definition body ^ hole))
+        [ "let m = a in m"; "second n a" ]);
   it "should infer a pruned index only for an empty record with eta" (fun () ->
       let indexed declaration binder =
         {|

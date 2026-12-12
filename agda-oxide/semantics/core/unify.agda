@@ -742,6 +742,14 @@ module NonvariantArguments where
   same-unused : ∀ n x y → R (unused n x) → (R (unused n y) → Set) → Set
   same-unused n x y r k = k r
 
+  through-let : ℕ → ℕ → ℕ
+  through-let a zero = zero
+  through-let a (suc n) = let m = n in m
+
+  -- Lifting m captures a, but its body never uses that parameter.
+  same-capture : ∀ x y n → through-let x n ≡ through-let y n
+  same-capture x y n = refl
+
   Endo : Set → Set
   Endo A = A → A
 

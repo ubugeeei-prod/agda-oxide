@@ -2578,6 +2578,29 @@ let () =
           assert_eq ~expected:(App (Var 0, Lit (Nat 17))) argument
       | _ -> fail "lost an open application");
       assert_eq ~expected:false (meta_solved st pending));
+  it "should count only used arguments of a fully applied visible alias"
+    (fun () ->
+      let st = create ~max_steps:4096 () in
+      let binder = explicit "_" in
+      let binary = Pi (binder, set, Pi (binder, set, set)) in
+      let define name type_ body =
+        function_of st name type_ (Bind (Bind (Body body)))
+      in
+      let second = define "second" binary (Var 0) in
+      let call id = App (App (Def id, Var 1), Var 0) in
+      let mask term =
+        Unify.nonvariant_arguments st (define "caller" binary term)
+      in
+      equal_int ~expected:0b01 (mask (call second));
+      equal_int ~expected:0b10 (mask (App (App (Def second, Var 0), Var 1)));
+      equal_int ~expected:0b10 (mask (App (Def second, Var 1)));
+      equal_int ~expected:0 (mask (App (call second, Var 0)));
+      let nested = define "nested" binary (call second) in
+      equal_int ~expected:0 (mask (call nested));
+      let dependent = Pi (binder, set, Pi (binder, Var 0, Var 1)) in
+      equal_int ~expected:0 (mask (call (define "dependent" dependent (Var 0))));
+      (global st second).sealed <- true;
+      equal_int ~expected:0 (mask (call second)));
   it "should count the head and all arguments of ordinary calls" (fun () ->
       let st = create () in
       let binder = explicit "_" in

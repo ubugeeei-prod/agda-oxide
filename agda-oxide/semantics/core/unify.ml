@@ -96,6 +96,27 @@ let rec alias_parameters count = function
   | Lam (_, body) -> alias_parameters (count + 1) body
   | body -> (count, body)
 
+(* A lifted let is applied to its entire context. Follow one plain
+   alias only when every parameter has a corresponding argument. *)
+let alias_arguments st callee call =
+  let rec collect count arguments tree call =
+    tick st;
+    match (tree, call) with
+    | Bind rest, App (fn, argument) when count < max_polarity_arguments ->
+        collect (count + 1) (argument :: arguments) rest fn
+    | Body _, Def _ -> Some arguments
+    | _ -> None
+  in
+  match global st callee with
+  | {
+   sealed = false;
+   definition = Function { tree = Some (Bind _ as tree); builtin = None; _ };
+   _;
+  }
+    when rewrite_rules_for st callee = [] ->
+      collect 0 [] tree call
+  | _ -> None
+
 (* The arguments of a function that no clause matches on or mentions, as a
    bit set over the first [max_polarity_arguments] positions. Upstream calls
    them [Nonvariant] ([Agda.TypeChecking.Polarity.computePolarity]): their
@@ -103,7 +124,7 @@ let rec alias_parameters count = function
    depends on them. Matching on an eta record is not a proper match there;
    only uses of its fields count. A value computed from arguments uses them
    when it is used. Arguments beyond a clause's patterns are used. *)
-let nonvariant_arguments st id =
+let rec nonvariant_arguments ?(aliases = true) st id =
   match (global st id).definition with
   | Function { tree = Some tree; builtin = None; _ } ->
       let used = ref 0 and patterns = ref max_int in
@@ -126,10 +147,18 @@ let nonvariant_arguments st id =
         | Pi (_, domain, body) ->
             mentions slots (depth + 1) (mentions slots depth mask domain) body
         | App _ as call -> (
-            (* Only a recursive call needs the numbered argument list. *)
+            (* Only recursion and saturated aliases need argument positions. *)
             match application_head call with
             | Def callee when callee = id ->
                 recursive slots depth mask 0 (snd (spine_view [] call))
+            | Def callee when aliases && callee >= 0 -> (
+                match alias_arguments st callee call with
+                | Some arguments ->
+                    let unused =
+                      nonvariant_arguments ~aliases:false st callee
+                    in
+                    forwarded slots depth mask unused arguments
+                | None -> mentions_spine slots depth mask call)
             | Meta meta when meta_solved st meta -> solved slots depth mask call
             | _ -> mentions_spine slots depth mask call)
         | Proj (record, _, _)
@@ -141,6 +170,14 @@ let nonvariant_arguments st id =
       and solved slots depth mask term =
         mentions slots depth mask
           (read_solution st (List.length slots + depth) term)
+      and forwarded slots depth mask unused = function
+        | [] -> mask
+        | argument :: rest ->
+            let mask =
+              if unused land 1 = 0 then mentions slots depth mask argument
+              else mask
+            in
+            forwarded slots depth mask (unused lsr 1) rest
       and mentions_spine slots depth mask = function
         | App (fn, argument) ->
             mentions slots depth (mentions_spine slots depth mask fn) argument
