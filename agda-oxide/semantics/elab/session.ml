@@ -587,6 +587,13 @@ and postponed_definition = {
   stuck : int * string;
 }
 
+(* Direct imports of a file share a qualified scope. Record only paths
+   still pointing to that file alone when updating their bindings. *)
+type file_aliases = {
+  qualified_view : entity Scope.t;
+  alias_paths : string list list;
+}
+
 type state = {
   session : session;
   hooks : hooks;
@@ -596,9 +603,8 @@ type state = {
   has_imports_or_pragmas : bool;
   mutable scope : entity Scope.t;
   mutable exports : entity Scope.t;
-  (* Filtered file imports may be refreshed in the source scope. *)
   mutable file_scope : bool;
-  mutable file_aliases : (string list * entity Scope.t) list Names.t;
+  mutable file_aliases : file_aliases Names.t;
   mutable fixities : Mixfix.fixity Names.t;
   (* The POLARITY pragmas of the innermost block, Agda's [scopePolarities]:
      the occurrences each declares for a name the block declares. A

@@ -390,6 +390,71 @@ y = Ns.Parent.Child.red
           "import Ns.Parent.Child\nopen import Ns.Parent\n";
           "open import Ns.Parent\nimport Ns.Parent.Child\n";
         ]);
+  it "should share the qualified view with a later filtered import" (fun () ->
+      let opening = "open import Lib using (red)\n" in
+      let filtered = opening ^ "import Lib as L using (green)\n" in
+      accepts ~modules
+        (filtered
+       ^ {|
+c : L.Colour
+c = L.blue
+computed : L.red L.then c ≡ L.blue
+computed = refl
+|}
+        );
+      accepts ~modules
+        (opening ^ "import Lib as L hiding (blue)\nc : L.Colour\nc = L.blue\n");
+      rejects ~modules
+        (filtered ^ "c : L.Colour\nc = green\n")
+        "not in scope: green";
+      rejects ~modules
+        (filtered ^ "c : L.Colour\nc = L.secret\n")
+        "not in scope: L.secret");
+  it "should join a new alias with a different file under the same name"
+    (fun () ->
+      let other =
+        ("Other", "module Other where\nvalue : Set₁\nvalue = Set\n")
+      in
+      accepts ~modules:(other :: modules)
+        {|
+open import Lib using (red)
+import Other as L
+import Lib as L using (green)
+c : L.Colour
+c = L.blue
+t : Set₁
+t = L.value
+|});
+  it "should share only the union of plain import selections" (fun () ->
+      let imports =
+        "import Lib as A using (red)\nimport Lib as B using (Colour)\n"
+      in
+      accepts ~modules (imports ^ "c : A.Colour\nc = B.red\n");
+      rejects ~modules
+        (imports ^ "c : A.Colour\nc = B.blue\n")
+        "not in scope: B.blue");
+  it "should retain conflicting qualified renamings across imports" (fun () ->
+      let modules =
+        [
+          ( "Names",
+            "module Names where\n\
+             open import Agda.Builtin.Nat\n\
+             x z : Nat\n\
+             x = 1\n\
+             z = 3\n" );
+        ]
+      in
+      let imports =
+        {|
+open import Names using ()
+import Names as L using () renaming (x to z)
+import Names as B using (x)
+|}
+      in
+      List.iter
+        (fun name ->
+          rejects ~modules (imports ^ "bad = " ^ name ^ "\n") "ambiguous name")
+        [ "Names.z"; "L.z"; "B.z" ]);
   it "should refresh earlier qualified aliases from the same opened file"
     (fun () ->
       accepts ~modules

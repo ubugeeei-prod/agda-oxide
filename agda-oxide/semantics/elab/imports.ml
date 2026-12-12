@@ -123,26 +123,6 @@ let points_to e path view =
         (Scope.direct bound)
   | None -> false
 
-let remember_file_alias e file path view =
-  if e.file_scope && e.nesting = 0 && points_to e path view then
-    let earlier =
-      Option.value (Names.find_opt file e.file_aliases) ~default:[]
-    in
-    e.file_aliases <- Names.add file ((path, view) :: earlier) e.file_aliases
-
-(* Opening a file reinstalls its exported scope at earlier aliases. The
-   directive on the opening controls only which names become unqualified. *)
-let reopen_file_aliases e file exported =
-  if e.file_scope && e.nesting = 0 then
-    match Names.find_opt file e.file_aliases with
-    | None -> ()
-    | Some earlier ->
-        List.iter
-          (fun (path, view) ->
-            if points_to e path view then install_file e path exported)
-          earlier;
-        e.file_aliases <- Names.remove file e.file_aliases
-
 (* Names re-exported from a module that was opened without its parameters
    keep those parameters, which are not parameters of the module that
    re-exports them. A module [from] that takes no parameters of its own any
@@ -255,6 +235,58 @@ let overlay e (existing : entity Scope.entry) (added : entity Scope.entry) =
         fixity = Scope.merge_fixity added.fixity existing.fixity;
         quoted = [];
       }
+
+(* A plain import adds its selection to the file's qualified scope.
+   Opening an import resets this scope to the original exports. Its
+   directive affects only the names that become unqualified. *)
+let bind_file e file path ~opened ~renamed ~exported selected =
+  let bind contents =
+    match path with
+    | [ name ] -> bind_module e ~public:false name contents
+    | _ -> install_file e path contents
+  in
+  if (not e.file_scope) || e.nesting <> 0 then
+    bind (if opened then exported else selected)
+  else
+    let previous = Names.find_opt file e.file_aliases in
+    let view =
+      match previous with
+      | _ when opened -> exported
+      | None -> selected
+      | Some { qualified_view; _ }
+        when qualified_view == exported && not renamed ->
+          exported
+      | Some { qualified_view; _ } ->
+          Scope.union
+            ~merge:(fun before after ->
+              Core.tick e.core;
+              Some (overlay e before after))
+            qualified_view selected
+    in
+    let paths =
+      match previous with
+      | None -> []
+      | Some previous when previous.qualified_view == view ->
+          previous.alias_paths
+      | Some previous ->
+          List.filter
+            (fun old ->
+              if not (points_to e old previous.qualified_view) then false
+              else (
+                install_file e old view;
+                true))
+            previous.alias_paths
+    in
+    let paths =
+      if points_to e path view then paths
+      else (
+        bind view;
+        if points_to e path view then path :: paths else paths)
+    in
+    e.file_aliases <-
+      Names.add file
+        { qualified_view = view; alias_paths = paths }
+        e.file_aliases
 
 (* Bring the names of an opened module into scope. What is opened [public]
    becomes the module's own, so there a name that the module already exports

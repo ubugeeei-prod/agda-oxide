@@ -232,6 +232,25 @@ reopen-rebound : ∀ selected exported →
   reopen true false selected exported ≡ selected
 reopen-rebound selected exported = refl
 
+-- For unrenamed, compatible names, a plain import adds its selection
+-- to the earlier qualified view. The opening filter still controls the
+-- unqualified names independently.
+qualified : List ℕ → List ℕ → List ℕ → List ℕ
+qualified earlier requested exported = merge (only requested exported) earlier
+
+qualified-retains : ∀ x earlier requested exported →
+  (x ∈ᵇ earlier) ≡ true →
+  (x ∈ᵇ qualified earlier requested exported) ≡ true
+qualified-retains x earlier requested exported =
+  merge-before x (only requested exported) earlier
+
+qualified-adds : ∀ x earlier requested exported →
+  (x ∈ᵇ requested) ≡ true → (x ∈ᵇ exported) ≡ true →
+  (x ∈ᵇ qualified earlier requested exported) ≡ true
+qualified-adds x earlier requested exported selected public-name =
+  merge-after x (only requested exported) earlier
+    (filter-complete (λ y → y ∈ᵇ requested) x exported selected public-name)
+
 module RenamedFixity where
   open import Agda.Builtin.Nat using (_+_; _-_)
 

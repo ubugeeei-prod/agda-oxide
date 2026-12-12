@@ -708,29 +708,19 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       let loaded =
         e.hooks.load e token ~warning_token:import_start module_name
       in
-      let bind (path : string list) contents =
-        match path with
-        | [ name ] -> bind_module e ~public:false name contents
-        | _ -> install_file e path contents
-      in
       if arguments = [] then (
         let path =
           match alias with
           | Some alias -> [ text e alias ]
           | None -> components e name
         in
-        if opened then (
-          reopen_file_aliases e module_name loaded;
-          bind path loaded;
-          let opened = apply_directive e token loaded directive in
+        let selected = apply_directive e token loaded directive in
+        bind_file e module_name path ~opened ~renamed:(directive.renaming <> [])
+          ~exported:loaded selected;
+        if opened then
           merge_scope e token ~public
-            (if public && ctx.level > 0 then foreign ~from:loaded opened
-             else opened))
-        else
-          let selected = apply_directive e token loaded directive in
-          bind path selected;
-          if selected != loaded then
-            remember_file_alias e module_name path selected)
+            (if public && ctx.level > 0 then foreign ~from:loaded selected
+             else selected))
       else
         (* A file with parameters, given them where it is imported. What is
            opened, and what [as] names, is the file applied to the
@@ -745,7 +735,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
             let applied =
               apply_module ~namespace e ctx token loaded loaded arguments
             in
-            bind [ namespace ]
+            bind_module e ~public:false namespace
               (if opened then applied
                else apply_directive e token applied directive);
             if opened then
