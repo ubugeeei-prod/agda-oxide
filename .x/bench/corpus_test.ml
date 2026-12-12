@@ -8,6 +8,7 @@ let mock_checker () =
     let file = Sys.argv.(Array.length Sys.argv - 1) in
     match Filename.basename file with
     | "B.agda" when name = "changed" ->
+        Printf.eprintf "%s:1:1: warning: [EmptyWhere] Empty where block\n" file;
         Printf.printf "checked %s (1 definitions)\n" file;
         exit 0
     | _ when name = "changed" -> exit 1
@@ -291,12 +292,91 @@ let () =
           Corpus.run ~jobs:1 ~fixture:None ~libraries:false
             ~output:(Some "after") executable;
           refuses "different corpus inputs: arguments"));
-  it "should verify row identity and counts independently of file order"
+  let update key f = function
+    | Json.Object fields ->
+        Json.object_
+          (List.map
+             (fun (name, value) ->
+               (name, if name = key then f value else value))
+             fields)
+    | _ -> fail "expected a report object"
+  in
+  let only_entry f = function
+    | Json.Array [ entry ] -> Json.array [ f entry ]
+    | _ -> fail "expected one fixture"
+  in
+  it "should reject a stale outcome file even when all counts agree" (fun () ->
+      with_fixture [ "src/A.agda"; "src/B.agda" ] (fun executable _ _ ->
+          let changed =
+            Filename.concat (Filename.dirname executable) "changed"
+          in
+          Unix.symlink self changed;
+          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "before") executable;
+          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "after") changed;
+          ignore (comparison ());
+          write "after/example.json"
+            (In_channel.with_open_bin "before/example.json" In_channel.input_all);
+          refuses "outcome digest mismatch"));
+  it "should check checkout revisions and accepted warning counts" (fun () ->
+      with_fixture [ "src/A.agda" ] (fun executable _ _ ->
+          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "before") executable;
+          Unix.mkdir "after" 0o700;
+          write "after/example.json"
+            (In_channel.with_open_bin "before/example.json" In_channel.input_all);
+          let revise key name value =
+            read "before/results.json"
+            |> update key (only_entry (update name (fun _ -> value)))
+            |> Json.render |> write "after/results.json"
+          in
+          revise "input_checkouts" "revision" (Json.string (String.make 40 'a'));
+          refuses "inconsistent checkout revision";
+          revise "fixtures" "accepted_with_warnings" (Json.int 0);
+          refuses "inconsistent count for accepted_with_warnings"));
+  it "should compare shared checkout pins without requiring unrelated inputs"
+    (fun () ->
+      with_fixture [ "src/A.agda" ] (fun executable _ _ ->
+          Corpus.run ~jobs:1 ~fixture:None ~output:(Some "before") executable;
+          Unix.mkdir "after" 0o700;
+          write "after/example.json"
+            (In_channel.with_open_bin "before/example.json" In_channel.input_all);
+          let original = read "before/results.json" in
+          let pin name digit =
+            Json.object_
+              [
+                ("name", Json.string name);
+                ("revision", Json.string (String.make 40 digit));
+              ]
+          in
+          let set directory extras =
+            original
+            |> update "input_checkouts" (function
+                 | Json.Array current -> Json.array (extras @ current)
+                 | _ -> fail "expected checkout pins")
+            |> Json.render
+            |> write (directory ^ "/results.json")
+          in
+          let shared = pin "dependency" 'b' in
+          set "before" [ shared; pin "unrelated" 'c' ];
+          set "after" [ shared ];
+          Test.assert_eq ~expected:(Json.array [])
+            (field "changes" (comparison ()));
+          set "after" [ pin "dependency" 'd' ];
+          refuses "different corpus checkout: dependency";
+          set "after" [ shared; shared ];
+          refuses "duplicate checkout dependency"));
+  it "should verify legacy row identity and counts independently of file order"
     (fun () ->
       with_fixture [ "src/A.agda"; "src/B.agda" ] (fun executable _ _ ->
           Corpus.run ~jobs:1 ~fixture:None ~output:(Some "before") executable;
           Unix.mkdir "after" 0o700;
-          write "after/results.json" (Json.render (read "before/results.json"));
+          let legacy = function
+            | Json.Object fields ->
+                Json.object_ (List.remove_assoc "outcomes_sha256" fields)
+            | _ -> fail "expected a fixture"
+          in
+          read "before/results.json"
+          |> update "fixtures" (only_entry legacy)
+          |> Json.render |> write "after/results.json";
           let replace rows =
             write "after/example.json" (Json.render (Json.array rows))
           in

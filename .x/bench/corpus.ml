@@ -36,8 +36,10 @@ let max_output = 65536
 let below directory path =
   path = directory || String.starts_with ~prefix:(directory ^ "/") path
 
-let command arguments =
-  let result = Exec.run ~timeout ~max_output:(4 * 1024 * 1024) arguments in
+let command ?input arguments =
+  let result =
+    Exec.run ?input ~timeout ~max_output:(4 * 1024 * 1024) arguments
+  in
   if result.status <> Exec.Exited 0 then
     failwith
       (String.concat " " arguments ^ " failed: " ^ String.trim result.stderr);
@@ -201,8 +203,8 @@ let classify file (result : Exec.result) =
   | Timed_out -> Timeout
   | Exited _ | Signaled _ -> Process_failure
 
-let digest path =
-  let output = command [ "sha256sum"; "--"; path ] in
+let digest ?input path =
+  let output = command ?input [ "sha256sum"; "--"; path ] in
   if String.length output < 64 then failwith ("invalid digest: " ^ path);
   let sha = String.sub output 0 64 in
   if not (Manifest.object_id sha) then failwith ("invalid digest: " ^ path);
@@ -325,13 +327,17 @@ let warned (outcome, json) =
 (* Both collection and snapshot comparison account for every process exit.
    A resource limit or failed execution never counts as a source rejection. *)
 module Counts = struct
-  let create () = Hashtbl.create (List.length outcomes)
+  type t = { outcomes : (outcome, int) Hashtbl.t; mutable with_warnings : int }
+
+  let create () =
+    { outcomes = Hashtbl.create (List.length outcomes); with_warnings = 0 }
 
   let get counts outcome =
-    Option.value ~default:0 (Hashtbl.find_opt counts outcome)
+    Option.value ~default:0 (Hashtbl.find_opt counts.outcomes outcome)
 
-  let add counts outcome =
-    Hashtbl.replace counts outcome (get counts outcome + 1)
+  let add counts ((outcome, _) as row) =
+    Hashtbl.replace counts.outcomes outcome (get counts outcome + 1);
+    if warned row then counts.with_warnings <- counts.with_warnings + 1
 
   let incomplete counts total =
     total - get counts Accepted - get counts Rejected
@@ -340,15 +346,14 @@ end
 let collect_fixture ~jobs executable directory
     ((fixture : Manifest.fixture), files, arguments) =
   let output = fixture.name ^ ".json" in
+  let path = Filename.concat directory output in
   let counts = Counts.create () in
   let count = Counts.get counts in
-  let with_warnings = ref 0 in
-  Out_channel.with_open_bin (Filename.concat directory output) (fun channel ->
+  Out_channel.with_open_bin path (fun channel ->
       output_string channel "[\n";
       let first = ref true in
-      let emit (outcome, json) =
-        Counts.add counts outcome;
-        if warned (outcome, json) then incr with_warnings;
+      let emit ((_, json) as row) =
+        Counts.add counts row;
         if !first then first := false else output_string channel ",\n";
         output_string channel "  ";
         output_string channel (Json.render json)
@@ -370,7 +375,8 @@ let collect_fixture ~jobs executable directory
          ("arguments", Json.array (List.map Json.string arguments));
          ("total", Json.int total);
          ("outcomes", Json.string output);
-         ("accepted_with_warnings", Json.int !with_warnings);
+         ("outcomes_sha256", Json.string (digest path));
+         ("accepted_with_warnings", Json.int counts.with_warnings);
        ]
       @ List.map
           (fun outcome -> (label outcome, Json.int (count outcome)))
@@ -542,6 +548,7 @@ let collect_main executable arguments =
    differ. Retain only the verdicts, not the captured diagnostic streams. *)
 module Comparison = struct
   module Files = Map.Make (String)
+  module Checkouts = Map.Make (String)
 
   module Transitions = Map.Make (struct
     type t = outcome * outcome
@@ -551,11 +558,12 @@ module Comparison = struct
 
   type snapshot = {
     settings : (string * Json.t) list;
+    checkouts : string Checkouts.t;
     summary : Json.t;
     files : outcome Files.t;
   }
 
-  let read_json directory name =
+  let read_json ?expected directory name =
     let path = Filename.concat directory name in
     In_channel.with_open_bin path (fun channel ->
         let bound = 16 * 1024 * 1024 in
@@ -563,7 +571,14 @@ module Comparison = struct
         if size > Int64.of_int bound then failwith ("oversized report: " ^ path);
         match In_channel.really_input_string channel (Int64.to_int size) with
         | None -> failwith ("truncated report: " ^ path)
-        | Some text -> Json.parse ~max_bytes:bound text)
+        | Some text ->
+            (* Hash the same bounded bytes that are parsed. A separate file
+               read could see a different snapshot during a replacement. *)
+            (match expected with
+            | None -> ()
+            | Some (Json.String sha) when digest ~input:text "-" = sha -> ()
+            | Some _ -> failwith ("outcome digest mismatch: " ^ path));
+            Json.parse ~max_bytes:bound text)
 
   exception Invalid of string
 
@@ -583,14 +598,24 @@ module Comparison = struct
     | Json.Array values -> values
     | _ -> invalid "expected a JSON array"
 
-  let select report fixture key =
+  let select report fixture =
     match
-      array (field report key)
+      array (field report "fixtures")
       |> List.filter (fun entry -> string entry "name" = fixture)
     with
     | [ entry ] -> entry
-    | [] -> invalid ("missing fixture " ^ fixture ^ " in " ^ key)
-    | _ -> invalid ("duplicate fixture " ^ fixture ^ " in " ^ key)
+    | [] -> invalid ("missing fixture " ^ fixture ^ " in fixtures")
+    | _ -> invalid ("duplicate fixture " ^ fixture ^ " in fixtures")
+
+  let checkout_pins report =
+    let add pins entry =
+      let name = string entry "name" and revision = string entry "revision" in
+      if name = "" || not (Manifest.object_id revision) then
+        invalid ("invalid checkout pin for " ^ name);
+      if Checkouts.mem name pins then invalid ("duplicate checkout " ^ name);
+      Checkouts.add name revision pins
+    in
+    List.fold_left add Checkouts.empty (array (field report "input_checkouts"))
 
   let read_files directory fixture selected =
     let filename = fixture ^ ".json" in
@@ -610,12 +635,12 @@ module Comparison = struct
       in
       if field row "accepted" <> Json.bool (outcome = Accepted) then
         invalid ("inconsistent acceptance for " ^ file);
-      Counts.add counts outcome;
+      Counts.add counts (outcome, row);
       Files.add file outcome files
     in
-    let files =
-      List.fold_left add Files.empty (array (read_json directory filename))
-    in
+    let expected = Json.member selected "outcomes_sha256" in
+    let rows = read_json ?expected directory filename in
+    let files = List.fold_left add Files.empty (array rows) in
     let total = Files.cardinal files in
     if total = 0 then invalid "empty fixture";
     let verify key count =
@@ -626,16 +651,21 @@ module Comparison = struct
     List.iter
       (fun outcome -> verify (label outcome) (Counts.get counts outcome))
       outcomes;
+    if Option.is_some (Json.member selected "accepted_with_warnings") then
+      verify "accepted_with_warnings" counts.with_warnings;
     (files, counts, total)
 
   let snapshot ~fixture directory =
     let report = read_json directory "results.json" in
     if field report "schema" <> Json.int 1 then
       invalid "unsupported corpus schema";
-    let selected = select report fixture "fixtures" in
-    let checkout = select report fixture "input_checkouts" in
-    if string selected "revision" <> string checkout "revision" then
-      invalid ("inconsistent checkout revision for " ^ fixture);
+    let selected = select report fixture in
+    let checkouts = checkout_pins report in
+    (match Checkouts.find_opt fixture checkouts with
+    | None -> invalid ("missing fixture " ^ fixture ^ " in input_checkouts")
+    | Some revision when string selected "revision" <> revision ->
+        invalid ("inconsistent checkout revision for " ^ fixture)
+    | Some _ -> ());
     let files, counts, total = read_files directory fixture selected in
     let checked object_ key valid =
       let value = field object_ key in
@@ -685,7 +715,7 @@ module Comparison = struct
           ("incomplete", Json.int (Counts.incomplete counts total));
         ]
     in
-    { settings; summary; files }
+    { settings; checkouts; summary; files }
 
   let read ~fixture directory =
     try snapshot ~fixture directory
@@ -704,6 +734,15 @@ module Comparison = struct
         if List.assoc key after.settings <> value then
           failwith ("different corpus inputs: " ^ key))
       before.settings;
+    (* A focused run may omit unrelated checkouts. Shared inputs, including
+       libraries imported by another fixture, must agree on their pins. *)
+    Checkouts.iter
+      (fun name revision ->
+        match Checkouts.find_opt name after.checkouts with
+        | Some other when other <> revision ->
+            failwith ("different corpus checkout: " ^ name)
+        | _ -> ())
+      before.checkouts;
     let transition (previous, current) =
       [
         ("before", Json.string (label previous));

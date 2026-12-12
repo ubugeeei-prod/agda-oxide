@@ -126,9 +126,17 @@ different warnings or diagnostics. A successful comparison can include
 incomplete checks on either side.
 
 The manifest digest, fixture revision, roots, arguments, profile, timeout,
-output limit and file set must agree. The command rejects duplicate paths
-and inconsistent counts. Both host names and job counts are reported so
-differences in execution conditions remain visible.
+output limit and file set must agree. Checkouts shared by both runs must
+have matching revisions. A focused run can omit unrelated checkouts.
+The command rejects duplicate paths and inconsistent counts, including
+`accepted_with_warnings` when present. Both host names and job counts are
+reported so differences in execution conditions remain visible.
+
+Keep each fixture's JSON file together with the `results.json` from its run.
+New snapshots record `outcomes_sha256` for the exact bytes of each file.
+Even reformatting the file will invalidate its digest. Older reports without
+this field still support comparisons, but swapping two row files with the
+same paths and counts can go undetected.
 
 ## README snapshot
 
