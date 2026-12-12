@@ -1064,6 +1064,40 @@ let check_application ~check ~apply e ctx token term type_
           absurd_function atom
       | _ -> false)
   in
+  (* In dependent composition, [(x y : A) → B x y] can fix the family
+     required by [{x y : A} → B x y → …]. Checking a polymorphic consumer
+     first would specialize [B] at its own hidden indices. *)
+  let supplies_relation operands producer =
+    let rec relation visibility level type_ =
+      match Core.force e.core type_ with
+      | VPi (binder, _, body)
+        when binder.visibility = visibility && level < ctx.level + 2 ->
+          relation visibility (level + 1)
+            (Core.instantiate e.core body (VRigid (level, [])))
+      | VPi (binder, domain, _)
+        when visibility = Implicit
+             && binder.visibility = Explicit
+             && level = ctx.level + 2 ->
+          relation Explicit level domain
+      | VFlex (id, EApp (VRigid (y, [])) :: EApp (VRigid (x, [])) :: _)
+        when visibility = Explicit
+             && level = ctx.level + 2
+             && x = ctx.level
+             && y = ctx.level + 1 ->
+          id
+      | _ -> -1
+    in
+    match operands with
+    | Waiting
+        ( { arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ },
+          (VPi ({ visibility = Implicit; _ }, _, _) as consumer),
+          false,
+          false )
+      :: _ ->
+        let family = relation Implicit ctx.level consumer in
+        family >= 0 && relation Explicit ctx.level producer = family
+    | _ -> false
+  in
   let rec plan term applied_family defer_functions type_
       (arguments : argument list) operands =
     match (Core.force e.core type_, arguments) with
@@ -1124,13 +1158,16 @@ let check_application ~check ~apply e ctx token term type_
          } as argument)
         :: [] )
       when binder.visibility = Explicit
-           && (not binder.irrelevant) && first = last
-           && List.exists
-                (function Waiting _ as operand -> waits operand | _ -> false)
-                operands
-           && lookup ctx (text e first) >= 0 ->
-        (* The final variable can determine the domains of earlier functions
-           even when the result type depends on that variable's value. *)
+           && (not binder.irrelevant)
+           && (((not binder.erased) && supplies_relation operands domain)
+              || first = last
+                 && List.exists
+                      (function
+                        | Waiting _ as operand -> waits operand | _ -> false)
+                      operands
+                 && lookup ctx (text e first) >= 0) ->
+        (* The final name can determine the domains of earlier functions
+           even when the result type depends on its value. *)
         let argument = check e ctx argument domain in
         let result = Core.instantiate e.core closure (eval e ctx argument) in
         plan term applied_family defer_functions result []

@@ -254,6 +254,52 @@ proof = zip _,_ (λ fp fq q → fp (fst q) , fq (snd q)) (witness 2) (witness 3)
 first-coordinate : fst (fst proof) ≡ 2
 first-coordinate = refl
 |});
+  it "should infer a binary family from the producer in dependent composition"
+    (fun () ->
+      let declarations =
+        {|
+compose : ∀ {A : Set} {D : A → Set}
+    {B : (x : A) → D x → Set}
+    {C : {x : A} → {y : D x} → B x y → Set} →
+    ({x : A} → {y : D x} → (z : B x y) → C z) →
+    (g : (x : A) → (y : D x) → B x y) →
+    ((x : A) → (y : D x) → C (g x y))
+compose f g x y = f (g x y)
+
+data R (m n : ℕ) : Set where
+  pack : m ≡ n → R m n
+
+wrap : ∀ {m n} → m ≡ n → R m n
+wrap p = pack p
+
+add : ∀ m n → (suc m) + n ≡ suc (m + n)
+add m n = refl
+|}
+      in
+      accepts
+        (declarations
+       ^ {|
+test : ∀ m n → R ((suc m) + n) (suc (m + n))
+test = compose wrap add
+
+computes : test 2 3 ≡ pack refl
+computes = refl
+|}
+        );
+      rejects
+        (declarations
+       ^ {|
+incompatible : ℕ → ℕ → ℕ
+incompatible x y = x + y
+bad : ∀ m n → R ((suc m) + n) (suc (m + n))
+bad = compose wrap incompatible
+|}
+        )
+        "!=<";
+      rejects
+        (declarations
+       ^ "bad : ∀ m n → R ((suc m) + n) (m + n)\nbad = compose wrap add\n")
+        "!=<");
   it "should type a pattern lambda inside a dependent composition" (fun () ->
       accepts
         {|
