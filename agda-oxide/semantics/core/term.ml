@@ -606,10 +606,11 @@ type family_cache = {
   slots : family_plan option array;
   mutable hits : int;
   mutable native_hits : int;
-  (* Only active inside a single call to Unify.equate. *)
+  (* Only active during a single conversion or operand evaluation. *)
   mutable opening_at : int;
   lines : (value * int * value) option array;
   mutable line_count : int;
+  mutable bounds : (value array * int array) option;
 }
 
 type projection_source = Argument of int | Constructor_field of int
@@ -651,6 +652,7 @@ let evaluation_cache = function
           opening_at = -1;
           lines = Array.make 4 None;
           line_count = 0;
+          bounds = None;
         }
 
 let fresh_evaluation_cache = function

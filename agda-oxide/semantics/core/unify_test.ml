@@ -98,7 +98,7 @@ let () =
               "retained a record line"
         | _ -> fail "missing family cache"
       in
-      Unify.with_record_lines st (fun () ->
+      Eval.with_record_lines st (fun () ->
           let first = read st in
           require (read st == first) "reopened the same family";
           empty (fork st ~fuel:100);
@@ -122,18 +122,65 @@ let () =
           assert_eq ~expected:first reopened);
       empty st;
       mismatch (fun () ->
-          Unify.with_record_lines st (fun () ->
+          Eval.with_record_lines st (fun () ->
               ignore (read st);
               raise Mismatch));
       empty st;
       raises ~expected:"step budget"
         ~matches:(function Resource_exhausted Steps -> true | _ -> false)
         (fun () ->
-          Unify.with_record_lines st (fun () ->
+          Eval.with_record_lines st (fun () ->
               ignore (read st);
               st.fuel <- 0;
               ignore (read st)));
       empty st);
+
+  it "should isolate a cached subtree bound from earlier siblings and solves"
+    (fun () ->
+      let st = create ~eval_mode:Native () in
+      st.faces <- { st.faces with path = erased };
+      let meta = fresh_meta st in
+      let shared = VCon (erased, [ variable 5; VFlex (meta, []) ]) in
+      let family level =
+        VCon
+          ( erased,
+            variable level
+            :: (List.init 254 (fun i -> VLit (Nat i)) @ [ shared ]) )
+      in
+      let empty st =
+        match st.evaluation with
+        | Families cache ->
+            require (Option.is_none cache.bounds) "retained a bound"
+        | _ -> fail "missing family cache"
+      in
+      let read expected =
+        let before = st.fuel in
+        equal_int ~expected (Eval.transport_bound st shared);
+        before - st.fuel
+      in
+      let first = read 6 in
+      let next =
+        Eval.with_record_lines st (fun () ->
+            equal_int ~expected:21 (Eval.transport_bound st (family 20));
+            let next = read 6 in
+            empty (fork st ~fuel:1000);
+            assert_eq ~expected:Unify.Fits
+              (Unify.trial ~commit:false st (fun () ->
+                   Unify.set_solution st meta (variable 31);
+                   ignore (read 32)));
+            equal_int ~expected:next (read 6);
+            next)
+      in
+      equal_int ~expected:1 next;
+      require (next < first) "revisited the shared subtree";
+      empty st;
+      mismatch (fun () ->
+          Eval.with_record_lines st (fun () ->
+              ignore (Eval.transport_bound st (family 1));
+              raise Mismatch));
+      empty st;
+      Unify.set_solution st meta (variable 41);
+      ignore (read 42));
 
   (* A case function with one constructor case, [select chosen x = x]. *)
   let selection ?(result_type = fun _ -> set) st =

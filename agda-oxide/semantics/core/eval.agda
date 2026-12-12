@@ -2745,6 +2745,13 @@ module TransportScope where
   fresh (next {nothing} p) = fresh p
   fresh (next {just n} {xs} p) = ≤-trans (fresh p) (second n (bound xs))
 
+  -- A completed subtree stores its own bound, independent of the bound
+  -- accumulated while inspecting siblings in a previous traversal.
+  merge-fresh : ∀ previous {i xs saved} → Live i xs → saved ≡ bound xs →
+    suc i ≤ larger previous saved
+  merge-fresh previous {xs = xs} live refl =
+    ≤-trans (fresh live) (second previous (bound xs))
+
 -- The projection and field number must select the same field.
 -- Model the result of checking the record head and its application spine.
 -- Only a defined, unsealed eta record with a complete application spine

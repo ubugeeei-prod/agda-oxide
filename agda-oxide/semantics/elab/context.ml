@@ -94,7 +94,12 @@ let define core ctx name binder type_ value =
     bound = false :: ctx.bound;
   }
 
-let eval core ctx term = Core.eval core ctx.env term
+let eval core ctx term =
+  match term with
+  | App _ | Proj _ when core.faces.path >= 0 ->
+      Core.with_record_lines core (fun () -> Core.eval core ctx.env term)
+  | _ -> Core.eval core ctx.env term
+
 let quote core ctx value = Core.quote core ctx.level value
 let display ctx = List.map (fun (binder : binder) -> binder.name) ctx.binders
 let show core ctx value = Core.print core (display ctx) (quote core ctx value)

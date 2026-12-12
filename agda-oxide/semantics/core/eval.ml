@@ -786,6 +786,34 @@ module Recent = struct
     table.terms.(slot) <- term
 end
 
+(* Only the entry solution state can publish or consume an opening.
+   A nested trial can restore that state, but cannot publish a speculative
+   result under the same counter. Globals are fixed during one operand
+   evaluation or conversion. *)
+let with_record_lines st (check @ local) =
+  match st.evaluation with
+  | Families cache
+    when st.faces.path >= 0 && cache.opening_at < 0 && st.operand_capture = None
+         && not (rewriting_active st) -> (
+      cache.opening_at <- st.solved;
+      let clear () =
+        cache.opening_at <- -1;
+        cache.bounds <- None;
+        if cache.line_count > 0 then
+          Array.fill cache.lines 0
+            (min cache.line_count (Array.length cache.lines))
+            None;
+        cache.line_count <- 0
+      in
+      match check () with
+      | result ->
+          clear ();
+          result
+      | exception error ->
+          clear ();
+          raise error)
+  | _ -> check ()
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -2422,11 +2450,34 @@ and transport_bound st family =
   variable_bound st live family
 
 and variable_bound st live value =
-  (* The bound only grows as the traversal visits values. Once an
-     entire subtree has contributed to it, every subsequent visit to
-     that exact subtree can be skipped. Use a bounded direct map only
-     on larger traversals, with collisions falling back to a visit. *)
-  let remaining = ref 256 and seen = ref [||] in
+  (* A traversal can skip a subtree once it has contributed to the
+     running maximum. To share across traversals, store its own bound
+     computed from zero, never the maximum of preceding siblings. *)
+  let remaining = ref 256 and seen = ref [||] and levels = ref [||] in
+  (match st.evaluation with
+  | Families cache when live && cache.opening_at = st.solved -> (
+      match cache.bounds with
+      | Some (keys, bounds) ->
+          remaining := 0;
+          seen := keys;
+          levels := bounds
+      | None -> ())
+  | _ -> ());
+  let start () =
+    match st.evaluation with
+    | Families cache when live && cache.opening_at = st.solved ->
+        let keys, bounds =
+          match cache.bounds with
+          | Some pair -> pair
+          | None ->
+              let pair = (Array.make 256 (VLit (Nat 0)), Array.make 256 0) in
+              cache.bounds <- Some pair;
+              pair
+        in
+        seen := keys;
+        levels := bounds
+    | _ -> seen := Array.make 256 (VLit (Nat 0))
+  in
   let rec go bound value =
     tick st;
     enter st;
@@ -2435,9 +2486,16 @@ and variable_bound st live value =
         decr remaining;
         visit bound value)
       else (
-        if Array.length !seen = 0 then seen := Array.make 256 (VLit (Nat 0));
+        if Array.length !seen = 0 then start ();
         let index = Hashtbl.hash value land 255 in
-        if !seen.(index) == value then bound
+        if Array.length !levels <> 0 then (
+          if !seen.(index) == value then Int.max bound !levels.(index)
+          else
+            let result = visit 0 value in
+            !seen.(index) <- value;
+            !levels.(index) <- result;
+            Int.max bound result)
+        else if !seen.(index) == value then bound
         else
           let result = visit bound value in
           !seen.(index) <- value;
@@ -2840,7 +2898,7 @@ and project st record field projection =
       | reduced -> project st reduced field projection)
   | _ -> raise (Internal "projected a value that is not a record")
 
-(* Within one conversion the stuck transport and its projections often
+(* Within one evaluation the stuck transport and its projections often
    open the same record family. Reuse only the opened type. Each field
    must still pass the record, telescope and dependency checks below. *)
 and remember_line st family size line =

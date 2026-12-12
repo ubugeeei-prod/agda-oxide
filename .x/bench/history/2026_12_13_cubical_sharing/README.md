@@ -41,3 +41,37 @@ ocaml -I +unix unix.cma .tools/compare.ml "$D" "$UPSTREAM" 3 native before line 
 The full upstream AbGroup.Base still reached the default checking
 limit, exiting 3. One line sample spent 11.72 CPU seconds and allocated
 38,664,610,968 bytes to exhaustion. It may reach a different point.
+
+## Operand bounds
+
+[Four native pairs](bounds_kept.csv) compare line to
+[the scoped bound table](../../../decisions/0984_operand_bounds.md)
+(stable). Reuse one opened record within a single operand evaluation
+and share completed subtree bounds across the openings in that scope.
+
+| Root | Wall seconds | Wall change | Allocated | Steps |
+| --- | ---: | ---: | ---: | ---: |
+| Woset second projection twice | 1.431 → 0.944 | −34.14% | −1.09% | 26,890,870 → 7,873,318 |
+| Slice.Base | 0.531 → 0.518 | −2.54% | +0.15% | 4,121,424 → 3,676,054 |
+| Cubes.Subtypes | 0.292 → 0.291 | −0.63% | +0.10% | 2,650,022 → 2,567,095 |
+| Cubes | 0.493 → 0.484 | −1.99% | +0.09% | 3,281,608 → 3,197,480 |
+| Categories.Isomorphism | 0.182 → 0.181 | −0.76% | +0.46% | 1,385,129 → 1,371,971 |
+| Data.Nat.Properties | 0.208 → 0.209 | +0.99% | −0.10% | 444,623 → 444,623 |
+
+Using only the existing four record entries in operand evaluation gave
+20,392,958 steps on the reduced Woset probe. [Three pairs](opening.csv)
+then compared subtree reuse after the first 256 visits of **every**
+traversal (bounds, 9,829,970 steps) with immediate reuse once an earlier
+traversal activated the table (early, 7,873,318). Stable also checks
+for path support before borrowing the evaluation callback.
+
+One full upstream run per variant under `/usr/bin/time -lp` exhausted
+100 million steps with exit 3. These are costs to exhaustion. They
+cannot establish throughput when different amounts of input are checked.
+
+| Case | Variant | CPU seconds | Allocated bytes | Peak RSS bytes |
+| --- | --- | ---: | ---: | ---: |
+| Woset.Simulation | line | 4.54 | 8,981,139,520 | 200,048,640 |
+| Woset.Simulation | early | 5.13 | 15,815,285,208 | 229,031,936 |
+| AbGroup.Base | line | 11.83 | 38,664,610,968 | 2,012,217,344 |
+| AbGroup.Base | early | 11.83 | 38,990,355,768 | 1,889,943,552 |
