@@ -176,8 +176,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_13_package_coverage_1e1d0719 \
-  .x/bench/history/2026_12_13_package_coverage_37d1d3c3
+  .x/bench/history/2026_12_13_package_coverage_37d1d3c3 \
+  .x/bench/history/2026_12_13_package_coverage_8087cd60
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -214,7 +214,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `37d1d3c3`](history/2026_12_13_package_coverage_37d1d3c3/README.md).
+The compatibility card reads the [combined package run at `8087cd60`](history/2026_12_13_package_coverage_8087cd60/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -316,8 +316,9 @@ Package checks include measurements of
 [function path splits](history/2026_12_13_function_path_split/README.md),
 [closed cells](history/2026_12_13_closed_cells/README.md),
 [path constructor occurrences](history/2026_12_13_path_occurrences/README.md),
-[generalized level bounds](history/2026_12_13_generalized_level_bounds/README.md) and
-[nested point equations](history/2026_12_13_nested_points/README.md).
+[generalized level bounds](history/2026_12_13_generalized_level_bounds/README.md),
+[nested point equations](history/2026_12_13_nested_points/README.md) and
+[guarded paths](history/2026_12_13_guarded_paths/README.md).
 
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
