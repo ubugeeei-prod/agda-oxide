@@ -1983,6 +1983,31 @@ let () =
       in
       check false;
       check true);
+  it "should reuse evidence only in the retained scope of a narrowed goal"
+    (fun () ->
+      let st = create () in
+      let erase value = VDef (erased, [ EApp value ]) in
+      let x = variable 0 and y = variable 1 in
+      let narrow ~irrelevant =
+        let meta = fresh_meta st in
+        if irrelevant then mark_irrelevant_goal st meta;
+        let hole = VFlex (meta, [ EApp y; EApp x ]) in
+        let restricted = meta_count st in
+        Unify.narrow st meta 2 [ true; false ] (fun keep -> keep);
+        assert_eq
+          ~expected:(VFlex (restricted, [ EApp x ]))
+          (Eval.force st hole);
+        (restricted, hole)
+      in
+      let restricted, hole = narrow ~irrelevant:true in
+      Unify.equate st 2 (erase hole) (erase y);
+      assert_eq ~expected:false (meta_solved st restricted);
+      Unify.equate st 2 (erase hole) (erase x);
+      assert_eq ~expected:x (Eval.force st hole);
+      let ordinary, hole = narrow ~irrelevant:false in
+      Unify.equate st 2 (erase hole) (erase x);
+      assert_eq ~expected:false (meta_solved st ordinary);
+      assert_eq ~expected:[] (postponed st));
   it "should accept erased evidence whose reuse fails the occurs check"
     (fun () ->
       (* As upstream's [compareIrrelevant]: in [Data.Rational.Unnormalised

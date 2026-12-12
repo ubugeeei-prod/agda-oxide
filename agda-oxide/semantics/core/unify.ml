@@ -2311,6 +2311,9 @@ and narrow :
     let origin = st.origin in
     st.origin <- st.metas.(meta).origin;
     let restricted = fresh_meta_born st st.metas.(meta).birth in
+    (* The new head still represents the same evidence obligation.
+       Assignment must use only the arguments retained below. *)
+    if st.metas.(meta).irrelevant_goal then mark_irrelevant_goal st restricted;
     st.origin <- origin;
     let rec apply body index (arguments @ local) =
       match arguments with

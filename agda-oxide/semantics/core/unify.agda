@@ -11,6 +11,33 @@ open import Agda.Builtin.Unit using (⊤)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 open import Agda.Primitive using (Level; _⊔_)
 
+-- The middle family of composition is independent of its proof input.
+-- Both irrelevant goals still obtain witnesses after that input drops.
+module NarrowedEvidence where
+  f : ℕ → .Bool → ℕ
+  f zero _ = zero
+  f (suc n) p = suc (f n p)
+
+  back : ∀ n .(p : Bool) → f n p ≡ n
+  back zero _ = refl
+  back (suc n) p rewrite back n p = refl
+
+  compose : {A : Set} {B : A → Set} {C : {x : A} → B x → Set} →
+            (∀ {x} (y : B x) → C y) → (g : (x : A) → B x) → (x : A) → C (g x)
+  compose f g x = f (g x)
+
+  injective : .(p q : Bool) → (n m : ℕ) → f n p ≡ f m q → n ≡ m
+  injective p q n m rewrite back n p | back m q = λ eq → eq
+
+  identity : (i j : ℕ) → i ≡ j → i ≡ j
+  identity i j eq = eq
+
+  test : (n m : ℕ) → f n true ≡ f m false → n ≡ m
+  test n m = compose (injective _ _ n m) (identity _ _)
+
+  computes : test 0 0 refl ≡ refl
+  computes = refl
+
 -- The law supplies the two projections of r. The inferred operation
 -- must also compute when given the fields as separate arguments.
 module WrappedPair where
