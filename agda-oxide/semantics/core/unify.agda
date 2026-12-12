@@ -75,6 +75,19 @@ module SingletonCall where
   agrees-with-call : ∀ b x → choose b x ≡ x
   agrees-with-call b x = refl
 
+-- The preceding result is still waiting for the recursive clauses.
+-- Its first projection nevertheless fixes the left operand of plus.
+module PendingSummand where
+  open Σ
+
+  step : ∀ m n → m + suc n ≡ suc (m + n)
+  step zero n = refl
+  step (suc m) n rewrite step m n = refl
+
+  build : (n : ℕ) → Σ ℕ (λ k → k + suc n ≡ suc (k + n))
+  build zero = zero , refl
+  build (suc n) = build n .fst , step _ _
+
 module ReciprocalLevels where
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b
   same-result refl refl = refl

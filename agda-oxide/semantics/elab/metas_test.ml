@@ -4,6 +4,28 @@ open Source_cases
 
 let () =
   describe "metas" @@ fun it ->
+  it "should infer an addend from a recursive projection awaiting its clauses"
+    (fun () ->
+      let source arguments =
+        {|
+open import Agda.Builtin.Nat renaming (Nat to ℕ)
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma using (Σ; _,_)
+module PendingSummand where
+  open Σ
+
+  step : ∀ m n → m + suc n ≡ suc (m + n)
+  step zero n = refl
+  step (suc m) n rewrite step m n = refl
+
+  build : (n : ℕ) → Σ ℕ (λ k → k + suc n ≡ suc (k + n))
+  build zero = zero , refl
+  build (suc n) = build n .fst , step |}
+        ^ arguments ^ "\n"
+      in
+      accepts ~bare:true (source "_ _");
+      rejects ~bare:true (source "zero _") "unsolved constraint";
+      rejects ~bare:true (source "_ n") "!=<");
   it "should infer a square only when all four faces agree" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let square ?(boundary = "{r : x ≡ y} (s : q ≡ r)") body =

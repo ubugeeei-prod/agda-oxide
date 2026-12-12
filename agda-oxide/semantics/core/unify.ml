@@ -283,10 +283,12 @@ let[@inline] settled st blocker =
    substitutes before retrying the equations that wait on it. Two calls
    stuck on it are then stuck on the same variable, so their arguments can
    be compared. Only that comparison treats it as fixed: agx may still meet
-   the metavariable itself, and nothing else may fail on it. *)
-let[@inline] settled_or_frozen st blocker =
-  if blocker >= 0 && st.metas.(blocker).frozen then rigid
-  else settled st blocker
+   the metavariable itself, and nothing else may fail on it. The same
+   spine test applies to a missing clause both before and during
+   inversion, when the opposite call waits for a metavariable. *)
+let[@inline] fixed_for_spine st blocker =
+  is_undefined blocker || blocker = rigid
+  || (blocker >= 0 && st.metas.(blocker).frozen)
 
 (* Upstream [Agda.TypeChecking.Injectivity]. A clause's result head, and the
    clauses of a function grouped by it, let an equation [f us = v] with [f us]
@@ -779,13 +781,9 @@ and unify st solving level left right =
            compares two calls stuck on them by their arguments, also when
            the clauses are another function's, as [fresh ?x (fromList rs)]
            while [fromList] is being defined. *)
-        let undefined_here blocker =
-          if is_undefined blocker then rigid else settled_or_frozen st blocker
-        in
-        let left_waits = left_blocker and right_waits = right_blocker in
-        let left_blocker = undefined_here left_blocker
-        and right_blocker = undefined_here right_blocker in
-        if left_blocker = rigid && right_blocker = rigid then
+        let left_fixed = fixed_for_spine st left_blocker
+        and right_fixed = fixed_for_spine st right_blocker in
+        if left_fixed && right_fixed then
           unify_stuck_spines st solving level left_id left_spine right_spine
         else if
           (* One side waits for a metavariable, the other is stuck for
@@ -793,10 +791,10 @@ and unify st solving level left right =
              clause can return the same head, and otherwise inverts. *)
           solving
           &&
-          if right_blocker = rigid && left_blocker <> rigid then
-            use_injectivity st level left_id left_spine left_waits right
-          else if left_blocker = rigid && right_blocker <> rigid then
-            use_injectivity st level left_id right_spine right_waits left
+          if right_fixed then
+            use_injectivity st level left_id left_spine left_blocker right
+          else if left_fixed then
+            use_injectivity st level left_id right_spine right_blocker left
           else false
         then ()
         else if not (same_spine st level left_spine right_spine) then
@@ -1458,8 +1456,7 @@ and use_injectivity st level id spine blocker other =
                 let inverted () =
                   match force st other with
                   | VBlocked (other_id, other_spine, blocker)
-                    when other_id = id
-                         && settled_or_frozen st blocker = rigid
+                    when other_id = id && fixed_for_spine st blocker
                          && not reduces_to_self ->
                       unify_stuck_spines st true level id spine other_spine;
                       true
