@@ -496,6 +496,15 @@ let cases =
     ( ".x/fixtures/git/cubical/Cubical/Structures/Transfer.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 4) );
+    ( ".x/fixtures/git/standard_library/src/Text/Pretty/Core.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 153) );
+    ( ".x/fixtures/git/standard_library/src/Text/Pretty.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 70) );
+    ( ".x/fixtures/git/cubical/Cubical/Categories/Constructions/Slice/Base.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 126) );
     ( ".x/fixtures/git/standard_library/src/Data/List/Membership/Propositional/Properties/WithK.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 34) );
