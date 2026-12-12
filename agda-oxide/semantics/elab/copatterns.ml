@@ -549,6 +549,11 @@ let check_boundary e head
           if not (irrelevant_field info index) then (
             let target = Core.project e.core expected index projection in
             Core.set_origin e.core head;
+            let typed () =
+              Core.equate_argument e.core
+                ~variable_type:(stack_ fun slot -> slot_type ctx slot)
+                ctx.level domain field target [@nontail]
+            in
             try
               match path_type e domain with
               | None -> (
@@ -566,11 +571,14 @@ let check_boundary e head
                               compare child helpers parameters field target;
                               Core.restore_depth e.core depth
                           | None -> Core.equate e.core ctx.level field target)
-                      | _ -> Core.equate e.core ctx.level field target)
-                  | VPi _ ->
-                      Core.equate_argument e.core
-                        ~variable_type:(stack_ fun slot -> slot_type ctx slot)
-                        ctx.level domain field target
+                      | _ -> (
+                          match (Core.global e.core data).definition with
+                          | Primitive (Kan (Glue_type _, _)) ->
+                              (* Compare the partial arguments of glued values
+                                 on each face of their common extent. *)
+                              typed ()
+                          | _ -> Core.equate e.core ctx.level field target))
+                  | VPi _ -> typed ()
                   | _ -> Core.equate e.core ctx.level field target)
               | Some _ ->
                   let fresh = VRigid (ctx.level, []) in

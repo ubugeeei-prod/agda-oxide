@@ -88,6 +88,61 @@ line p i .snd = |}
       rejects ~options (path "suc zero") "at the endpoint i0";
       rejects ~options (path "rise i") "at the endpoint i1";
       rejects ~options (path "primIMax i i0") "!=<");
+  it "should settle implicit carriers after the dependent path fields"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let line carrier element =
+        {|
+record Point : Set₁ where
+  constructor point
+  field
+    Carrier : Set
+    elem : Carrier
+open Point
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+choose : {X : Set} → Set
+choose {X} = |}
+        ^ carrier
+        ^ {|
+p : point Bool true ≡p point Bool true
+p i .Carrier = choose
+p i .elem = |}
+        ^ element ^ "\n"
+      in
+      accepts ~options (line "X" "true");
+      rejects ~options (line "X" "false") "at the endpoint i0";
+      rejects ~options (line "Bool" "true") "unsolved metavariable");
+  it "should compare glued field arguments on their whole extent" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let line value =
+        {|
+open import Agda.Primitive.Cubical renaming (primINeg to ~_ ; primIMax to _∨_)
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+open import Agda.Builtin.Cubical.Glue
+open import Agda.Builtin.Sigma
+eq : Bool ≃ Bool
+fst eq n = n
+fst (equiv-proof (snd eq) n) = n , (λ _ → n)
+snd (equiv-proof (snd eq) n) (m , p) i = p (~ i) , (λ j → p (~ i ∨ j))
+G : I → Set
+G i = primGlue Bool {φ = ~ i ∨ i} (λ _ → Bool) (λ _ → eq)
+record Box (i : I) : Set where
+  constructor box
+  field value : G i
+open Box
+pack : (i : I) → G i
+pack i = prim^glue {φ = ~ i ∨ i} {T = λ o → fst (pair o)} {e = λ o → snd (pair o)}
+         (λ { (i = i0) → true ; (i = i1) → true }) true
+  where
+  pair : Partial (~ i ∨ i) (Σ Set (λ T → T ≃ Bool))
+  pair (i = i0) = Bool , eq
+  pair (i = i1) = Bool , eq
+line : (i : I) → box {i} (pack i) ≡p box {i} (pack i)
+line i j .value = prim^glue {φ = ~ i ∨ i} {T = λ _ → Bool} {e = λ _ → eq} (λ _ → |}
+        ^ value ^ ") " ^ value ^ "\n"
+      in
+      accepts ~options (line "true");
+      rejects ~options (line "false") "at the endpoint i0");
   it "should check all four edges of a projected square" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let square body =
