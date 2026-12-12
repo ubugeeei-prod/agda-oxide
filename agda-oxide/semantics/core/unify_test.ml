@@ -1474,6 +1474,33 @@ let () =
       in
       check ~case_returns_argument:true;
       check ~case_returns_argument:false);
+  it "should cancel literal prefixes without dropping the open addends"
+    (fun () ->
+      let st = create ~max_depth:32 ~max_steps:1024 () in
+      let datatype, _, suc = naturals st in
+      let add = addition st ~name:"_+_" ~builtin:(Some Nat_plus) datatype suc in
+      let sum n x = add (VLit n) (variable x) in
+      let equal = Unify.convertible st 2 in
+      let successor x = Eval.apply st (VCon (suc, [])) x in
+      List.iter
+        (fun n ->
+          let previous = natural_pred n in
+          assert_eq ~expected:true (equal (sum n 0) (sum n 0));
+          assert_eq ~expected:true
+            (equal (sum n 0) (successor (sum previous 0)));
+          assert_eq ~expected:false (equal (sum n 0) (sum previous 0));
+          assert_eq ~expected:false (equal (sum n 0) (sum n 1));
+          assert_eq ~expected:false (equal (sum n 0) (VLit n));
+          assert_eq ~expected:false (equal (VLit n) (sum n 0));
+          let type_ = VDef (datatype, []) in
+          mismatch (fun () ->
+              Unify.equate_argument st ~variable_type:no_variable_type 2 type_
+                (sum n 0) (sum n 1)))
+        [
+          Nat 1_000_000_000;
+          natural_result (Wide.of_digits ~radix:16 (String.make 32 'f'));
+        ];
+      assert_eq ~expected:[] (postponed st));
   it "should infer a natural addend from successors of the same neutral"
     (fun () ->
       let st = create ~max_steps:2048 () in

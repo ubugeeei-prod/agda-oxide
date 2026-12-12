@@ -1128,6 +1128,57 @@ let () =
         (fun () ->
           ignore
             (Eval.eval st [] (App (App (Def plus, Lit largest), Lit (Nat 1))))));
+  it "should expose one successor of an open literal sum on demand" (fun () ->
+      let st = create ~max_depth:16 ~max_steps:256 () in
+      let _, zero, suc, plus = naturals st in
+      bind_naturals st ~zero ~suc;
+      (match (global st plus).definition with
+      | Function fn -> fn.builtin <- Some Nat_plus
+      | _ -> fail "not a function");
+      let sum n = App (App (Def plus, Lit (Nat n)), Var 0) in
+      let term = sum 1_000_000_000 in
+      let value = Eval.eval st [ VRigid (0, []) ] term in
+      assert_eq ~expected:term (Eval.quote st 1 value);
+      (match Eval.force st value with
+      | VCon (head, [ tail ]) ->
+          equal_int ~expected:suc head;
+          assert_eq ~expected:(sum 999_999_999) (Eval.quote st 1 tail)
+      | _ -> fail "the leading successor did not reduce");
+      assert_eq ~expected:(VLit (Nat 1_000_000_007))
+        (Eval.eval st [ VLit (Nat 7) ] (Eval.quote st 1 value));
+      st.fuel <- 0;
+      raises ~expected:"successor step"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () -> ignore (Eval.force st value)));
+  it "should keep right-recursive addition blocked on its open argument"
+    (fun () ->
+      let st = create ~max_depth:16 ~max_steps:256 () in
+      let nat, zero, suc, plus = naturals st in
+      bind_naturals st ~zero ~suc;
+      (match (global st plus).definition with
+      | Function fn -> fn.builtin <- Some Nat_plus
+      | _ -> fail "not a function");
+      let recursive = App (App (Def plus, Var 2), Var 0) in
+      install st plus
+        (Bind
+           (Bind
+              (Split
+                 {
+                   slot = 1;
+                   data = nat;
+                   index_refinements = None;
+                   branches =
+                     [:
+                       Some (0, Body (Var 1));
+                       Some (1, Body (App (Con suc, recursive)));
+                     :];
+                 })));
+      let term = App (App (Def plus, Lit (Nat 1_000_000_000)), Var 0) in
+      match Eval.force st (Eval.eval st [ VRigid (0, []) ] term) with
+      | VBlocked (head, _, blocker) ->
+          equal_int ~expected:plus head;
+          equal_int ~expected:rigid blocker
+      | _ -> fail "exposed a successor on the wrong argument");
   it "should convert words exactly and keep the low 64 bits of a Nat" (fun () ->
       let st = create () in
       let from_nat =

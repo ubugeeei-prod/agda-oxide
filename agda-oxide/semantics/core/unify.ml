@@ -637,6 +637,28 @@ let force_record st value =
       | _ -> value)
   | value -> value
 
+(* Suspended prefixes end in rigid variables. Different prefix lengths
+   leave a successor against a variable, and a literal cannot have that
+   variable as its tail. Equal lengths still require comparing the tails
+   at the caller's type, including their spines. *)
+let cancel_offsets st left right =
+  match (left, right) with
+  | ( VDef (f, [ EApp (VRigid _ as x); EApp (VLit ((Nat _ | Wide_nat _) as a)) ]),
+      VDef (g, [ EApp (VRigid _ as y); EApp (VLit ((Nat _ | Wide_nat _) as b)) ])
+    )
+    when f = g && left_addition st f ->
+      if not (equal_literals a b) then raise Mismatch;
+      #(x, y)
+  | _ -> #(left, right)
+
+let literal_predecessor st number argument =
+  if natural_zero number then raise Mismatch;
+  match argument with
+  | VDef (id, [ EApp (VRigid _); EApp (VLit (Nat _ | Wide_nat _)) ])
+    when left_addition st id ->
+      raise Mismatch
+  | _ -> VLit (natural_pred number)
+
 let rec same st level left right =
   let depth = st.depth in
   try
@@ -711,16 +733,17 @@ and unify st solving level left right =
         if not (equal_literals left right) then raise Mismatch
     | VLit ((Nat _ | Wide_nat _) as number), VCon (constructor, [ argument ])
       when constructor = st.nat_suc ->
-        if natural_zero number then raise Mismatch;
-        unify st solving level (VLit (natural_pred number)) argument
+        unify st solving level (literal_predecessor st number argument) argument
     | VCon (constructor, [ argument ]), VLit ((Nat _ | Wide_nat _) as number)
       when constructor = st.nat_suc ->
-        if natural_zero number then raise Mismatch;
-        unify st solving level argument (VLit (natural_pred number))
+        unify st solving level argument (literal_predecessor st number argument)
     | VLit ((Nat _ | Wide_nat _) as number), VCon (constructor, [])
     | VCon (constructor, []), VLit ((Nat _ | Wide_nat _) as number)
       when constructor = st.nat_zero ->
         if not (natural_zero number) then raise Mismatch
+    | VCon (s, [ x ]), VCon (t, [ y ]) when s = st.nat_suc && t = s ->
+        let #(x, y) = cancel_offsets st x y in
+        unify st solving level x y
     | VCon (left, left_fields), VCon (right, right_fields) ->
         if left <> right then raise Mismatch;
         unify_values st solving level left_fields right_fields
@@ -2873,7 +2896,11 @@ and equate_neutral st ~(variable_type @ local) level type_ left_value
             let field = fields (count - 1) left right in
             match force st field with
             | VPi (_, domain, codomain) ->
-                equate_argument st ~variable_type level domain a b;
+                let #(x, y) =
+                  if constructor = st.nat_suc then cancel_offsets st a b
+                  else #(a, b)
+                in
+                equate_argument st ~variable_type level domain x y;
                 let result = instantiate st codomain a in
                 st.depth <- st.depth - 1;
                 result

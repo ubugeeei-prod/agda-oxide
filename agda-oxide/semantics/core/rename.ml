@@ -279,7 +279,7 @@ let rec reject_occurrence st = function
 let rec rename_with st meta domain codomain (inverse @ local) value =
   enter st;
   let term =
-    match force st value with
+    match force_for_quote st value with
     | VRigid (variable, spine) -> (
         match rigid_position domain codomain inverse variable with
         | This position when position = repeated -> raise Exit

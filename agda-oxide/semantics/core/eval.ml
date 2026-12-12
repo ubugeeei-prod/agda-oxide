@@ -654,6 +654,27 @@ let[@zero_alloc] rec variable_run head tail next =
       | _ -> #(fn, more, next))
   | _ -> #(head, tail, next)
 
+(* A checked NATPLUS can recurse on either argument. Only the presentation
+   splitting on its first argument exposes successors of a literal prefix
+   independently of the second argument. *)
+let left_addition st id =
+  st.nat_suc >= 0 && id >= 0 && id < st.global_count
+  &&
+  match st.globals.(id).definition with
+  | Function
+      {
+        builtin = Some Nat_plus;
+        tree =
+          Some (Bind (Split { slot = 0; _ } | Bind (Split { slot = 0; _ })));
+        _;
+      } ->
+      rewrite_rules_for st id = []
+  | _ -> false
+
+let offset id count tail =
+  if natural_zero count then tail
+  else VDef (id, [ EApp tail; EApp (VLit count) ])
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -870,7 +891,7 @@ and apply_definition st id definition arguments =
       | Some tree -> (
           let fast =
             match fn.builtin with
-            | Some builtin -> builtin_nat st builtin arguments
+            | Some builtin -> builtin_nat st id builtin arguments
             | None -> Null
           in
           match fast with
@@ -2369,7 +2390,7 @@ and string_from_list st { nil; cons } value =
       write (Buffer.create 64) value
   | stuck -> Error stuck
 
-and builtin_nat st builtin arguments =
+and builtin_nat st id builtin arguments =
   let boolean value =
     if st.bool_true < 0 || st.bool_false < 0 then Null
     else This (VCon ((if value then st.bool_true else st.bool_false), []))
@@ -2387,6 +2408,14 @@ and builtin_nat st builtin arguments =
           | Nat_equal -> boolean (equal_literals left right)
           | Nat_less -> boolean (compare_literals left right < 0)
           | Nat_div_helper | Nat_mod_helper -> Null)
+      (* Keep small numerals in their usual constructor form. Beyond the
+         eager prefix, retain a saturated call until a consumer needs the
+         next constructor. Rigid tails cannot later become literals. *)
+      | VLit ((Nat _ | Wide_nat _) as count), (VRigid _ as tail)
+        when builtin = Nat_plus
+             && compare_literals count (Nat 64) > 0
+             && left_addition st id ->
+          This (offset id count tail)
       | _ -> Null)
   | (Nat_div_helper | Nat_mod_helper), [ k; m; n; j ] -> (
       match (force st k, force st m, force st n, force st j) with
@@ -2799,6 +2828,14 @@ and reapply st id spine =
 
 and force st value =
   match value with
+  | VDef
+      ( id,
+        [ EApp (VRigid _ as tail); EApp (VLit ((Nat _ | Wide_nat _) as count)) ]
+      )
+    when left_addition st id ->
+      tick st;
+      if natural_zero count then tail
+      else VCon (st.nat_suc, [ offset id (natural_pred count) tail ])
   (* Agda's fast reducer handles zero and suc before constructor rewriting. *)
   | VCon (id, fields)
     when st.rewriting.constructor_heads && id <> st.nat_suc && id <> st.nat_zero
@@ -2911,10 +2948,16 @@ and same_atom st left right =
   | _ ->
       equal_terms (quote st unknown_level left) (quote st unknown_level right)
 
+(* Read back an unevaluated literal prefix as the original application.
+   Constructor consumers use [force] and expose one successor at a time. *)
+and force_for_quote st = function
+  | VDef _ as value -> value
+  | value -> force st value
+
 and quote st level value =
   enter st;
   let term =
-    match force st value with
+    match force_for_quote st value with
     | VRigid (variable, spine) ->
         quote_spine st level (var (level - variable - 1)) spine
     | VFlex (meta, spine) -> quote_spine st level (Meta meta) spine
@@ -3093,7 +3136,7 @@ let rec quote_shared st quotation level value =
 and read_back st quotation level value =
   enter st;
   let term =
-    match force st value with
+    match force_for_quote st value with
     | VRigid (variable, spine) ->
         quote_elims st quotation level (var (level - variable - 1)) spine
     | VFlex (meta, spine) -> quote_elims st quotation level (Meta meta) spine

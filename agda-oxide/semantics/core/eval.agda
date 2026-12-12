@@ -104,6 +104,18 @@ list-string-round-trip = refl
 +-∸-cancelˡ zero n = refl
 +-∸-cancelˡ (suc m) n = +-∸-cancelˡ m n
 
+module OpenAddition where
+  predecessor : ∀ {x y} → suc x ≡ suc y → x ≡ y
+  predecessor refl = refl
+
+  -- Peeling the same suspended prefix preserves the original obligation.
+  cancel : ∀ k {x y} → k + x ≡ k + y → x ≡ y
+  cancel zero p = p
+  cancel (suc k) p = cancel k (predecessor p)
+
+  extend : ∀ k {x y} → x ≡ y → k + x ≡ k + y
+  extend k refl = refl
+
 +-zero : ∀ m → m + 0 ≡ m
 +-zero zero = refl
 +-zero (suc m) rewrite +-zero m = refl
