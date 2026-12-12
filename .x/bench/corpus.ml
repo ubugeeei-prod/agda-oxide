@@ -188,12 +188,27 @@ let warnings file stderr =
   in
   if List.for_all warning lines then Some lines else None
 
+(* A single invocation checks one file. Require the complete line emitted by
+   Cli.check_summary before counting a zero exit as a completed check. *)
+let checked_summary file stdout =
+  let prefix = "checked " ^ file ^ " (" and suffix = " definitions)\n" in
+  let start = String.length prefix in
+  let length = String.length stdout - start - String.length suffix in
+  length > 0
+  && String.starts_with ~prefix stdout
+  && String.ends_with ~suffix stdout
+  &&
+  let count = String.sub stdout start length in
+  match int_of_string_opt count with
+  | Some n when n >= 0 -> Int.to_string n = count
+  | _ -> false
+
 let classify file (result : Exec.result) =
   match result.status with
   | Exited 0 ->
       if
         warnings file result.stderr <> None
-        && String.starts_with ~prefix:("checked " ^ file ^ " (") result.stdout
+        && checked_summary file result.stdout
       then Accepted
       else Process_failure
   | Exited 1 -> Rejected

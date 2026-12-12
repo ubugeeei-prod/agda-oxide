@@ -22,6 +22,9 @@ let mock_checker () =
     | "B.agda" ->
         Printf.eprintf "%s:1:1: typing: rejected\n" file;
         exit 1
+    | "Truncated.agda" ->
+        Printf.printf "checked %s (" file;
+        exit 0
     | _ ->
         Printf.eprintf "%s: internal failure\n" file;
         exit 70
@@ -41,41 +44,6 @@ let () =
       Test.assert_eq
         ~expected:[ "standard_library"; "cubical" ]
         (List.map (fun (fixture : Manifest.fixture) -> fixture.name) selected));
-  it "should distinguish rejection from incomplete execution" (fun () ->
-      let file = "A.agda" in
-      let check status stdout stderr expected =
-        let result = { Exec.status; stdout; stderr } in
-        equal_string ~expected (Corpus.label (Corpus.classify file result))
-      in
-      check (Exited 0) "checked A.agda (0 definitions)\n" "" "accepted";
-      check (Exited 0) "checked B.agda (0 definitions)\n" "" "process_failure";
-      (* Warnings on standard error do not make an acceptance a failure. *)
-      let warning = "A.agda:3:1: warning: [EmptyWhere] Empty `where' block\n" in
-      check (Exited 0) "checked A.agda (0 definitions)\n" warning "accepted";
-      check (Exited 0) "checked A.agda (0 definitions)\n" (warning ^ warning)
-        "accepted";
-      check (Exited 0) "checked A.agda (0 definitions)\n" "agx: crashed\n"
-        "process_failure";
-      check (Exited 0) "checked A.agda (0 definitions)\n"
-        "B.agda:3:1: warning: [EmptyWhere] Empty `where' block\n"
-        "process_failure";
-      check (Exited 0) "checked A.agda (0 definitions)\n"
-        "A.agda:3:1: typing: rejected\n" "process_failure";
-      check (Exited 0) "checked A.agda (0 definitions)\n"
-        "A.agda:x:1: warning: [EmptyWhere] Empty `where' block\n"
-        "process_failure";
-      check (Exited 0) "checked A.agda (0 definitions)\n"
-        "A.agda:3:y: warning: [EmptyWhere] Empty `where' block\n"
-        "process_failure";
-      check (Exited 0) "checked A.agda (0 definitions)\n"
-        "A.agda: warning: [EmptyWhere] Empty `where' block\n" "process_failure";
-      check (Exited 1) "" "typing error" "rejected";
-      check (Exited 2) "" "usage" "process_failure";
-      check (Exited 3) "" "budget" "resource";
-      check (Exited 4) "" "I/O error" "io";
-      check (Exited 70) "" "internal error" "internal";
-      check (Signaled Sys.sigkill) "" "" "process_failure";
-      check Timed_out "" "" "timeout");
   (* Fixture repositories and their reports, for the cases below. *)
   let write path content =
     Out_channel.with_open_bin path (fun channel ->
@@ -216,21 +184,26 @@ let () =
           let summary = read "results/results.json" |> field "summary" in
           equal_int ~expected:0 (integer "accepted" summary)));
   it "should retain every row when a check is incomplete" (fun () ->
-      with_fixture [ "src/A.agda"; "src/Crash.agda" ] (fun executable _ _ ->
+      with_fixture [ "src/A.agda"; "src/Crash.agda"; "src/Truncated.agda" ]
+        (fun executable _ _ ->
           raises ~expected:"incomplete run"
             ~matches:(function
-              | Failure message -> String.equal message "1 incomplete checks"
+              | Failure message -> String.equal message "2 incomplete checks"
               | _ -> false)
             (fun () ->
               Corpus.run ~jobs:2 ~names:[] ~output:(Some "results") executable);
           let summary = read "results/results.json" |> field "summary" in
-          equal_int ~expected:1 (integer "incomplete" summary);
+          equal_int ~expected:1 (integer "accepted" summary);
+          equal_int ~expected:2 (integer "incomplete" summary);
           match read "results/example.json" with
-          | Json.Array [ accepted; crash ] ->
+          | Json.Array [ accepted; crash; truncated ] ->
               equal_string ~expected:"accepted" (text "outcome" accepted);
               equal_int ~expected:70 (integer "code" crash);
-              equal_string ~expected:"internal" (text "outcome" crash)
-          | _ -> fail "expected both completed rows"));
+              equal_string ~expected:"internal" (text "outcome" crash);
+              equal_int ~expected:0 (integer "code" truncated);
+              equal_string ~expected:"process_failure"
+                (text "outcome" truncated)
+          | _ -> fail "expected all three rows"));
   it "should isolate agda2hs in a full snapshot and track resource outcomes"
     (fun () ->
       let comparison =

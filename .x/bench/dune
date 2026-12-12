@@ -66,6 +66,11 @@
  (libraries agx-bench agx-exec agx-json agx-json-rpc unix))
 
 (test
+ (name corpus_rows_test)
+ (modules corpus_rows_test)
+ (libraries agx-dev.corpus agx-dev.manifest agx-exec agx-json agx-test))
+
+(test
  (name corpus_test)
  (modules corpus_test)
  (deps
