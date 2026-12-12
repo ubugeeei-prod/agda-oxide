@@ -467,6 +467,9 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Codata/Sized/Colist/Bisimilarity.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 53) );
+    ( ".x/fixtures/git/standard_library/src/Codata/Sized/M/Bisimilarity.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 13) );
     ( ".x/fixtures/git/standard_library/src/Data/Trie.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 78) );
