@@ -116,6 +116,128 @@ module OpenAddition where
   extend : ∀ k {x y} → x ≡ y → k + x ≡ k + y
   extend k refl = refl
 
+  -- In an open context, the tail is a rigid head with its eliminations.
+  -- The caller supplies the typed comparison of those complete tails.
+  -- Addition here splits on its first argument.
+  module Rigid (Tail : Set) (same : Tail → Tail → Set) where
+    data Normal : Set where
+      z : Normal
+      var : Tail → Normal
+      s : Normal → Normal
+
+    prefix : ℕ → Normal → Normal
+    prefix zero t = t
+    prefix (suc n) t = s (prefix n t)
+
+    data Converts : Normal → Normal → Set where
+      zeros : Converts z z
+      rigid : ∀ {x y} → same x y → Converts (var x) (var y)
+      step : ∀ {u v} → Converts u v → Converts (s u) (s v)
+
+    -- After the common successors, unequal counts would compare a
+    -- successor against a rigid head. Neither can convert to the other.
+    counts : ∀ m n {x y} →
+      Converts (prefix m (var x)) (prefix n (var y)) → m ≡ n
+    counts zero zero (rigid eq) = refl
+    counts zero (suc n) ()
+    counts (suc m) zero ()
+    counts (suc m) (suc n) (step eq) rewrite counts m n eq = refl
+
+    tails : ∀ n {x y} →
+      Converts (prefix n (var x)) (prefix n (var y)) → same x y
+    tails zero (rigid eq) = eq
+    tails (suc n) (step eq) = tails n eq
+
+    restore : ∀ n {x y} → same x y →
+      Converts (prefix n (var x)) (prefix n (var y))
+    restore zero eq = rigid eq
+    restore (suc n) eq = step (restore n eq)
+
+    data Empty : Set where
+
+    -- A numeral reaches zero instead of a rigid tail.
+    no-literal : ∀ m n {x} → Converts (prefix m (var x)) (prefix n z) → Empty
+    no-literal zero zero ()
+    no-literal zero (suc n) ()
+    no-literal (suc m) zero ()
+    no-literal (suc m) (suc n) (step eq) = no-literal m n eq
+
+    -- One observation returns a predecessor that is still compact.
+    data Offset : Set where
+      offset : ℕ → Tail → Offset
+
+    data View : Set where
+      blocked : Tail → View
+      successor : Offset → View
+
+    observe : Offset → View
+    observe (offset zero x) = blocked x
+    observe (offset (suc n) x) = successor (offset n x)
+
+    expand : Offset → Normal
+    expand (offset n x) = prefix n (var x)
+
+    expose : View → Normal
+    expose (blocked x) = var x
+    expose (successor rest) = s (expand rest)
+
+    observe-correct : ∀ a → expose (observe a) ≡ expand a
+    observe-correct (offset zero x) = refl
+    observe-correct (offset (suc n) x) = refl
+
+    peel : ℕ → Offset → Maybe Offset
+    peel zero a = just a
+    peel (suc k) a with observe a
+    ... | blocked _ = nothing
+    ... | successor rest = peel k rest
+
+    peel-prefix : ∀ k n x → peel k (offset (k + n) x) ≡ just (offset n x)
+    peel-prefix zero n x = refl
+    peel-prefix (suc k) n x = peel-prefix k n x
+
+    stop-at-tail : ∀ n x → peel (suc n) (offset n x) ≡ nothing
+    stop-at-tail zero x = refl
+    stop-at-tail (suc n) x = stop-at-tail n x
+
+    -- Re-evaluating the quoted application with a concrete tail gives
+    -- the same numeral as substituting through every eager successor.
+    substitute : (Tail → ℕ) → Normal → Normal
+    substitute ρ z = z
+    substitute ρ (var x) = prefix (ρ x) z
+    substitute ρ (s t) = s (substitute ρ t)
+
+    concrete : ∀ ρ n x →
+      substitute ρ (expand (offset n x)) ≡ prefix (n + ρ x) z
+    concrete ρ zero x = refl
+    concrete ρ (suc n) x rewrite concrete ρ n x = refl
+
+    -- An assignment respecting the comparison of the tails preserves
+    -- every successful open comparison.
+    preserves : ∀ ρ → (∀ {x y} → same x y → ρ x ≡ ρ y) →
+      ∀ {u v} → Converts u v → substitute ρ u ≡ substitute ρ v
+    preserves ρ respects zeros = refl
+    preserves ρ respects (rigid eq) rewrite respects eq = refl
+    preserves ρ respects (step eq) rewrite preserves ρ respects eq = refl
+
+  -- A failed open comparison need not stay unequal under substitution.
+  -- Assigning 1 to one variable and 0 to the other closes the gap.
+  module ClosingExample where
+    open Rigid ℕ (λ x y → x ≡ y)
+
+    gap : ∀ n → n ≡ suc n → Empty
+    gap zero ()
+    gap (suc n) eq = gap n (predecessor eq)
+
+    distinct : ∀ n →
+      Converts (expand (offset n 1)) (expand (offset (suc n) 0)) → Empty
+    distinct n eq = gap n (counts n (suc n) eq)
+
+    coincide : ∀ n →
+      substitute (λ x → x) (expand (offset n 1)) ≡
+      substitute (λ x → x) (expand (offset (suc n) 0))
+    coincide zero = refl
+    coincide (suc n) rewrite coincide n = refl
+
 +-zero : ∀ m → m + 0 ≡ m
 +-zero zero = refl
 +-zero (suc m) rewrite +-zero m = refl
