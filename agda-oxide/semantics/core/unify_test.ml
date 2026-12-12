@@ -450,6 +450,36 @@ let () =
       check ~whole:false ~expected:false ();
       check ~same:true ~expected:false ();
       check ~capture:true ~expected:false ());
+  it "should keep the common positions of two linear variable spines" (fun () ->
+      let st = create ~max_steps:4096 () in
+      let meta = fresh_meta st in
+      let x = variable 0 and y = variable 1 and z = variable 2 in
+      let call a b = VFlex (meta, [ EApp b; EApp a ]) in
+      Unify.equate st 3 (call x y) (call x z);
+      Unify.equate st 3 (call x x) x;
+      assert_eq ~expected:false (meta_solved st meta);
+      assert_eq ~expected:true (Unify.try_stuck_family st);
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (postponed st);
+      assert_eq ~expected:true (Unify.convertible st 3 (call y z) y);
+      assert_eq ~expected:false (Unify.convertible st 3 (call y z) z));
+  it "should leave repeated and preserved spines alone" (fun () ->
+      let x = variable 0 and y = variable 1 and z = variable 2 in
+      let check ~preserved second =
+        let st = create ~max_steps:4096 () in
+        let meta = fresh_meta st in
+        let call arg = VFlex (meta, [ EApp arg; EApp x ]) in
+        Unify.equate st 3 (call second) (call z);
+        let solve () = Unify.try_stuck_family st in
+        let solved =
+          if preserved then preserve_meta_scope st meta solve else solve ()
+        in
+        assert_eq ~expected:false solved;
+        assert_eq ~expected:false (meta_solved st meta);
+        equal_int ~expected:1 (meta_count st)
+      in
+      check ~preserved:false x;
+      check ~preserved:true y);
   it "should choose the explicit field for a postponed result family" (fun () ->
       let record = variable 0 in
       let field = VRigid (0, [ EProj (0, 100) ]) in

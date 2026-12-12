@@ -2898,8 +2898,31 @@ let rec uses_field index field = function
       false
 
 (* Once the ordinary equations have settled, try the remaining family
-   equations that upstream solves by inverting an eta record constructor. *)
+   equations by intersecting variable spines or inverting an eta record. *)
 let try_stuck_family ?(projection = fun _ -> None) st =
+  (* For [?f x y = ?f x z], a solution can only use the common slots.
+     Require distinct bare variables on both sides, so neither repetition
+     nor pattern matching can identify two different arguments. *)
+  let intersect meta left right =
+    let rec common (xs @ local) (ys @ local) @ local =
+      match (xs, ys) with
+      | x :: xs, y :: ys ->
+          tick st;
+          exclave_ (x = y) :: common xs ys
+      | _ -> []
+    in
+    if st.metas.(meta).kept || st.metas.(meta).frozen then false
+    else
+      match
+        (argument_heads st [] 0 true left, argument_heads st [] 0 true right)
+      with
+      | Variables (arity, xs, true), Variables (other, ys, true)
+        when arity = other ->
+          let solved = st.solved in
+          narrow st meta arity (common xs ys) (fun keep -> keep);
+          st.solved <> solved
+      | _ -> false
+  in
   (* Upstream expands projected variables before pruning. For a single
      applied field among variables, check its head after that expansion
      without constructing a new context or changing the result. *)
@@ -3049,6 +3072,8 @@ let try_stuck_family ?(projection = fun _ -> None) st =
         let solved =
           try
             match (force st equation.left, force st equation.right) with
+            | VFlex (meta, left), VFlex (other, right) when meta = other ->
+                intersect meta left right
             | VFlex (meta, spine), value | value, VFlex (meta, spine) ->
                 candidate equation.level meta spine value
             | _ -> false

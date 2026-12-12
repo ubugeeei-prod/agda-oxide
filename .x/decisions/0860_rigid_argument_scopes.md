@@ -21,3 +21,25 @@ checked 840 definitions. Agx now accepts the pinned Biased file and
 its importer `Algebra.Module`, with 329 and zero definitions respectively.
 
 [Paired scope checks](../bench/history/2026_12_12_rigid_argument_scopes/README.md)
+
+## Intersect repeated occurrences of one unknown
+
+After the first change, `Algebra.Properties.Lattice` still needed to
+solve equations of the form `?f x y = ?f x z`. Once ordinary retries
+have stalled, intersect the two equal-length argument lists, retaining
+positions with the same variable. Require both lists to consist of
+distinct bare variables. Exclude kept and frozen metavariables and reuse
+the existing scope preservation guard and retry path. Intersection leaves
+a fresh unknown. A separate constraint must still determine it.
+
+In the new `unify.agda` case the diagonal equation determines the
+remaining function, and its result agrees by reflexivity with an explicit
+first projection. Agda and agx both reject the underconstrained case
+and an attempt to use a discarded variable. Agda also solves a variant
+with a repeated variable on one side that agx conservatively postpones.
+The model and tests cover only the linear intersection rule.
+
+Agda 2.8.0 checked the proof file with `--safe --double-check` and agx
+checked 842 definitions. The pinned Lattice root now passes with 87
+definitions. Its importer DistributiveLattice next reports a fixity
+conflict at 40:37.

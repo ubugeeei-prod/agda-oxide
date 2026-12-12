@@ -23,3 +23,13 @@ Median wall and user times stayed at 0.04 s and 0.02 s. Median peak RSS
 changed from 20,676,608 to 20,627,456 bytes and retired instructions
 increased from 384,506,647 to 389,344,876 (+1.26%). Other jobs ran
 concurrently. [Raw pairs](samples.csv)
+
+## Intersecting variable spines
+
+Compare `3dab85af` with its intersection change using two copies of the
+former revision's `unify.agda` in each invocation and otherwise the same
+protocol. Both builds accepted all 840 definitions per copy, including
+the prior family inference cases. Median wall and user times stayed
+at 0.10 s and 0.09 s. Median peak RSS grew from 28,917,760 to 28,934,144
+bytes and median retired instructions changed from 787,908,036 to
+787,880,907. [Raw pairs](intersection.csv)

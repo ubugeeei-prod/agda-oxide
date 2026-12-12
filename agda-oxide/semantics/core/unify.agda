@@ -46,6 +46,16 @@ module RigidOperation (f op : ℕ → ℕ → ℕ)
   computed : inferred ≡ use {f} (λ x y z p → cong x y {z} p) assoc
   computed = refl
 
+-- The first proof makes the second argument immaterial. Only then can
+-- the diagonal equation determine the operation.
+module _ (choose : {f : ℕ → ℕ → ℕ} → (∀ x y z → f x y ≡ f x z) →
+                   (∀ x → f x x ≡ x) → ℕ) where
+  inferred-choice : ℕ
+  inferred-choice = choose (λ x y z → refl) (λ x → refl)
+
+  agrees : inferred-choice ≡ choose {λ x _ → x} (λ x y z → refl) (λ x → refl)
+  agrees = refl
+
 module ReciprocalLevels where
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b
   same-result refl refl = refl
