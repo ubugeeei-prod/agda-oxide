@@ -63,6 +63,20 @@ module DependentOperand where
   finds-domain : apply-choice (right (λ {n} _ → n)) ≡ 4
   finds-domain = refl
 
+  _∘_ : {A B C : Set} → (B → C) → (A → B) → A → C
+  (f ∘ g) x = f (g x)
+
+  -- The result of choose supplies both section domains. The missing
+  -- functions take a hidden natural before the explicit tag.
+  inject : Choice Poly Poly → {n : ℕ} → Tagged n → Choice ℕ ℕ
+  inject = choose (left ∘_) (right ∘_)
+
+  left-law : inject (left (λ {n} _ → n)) (tag {3}) ≡ left 3
+  left-law = refl
+
+  right-law : inject (right (λ {n} _ → n)) (tag {4}) ≡ right 4
+  right-law = refl
+
 module RelationCarrier where
   Rel : Set → Set₁
   Rel A = A → A → Set

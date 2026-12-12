@@ -300,6 +300,35 @@ both n = refl
       rejects
         (pairs ^ "bad : ℕ\nbad = use p + useB p\n  where\n  p = 0 , 1\n")
         "A !=< B");
+  it "should use the result to infer hidden inputs of sections" (fun () ->
+      let prefix =
+        {|
+data _⊎_ (A B : Set) : Set where
+  left : A → A ⊎ B
+  right : B → A ⊎ B
+
+[_,_] : {A B : Set} {C : A ⊎ B → Set} →
+        ((x : A) → C (left x)) → ((x : B) → C (right x)) →
+        (x : A ⊎ B) → C x
+[ f , g ] (left a) = f a
+[ f , g ] (right b) = g b
+
+infixr 9 _∘_
+_∘_ : {A B C : Set} → (B → C) → (A → B) → A → C
+(f ∘ g) x = f (g x)
+
+module _ (P Q R : ℕ → Bool → Set) where
+  lift : (∀ {x y} → P x y → Q x y) ⊎ (∀ {x y} → P x y → R x y) →
+         ∀ {x y} → P x y → Q x y ⊎ R x y
+  lift =
+|}
+      in
+      let lift body = prefix ^ "    " ^ body ^ "\n" in
+      accepts (lift "[ left ∘_ , right ∘_ ]");
+      accepts (lift "[_,_] (left ∘_) (right ∘_)");
+      accepts (lift "[ (λ f → left ∘ f) , (λ g → right ∘ g) ]");
+      rejects (lift "[ right ∘_ , left ∘_ ]") "!=<";
+      rejects (lift "[ _∘_ left , _∘_ right ]") "!=<");
   it "should check an overloaded constructor section after its result is known"
     (fun () ->
       let prefix =

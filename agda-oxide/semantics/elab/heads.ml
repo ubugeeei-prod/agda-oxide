@@ -902,8 +902,36 @@ let check_application ~check ~apply e ctx token term type_
     | Some (Ambiguous _ as entity) -> Option.is_some (field_candidates e entity)
     | _ -> false
   in
+  let rec operand_kind = function
+    | Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _ ->
+        `Section
+    | Mixfix.Leaf { Parse.form = Parse.Ext_lambda _ | Parse.Absurd_lambda _; _ }
+      ->
+        `Clauses
+    | Mixfix.Leaf { Parse.form = Parse.Paren inner; _ } ->
+        Core.tick e.core;
+        operand_kind (tree_of e ctx inner)
+    | _ -> `Other
+  in
+  (* A section binds the open operand like a lambda. For example the
+     eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
+     both missing operands start with implicit binders. *)
   let waits = function
     | Constrained _ | Erased_instance _ -> true
+    | Waiting
+        ( {
+            arg_tree =
+              ( Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _
+              | Mixfix.Leaf { form = Parse.Paren _; _ } ) as tree;
+            arg_binders = [];
+            arg_checker = None;
+            _;
+          },
+          domain,
+          _,
+          _ )
+      when unknown_domain ctx.level domain && operand_kind tree = `Section ->
+        true
     | Waiting
         ({ arg_tree = Mixfix.Leaf atom; arg_checker = None; _ }, domain, _, _)
       ->
@@ -1097,17 +1125,6 @@ let check_application ~check ~apply e ctx token term type_
             let entity = operand_entity atom in
             (bare && is_overloaded entity) || overloaded_field entity
         | _ -> false)
-  in
-  let rec operand_kind = function
-    | Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _ ->
-        `Section
-    | Mixfix.Leaf { Parse.form = Parse.Ext_lambda _ | Parse.Absurd_lambda _; _ }
-      ->
-        `Clauses
-    | Mixfix.Leaf { Parse.form = Parse.Paren inner; _ } ->
-        Core.tick e.core;
-        operand_kind (tree_of e ctx inner)
-    | _ -> `Other
   in
   let has_lambda argument =
     match argument.arg_tree with
