@@ -2224,8 +2224,7 @@ and type_former st head =
   | Axiom | Datatype _ -> true
   | _ -> false
 
-and prune_neutral_arguments st level meta spine value =
-  let mentioned = free_variables level (quote st level value) in
+and rigid_outside st level mentioned value =
   (* Whether a variable outside the result occurs definitely rigidly.
      Bound variables of lambdas and function types never count. Arguments
      of a call blocked on a metavariable or on missing clauses may still
@@ -2269,6 +2268,15 @@ and prune_neutral_arguments st level meta spine value =
         forbidden scope argument || forbidden_spine scope rest
     | EProj _ :: rest -> forbidden_spine scope rest
   in
+  (* A neutral head contributes only its arguments. *)
+  match value with
+  | VDef (head, spine) when head <> erased -> forbidden_spine level spine
+  | VBlocked (_, spine, blocker) when blocker = rigid ->
+      forbidden_spine level spine
+  | _ -> forbidden level value
+
+and prune_neutral_arguments st level meta spine value =
+  let mentioned = free_variables level (quote st level value) in
   let rec collect (arguments @ local) arity spine @ local =
     match spine with
     | [] -> exclave_ Some (arity, arguments)
@@ -2311,12 +2319,13 @@ and prune_neutral_arguments st level meta spine value =
                   This (contains st i mentioned)
               | _ -> Null)
           | VRigid (head, _) -> This (contains st head mentioned)
-          | VBlocked (head, spine, blocker)
+          | VBlocked (head, _, blocker)
             when blocker = rigid && clause_neutral st head ->
-              This (not (forbidden_spine level spine))
-          | VDef (head, spine) when head <> erased && type_former st head ->
-              This (not (forbidden_spine level spine))
-          | (VPi _ | VSort _) as neutral -> This (not (forbidden level neutral))
+              This (not (rigid_outside st level mentioned argument))
+          | VDef (head, _) when head <> erased && type_former st head ->
+              This (not (rigid_outside st level mentioned argument))
+          | VPi _ | VSort _ ->
+              This (not (rigid_outside st level mentioned argument))
           | _ -> Null
         in
         match keep with

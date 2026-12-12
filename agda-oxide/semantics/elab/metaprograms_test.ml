@@ -1343,15 +1343,82 @@ ok = refl
             "telescope" );
           ("Literal", clause1 "[]" "vArg (lit p) ∷ []" "lit (nat 0)", "literal");
         ]);
+  it "should reserve a fresh name without requiring an unused declaration"
+    (fun () ->
+      accepts (run "bindTC (freshName \"f\") λ _ → unify h (lit (nat 0))"));
+  it "should check private auxiliaries in each tactic invocation" (fun () ->
+      let helper body finish =
+        header
+        ^ {|
+macro
+  make : Term → TC ⊤
+  make hole =
+    bindTC (checkType unknown unknown) λ value →
+    bindTC (freshName "aux") λ name →
+    bindTC (declareDef (vArg name) (def (quote ℕ) [])) λ _ →
+|}
+        ^ body ^ {|
+    bindTC (unify hole (def name [])) λ _ →
+    |} ^ finish
+        ^ "\n"
+      in
+      let define value =
+        "    bindTC (defineFun name (clause [] [] " ^ value ^ " ∷ [])) λ _ →"
+      in
+      let solve = "unify value (lit (nat 3))" in
+      let use = "result : ℕ\nresult = make\n" in
+      let source = helper (define "value") solve ^ use in
+      accepts (source ^ "two : ℕ\ntwo = make\nok : result ≡ two\nok = refl\n");
+      accepts
+        (helper (define "value") "unify value (var 0 [])"
+        ^ "f : ℕ → ℕ\nf n = make\nok : f 3 ≡ 3\nok = refl\n");
+      rejects (source ^ "bad : result ≡ 2\nbad = refl\n") "!=<";
+      rejects (source ^ "bad : ℕ\nbad = aux\n") "not in scope";
+      rejects (helper "" solve ^ use) "Missing definition for aux";
+      rejects
+        (helper (define "value") "returnTC tt" ^ use)
+        "unsolved metavariable";
+      rejects
+        (helper (define "(def name [])") solve ^ use)
+        "termination checking failed");
+  it "should roll back a constant candidate for a variable family" (fun () ->
+      accepts
+        (header
+       ^ {|
+data Shape : (Set → Set) → Set₁ where
+  constant : {B : Set} → Shape (λ _ → B)
+  varying : Shape (λ X → X)
+macro
+  choose : Term → TC ⊤
+  choose hole =
+    catchTC
+      (bindTC (checkType unknown unknown) λ temporary →
+       bindTC (unify temporary (lit (nat 4))) λ _ →
+       unify (con (quote constant) []) hole)
+      (unify hole (con (quote varying) []))
+value : Shape (λ X → X)
+value = choose
+ok : value ≡ varying
+ok = refl
+|}
+        ));
+  it "should discard temporary holes and solutions before the handler"
+    (fun () ->
+      accepts
+        (run
+           {|catchTC
+  (bindTC (checkType unknown unknown) λ temporary →
+   bindTC (unify temporary (lit (nat 1))) λ _ →
+   bindTC (unify h temporary) λ _ → typeError [])
+  (bindTC (checkType unknown unknown) λ replacement →
+   bindTC (unify replacement (lit (nat 2))) λ _ →
+   unify h replacement)|}
+        ^ "ok : x ≡ 2\nok = refl\n"));
   it "should refuse generation that agx does not support" (fun () ->
       List.iter
         (fun (body, reason) ->
           rejects (generating ^ body) ("unsupported: " ^ reason))
         [
-          ( "y : ℕ\n\
-             y = unquote λ h → bindTC (freshName \"f\") λ _ → unify h (lit \
-             (nat 0))\n",
-            "freshName outside unquoteDecl and unquoteDef" );
           ( "unquoteDecl x = catchTC (bindTC (quoteTC (ℕ → ℕ)) λ t → \
              declareDef (vArg x) t) (returnTC tt)\n",
             "declareDef inside catchTC" );

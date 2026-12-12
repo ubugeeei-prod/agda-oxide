@@ -68,8 +68,8 @@ let missing_sealed_signature e token name =
        | Transparent | Sealing_abstract -> "abstract")
        name)
 
-let[@zero_alloc strict] declaration_deferral e ~projected_field =
-  if projected_field || e.defer_local_types then Some true else None
+let[@zero_alloc strict] declaration_deferral e ~defer_metas =
+  if defer_metas || e.defer_local_types then Some true else None
 
 type overlap = More_patterns | Specialized | Disjoint
 
@@ -311,7 +311,7 @@ let in_scope e (written : written_scope) run =
 (* [written_in]: a postponed definition is checked again in the scope its
    clauses are written in. *)
 let rec define_function ?(trailing = As_written) ?written_in ?field_modules
-    ?(projected_field = false) e ctx id token nodes =
+    ?(defer_metas = false) e ctx id token nodes =
   let written = Option.value written_in ~default:(current_scope e) in
   let postpone =
     e.nesting = 0
@@ -396,7 +396,7 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
     | Some written -> in_scope e written compile_here
   in
   let finish tree =
-    finish_function ~field_modules ~projected_field e ctx id token nodes mark
+    finish_function ~field_modules ~defer_metas e ctx id token nodes mark
       outer_modules tree
   in
   if not postpone then finish (compile ())
@@ -428,7 +428,7 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
              }
             :: Option.value e.postponed_definitions ~default:[])
 
-and finish_function ~field_modules ~projected_field e ctx id token nodes mark
+and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
     outer_modules tree =
   let clause_modules = e.clause_modules in
   e.clause_modules <- outer_modules;
@@ -440,9 +440,7 @@ and finish_function ~field_modules ~projected_field e ctx id token nodes mark
   check_catchalls e id nodes;
   (* The enclosing definition's mark also covers its where declarations. *)
   let also = signature_ranges e id in
-  finish_declaration
-    ?defer:(declaration_deferral e ~projected_field)
-    e mark ~also;
+  finish_declaration ?defer:(declaration_deferral e ~defer_metas) e mark ~also;
   install e id (wrap ctx.level tree);
   (match tree with Body _ -> capture_let_value e id | _ -> ());
   (match field_modules with
@@ -559,7 +557,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
         | _ -> infer ctx
       in
       finish_declaration
-        ?defer:(declaration_deferral e ~projected_field:false)
+        ?defer:(declaration_deferral e ~defer_metas:false)
         e mark;
       let id = add_function e ctx name (quote e ctx type_) in
       if e.compile_time > 0 then Ids.replace e.session.erased id ();
@@ -582,9 +580,7 @@ let pattern_binding e (ctx : ctx) token (clause : Parse.clause) =
   let term, type_ = Expression.infer e ctx (Option.get clause.rhs) in
   let term, type_ = Heads.insert_implicit e ctx term type_ in
   (* The body can determine arguments of a record used in a local pattern. *)
-  finish_declaration
-    ?defer:(declaration_deferral e ~projected_field:false)
-    e mark;
+  finish_declaration ?defer:(declaration_deferral e ~defer_metas:false) e mark;
   e.auxiliaries <- e.auxiliaries + 1;
   let value =
     add_function e ctx
@@ -604,8 +600,8 @@ let pattern_binding e (ctx : ctx) token (clause : Parse.clause) =
 
 (* Define a function from its clauses. Clauses that project the result
    define it field by field, each field as a function of its own. *)
-let rec define_group ?(allow_named = true) ?(projected_field = false)
-    ?field_modules e ctx id name head mine =
+let rec define_group ?(allow_named = true) ?(defer_metas = false) ?field_modules
+    e ctx id name head mine =
   let projected = List.exists Copatterns.projected mine in
   if
     (not projected)
@@ -614,7 +610,7 @@ let rec define_group ?(allow_named = true) ?(projected_field = false)
     let mine =
       if projected then Copatterns.mixed_branches e ctx mine else mine
     in
-    define_function ?field_modules ~projected_field
+    define_function ?field_modules ~defer_metas
       ~trailing:(if e.shadowing then Let_binding else As_written)
       e ctx id head
       (build_nodes ~allow_named e ctx name mine None)
@@ -651,7 +647,7 @@ let rec define_group ?(allow_named = true) ?(projected_field = false)
     in
     let field_modules = if named then Some (ref []) else field_modules in
     Copatterns.define e id parts (fun (part : Copatterns.part) ->
-        define_group ?field_modules ~allow_named ~projected_field:defer e ctx
+        define_group ?field_modules ~allow_named ~defer_metas:defer e ctx
           part.auxiliary part.name part.token part.clauses);
     Copatterns.refute_missing e head missing;
     List.iter (Copatterns.check_boundary e head) boundaries;
@@ -660,7 +656,7 @@ let rec define_group ?(allow_named = true) ?(projected_field = false)
     in
     e.deferred <- others;
     finish_declaration
-      ?defer:(declaration_deferral e ~projected_field)
+      ?defer:(declaration_deferral e ~defer_metas)
       e mark
       ~also:(List.map (fun (_, first, limit) -> (first, limit)) own);
     (match field_modules with

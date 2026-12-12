@@ -16,7 +16,7 @@ open Session
    type error while checking an unquoted term. [catchTC] recovers from it. *)
 exception Failed of string
 
-(* What an unquoting declaration lets its metaprogram declare and define. *)
+(* Definitions owned by one invocation of the TC interpreter. *)
 type generation = {
   (* Names that [unquoteDecl] or [freshName] made and that are not declared
      yet, with the token that names each in the declaration, if any. *)
@@ -29,6 +29,7 @@ type generation = {
   (* The names the declaration brings into scope, with their tokens. *)
   mutable scoped : (int * int) list;
   mutable next_key : int;
+  tactic : bool;
 }
 
 (* Where the variables of a generated clause are: Agda numbers the
@@ -43,8 +44,8 @@ type run = {
   token : int;
   kit : Quotation.kit;
   (* The holes that this run gave the computation, by metavariable: their
-     term, their type, and the size of the context they belong to. *)
-  holes : (int, term * value * int) Hashtbl.t;
+     term, their type, and the environment they belong to. *)
+  holes : (term * value * value list) Generated.t ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
@@ -62,8 +63,8 @@ type run = {
      Agda resolves a reflected variable before it inserts them, so they
      have no number. *)
   inserted : int list;
-  (* The declaration that runs the computation, if one does. *)
-  generation : generation option;
+  (* Most tactics never declare a name. *)
+  generation : generation Lazy.t;
   (* How many [catchTC] computations are running, whose effects a failure
      undoes. *)
   catching : int ref;
@@ -149,9 +150,9 @@ let declared_or_reserved r value =
 let name r value =
   match view r value with
   | VLit (Name (Defined_name id | Refixed_name (id, _)))
-    when match r.generation with
-         | Some generation -> Hashtbl.mem generation.reserved id
-         | None -> false ->
+    when match (Core.global r.e.core id).type_ with
+         | Def head -> head = Core.erased
+         | _ -> false ->
       (* Agda fails internally on a name it has not declared yet. *)
       unsupported r.e r.token "a name that is not declared yet"
   | VLit (Name name) ->
@@ -464,11 +465,11 @@ let rec unreflect ?(infer = false) r ctx value expected =
   | VCon (id, [ meta; spine ]) when id = kit.meta -> (
       let hole =
         match (view r meta, items r spine) with
-        | VLit (Metavariable meta), [] -> Hashtbl.find_opt r.holes meta
+        | VLit (Metavariable meta), [] -> Generated.find_opt meta !(r.holes)
         | _ -> None
       in
       match hole with
-      | Some (term, type_, level) when level = ctx.level -> typed term type_
+      | Some (term, type_, env) when env == ctx.env -> typed term type_
       | _ ->
           unsupported e r.token
             "unquoting a metavariable other than the hole of the tactic")
@@ -629,15 +630,20 @@ and apply ~infer r ctx term type_ spine expected =
       ~apply:Expression.apply_arguments r.e ctx r.token term type_ arguments
       expected
 
-(* The unquoting declaration that runs the computation: declaring and
-   defining names is refused anywhere else, and inside [catchTC], whose
-   failure would have to undo the declarations. *)
+let new_generation ~tactic =
+  {
+    reserved = Hashtbl.create 4;
+    definable = Hashtbl.create 4;
+    told = [];
+    scoped = [];
+    next_key = 0;
+    tactic;
+  }
+
+(* A failed catchTC branch cannot undo a new global. *)
 let generating r what =
   if !(r.catching) > 0 then unsupported r.e r.token (what ^ " inside catchTC");
-  match r.generation with
-  | Some generation -> generation
-  | None ->
-      unsupported r.e r.token (what ^ " outside unquoteDecl and unquoteDef")
+  Lazy.force r.generation
 
 (* A name for a definition that is not declared yet. Agda's [freshName] and
    the names of [unquoteDecl] are names without a definition; agx reserves
@@ -683,6 +689,7 @@ let declare_definition r ~postulate argument type_ =
       let closed = close ctx term in
       global.type_ <- closed;
       global.type_value <- Core.eval e.core [] closed;
+      if ctx.level > 0 then Ids.replace e.session.module_parameters id ctx.level;
       if e.root then e.session.definitions <- e.session.definitions + 1;
       Hashtbl.remove generation.reserved id;
       generation.told <- id :: generation.told;
@@ -934,8 +941,14 @@ let define_function r name_value clauses continuation =
                      (fun (path, (node : node)) -> (path, node.body))
                      nodes)
               else
-                Definitions.define_function e r.origin id r.token
-                  (List.map snd nodes))))
+                (* A later bind in the tactic can still constrain the
+                   signature. The enclosing declaration owns these metas. *)
+                Definitions.define_function ~defer_metas:generation.tactic e
+                  r.origin id r.token (List.map snd nodes))));
+  (* A tactic can immediately use the function in [unify], before its
+     enclosing group is complete. Reject direct loops before evaluation.
+     The ordinary group check still covers mutual calls. *)
+  if generation.tactic then Termination.check e [ (id, r.token) ]
 
 (* Agda's error message for [typeError]: the parts side by side. *)
 let message r ctx parts =
@@ -966,6 +979,46 @@ type returned = Evaluated of value | With_operand of value * closure
 let returned_value = function
   | Evaluated value | With_operand (value, _) -> value
 
+let reflect_hole r ctx hole type_ =
+  let meta =
+    match Core.spine_view [] hole with
+    | Meta meta, _ -> meta
+    | _ -> raise (Internal "a tactic's hole is a metavariable")
+  in
+  r.holes := Generated.add meta (hole, type_, ctx.env) !(r.holes);
+  let reflected =
+    App (App (Con r.kit.meta, Lit (Metavariable meta)), Con r.kit.nil)
+  in
+  eval r.e ctx reflected
+
+(* A constructor candidate can require a constant family to depend on a
+   fresh binder. Fail that candidate before recursing on its arguments.
+   Only a spine of bare variables gives an exact scope. *)
+let wake_branch e =
+  Core.wake e.core;
+  let escapes level flex value =
+    match Core.force e.core flex with
+    | VFlex (_, spine) ->
+        let rec collect slots = function
+          | [] ->
+              Core.rigid_outside e.core level slots (Core.force e.core value)
+          | EApp (VRigid (slot, [])) :: rest ->
+              Core.tick e.core;
+              collect (slot :: slots) rest
+          | _ -> false
+        in
+        collect [] spine
+    | _ -> false
+  in
+  List.iter
+    (fun (eq : Core.postponed) ->
+      if
+        (not (Core.waits_on_guard e.core eq))
+        && (escapes eq.level eq.left eq.right
+           || escapes eq.level eq.right eq.left)
+      then raise Mismatch)
+    e.core.postponed
+
 let rec run r ctx computation continuations =
   let e = r.e in
   tick e.core;
@@ -981,6 +1034,7 @@ let rec run r ctx computation continuations =
           run r ctx first (Then (next, continuations))
       | Some "AGDATCMUNIFY", [ left; right ] ->
           unify r ctx left right;
+          if !(r.catching) > 0 then wake_branch e;
           proceed r ctx (VCon (r.unit, [])) continuations
       | Some "AGDATCMTYPEERROR", [ _; _; parts ] ->
           raise (Failed (message r ctx parts))
@@ -994,6 +1048,16 @@ let rec run r ctx computation continuations =
           proceed r ctx
             (quote_value r ctx ~normalising type_ (lazy (sort_of r ctx type_)))
             continuations
+      | Some "AGDATCMCHECKTYPE", [ term; type_ ]
+        when match (view r term, view r type_) with
+             | VCon (t, []), VCon (ty, []) ->
+                 t = r.kit.unknown && ty = r.kit.unknown
+             | _ -> false ->
+          (* The descriptor can live in Setω. Infer its type from use,
+             and check the solution against that type like a tactic hole. *)
+          let domain = eval e ctx (fresh_meta e ctx) in
+          let hole = Metas.typed_meta e ctx r.token domain in
+          proceed r ctx (reflect_hole r ctx hole domain) continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ] ->
           let normalising = !(r.normalising) && can_reflect r term in
           let type_ = eval e ctx (fst (type_of r ctx type_)) in
@@ -1337,7 +1401,7 @@ and unify r ctx left right =
 and remember r ctx hole term =
   match Core.spine_view [] hole with
   | Meta meta, _ -> (
-      match Hashtbl.find_opt r.holes meta with
+      match Generated.find_opt meta !(r.holes) with
       | Some (written, _, _) when written == hole ->
           r.e.unquoted <-
             (meta, (hole, term, ctx.level))
@@ -1374,12 +1438,23 @@ and settle_new r earlier constructors =
 and catch r ctx first handler =
   let e = r.e in
   let result = ref None in
+  (* Nested alternatives can wake their parents' equations. Keep unrelated
+     equations from the enclosing declaration outside the outermost trial. *)
+  let outer = e.core.postponed in
+  let saved = if !(r.catching) = 0 then [] else outer in
+  let holes = !(r.holes) and withheld = !(r.withheld) in
+  let stand_ins = Hashtbl.length r.stand_ins in
   let obligations = e.obligations
   and unquoted = e.unquoted
   and constructor_obligations = e.constructor_obligations
   and instance_obligations = e.instance_obligations
   and warnings = e.warnings in
   let restore () =
+    r.holes := holes;
+    r.withheld := withheld;
+    for key = Hashtbl.length r.stand_ins - 1 downto stand_ins do
+      Hashtbl.remove r.stand_ins key
+    done;
     e.obligations <- obligations;
     e.unquoted <- unquoted;
     e.constructor_obligations <- constructor_obligations;
@@ -1388,11 +1463,29 @@ and catch r ctx first handler =
   in
   match
     Core.trial ~commit:true r.e.core (fun () ->
+        e.core.postponed <- saved;
         incr r.catching;
         Fun.protect ~finally:(fun () -> decr r.catching) @@ fun () ->
         try
           result := Some (run r ctx first Done);
-          settle_new r obligations constructor_obligations
+          settle_new r obligations constructor_obligations;
+          (* Retry only the equations introduced by this branch. A branch
+             must settle them all before the trial can commit. *)
+          let rec recent acc pending =
+            if pending == saved then List.rev acc
+            else
+              match pending with
+              | [] ->
+                  unsupported e r.token
+                    "catchTC across a changed constraint queue"
+              | eq :: rest ->
+                  Core.tick e.core;
+                  recent (eq :: acc) rest
+          in
+          e.core.postponed <- recent [] e.core.postponed;
+          match Core.retry e.core with
+          | Some _ -> raise Mismatch
+          | None -> if e.core.postponed = [] then e.core.postponed <- outer
         with
         | Failed _ -> raise Mismatch
         | Error diagnostic when recoverable diagnostic -> raise Mismatch)
@@ -1410,7 +1503,7 @@ let start e ctx token =
     e;
     token;
     kit = Quotation.kit e token ~outer:ctx.level;
-    holes = Hashtbl.create 1;
+    holes = ref (Generated.of_list []);
     unit = (Core.datatype_info e.core unit_type).constructors.(0);
     operations =
       List.filter_map
@@ -1423,7 +1516,7 @@ let start e ctx token =
     normalising = ref false;
     origin = ctx;
     inserted = [];
-    generation = None;
+    generation = lazy (new_generation ~tactic:true);
     catching = ref 0;
     clause = None;
   }
@@ -1436,24 +1529,37 @@ let capture_operands e (execute @ local) =
         execute
   | None -> execute ()
 
+let check_generated r generation =
+  let e = r.e and token = r.token in
+  (* Agda's [isDefined] for each name the declaration told. *)
+  List.iter
+    (fun id ->
+      let spelling = spelling_of r id in
+      if Hashtbl.mem generation.reserved id then
+        fail e token ("Unbound name: " ^ spelling)
+      else
+        match (Core.global e.core id).definition with
+        | Function { tree = None; _ } when is_pending e id ->
+            fail e token ("Missing definition for " ^ spelling)
+        | _ -> ())
+    (List.rev generation.told)
+
 (* Agda's [unquoteTactic]: run [tactic] on [hole], a new metavariable of
    [type_] applied to the context, reflected as [meta x []]. *)
 let run_on_hole r ctx (tactic @ local) hole type_ =
   let e = r.e in
-  let meta =
-    match Core.spine_view [] hole with
-    | Meta meta, _ -> meta
-    | _ -> raise (Internal "a tactic's hole is a metavariable")
-  in
-  Hashtbl.replace r.holes meta (hole, type_, ctx.level);
-  let reflected =
-    App (App (Con r.kit.meta, Lit (Metavariable meta)), Con r.kit.nil)
-  in
+  let reflected = reflect_hole r ctx hole type_ in
   let execute () =
     let tactic = tactic () in
-    ignore (run r ctx (Core.apply e.core tactic (eval e ctx reflected)) Done)
+    ignore (run r ctx (Core.apply e.core tactic reflected) Done);
+    if Lazy.is_val r.generation then check_generated r (Lazy.force r.generation)
   in
-  try capture_operands e execute with Failed message -> fail e r.token message
+  let generated = e.generated in
+  Fun.protect
+    ~finally:(fun () -> e.generated <- generated)
+    (fun () ->
+      try capture_operands e execute
+      with Failed message -> fail e r.token message) [@nontail]
 
 (* The tactic of an omitted argument. *)
 let run_tactic e ctx token tactic hole type_ =
@@ -1633,15 +1739,7 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
   (match kind with
   | Parse.Unquote_data -> unsupported e token "unquoteDecl data"
   | Parse.Unquote_decl | Parse.Unquote_def -> ());
-  let generation =
-    {
-      reserved = Hashtbl.create 4;
-      definable = Hashtbl.create 4;
-      told = [];
-      scoped = [];
-      next_key = 0;
-    }
-  in
+  let generation = new_generation ~tactic:false in
   let ids =
     List.map
       (fun name_token ->
@@ -1680,7 +1778,7 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
     erased_position e true (fun () ->
         Expression.check e inner value (eval e inner (tc_unit e token)))
   in
-  let r = { (start e ctx token) with generation = Some generation } in
+  let r = { (start e ctx token) with generation = Lazy.from_val generation } in
   let continuation =
     match before_final_clauses with None -> Done | Some use -> Final_local use
   in
@@ -1691,18 +1789,7 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
          capture_operands e (fun () ->
              ignore (run r ctx (eval e inner computation) continuation))
        with Failed message -> fail e token message);
-      (* Agda's [isDefined] for each name the declaration told. *)
-      List.iter
-        (fun id ->
-          let spelling = spelling_of r id in
-          if Hashtbl.mem generation.reserved id then
-            fail e token ("Unbound name: " ^ spelling)
-          else
-            match (Core.global e.core id).definition with
-            | Function { tree = None; _ } when is_pending e id ->
-                fail e token ("Missing definition for " ^ spelling)
-            | _ -> ())
-        (List.rev generation.told));
+      check_generated r generation);
   List.iter
     (fun (id, name_token) ->
       declare e (text e name_token) (global_entity id ctx.level 0))
