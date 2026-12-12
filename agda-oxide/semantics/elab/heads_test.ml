@@ -361,6 +361,21 @@ constant = refl
 function : first (suc , true) raise one ≡ raise one
 function = refl
 |});
+  it "should use the result after a named implicit before a pattern lambda"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source argument last =
+        {|
+choose : ∀ {ℓ} {A B : Set ℓ} → (A → B) → A → List B
+choose f x = f x ∷ []
+test : List (Bool → Bool)
+test = choose {|}
+        ^ argument ^ " = Bool} (λ { x false → x ; x true → " ^ last
+        ^ " }) true\n"
+      in
+      accepts ~options (source "A" "false");
+      rejects ~options (source "A" "[]") "!=< Bool";
+      rejects ~options (source "X" "false") "unexpected hidden argument");
   it "should use the result family to type a later lambda" (fun () ->
       accepts
         {|

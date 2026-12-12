@@ -1345,6 +1345,16 @@ let check_application ~check ~apply e ctx token term type_
         let result = Core.instantiate e.core closure (eval e ctx argument) in
         plan term applied_family defer_functions result rest
           (Ready argument :: operands)
+    | ( VPi ({ visibility = Implicit; _ }, _, _),
+        ({ arg_visibility = Implicit; _ } as argument) :: (next :: _ as rest) )
+      when has_clauses next ->
+        (* A written hidden argument can skip earlier binders by name.
+           Consume it with the ordinary insertion rules, then let the
+           result determine the type matched by the following clauses. *)
+        let term, result =
+          apply e ctx token (build term operands) type_ [ argument ]
+        in
+        plan term applied_family defer_functions result rest []
     | _ -> in_order term operands type_ arguments
   in
   plan term false false type_ arguments []
