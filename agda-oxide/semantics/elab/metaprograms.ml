@@ -1067,7 +1067,9 @@ let rec run r ctx computation continuations =
             continuations
       | Some (("AGDATCMNORMALISE" | "AGDATCMREDUCE") as operation), [ term ] ->
           let type_ = eval e ctx (fresh_meta e ctx) in
-          let term = unreflect r ctx term type_ in
+          (* Both operations infer the reflected expression. Leave
+             trailing hidden binders available to the reducer. *)
+          let term = unreflect ~infer:true r ctx term type_ in
           (* A withheld type can have a representable normal form. Check
              for stand-ins after unquoting it in the caller's context. *)
           let value = eval e ctx term in

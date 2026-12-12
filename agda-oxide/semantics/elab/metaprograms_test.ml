@@ -16,6 +16,57 @@ let () =
       ]
   in
   let run tactic = header ^ "x : ℕ\nx = unquote (λ h → " ^ tactic ^ ")\n" in
+  it "should normalise plain partial calls but keep blocked and sealed heads"
+    (fun () ->
+      let source =
+        header
+        ^ {|
+first : ℕ → ℕ → ℕ → ℕ
+first x y z = x
+matchOn : ℕ → ℕ → ℕ
+matchOn x zero = x
+matchOn x (suc y) = y
+opaque
+  secret : ℕ → ℕ
+  secret x = x
+
+observe : Term → Term → TC ⊤
+observe (lam visible (abs _ (lit (nat n)))) h = unify h (lit (nat n))
+observe (def _ _) h = unify h (lit (nat 0))
+observe _ _ = typeError []
+macro
+  read : Term → Term → TC ⊤
+  read t h = bindTC (normalise t) λ v → observe v h
+
+test : read (first 3 7) ≡ 3
+test = refl
+blocked : read (matchOn 9) ≡ 0
+blocked = refl
+sealed : read secret ≡ 0
+sealed = refl
+|}
+      in
+      accepts source;
+      rejects (source ^ "wrong : read (first 3 7) ≡ 7\nwrong = refl\n") "!=<");
+  it "should preserve hidden binders when normalising a partial application"
+    (fun () ->
+      let source =
+        header
+        ^ {|
+pick : ℕ → {k : ℕ} → ℕ → ℕ
+pick n {k} m = k
+shape : Term → Term → TC ⊤
+shape (lam hidden (abs _ (lam visible (abs _ (var 1 []))))) h = unify h (lit (nat 1))
+shape _ h = unify h (lit (nat 0))
+macro
+  inspect : Term → Term → TC ⊤
+  inspect t h = bindTC (normalise t) λ v → shape v h
+ok : inspect (pick 2) ≡ 1
+ok = refl
+|}
+      in
+      accepts source;
+      rejects (source ^ "wrong : inspect (pick 2) ≡ 0\nwrong = refl\n") "!=<");
   it "should check inferred macro types and quote arguments of aliases"
     (fun () ->
       let alias =

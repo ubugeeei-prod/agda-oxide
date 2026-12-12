@@ -583,11 +583,64 @@ let reflect_tc_term ?(operand = false) e ctx kit term type_ =
          term expected)
   else None
 
-(* TC normalisation reads back a value, including reductions inside
-   arguments and binders. TC operations preserve the lambda shape of
-   their result, while the surface [quoteTerm] eta-contracts its input. *)
+(* TC normalisation keeps lambdas. A definition with a plain clause
+   can reduce even before all its arguments arrive. Read the remaining
+   binders from its checked type, stopping at any unresolved match.
+   Ordinary quotation and conversion keep the original application. *)
 let reflect_normal_form e ctx kit value type_ =
-  reflect_tc_term e ctx kit (Core.quote e.core ctx.level value) type_
+  let core = e.core in
+  let rec normal level value =
+    Core.enter core;
+    let result =
+      match Core.force core value with
+      | VLam (binder, closure) ->
+          let body = Core.instantiate core closure (VRigid (level, [])) in
+          Lam (binder, normal (level + 1) body)
+      | VDef (id, spine) -> (
+          let global = Core.global core id in
+          let expanded =
+            match global.definition with
+            | Function { tree = Some (Bind _ as tree); builtin = None; _ }
+              when Core.rewrite_rules_for core id = [] ->
+                supply level [] global.type_value tree (List.rev spine)
+            | _ -> None
+          in
+          match expanded with
+          | Some term -> term
+          | None -> Core.quote core level value)
+      | _ -> Core.quote core level value
+    in
+    core.depth <- core.depth - 1;
+    result
+  and supply level env type_ tree args =
+    Core.tick core;
+    match (tree, args) with
+    | Bind next, EApp x :: rest -> (
+        match Core.force core type_ with
+        | VPi (_, _, closure) ->
+            supply level (x :: env) (Core.instantiate core closure x) next rest
+        | _ -> None)
+    | Bind _, [] -> expand level env type_ tree
+    | _ -> None
+  and expand level env type_ = function
+    | Bind next -> (
+        Core.tick core;
+        match Core.force core type_ with
+        | VPi (binder, _, closure) ->
+            Core.enter core;
+            let x = VRigid (level, []) in
+            let body =
+              expand (level + 1) (x :: env)
+                (Core.instantiate core closure x)
+                next
+            in
+            core.depth <- core.depth - 1;
+            Option.map (fun body -> Lam (binder, body)) body
+        | _ -> None)
+    | Body body -> Some (normal level (Core.eval core env body))
+    | _ -> None
+  in
+  reflect_tc_term e ctx kit (normal ctx.level value) type_
 
 (* In an otherwise opaque constructor, expose fields whose checked syntax
    survives. A later field can depend on an earlier one, so instantiate
