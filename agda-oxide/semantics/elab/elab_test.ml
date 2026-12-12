@@ -1336,6 +1336,30 @@ edge p f x y i j = p (rec p f x) (rec p f y) i
       rejects ~options:cubical
         (data ^ "  bad : (x y : T Bool) → x ≡p y\n")
         "applied to the declared parameters");
+  it "should keep point fields out of recursive path arguments" (fun () ->
+      let prefix =
+        interval
+        ^ {|
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+data T (A : Set) : Set where
+  up : A → T A
+  squash : (x y : T A) → x ≡p y
+module _ {A : Set} where
+  rec2 : {B : Set} → ((x y : B) → x ≡p y) → (A → A → B) → T A → T A → B
+  rec2 p f (up x) (up y) = f x y
+|}
+      in
+      let outer =
+        "  rec2 p f (squash x y i) z = p (rec2 p f x z) (rec2 p f y z) i\n"
+      in
+      let check a b =
+        prefix ^ "  rec2 p f (up x) (squash y z i) = p (rec2 p f (up x) " ^ a
+        ^ ") (rec2 p f (up x) " ^ b ^ ") i\n" ^ outer
+      in
+      accepts ~options:cubical (check "y" "z");
+      rejects ~options:cubical (check "y" "y") "at the endpoint i1";
+      rejects ~options:cubical (check "z" "z") "at the endpoint i0";
+      rejects ~options:cubical (prefix ^ outer) "incomplete pattern matching");
   it "should check path endpoints built from earlier point constructors"
     (fun () ->
       let path =

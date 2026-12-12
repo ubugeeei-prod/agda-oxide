@@ -885,7 +885,9 @@ let recursive_path_cases e (p : problem) variable token =
     when Ids.mem e.session.higher_inductive data
          && Options.cubical e.options = `Full
          && variable = p.ctx.level - 1
-         && List.length p.exposed = p.ctx.level - p.flexible
+         && (match p.exposed with
+            | latest :: _ -> latest.exposed_slot = variable
+            | [] -> false)
          && p.boundaries = [] ->
       let parameters = arguments_of_spine spine in
       let case constructor =

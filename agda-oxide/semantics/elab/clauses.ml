@@ -662,6 +662,25 @@ let index_refinements e (before : ctx) split (after : ctx) =
   if after_bound == before.bound then []
   else collect fields [] before.bound after_bound (drop fields after.env)
 
+(* The branch environment also contains fields from earlier splits.
+   Keep their refined constructors in the owner's argument slots, but
+   do not pass the fields themselves as additional arguments. *)
+let owner_arguments e (p : problem) env =
+  let rec collect slot exposed args = function
+    | [] -> (
+        match exposed with
+        | [] -> args
+        | _ -> raise (Internal "missing path owner argument"))
+    | value :: rest -> (
+        Core.tick e.core;
+        match exposed with
+        | arg :: tail when arg.exposed_slot = slot ->
+            collect (slot - 1) tail (value :: args) rest
+        | _ when slot < p.flexible -> List.rev_append (value :: rest) args
+        | _ -> collect (slot - 1) exposed args rest)
+  in
+  collect (p.ctx.level - 1) p.exposed [] env
+
 let rec compile e (p : problem) =
   let normalized, bounds = normalize e p [] in
   let tree =
@@ -1316,16 +1335,17 @@ and split e p (row : row) variable absurd token =
                          endpoint, leaving recursive field calls neutral. *)
                       let endpoint point =
                         let env = point :: List.tl p.ctx.env in
+                        let args = owner_arguments e p env in
                         match point with
                         | VCon (id, fields) -> (
                             match points.((constructor_of e id).ordinal) with
                             | Some (count, tree) when List.length fields = count
                               ->
                                 Core.run e.core p.owner tree (fields @ env)
-                                  (p.ctx.level + count) [] (List.rev env)
+                                  (p.ctx.level + count) [] args
                             | _ -> unsupported e token "a forward path endpoint"
                             )
-                        | _ -> Core.apply_global e.core p.owner (List.rev env)
+                        | _ -> Core.apply_global e.core p.owner args
                       in
                       (slot, endpoint x, endpoint y) :: p.boundaries
                   | Some _ ->
