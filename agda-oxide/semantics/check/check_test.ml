@@ -5,6 +5,54 @@ let () =
   describe "check" @@ fun it ->
   let check text = Check.run (Source.of_string text) in
 
+  it "should check an operand once its result family ignores the value"
+    (fun () ->
+      let header =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+apply : {B : Nat → Set} → ((x : Nat) → B x) → (x : Nat) → B x
+apply f x = f x
+count : Nat → Nat
+count zero = zero
+count (suc n) = count n
+keep : Nat → Nat
+keep n = n
+family : (n : Nat) → n ≡ n
+family n = refl
+|}
+      in
+      let run mode ?max_steps body =
+        Check.run ~eval_mode:mode ?max_steps (Source.of_string (header ^ body))
+      in
+      let use arg = "result : Nat\nresult = apply keep " ^ arg ^ "\n" in
+      let live = "live : 0 ≡ 0\nlive = apply family (count 8)\n" in
+      let input = use "(count 1024)" ^ live in
+      let fuel =
+        Check.remaining_steps (Result.get_ok (run Core.Reference input))
+      in
+      let used = 100_000_000 - fuel in
+      List.iter
+        (fun mode ->
+          let remaining text =
+            Check.remaining_steps (Result.get_ok (run mode text))
+          in
+          equal_int ~expected:fuel (remaining (use "(count 1)" ^ live));
+          equal_int ~expected:0
+            (Check.remaining_steps
+               (Result.get_ok (run mode ~max_steps:used input)));
+          Test.assert_eq
+            ~expected:
+              (Result.get_error
+                 (run Core.Reference ~max_steps:(used - 1) input))
+            (Result.get_error (run mode ~max_steps:(used - 1) input));
+          List.iter
+            (fun bad ->
+              let diagnostic = Result.get_error (run mode bad) in
+              Test.assert_eq ~expected:Check.Typing diagnostic.kind)
+            [ use "true"; "bad : 0 ≡ 0\nbad = apply family 1\n" ])
+        [ Core.Reference; Core.Cached; Core.Native; Core.Projection ]);
+
   it "should project the right constructor field at the reference checking cost"
     (fun () ->
       let header =

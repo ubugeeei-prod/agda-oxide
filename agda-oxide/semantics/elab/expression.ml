@@ -1855,11 +1855,10 @@ and apply_with_instances e ctx token pending term type_ arguments =
               erased_position e binder.erased (fun () ->
                   check_argument e ctx argument domain)
             in
-            (* A codomain that does not mention the argument does not need
-               its value; evaluating it anyway makes an operator chain
-               quadratic in its length. *)
+            (* Check the operand first. Its inferred family may now ignore
+               the value, even when the written codomain mentions it. *)
             let argument_value =
-              if Core.free_in 0 closure.body then eval e ctx value
+              if Core.codomain_needs_argument e.core closure then eval e ctx value
               else VDef (Core.erased, [])
             in
             apply_with_instances e ctx token pending

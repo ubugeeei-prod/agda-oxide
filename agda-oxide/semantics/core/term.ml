@@ -1216,6 +1216,37 @@ let[@zero_alloc strict] rec free_in_range bound count (term @ local) =
 let[@zero_alloc strict] free_in_prefix count (term @ local) =
   count > 0 && free_in_range 0 count term
 
+(* In the codomain [B x], checking the operand can solve B to a constant
+   family. Inspect only the current solution and its supplied applications.
+   A projection or a missing lambda leaves the dependency unknown. *)
+let codomain_needs_argument st (closure : closure) =
+  (* Spend one unit per node. A negative result also covers syntax outside
+     the binder-free fragment, which uses ordinary evaluation. *)
+  let rec remaining budget = function
+    | _ when budget <= 0 -> -1
+    | Var 0 | Lam _ | Pi _ | Sort _ -> -1
+    | Var _ | Def _ | Con _ | Lit _ | Meta _ -> budget - 1
+    | Proj (record, _, _) -> remaining (budget - 1) record
+    | App (fn, arg) -> remaining (remaining (budget - 1) fn) arg
+  in
+  let rec ignores_last binders body spine =
+    match (body, spine) with
+    | _, [] -> remaining 256 body >= 0
+    | Lam (_, inner), EApp _ :: rest when binders > 0 ->
+        ignores_last (binders - 1) inner rest
+    | _ -> false
+  in
+  match closure.body with
+  | App (Var i, Var 0) when i > 0 && i <= 32 && st.operand_capture = None -> (
+      match lookup closure.env (i - 1) with
+      | VFlex (id, spine) -> (
+          match st.metas.(id).solution with
+          | Some (VLam (_, family)) -> not (ignores_last 32 family.body spine)
+          | _ -> true)
+      | VLam (_, family) -> not (ignores_last 0 family.body [])
+      | _ -> true)
+  | body -> free_in 0 body
+
 (* Whether the variable occurs outside the arguments of metavariables. An
    occurrence among those arguments may be gone once the metavariable is
    solved; one outside them stays. *)

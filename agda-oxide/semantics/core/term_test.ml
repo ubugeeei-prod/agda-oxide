@@ -492,6 +492,37 @@ let () =
         (free_rigidly 0 (Lam (explicit "x", Var 1))
         && not (free_rigidly 0 (Lam (explicit "x", Var 0))))
         "binders shift the variable");
+  it "should check the current family solution before dropping an operand"
+    (fun () ->
+      let st = create () in
+      let m = fresh_meta st in
+      let binder = explicit "x" in
+      let family body = VLam (binder, { env = []; body }) in
+      let needs fn =
+        codomain_needs_argument st
+          { env = [ zero_level; fn ]; body = App (Var 2, Var 0) }
+      in
+      let argument = EApp (VRigid (0, [])) in
+      let applied = VFlex (m, [ argument ]) in
+      assert_eq ~expected:true (needs applied);
+      st.metas.(m).solution <- Some (family (Lam (binder, Var 1)));
+      assert_eq ~expected:false (needs applied);
+      assert_eq ~expected:true (needs (VFlex (m, [ EProj (0, 1) ])));
+      assert_eq ~expected:true (needs (VFlex (m, [ argument; argument ])));
+      st.metas.(m).solution <- Some (family (Lam (binder, Var 0)));
+      assert_eq ~expected:true (needs applied);
+      st.metas.(m).solution <- None;
+      assert_eq ~expected:true (needs applied);
+      assert_eq ~expected:false (needs (family (Def level_zero)));
+      assert_eq ~expected:true (needs (family (App (Meta m, Var 0))));
+      assert_eq ~expected:true (needs (family (Proj (Var 0, 0, 1))));
+      let rec shared n =
+        if n = 0 then Def level_zero
+        else
+          let sub = shared (n - 1) in
+          App (sub, sub)
+      in
+      assert_eq ~expected:true (needs (family (shared 30))));
   it "should find rigid variables in dependent domains and codomains" (fun () ->
       let binder = explicit "x" in
       assert_eq ~expected:true (free_rigidly 0 (Pi (binder, Var 0, Var 0)));

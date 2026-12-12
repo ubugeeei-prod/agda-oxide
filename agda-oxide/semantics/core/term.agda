@@ -138,3 +138,30 @@ module RewriteBucket where
   prepend-equivalent : ∀ h body rest →
     for-head h (rule h body ∷ rest) ≡ rule h body ∷ for-head h rest
   prepend-equivalent h body rest rewrite same-head h = refl
+
+-- The binder-free fragment recognized in a solved family. A capture at
+-- slot i has index suc i in the environment extended by the operand.
+module IndependentFamily (V : Set) (apply : V → V → V) (project : ℕ → V → V) where
+  data Body : Set where
+    fixed : V → Body
+    capture : ℕ → Body
+    app : Body → Body → Body
+    proj : ℕ → Body → Body
+
+  extend : V → (ℕ → V) → ℕ → V
+  extend x env zero = x
+  extend x env (suc i) = env i
+
+  interpret : Body → (ℕ → V) → V
+  interpret (fixed value) env = value
+  interpret (capture i) env = env (suc i)
+  interpret (app f a) env = apply (interpret f env) (interpret a env)
+  interpret (proj i r) env = project i (interpret r env)
+
+  independent : ∀ body env x y →
+    interpret body (extend x env) ≡ interpret body (extend y env)
+  independent (fixed _) env x y = refl
+  independent (capture _) env x y = refl
+  independent (app f a) env x y
+    rewrite independent f env x y | independent a env x y = refl
+  independent (proj i r) env x y rewrite independent r env x y = refl
