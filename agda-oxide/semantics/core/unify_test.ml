@@ -1743,6 +1743,66 @@ let () =
         (Unify.probe_equate st 2
            (VDef (pair, [ EApp (variable 1) ]))
            (VDef (pair, [ EApp (variable 0) ]))));
+  it "should compare nested partial applications once at each depth" (fun () ->
+      let compare ~max_steps ~max_depth =
+        let st = create ~max_steps ~max_depth () in
+        let binder = explicit "_" in
+        let arrow = Pi (binder, set, set) in
+        let wrap =
+          function_of st "wrap"
+            (Pi (binder, arrow, arrow))
+            (Bind (Bind (Body (App (Var 1, Var 0)))))
+        in
+        let leaf = variable 0 in
+        let rec nest n =
+          if n = 0 then leaf else VDef (wrap, [ EApp (nest (n - 1)) ])
+        in
+        let left = nest 32 and right = nest 32 in
+        assert_eq ~expected:true (Unify.convertible st 1 left right);
+        equal_int ~expected:0 (remaining_steps st);
+        equal_int ~expected:0 (depth st)
+      in
+      compare ~max_steps:32 ~max_depth:32;
+      raises ~expected:"step budget"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () -> compare ~max_steps:31 ~max_depth:32);
+      raises ~expected:"depth budget"
+        ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+        (fun () -> compare ~max_steps:32 ~max_depth:31));
+  it "should compare the results by eta when partial arguments disagree"
+    (fun () ->
+      let st = create () in
+      let binder = explicit "_" in
+      let binary = Pi (binder, set, Pi (binder, set, set)) in
+      let compare name body =
+        let id = function_of st name binary (Bind (Bind (Body body))) in
+        let partial x = VDef (id, [ EApp (variable x) ]) in
+        Unify.convertible st 2 (partial 0) (partial 1)
+      in
+      assert_eq ~expected:true (compare "second" (Var 0));
+      assert_eq ~expected:false (compare "first" (Var 1)));
+  it "should still solve erased arguments of equal partial applications"
+    (fun () ->
+      let st = create () in
+      let hidden = { (explicit "A") with irrelevant = true } in
+      let keep =
+        function_of st "keep"
+          (Pi (hidden, set, Pi (explicit "B", set, set)))
+          (Bind (Bind (Body (Var 0))))
+      in
+      let partial value =
+        VDef (keep, [ EApp (VDef (erased, [ EApp value ])) ])
+      in
+      let meta = fresh_meta st in
+      mark_irrelevant_goal st meta;
+      let x = variable 0 in
+      let hole = VFlex (meta, [ EApp x ]) in
+      let left = partial hole and right = partial x in
+      assert_eq ~expected:true (Unify.convertible st 1 left right);
+      assert_eq ~expected:false (meta_solved st meta);
+      Unify.equate st 1 left right;
+      assert_eq ~expected:x (Eval.force st hole);
+      assert_eq ~expected:[] (postponed st));
   it "should fail a trial whose assignment makes a postponed equation false"
     (fun () ->
       (* Upstream's [solveAwakeConstraints] inside [checkCandidateForMeta]. *)

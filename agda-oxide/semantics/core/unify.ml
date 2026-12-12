@@ -817,17 +817,19 @@ and unify st solving level left right =
         else if partial_element st left left_spine then
           unify_on_faces st solving level left left_spine
             (VDef (right, right_spine))
-        else if
-          left <> erased && awaits_argument st left
-          && not (same_spine st level left_spine right_spine)
-        then
-          (* Upstream compares terms of a function type by eta, so a
-             partial application unfolds once both sides are applied; its
-             arguments are not compared one by one. *)
-          let fresh = VRigid (level, []) in
-          unify st solving (level + 1)
-            (apply st (VDef (left, left_spine)) fresh)
-            (apply st (VDef (right, right_spine)) fresh)
+        else if left <> erased && awaits_argument st left then
+          (* [same_spine] compares all arguments without solving. Only a
+             solving pass can still reuse erased evidence on success. *)
+          if same_spine st level left_spine right_spine then (
+            if solving then unify_spine st true level left_spine right_spine)
+          else
+            (* Upstream compares terms of a function type by eta, so a
+               partial application unfolds once both sides are applied; its
+               arguments are not compared one by one. *)
+            let fresh = VRigid (level, []) in
+            unify st solving (level + 1)
+              (apply st (VDef (left, left_spine)) fresh)
+              (apply st (VDef (right, right_spine)) fresh)
         else if left <> erased then
           match (global st left).definition with
           | Primitive Path_apply -> (
