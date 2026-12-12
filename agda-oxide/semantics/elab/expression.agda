@@ -8,6 +8,21 @@ open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
 
+-- The second operand determines the family of the first operand's
+-- record pattern. The equality then determines its first field.
+module RecordPattern where
+  apply : {P : ℕ → Set} → (Σ ℕ P → ℕ) → Σ ℕ P → ℕ
+  apply f pair = f pair
+
+  witness : Σ ℕ (λ n → n ≡ zero)
+  witness = zero , refl
+
+  result : ℕ
+  result = (apply (λ { (_ , refl) → 1 })) witness
+
+  computes : result ≡ 1
+  computes = refl
+
 module InferredRecord where
   module Qualified where
     record Witness (A : Set) : Set where

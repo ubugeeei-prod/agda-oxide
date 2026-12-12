@@ -44,6 +44,53 @@ same n p = 0
         "[DefinitionIsErased]";
       rejects ~options "k : @0 ℕ → ℕ\nk zero = 0\nk (suc n) = 1\n"
         "[SplitError.ErasedDatatype");
+  it "should wait for a record family before splitting a field in a clause"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      accepts ~options
+        {|
+open import Agda.Builtin.Sigma
+
+apply : {P : ℕ → Set} → (Σ ℕ P → ℕ) → Σ ℕ P → ℕ
+apply f pair = f pair
+
+witness : Σ ℕ (λ n → n ≡ zero)
+witness = zero , refl
+
+result : ℕ
+result = (apply (λ { (_ , refl) → 1 })) witness
+
+test : result ≡ 1
+test = refl
+|};
+      rejects ~options
+        {|
+open import Agda.Builtin.Sigma
+
+apply : {P : ℕ → Set} → (Σ ℕ P → ℕ) → ((n : ℕ) → P n) → ℕ
+apply f h = f (0 , h 0)
+
+result : ℕ
+result = (apply (λ { (_ , refl) → 1 })) (λ n → refl {x = n})
+|}
+        "cannot eliminate the reflexive equation";
+      let prefix =
+        {|
+open import Agda.Builtin.Sigma
+
+apply : {A : Set} → (Σ ℕ (λ _ → A) → ℕ) → A → ℕ
+apply f x = f (0 , x)
+
+result : ℕ
+result = (apply (λ { (_ , true) → 1|}
+      in
+      let both = prefix ^ " ; (_ , false) → 2 })) " in
+      accepts ~options (both ^ "false\ntest : result ≡ 2\ntest = refl\n");
+      rejects ~options (prefix ^ " })) true\n") "incomplete pattern matching";
+      rejects ~options
+        (prefix ^ " ; (_ , false) → true })) true\n")
+        "Bool !=< Nat";
+      rejects ~options (both ^ "_\n") "cannot match on a value");
   it "should check erased pattern lambdas only in erased contexts" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let definition = "f : @0 ℕ → ℕ\nf = λ @0 { n → n }\n" in

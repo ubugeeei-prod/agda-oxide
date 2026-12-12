@@ -773,7 +773,7 @@ and clause_operand (expr : Parse.expr) =
    metavariable. Agda postpones it until the type is known; here it waits
    with the ambiguous constructors, and is checked as it stands if nothing
    settles the type. A clause that only binds variables is checked now. *)
-and waits_for_telescope e ctx expected =
+and waits_for_telescope ?(record_patterns = false) e ctx expected =
   let rec domain level type_ =
     match Core.force e.core type_ with
     | VFlex _ -> true
@@ -781,6 +781,14 @@ and waits_for_telescope e ctx expected =
         if binder.visibility = Explicit then
           (match Core.force e.core domain_type with
           | VFlex _ -> true
+          | VDef (data, _ :: _) as value when record_patterns -> (
+              (* A known record head can hide a field whose type is still
+                 open. In [(_ , refl)] a later operand can supply the
+                 family of the second projection before the nested split. *)
+              match datatype_of e data with
+              | Some { record = true; defined = true; _ } ->
+                  term_has_meta e (Core.quote e.core level value)
+              | _ -> false)
           | _ -> false)
           ||
           (* The result can depend on what the match learns, so it waits for
@@ -824,7 +832,8 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
        like a variable. Use the same reading as the eventual split. *)
     | atoms -> first_match (resolve_pattern_arguments e ctx atoms)
   in
-  waits_for_telescope e ctx expected && List.exists clause_matches clauses
+  waits_for_telescope ~record_patterns:true e ctx expected
+  && List.exists clause_matches clauses
 
 and postpone_lambda e ctx (expr : Parse.expr) expected =
   Core.set_origin e.core expr.first;
