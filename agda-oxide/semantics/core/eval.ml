@@ -581,6 +581,41 @@ let rec bind_call tree env size arguments =
   | Bind tree, a :: rest -> bind_call tree (a :: env) (size + 1) rest
   | _ -> #(tree, env, size, arguments)
 
+(* [remaining] counts available arguments after the outer lambda. A partial
+   application can therefore leave another lambda as its residual body. *)
+let rec applied_leaf body remaining =
+  if remaining = 0 then This body
+  else
+    match body with
+    | Lam (_, inner) -> applied_leaf inner (remaining - 1)
+    | _ -> Null
+
+(* [tail] is a suffix of [values]. In this interval values already occur in
+   de Bruijn order. A residual closure needs fresh binding cells above its
+   own captures because the caller's cells can carry quotation provenance. *)
+let[@tail_mod_cons] rec bind_slice values tail captured =
+  if values == tail then captured
+  else
+    match values with
+    | value :: more -> value :: bind_slice more tail captured
+    | [] -> assert false
+
+let[@tail_mod_cons] rec slice_spine values tail =
+  if values == tail then []
+  else
+    match values with
+    | value :: more -> EApp value :: slice_spine more tail
+    | [] -> assert false
+
+(* Reconstruct the ordinary collector state at the first gap or other head.
+   [rest] grows in call order, leaving the first argument outside the list. *)
+let rec collect_slice values tail rest =
+  match values with
+  | value :: more ->
+      if more == tail then #(value, rest)
+      else collect_slice more tail (value :: rest)
+  | [] -> assert false
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -592,6 +627,13 @@ let rec eval st env term =
       | None -> VFlex (id, []))
   | Lam (binder, body) -> VLam (binder, { env; body })
   | Pi (binder, domain, body) -> VPi (binder, eval st env domain, { env; body })
+  | App (App (head, Var previous), Var index)
+    when previous = index + 1 && st.operand_capture = None -> (
+      let supplied = drop_variables env index in
+      match supplied with
+      | _ :: _ :: tail ->
+          eval_variable_call st env supplied tail (previous + 1) 2 head
+      | _ -> raise (Internal "unbound variable"))
   | App (fn, operand) -> (
       (* Most operands are variables: read them without the stack check,
          poll, and dispatch that a call to [eval] pays on entry. *)
@@ -614,6 +656,43 @@ let rec eval st env term =
       project st (eval st env record) field projection
   | Sort sort -> VSort (eval_sort st env sort)
   | Lit literal -> VLit literal
+
+(* Every consumed operand is an in-scope variable. [supplied] starts with
+   the rightmost argument, and [tail] starts at the next unconsumed slot. *)
+and eval_variable_call st env supplied tail next count head =
+  match (head, tail) with
+  | App (fn, Var index), _ :: more when index = next ->
+      eval_variable_call st env supplied more (index + 1) (count + 1) fn
+  | _ -> (
+      let result =
+        match head with
+        | Meta id -> eval_meta_slice st id supplied tail count
+        | _ -> Null
+      in
+      match result with
+      | This value -> value
+      | Null ->
+          let #(first, rest) = collect_slice supplied tail [] in
+          eval_application_from st env tail next head first rest)
+
+and eval_meta_slice st id supplied tail count =
+  match st.metas.(id).solution with
+  | None -> This (VFlex (id, slice_spine supplied tail))
+  | Some (VLam (_, closure)) -> (
+      match applied_leaf closure.body (count - 1) with
+      | Null -> Null
+      | This body ->
+          enter st;
+          let value =
+            match body with
+            | Var slot when slot >= count -> lookup closure.env (slot - count)
+            | Var slot -> lookup supplied slot
+            | Def _ | Con _ | Lit _ | Meta _ -> eval st [] body
+            | _ -> eval st (bind_slice supplied tail closure.env) body
+          in
+          st.depth <- st.depth - 1;
+          This value)
+  | Some _ -> Null
 
 and eval_sort st env = function
   | Universe level -> VUniverse (eval st env level)

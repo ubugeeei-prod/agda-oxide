@@ -314,6 +314,130 @@ let () =
       raises ~expected:"depth budget"
         ~matches:(function Resource_exhausted Depth -> true | _ -> false)
         (fun () -> ignore (Eval.eval (create ~max_depth:0 ()) [] applied)));
+  it "should use the current meta solution on a slice of an open environment"
+    (fun () ->
+      let check mode =
+        let st = create ~eval_mode:mode ~max_depth:1 ~max_steps:0 () in
+        let id = fresh_meta st in
+        let env = List.init 7 (fun i -> VRigid (i, [])) in
+        let captured = [ VLit (Nat 11); VLit (Nat 13) ] in
+        let binder = explicit "_" in
+        let call = App (App (App (Meta id, Var 4), Var 3), Var 2) in
+        let run () = Eval.eval st env call in
+        let neutral = run () in
+        let supplied = List.map (List.nth env) [ 2; 3; 4 ] in
+        assert_eq
+          ~expected:(VFlex (id, List.map (fun v -> EApp v) supplied))
+          neutral;
+        let solve body =
+          st.metas.(id).solution <-
+            Some
+              (Eval.eval st captured
+                 (Lam (binder, Lam (binder, Lam (binder, body)))))
+        in
+        List.iteri
+          (fun slot expected ->
+            solve (Var slot);
+            require (run () == expected) "selected a different value";
+            require
+              (Eval.force st neutral == expected)
+              "replaying the unsolved spine changed its result")
+          (supplied @ captured);
+        solve (Lam (binder, Var 3));
+        (match run () with
+        | VLam (_, closure) ->
+            assert_eq ~expected:(supplied @ captured) closure.env;
+            require
+              (Eval.drop_variables closure.env 3 == captured)
+              "lost the captured suffix";
+            require
+              (closure.env != Eval.drop_variables env 2)
+              "aliased the caller's bindings"
+        | _ -> fail "expected a residual closure");
+        st.metas.(id).solution <- None;
+        assert_eq ~expected:neutral (run ());
+        equal_int ~expected:0 (depth st);
+        equal_int ~expected:0 (remaining_steps st)
+      in
+      List.iter check [ Reference; Cached; Native; Projection ]);
+  it "should release the meta's depth slot before applying surplus arguments"
+    (fun () ->
+      let st = create ~max_depth:1 ~max_steps:0 () in
+      let binder = explicit "_" in
+      let id = fresh_meta st in
+      let identity = Eval.eval st [] (Lam (binder, Var 0)) in
+      let selected = VRigid (4, []) in
+      let env = [ selected; VLit (Nat 8); identity; VLit (Nat 99) ] in
+      let term = App (App (App (Meta id, Var 2), Var 1), Var 0) in
+      let solve body = st.metas.(id).solution <- Some (Eval.eval st [] body) in
+      solve (Lam (binder, Lam (binder, Var 1)));
+      require (Eval.eval st env term == selected) "lost the surplus argument";
+      equal_int ~expected:0 (depth st);
+      solve (Lam (binder, Lam (binder, Lam (binder, Var 3))));
+      raises ~expected:"unbound capture"
+        ~matches:(function Internal "unbound variable" -> true | _ -> false)
+        (fun () -> ignore (Eval.eval st env term)));
+  it "should keep the original syntax of a quoted variable run" (fun () ->
+      let st = create () in
+      let id = add st "quote" set Axiom in
+      let env = List.init 4 (fun i -> VRigid (i, [])) in
+      let operand = Var 1 in
+      let term = App (App (App (Def id, Var 3), Var 2), operand) in
+      Eval.with_operand_capture st ~quotation:id ~return:None (fun () ->
+          let result = Eval.eval st env term in
+          match Eval.captured_operand st result with
+          | Some closure ->
+              require (closure.env == env) "lost the quotation environment";
+              assert_eq ~expected:operand closure.body
+          | None -> fail "missing quoted operand"));
+  it "should resume an interrupted variable run in the original argument order"
+    (fun () ->
+      let st = create ~max_steps:0 () in
+      let env = List.init 9 (fun i -> VLit (Nat i)) in
+      let id = fresh_meta st in
+      let apply head args =
+        List.fold_left (fun fn arg -> App (fn, arg)) head args
+      in
+      let check args expected =
+        assert_eq
+          ~expected:
+            (VFlex (id, List.map (fun n -> EApp (VLit (Nat n))) expected))
+          (Eval.eval st env (apply (Meta id) args))
+      in
+      check [ Var 8; Var 2; Var 2; Var 1; Var 0 ] [ 0; 1; 2; 2; 8 ];
+      check [ Var 0; Lit (Nat 12); Var 4; Var 3 ] [ 3; 4; 12; 0 ];
+      let st = create ~max_depth:0 ~max_steps:0 () in
+      let id = fresh_meta st in
+      let b = explicit "_" in
+      st.metas.(id).solution <- Some (Eval.eval st [] (Lam (b, Lam (b, Var 0))));
+      raises ~expected:"unbound argument before binder depth"
+        ~matches:(function Internal "unbound variable" -> true | _ -> false)
+        (fun () -> ignore (Eval.eval st env (apply (Meta id) [ Var 9; Var 8 ])));
+      raises ~expected:"binder depth"
+        ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+        (fun () -> ignore (Eval.eval st env (apply (Meta id) [ Var 8; Var 7 ]))));
+  it
+    "should project a solved meta from consecutive variables without allocating"
+    (fun () ->
+      let st = create ~max_depth:1 ~max_steps:0 () in
+      let id = fresh_meta st in
+      let b = explicit "_" in
+      st.metas.(id).solution <-
+        Some (Eval.eval st [] (Lam (b, Lam (b, Lam (b, Var 1)))));
+      let env =
+        Sys.opaque_identity
+          [ VRigid (0, []); VRigid (1, []); VRigid (2, []); VRigid (3, []) ]
+      in
+      let call = App (App (App (Meta id, Var 3), Var 2), Var 1) in
+      let expected = List.nth env 2 in
+      let iterations = 100_000 in
+      Test.measure_allocation "meta_argument_run" ~iterations
+        ~expected:iterations (fun () ->
+          let hits = ref 0 in
+          for _ = 1 to iterations do
+            if Eval.eval st env call == expected then incr hits
+          done;
+          !hits));
   it "should preserve every argument and the captured environment" (fun () ->
       let st = create ~max_depth:1 ~max_steps:0 () in
       let binder = explicit "_" in

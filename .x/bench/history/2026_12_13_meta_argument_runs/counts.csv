@@ -1,0 +1,5 @@
+module,unsolved,lambda_variable,lambda_variable_consecutive,other_lambda,other_lambda_consecutive,other_solution,all_consecutive
+Data/Rational/Solver,331556,27240162,22770992,9363488,7230210,247,30266627
+Cubical/Foundations/Cubes/Subtypes,62354,4782001,4366013,1462575,1266745,0,5684989
+Data/Bool/Solver,65708,435552,420708,189257,182239,42,657473
+Data/Nat/Properties,50225,361752,353747,160976,157362,42,554867

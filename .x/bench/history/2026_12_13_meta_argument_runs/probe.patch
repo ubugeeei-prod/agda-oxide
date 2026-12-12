@@ -1,0 +1,81 @@
+--- a/trial/probe.ml
++++ b/trial/probe.ml
+@@ -1,35 +1,40 @@
+ open Core
+
+ let run shape arity iterations =
+-  let st = create ~max_depth:1 ~max_steps:(iterations + 10) () in
+-  let rec wrap n tree = if n = 0 then tree else wrap (n - 1) (Bind tree) in
+-  let neutral = shape = "blocked" in
+-  let env = List.init arity (fun i -> if neutral && i = 0 then VRigid (0, []) else VLit (Nat i)) in
+-  let index = arity / 2 in
+-  let ordinary = Body (Var index) in
+-  let body = match shape with
+-    | "split" | "blocked" ->
+-        Split_literal { slot = arity - 1; cases = [: :]; fallback = ordinary }
+-    | "bound" -> Bound (Var index, Body (Var 0))
+-    | "partial" -> Bind ordinary
+-    | _ -> ordinary in
+-  let fn = Function { tree = Some (wrap arity body); constant = None; builtin = None } in
+-  let id = add_global st ~name:"probe" ~type_:(Var 0) ~type_value:(VRigid (0, [])) fn in
+-  let term = List.fold_left (fun head i -> App (head, Var i)) (Def id)
+-    (List.init arity (fun i -> arity - i - 1)) in
++  let st = create ~max_depth:2 ~max_steps:0 () in
++  let binder = explicit "_" in
++  let rec wrap n body =
++    if n = 0 then body else wrap (n - 1) (Lam (binder, body))
++  in
++  let id = fresh_meta st in
++  let env = List.init (arity + 3) (fun i -> VRigid (i, [])) in
++  let capture = VLit (Nat 27) in
++  let indices = List.init arity (fun i ->
++      if i = 1 && shape = "gap" then arity + 1 else arity - i) in
++  let args = List.rev_map (List.nth env) indices in
++  let slot = arity / 2 in
++  let leaf = match shape with
++    | "capture" -> Var arity
++    | "computed" -> App (Lam (binder, Var 0), Var slot)
++    | "partial" -> Lam (binder, Var 1)
++    | _ -> Var slot in
++  if shape <> "open" then
++    st.metas.(id).solution <- Some (eval st [capture] (wrap arity leaf));
++  let term = List.fold_left (fun fn i -> App (fn, Var i)) (Meta id) indices in
+   let expected = match shape with
+-    | "partial" -> VDef (id, List.map (fun v -> EApp v) env)
+-    | "blocked" -> VBlocked (id, List.map (fun v -> EApp v) env, rigid)
+-    | _ -> List.nth env index in
+-  let stuck = neutral || shape = "partial" in
++    | "open" -> VFlex (id, List.map (fun v -> EApp v) args)
++    | "partial" -> List.hd args
++    | "capture" -> capture
++    | _ -> List.nth args slot in
++  let check = match shape with
++    | "partial" -> (function VLam (_, c) -> instantiate st c capture == expected | _ -> false)
++    | "open" -> (fun v -> v = expected)
++    | _ -> (fun v -> v == expected) in
+   let batch count =
+-    let fuel = remaining_steps st in
+     for _ = 1 to count do
+-      let actual = eval st env term in
+-      if not (actual == expected || (stuck && actual = expected)) then failwith "wrong result"
++      if not (check (eval st env term)) then failwith "wrong value"
+     done;
+-    if remaining_steps st <> fuel - (if stuck then 0 else count) || depth st <> 0
+-    then failwith "wrong budget" in
++    if remaining_steps st <> 0 || depth st <> 0 then failwith "wrong budget" in
+   batch 5;
+   Gc.full_major ();
+   let {Bench.wall_ns; allocated_bytes; _} = Bench.measure ~iterations batch in
+--- a/trial/rounds.ml
++++ b/trial/rounds.ml
+@@ -18,8 +18,8 @@
+     let order n xs = if n mod 2 = 0 then xs else List.rev xs in
+     if Sys.argv.(1) = "micro" then (
+       print_endline "round,variant,shape,arity,iterations,wall_ns,allocated_bytes";
+-      let cases = ["body",1;"body",2;"body",3;"body",8;"body",32;
+-        "bound",8;"split",8;"partial",8;"blocked",8] in
++      let cases = ["project",2;"project",3;"project",8;"project",32;"project",128;
++        "capture",8;"computed",8;"open",8;"gap",8;"partial",8] in
+       for round = 0 to rounds do
+         List.iter (fun (shape,n) -> List.iter (fun (v,root) ->
+           let _,row,err = run out err (root ^ "/trial/probe.exe")

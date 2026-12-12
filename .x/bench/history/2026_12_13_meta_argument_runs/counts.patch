@@ -1,0 +1,78 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index cad470fc..0069f2fc 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -581,6 +581,24 @@ let rec bind_call tree env size arguments =
+   | Bind tree, a :: rest -> bind_call tree (a :: env) (size + 1) rest
+   | _ -> #(tree, env, size, arguments)
+
++let call_counts = Iarray.init 50 (fun _ -> Atomic.make 0)
++let bump n = Atomic.incr (Iarray.get call_counts n)
++let () = at_exit (fun () -> Iarray.iteri (fun i cell -> Printf.eprintf "count,%d,%d\n" i (Atomic.get cell)) call_counts)
++let count_meta st term =
++  let rec walk n previous consecutive = function
++  | App (fn, Var i) -> walk (n+1) i (consecutive && (n=0 || i=previous+1)) fn
++  | App (fn, _) -> walk (n+1) 0 false fn
++  | Meta id ->
++     let rec project n = function Lam (_, b) when n>0 -> project (n-1) b
++        | Var _ when n=0 -> true | _ -> false in
++     (match st.metas.(id).solution with
++      | None -> bump 40
++      | Some (VLam (_,{body;_})) ->
++         if project (n-1) body then (bump 41; if consecutive then bump 42)
++         else (bump 43; if consecutive then bump 44)
++      | Some _ -> bump 45);
++     if consecutive then bump 46
++  | _ -> () in walk 0 0 true term
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -593,6 +611,8 @@ let rec eval st env term =
+   | Lam (binder, body) -> VLam (binder, { env; body })
+   | Pi (binder, domain, body) -> VPi (binder, eval st env domain, { env; body })
+   | App (fn, operand) -> (
++      count_meta st term;
++      (match fn with Var _ -> bump 0 | Lam _ -> bump 1 | _ -> ());
+       (* Most operands are variables: read them without the stack check,
+          poll, and dispatch that a call to [eval] pays on entry. *)
+       let argument =
+@@ -683,7 +703,12 @@ and eval_application_from st env tail next head first rest =
+                 (fun spine value -> EApp value :: spine)
+                 [ EApp first ] rest )
+       | definition -> apply_definition st id definition (first :: rest))
+-  | _ -> apply_from st (eval st env head) first rest
++  | _ ->
++      (match head with
++       | Var i -> bump 2; bump (if i = next then 3 else if i > next then 4 else 5);
++           if i >= 4 then bump 6
++       | Lam _ -> bump 7 | _ -> bump 8; bump (match head with Con _ -> 17 | Proj _ -> 18 | Meta _ -> 19 | _ -> 20));
++      apply_from st (eval st env head) first rest
+
+ (* A restart at slot zero needs no traversal. For a gap, skip four cells
+    per iteration as in [Term.lookup], retaining the original suffix. *)
+@@ -2257,6 +2282,9 @@ and builtin_nat st builtin arguments =
+   | _ -> Null
+
+ and case_body st body env arguments =
++  bump (if arguments = [] then 9 else 10);
++  (match body with Lam _ -> bump (if arguments = [] then 11 else 12)
++   | Var _ -> bump 13 | App _ -> bump 14 | Def _ -> bump 15 | _ -> bump 16);
+   tick st;
+   let value = eval st env body in
+   apply_all st value arguments
+@@ -2344,6 +2372,7 @@ and apply_all st fn = function
+   | argument :: rest -> apply_from st fn argument rest
+
+ and apply_from st fn argument rest =
++  (if rest <> [] then bump (match fn with VCon _ -> 21 | VLam _ -> 22 | VRigid _ -> 23 | VFlex _ -> 24 | VDef _ -> 25 | VBlocked _ -> 26 | _ -> 27));
+   match fn with
+   | VLam (_, { env; body }) -> apply_body st env body argument rest
+   | _ -> apply_all st (apply st fn argument) rest
+@@ -2449,6 +2478,7 @@ and arguments_of spine =
+     spine
+
+ and project st record field projection =
++  bump (match record with VCon _ -> 28 | VRigid _ -> 29 | VDef _ -> 30 | VFlex _ -> 31 | VBlocked _ -> 32 | _ -> 33);
+   match record with
+   | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
+   | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)

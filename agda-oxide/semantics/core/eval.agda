@@ -138,6 +138,28 @@ module CurriedProjection (V : Set) where
   supplied [] x after env = captured after (x ∷ env) zero
   supplied (y ∷ before) x after env = supplied before x after (y ∷ env)
 
+  -- A contiguous run in the caller's environment starts with the rightmost
+  -- argument. Collecting that run for a call reverses it; binding the
+  -- arguments places the run in its original order above the captures.
+  collect-run : List V → List V → List V
+  collect-run [] args = args
+  collect-run (x ∷ xs) args = collect-run xs (x ∷ args)
+
+  bind-run : ∀ xs args env →
+    bind-prefix (collect-run xs args) env ≡ bind-prefix args (xs ++ env)
+  bind-run [] args env = refl
+  bind-run (x ∷ xs) args env = bind-run xs (x ∷ args) env
+
+  run-binder : ∀ before x after env →
+    read-slot ((before ++ (x ∷ after)) ++ env) (size before) ≡ just x
+  run-binder [] x after env = refl
+  run-binder (y ∷ before) x after env = run-binder before x after env
+
+  run-capture : ∀ xs env i →
+    read-slot (xs ++ env) (size xs + i) ≡ read-slot env i
+  run-capture [] env i = refl
+  run-capture (x ∷ xs) env i = run-capture xs env i
+
 -- The leading Bind nodes before a case-tree operation consume one argument
 -- each. Grouping two nodes must leave the same state at that operation, or
 -- at the first binder without an argument.
