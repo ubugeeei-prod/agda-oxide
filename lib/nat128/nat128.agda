@@ -578,3 +578,236 @@ module Register where
   consume-byte : ∀ (w : Word 8) p →
     Division.value (consume w 8 p) ≡ Division.value p * 256 + Digit.raw (as-digit w)
   consume-byte w p = consume-value w p
+
+-- Subtract big-endian digits from right to left. An incoming borrow
+-- adds one to the subtrahend. An outgoing borrow adds one base to the
+-- minuend, keeping the balance equation in natural numbers.
+module Subtraction (base : Nat) where
+  open Limbs base
+  open Digit
+  open Bytes using (bit)
+  open Division using (assoc; swap; distribute; restore; subtract-once; drop-left; +-suc)
+
+  comm : ∀ x y → x + y ≡ y + x
+  comm zero y = reverse (Register.+-zero y)
+  comm (suc x) y rewrite +-suc y x | comm x y = refl
+
+  -- A single borrow suffices, even for the largest digit plus one.
+  enough : ∀ k x y b → (y < k) ≡ true → (k + x < bit b + y) ≡ false
+  enough (suc k) x zero false h = refl
+  enough (suc k) x zero true h = refl
+  enough (suc k) x (suc y) false h = enough k x y false h
+  enough (suc k) x (suc y) true h = enough k x y true h
+
+  residue : ∀ x d → (x < d) ≡ true → (base + x < d) ≡ false →
+    (base + x - d < base) ≡ true
+  residue x d lt ok = subtract-once (base + x) d base ok limit-bound
+    where
+    limit-bound : (base + x < d + base) ≡ true
+    limit-bound rewrite comm d base = offset base x d lt
+
+  record Difference (x d : Nat) : Set where
+    constructor difference
+    field
+      borrow : Bool
+      low : Digit
+      balance : spill borrow base + x ≡ d + raw low
+
+  -- Compare x with the full subtrahend d before using truncated
+  -- subtraction. The negative case writes the residue modulo base.
+  subtract-digit : ∀ x y b → Difference (raw x) (bit b + raw y)
+  subtract-digit (digit x lt) (digit y bound) b with x < bit b + y in cmp
+  ... | false = difference false (digit (x - (bit b + y)) fits) (reverse eq)
+    where
+    eq = restore x (bit b + y) cmp
+    fits : (x - (bit b + y) < base) ≡ true
+    fits = drop-left (bit b + y) (x - (bit b + y)) base restored
+      where
+      restored : (bit b + y + (x - (bit b + y)) < base) ≡ true
+      restored rewrite eq = lt
+  ... | true = difference true
+    (digit (base + x - (bit b + y)) (residue x (bit b + y) cmp ok))
+    (reverse (restore (base + x) (bit b + y) ok))
+    where
+    ok = enough base x y b bound
+
+  -- Regroup the two prefix values separately from the low digits.
+  group-left : ∀ a u v x → ((a + u) + v) + x ≡ u + (v + (a + x))
+  group-left a u v x
+    rewrite assoc (a + u) v x | assoc a u (v + x)
+          | swap a u (v + x) | swap a v x = refl
+
+  group-right : ∀ i u v y z → (i + (u + y)) + (v + z) ≡ u + (v + ((i + y) + z))
+  group-right i u v y z
+    rewrite assoc i (u + y) (v + z) | assoc u y (v + z) | swap i u (y + (v + z))
+          | swap y v z | swap i v (y + z) | assoc i y z = refl
+
+  weight : ∀ b → bit b * base ≡ spill b base
+  weight false = refl
+  weight true = Register.+-zero base
+
+  propagate : ∀ c b u v x y z → spill c base + x ≡ (bit b + y) + z →
+    ((bit c + u) + v) * base + x ≡ (bit b + (u * base + y)) + (v * base + z)
+  propagate c b u v x y z eq
+    rewrite distribute (bit c + u) v base | distribute (bit c) u base | weight c
+          | group-left (spill c base) (u * base) (v * base) x | eq
+          | group-right (bit b) (u * base) (v * base) y z = refl
+
+  record Result (n x d : Nat) : Set where
+    constructor done
+    field
+      final : Bool
+      output : Buffer n
+      balance : spill final (limit n) + x ≡ d + decode output
+  open Result
+
+  -- Low-digit borrow c becomes the incoming bit of the prefix.
+  -- The final borrow t is weighted by the entire buffer capacity.
+  subtract : ∀ {n} (xs ys : Buffer n) b → Result n (decode xs) (bit b + decode ys)
+  subtract empty empty false = done false empty refl
+  subtract empty empty true = done true empty refl
+  subtract {suc n} (xs ▹ x) (ys ▹ y) b with subtract-digit x y b
+  ... | difference c z low with subtract xs ys c
+  ...   | done t zs high = done t (zs ▹ z) (chain
+    (reverse (extend n t ((bit c + decode ys) + decode zs) (decode xs) (raw x) (reverse high)))
+    (propagate c b (decode ys) (decode zs) (raw x) (raw y) (raw z) low))
+
+  cancel-offset : ∀ a x y → (a + x < a + y) ≡ true → (x < y) ≡ true
+  cancel-offset zero x y p = p
+  cancel-offset (suc a) x y p = cancel-offset a x y p
+
+  -- A wrapped output is strictly below the capacity, so the balance
+  -- equation determines the final borrow in both directions.
+  classify : ∀ k x d z t → (z < k) ≡ true → spill t k + x ≡ d + z → (x < d) ≡ t
+  classify k x d z false bound refl = beyond d z
+  classify k x d z true bound eq = cancel-offset z x d smaller
+    where
+    smaller : (z + x < z + d) ≡ true
+    smaller rewrite comm z x | comm z d | reverse eq | comm k x = offset x z k bound
+
+  final-borrow : ∀ {n x d} (p : Result n x d) → (x < d) ≡ final p
+  final-borrow {n} {x} {d} (done t zs eq) =
+    classify (limit n) x d (decode zs) t (bounded-buffer zs) eq
+
+  minus : ∀ d z → d + z - d ≡ z
+  minus zero z = refl
+  minus (suc d) z = minus d z
+
+  -- The path taken by div_mod after the remainder reaches the divisor.
+  exact-result : ∀ {n x d} (p : Result n x d) → (x < d) ≡ false → decode (output p) ≡ x - d
+  exact-result {d = d} (done false zs refl) h = reverse (minus d (decode zs))
+  exact-result (done true zs eq) h with final-borrow (done true zs eq)
+  ... | p rewrite h with p
+  ...   | ()
+
+  -- The public sub operation saturates at zero, including equality.
+  nonnegative : ∀ x y → (y < x) ≡ true → (x < y) ≡ false
+  nonnegative (suc x) zero h = refl
+  nonnegative (suc x) (suc y) h = nonnegative x y h
+
+  saturated : ∀ x y → (y < x) ≡ false → x - y ≡ 0
+  saturated zero zero h = refl
+  saturated zero (suc y) h = refl
+  saturated (suc x) (suc y) h = saturated x y h
+
+  -- Equal-length big-endian buffers are compared lexicographically.
+  -- A different prefix always decides the result before the last digit.
+  choose : Bool → Bool → Bool → Bool
+  choose true _ _ = true
+  choose false true _ = false
+  choose false false last = last
+
+  less : ∀ {n} → Buffer n → Buffer n → Bool
+  less empty empty = false
+  less (xs ▹ x) (ys ▹ y) = choose (less xs ys) (less ys xs) (raw x < raw y)
+
+  tie : ∀ x y → (x < y) ≡ false → (y < x) ≡ false → x ≡ y
+  tie zero zero p q = refl
+  tie (suc x) (suc y) p q rewrite tie x y p q = refl
+
+  equal-offset : ∀ a x y → (a + x < a + y) ≡ (x < y)
+  equal-offset zero x y = refl
+  equal-offset (suc a) x y = equal-offset a x y
+
+  compare-last : ∀ u v x y → (x < base) ≡ true → (y < base) ≡ true →
+    (u * base + x < v * base + y) ≡ choose (u < v) (v < u) (x < y)
+  compare-last u v x y bx by with u < v in p | v < u in q
+  ... | true | _ = widen _ (v * base) y (append-bound u v x p bx)
+  ... | false | true = nonnegative (u * base + x) (v * base + y)
+    (widen (v * base + y) (u * base) x (append-bound v u y q by))
+  ... | false | false rewrite tie u v p q = equal-offset (v * base) x y
+
+  order : ∀ {n} (xs ys : Buffer n) → (decode xs < decode ys) ≡ less xs ys
+  order empty empty = refl
+  order (xs ▹ x) (ys ▹ y) with
+    compare-last (decode xs) (decode ys) (raw x) (raw y) (bounded x) (bounded y)
+  ... | cmp rewrite order xs ys | order ys xs = cmp
+
+  sub : ∀ {n} (xs ys : Buffer n) → Nat
+  sub xs ys with less ys xs
+  ... | true = decode (output (subtract xs ys false))
+  ... | false = 0
+
+  sub-correct : ∀ {n} (xs ys : Buffer n) → sub xs ys ≡ decode xs - decode ys
+  sub-correct xs ys with less ys xs | order ys xs
+  ... | true | cmp = exact-result (subtract xs ys false) (nonnegative (decode xs) (decode ys) cmp)
+  ... | false | cmp = reverse (saturated (decode xs) (decode ys) cmp)
+
+  -- Connect both loops in a restoring division step. In contrast to
+  -- public subtraction, equality with the divisor sets a quotient bit.
+  open Division using (Bits; _▻_; capacity; scan; State; pair; shift; step)
+  open State
+
+  select : ∀ {n} → Nat → Buffer n → Buffer n → State
+  select q xs ys with less xs ys
+  ... | true = pair (shift q false) (decode xs)
+  ... | false = pair (shift q true) (decode (output (subtract xs ys false)))
+
+  arithmetic : Nat → Nat → Nat → Bool → State
+  arithmetic q r d true = pair (shift q false) r
+  arithmetic q r d false = pair (shift q true) (r - d)
+
+  select-correct : ∀ {n} q (xs ys : Buffer n) →
+    select q xs ys ≡ arithmetic q (decode xs) (decode ys) (decode xs < decode ys)
+  select-correct q xs ys with less xs ys | order xs ys
+  ... | true | cmp rewrite cmp = refl
+  ... | false | cmp rewrite exact-result (subtract xs ys false) cmp | cmp = refl
+
+  as-step : ∀ d s b → arithmetic (quotient s) (shift (remainder s) b) d
+    (shift (remainder s) b < d) ≡ step d s b
+  as-step d (pair q r) b with shift r b < d
+  ... | true = refl
+  ... | false = refl
+
+  stored-value : ∀ {n v} (p : Pass n v) x →
+    result p ≡ just x → decode (Pass.output p) ≡ x
+  stored-value (pass false zs eq) ._ refl = refl
+
+  division-step : ∀ {n} (xs ys : Buffer n) d (prefix : Bits) b extra →
+    decode xs ≡ remainder (scan (suc d) prefix) → decode ys ≡ suc d →
+    limit n ≡ capacity (prefix ▻ b) + extra →
+    select (quotient (scan (suc d) prefix)) (Pass.output (run xs b)) ys ≡
+      scan (suc d) (prefix ▻ b)
+  division-step xs ys d prefix b extra stored divisor space
+    rewrite select-correct (quotient (scan (suc d) prefix)) (Pass.output (run xs b)) ys
+          | stored-value (run xs b) _ (division-pass xs d prefix b extra stored space)
+          | divisor = as-step (suc d) (scan (suc d) prefix) b
+
+module ByteSubtraction where
+  open Limbs 256
+  open Subtraction 256
+  open Result
+
+  -- Both operands in nat128.ml occupy sixteen bytes. The first borrow
+  -- is clear before the least significant byte is visited.
+  word : ∀ (xs ys : Bytes.Word) → Result 16 (decode xs) (decode ys)
+  word xs ys = subtract xs ys false
+
+  -- 0x0100 - 0x0001 borrows across a byte and clears the final bit.
+  across : decode (output (subtract (empty ▹ digit 1 refl ▹ digit 0 refl)
+                                   (empty ▹ digit 0 refl ▹ digit 1 refl) false)) ≡ 255
+  across = refl
+
+  -- A maximum subtrahend plus an incoming borrow costs a full byte.
+  full : Difference.borrow (subtract-digit (digit 0 refl) (digit 255 refl) true) ≡ true
+  full = refl
