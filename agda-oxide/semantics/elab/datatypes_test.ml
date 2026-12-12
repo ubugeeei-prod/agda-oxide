@@ -311,6 +311,75 @@ inside x y p q r s i j k l = cube (copy x) (copy y)
         "i j (primIMin k (primIMax (primIMax i (primINeg i)) (primIMax j \
          (primINeg j))))"
         "unsolved constraint");
+  let cell body =
+    cubical
+    ^ {|
+  cell : (x y : T A) (p q : x ≡ y) (r s : p ≡ q) (t u : r ≡ s) → t ≡ u
+copy : T Bool → T Bool
+copy (point b) = point b
+copy (cell x y p q r s t u i j k l) =
+  |}
+    ^ body ^ "\n"
+  in
+  let copy_cell args =
+    cell
+      ("cell _ _ _ _ _ _ (λ a b c → copy (t a b c)) (λ a b c → copy (u a b c)) "
+     ^ args)
+  in
+  it "should compute all coordinates in the interior of a four-dimensional cell"
+    (fun () ->
+      accepts ~bare:true
+        (copy_cell "i j k l"
+       ^ {|
+inside : (x y : T Bool) (p q : x ≡ y) (r s : p ≡ q) (t u : r ≡ s) (i j k l : I) →
+  copy (cell x y p q r s t u i j k l) ≡
+  cell (copy x) (copy y) (λ a → copy (p a)) (λ a → copy (q a))
+       (λ a b → copy (r a b)) (λ a b → copy (s a b))
+       (λ a b c → copy (t a b c)) (λ a b c → copy (u a b c)) i j k l
+inside x y p q r s t u i j k l m =
+  cell _ _ _ _ _ _ (λ a b c → copy (t a b c)) (λ a b c → copy (u a b c)) i j k l
+|}
+        );
+      rejects ~bare:true
+        (cell "copy (cell x y p q r s t u i j k l)")
+        "termination checking failed");
+  it "should check both faces of each of four independent coordinates"
+    (fun () ->
+      (* For each later coordinate, mask the change on the preceding
+         boundaries so only the selected face can detect it. *)
+      let wrong args message = rejects ~bare:true (copy_cell args) message in
+      wrong "i1 j k l" "at the endpoint i0";
+      wrong "i0 j k l" "at the endpoint i1";
+      wrong "i (primIMax j (primIMin i (primINeg i))) k l" "unsolved constraint";
+      wrong "i (primIMin j (primIMax i (primINeg i))) k l" "unsolved constraint";
+      wrong
+        "i j (primIMax k (primIMin (primIMin i (primINeg i)) (primIMin j \
+         (primINeg j)))) l"
+        "unsolved constraint";
+      wrong
+        "i j (primIMin k (primIMax (primIMax i (primINeg i)) (primIMax j \
+         (primINeg j)))) l"
+        "unsolved constraint";
+      wrong
+        "i j k (primIMax l (primIMin (primIMin (primIMin i (primINeg i)) \
+         (primIMin j (primINeg j))) (primIMin k (primINeg k))))"
+        "unsolved constraint";
+      wrong
+        "i j k (primIMin l (primIMax (primIMax (primIMax i (primINeg i)) \
+         (primIMax j (primINeg j))) (primIMax k (primINeg k))))"
+        "unsolved constraint");
+  it "should also descend through the four-dimensional faces of a higher cell"
+    (fun () ->
+      accepts ~bare:true
+        (cubical
+       ^ {|
+  cell : (x y : T A) (p q : x ≡ y) (r s : p ≡ q) (t u : r ≡ s) (v w : t ≡ u) → v ≡ w
+copy : T Bool → T Bool
+copy (point b) = point b
+copy (cell x y p q r s t u v w i j k l m) =
+  cell _ _ _ _ _ _ _ _ (λ a b c d → copy (v a b c d)) (λ a b c d → copy (w a b c d)) i j k l m
+|}
+        ));
   it "should retain nondecreasing calls even in unused inline arguments"
     (fun () ->
       let whole = "copy (cube x y p q r s i j k)" in

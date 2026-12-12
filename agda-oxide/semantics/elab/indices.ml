@@ -1033,16 +1033,23 @@ let recursive_path_cases e (p : problem) variable token =
                 in
                 match path_type e target with
                 | None -> finish inner value target
-                | Some (level, family, c, d) ->
-                    if
-                      not
-                        (fresh x && fresh y && fresh a && fresh b && fresh c
-                       && fresh d)
-                    then refuse ();
-                    let inner, value, target =
-                      open_path inner value level family c d
+                | Some _ ->
+                    if not (fresh x && fresh y && fresh a && fresh b) then
+                      refuse ();
+                    (* All further faces must be supplied by fields of this
+                       split, independently of every interval coordinate. *)
+                    let rec higher inner value target =
+                      Core.tick e.core;
+                      match path_type e target with
+                      | None -> finish inner value target
+                      | Some (level, family, c, d) ->
+                          if not (fresh c && fresh d) then refuse ();
+                          let inner, value, target =
+                            open_path inner value level family c d
+                          in
+                          higher inner value target
                     in
-                    finish inner value target))
+                    higher inner value target))
       in
       Some (data, Array.map case (Core.datatype_info e.core data).constructors)
   | _ -> None

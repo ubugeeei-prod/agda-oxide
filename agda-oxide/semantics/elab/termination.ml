@@ -1058,13 +1058,17 @@ let check e group =
         | contracted -> shape env contracted)
     | Def _ | Pi _ | Sort _ -> opaque
   (* A path field remains smaller at its endpoints when both endpoints
-     are fields of the same split. A cube also permits the second
-     application of a square field. Retain the spine so a third
-     application cannot use this argument. *)
+     are fields of the same split. An n-dimensional constructor has
+     faces of dimension at most n - 1. Retain each application so the
+     bound also holds when a face is itself a higher path. *)
   and path_field env x y path =
     match (x, y, path) with
-    | VRigid (a, []), VRigid (b, []), VRigid (p, (([] | [ EApp _ ]) as spine))
-      ->
+    | VRigid (a, []), VRigid (b, []), VRigid (p, spine)
+      when List.for_all
+             (fun elimination ->
+               Core.tick core;
+               match elimination with EApp _ -> true | EProj _ -> false)
+             spine ->
         let member slot fields =
           List.exists
             (fun field ->
@@ -1077,14 +1081,16 @@ let check e group =
           match value with
           | VCon (ctor, _ :: _ :: rest) ->
               let info = Core.constructor_info core ctor in
-              let matches fields =
-                List.compare_length_with fields info.fields = 0
-                && member p fields && member a fields && member b fields
-              in
               Ids.mem e.session.higher_inductive info.datatype
-              && ((spine = [] && matches rest)
-                 ||
-                 match rest with _ :: fields -> matches fields | [] -> false)
+              &&
+              let length = List.length rest in
+              Core.charge core length;
+              let extra = length - info.fields in
+              extra >= 0
+              && List.compare_length_with spine extra <= 0
+              &&
+              let fields = Context.drop extra rest in
+              member p fields && member a fields && member b fields
           | _ -> false
         in
         (* Quoting an inferred argument already applied the split. Its

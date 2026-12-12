@@ -287,7 +287,7 @@ type interval_view =
 type constructor_faces =
   | Line_faces of value * value * value
   | Square_faces of value * value
-  | Cube_faces of value * value * value
+  | Higher_faces of value list
 
 let path_constructor st = function
   | VDef (head, [ EApp j; EApp path; EApp y; EApp x; _; _ ])
@@ -297,19 +297,21 @@ let path_constructor st = function
       | VDef (inner, [ EApp i; EApp (VCon (id, fields)); _; _; _; _ ])
         when inner = head ->
           Some (id, j :: i :: fields, Square_faces (i, j))
-      | VDef
-          ( inner,
-            [
-              EApp k;
-              EApp
-                (VDef (first, [ EApp i; EApp (VCon (id, fields)); _; _; _; _ ]));
-              _;
-              _;
-              _;
-              _;
-            ] )
-        when inner = head && first = head ->
-          Some (id, j :: k :: i :: fields, Cube_faces (i, k, j))
+      | VDef (inner, [ EApp k; EApp path; _; _; _; _ ]) when inner = head ->
+          (* Walk towards the constructor, collecting coordinates in source
+             order. Only the branch environment stores them newest first. *)
+          let rec collect coordinates = function
+            | VDef (id, [ EApp i; EApp path; _; _; _; _ ]) when id = head ->
+                tick st;
+                collect (i :: coordinates) path
+            | VCon (id, fields) ->
+                Some
+                  ( id,
+                    List.rev_append coordinates fields,
+                    Higher_faces coordinates )
+            | _ -> None
+          in
+          collect [ k; j ] path
       | _ -> None)
   | _ -> None
 

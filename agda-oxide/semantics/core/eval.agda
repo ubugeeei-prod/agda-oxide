@@ -294,6 +294,38 @@ module CurriedProjection (V : Set) where
   run-capture [] env i = refl
   run-capture (x ∷ xs) env i = run-capture xs env i
 
+-- Higher path applications expose the newest coordinate first.
+-- Collecting towards the head then binding in source order restores
+-- the environment for the constructor branch.
+module PathCoordinates (V : Set) where
+  open CurriedProjection V
+
+  data Spine : Set where
+    head : Spine
+    apply : Spine → V → Spine
+
+  collect : Spine → List V → List V
+  collect head acc = acc
+  collect (apply path i) acc = collect path (i ∷ acc)
+
+  branch : Spine → List V → List V
+  branch head fields = fields
+  branch (apply path i) fields = i ∷ branch path fields
+
+  order : ∀ path acc fields →
+    bind-prefix (collect path acc) fields ≡ bind-prefix acc (branch path fields)
+  order head acc fields = refl
+  order (apply path i) acc fields = order path (i ∷ acc) fields
+
+  newest : ∀ path i fields →
+    read-slot (bind-prefix (collect (apply path i) []) fields) zero ≡ just i
+  newest path i fields rewrite order path (i ∷ []) fields = refl
+
+  original-field : ∀ path fields n →
+    read-slot (bind-prefix (collect path []) fields) (n + size (collect path []))
+      ≡ read-slot fields n
+  original-field path fields n = captured (collect path []) fields n
+
 -- The terminal instruction projects the current record and applies the
 -- unconsumed arguments. Its observation may itself block or fail.
 module FieldCall {V R : Set} (finish : V → List V → R) where
