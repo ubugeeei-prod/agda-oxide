@@ -1051,6 +1051,39 @@ out = unquote λ h → unify h (pat-lam
             Inner.n))"
            three)
         "unsupported: a hidden generated projection");
+  it "should retain the arguments between generated projections" (fun () ->
+      let nested ?(extra = "") ?(field = "Inner.value") ?(hidden = false) index
+          =
+        let domain, arg, operand =
+          if hidden then ("{n : ℕ}", "hArg", "{5}") else ("ℕ", "vArg", "5")
+        in
+        generating
+        ^ Printf.sprintf
+            {|
+record Inner : Set where
+  field value : ℕ → ℕ
+record Box : Set where
+  field get : %s → Inner
+slot : Σ String (λ _ → Arg Term)
+slot = "_" , vArg natT
+box : ℕ → Box
+unquoteDef box = defineFun box
+  (clause (%sslot ∷ slot ∷ slot ∷ [])
+    (vArg (var 2) ∷ vArg (proj (quote Box.get)) ∷ %s (var 1) ∷
+     vArg (proj (quote %s)) ∷ vArg (var 0) ∷ [])
+    (var %d []) ∷ [])
+ok : Inner.value (Box.get (box 3) %s) 7 ≡ 5
+ok = refl
+|}
+            domain extra arg field index operand
+      in
+      accepts (nested 1);
+      accepts (nested ~hidden:true 1);
+      rejects (nested 0) "7 ≡ 5";
+      rejects (nested 2) "3 ≡ 3";
+      rejects (nested ~extra:"slot ∷ " 1) "Missing bindings";
+      rejects (nested ~field:"Box.get" 1) "is not a field";
+      rejects (nested ~field:"zero" 1) "not a field");
   it "should check generated projections in the result record" (fun () ->
       let record =
         generating
@@ -1331,10 +1364,6 @@ ok = refl
             "defining a function that the declaration does not" );
           ( define "p" (clause1 "[]" "vArg (var 0) ∷ []" "lit (nat 0)"),
             "a pattern variable outside the clause telescope" );
-          ( define "p"
-              (clause1 "(\"n\" , vArg natT) ∷ []"
-                 "vArg (proj (quote zero)) ∷ []" "lit (nat 0)"),
-            "a generated projection pattern" );
           ( define "p" (clause1 "[]" "vArg (lit (nat 300)) ∷ []" "lit (nat 0)"),
             "this literal pattern" );
           ("unquoteDecl data D = returnTC tt\n", "unquoteDecl data");

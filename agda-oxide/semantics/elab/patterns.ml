@@ -23,6 +23,11 @@ let rec pattern_of e ctx (expr : Parse.expr) =
   match expr.form with
   | Parse.Paren inner -> pattern_of e ctx inner
   | Parse.Underscore -> P_wild
+  | Parse.Generated key -> (
+      match Generated.find_opt key e.generated with
+      | Some (Generated_pattern pattern) -> pattern
+      | Some (Generated_term _) | None ->
+          raise (Internal "a generated pattern outside its declaration"))
   | Parse.Absurd -> P_absurd expr.first
   | Parse.Dot inner -> P_dot inner
   | Parse.As (name, inner) -> P_as (text e name, name, pattern_of e ctx inner)

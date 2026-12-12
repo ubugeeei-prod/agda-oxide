@@ -72,9 +72,10 @@ let share_annotation annotation value = function
 
 (* A term a metaprogram generated, checked by the checker it registered. *)
 let generated e key ctx expected =
-  match List.assoc_opt key e.generated with
-  | Some check -> check ctx expected
-  | None -> raise (Internal "a generated term outside its declaration")
+  match Generated.find_opt key e.generated with
+  | Some (Generated_term check) -> check ctx expected
+  | Some (Generated_pattern _) | None ->
+      raise (Internal "a generated term outside its declaration")
 
 (* The domain of an absurd lambda can have a known head but open indices.
    A later argument of an enclosing application may determine emptiness. *)

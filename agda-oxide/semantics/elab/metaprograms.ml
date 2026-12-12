@@ -254,22 +254,22 @@ let projection r pattern_proj value =
 
 let define_projected r ctx id spelling clauses =
   let e = r.e in
-  let clause (fields, rhs) =
+  let clause ((before, fields), rhs) =
     if fields = [] then
       unsupported e r.token "generated clauses with and without projections";
     let rec project lhs = function
       | [] -> lhs
-      | field :: rest ->
+      | (field, after) :: rest ->
           tick e.core;
           let depth = Core.depth e.core in
           Core.enter e.core;
           let lhs =
-            project (Patterns.Lhs_field (lhs, [ field ], r.token, [])) rest
+            project (Patterns.Lhs_field (lhs, [ field ], r.token, after)) rest
           in
           Core.restore_depth e.core depth;
           lhs
     in
-    let lhs = project (Patterns.Lhs_name (spelling, r.token, [])) fields in
+    let lhs = project (Patterns.Lhs_name (spelling, r.token, before)) fields in
     let clause : Parse.clause =
       {
         lhs = placeholder r.token;
@@ -520,7 +520,7 @@ and pattern_lambda r ctx clauses spine expected =
           when id = clause && items r telescope = [] ->
             let field arg =
               match projection r proj arg with
-              | Some id -> id
+              | Some id -> (id, [])
               | None -> refuse ()
             in
             let path = List.map field (items r patterns) in
@@ -541,8 +541,9 @@ and pattern_lambda r ctx clauses spine expected =
           if inner.env != ctx.env then refuse ();
           unreflect r inner body domain
         in
-        e.generated <- (key, check) :: e.generated;
-        (path, Some { (placeholder r.token) with form = Parse.Generated key })
+        e.generated <- Generated.add key (Generated_term check) e.generated;
+        ( ([], path),
+          Some { (placeholder r.token) with form = Parse.Generated key } )
       in
       e.auxiliaries <- e.auxiliaries + 1;
       let name = Printf.sprintf "λ-%d" e.auxiliaries in
@@ -736,9 +737,13 @@ let clause_node r generation value =
   in
   let names = telescope_names r telescope in
   let count = Array.length names in
-  let generated term =
+  let register item =
     let key = generation.next_key in
     generation.next_key <- key + 1;
+    e.generated <- Generated.add key item e.generated;
+    { Parse.first = r.token; last = r.token; form = Parse.Generated key }
+  in
+  let generated term =
     let check (ctx : ctx) expected =
       let slots =
         Array.init count (fun index ->
@@ -749,8 +754,7 @@ let clause_node r generation value =
       let scope = { slots; base = ctx.level; outer = r.origin } in
       unreflect { r with clause = Some scope } ctx term expected
     in
-    e.generated <- (key, check) :: e.generated;
-    { Parse.first = r.token; last = r.token; form = Parse.Generated key }
+    register (Generated_term check)
   in
   let bound = Array.make count false in
   let variable index =
@@ -827,18 +831,31 @@ let clause_node r generation value =
     | value -> non_canonical r ~value "literal"
   in
   let arguments = items r patterns in
-  (* A projection-only clause binds no pattern variables. Keep its
-     resolved field identities for the ordinary copattern planner. *)
-  let fields =
-    if count = 0 && Option.is_some body then
-      List.filter_map (projection r pattern_proj) arguments
-    else []
+  (* Keep the argument segment following each projection. The ordinary
+     copattern planner peels one field at a time and checks that segment
+     against the field's type, retaining its telescope bindings. *)
+  let projected arg =
+    let { visibility; pattern; _ } = argument arg in
+    let expr = register (Generated_pattern pattern) in
+    Mixfix.Leaf
+      (match visibility with
+      | Explicit -> expr
+      | Implicit -> { expr with form = Parse.Braces expr }
+      | Instance -> { expr with form = Parse.Double_braces expr })
   in
-  let patterns =
-    if fields = [] then List.map argument arguments
-    else if List.length fields <> List.length arguments then
-      unsupported e r.token "generated projections mixed with argument patterns"
-    else []
+  let path, patterns =
+    if
+      List.exists
+        (fun arg -> Option.is_some (projection r pattern_proj arg))
+        arguments
+    then
+      let prepend (after, fields) arg =
+        match projection r pattern_proj arg with
+        | Some id -> ([], (id, after) :: fields)
+        | None -> (projected arg :: after, fields)
+      in
+      (List.fold_left prepend ([], []) (List.rev arguments), [])
+    else (([], []), List.map argument arguments)
   in
   (* Agda's [checkClauseTelescopeBindings]. *)
   (match
@@ -853,7 +870,7 @@ let clause_node r generation value =
            ^ String.concat ", " missing
            ^ ". All variables in the clause telescope must be bound in the \
               left-hand side.")));
-  ( fields,
+  ( path,
     {
       token = r.token;
       catchall = Unmarked;
@@ -887,6 +904,7 @@ let define_function r name_value clauses continuation =
     unsupported e r.token "defining a function that the declaration does not";
   if clauses = [] then fail e r.token ("Missing definition for " ^ spelling);
   let nodes = List.map (clause_node r generation) clauses in
+  let projected ((_, fields), _) = fields <> [] in
   (* Just as for written copatterns, the enclosing expression may fix
      implicit arguments in the signature. Only the last operation of
      the last declaration may do this. A nested computation has its
@@ -894,11 +912,11 @@ let define_function r name_value clauses continuation =
   (match (continuation, generation.scoped, e.pending) with
   | Final_local use, [ (local_id, token) ], [ (pending, _) ]
     when local_id = id && pending = id && !(r.withheld)
-         && List.for_all (fun (fields, _) -> fields <> []) nodes ->
+         && List.for_all projected nodes ->
       declare e (text e token) (global_entity id r.origin.level 0);
       generation.scoped <- [];
       let generated = e.generated in
-      e.generated <- [];
+      e.generated <- Generated.of_list [];
       Fun.protect
         ~finally:(fun () -> e.generated <- generated)
         (fun () -> use (hide e.defined r.origin))
@@ -910,10 +928,10 @@ let define_function r name_value clauses continuation =
     (fun () ->
       erased_position e (Ids.mem e.session.erased id) (fun () ->
           Definitions.checking_body e id (fun () ->
-              if List.exists (fun (fields, _) -> fields <> []) nodes then
+              if List.exists projected nodes then
                 define_projected r r.origin id spelling
                   (List.map
-                     (fun (fields, (node : node)) -> (fields, node.body))
+                     (fun (path, (node : node)) -> (path, node.body))
                      nodes)
               else
                 Definitions.define_function e r.origin id r.token
@@ -1667,7 +1685,7 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
     match before_final_clauses with None -> Done | Some use -> Final_local use
   in
   Fun.protect
-    ~finally:(fun () -> e.generated <- [])
+    ~finally:(fun () -> e.generated <- Generated.of_list [])
     (fun () ->
       (try
          capture_operands e (fun () ->
