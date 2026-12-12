@@ -1,0 +1,138 @@
+diff --git a/.tools/measure.ml b/.tools/measure.ml
+new file mode 100644
+index 00000000..710e006c
+--- /dev/null
++++ b/.tools/measure.ml
+@@ -0,0 +1,132 @@
++let hover = {|{"jsonrpc":"2.0","id":17,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///A.agda"},"position":{"line":4,"character":2}}}|}
++let change = {|{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///A.agda","version":7},"contentChanges":[{"text":"module A where\n-- λ\n"}]}}|}
++let samples = [
++  "hover", hover;
++  "change", change;
++  "shutdown", {|{"jsonrpc":"2.0","id":1,"method":"shutdown"}|};
++  "exit", {|{"jsonrpc":"2.0","method":"exit"}|};
++  "reordered", {|{"params":[],"method":"m","id":"unicode-λ","jsonrpc":"2.0"}|};
++  "large_id", {|{"jsonrpc":"2.0","id":123456789012345678901234567890,"params":{},"method":"x"}|};
++  "null_id", {|{"id":null,"jsonrpc":"2.0","method":"x"}|};
++  "duplicate_id", {|{"jsonrpc":"2.0","id":7,"method":"exit","\u0069d":0}|};
++  "duplicate_version", {|{"jsonrpc":"2.0","id":7,"method":"exit","jsonrpc":"2.0"}|};
++  "response", {|{"jsonrpc":"2.0","id":7,"result":null}|};
++  "invalid_version", {|{"jsonrpc":"1.0","id":7,"method":"x"}|};
++]
++
++let before value =
++  try
++    let r = Baseline.request value in
++    `Ok (r.id,r.method_,r.params)
++  with Baseline.Invalid_request -> `Invalid | Json.Resource_exhausted -> `Limit
++let after value =
++  try
++    let r = Candidate.request value in
++    `Ok (r.id,r.method_,r.params)
++  with Candidate.Invalid_request -> `Invalid | Json.Resource_exhausted -> `Limit
++let check value = assert (before value = after value)
++let version = "jsonrpc", Json.string "2.0"
++let method_ = "method", Json.string "m"
++let id = "id",Json.int 7
++let extension = "x", Json.null
++let wide n fields = Json.object_ (fields @ List.init (n - List.length fields) (fun _ -> extension))
++
++let verify () =
++  let fields = [|version;method_;id;"params",Json.array [];extension;
++    "jsonrpc",Json.int 2;"id",Json.null;"id",Json.bool true;
++    "method",Json.null;"params",Json.null;"params",Json.object_ []|] in
++  let rec all n entries =
++    check (Json.object_ entries);
++    if n > 0 then Array.iter (fun field -> all (n - 1) (field::entries)) fields
++  in
++  all 5 [];
++  List.iter check [Json.null; Json.bool true; Json.string "none"; Json.array []; Json.int 2];
++  List.iter (fun n ->
++    List.iter (fun fields -> check (wide n fields))
++      [[version;method_;id]; [version;version]; [version;id;id];[method_;method_];[]])
++    [99999;100000;100001]
++
++let sample f n =
++  Gc.full_major ();
++  let start = Unix.gettimeofday () in
++  let cpu = Sys.time () in
++  let count = Gc.allocated_bytes () in
++  let mutable checksum = 0 in
++  for _ = 1 to n do checksum <- checksum + f () done;
++  let bytes = Gc.allocated_bytes () -. count in
++  let cpu = Sys.time () -. cpu in
++  let elapsed = Unix.gettimeofday () -. start in
++  elapsed *. 1e9 /. float n, bytes /. float n, cpu *. 1e9 /. float n, checksum
++
++let run name n a b =
++  for i = -1 to 11 do
++    let x,y =
++      if i mod 2 <> 0 then let x = sample a n in x,sample b n
++      else let y = sample b n in sample a n,y
++    in
++    let t0,b0,c0,r0 = x and t1,b1,c1,r1 = y in
++    assert (r0 = r1);
++    if i > 0 then Printf.printf "%s,%d,%d,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d\n%!"
++      name n r0 i t0 t1 b0 b1 c0 c1 r1
++  done
++
++let direct name n v =
++  check v;
++  let a () =
++    try String.length (Sys.opaque_identity (Baseline.request (Sys.opaque_identity v))).method_
++    with Baseline.Invalid_request -> -1 | Json.Resource_exhausted -> -2 in
++  let b () =
++    try String.length (Sys.opaque_identity (Candidate.request (Sys.opaque_identity v))).method_
++    with Candidate.Invalid_request -> -1 | Json.Resource_exhausted -> -2 in
++  run name n a b
++
++let pipeline () =
++  let reply = Json.object_ ["contents",Json.string "λ → A"] in
++  let a () =
++    let req = Baseline.request (Json.parse (Sys.opaque_identity hover)) in
++    Json.render (Baseline.response ~id:(Option.get req.id) reply)
++  in
++  let b () =
++    let req = Candidate.request (Json.parse (Sys.opaque_identity hover)) in
++    Json.render (Candidate.response ~id:(Option.get req.id) reply)
++  in
++  assert (a () = b ());
++  run "parse_reply" 50000 (fun () -> String.length (Sys.opaque_identity (a ())))
++    (fun () -> String.length (Sys.opaque_identity (b ())))
++
++let exchange () =
++  let input = Baseline.frame_header (String.length hover) ^ hover in
++  let result = Json.object_ ["contents", Json.string "λ → A"] in
++  let make read_length request_id response frame_header =
++    let offset = ref 0 in
++    let next () = let byte = input.[!offset] in incr offset; byte in
++    fun () ->
++      offset := 0;
++      let n = Option.get (read_length next) in
++      let req = Json.parse (String.sub input !offset n) in
++      let payload = Json.render (response (request_id req) result) in
++      frame_header (String.length payload) ^ payload
++  in
++  let a = make (fun f -> Baseline.read_length f)
++    (fun value -> Option.get (Baseline.request value).id)
++    (fun id result -> Baseline.response ~id result)
++    (fun n -> Baseline.frame_header n) in
++  let b = make (fun f -> Candidate.read_length f)
++    (fun value -> Option.get (Candidate.request value).id)
++    (fun id result -> Candidate.response ~id result)
++    (fun n -> Candidate.frame_header n) in
++  assert (a () = b ());
++  run "framed" 30000 (fun () -> String.length (Sys.opaque_identity (a ())))
++    (fun () -> String.length (Sys.opaque_identity (b ())))
++
++let () =
++  verify ();
++  print_endline "input,iterations,before_checksum,pair,before_ns,after_ns,before_alloc,after_alloc,before_cpu_ns,after_cpu_ns,after_checksum";
++  List.iter (fun (name,text) -> direct name 500000 (Json.parse text)) samples;
++  direct "extensions" 15000 (wide 256 [version;method_;id]);
++  direct "similar" 15000 (Json.object_ (version :: method_ :: id ::
++    List.init 253 (fun i -> (if i mod 2 = 0 then "result" else "ID"),Json.null)));
++  direct "at_limit" 30 (wide 100000 [version;method_;id]);
++  direct "over_limit" 50 (wide 100001 [version;method_;id]);
++  pipeline ();
++  exchange ()

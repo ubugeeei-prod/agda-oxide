@@ -301,6 +301,48 @@ let () =
       let response = Json_rpc.response ~id:(Option.get request.id) Json.null in
       equal_string ~expected:"123456789012345678901234567890"
         (Json.render (Option.get (Json.member response "id"))));
+  it "should keep a null ID distinct from an absent ID in any field order"
+    (fun () ->
+      let decode text = Json_rpc.request (Json.parse text) in
+      let request =
+        decode
+          {|{"params":[],"id":null,"ID":1,"method":"","Method":"x","jsonrpc":"2.0","ID":2}|}
+      in
+      assert_eq ~expected:(Some Json.null) request.id;
+      equal_string ~expected:"" request.method_;
+      assert_eq ~expected:(Some (Json.array [])) request.params;
+      let note = decode {|{"method":"m","params":{},"jsonrpc":"2.0"}|} in
+      assert_eq ~expected:None note.id;
+      assert_eq ~expected:(Some (Json.object_ [])) note.params);
+  it "should reject duplicate envelope fields after decoding their names"
+    (fun () ->
+      let start = {|{"jsonrpc":"2.0","method":"m","params":[],"id":null,|} in
+      List.iter
+        (fun duplicate ->
+          let value = Json.parse (start ^ duplicate ^ "}") in
+          raises ~expected:"duplicate request field"
+            ~matches:(function Json_rpc.Invalid_request -> true | _ -> false)
+            (fun () -> ignore (Json_rpc.request value)))
+        [
+          {|"json\u0072pc":"2.0"|};
+          {|"m\u0065thod":"m"|};
+          {|"par\u0061ms":[]|};
+          {|"\u0069d":null|};
+        ]);
+  it "should apply the version lookup budget before checking other fields"
+    (fun () ->
+      let version = ("jsonrpc", Json.string "2.0") in
+      let method_ = ("method", Json.string "m") in
+      let extensions = List.init 99_998 (fun _ -> ("x", Json.null)) in
+      let read fields = Json_rpc.request (Json.object_ fields) in
+      let request = read (version :: method_ :: extensions) in
+      equal_string ~expected:"m" request.method_;
+      raises ~expected:"field limit"
+        ~matches:(function Json.Resource_exhausted -> true | _ -> false)
+        (fun () -> ignore (read (version :: method_ :: method_ :: extensions)));
+      raises ~expected:"duplicate version"
+        ~matches:(function Json_rpc.Invalid_request -> true | _ -> false)
+        (fun () -> ignore (read (version :: version :: method_ :: extensions))));
   it "should keep notifications, calls, and invalid requests distinct"
     (fun () ->
       let note =

@@ -18,8 +18,10 @@ type request = { id : Json.t option; method_ : string; params : Json.t option }
 (** A request, or a notification when [id] is [None]. *)
 
 val request : Json.t -> request
-(** Decode one request object, retaining IDs exactly. This does not implement
-    batch dispatch or interpret responses. Duplicate envelope fields fail. *)
+(** Decode one request object, retaining IDs exactly. Duplicate [jsonrpc], [id],
+    [method] or [params] fields raise [Invalid_request]. The [jsonrpc] lookup
+    enforces the [Json.object_member] field limit before checking the remaining
+    fields. This does not dispatch batches or interpret responses. *)
 
 exception Invalid_request
 (** The value is not a JSON-RPC 2.0 request object. *)

@@ -149,27 +149,42 @@ let frame_header ?(max_bytes = default_body_limit) length =
 
 type request = { id : Json.t option; method_ : string; params : Json.t option }
 
-let request value =
-  try
-    (match value with Json.Object _ -> () | _ -> raise Invalid_request);
-    (match Json.member value "jsonrpc" with
-    | Some (Json.String "2.0") -> ()
-    | _ -> raise Invalid_request);
-    let id = Json.member value "id" in
-    (match id with
-    | None | Some (Json.Null | Json.String _ | Json.Number _) -> ()
-    | _ -> raise Invalid_request);
-    let method_ =
-      match Json.member value "method" with
-      | Some (Json.String text) -> text
-      | _ -> raise Invalid_request
-    in
-    let params = Json.member value "params" in
-    (match params with
-    | None | Some (Json.Object _ | Json.Array _) -> ()
-    | _ -> raise Invalid_request);
-    { id; method_; params }
-  with Json.Duplicate_member _ -> raise Invalid_request
+let as_option = function Null -> None | This value -> Some value
+
+(* Null means unseen. Even an explicit JSON null ID is present as
+   This Json.Null. Allocate the public options only after all checks pass. *)
+let rec request_fields (method_ : string or_null) id params = function
+  | [] -> (
+      match method_ with
+      | Null -> raise Invalid_request
+      | This method_ ->
+          { id = as_option id; method_; params = as_option params })
+  | (name, value) :: rest -> (
+      match String.length name with
+      | 2 when name = "id" -> (
+          match (id, value) with
+          | Null, (Json.Null | Json.String _ | Json.Number _) ->
+              request_fields method_ (This value) params rest
+          | _ -> raise Invalid_request)
+      | 6 when name = "method" -> (
+          match (method_, value) with
+          | Null, Json.String text -> request_fields (This text) id params rest
+          | _ -> raise Invalid_request)
+      | 6 when name = "params" -> (
+          match (params, value) with
+          | Null, (Json.Object _ | Json.Array _) ->
+              request_fields method_ id (This value) rest
+          | _ -> raise Invalid_request)
+      | _ -> request_fields method_ id params rest)
+
+let request = function
+  | Json.Object fields -> (
+      (* This lookup enforces the field budget before any other field can
+         reject the request. The second traversal is therefore bounded. *)
+      match Json.object_member fields "jsonrpc" with
+      | Some (Json.String "2.0") -> request_fields Null Null Null fields
+      | _ | (exception Json.Duplicate_member _) -> raise Invalid_request)
+  | _ -> raise Invalid_request
 
 let envelope fields = Json.object_ (("jsonrpc", Json.string "2.0") :: fields)
 let response ~id result = envelope [ ("id", id); ("result", result) ]
