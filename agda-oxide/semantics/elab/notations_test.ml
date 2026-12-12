@@ -67,6 +67,25 @@ chain = 1 + 1 ≡⟨ refl ⟩ 2 ≡⟨ refl ⟩ 2 ∎
       rejects
         (family "m , n" "Σ ℕ (λ _ → m ≡ m)" "m ≡ n" ^ "both = (2 , 2) , refl\n")
         "not in scope: m");
+  it "should let a syntax binder shadow an operator part in its body" (fun () ->
+      let prefix = "∂_ : ℕ → ℕ\n∂ n = suc n\n" in
+      let box domain =
+        sigma ^ prefix ^ "box : Σ[ a ∈ ℕ ] Σ[ ∂ ∈ " ^ domain ^ " ] (a ≡ ∂)\n"
+      in
+      accepts (box "ℕ" ^ "box = 2 , 2 , refl\nafter : ∂ 2 ≡ 3\nafter = refl\n");
+      rejects (box "ℕ" ^ "box = 2 , 3 , refl\n") "!=<";
+      rejects (box "∂" ^ "box = 2 , 2 , refl\n") "could not parse";
+      rejects
+        (prefix
+       ^ {|
+take : ℕ → ℕ → ℕ
+take x y = x
+syntax take x y = choose[ x ] y
+test : ℕ
+test = choose[ ∂ ] 2
+|}
+        )
+        "could not parse");
   it "should check both endpoints of a path introduced by a syntax binder"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

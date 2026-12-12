@@ -70,18 +70,6 @@ let share_annotation annotation value = function
       Some (annotation, value)
   | _ -> None
 
-(* The scope entry of an operator name, if a [syntax] declaration gives it:
-   one in scope, or one of the module that qualifies the operator. *)
-let notation_entry e ctx name origin =
-  match
-    if qualified_operator origin then
-      Option.bind (qualifier e origin) (fun scope -> Scope.find scope name)
-    else if lookup ctx name < 0 then Scope.find e.scope name
-    else None
-  with
-  | Some { Scope.entity = Notation _; _ } as entry -> entry
-  | _ -> None
-
 (* A term a metaprogram generated, checked by the checker it registered. *)
 let generated e key ctx expected =
   match List.assoc_opt key e.generated with

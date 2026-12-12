@@ -147,3 +147,12 @@ module PairBinder where
 
   computes : (n : ℕ) → equal (diagonal n) ≡ refl
   computes n = refl
+
+  ∂_ : ℕ → ℕ
+  ∂ n = suc n
+
+  shadow : (n : ℕ) → Σ[ ∂ ∈ ℕ ] (n ≡ ∂)
+  shadow n = n , refl
+
+  restored : (n : ℕ) → ∂ (fst (shadow n)) ≡ suc n
+  restored n = refl

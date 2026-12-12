@@ -363,6 +363,55 @@ let (readings @ portable) ?(tails = Spellings.of_list [])
             | Error _ -> None)
         (subsets duals)
 
+(* The scope entry of an operator name, if a [syntax] declaration gives it:
+   one in scope, or one of the module that qualifies the operator. *)
+let notation_entry e ctx name origin =
+  match
+    if qualified_operator origin then
+      Option.bind (qualifier e origin) (fun scope -> Scope.find scope name)
+    else if lookup ctx name < 0 then Scope.find e.scope name
+    else None
+  with
+  | Some { Scope.entity = Notation _; _ } as entry -> entry
+  | _ -> None
+
+(* A prefix part may itself be bound in [Σ[ ∂ ∈ A ] B]. Only accept
+   a retry if that exact token fills a declared binder hole. *)
+let syntax_binds e ctx atom tree =
+  let binds name origin arguments =
+    match notation_entry e ctx name origin with
+    | Some { entity = Notation notation; _ } ->
+        let rec find index = function
+          | [] -> false
+          | Mixfix.Leaf token :: _ when token == atom ->
+              List.exists
+                (fun (_, _, binders, _) -> List.mem index binders)
+                notation.plan
+          | _ :: rest -> find (index + 1) rest
+        in
+        find 0 arguments
+    | _ -> false
+  in
+  let rec visit tree =
+    Core.tick e.core;
+    Core.enter e.core;
+    let found =
+      match tree with
+      | Mixfix.Operator (name, origin, arguments) ->
+          binds name origin arguments || List.exists visit arguments
+      | Mixfix.Apply (head, arguments) ->
+          visit head || List.exists visit arguments
+      | Mixfix.Section (_, _, _, arguments)
+      | Mixfix.Section_ends (_, _, _, arguments)
+      | Mixfix.Section_holes (_, _, _, arguments) ->
+          List.exists visit arguments
+      | Mixfix.Leaf _ | Mixfix.Section_operand _ -> false
+    in
+    Core.restore_depth e.core (Core.depth e.core - 1);
+    found
+  in
+  visit tree
+
 let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
     ctx (atoms : Parse.expr list) =
   let tails = qualified_tails ~constructors e atoms in
@@ -375,7 +424,20 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
       "ambiguous: a name here is also a part of an operator, and the sequence \
        can be read either way"
   in
-  match Mixfix.resolve tokens with
+  let resolved =
+    match Mixfix.resolve tokens with
+    | Error position when position > 0 && sections && not constructors -> (
+        match tokens.(position - 1) with
+        | Mixfix.Part (atom, _, _) -> (
+            let copy = Array.copy tokens in
+            copy.(position - 1) <- Mixfix.Atom atom;
+            match Mixfix.resolve copy with
+            | Ok tree when syntax_binds e ctx atom tree -> Ok tree
+            | _ -> Error position)
+        | _ -> Error position)
+    | result -> result
+  in
+  match resolved with
   | Ok tree ->
       (* In an expression a second reading makes the sequence ambiguous.
          Patterns are read with names as names; a clause head looks at the
