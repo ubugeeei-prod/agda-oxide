@@ -37,6 +37,33 @@ bad x y p q i = p
 |}
         )
         "at the endpoint i0");
+  it "should use the datatype to disambiguate overloaded path endpoints"
+    (fun () ->
+      let pair =
+        {|{-# OPTIONS --cubical --safe #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Sigma
+variable B : Set
+data Pair (A : Set) : Set where
+  _,_ : A → A → Pair A
+|}
+      in
+      let swap type_ = pair ^ "  swap : " ^ type_ ^ "\n" in
+      accepts ~bare:true (swap "(x y : A) → (x , y) ≡ (y , x)");
+      rejects ~bare:true (swap "(x y : Bool) → (x , y) ≡ (y , x)") "Bool !=< A";
+      rejects ~bare:true
+        (swap "(x y : Bool) → _≡_ {A = Pair Bool} (x , y) (y , x)")
+        "applied to the declared parameters";
+      rejects ~bare:true
+        (swap "(x y : A) → _≡_ {A = B} (x , y) (y , x)")
+        "unsupported: higher inductive types";
+      rejects ~bare:true
+        (pair
+       ^ "same : ∀ {A : Set} (x y : A) → (x , y) ≡ (x , y)\n\
+          same x y i = x , y\n")
+        "ambiguous constructor");
   it "should check the family and parameters beneath both paths" (fun () ->
       let constructor domain =
         cubical ^ "  squash : (x y : " ^ domain ^ ") (p q : x ≡ y) → p ≡ q\n"

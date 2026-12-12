@@ -793,6 +793,15 @@ let new_scope ?(share_levels = false) ~mark outer token =
     captured_references = None;
   }
 
+let written_variable e (g : generalization) meta =
+  List.exists
+    (fun (_, value, _) ->
+      Core.tick e.core;
+      match Core.force e.core value with
+      | VFlex (written, _) -> meta = written
+      | _ -> false)
+    g.instances
+
 (* A constructor result can determine a dependency of a variable's type.
    In [c : D A] with [A : Set ℓ], the omitted parameter of [D] fixes
    [A.ℓ] before it becomes a separate field. A variable written in the
@@ -805,14 +814,7 @@ let constrain_constructor e (ctx : ctx) (g : generalization) id term =
         Core.tick e.core;
         other = meta)
       g.created
-    && not
-         (List.exists
-            (fun (_, value, _) ->
-              Core.tick e.core;
-              match Core.force e.core value with
-              | VFlex (written, _) -> meta = written
-              | _ -> false)
-            g.instances)
+    && not (written_variable e g meta)
   in
   let rec result level value =
     Core.tick e.core;
@@ -836,6 +838,37 @@ let constrain_constructor e (ctx : ctx) (g : generalization) id term =
   if ctx.level > 0 && List.compare_lengths g.created g.instances > 0 then
     result ctx.level (eval e ctx term)
 
+(* An overloaded point in a path constructor can be waiting for the
+   carrier of the path. Use the declared parameters to constrain a fresh
+   carrier before retrying the endpoints. Datatypes still checks the full
+   result, endpoints and positivity after generalization. *)
+let constrain_path_carrier e (ctx : ctx) g first id term =
+  let rec result level value =
+    Core.tick e.core;
+    match Core.force e.core value with
+    | VPi (_, _, closure) ->
+        result (level + 1)
+          (Core.instantiate e.core closure (VRigid (level, [])))
+    | other -> (
+        match path_type e other with
+        | None -> ()
+        | Some (_, family, _, _) -> (
+            match
+              Core.force e.core (Core.apply e.core family (VRigid (level, [])))
+            with
+            | VFlex (meta, _) as carrier
+              when meta >= first && not (written_variable e g meta) ->
+                let target =
+                  VDef (id, List.map (fun value -> EApp value) ctx.env)
+                in
+                ignore (Core.try_equate e.core (level + 1) carrier target)
+            | _ -> ()))
+  in
+  match datatype_of e id with
+  | Some info when info.indices = 0 && info.parameters = ctx.level ->
+      result ctx.level (eval e ctx term)
+  | _ -> ()
+
 (* Elaborate a signature in the section context and return its type over that
    context. The generalizable variables it mentions are metavariables while
    it is elaborated; those that are left become hidden arguments. *)
@@ -856,7 +889,12 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
     erased_position e compile_time (fun () -> Expression.check_type e ctx type_)
   in
   e.sorts_unused <- unused;
-  if e.constructor_obligations == constructors then settle e;
+  (if e.constructor_obligations == constructors then settle e
+   else
+     match constructor with
+     | Some id when Options.cubical e.options = `Full ->
+         constrain_path_carrier e ctx g first id term
+     | _ -> ());
   (* A later argument may have removed a dependency that made an earlier
      equation wait. Retry it while the generalized metas are still writable. *)
   if
