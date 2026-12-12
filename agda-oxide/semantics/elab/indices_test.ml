@@ -927,6 +927,49 @@ same refl refl refl = refl
         (triple
        ^ "bad : {p q : Triple} → right p ≡ right q → p ≡ q\nbad refl = refl\n")
         "!=<");
+  it
+    "should keep a dependent payload when a constructor determines the first \
+     field" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let choice directive =
+        "record Choice (P : Bool → Set) : Set where\n" ^ directive
+        ^ {|
+  constructor choose
+  field
+    tag : Bool
+    payload : P tag
+open Choice
+|}
+      in
+      let body =
+        {|
+keep : ∀ {P} (d : Choice P) → tag d ≡ true → P true
+keep d refl = d .payload
+
+keep-β : ∀ {P : Bool → Set} (x : P true) → keep (choose {P} true x) refl ≡ x
+keep-β x = refl
+
+reverse : ∀ {P} (d : Choice P) → false ≡ tag d → P false
+reverse d refl = d .payload
+
+via-with : ∀ {P} (d : Choice P) → tag d ≡ true → tag d ≡ true
+via-with d p with d | p
+... | _ | refl = refl
+|}
+      in
+      accepts ~options (choice "" ^ body);
+      rejects ~options
+        (choice "  no-eta-equality\n" ^ body)
+        "cannot decide whether the constructor refl applies";
+      rejects ~options
+        (choice ""
+       ^ "bad : ∀ {P} (d : Choice P) → tag d ≡ true → P false\n\
+          bad d refl = d .payload\n")
+        "!=<";
+      rejects ~options
+        (choice ""
+       ^ "bad : ∀ {P} (d : Choice P) → tag d ≡ true → P true\nbad d ()\n")
+        "the constructor refl applies");
   it "should refine a shared first field without identifying the two families"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

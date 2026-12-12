@@ -296,22 +296,8 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
             (refine e ctx ~flexible slot value)
             ~flexible rest
       in
-      let solve_field slot other field projection other_field other_projection
-          replacement =
+      let refine_field slot field projection replacement compatible =
         let type_ = Core.force e.core (slot_type ctx slot) in
-        let compatible () =
-          if field = other_field && projection = other_projection then
-            let other_type = slot_type ctx other in
-            Core.convertible e.core ctx.level type_ other_type
-            || field = 0
-               && same_first_field e ctx ~domain slot other projection type_
-                    other_type
-          else
-            match product_field e ctx slot field projection with
-            | None -> false
-            | Some id ->
-                product_field e ctx other other_field other_projection = Some id
-        in
         match type_ with
         | VDef (data, _) -> (
             match datatype_of e data with
@@ -327,7 +313,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
               when field < Array.length projections
                    && projections.(field) = projection
                    && (not irrelevant.(field))
-                   && compatible () ->
+                   && compatible type_ ->
                 let value = slot_value ctx slot in
                 let rec fields index reversed =
                   if index = Array.length projections then reversed
@@ -366,6 +352,50 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
             | _ -> undecided ())
         | _ -> undecided ()
       in
+      let solve_field slot other field projection other_field other_projection
+          replacement =
+        refine_field slot field projection replacement @@ fun type_ ->
+        if field = other_field && projection = other_projection then
+          let other_type = slot_type ctx other in
+          Core.convertible e.core ctx.level type_ other_type
+          || field = 0
+             && same_first_field e ctx ~domain slot other projection type_
+                  other_type
+        else
+          match product_field e ctx slot field projection with
+          | None -> false
+          | Some id ->
+              product_field e ctx other other_field other_projection = Some id
+      in
+      (* A closed constructor fixes the first field independently of the
+         remaining telescope. Rebuild the eta record so later projections
+         retain their values at the refined types. *)
+      let solve_first slot projection id replacement =
+        refine_field slot 0 projection replacement @@ fun type_ ->
+        let binder = slot_binder ctx slot in
+        let info = constructor_of e id in
+        (not
+           (binder.irrelevant || binder.erased
+           || Ids.mem e.session.erased projection
+           || Ids.mem e.session.erased id))
+        && info.fields = 0
+        &&
+        match datatype_of e info.datatype with
+        | Some { record = false; indices = 0; _ } -> (
+            match
+              Session.spine_type e type_ (slot_value ctx slot)
+                [ EProj (0, projection) ]
+            with
+            | Some field_type -> (
+                match Core.force e.core field_type with
+                | VDef (data, _) when data = info.datatype ->
+                    Option.fold ~none:true
+                      ~some:(Core.convertible e.core ctx.level field_type)
+                      domain
+                | _ -> false)
+            | None -> false)
+        | _ -> false
+      in
       let reflexive () =
         if (not strict) && Options.without_k e.options then
           blocked
@@ -398,6 +428,10 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
             solve_field x y field projection other_field other_projection right
           else
             solve_field y x other_field other_projection field projection left
+      | VRigid (x, [ EProj (0, projection) ]), (VCon (id, []) as value)
+      | (VCon (id, []) as value), VRigid (x, [ EProj (0, projection) ])
+        when x >= flexible ->
+          solve_first x projection id value
       (* A partial constructor is a function. Only use disjointness and
          injectivity after both constructors have received all fields. *)
       | VCon (left, left_fields), VCon (right, right_fields)

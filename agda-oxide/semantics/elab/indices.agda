@@ -43,6 +43,22 @@ keeps-right : {I : Set} (A B : I → Set) (x : I) (u : A x) (v : B x) →
               Compare.keep A B (x , u) (x , v) refl ≡ v
 keeps-right A B x u v = refl
 
+-- Refining the first field against a constructor transports the payload
+-- to its selected type. The computation rule preserves the value.
+module Selected where
+  record Choice (P : Bool → Set) : Set where
+    constructor choose
+    field
+      tag : Bool
+      payload : P tag
+  open Choice
+
+  keep : ∀ {P} (d : Choice P) → tag d ≡ true → P true
+  keep d refl = d .payload
+
+  keep-β : ∀ {P : Bool → Set} (x : P true) → keep (choose {P} true x) refl ≡ x
+  keep-β x = refl
+
 -- Matching on a value of an indexed family unifies the family's indices with
 -- those of each constructor. The unifier uses four rules; these are the facts
 -- about constructors that justify them, stated for ℕ.
