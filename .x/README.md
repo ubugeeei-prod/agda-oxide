@@ -85,7 +85,9 @@ build session.
 
 `./x check` and `./x test` rerun Dune test actions when their dependencies
 change. The full workspace audits still run during `check`, which also reuses
-successful Agda checks when their inputs match. `./x check --full` reruns all
+successful Agda checks when their inputs match. Specification checks and
+their negative controls run Agda with [internal double checking](decisions/0946_double_check_specifications.md).
+`./x check --full` reruns all
 test actions and Agda checks and writes the verification report used by the
 dashboard. Add `--no-cache` to bypass Agda proof stamps and Dune's shared build
 cache. `--no-cache` also implies `--full`. Dune still reuses unchanged artifacts

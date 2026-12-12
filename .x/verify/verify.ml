@@ -297,6 +297,7 @@ let agda_invocation agda path =
     "--ignore-interfaces";
     "--safe";
     "--without-K";
+    "--double-check";
     "-i";
     Filename.dirname path;
     path;
@@ -1293,16 +1294,7 @@ let check_proof_controls agda ~version =
         let source = Unix.realpath path in
         let result =
           Exec.run ~timeout:60. ~max_output:1_048_576
-            [
-              agda;
-              "--safe";
-              "--without-K";
-              "--no-libraries";
-              "--ignore-interfaces";
-              "-i";
-              scratch;
-              source;
-            ]
+            (agda_invocation agda source)
         in
         let output = result.stdout ^ result.stderr in
         match expected with

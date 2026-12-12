@@ -616,6 +616,20 @@ let () =
               in
               let both = [ ".x/x.agda"; "agda-oxide/syntax/lex/lex.agda" ] in
               ignore (proofs [ "--no-cache" ]);
+              let arguments =
+                In_channel.with_open_bin trace In_channel.input_lines
+              in
+              List.iter
+                (fun flag ->
+                  let flags = List.filter (String.equal flag) arguments in
+                  Test.assert_eq ~expected:[ flag; flag ] flags)
+                [
+                  "--no-libraries";
+                  "--ignore-interfaces";
+                  "--safe";
+                  "--without-K";
+                  "--double-check";
+                ];
               require (checked () = both) "uncached proofs did not run";
               ignore (proofs []);
               require
