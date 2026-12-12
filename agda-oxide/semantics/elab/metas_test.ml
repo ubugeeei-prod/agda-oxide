@@ -1365,6 +1365,31 @@ bad : (n : ℕ) → ℕ
 bad n = probe n _
 |}
         "unsolved metavariable");
+  it "should infer a whole irrelevant function from checked evidence" (fun () ->
+      let declarations =
+        {|
+Proof : ℕ → Set
+Proof n = ∀ {k} → k ≡ n → k ≡ n
+
+hide : (n : ℕ) → .(Proof n) → ℕ
+hide zero _ = zero
+hide (suc n) _ = n
+
+id : (n : ℕ) → Proof n
+id n p = p
+
+known : (n : ℕ) → ℕ
+known n = hide n (id n)
+|}
+      in
+      accepts (declarations ^ "ok : ∀ n → known n ≡ hide n _\nok n = refl\n");
+      rejects
+        (declarations ^ "bad : ∀ n → hide n _ ≡ hide n _\nbad n = refl\n")
+        "unsolved metavariable";
+      rejects
+        (declarations
+       ^ "bad : ∀ n → hide n (id (suc n)) ≡ hide n _\nbad n = refl\n")
+        "!=<");
   it "should solve a sum that returns its variable addend" (fun () ->
       (* Only zero leaves [m] unchanged. *)
       accepts "x : ∀ m → _ + m ≡ m\nx m = refl\n";

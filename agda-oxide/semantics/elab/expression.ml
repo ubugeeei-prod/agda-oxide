@@ -162,6 +162,13 @@ let rec check e ctx (expr : Parse.expr) expected =
         (e.hooks.local_block_term e ctx declarations (fun ctx ->
              (check e ctx body expected, expected)))
   | Parse.Generated key -> generated e key ctx expected
+  | Parse.Underscore when e.erasing <> 0 ->
+      (* Keep the whole evidence goal visible to conversion. An inserted
+         hidden lambda would conceal its metavariable under the erased head. *)
+      let meta = Core.meta_count e.core in
+      let term = typed_meta e ctx expr.first expected in
+      Core.mark_irrelevant_goal e.core meta;
+      term
   | _ -> (
       match Core.force e.core expected with
       | VPi (binder, domain, closure) when binder.visibility <> Explicit ->
@@ -172,11 +179,7 @@ let rec check e ctx (expr : Parse.expr) expected =
                 (Core.instantiate e.core closure (VRigid (ctx.level, []))) )
       | expected -> (
           match expr.form with
-          | Parse.Underscore ->
-              let meta = Core.meta_count e.core in
-              let term = typed_meta e ctx expr.first expected in
-              if e.erasing <> 0 then Core.mark_irrelevant_goal e.core meta;
-              term
+          | Parse.Underscore -> typed_meta e ctx expr.first expected
           | Parse.Record_expr fields ->
               record_expression e ctx expr fields [] expected
           | Parse.Record_from_modules (fields, modules) ->
