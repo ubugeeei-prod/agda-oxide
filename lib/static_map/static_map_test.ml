@@ -99,6 +99,24 @@ let () =
           (not (Static_map.mem table (Printf.sprintf "k%d" size)))
           "false hit"
       done);
+  it "should preserve every mapping when placement retries with a new seed"
+    (fun () ->
+      let check first count =
+        let key i = "k" ^ Int.to_string (first + i) in
+        let entries = Array.init count (fun i -> (key i, i)) in
+        let table = Static_map.build entries |> built in
+        Array.iter
+          (fun (key, value) ->
+            assert_eq ~expected:(Some value) (Static_map.find table key))
+          entries;
+        assert_eq ~expected:None (Static_map.find table (key (-1)));
+        assert_eq ~expected:None (Static_map.find table (key count))
+      in
+      (* On retry the same bucket gets new links, a singleton becomes empty,
+         and seven previously occupied slots must be cleared, respectively. *)
+      check 4234 2;
+      check 1751 6;
+      check 1081 12);
   it "should keep masked buckets and shifted slots below their table sizes"
     (fun () ->
       (* Conformance with `masked-below` and `shifted-below` in
@@ -136,7 +154,28 @@ let () =
       assert_eq ~expected:(Error (Static_map.Duplicate "same"))
         (Static_map.build [| ("z", 0); ("same", 1); ("same", 2) |]);
       assert_eq ~expected:(Error (Static_map.Duplicate ""))
-        (Static_map.build_set [| ""; "z"; "" |]));
+        (Static_map.build_set [| ""; "z"; "" |]);
+      assert_eq ~expected:(Error (Static_map.Duplicate "z"))
+        (Static_map.build_set ~max_probes:0 [| "z"; "a"; "z" |]));
+  it "should accept both input limits together and reject one extra byte"
+    (fun () ->
+      (* 32,768 distinct 32-byte keys exactly fill the 1 MiB budget. *)
+      let keys = Array.init 32_768 (Printf.sprintf "%032d") in
+      let table = Static_map.build_set ~max_probes:1_048_576 keys |> built in
+      equal_int ~expected:32_768 (Static_map.length table);
+      let last = Array.length keys - 1 in
+      let original = keys.(last) in
+      keys.(last) <- original ^ "x";
+      assert_eq ~expected:(Error Static_map.Too_many_key_bytes)
+        (Static_map.build_set keys);
+      require (Static_map.mem table original) "the published key changed";
+      require
+        (not (Static_map.mem table keys.(last)))
+        "the extra byte was ignored");
+  it "should charge every placement probe in a two-key bucket" (fun () ->
+      (* Both keys share the only bucket. A displacement must fit both. *)
+      assert_eq ~expected:(Error Static_map.Search_exhausted)
+        (Static_map.build ~max_probes:1 [| ("one", 1); ("two", 2) |]));
   it "should enforce input and placement budgets" (fun () ->
       let longest = String.make 4096 'x' in
       let table = Static_map.build_set [| longest |] |> built in
@@ -156,6 +195,8 @@ let () =
         "a singleton did not need a placement probe";
       invalid_argument (fun () ->
           ignore (Static_map.build_set ~max_probes:(-1) [||]));
+      invalid_argument (fun () ->
+          ignore (Static_map.build ~max_probes:(-1) [||]));
       invalid_argument (fun () ->
           ignore (Static_map.build_set ~max_probes:1_048_577 [||])));
   it "should allocate no heap storage for repeated hits or misses" (fun () ->

@@ -1,0 +1,30 @@
+lib/static_map/static_map.ml: 165 sites, 0 left out, 165 mutants: 135 killed, 1 timed out, 29 survived
+  lib/static_map/static_map.ml:22:64  2 -> 3
+  lib/static_map/static_map.ml:44:7  <= -> <
+  lib/static_map/static_map.ml:44:26  8 -> 9
+  lib/static_map/static_map.ml:68:11  < -> <=
+  lib/static_map/static_map.ml:68:26  -1 -> 0
+  lib/static_map/static_map.ml:88:17  8 -> 9
+  lib/static_map/static_map.ml:89:25  128 -> 129
+  lib/static_map/static_map.ml:98:7  >= -> >
+  lib/static_map/static_map.ml:100:8  0 -> 1
+  lib/static_map/static_map.ml:104:28  1 -> 2
+  lib/static_map/static_map.ml:104:46  + -> -
+  lib/static_map/static_map.ml:104:55  1 -> 2
+  lib/static_map/static_map.ml:104:60  2 -> 3
+  lib/static_map/static_map.ml:105:47  4 -> 5
+  lib/static_map/static_map.ml:106:26  1 -> 2
+  lib/static_map/static_map.ml:117:19  0 -> 1
+  lib/static_map/static_map.ml:121:4  call skipped
+  lib/static_map/static_map.ml:121:48  -1 -> 0
+  lib/static_map/static_map.ml:158:78  1 -> 2
+  lib/static_map/static_map.ml:160:30  0 -> 1
+  lib/static_map/static_map.ml:181:33  1 -> 2
+  lib/static_map/static_map.ml:187:30  0 -> 1
+  lib/static_map/static_map.ml:187:32  + -> -
+  lib/static_map/static_map.ml:187:43  1 -> 2
+  lib/static_map/static_map.ml:190:34  + -> -
+  lib/static_map/static_map.ml:190:45  1 -> 2
+  lib/static_map/static_map.ml:192:22  0 -> 1
+  lib/static_map/static_map.ml:213:24  -1 -> 0
+  lib/static_map/static_map.ml:238:2  call skipped
