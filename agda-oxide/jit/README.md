@@ -29,8 +29,11 @@ bodies. The natural arms support the same bounded arithmetic as closed
 entries. For a `Bool → Nat` definition with one body, successful natural
 lowering establishes that the body is independent of the Boolean binder.
 The JIT reuses that result at both indices and charges both traversals
-against the visit limit. A second admitted shape is a projection from a
-successor-indexed vector:
+against the visit limit. Distinct natural arms can also share a closed
+operand. For example, when the arms compute `k + 1` and `2 * k`, the
+second use of `k` reuses its checked value and consumes its recorded visit
+cost. Each arm still performs its own arithmetic and range checks. A second
+admitted shape is a projection from a successor-indexed vector:
 
 ```agda
 main : {n : Nat} → Bool → Vec Nat (suc n) → Nat

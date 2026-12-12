@@ -49,7 +49,8 @@ module Make (Code : Code) : sig @@ portable
     Code.t -> Check.t -> entry:int -> (kind * Code.value) * (kind * Code.value)
   (** Return the result at each Boolean index. A [Bool → Nat] entry with a
       single admitted body shares its lowered value and charges its visit cost
-      twice. *)
+      twice. When both arms return the same checked Nat type, repeated operands
+      can reuse a closed declaration with its full original visit cost. *)
 
   val natural : Code.t -> Check.t -> entry:int -> Code.value
 end

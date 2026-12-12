@@ -216,26 +216,50 @@ let jit_trial workload iterations =
         fun i ->
           let b = i land 1 = 1 in
           if run b <> expected b then failwith "indexed result"
-    | "nat-shared" | "nat-literal" | "nat-split" ->
-        let body =
-          if workload = "nat-literal" then "main : Bool → Nat\nmain _ = 42\n"
-          else
-            "a0 : Nat\na0 = 42\n"
-            ^ String.concat ""
-                (List.init 95 (fun i ->
-                     Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
-            ^ "main : Bool → Nat\n"
-            ^
-            if workload = "nat-split" then "main false = a95\nmain true = 7\n"
-            else "main _ = a95\n"
+    | "nat-shared" | "nat-literal" | "nat-split" | "nat-offsets"
+    | "nat-distinct" | "nat-branches" | "nat-frame" | "nat-frame-source" ->
+        let no, yes, equations =
+          match workload with
+          | "nat-offsets" ->
+              (43, 84, "main false = a95 + 1\nmain true = 2 * a95\n")
+          | "nat-frame" | "nat-frame-source" ->
+              ( 921654,
+                1843254,
+                "main false = frame + 54\nmain true = 54 + 2 * frame\n" )
+          | "nat-distinct" ->
+              (43, 84, "main false = a95 + 1\nmain true = 2 * a94\n")
+          | "nat-branches" -> (42, 7, "main false = 42\nmain true = 7\n")
+          | "nat-split" -> (42, 7, "main false = a95\nmain true = 7\n")
+          | "nat-literal" -> (42, 42, "main _ = 42\n")
+          | _ -> (42, 42, "main _ = a95\n")
         in
-        let checked = check Core.Reference (source body) in
-        let entry = entry checked in
+        let definitions =
+          match workload with
+          | "nat-literal" | "nat-branches" -> ""
+          | "nat-frame" | "nat-frame-source" ->
+              "width : Nat\n\
+               width = 640\n\
+               height : Nat\n\
+               height = 480\n\
+               row : Nat\n\
+               row = width * 3\n\
+               frame : Nat\n\
+               frame = row * height\n"
+          | _ ->
+              "a0 : Nat\na0 = 42\n"
+              ^ String.concat ""
+                  (List.init 95 (fun i ->
+                       Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
+        in
+        let input = source (definitions ^ "main : Bool → Nat\n" ^ equations) in
+        let checked = check Core.Reference input in
+        let fresh = workload = "nat-frame-source" in
         fun i ->
+          let checked = if fresh then check Core.Reference input else checked in
           let b = i land 1 = 1 in
-          let expected = if b && workload = "nat-split" then 7 else 42 in
+          let expected = if b then yes else no in
           if
-            Jit.specialize checked ~entry ~argument:(Some b)
+            Jit.specialize checked ~entry:(entry checked) ~argument:(Some b)
             <> Ok (Jit.Constant (Nat expected))
           then failwith "known natural result"
     | "scalar-source" | "scalar-batch" ->

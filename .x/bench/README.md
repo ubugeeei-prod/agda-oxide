@@ -54,6 +54,10 @@ across both indices. The comparison measures literals, long alias chains
 and a function with distinct branches.
 [Natural body measurements](history/2026_12_12_shared_natural_body/README.md)
 
+Two distinct natural branches can reuse a common closed operand. The frame
+offset example measures both specialization and a complete source run.
+[Operand measurements](history/2026_12_13_natural_operands/README.md)
+
 ## Modules
 
 | Module | Responsibility |

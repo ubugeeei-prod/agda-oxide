@@ -277,13 +277,13 @@ module Make (Code : Code) = struct
          magnitude;
        }
 
-  let rec emit_nat state owner term =
+  let[@inline always] emit_nat_step (descend @ local) state owner term =
     spend state;
     match term with
     | Core.Lit (Core.Nat number) when number >= 0 -> literal state.code number
     | Core.Con id when id = state.layout.zero -> literal state.code 0
     | Core.App (Core.Con id, operand) when id = state.layout.suc ->
-        let value = emit_nat state owner operand in
+        let value = descend state owner operand in
         emit_binary state.code Plus value (literal state.code 1)
     | Core.Def id -> (
         earlier ~owner id;
@@ -293,16 +293,18 @@ module Make (Code : Code) = struct
               { tree = Some (Core.Body term); constant = None; builtin = None }
           )
           when datatype = state.layout.datatype ->
-            emit_nat state id term
+            descend state id term
         | _ -> unsupported_value "expected a closed natural definition")
     | Core.App (Core.App (Core.Def id, left), right) ->
         earlier ~owner id;
         spend state;
         let operation = arithmetic state.checked state.layout.datatype id in
-        let left = emit_nat state owner left in
-        let right = emit_nat state owner right in
+        let left = descend state owner left in
+        let right = descend state owner right in
         emit_binary state.code operation left right
     | _ -> unsupported_value "unsupported natural expression"
+
+  let rec emit_nat state owner term = emit_nat_step emit_nat state owner term
 
   let natural code checked ~entry =
     match definition checked entry with
@@ -312,6 +314,40 @@ module Make (Code : Code) = struct
         let layout = natural_layout checked datatype in
         (emit_nat { checked; layout; code; remaining = 256 } entry term).#code
     | _ -> unsupported "entry must be a represented zero-argument definition"
+
+  type saved_operand = {
+    mutable id : int;
+    mutable cost : int;
+    mutable magnitude : int;
+    mutable emitted : Code.value or_null;
+  }
+
+  let natural_branches state entry no yes =
+    let last = stack_ { id = -1; cost = 0; magnitude = 0; emitted = Null } in
+    let rec operand state owner term =
+      match term with
+      | Core.Def id -> (
+          match last.emitted with
+          | This code when id = last.id && id < owner ->
+              if last.cost > state.remaining then
+                raise_notrace (Refused Resource_limit);
+              state.remaining <- state.remaining - last.cost;
+              #{ code; magnitude = last.magnitude }
+          | _ ->
+              (* Expand the whole closed definition with the ordinary traversal.
+                 Its aliases are private to this miss. *)
+              let before = state.remaining in
+              let value = emit_nat state owner term in
+              last.id <- id;
+              last.cost <- before - state.remaining;
+              last.magnitude <- value.#magnitude;
+              last.emitted <- This value.#code;
+              value)
+      | _ -> emit_nat_step operand state owner term
+    in
+    let first = operand state entry no in
+    let second = operand state entry yes in
+    ((Nat_result, first.#code), (Nat_result, second.#code))
 
   (* A closed two-equation type family acts as the result descriptor. Follow
      the actual checked index in both the family and the value's case tree. *)
@@ -377,15 +413,25 @@ module Make (Code : Code) = struct
           | _ -> unsupported "expected a builtin scalar result at each index"
         in
         let budget = 256 in
-        let first, remaining = arm budget 0 (fst types) no in
-        match (tree, codomain, fst first) with
-        | Core.Bind (Core.Body _), Core.Def _, Nat_result ->
-            (* An admitted natural expression cannot read the Boolean binder.
-               Both indices use this one body and the same result layout. *)
-            if budget - remaining > remaining then
-              raise_notrace (Refused Resource_limit);
-            (first, first)
+        match types with
+        | Core.Def a, Core.Def b when a = b && a <> datatype -> (
+            let state =
+              {
+                checked;
+                layout = natural_layout checked a;
+                code;
+                remaining = budget;
+              }
+            in
+            match (tree, codomain) with
+            | Core.Bind (Core.Body _), Core.Def _ ->
+                let first = (Nat_result, (emit_nat state entry no).#code) in
+                if budget - state.remaining > state.remaining then
+                  raise_notrace (Refused Resource_limit);
+                (first, first)
+            | _ -> natural_branches state entry no yes)
         | _ ->
+            let first, remaining = arm budget 0 (fst types) no in
             let second, _ = arm remaining 1 (snd types) yes in
             (first, second))
     | _ -> unsupported "expected a function with one explicit Boolean index"

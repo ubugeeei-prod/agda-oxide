@@ -115,6 +115,63 @@ let () =
           (Error
              (Scalar.Unsupported_entry "expected a closed natural definition"))
         (Jit.prepare (Jit.session checked) ~entry:(last checked)));
+  it "should charge a repeated natural operand before finishing either result"
+    (fun () ->
+      let branches name alias =
+        Printf.sprintf
+          "%s : Bool → Nat\n%s false = a%d + 1\n%s true = 2 * a%d\n" name name
+          alias name alias
+      in
+      let checked =
+        check
+          ("a0 : Nat\na0 = 42\n" ^ nat_aliases 124 ^ branches "exact" 123
+         ^ branches "over" 124)
+      in
+      let entry = last checked - 1 in
+      let session = Jit.session checked in
+      let code = Result.get_ok (Jit.prepare session ~entry) in
+      List.iter
+        (fun (b, n) ->
+          assert_eq ~expected:(Jit.Nat n) (Jit.call code b);
+          assert_eq ~expected:(Ok (Jit.Constant (Nat n)))
+            (Jit.specialize checked ~entry ~argument:(Some b));
+          assert_eq ~expected:(Error Scalar.visit_limit)
+            (Jit.specialize checked ~entry:(entry + 1) ~argument:(Some b)))
+        [ (false, 43); (true, 84) ];
+      assert_eq ~expected:(Error Scalar.visit_limit)
+        (Jit.prepare session ~entry:(entry + 1)));
+  it "should use each referenced declaration in an indexed natural family"
+    (fun () ->
+      let checked =
+        check
+          "F : Bool → Set\n\
+           F false = Nat\n\
+           F true = Nat\n\
+           x : Nat\n\
+           x = 2\n\
+           y : Nat\n\
+           y = 7\n\
+           main : (b : Bool) → F b\n\
+           main false = x * x\n\
+           main true = (y + x) * y\n"
+      in
+      assert_eq
+        ~expected:(Ok (Jit.Select { if_false = Nat 4; if_true = Nat 63 }))
+        (Jit.specialize checked ~entry:(last checked) ~argument:None));
+  it "should check the operation on a reused natural in the unselected arm"
+    (fun () ->
+      let checked =
+        check
+          (Printf.sprintf
+             "x : Nat\n\
+              x = %d\n\
+              main : Bool → Nat\n\
+              main false = x - 1\n\
+              main true = suc x\n"
+             max_int)
+      in
+      assert_eq ~expected:(Error Scalar.out_of_range)
+        (Jit.specialize checked ~entry:(last checked) ~argument:(Some false)));
   it "should preserve the return type at each index across eviction and edits"
     (fun () ->
       let family = "F : Bool → Set\nF false = Nat\nF true = Bool\n" in

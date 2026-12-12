@@ -8,7 +8,8 @@ module scalar where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Nat using (Nat; zero; suc; _<_)
+open import Agda.Builtin.Maybe using (Maybe; just; nothing)
+open import Agda.Builtin.Nat using (Nat; zero; suc; _<_; _-_)
 
 not : Bool → Bool
 not true = false
@@ -37,3 +38,23 @@ before-first-refused :
   (first count owner id : Nat) → (id < first) ≡ true →
   admit first count owner id ≡ false
 before-first-refused first count owner id below rewrite below = refl
+
+-- A successful closed expansion records its cost in single visits. Reusing
+-- the value charges that cost against the current traversal's remaining fuel.
+visit : (cost fuel : Nat) → Maybe Nat
+visit zero fuel = just fuel
+visit (suc cost) zero = nothing
+visit (suc cost) (suc fuel) = visit cost fuel
+
+remaining : Bool → Nat → Maybe Nat
+remaining true  n = nothing
+remaining false n = just n
+
+charge : (cost fuel : Nat) → Maybe Nat
+charge cost fuel = remaining (fuel < cost) (fuel - cost)
+
+charge-agrees : (cost fuel : Nat) → charge cost fuel ≡ visit cost fuel
+charge-agrees zero zero = refl
+charge-agrees zero (suc fuel) = refl
+charge-agrees (suc cost) zero = refl
+charge-agrees (suc cost) (suc fuel) = charge-agrees cost fuel
