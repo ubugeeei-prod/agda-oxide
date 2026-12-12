@@ -2817,9 +2817,77 @@ let retry st =
   done;
   !failed
 
+(* After eta-expanding a record variable, a use of a sibling field does
+   not mention this field. A bare occurrence still uses the whole record. *)
+let rec uses_field index field = function
+  | Var other -> index = other
+  | Proj (Var source, other, _) when source = index -> field = other
+  | Def _ | Con _ | Meta _ | Lit _ -> false
+  | Lam (_, body) -> uses_field (index + 1) field body
+  | Pi (binder, domain, body) ->
+      Option.fold ~none:false ~some:(uses_field index field) binder.tactic
+      || uses_field index field domain
+      || uses_field (index + 1) field body
+  | App (fn, argument) ->
+      uses_field index field fn || uses_field index field argument
+  | Proj (record, _, _) -> uses_field index field record
+  | Sort (Universe level | Proposition level | Strict level) ->
+      uses_field index field level
+  | Sort
+      ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
+      | Level_universe | Size_universe ) ->
+      false
+
 (* Once the ordinary equations have settled, try the remaining family
    equations that upstream solves by inverting an eta record constructor. *)
 let try_stuck_family ?(projection = fun _ -> None) st =
+  (* Upstream expands projected variables before pruning. For a single
+     applied field among variables, check its head after that expansion
+     without constructing a new context or changing the result. *)
+  let prune_field level meta spine source value =
+    let rec absent = function
+      | [ EProj (field, id) ] -> (
+          match projection id with
+          | Some (data, index) when index = field && eta_record st data ->
+              let info = datatype_info st data in
+              info.defined
+              && field < Array.length info.projections
+              && info.projections.(field) = id
+              && (not (Array.exists Fun.id info.irrelevant))
+              && not
+                   (uses_field
+                      (level - 1 - source)
+                      field (quote st level value))
+          | _ -> false)
+      | _ :: rest ->
+          tick st;
+          absent rest
+      | [] -> false
+    in
+    let rec collect arity (keep @ local) whole projected spine @ local =
+      match spine with
+      | [] -> if whole && projected then exclave_ Some (arity, keep) else None
+      | EApp argument :: rest -> (
+          tick st;
+          match force st argument with
+          | VRigid (variable, []) ->
+              exclave_
+              collect (arity + 1) (true :: keep)
+                (whole || variable = source)
+                projected rest
+          | VRigid (variable, EApp _ :: rest_of_field)
+            when (not projected) && variable = source && absent rest_of_field ->
+              exclave_ collect (arity + 1) (false :: keep) whole true rest
+          | _ -> None)
+      | EProj _ :: _ -> None
+    in
+    match collect 0 [] false false spine with
+    | None -> false
+    | Some (arity, keep) ->
+        let solved = st.solved in
+        narrow st meta arity keep (fun keep -> keep);
+        st.solved <> solved
+  in
   let rec field_variables = function
     | [] -> Some []
     | field :: rest -> (
@@ -2837,6 +2905,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
     if st.metas.(meta).kept || st.metas.(meta).frozen then false
     else
       match (spine, value) with
+      | _, VRigid (source, _ :: _) -> prune_field level meta spine source value
       | EApp argument :: _, VRigid (variable, []) -> (
           (* Invert [?g (r .field) = r] only if this projection supplies
              the whole record by eta. Reuse the ordinary pattern inverse

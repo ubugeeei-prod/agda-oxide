@@ -355,6 +355,19 @@ trans refl proof = proof
 cong : ∀ {A B : Set} (f : A → B) {x y} → x ≡ y → f x ≡ f y
 cong f refl = refl
 
+module AppliedFields where
+  record Ops : Set where
+    field
+      left right : ℕ → ℕ
+
+  open Ops
+
+  -- The missing summand uses right, independently of left. Expanding
+  -- the record by eta lets the first endpoint determine the hole.
+  sibling : (r : Ops) (x : ℕ) → left r x ≡ right r x →
+            left r x + right r x ≡ right r x + right r x
+  sibling r x eq = cong (λ o → o + _) eq
+
 -- The result of the only reducing clause of trans is its second argument.
 -- With q and r rigid, neither result can be headed by trans. The expected
 -- equality determines the missing proof even though trans is stuck on it.

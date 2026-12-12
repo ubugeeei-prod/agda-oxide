@@ -411,6 +411,45 @@ let () =
       require
         (not (meta_solved st meta))
         "a variable beside its projection was a pattern");
+  it "should prune an applied eta field only when its sibling suffices"
+    (fun () ->
+      let check ?(eta = true) ?(irrelevant = false) ?(whole = true)
+          ?(same = false) ?(capture = false) ~expected () =
+        let st = create () in
+        let constructor, first, second = pair st ~irrelevant in
+        let data = (constructor_info st constructor).datatype in
+        (datatype_info st data).eta <- eta;
+        let projection id = if id = first then Some (data, 0) else None in
+        let meta = fresh_meta st in
+        let argument = VRigid (0, [ EApp (variable 1); EProj (0, first) ]) in
+        let inputs = if whole then [ EApp (variable 0) ] else [] in
+        let left = VFlex (meta, EApp (variable 1) :: EApp argument :: inputs) in
+        let field = if same then EProj (0, first) else EProj (1, second) in
+        let extra =
+          if capture then
+            [
+              EApp
+                (eval st
+                   [ variable 0 ]
+                   (Lam (explicit "x", Proj (Var 1, 0, first))));
+            ]
+          else []
+        in
+        let right = VRigid (0, (EApp (variable 1) :: extra) @ [ field ]) in
+        Unify.equate st 2 left right;
+        assert_eq ~expected:false (meta_solved st meta);
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected (Unify.convertible st 2 left right);
+        assert_eq ~expected (meta_solved st meta);
+        equal_int ~expected:0 (depth st)
+      in
+      check ~expected:true ();
+      check ~eta:false ~expected:false ();
+      check ~irrelevant:true ~expected:false ();
+      check ~whole:false ~expected:false ();
+      check ~same:true ~expected:false ();
+      check ~capture:true ~expected:false ());
   it "should choose the explicit field for a postponed result family" (fun () ->
       let record = variable 0 in
       let field = VRigid (0, [ EProj (0, 100) ]) in
