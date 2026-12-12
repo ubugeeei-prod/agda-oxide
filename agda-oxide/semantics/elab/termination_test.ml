@@ -404,6 +404,49 @@ example = refl
       rejects ~options
         (counter ^ "count (step rest) = count (copy (step (step rest)))\n")
         "termination checking failed for count");
+  let indexed_steps payload =
+    {|
+data Steps : ℕ → ℕ → Set where
+  empty : ∀ {i} → Steps i i
+  step : ∀ {i j k} → |}
+    ^ payload
+    ^ {| → Steps j k → Steps i k
+
+steps : ∀ {i k} → Steps i k → ℕ
+steps empty = zero
+steps (step p empty) = zero
+|}
+  in
+  it "should recognize a reconstructed indexed tail at successive splits"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical-compatible #-}\n" in
+      let prefix = indexed_steps "i ≡ j" in
+      let call argument =
+        prefix ^ "steps (step p (step q rest)) = steps " ^ argument ^ "\n"
+      in
+      accepts ~options (call "(step q rest)");
+      accepts ~options
+        (prefix
+       ^ {|
+steps (step p (step q empty)) = zero
+steps (step p (step q (step r rest))) = steps (step q (step r rest))
+|}
+        );
+      rejects ~options (call "(step p (step q rest))") "does not decrease";
+      rejects ~options
+        (call "(step refl (step p (step q rest)))")
+        "does not decrease");
+  it "should distinguish an indexed tail from one with a different start"
+    (fun () ->
+      (* Both endpoints are hidden. Rebuilding the same visible fields
+         with the outer start does not reproduce the inner pattern. *)
+      rejects ~options:"{-# OPTIONS --safe --cubical-compatible #-}\n"
+        (indexed_steps "ℕ"
+       ^ {|
+steps {i = i} (step p (step q rest)) = steps (step {i = i} q rest)
+|}
+        )
+        "does not decrease");
   it "should ignore dotted higher constructors but keep ordinary descent"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

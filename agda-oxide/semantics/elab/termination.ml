@@ -1597,12 +1597,21 @@ let check e group =
      it is used, as Agda substitutes it. Its calls are compared at each
      leaf below it that uses it, whose patterns later splits may have
      refined: matching a balance proof can show that an index decreases. *)
-  (* The type of the next parameter, if known. Under --sized-types the types
-     of the pattern variables give the bounds of those of type [Size< u]. *)
+  (* An indexed pattern may bind a field already fixed by its target.
+     Sizes additionally need the types of variables bounded by [Size< u]. *)
+  let remember_type level domain types =
+    match domain with
+    | _ when sized -> (level, domain) :: types
+    | VDef (id, _) -> (
+        match datatype_of e id with
+        | Some info when info.indices > 0 -> (level, domain) :: types
+        | _ -> types)
+    | _ -> types
+  in
   let argument remaining types size =
     match Option.map (Core.force core) remaining with
     | Some (VPi (_, domain, closure)) ->
-        let types = if sized then (size, domain) :: types else types in
+        let types = remember_type size domain types in
         (Some (Core.instantiate core closure (VRigid (size, []))), types)
     | _ -> (None, types)
   in
@@ -1626,7 +1635,7 @@ let check e group =
           | VPi (_, domain, closure) when index < count ->
               fields (index + 1)
                 (Core.instantiate core closure (VRigid (size + index, [])))
-                ((size + index, domain) :: types)
+                (remember_type (size + index) domain types)
           | target -> (types, target)
         in
         let types, target =
@@ -1647,8 +1656,14 @@ let check e group =
           List.fold_left2
             (fun found target index ->
               match (Core.force core target, Core.force core index) with
-              | VRigid (level, []), _
-                when level >= size && not (List.mem_assoc level found) ->
+              | VRigid (level, []), forced
+                when level >= size
+                     && (not (List.mem_assoc level found))
+                     && (sized
+                        ||
+                        match forced with
+                        | VRigid (prior, []) -> prior < size
+                        | _ -> false) ->
                   (level, index) :: found
               (* A variable already in scope that an index equation solves
                  by a term that is no pattern, such as [∞], is that term: a
@@ -1656,7 +1671,7 @@ let check e group =
                  variable below. The case tree keeps only pattern-like
                  solutions. *)
               | (VDef (id, _) as solution), VRigid (level, [])
-                when id <> sizes.successor
+                when sized && id <> sizes.successor
                      && (not (List.mem_assoc level found))
                      && not
                           (Core.free_in
@@ -1867,8 +1882,28 @@ let check e group =
                 let constructor = info.constructors.(ordinal) in
                 match Core.force core (List.nth env (size - 1 - slot)) with
                 | VRigid (variable, []) ->
+                    let types, aliases =
+                      match List.assoc_opt variable types with
+                      | Some type_
+                        when sized
+                             || count > 0 && info.indices > 0
+                                && Option.is_some
+                                     (Core.constructor_info core constructor)
+                                       .index_fields ->
+                          field_types info data constructor type_ env size count
+                            types
+                      | _ -> (types, [])
+                    in
+                    (* Build the pattern with its rigid aliases in place.
+                       An outer constructor will read this entire value
+                       when the environment is refreshed after a split. *)
                     let fields =
-                      List.init count (fun index -> VRigid (size + index, []))
+                      List.init count (fun index ->
+                          match List.assoc_opt (size + index) aliases with
+                          | Some (VRigid (prior, []) as value) when prior < size
+                            ->
+                              value
+                          | _ -> VRigid (size + index, []))
                     in
                     let value =
                       List.fold_left (Core.apply core)
@@ -1881,28 +1916,12 @@ let check e group =
                     let substituted =
                       List.mapi
                         (fun position current ->
-                          if position = index then value else current)
+                          if position = index then value
+                          else if sized then
+                            Option.value ~default:current
+                              (List.assoc_opt (total - 1 - position) aliases)
+                          else current)
                         extended
-                    in
-                    let types, aliases =
-                      match List.assoc_opt variable types with
-                      | Some type_ when sized ->
-                          field_types info data constructor type_ env size count
-                            types
-                      | _ -> (types, [])
-                    in
-                    let substituted =
-                      match aliases with
-                      | [] -> substituted
-                      | _ ->
-                          List.mapi
-                            (fun position current ->
-                              match
-                                List.assoc_opt (total - 1 - position) aliases
-                              with
-                              | Some value -> value
-                              | None -> current)
-                            substituted
                     in
                     descend ~types ordinal subtree ~refresh:true substituted
                       total
