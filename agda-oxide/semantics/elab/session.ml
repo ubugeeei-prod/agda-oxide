@@ -594,6 +594,15 @@ type file_aliases = {
   alias_paths : string list list;
 }
 
+(* Opening two definitions can give the same infix name two fixities.
+   A successful parse selects one exact binding at that source token. *)
+type infix_pair = {
+  combined : entity Scope.entry;
+  earlier : entity Scope.entry;
+  later : entity Scope.entry;
+  selections : entity Ids.t;
+}
+
 type state = {
   session : session;
   hooks : hooks;
@@ -708,6 +717,7 @@ type state = {
   (* The first token of operator trees, by the token of their first part.
      Checking an operator chain asks for it at every level. *)
   mutable first_tokens : (Parse.expr Mixfix.tree * int) option array;
+  mutable infix_pairs : infix_pair list;
   mutable sealing : sealing;
   mutable unfolding : unfolding;
   root : bool;

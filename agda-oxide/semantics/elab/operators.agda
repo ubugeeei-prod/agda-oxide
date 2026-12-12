@@ -10,6 +10,28 @@ private
   variable
     A B : Set
 
+-- A non-associative neighbour rules out the competing level-4 parse.
+module InfixChoice where
+  module High where
+    infix 4 _⇔_
+    _⇔_ : ℕ → ℕ → ℕ
+    x ⇔ y = y
+
+  module Low where
+    infix 4 _⇔_
+    _⇔_ : ℕ → ℕ → ℕ
+    x ⇔ y = x
+
+  infix 4 _≈_
+  _≈_ : ℕ → ℕ → ℕ
+  x ≈ y = y
+
+  open High
+  open Low renaming (_⇔_ to infix 3 _⇔_)
+
+  selected : (0 ≈ 1 ⇔ (2 ≈ 3)) ≡ 1
+  selected = refl
+
 -- Set₁₂ spells a universe level in subscript digits. Reading the digits left
 -- to right is a left fold: each digit multiplies what was read by ten.
 

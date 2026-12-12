@@ -247,7 +247,8 @@ let scoped_head ?last e ctx scope token name =
   match suffixed_sort scope name with
   | None -> (
       match exact with
-      | Some entry -> Some (head_of_use ?last e ctx token entry.entity)
+      | Some entry ->
+          Some (head_of_use ?last e ctx token (selected_infix e token entry))
       | None -> None)
   | Some (Suffixed_sort (universe, level)) when Option.is_none exact ->
       Some (fixed_sort e token universe level)

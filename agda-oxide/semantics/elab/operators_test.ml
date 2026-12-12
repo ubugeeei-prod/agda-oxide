@@ -438,6 +438,53 @@ f (x ∷ []) = x
         "different precedence levels";
       (* The name itself is still usable. *)
       accepts (own "infixr 4 _∷_\n" ^ "v : V\nv = _∷_ 1 []\n"));
+  it "should select an infix binding only when one whole parse survives"
+    (fun () ->
+      let definitions =
+        {|
+module A where
+  infix 4 _⇔_
+  _⇔_ : ℕ → ℕ → ℕ
+  x ⇔ y = y
+
+module B where
+  infix 3 _⇔_
+  _⇔_ : ℕ → ℕ → ℕ
+  x ⇔ y = x
+
+infix 4 _≈_
+_≈_ : ℕ → ℕ → ℕ
+x ≈ y = y
+|}
+      in
+      let ordered = definitions ^ "open A\nopen B\n" in
+      let reversed = definitions ^ "open B\nopen A\n" in
+      let unique =
+        {|
+left : (0 ≈ 1 ⇔ (2 ≈ 3)) ≡ 1
+left = refl
+right : (0 ⇔ 1 ≈ 2) ≡ 0
+right = refl
+
+infix 3 _⋄_
+_⋄_ : ℕ → ℕ → ℕ
+x ⋄ y = y
+higher : (0 ⋄ 1 ⇔ 2) ≡ 2
+higher = refl
+|}
+      in
+      accepts (ordered ^ unique);
+      accepts (reversed ^ unique);
+      rejects (ordered ^ "bad : ℕ\nbad = 1 ⇔ 2\n") "different precedence levels";
+      rejects
+        (ordered ^ "bad : ℕ\nbad = (0 ≈ 1) ⇔ (2 ≈ 3)\n")
+        "different precedence levels";
+      rejects (ordered ^ "wrong : (0 ≈ 1 ⇔ 2) ≡ 2\nwrong = refl\n") "!=<";
+      rejects
+        (definitions
+       ^ "open A\nopen B renaming (_⇔_ to infix 2 _⇔_)\nbad : ℕ\nbad = 1 ⇔ 2\n"
+        )
+        "different precedence levels");
   it "should ensure that subscripts spell universe levels" (fun () ->
       accepts {|
 a : Set₁

@@ -230,11 +230,25 @@ let overlay e (existing : entity Scope.entry) (added : entity Scope.entry) =
   | Ambiguous list, after when List.exists (compatible e after) list ->
       { existing with entity = Ambiguous (join_candidate added list) }
   | before, after ->
-      {
-        Scope.entity = Ambiguous (candidates before @ candidates after);
-        fixity = Scope.merge_fixity added.fixity existing.fixity;
-        quoted = [];
-      }
+      let combined =
+        {
+          Scope.entity = Ambiguous (candidates before @ candidates after);
+          fixity = Scope.merge_fixity added.fixity existing.fixity;
+          quoted = [];
+        }
+      in
+      (match (before, after) with
+      | Global _, Global _ when Scope.is_conflicting combined.fixity ->
+          e.infix_pairs <-
+            {
+              combined;
+              earlier = existing;
+              later = added;
+              selections = Ids.create 2;
+            }
+            :: e.infix_pairs
+      | _ -> ());
+      combined
 
 (* A plain import adds its selection to the file's qualified scope.
    Opening an import resets this scope to the original exports. Its

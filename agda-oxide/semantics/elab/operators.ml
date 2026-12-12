@@ -243,10 +243,34 @@ let (qualified_tails @ portable) ?(constructors = false) e
               (qualified_notations ~constructors e scope (text e atom.last)))
     (Spellings.of_list []) atoms
 
+let infix_pair e entry =
+  List.find_opt
+    (fun pair ->
+      Core.tick e.core;
+      pair.combined == entry)
+    e.infix_pairs
+
+let selected_infix e token (entry : entity Scope.entry) =
+  match entry.entity with
+  | Ambiguous _ when Scope.is_conflicting entry.fixity -> (
+      match infix_pair e entry with
+      | Some pair ->
+          Option.value
+            (Ids.find_opt pair.selections token)
+            ~default:entry.entity
+      | None -> entry.entity)
+  | _ -> entry.entity
+
+let fixity_error e token name =
+  fail e token
+    ("the operator part " ^ name
+   ^ " belongs to declarations with different precedence levels or \
+      associativity")
+
 (* In a pattern a name like [_∙] can only be a variable, so [sections] is
    off there. *)
-let classify ?(parts = []) ?(constructors = false) ~tails ~sections e ctx
-    (atom : Parse.expr) =
+let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
+    ~sections e ctx (atom : Parse.expr) =
   match atom.form with
   | Parse.Ident when atom.first = atom.last -> (
       let name = text e atom.first in
@@ -259,11 +283,14 @@ let classify ?(parts = []) ?(constructors = false) ~tails ~sections e ctx
           when List.exists
                  (fun (notation : Mixfix.notation) ->
                    Scope.is_conflicting notation.fixity)
-                 notations ->
-            fail e atom.first
-              ("the operator part " ^ name
-             ^ " belongs to declarations with different precedence levels or \
-                associativity")
+                 notations -> (
+            match notations with
+            | [ notation ]
+              when retry && notation.leading && notation.trailing
+                   && Array.length notation.parts = 1
+                   && lookup ctx notation.name < 0 ->
+                Mixfix.Part (atom, name, notations)
+            | _ -> fixity_error e atom.first name)
         | [] when Spellings.mem name tails -> Mixfix.Part (atom, name, [])
         | [] -> (
             match if sections then opening e ctx name else None with
@@ -412,12 +439,58 @@ let syntax_binds e ctx atom tree =
   in
   visit tree
 
+(* A non-associative neighbour can rule out one of two precedence levels.
+   Reparse the entire sequence at each level. A second conflict, two
+   parses or no parse still rejects the application. *)
+let resolve_infix e ctx tails atoms (atom : Parse.expr) name
+    (notation : Mixfix.notation) =
+  let conflict () = fixity_error e atom.first name in
+  match Option.bind (Scope.find e.scope notation.name) (infix_pair e) with
+  | None -> conflict ()
+  | Some pair -> (
+      let trial (entry : entity Scope.entry) =
+        let candidate =
+          Option.get (Mixfix.notation notation.name entry.fixity)
+        in
+        let classify_one token =
+          if token == atom then Mixfix.Part (token, name, [ candidate ])
+          else classify ~tails ~sections:true e ctx token
+        in
+        let tokens = Array.of_list (List.map classify_one atoms) in
+        match Mixfix.resolve tokens with
+        | Ok _ -> Some (tokens, entry.entity)
+        | Error _ -> None
+      in
+      match (trial pair.earlier, trial pair.later) with
+      | Some (tokens, chosen), None | None, Some (tokens, chosen) ->
+          (match Ids.find_opt pair.selections atom.first with
+          | Some prior when prior != chosen -> conflict ()
+          | Some _ -> ()
+          | None -> Ids.add pair.selections atom.first chosen);
+          tokens
+      | _ -> conflict ())
+
 let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
     ctx (atoms : Parse.expr list) =
   let tails = qualified_tails ~constructors e atoms in
   let tokens =
-    Array.of_list
-      (List.map (classify ~constructors ~tails ~sections e ctx) atoms)
+    let retry = sections && (not constructors) && e.infix_pairs <> [] in
+    let tokens =
+      Array.of_list
+        (List.map (classify ~retry ~constructors ~tails ~sections e ctx) atoms)
+    in
+    if not retry then tokens
+    else
+      let rec conflict i =
+        if i = Array.length tokens then tokens
+        else
+          match tokens.(i) with
+          | Mixfix.Part (atom, name, [ notation ])
+            when Scope.is_conflicting notation.fixity ->
+              resolve_infix e ctx tails atoms atom name notation
+          | _ -> conflict (i + 1)
+      in
+      conflict 0
   in
   let ambiguous () =
     fail e (List.hd atoms).first

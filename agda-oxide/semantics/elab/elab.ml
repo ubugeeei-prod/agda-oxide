@@ -478,6 +478,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
       sorts_unused = false;
       generalizing = None;
       first_tokens = [||];
+      infix_pairs = [];
       sealing = Transparent;
       unfolding = concrete;
       root;
