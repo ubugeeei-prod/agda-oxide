@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Checking faces after local definitions](history/2026_12_13_late_face_checks/README.md)
+compares Stream and HLevels on the same accepted inputs.
+
 [Transport under nested arrows](history/2026_12_13_nested_arrow_levels/README.md)
 compares Stream and HLevels on the same accepted inputs.
 

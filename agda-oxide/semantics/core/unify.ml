@@ -2938,7 +2938,8 @@ let eta_record_type st id spine =
    assign metavariables, except as upstream's [compareIrrelevant]: two
    proofs of a proposition are equal, and a metavariable among them is
    solved when it can be. *)
-let rec equate_argument st ~(variable_type @ local) level type_ left right =
+let rec equate_argument ?(defer_faces = false) st ~(variable_type @ local) level
+    type_ left right =
   if not (same st level left right) then (
     tick st;
     enter st;
@@ -2947,7 +2948,7 @@ let rec equate_argument st ~(variable_type @ local) level type_ left right =
     | VPi (binder, domain, codomain), _, _
       when binder.irrelevant && st.faces.is_one >= 0
            && is_one_type st domain <> None ->
-        equate_on_faces st ~variable_type level
+        equate_on_faces ~defer_faces st ~variable_type level
           (Option.get (is_one_type st domain))
           codomain left_value right_value
     | VPi (_, domain, codomain), _, _ ->
@@ -3011,7 +3012,8 @@ and is_one_type st type_ =
    variables that makes a conjunction of [φ] true, both sides are applied to
    the canonical proof there and compared at the codomain. A face that waits
    for a metavariable is not compared here, so the comparison fails. *)
-and equate_on_faces st ~(variable_type @ local) level face codomain left right =
+and equate_on_faces ~defer_faces st ~(variable_type @ local) level face codomain
+    left right =
   match face_maps st face with
   | None -> raise Mismatch
   | Some maps ->
@@ -3021,7 +3023,23 @@ and equate_on_faces st ~(variable_type @ local) level face codomain left right =
           let type_ =
             substitute_faces st names level map (instantiate st codomain proof)
           in
-          equate_argument st ~variable_type level type_ left right)
+          (* A final local system can need its use to determine the face
+             before the clauses are installed. Save the equation after
+             endpoint substitution and proof application. Only a solving
+             comparison may wait for that definition. *)
+          let pending value =
+            match force st value with
+            | VBlocked (_, _, blocker) ->
+                is_undefined blocker && settled st blocker <> rigid
+            | _ -> false
+          in
+          let depth = st.depth in
+          match equate_argument st ~variable_type level type_ left right with
+          | () -> ()
+          | exception Mismatch
+            when defer_faces && (pending left || pending right) ->
+              st.depth <- depth;
+              postpone st true level left right)
       [@nontail]
 
 (* [equate_argument] where neither function nor record eta applies. *)
@@ -3119,17 +3137,20 @@ and equate_neutral st ~(variable_type @ local) level type_ left_value
 (* Compare two spines of one head of type [type_], innermost argument
    first, and return the type of the applications. An irrelevant argument
    needs no comparison. *)
-and equate_spine st ~(variable_type @ local) level type_ left right =
+and equate_spine ?(defer_faces = false) st ~(variable_type @ local) level type_
+    left right =
   match (left, right) with
   | [], [] -> type_
   | EApp a :: left, EApp b :: right -> (
       tick st;
       enter st;
-      let type_ = equate_spine st ~variable_type level type_ left right in
+      let type_ =
+        equate_spine ~defer_faces st ~variable_type level type_ left right
+      in
       match force st type_ with
       | VPi (binder, domain, codomain) ->
           if not binder.irrelevant then
-            equate_argument st ~variable_type level domain a b;
+            equate_argument ~defer_faces st ~variable_type level domain a b;
           let result = instantiate st codomain a in
           st.depth <- st.depth - 1;
           result
@@ -3149,21 +3170,21 @@ let equate_types st ~(variable_type @ local) level left right =
         match (force st left, force st right) with
         | VDef (id, left), VDef (other, right) when id = other -> (
             let entry = global st id in
-            let at_telescope () =
+            let at_telescope ~defer_faces =
               match
                 force st
-                  (equate_spine st ~variable_type level entry.type_value left
-                     right)
+                  (equate_spine ~defer_faces st ~variable_type level
+                     entry.type_value left right)
               with
               | VSort _ -> ()
               | _ -> raise Mismatch
             in
             match entry.definition with
-            | Datatype _ -> at_telescope ()
+            | Datatype _ -> at_telescope ~defer_faces:false
             (* Under Cubical Agda, a postulated type former such as [Sub]
                or [PathP] can take partial elements, which only the types
                compare where their faces hold. *)
-            | Axiom when st.faces.is_one >= 0 -> at_telescope ()
+            | Axiom when st.faces.is_one >= 0 -> at_telescope ~defer_faces:true
             | _ -> raise Mismatch)
         | _ -> raise Mismatch
       with Mismatch ->

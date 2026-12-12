@@ -1467,6 +1467,30 @@ test f b p a i j = p a i
       rejects ~options:cubical (sub ^ from (ends "true" "u 1=1")) "!=<");
   (* Pinned Agda 2.8.0 gives each verdict below: upstream compares the
      partial element of [Sub] only where its face holds. *)
+  it "should retry every face after installing the local system" (fun () ->
+      let system left right =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Primitive.Cubical renaming (primIMax to _∨_; primINeg to ~_)
+open import Agda.Builtin.Cubical.Sub
+open import Agda.Builtin.Bool
+
+module _ (i : I) (extend : (u : Partial (i ∨ ~ i) Bool) → Sub Bool (i ∨ ~ i) u) where
+  result : Sub Bool (i ∨ ~ i) (λ _ → true)
+  result = inS (primSubOut (extend p))
+    where
+    p : Partial _ Bool
+    p (i = i0) = %s
+    p (i = i1) = %s
+|}
+          left right
+      in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      accepts ~bare:true (system "true" "true");
+      accepts ~bare:true (system "true" "_");
+      rejects ~bare:true (system "false" "true") "false !=< true";
+      rejects ~bare:true (system "true" "false") "false !=< true");
   it "should compare the partial element of Sub only on its face" (fun () ->
       let sub =
         interval
