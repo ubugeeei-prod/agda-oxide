@@ -4,6 +4,25 @@ module positivity where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 
+-- A transparent application combinator exposes the strictly positive Box
+-- parameter even when the recursive field is defined through an alias.
+module InlineApplication where
+  apply : {A B : Set₁} → (A → B) → A → B
+  apply f x = f x
+  {-# INLINE apply #-}
+
+  data Box (A : Set) : Set where
+    box : A → Box A
+
+  data Tree : Set
+  Children : Set
+  data Tree where
+    node : Children → Tree
+  Children = apply Box (apply Box Tree)
+
+  exposes : Children ≡ Box (Box Tree)
+  exposes = refl
+
 -- How a datatype occurs in the type of a constructor field: not at all (∅),
 -- only strictly positively (⊕), or in some other way (⊖). A definition is
 -- accepted when every field is ∅ or ⊕.

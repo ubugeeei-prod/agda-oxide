@@ -1902,8 +1902,8 @@ let pragma e (ctx : Context.t) token =
   | "REWRITE" :: names -> Rewriting.add_rules e ctx token names
   | [ (("INLINE" | "NOINLINE") as word); name ]
     when not (String.contains name '.') -> (
-      (* Inlining changes no reduction, only what the termination checker
-         sees of a call. *)
+      (* Inlining changes which calls termination and positivity inspect.
+         Ordinary reduction keeps the same definition. *)
       match Scope.find e.scope name with
       | None -> warn e token NotInScope ("Not in scope: " ^ name)
       | Some { entity = Global { id; _ }; _ } -> (

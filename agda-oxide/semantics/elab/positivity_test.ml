@@ -584,6 +584,50 @@ data Bad where
       rejects (block d_of_e e_of_d) "not strictly positive";
       rejects (block e_of_d d_of_e) "not strictly positive";
       accepts (block "  data D : Set where\n    d : D → D\n" e_of_d));
+  it "should use the supplied function's polarity under INLINE application"
+    (fun () ->
+      let apply = "apply : {A B : Set₁} → (A → B) → A → B\napply f x = f x\n" in
+      let inline = "{-# INLINE apply #-}\n" in
+      let declarations =
+        {|
+data Box (A : Set) : Set where
+  box : A → Box A
+
+data Bad (A : Set) : Set where
+  bad : (A → ℕ) → Bad A
+
+data Pair (A B : Set) : Set where
+  pair : A → B → Pair A B
+
+data D : Set
+Ds : Set
+data D where
+  node : Ds → D
+|}
+      in
+      let through = apply ^ inline ^ declarations in
+      accepts (through ^ "Ds = apply Box (apply Box D)\n");
+      accepts (through ^ "Ds = apply Pair D ℕ\n");
+      rejects
+        (through ^ "Ds = apply Box (apply Bad D)\n")
+        "in the first argument of Bad";
+      rejects
+        (through ^ "Ds = apply (λ X → X → ℕ) D\n")
+        "D is not strictly positive";
+      let pipe =
+        "apply : {A B : Set₁} → A → (A → B) → B\napply x f = f x\n" ^ inline
+        ^ declarations
+      in
+      accepts (pipe ^ "Ds = apply D Box\n");
+      rejects (pipe ^ "Ds = apply D Bad\n") "in the first argument of Bad";
+      let use = declarations ^ "Ds = apply Box D\n" in
+      rejects (apply ^ use) "in the 4th argument of apply";
+      rejects
+        ("abstract\n\
+         \  apply : {A B : Set₁} → (A → B) → A → B\n\
+         \  apply f x = f x\n\
+         \  " ^ inline ^ use)
+        "in the 4th argument of apply");
   it "should follow occurrences through functions of the group" (fun () ->
       rejects {|
 data D : Set

@@ -271,8 +271,8 @@ type session = {
      first. An application of the module reads off them which parameters of
      a datatype declared around it the application gives. *)
   module_sections : (string, (int * int) list) Hashtbl.t;
-  (* Functions marked INLINE. Termination checking looks through their
-     definitions as Agda does. *)
+  (* Functions marked INLINE. Termination looks through their definitions,
+     and positivity exposes applications that they forward directly. *)
   inline : unit Ids.t;
   (* Let definitions without patterns, which upstream substitutes into the
      body: among those looked through as INLINE, they also stay readable

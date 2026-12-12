@@ -256,6 +256,19 @@ let iter_definition e id (on_term : term -> unit) =
   in
   Option.iter (fun (_, tree) -> walk tree) (analysable_function e id)
 
+(* A saturated INLINE clause that only applies its final two variables
+   exposes the caller's function and operand. Earlier parameters cannot
+   occur in this body. Both orders preserve trailing applications, and
+   each step removes a call without duplicating either term. *)
+let rec forwarded_application core tree terms =
+  Core.tick core;
+  match (tree, terms) with
+  | Bind (Bind (Body (App (Var 1, Var 0)))), fn :: arg :: rest
+  | Bind (Bind (Body (App (Var 0, Var 1)))), arg :: fn :: rest ->
+      Some (Core.spine_view (arg :: rest) fn)
+  | Bind tree, _ :: rest -> forwarded_application core tree rest
+  | _ -> None
+
 (* How argument [i] of [id] occurs in it, for a definition outside the
    block being scanned. Like upstream, a projection keeps its record value
    strictly positive, and anything without known occurrences, such as a postulate or an abstract definition
@@ -330,6 +343,21 @@ and argument e g owner ctx size at = function
 (* [head] applied to the written [terms] and then to the arguments [extra]
    that eta-expansion added. *)
 and spine e g owner ctx size at head terms extra =
+  let expanded =
+    match (head, terms) with
+    | Def id, _ :: _ :: _
+      when Ids.mem e.session.inline id
+           && (not (Hashtbl.mem g.members id))
+           && Core.rewrite_rules_for e.core id = [] ->
+        Option.bind (analysable_function e id) (fun (_, tree) ->
+            forwarded_application e.core tree terms)
+    | _ -> None
+  in
+  match expanded with
+  | Some (head, terms) -> spine e g owner ctx size at head terms extra
+  | None -> ordinary_spine e g owner ctx size at head terms extra
+
+and ordinary_spine e g owner ctx size at head terms extra =
   let arguments =
     List.map (fun a -> `Term a) terms @ List.map (fun a -> `Entry a) extra
   in
