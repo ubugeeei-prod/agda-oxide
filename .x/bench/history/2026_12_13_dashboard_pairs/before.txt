@@ -1,0 +1,80 @@
+.x/bench/dashboard.ml: 150 sites, 0 left out, 150 mutants: 71 killed, 0 timed out, 79 survived
+  .x/bench/dashboard.ml:47:36  right operand of && dropped
+  .x/bench/dashboard.ml:47:36  > -> >=
+  .x/bench/dashboard.ml:47:48  > -> >=
+  .x/bench/dashboard.ml:87:29  + -> -
+  .x/bench/dashboard.ml:87:45  3 -> 4
+  .x/bench/dashboard.ml:90:9  > -> >=
+  .x/bench/dashboard.ml:129:9  > -> >=
+  .x/bench/dashboard.ml:138:41  true flipped
+  .x/bench/dashboard.ml:171:5  right operand of || dropped
+  .x/bench/dashboard.ml:176:5  right operand of || dropped
+  .x/bench/dashboard.ml:176:15  0 -> 1
+  .x/bench/dashboard.ml:176:20  right operand of || dropped
+  .x/bench/dashboard.ml:183:13  0 -> 1
+  .x/bench/dashboard.ml:183:18  > -> >=
+  .x/bench/dashboard.ml:183:38  > -> >=
+  .x/bench/dashboard.ml:183:51  - -> +
+  .x/bench/dashboard.ml:189:5  < -> <=
+  .x/bench/dashboard.ml:189:30  7 -> 8
+  .x/bench/dashboard.ml:233:2  call skipped
+  .x/bench/dashboard.ml:240:2  call skipped
+  .x/bench/dashboard.ml:247:2  call skipped
+  .x/bench/dashboard.ml:252:2  call skipped
+  .x/bench/dashboard.ml:252:31  28 -> 29
+  .x/bench/dashboard.ml:252:34  41 -> 42
+  .x/bench/dashboard.ml:252:37  26 -> 27
+  .x/bench/dashboard.ml:253:29  932 -> 933
+  .x/bench/dashboard.ml:253:33  39 -> 40
+  .x/bench/dashboard.ml:253:36  15 -> 16
+  .x/bench/dashboard.ml:254:49  10 -> 11
+  .x/bench/dashboard.ml:255:2  call skipped
+  .x/bench/dashboard.ml:255:24  28 -> 29
+  .x/bench/dashboard.ml:255:27  116 -> 117
+  .x/bench/dashboard.ml:255:31  34 -> 35
+  .x/bench/dashboard.ml:256:2  call skipped
+  .x/bench/dashboard.ml:256:23  28 -> 29
+  .x/bench/dashboard.ml:256:26  142 -> 143
+  .x/bench/dashboard.ml:256:30  15 -> 16
+  .x/bench/dashboard.ml:257:24  350 -> 351
+  .x/bench/dashboard.ml:257:28  116 -> 117
+  .x/bench/dashboard.ml:257:32  34 -> 35
+  .x/bench/dashboard.ml:258:2  call skipped
+  .x/bench/dashboard.ml:258:23  350 -> 351
+  .x/bench/dashboard.ml:258:27  142 -> 143
+  .x/bench/dashboard.ml:258:31  15 -> 16
+  .x/bench/dashboard.ml:259:24  672 -> 673
+  .x/bench/dashboard.ml:259:28  116 -> 117
+  .x/bench/dashboard.ml:259:32  34 -> 35
+  .x/bench/dashboard.ml:260:23  672 -> 673
+  .x/bench/dashboard.ml:260:27  142 -> 143
+  .x/bench/dashboard.ml:260:31  15 -> 16
+  .x/bench/dashboard.ml:261:59  7 -> 8
+  .x/bench/dashboard.ml:262:23  672 -> 673
+  .x/bench/dashboard.ml:262:27  162 -> 163
+  .x/bench/dashboard.ml:262:31  14 -> 15
+  .x/bench/dashboard.ml:264:2  call skipped
+  .x/bench/dashboard.ml:264:7  28 -> 29
+  .x/bench/dashboard.ml:264:10  212 -> 213
+  .x/bench/dashboard.ml:264:14  19 -> 20
+  .x/bench/dashboard.ml:265:2  call skipped
+  .x/bench/dashboard.ml:265:23  28 -> 29
+  .x/bench/dashboard.ml:265:26  237 -> 238
+  .x/bench/dashboard.ml:265:30  14 -> 15
+  .x/bench/dashboard.ml:266:23  28 -> 29
+  .x/bench/dashboard.ml:266:26  258 -> 259
+  .x/bench/dashboard.ml:266:30  14 -> 15
+  .x/bench/dashboard.ml:268:2  call skipped
+  .x/bench/dashboard.ml:273:23  690 -> 691
+  .x/bench/dashboard.ml:273:27  217 -> 218
+  .x/bench/dashboard.ml:273:31  15 -> 16
+  .x/bench/dashboard.ml:274:24  690 -> 691
+  .x/bench/dashboard.ml:274:28  248 -> 249
+  .x/bench/dashboard.ml:274:32  15 -> 16
+  .x/bench/dashboard.ml:275:31  854 -> 855
+  .x/bench/dashboard.ml:275:35  242 -> 243
+  .x/bench/dashboard.ml:275:39  34 -> 35
+  .x/bench/dashboard.ml:276:2  call skipped
+  .x/bench/dashboard.ml:276:23  28 -> 29
+  .x/bench/dashboard.ml:276:26  318 -> 319
+  .x/bench/dashboard.ml:276:30  14 -> 15

@@ -39,31 +39,46 @@ let median values =
       else upper
 
 let serial_comparison csv =
-  let append (before, after) line =
+  let module Pairs = Map.Make (Int) in
+  let append pairs line =
     match String.split_on_char ',' line with
-    | [ "properties_32"; pair; _; variant; wall; _; _; _ ] -> (
+    | [ "properties_32"; pair; order; variant; wall; _; _; _ ] -> (
         match (int_of_string_opt pair, Int64.of_string_opt wall) with
-        | Some pair, Some wall when pair > 0 && wall > 0L -> (
-            let sample = (pair, Int64.to_float wall) in
-            match variant with
-            | "before" -> (sample :: before, after)
-            | "after" -> (before, sample :: after)
-            | _ -> invalid_arg "Dashboard: unknown serial sample variant")
+        | Some pair, Some wall when pair > 0 && wall > 0L ->
+            let build =
+              match variant with
+              | "before" -> `Before
+              | "after" -> `After
+              | _ -> invalid_arg "Dashboard: unknown serial sample variant"
+            in
+            let sample = Some (build, Int64.to_float wall) in
+            let insert slots =
+              let first, second = Option.value ~default:(None, None) slots in
+              match (order, first, second) with
+              | "1", None, _ -> Some (sample, second)
+              | "2", _, None -> Some (first, sample)
+              | _ -> invalid_arg "Dashboard: invalid serial sample order"
+            in
+            Pairs.update pair insert pairs
         | _ -> invalid_arg "Dashboard: invalid serial measurement")
     | "properties_32" :: _ -> invalid_arg "Dashboard: malformed serial sample"
-    | _ -> (before, after)
+    | _ -> pairs
+  in
+  (* Either build can run first. Pair by the recorded execution slots,
+     independently of the order in which the CSV rows are stored. *)
+  let collect _ slots (before, after) =
+    match slots with
+    | Some (`Before, old), Some (`After, now)
+    | Some (`After, now), Some (`Before, old) ->
+        (old :: before, now :: after)
+    | _ -> invalid_arg "Dashboard: unmatched serial samples"
   in
   match String.split_on_char '\n' csv with
   | "workload,pair,order,variant,wall_ns,instructions,cycles,peak_rss_bytes"
     :: rows ->
-      let before, after = List.fold_left append ([], []) rows in
-      let ids samples = List.map fst samples |> List.sort Int.compare in
-      let pairs = ids before in
-      if pairs <> ids after || pairs <> List.sort_uniq Int.compare pairs then
-        invalid_arg "Dashboard: unmatched serial samples";
-      ( median (List.map snd before),
-        median (List.map snd after),
-        List.length pairs )
+      let pairs = List.fold_left append Pairs.empty rows in
+      let before, after = Pairs.fold collect pairs ([], []) in
+      (median before, median after, Pairs.cardinal pairs)
   | _ -> invalid_arg "Dashboard: missing serial sample header"
 
 let count value =
