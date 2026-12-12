@@ -583,14 +583,26 @@ and eval_sort st env = function
 (* Hold the first argument separately. Neutral globals can build their
    retained spine directly, without boxing that argument in a temporary list. *)
 and eval_application st env head first rest =
+  eval_application_from st env env 0 head first rest
+
+(* Reading a spine from right to left often visits the enclosing
+   variables in order. [tail] is [env] without its first [next] cells.
+   Read each ascending run in one pass, restarting for earlier slots. *)
+and eval_application_from st env tail next head first rest =
   match head with
-  | App (fn, argument) ->
-      let argument =
-        match argument with
-        | Var index -> lookup env index
-        | _ -> eval st env argument
+  | App (fn, Var index) -> (
+      let cursor =
+        if index = next then tail
+        else if index > next then drop_variables tail (index - next)
+        else drop_variables env index
       in
-      eval_application st env fn argument (first :: rest)
+      match cursor with
+      | value :: tail ->
+          eval_application_from st env tail (index + 1) fn value (first :: rest)
+      | [] -> raise (Internal "unbound variable"))
+  | App (fn, argument) ->
+      let argument = eval st env argument in
+      eval_application_from st env tail next fn argument (first :: rest)
   | Def id -> (
       match st.globals.(id).definition with
       | (Axiom | Datatype _) as definition when rewriting_active st ->
@@ -604,6 +616,13 @@ and eval_application st env head first rest =
                 [ EApp first ] rest )
       | definition -> apply_definition st id definition (first :: rest))
   | _ -> apply_from st (eval st env head) first rest
+
+and drop_variables env n =
+  if n = 0 then env
+  else
+    match env with
+    | _ :: tail -> drop_variables tail (n - 1)
+    | [] -> raise (Internal "unbound variable")
 
 and global_value st id =
   match st.globals.(id).definition with

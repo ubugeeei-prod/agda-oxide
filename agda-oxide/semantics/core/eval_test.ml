@@ -315,6 +315,48 @@ let () =
       in
       let term = App (App (Def head, Lit (Nat 17)), Lit (Nat 25)) in
       assert_eq ~expected:term (normal st term));
+  it "should read variable runs with gaps, repetitions and nested arguments"
+    (fun () ->
+      let st = create ~max_steps:0 ~max_depth:0 () in
+      let env = List.init 80 (fun index -> VLit (Nat (index + 10))) in
+      let head = add st "f" set Axiom in
+      let apply arguments =
+        List.fold_left
+          (fun fn argument -> App (fn, argument))
+          (Def head) arguments
+      in
+      let check arguments =
+        let expected =
+          VDef
+            ( head,
+              List.rev_map (fun term -> EApp (Eval.eval st env term)) arguments
+            )
+        in
+        assert_eq ~expected (Eval.eval st env (apply arguments))
+      in
+      check (List.init 80 (fun i -> Var (79 - i)));
+      check
+        [
+          Var 4;
+          Var 0;
+          Var 79;
+          Var 79;
+          Var 55;
+          apply [ Var 1; Var 0 ];
+          Var 20;
+          Var 19;
+          Var 0;
+          Lit (Nat 5);
+        ];
+      equal_int ~expected:0 (depth st);
+      List.iter
+        (fun index ->
+          raises ~expected:"unbound variable"
+            ~matches:(function
+              | Internal "unbound variable" -> true | _ -> false)
+            (fun () ->
+              ignore (Eval.eval st env (apply [ Var index; Var 79; Var 0 ]))))
+        [ 80; 100; -1 ]);
   it "should ensure that case trees dispatch on constructors" (fun () ->
       let st = create () in
       let _, zero, suc, plus = naturals st in
