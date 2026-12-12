@@ -1175,6 +1175,37 @@ neutral : (c : Char) (p : primCharToNat c ≡ primCharToNat c) →
 neutral c p = refl
 |}
         "!=<");
+  it "should infer a character through a conversion with a neutral tail"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let prefix =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Char
+open import Agda.Builtin.List
+open import Agda.Builtin.String
+replicate : Nat → Char → List Char
+replicate zero _ = []
+replicate (suc n) c = c ∷ replicate n c
+len : List Char → Nat
+len [] = zero
+len (_ ∷ xs) = suc (len xs)
+f : Nat → Char → Nat
+f n c = len (primStringToList (primStringFromList (replicate n c)))
+
+ok : (law : ∀ n {c} → f n c ≡ n) → ∀ (n : Nat) →
+|}
+      in
+      let check = prefix ^ "  f (suc n) ' ' ≡ suc n\nok law n = law (suc n)" in
+      accepts ~options ~bare:true (check ^ "\n");
+      rejects ~options ~bare:true (check ^ " {'x'}\n") "!=<";
+      accepts ~options ~bare:true
+        (prefix
+       ^ "  f (suc (suc n)) ' ' ≡ suc (suc n)\nok law n = law (suc (suc n))\n");
+      rejects ~options ~bare:true
+        (prefix ^ "  f zero ' ' ≡ zero\nok law n = law zero\n")
+        "unsolved metavariable");
   it "should validate each string injectivity proof against its conversion"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

@@ -2097,6 +2097,18 @@ and blocked_primitive id arguments = function
   | _ -> VBlocked (id, spine_of arguments, rigid)
 
 and string_from_list st { nil; cons } value =
+  (* A known neutral tail prevents conversion even if every unknown
+     character is solved. Expose that rigidity to comparison, retaining
+     the first character blocker when this list could still reduce.
+     Only inspect the available spine, without forcing more elements. *)
+  let rec blocker head = function
+    | VRigid _ as tail -> tail
+    | VBlocked (_, _, reason) as tail when reason = rigid -> tail
+    | VCon (constructor, [ tail; _ ]) when constructor = cons ->
+        tick st;
+        blocker head tail
+    | _ -> head
+  in
   let rec write output value =
     tick st;
     match force st value with
@@ -2110,6 +2122,8 @@ and string_from_list st { nil; cons } value =
               raise (Resource_exhausted Literal);
             Buffer.add_utf_8_uchar output (Uchar.of_int scalar);
             write output tail
+        | (VFlex (meta, _) | VBlocked (_, _, meta)) as head when meta >= 0 ->
+            Error (blocker head tail)
         | stuck -> Error stuck)
     | stuck -> Error stuck
   in

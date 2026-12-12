@@ -1304,6 +1304,30 @@ let () =
         (Bind (Split_literal { slot = 0; cases; fallback = Body (Lit (Nat 0)) }));
       assert_eq ~expected:(Lit (Nat 256))
         (normal st (App (Def match_, Lit (Nat 255)))));
+  it "should expose a rigid list tail beyond an unknown character" (fun () ->
+      let st = create () in
+      let nil = add st "nil" set Axiom and cons = add st "cons" set Axiom in
+      let from_list =
+        add st "primStringFromList" set
+          (Primitive (Text_operation (String_from_list { nil; cons })))
+      in
+      let head = fresh_meta st in
+      let prepend tail = VCon (cons, [ tail; VFlex (head, []) ]) in
+      let check expected tail =
+        let input = prepend (prepend tail) in
+        assert_eq
+          ~expected:(VBlocked (from_list, [ EApp input ], expected))
+          (Eval.apply st (VDef (from_list, [])) input)
+      in
+      let pending = add st "pending" set (function_ ()) in
+      check rigid (VRigid (0, []));
+      check rigid (VBlocked (pending, [], rigid));
+      check head (VBlocked (pending, [], undefined pending));
+      check head (VFlex (fresh_meta st, []));
+      check head (VCon (nil, []));
+      let rec repeat n xs = if n = 0 then xs else repeat (n - 1) (prepend xs) in
+      st.fuel <- 10;
+      exhausts_steps (fun () -> check rigid (repeat 16 (VRigid (0, [])))));
   it "should retry list-to-string conversion after a blocked tail or head"
     (fun () ->
       let st = create () in
