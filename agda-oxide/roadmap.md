@@ -52,10 +52,10 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `84d4194d`](../.x/bench/history/2026_12_12_package_coverage_84d4194d/standard_library.json)
-accepted 1,122 of 1,187 modules, including `Data.Rational.Solver`.
+The [standard library run at `5b691046`](../.x/bench/history/2026_12_13_package_coverage_5b691046/standard_library.json)
+accepted 1,126 of 1,187 modules, including `Data.Rational.Solver`.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
-accepted all 1,187. All checks finished. These groups among the 65
+accepted all 1,187. All checks finished. These groups among the 61
 rejections share a first diagnostic, sometimes in an import.
 
 | Stops | First failure | Where |
@@ -66,7 +66,7 @@ rejections share a first diagnostic, sometimes in an import.
 | 3 | carrier mismatch | `Data.Product.Function.Dependent.Setoid:81` |
 | 3 | too many arguments | `Effect.Monad.Partiality:448` |
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_12_package_coverage_84d4194d/cubical.json)
+The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_5b691046/cubical.json)
 accepted 131 of 1,091 modules with no incomplete checks. Of the 960
 rejections, 729 first reached `Equiv.Properties:195:74`, where
 [Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
