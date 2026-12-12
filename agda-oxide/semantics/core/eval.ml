@@ -1850,7 +1850,14 @@ and transport_line st names size line =
             | _ -> false)
          && endpoint_faces st size face -> (
       match force st type_ with
-      | VSort (VUniverse la) -> `Universe (la, sides, a)
+      | VSort (VUniverse la) -> (
+          (* Opening a dependent function on all three edges substitutes a
+             fresh transport filler into the codomain each time. Nested
+             compositions can expand that work exponentially. Keep the
+             original neutral transport until we can share those fillers. *)
+          match force st a with
+          | VPi (_, _, codomain) when free_in 0 codomain.body -> `Stuck
+          | _ -> `Universe (la, sides, a))
       | _ -> `Stuck)
   | VDef (head, [ EApp equiv; EApp side; EApp face; EApp a; EApp lt; EApp la ])
     -> (
