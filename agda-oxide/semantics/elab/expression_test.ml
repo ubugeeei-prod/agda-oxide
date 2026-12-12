@@ -127,6 +127,46 @@ module _ {D : Set} {a b : D} (P : D → Set) (x : P a) (y : P b)
       rejects ~bare:true (keep "x x" "r pr") "P a !=< P b";
       rejects ~bare:true (keep "x y" "(λ i → r (primINeg i)) pr") "P a !=<";
       rejects ~bare:true (keep "x y" "r (λ _ → x)") "P a !=<");
+  it "should resolve local interval applications from a later operand"
+    (fun () ->
+      let context path =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+
+Both : Set → Set → Set
+Both A B = A → B
+
+module _ {D : Set} {a b : D} (P : D → Set) (x : P a) (y : P b)
+         (tag : |}
+        ^ path ^ " → Set) where\n"
+      in
+      let law endpoints path =
+        context path
+        ^ {|  use : ((p : a ≡ b) → Set) → Set₁
+  use R = (p : a ≡ b) → R p → Set
+
+  example : Set₁
+  example = use Law
+    where
+    Law = λ p → Both (PathP (λ i → P (p i)) |}
+        ^ endpoints ^ ") (tag p)\n"
+      in
+      accepts ~bare:true (law "x y" "a ≡ b");
+      rejects ~bare:true (law "x y" "b ≡ a") "!=<";
+      rejects ~bare:true (law "y y" "a ≡ b") "!=<";
+      rejects ~bare:true (law "x x" "a ≡ b") "!=<";
+      rejects ~bare:true (law "_ y" "a ≡ b") "unsolved metavariable";
+      (* Outside the local block, Agda leaves the type of Law open. *)
+      rejects ~bare:true
+        (context "a ≡ b"
+       ^ {|  Law = λ p → Both (PathP (λ i → P (p i)) x y) (tag p)
+  check : (p : a ≡ b) → Law p → PathP (λ i → P (p i)) x y → tag p
+  check p f = f
+|}
+        )
+        "!=<");
   it "should keep erased variables out of run-time code as the model does"
     (fun () ->
       (* [Quantities] in context.agda (decision 0526): run-time code uses

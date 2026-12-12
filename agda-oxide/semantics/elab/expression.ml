@@ -171,6 +171,30 @@ let waits_for_empty_domain e ctx visibility expected =
   in
   inspect ctx.level expected
 
+(* In a local family such as [λ i → P (p i)], a later use of p
+   can still decide whether it is a path or a function. Wait only
+   for a direct application of a local to this interval binder. *)
+let rec pending_interval_argument e ctx name (arg : Parse.expr) =
+  match arg.form with
+  | Parse.Paren inner ->
+      Core.tick e.core;
+      pending_interval_argument e ctx name inner
+  | Parse.Raw_app
+      [
+        ({ form = Parse.Ident; _ } as fn); ({ form = Parse.Ident; _ } as point);
+      ]
+    when fn.first = fn.last && point.first = point.last
+         && String.equal (text e point.first) name -> (
+      let spelling = text e fn.first in
+      let index = lookup ctx spelling in
+      index >= 0
+      && (not (String.equal spelling name))
+      &&
+      match Core.force e.core (List.nth ctx.types index) with
+      | VFlex _ -> true
+      | _ -> false)
+  | _ -> false
+
 (* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p
    determines whether [p i] computes at the endpoints. A later path
    argument can supply it. Do not delay ordinary record families whose
@@ -187,8 +211,10 @@ let waits_for_path_domain e ctx (expr : Parse.expr) expected =
             _;
           };
         ],
-        { form = Parse.Raw_app (({ form = Parse.Ident; _ } as head) :: _); _ }
-      ) -> (
+        {
+          form = Parse.Raw_app (({ form = Parse.Ident; _ } as head) :: args);
+          _;
+        } ) -> (
       match Core.force e.core expected with
       | VPi ({ visibility = Explicit; _ }, domain, { body = Sort _; _ }) -> (
           match Core.force e.core domain with
@@ -200,6 +226,9 @@ let waits_for_path_domain e ctx (expr : Parse.expr) expected =
               match find_entity e head with
               | Some (Global { id; _ }) -> builtin e "PATHP" = Some id
               | _ -> false)
+          | VDef (id, [])
+            when e.defer_local_types && builtin e "INTERVAL" = Some id ->
+              List.exists (pending_interval_argument e ctx (text e name)) args
           | _ -> false)
       | _ -> false)
   | _ -> false
