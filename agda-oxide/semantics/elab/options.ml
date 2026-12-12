@@ -541,12 +541,14 @@ let unsafe options =
    --guardedness, and --exact-split adds only benign warnings, which agx does
    not report. agx never drops the parameters of a defined function, so the
    only effect of --projection-like that it models is on overloaded
-   projections made by applying a module. *)
+   projections made by applying a module. --allow-unsolved-metas affects
+   the warning mode and remains unsafe. Unsolved goals and constraints
+   always fail elaboration independently of warning settings. *)
 let honoured = function
-  | Safe | Without_k | Cubical_compatible | Sized_types | Guardedness
-  | Level_universe | Universe_polymorphism | Import_sorts | Exact_split
-  | Postfix_projections | Hidden_argument_puns | Show_implicit | Show_irrelevant
-  | Show_identity_substitutions | Keep_pattern_variables
+  | Safe | Allow_unsolved_metas | Without_k | Cubical_compatible | Sized_types
+  | Guardedness | Level_universe | Universe_polymorphism | Import_sorts
+  | Exact_split | Postfix_projections | Hidden_argument_puns | Show_implicit
+  | Show_irrelevant | Show_identity_substitutions | Keep_pattern_variables
   | Print_pattern_synonyms | Caching | Main | Qualified_instances
   | Backtracking_instance_search | Prop | Erasure | Erased_matches
   | Projection_like | Rewriting | Two_level | Irrelevant_projections ->

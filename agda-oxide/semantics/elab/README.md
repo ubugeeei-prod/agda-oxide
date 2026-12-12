@@ -158,7 +158,9 @@ looked through, and nothing is reduced. With `--without-K`, the only
 parameters that count are those whose type, under its own arguments, is a
 datatype or a record. Missing definitions, duplicate
 definitions, unsolved metavariables, unsolved constraints, and goals are
-errors.
+errors. A module with `--allow-unsolved-metas` must still solve every
+goal. The flag affects warning settings and conflicts with `--safe`.
+See [decision 0818](../../../.x/decisions/0818_closed_solutions.md).
 
 A `mutual` block declares every signature and datatype header in source order
 before it checks any body. A `data` or `record` signature alone must be

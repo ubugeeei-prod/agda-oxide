@@ -4,6 +4,22 @@ open Source_cases
 
 let () =
   describe "metas" @@ fun it ->
+  it "should require closed solutions under --allow-unsolved-metas" (fun () ->
+      let options = "{-# OPTIONS --allow-unsolved-metas #-}\n" in
+      let id = "id : {A : Set} → A → A\nid x = x\n" in
+      accepts ~options (id ^ "n : ℕ\nn = id {_} 3\n");
+      rejects ~options "n : ℕ\nn = _\n" "unsolved metavariable";
+      rejects ~options "n : ℕ\nn = ?\n" "unsolved goal";
+      rejects ~options "f = λ { zero → zero ; (suc n) → n }\n"
+        "unsolved constraint";
+      let modules =
+        [ ("Dep", options ^ "module Dep where\nA : Set\nA = _\n") ]
+      in
+      rejects ~modules "import Dep\n" "unsolved metavariable";
+      rejects ~options "postulate pick : {n : ℕ} → ℕ\nn : ℕ\nn = pick\n"
+        "unsolved metavariable";
+      rejects ~options:"{-# OPTIONS --safe --allow-unsolved-metas #-}\n" id
+        "[SafeFlagPragma]");
   it "should check erasure in inferred metavariable solutions" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let declarations =

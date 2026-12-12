@@ -216,6 +216,7 @@ let () =
       let honoured =
         [
           ("show-implicit", false);
+          ("allow-unsolved-metas", false);
           ("show-irrelevant", false);
           ("show-identity-substitutions", false);
           ("sized-types", false);
@@ -241,7 +242,6 @@ let () =
         [
           ("forced-argument-recursion", true);
           ("unicode", true);
-          ("allow-unsolved-metas", false);
           ("allow-incomplete-matches", false);
           ("positivity-check", true);
           ("termination-check", true);
