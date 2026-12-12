@@ -2152,6 +2152,43 @@ let () =
         (fun () -> ignore (Unify.nonvariant_arguments limited id));
       (global st arrow).sealed <- true;
       equal_int ~expected:0 (Unify.nonvariant_arguments st id));
+  it "should track domain and result dependencies through applied aliases"
+    (fun () ->
+      let st = create () in
+      let define name type_ tree =
+        add_global st ~name ~type_ ~type_value:(eval st [] type_)
+          (Function { tree = Some tree; constant = None; builtin = None })
+      in
+      let pi name body = Pi (explicit name, set, body) in
+      (* Arrow X Y = Y → X. Under A and B, Arrow B A therefore
+         needs B for its result and A only if the last argument is used. *)
+      let arrow =
+        define "Arrow"
+          (pi "X" (pi "Y" set))
+          (Bind (Bind (Body (Pi (explicit "y", Var 0, Var 2)))))
+      in
+      let mask application result =
+        let id =
+          define "f"
+            (pi "A" (pi "B" application))
+            (Bind (Bind (Bind (Body result))))
+        in
+        Unify.nonvariant_arguments st id
+      in
+      let partial = App (Def arrow, Var 0) in
+      let applied = App (partial, Var 1) in
+      equal_int ~expected:0b101 (mask applied (Lit (Nat 0)));
+      equal_int ~expected:0 (mask applied (Var 0));
+      equal_int ~expected:0b001 (mask (App (partial, Var 0)) (Var 0));
+      let lambda =
+        define "Endo" (pi "X" set)
+          (Body (Lam (explicit "X", App (App (Def arrow, Var 0), Var 0))))
+      in
+      equal_int ~expected:0b001 (mask (App (Def lambda, Var 0)) (Var 0));
+      equal_int ~expected:0 (mask partial (Lit (Nat 0)));
+      equal_int ~expected:0 (mask (App (applied, Var 0)) (Lit (Nat 0)));
+      (global st arrow).sealed <- true;
+      equal_int ~expected:0 (mask applied (Lit (Nat 0))));
   it "should compare stuck calls on a frozen metavariable by their arguments"
     (fun () ->
       (* A generalized variable becomes a bound variable, so [m + ?k] and

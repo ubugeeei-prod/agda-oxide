@@ -444,6 +444,27 @@ nine pairs the median `/usr/bin/time -lp` results were 0.20 → 0.19 s wall,
 Retired instructions rose 0.84% from 1,823,132,586 to 1,838,463,013.
 The wall difference is too small to claim a speedup.
 
+### Applied type aliases
+
+Compare `e191a10f` with [decision 0799](../decisions/0799_applied_type_aliases.md)
+on macOS arm64 using the OxCaml 5.4.0+ox Dune development build.
+Run fresh `agx check --safe --jobs 1` processes in reference mode,
+alternating build order. Discard one warm-up pair. Each invocation
+repeats one path and produces the same per-file definition counts
+in both builds. Nine paired medians from `/usr/bin/time -lp` follow.
+
+| Module | Repeats | Definitions | Wall s | User s | Peak RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original `core/unify.agda` | 4 | 823 | 0.19 → 0.19 | 0.18 → 0.18 | 35,848,192 → 36,519,936 |
+| Applied alias | 20 | 259 | 0.15 → 0.14 | 0.12 → 0.12 | 27,312,128 → 25,673,728 |
+
+For the alias input use the new `nonvariant_alias.agda` fixture through
+the declaration of `R`, omit its module header and rename `abbreviated`
+to `unused`. Append `same0 : ∀ n x → R (unused n x) → R (unused n x)`
+and `same0 n x r = r`, repeating through `same255`. Agda 2.8.0 accepted
+the module. User time was unchanged. The original proof workload used
+1.9% more peak RSS, while the alias workload used 6.0% less.
+
 ## Continuous collection
 
 From the checkout, run `nix run .#x -- benchmark` with Node.js 24 and `/usr/bin/time`

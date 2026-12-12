@@ -72,6 +72,18 @@ let rec instantiate_solved st size term =
       | Sort (Proposition level) -> Sort (Proposition (same size level))
       | Sort (Strict level) -> Sort (Strict (same size level)))
 
+(* A function with one clause and no match only renames its result; upstream
+   [reduceHead] unfolds such aliases. *)
+let rec alias_body arity = function
+  | Bind rest -> alias_body (arity + 1) rest
+  | Body body -> Some (arity, body)
+  | _ -> None
+
+(* An alias can bind parameters in the clause or in its right-hand side. *)
+let rec alias_parameters count = function
+  | Lam (_, body) -> alias_parameters (count + 1) body
+  | body -> (count, body)
+
 (* The arguments of a function that no clause matches on or mentions, as a
    bit set over the first [max_polarity_arguments] positions. Upstream calls
    them [Nonvariant] ([Agda.TypeChecking.Polarity.computePolarity]): their
@@ -81,7 +93,7 @@ let rec instantiate_solved st size term =
    when it is used. Arguments beyond a clause's patterns are used. *)
 let nonvariant_arguments st id =
   match (global st id).definition with
-  | Function { tree = Some tree; builtin = None; _ } -> (
+  | Function { tree = Some tree; builtin = None; _ } ->
       let used = ref 0 and patterns = ref max_int in
       let mark mask = used := !used lor mask in
       (* Every argument counts for a slot the tree does not bind. *)
@@ -184,53 +196,70 @@ let nonvariant_arguments st id =
         let unused = lnot !used land ((1 lsl arity) - 1) in
         if unused = 0 then 0
         else
+          (* A slot records which original arguments its variable depends
+             on. Crossing an alias maps its parameters to these masks, so
+             no substitution or normalization under binders is needed. *)
+          let dependencies slots term =
+            let rec collect index mask = function
+              | [] -> mask
+              | bits :: rest ->
+                  let mask =
+                    if bits land lnot mask <> 0 && free_in index term then
+                      mask lor bits
+                    else mask
+                  in
+                  collect (index + 1) mask rest
+            in
+            collect 0 0 slots
+          in
           (* Upstream [dependentPolarity]: an argument that the type of a
-             later used argument or the result mentions is used. *)
-          let rec telescope count type_ domains =
-            if count = 0 then Some (domains, type_)
+             later used argument or the result mentions is used. A blocked
+             telescope conservatively requires every argument. *)
+          let rec telescope position slots type_ =
+            if position = arity then !used lor dependencies slots type_
             else
               match type_ with
               | Pi (_, domain, body) ->
-                  telescope (count - 1) body (domain :: domains)
-              | Def alias -> (
-                  (* Unfold a closed alias only at the head. Normalizing the
-                     entire type can erase a dependency in the result. *)
-                  let alias = global st alias in
-                  match alias.definition with
-                  | Function { tree = Some (Body body); builtin = None; _ }
-                    when not alias.sealed ->
-                      tick st;
+                  let bit = 1 lsl position in
+                  let needed =
+                    telescope (position + 1) ((bit land unused) :: slots) body
+                  in
+                  if needed land bit = 0 then needed
+                  else needed lor dependencies slots domain
+              | _ -> (
+                  match spine_view [] type_ with
+                  | Def id, arguments -> unfold position slots id arguments
+                  | _ -> -1)
+          and unfold position slots id arguments =
+            let alias = global st id in
+            match alias.definition with
+            | Function { tree = Some tree; builtin = None; _ }
+              when not alias.sealed -> (
+                tick st;
+                match alias_body 0 tree with
+                | Some (count, body) ->
+                    let count, body = alias_parameters count body in
+                    if
+                      count > max_polarity_arguments
+                      || count <> List.length arguments
+                    then -1
+                    else (
+                      charge st count;
                       enter st;
-                      let result =
-                        telescope count (instantiate_solved st 0 body) domains
+                      let parameters =
+                        List.rev_map (dependencies slots) arguments
+                      in
+                      let needed =
+                        telescope position parameters
+                          (instantiate_solved st count body)
                       in
                       st.depth <- st.depth - 1;
-                      result
-                  | _ -> None)
-              | _ -> None
+                      needed)
+                | None -> -1)
+            | _ -> -1
           in
-          match
-            telescope arity (instantiate_solved st 0 (global st id).type_) []
-          with
-          | None -> 0
-          | Some (domains, result) ->
-              (* [domains] lists the last argument's type first. *)
-              let domains = Array.of_list (List.rev domains) in
-              let nonvariant = ref 0 in
-              for position = arity - 1 downto 0 do
-                if unused land (1 lsl position) <> 0 then (
-                  let needed = ref (free_in (arity - 1 - position) result) in
-                  for later = position + 1 to arity - 1 do
-                    if
-                      (not !needed)
-                      && !nonvariant land (1 lsl later) = 0
-                      && free_in (later - 1 - position) domains.(later)
-                    then needed := true
-                  done;
-                  if not !needed then
-                    nonvariant := !nonvariant lor (1 lsl position))
-              done;
-              !nonvariant)
+          let type_ = instantiate_solved st 0 (global st id).type_ in
+          unused land lnot (telescope 0 [] type_)
   | _ -> 0
 
 (* A sealed function waits for clauses it is not shown here, which no
@@ -370,13 +399,6 @@ let literal_head st = function
   | (Nat _ | Wide_nat _) as number when st.nat_zero >= 0 ->
       Head_constant (if natural_zero number then st.nat_zero else st.nat_suc)
   | _ -> Head_unknown
-
-(* A function with one clause and no match only renames its result; upstream
-   [reduceHead] unfolds such aliases. *)
-let rec alias_body arity = function
-  | Bind rest -> alias_body (arity + 1) rest
-  | Body body -> Some (arity, body)
-  | _ -> None
 
 (* Upstream [headSymbol] of a clause body, with the clause's patterns in
    place of its variables. *)

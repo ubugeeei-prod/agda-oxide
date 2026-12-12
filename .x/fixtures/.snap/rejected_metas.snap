@@ -14,6 +14,7 @@ owned/rejected/metas/irrelevant_rigid_argument.agda:18:14: typing: unsolved meta
 owned/rejected/metas/missing_value.agda:16:5: typing: unsolved metavariable: this implicit argument cannot be inferred
 owned/rejected/metas/named_binder_level.agda:14:41: typing: unsolved metavariable: this implicit argument cannot be inferred
 owned/rejected/metas/named_underscore_domain.agda:10:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+owned/rejected/metas/nonvariant_alias.agda:21:14: typing: unsolved metavariable: this implicit argument cannot be inferred
 owned/rejected/metas/nonvariant_argument.agda:21:14: typing: unsolved metavariable: this implicit argument cannot be inferred
 owned/rejected/metas/pair_component_family.agda:22:22: typing: unsolved metavariable: this implicit argument cannot be inferred
 owned/rejected/metas/partial_application_spine.agda:36:29: typing: unsolved metavariable: this implicit argument cannot be inferred

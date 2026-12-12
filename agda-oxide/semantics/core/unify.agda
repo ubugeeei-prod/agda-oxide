@@ -501,6 +501,19 @@ module NonvariantArguments where
   same-unused : ∀ n x y → R (unused n x) → (R (unused n y) → Set) → Set
   same-unused n x y r k = k r
 
+  Endo : Set → Set
+  Endo A = A → A
+
+  -- Abbreviating the last arrow leaves the same argument unused.
+  -- The implicit version in rejected/metas/nonvariant_alias.agda
+  -- must therefore leave the missing argument open.
+  abbreviated : ℕ → Endo ℕ
+  abbreviated zero m = zero
+  abbreviated (suc n) m = n
+
+  same-abbreviated : ∀ n x y → R (abbreviated n x) → R (abbreviated n y)
+  same-abbreviated n x y r = r
+
 -- A generalized variable is a fixed unknown once its signature is
 -- generalized: m + _ against m + n is stuck on it for good and compared
 -- argument by argument.
