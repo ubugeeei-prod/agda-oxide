@@ -476,6 +476,24 @@ let cases =
     ( ".x/fixtures/git/cubical/Cubical/Categories/Displayed/BinProduct.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 58) );
+    ( ".x/fixtures/git/cubical/Cubical/Data/NatPlusOne/MoreNats/AssocNat/Base.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 11) );
+    ( ".x/fixtures/git/cubical/Cubical/HITs/AssocList/Base.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 10) );
+    ( ".x/fixtures/git/cubical/Cubical/HITs/FreeComMonoids/Base.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 12) );
+    ( ".x/fixtures/git/cubical/Cubical/HITs/SetCoequalizer.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 0) );
+    ( ".x/fixtures/git/cubical/Cubical/HITs/SetCoequalizer/Properties.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 11) );
+    ( ".x/fixtures/git/cubical/Cubical/Structures/Transfer.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 4) );
     ( ".x/fixtures/git/standard_library/src/Data/List/Membership/Propositional/Properties/WithK.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 34) );
