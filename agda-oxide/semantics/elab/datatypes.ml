@@ -425,7 +425,7 @@ let data e ctx token name params signature constructors =
                       && (earlier token || mentions (token + 1))
                     in
                     match
-                      Generalization.signature ~sorts:true
+                      Generalization.signature ~sorts:true ~constructor:id
                         ~compile_time:(not (Options.without_k e.options))
                         e inner type_
                     with

@@ -779,13 +779,56 @@ let new_scope ?(share_levels = false) ~mark outer token =
     captured_references = None;
   }
 
+(* A constructor result can determine a dependency of a variable's type.
+   In [c : D A] with [A : Set ℓ], the omitted parameter of [D] fixes
+   [A.ℓ] before it becomes a separate field. A variable written in the
+   signature stays rigid here, including when solved to a dependency.
+   The complete result check still runs after generalization. *)
+let constrain_constructor e (ctx : ctx) (g : generalization) id term =
+  let dependency meta =
+    List.exists
+      (fun (other, _, _) ->
+        Core.tick e.core;
+        other = meta)
+      g.created
+    && not
+         (List.exists
+            (fun (_, value, _) ->
+              Core.tick e.core;
+              match Core.force e.core value with
+              | VFlex (written, _) -> meta = written
+              | _ -> false)
+            g.instances)
+  in
+  let rec result level value =
+    Core.tick e.core;
+    match Core.force e.core value with
+    | VPi (_, _, body) ->
+        result (level + 1) (Core.instantiate e.core body (VRigid (level, [])))
+    | VDef (target, spine) when target = id ->
+        List.iteri
+          (fun slot argument ->
+            if slot < ctx.level then
+              match Core.force e.core argument with
+              | VFlex (meta, _) when dependency meta ->
+                  ignore
+                    (Core.try_equate e.core level argument (slot_value ctx slot))
+              | _ -> ())
+          (arguments_of_spine spine)
+    | _ -> ()
+  in
+  (* Each named instance contributed one entry. Only dependencies can
+     have contributed any more. *)
+  if ctx.level > 0 && List.compare_lengths g.created g.instances > 0 then
+    result ctx.level (eval e ctx term)
+
 (* Elaborate a signature in the section context and return its type over that
    context. The generalizable variables it mentions are metavariables while
    it is elaborated; those that are left become hidden arguments. *)
 (* A type signature is checked in compile-time mode, except, without K, the
    type of a constructor or a field ([compile_time] false). *)
-let signature ?(sorts = false) ?(compile_time = true) ?variable e (ctx : ctx)
-    (type_ : Parse.expr) =
+let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
+    (ctx : ctx) (type_ : Parse.expr) =
   let enclosing = e.generalizing in
   let g = new_scope ~mark:(Core.meta_count e.core) ctx type_.first in
   e.generalizing <- Some g;
@@ -818,6 +861,9 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable e (ctx : ctx)
         else obligation)
       e.instance_obligations;
   e.generalizing <- enclosing;
+  (match constructor with
+  | Some id -> constrain_constructor e ctx g id term
+  | None -> ());
   Option.iter (fun name -> variable_parameters e g first name term) variable;
   let term, count = generalize e ctx g term in
   (term, sort, count)

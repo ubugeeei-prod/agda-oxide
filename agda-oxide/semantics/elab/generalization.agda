@@ -175,6 +175,21 @@ two-universes = conv
 in-order : (Set → ℕ) → Set → ℕ
 in-order = conv {lsuc lzero} {Set} {lzero} {ℕ}
 
+-- The hidden parameter of Wrap fixes A's level in the constructor
+-- result. A itself remains a field, followed by its element.
+module ConstructorTarget where
+  data Wrap {ℓ : Level} : Set ℓ → Set (lsuc ℓ) where
+    pack : A → Wrap A
+
+  unwrap : Wrap A → A
+  unwrap (pack x) = x
+
+  roundtrip : (x : A) → unwrap (pack x) ≡ x
+  roundtrip x = refl
+
+  sample : unwrap (pack {A = ℕ} 7) ≡ 7
+  sample = refl
+
 -- The two unnamed arguments of v precede v, which precedes n.
 -- Specializing both arguments leaves only v to supply.
 module Unnamed where

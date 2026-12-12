@@ -4,6 +4,48 @@ open Source_cases
 
 let () =
   describe "generalization" @@ fun it ->
+  it "should fix a generalized field's level from the constructor target"
+    (fun () ->
+      let header =
+        {|
+open import Agda.Primitive using (Level; lsuc)
+variable
+  a k : Level
+  A : Set a
+Ty : ∀ ℓ → Set (lsuc (lsuc ℓ))
+Ty ℓ = Set ℓ → ℕ → Set (lsuc ℓ)
+data D {ℓ} : Ty ℓ where
+|}
+      in
+      let body =
+        header
+        ^ {|
+  mk : ∀ n → A → D A n
+sample : D ℕ 7
+sample = mk {A = ℕ} 7 1
+|}
+      in
+      accepts ~options:"{-# OPTIONS --safe --with-K #-}\n" body;
+      accepts ~options:"{-# OPTIONS --safe --without-K #-}\n" body;
+      (* Even when k aliases A's level, the signature names it explicitly. *)
+      rejects (header ^ "  mk : ∀ n → A → D {k} A n\n") "declared parameters";
+      rejects
+        (header ^ "  mk : ∀ n → D {lsuc ℓ} (Set ℓ) n\n")
+        "declared parameters");
+  it "should preserve an index after solving its implicit parameter" (fun () ->
+      let header =
+        {|
+variable n : ℕ
+data Cell : ℕ → Set where
+  at : ∀ i → Cell i
+variable x : Cell n
+data Box {k : ℕ} : Cell k → Set where
+  box : Box x
+sample : Box (at 41)
+|}
+      in
+      accepts (header ^ "sample = box {x = at 41}\n");
+      rejects (header ^ "sample = box {x = at 42}\n") "Cell 42 !=< Cell 41");
   it "should infer the pointed structures of a generalized map" (fun () ->
       let common =
         {|
