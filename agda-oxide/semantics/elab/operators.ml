@@ -390,15 +390,16 @@ let (readings @ portable) ?(tails = Spellings.of_list [])
             | Error _ -> None)
         (subsets duals)
 
-(* The scope entry of an operator name, if a [syntax] declaration gives it:
-   one in scope, or one of the module that qualifies the operator. *)
+(* The resolved name includes its holes. Only an unqualified operator
+   can be shadowed by a variable in the local context. *)
+let operator_entry e ctx name origin =
+  if qualified_operator origin then
+    Option.bind (qualifier e origin) (fun scope -> Scope.find scope name)
+  else if lookup ctx name < 0 then Scope.find e.scope name
+  else None
+
 let notation_entry e ctx name origin =
-  match
-    if qualified_operator origin then
-      Option.bind (qualifier e origin) (fun scope -> Scope.find scope name)
-    else if lookup ctx name < 0 then Scope.find e.scope name
-    else None
-  with
+  match operator_entry e ctx name origin with
   | Some { Scope.entity = Notation _; _ } as entry -> entry
   | _ -> None
 

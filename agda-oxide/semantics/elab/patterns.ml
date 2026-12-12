@@ -305,11 +305,10 @@ let projections_of e ctx (atom : Parse.expr) =
       | _ -> [])
   | fields -> fields
 
-let operator_fields e ctx name =
-  match Scope.find e.scope name with
-  | Some { entity; _ } when lookup ctx name < 0 ->
-      fields_of_entity e (Some entity)
-  | _ -> []
+let operator_fields e ctx name origin =
+  match operator_entry e ctx name origin with
+  | Some { entity; _ } -> fields_of_entity e (Some entity)
+  | None -> []
 
 let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
   match tree with
@@ -346,15 +345,15 @@ let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
   | Mixfix.Apply (head, arguments) ->
       applied e ctx (lhs_of_tree e ctx head) arguments
   | Mixfix.Operator (name, origin, arguments) -> (
-      if qualified_operator origin then
-        fail e origin.first "a clause cannot define a qualified name";
-      (* The first operand of a projection operator is the record,
-         including any patterns on the function that returns it. *)
-      match (operator_fields e ctx name, arguments) with
+      (* In [R.- f x] only the field is qualified. The first operand
+         contains the function being defined and its patterns. *)
+      match (operator_fields e ctx name origin, arguments) with
       | (_ :: _ as fields), record :: after ->
           applied e ctx
             (Lhs_field (lhs_of_tree e ctx record, fields, origin.first, []))
             after
+      | _ when qualified_operator origin ->
+          fail e origin.first "a clause cannot define a qualified name"
       | _ -> Lhs_name (name, origin.first, arguments))
   | Mixfix.Section (_, _, origin, _)
   | Mixfix.Section_ends (_, origin, _, _)
@@ -405,17 +404,17 @@ let lhs e ctx (clause : Parse.clause) =
      copatterns too, even if a projection lacks an operand. *)
   let pending_prefix = function
     | Mixfix.Apply (head, arguments) when pending head ->
-        let reserved (notation : Mixfix.notation) =
+        let reserved atom (notation : Mixfix.notation) =
           Core.tick e.core;
           Scope.is_conflicting notation.fixity
-          || operator_fields e ctx notation.name <> []
+          || operator_fields e ctx notation.name atom <> []
         in
         List.for_all
           (function
             | Mixfix.Leaf ({ Parse.form = Parse.Ident; _ } as atom)
               when atom.first = atom.last ->
                 not
-                  (List.exists reserved
+                  (List.exists (reserved atom)
                      (Scope.notations e.scope (text e atom.first)))
             | _ -> true)
           arguments
@@ -449,7 +448,7 @@ let lhs e ctx (clause : Parse.clause) =
           when match tree with
                | Mixfix.Operator (_, origin, _) ->
                    (not (qualified_operator origin))
-                   && operator_fields e ctx name = []
+                   && operator_fields e ctx name origin = []
                | _ -> false -> (
             match pattern_tree () with
             | reading when pending_prefix reading -> reading

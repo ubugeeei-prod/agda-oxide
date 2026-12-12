@@ -66,6 +66,53 @@ select : ℕ → ℕ → ℕ → ℕ
 select x M.⊆ z = x
 |}
         "a clause cannot define a qualified name");
+  it "should resolve a qualified operator field through nested copatterns"
+    (fun () ->
+      let prefix = {|record Op : Set where
+  field -_ : ℕ → ℕ
+|} in
+      accepts
+        (prefix
+       ^ {|record Pair : Set where
+  field snd : Op
+open Pair
+sample : ℕ → Pair
+Op.- snd (sample n) = λ _ → n
+ok : Op.-_ (snd (sample 1)) 2 ≡ 1
+ok = refl
+|}
+        );
+      rejects (prefix ^ "sample : Op\nOp.- sample = 0\n") "Nat !=< Nat → Nat";
+      rejects
+        (prefix
+       ^ {|record Wrong : Set where
+  field -_ : ℕ → ℕ
+open Wrong
+sample : Wrong
+Op.- sample = suc
+|}
+        )
+        "is not a field of the record type Wrong";
+      rejects
+        (prefix
+       ^ {|module M where
+  -_ : ℕ → ℕ
+  - x = x
+open Op
+sample : Op
+M.- sample = suc
+|}
+        )
+        "a clause cannot define a qualified name");
+  it "should apply the remaining operands of a qualified infix field" (fun () ->
+      accepts
+        {|record Op : Set where
+  field _⊕_ : ℕ → ℕ
+sample : ℕ → Op
+sample n Op.⊕ m = n
+ok : Op._⊕_ (sample 1) 2 ≡ 1
+ok = refl
+|});
   it "should check types, coverage, and recursive calls in literal splits"
     (fun () ->
       let prefix = "open import Agda.Builtin.String using (String)\n" in
