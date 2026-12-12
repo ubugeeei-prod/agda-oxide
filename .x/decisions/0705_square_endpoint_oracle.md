@@ -21,5 +21,35 @@ A second local copy changing only the corner to f (s .fst (f x))
 passes that check. agx still encounters a separate dependent pair
 constraint in the modified example.
 
-Keep the fixture intact and preserve endpoint checking. Whether to
-change the pinned revision or report this upstream remains open.
+Keep the fixture intact and preserve endpoint checking.
+
+## Upstream correction and remaining inference failures
+
+Cubical [merged the corner correction](https://github.com/agda/cubical/pull/1339)
+on 2026-12-04. The related [Agda conversion change](https://github.com/agda/agda/pull/8969)
+concerns endpoint checks after anti-unification. Keep the v0.9 baseline
+for comparisons. At [8daf687e](../bench/history/2026_12_12_package_coverage_8daf687e/cubical.json)
+729 checks first stop at the original corner. This count gives no
+estimate of how many complete checks would pass after a pin change.
+
+For an independent control, export Cubical at
+[`f92da774`](https://github.com/agda/cubical/tree/f92da774dd687f717fd0db4e095768e1b73c7a8f)
+outside the fixture. From the export root, run
+
+```sh
+agda --no-libraries --safe --cubical --no-import-sorts -WnoUnsupportedIndexedMatch --guardedness -i . Cubical/Foundations/Equiv/Properties.agda
+agx check --diagnostics compact --include . Cubical/Foundations/Equiv/Properties.agda
+```
+
+Agda 2.8.0 accepts the module and a renamed copy with a module-local
+`--double-check`. The agx development build at `6cba3ba8` reports a
+dependent pair mismatch at 189:33 in the first isomorphism of
+`characterization`. Its inferred second component still contains a
+metavariable where the expected family is `rCoh1`.
+
+In another copy, rename the module to ExplicitCorner and supply
+`{A = isHAEquiv f} {B = Σ _ rCoh1}` to `isoToEquiv` on line 189.
+Agda accepts this copy. The first agx diagnostic moves to an unsolved
+implicit argument of `equivΠCod` at 196:36. Use these two inputs to
+distinguish the remaining inference problems. Neither contributes to
+the pinned coverage counts.
