@@ -1942,38 +1942,64 @@ and unify_level st solving level left right =
       postpone st solving level left right
     else raise Mismatch
 
-(* [a = a ⊔ b] constrains [b] without choosing it. The reciprocal equation
-   [b = a ⊔ b] makes [a = b] necessary. Bare metas carry no local arguments,
-   so the two equations can occur under different numbers of binders. *)
+(* [a = a ⊔ b] constrains [b] without choosing it. The reciprocal
+   equation [b = a ⊔ b] makes [a = b] necessary. For a local variable
+   and an applied meta, require that variable in the same variable
+   spine on both bounds, even when extra binders surround one of them. *)
 and absorb_level_maximum st level left right =
+  (* Check syntax only. Pending applications need not yet be reducible. *)
+  let same a b =
+    match (a, b) with
+    | VRigid (x, []), VRigid (y, []) -> x = y
+    | VFlex (x, xs), VFlex (y, ys) when x = y ->
+        List.equal
+          (fun x y ->
+            tick st;
+            match (x, y) with
+            | EApp (VRigid (i, [])), EApp (VRigid (j, [])) -> i = j
+            | _ -> false)
+          xs ys
+    | _ -> false
+  in
+  let supported a b =
+    match (a, b) with
+    | VFlex (x, []), VFlex (y, []) -> x <> y
+    | VRigid (x, []), VFlex (_, args) | VFlex (_, args), VRigid (x, []) ->
+        let rec binds limit found = function
+          | [] -> found
+          | EApp (VRigid (y, [])) :: rest when y < limit ->
+              tick st;
+              binds y (found || x = y) rest
+          | _ -> false
+        in
+        binds level false args
+    | _ -> false
+  in
   match (left, right) with
-  | (VFlex (meta, []) as single), VLevel (0, atoms)
-  | VLevel (0, atoms), (VFlex (meta, []) as single) -> (
-      match atoms with
-      | [ ((VFlex (a, []) as first), 0); ((VFlex (b, []) as second), 0) ]
-        when a <> b && (meta = a || meta = b) ->
-          let other, bound = if meta = a then (b, second) else (a, first) in
-          let opposite single maximum =
-            match (single, maximum) with
-            | ( VFlex (id, []),
-                VLevel (0, [ (VFlex (x, []), 0); (VFlex (y, []), 0) ]) ) ->
-                id = other
-                && ((x = meta && y = other) || (y = meta && x = other))
-            | _ -> false
-          in
-          let rec pending remaining = function
-            | _ when remaining = 0 -> false
-            | [] -> false
-            | equation :: rest ->
-                tick st;
-                opposite equation.left equation.right
-                || opposite equation.right equation.left
-                || pending (remaining - 1) rest
-          in
-          if pending 32 st.postponed then unify st true level single bound
-          else postpone st true level left right;
-          true
-      | _ -> false)
+  | ((VFlex _ | VRigid (_, [])) as single), VLevel (0, [ (a, 0); (b, 0) ])
+  | VLevel (0, [ (a, 0); (b, 0) ]), ((VFlex _ | VRigid (_, [])) as single)
+    when supported a b && (same single a || same single b) ->
+      let bound = if same single a then b else a in
+      let opposite other maximum =
+        match maximum with
+        | VLevel (0, [ (x, 0); (y, 0) ]) ->
+            same other bound
+            && ((same x a && same y b) || (same x b && same y a))
+        | _ -> false
+      in
+      let rec pending remaining = function
+        | _ when remaining = 0 -> false
+        | [] -> false
+        | equation :: rest ->
+            tick st;
+            (not equation.guarded)
+            && (opposite equation.left equation.right
+               || opposite equation.right equation.left)
+            || pending (remaining - 1) rest
+      in
+      if pending 32 st.postponed then unify st true level single bound
+      else postpone st true level left right;
+      true
   | _ -> false
 
 and solve st level meta spine value left right =

@@ -3001,6 +3001,37 @@ let () =
       assert_eq ~expected:false (meta_solved st older);
       assert_eq ~expected:true (meta_solved st younger);
       assert_eq ~expected:true (Unify.convertible st 0 a b));
+  it "should meet opposite bounds at the same local level across binders"
+    (fun () ->
+      let st = create () in
+      let meta = fresh_meta st in
+      let at x y = VFlex (meta, [ EApp y; EApp x ]) in
+      let i = variable 0 and j = variable 1 in
+      let join = Eval.level_maximum st in
+      Unify.equate st 2 i (join (at i j) i);
+      assert_eq ~expected:false (meta_solved st meta);
+      Unify.equate st 3 (join i (at i j)) (at i j);
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (postponed st);
+      assert_eq ~expected:true (Unify.convertible st 2 (at j i) j));
+  it "should leave unrelated or non-pattern level bounds open" (fun () ->
+      let i = variable 0 and j = variable 1 and k = variable 2 in
+      let waits ~guarded xs ys =
+        let st = create () in
+        let meta = fresh_meta st in
+        let at xs = VFlex (meta, List.map (fun x -> EApp x) xs) in
+        let join = Eval.level_maximum st in
+        let first = at xs and second = at ys in
+        if guarded then Unify.postpone_guarded st 3 first (join i first)
+        else Unify.equate st 3 first (join i first);
+        Unify.equate st 3 i (join second i);
+        assert_eq ~expected:false (meta_solved st meta);
+        equal_int ~expected:2 (List.length (postponed st))
+      in
+      waits ~guarded:false [ j; i ] [ k; i ];
+      waits ~guarded:false [ j; i; i ] [ j; i; i ];
+      waits ~guarded:false [ j ] [ j ];
+      waits ~guarded:true [ j; i ] [ j; i ]);
   it "should preserve strict level bounds without inferring equality" (fun () ->
       let st = create () in
       let upper = fresh_meta st and lower = fresh_meta st in

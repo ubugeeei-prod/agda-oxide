@@ -39,6 +39,16 @@ module ReciprocalLevels where
   antisymmetry : ∀ {a b : Level} → a ≡ (a ⊔ b) → b ≡ (a ⊔ b) → a ≡ b
   antisymmetry left right = same-result left right
 
+  -- Only the two bounds determine the second level under the binder.
+  select : ∀ {a b : Level} → (a ⊔ b) ≡ a → (b ⊔ a) ≡ b → Level
+  select {b = b} _ _ = b
+
+  inferred : Level → Level
+  inferred a = select {a} refl refl
+
+  computes : ∀ a → inferred a ≡ a
+  computes a = refl
+
   apply : ∀ {a} {A B : Set a} → List (A → B) → List A → List B
   apply fs xs = []
 
