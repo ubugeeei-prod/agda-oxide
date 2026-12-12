@@ -52,13 +52,14 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `10bdd8e9`](../.x/bench/history/2026_12_13_package_coverage_10bdd8e9/standard_library.json)
+The [standard library run at `81e9a119`](../.x/bench/history/2026_12_13_package_coverage_81e9a119/standard_library.json)
 accepted 1,161 of 1,187 modules, including `IO.Base` and `IO.Finite`.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
 accepted all 1,187. [Standalone NON_TERMINATING functions](../.x/decisions/0938_non_terminating_functions.md)
-allow 12 new successes. System.Clock and Test.Golden exhausted the checking
-budget. These groups among the 24
-rejections share a first diagnostic, sometimes in an import.
+allow 12 new successes. System.Clock and Test.Golden hit the
+[depth limit](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#systemclock).
+These groups among the 24 rejections share a first diagnostic,
+sometimes in an import.
 
 | Stops | First failure | Where |
 | ---: | --- | --- |
@@ -69,17 +70,18 @@ rejections share a first diagnostic, sometimes in an import.
 | 2 | reflexive equation without K | `Data.W.Sized:35` |
 | 2 | constructor parameters | `Reflection.AnnotatedAST:115` |
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_10bdd8e9/cubical.json)
+The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_81e9a119/cubical.json)
 accepted 144 of 1,091 modules with no incomplete checks. Of the 947
 rejections, 745 first reached `Equiv.Properties:195:74`, where
 [Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
 The [corner model](../.x/decisions/0837_square_corner_conversion.md)
 distinguishes the two endpoints. Another 173 checks encounter
 `--lossy-unification`. Slice.Base now checks all 126 definitions.
-The [separate upstream run](../.x/bench/history/2026_12_13_package_coverage_10bdd8e9/README.md#cubical-after-the-upstream-correction)
-checks 320 of 1,257 modules, including Algebra.Monoid.Base and
-Algebra.Group.Properties. Of the remaining rejections, 537 first reach
-an unsolved implicit argument in Algebra.Group.MorphismProperties at line 110.
+The [separate upstream run](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
+checks 323 of 1,257 modules, including Algebra.Group.MorphismProperties
+after [generalized field recovery](../.x/decisions/0947_generalized_fields.md).
+Of the remaining rejections, 527 first reach a [qualified operator field](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#qualified-operator-fields)
+in Algebra.AbGroup.Base at line 128.
 Another 33 first reach Structures.Function at line 59. One module,
 Relation.Binary.Order.Woset.Simulation, exhausted the step budget.
 
