@@ -29,6 +29,60 @@ module _ (x y : Nat) (q p : x ≡ y) (F : (I → I → Nat) → Set) where
       (* Leave both i faces unchanged and break one j face at a time. *)
       mismatch (square "q (primIMax j (primIMin i (primINeg i)))");
       mismatch (square "q (primIMin j (primIMax i (primINeg i)))"));
+  it "should infer a record square before projecting its fields" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let square ?(points = "i j") body =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+R = Σ Nat (λ _ → Nat)
+module _ (x y z : Nat) (q : x ≡ y) (F : (I → I → R) → Set) where
+  line : (z , x) ≡ (z , y)
+  line j = z , q j
+  helper : (s : line ≡ line) → F (λ i j → s |}
+        ^ points ^ ") → F (λ i j → s " ^ points
+        ^ {|)
+  helper _ t = t
+  test : F (λ i j → |} ^ body ^ ") → F (λ i j → "
+        ^ body ^ ")\n  test t = helper _ t\n"
+      in
+      accepts ~bare:true ~options (square "z , q j");
+      let mismatch source =
+        rejects ~bare:true ~options source "unsolved metavariable"
+      in
+      mismatch (square "suc z , q j");
+      mismatch (square ~points:"i i" "z , q j");
+      (* Both i faces pass. Failure on either j face rolls back the trial. *)
+      mismatch (square "z , q (primIMax j (primIMin i (primINeg i)))");
+      mismatch (square "z , q (primIMin j (primIMax i (primINeg i)))"));
+  it "should settle an independent square before checking the motive" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let program point =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Sigma
+R = Σ Bool (λ _ → Bool)
+u : R
+u = true , false
+substP : {A : Set} {x y : A} → (B : A → Set) → x ≡ y → B x → B y
+substP B p v = primTransp (λ i → B (p i)) i0 v
+sym : {A : Set} {x y : A} → x ≡ y → y ≡ x
+sym p i = p (primINeg i)
+flip : {a b c d : R} {r : a ≡ b} {s : c ≡ d} {p : a ≡ c} {q : b ≡ d}
+      → PathP (λ i → p i ≡ q i) r s → PathP (λ i → r i ≡ s i) p q
+flip s i j = s j i
+module _ (v : false ≡ false) (fix : PathP (λ i → u ≡ (true , v i)) (λ _ → u) (λ _ → u)) where
+  test : PathP (λ i → fst u ≡ fst u) (λ _ → true) (λ _ → true)
+  test = substP (λ r → PathP (λ i → fst (r i) ≡ fst (r i)) (λ _ → true) (λ _ → true))
+          (sym (flip fix)) (λ i _ → |}
+        ^ point ^ ")\n"
+      in
+      accepts ~bare:true ~options (program "true");
+      rejects ~bare:true ~options (program "false") "false != true");
   it "should require closed solutions under --allow-unsolved-metas" (fun () ->
       let options = "{-# OPTIONS --allow-unsolved-metas #-}\n" in
       let id = "id : {A : Set} → A → A\nid x = x\n" in

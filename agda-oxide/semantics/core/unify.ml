@@ -746,6 +746,15 @@ and unify st solving level left right =
     | left, right
       when interval_expression st left || interval_expression st right ->
         unify_interval st solving level left right
+    (* Keep the whole equation [?p @ i = (x , f i)] while assignment
+       can still see the path. Eta would leave only projected equations.
+       On any failed trial retain the ordinary field comparison below. *)
+    | VBlocked (id, blocked, _), (VCon (constructor, _) as rhs)
+    | (VCon (constructor, _) as rhs), VBlocked (id, blocked, _)
+      when solving && st.faces.path >= 0 && path_application st id
+           && eta_record st (constructor_info st constructor).datatype
+           && assign_path st level blocked rhs ->
+        ()
     | VCon (constructor, fields), other
       when eta_record st (constructor_info st constructor).datatype ->
         unify_eta st solving level constructor fields other true
@@ -1136,7 +1145,7 @@ and path_application st id =
   | Primitive Path_apply -> true
   | _ -> false
 
-(* Solve [?p @ i @ j … = v] by abstracting a neutral right side over
+(* Solve [?p @ i @ j … = v] by abstracting the right side over
    consecutive fresh interval variables. Keep each path eliminator so
    both faces of each dimension compute after assignment. *)
 and assign_path st level blocked rhs =

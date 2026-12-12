@@ -1154,6 +1154,10 @@ let check_application ~check ~apply e ctx token term type_
           Core.eval e.core (VDef (Core.erased, []) :: closure.env) input
         in
         let path = check e ctx proof input in
+        (* Inferring the path through a square can leave equations waiting
+           on its faces. Retry them before classifying the motive's binder. *)
+        if Core.postponed e.core <> [] && unknown_domain ctx.level domain then
+          finish_declaration ~defer:true e (Core.meta_count e.core);
         let motive = check e ctx family domain in
         let next = Core.instantiate e.core closure (eval e ctx motive) in
         let result = instantiate_pi e next (eval e ctx path) in
