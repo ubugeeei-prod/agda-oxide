@@ -182,10 +182,12 @@ type rewrite_match = Matched | Unmatched | Waiting of int | Undecided
 
 let[@inline] rewriting_active st = Iarray.length st.rewriting.heads <> 0
 
-let with_operand_capture st ~quotation ~return (action @ local) =
+let with_operand_capture ?omega_quotation st ~quotation ~return (action @ local)
+    =
   let previous = st.operand_capture in
   st.operand_capture <-
-    Some { quotation; return; operands = [||]; next_operand = 0 };
+    Some
+      { quotation; omega_quotation; return; operands = [||]; next_operand = 0 };
   Fun.protect ~finally:(fun () -> st.operand_capture <- previous) action
 
 let same_operand_key left right =
@@ -232,8 +234,17 @@ let captures_operation st capture id =
   (id = capture.quotation || Some id = capture.return)
   && rewrite_rules_for st id = []
 
+let captures_omega st capture id =
+  Some id = capture.omega_quotation && rewrite_rules_for st id = []
+
 let captures_operand st capture = function
   | App (App (Def id, _), _) -> captures_operation st capture id
+  | App (Def id, _) -> captures_omega st capture id
+  | _ -> false
+
+let captures_continuation st capture id = function
+  | [ EApp _; EApp _ ] -> captures_operation st capture id
+  | [ EApp _ ] -> captures_omega st capture id
   | _ -> false
 
 (* Terms that a Kan reduction builds, written with variables as OCaml
@@ -2513,8 +2524,7 @@ and apply_with_operand st fn argument operand =
           let value = eval st env closure.body in
           st.depth <- st.depth - 1;
           value
-      | VDef (id, [ EApp _; EApp _ ]) as fn
-        when captures_operation st capture id ->
+      | VDef (id, spine) as fn when captures_continuation st capture id spine ->
           let computation = apply st fn argument in
           remember_operand st capture (Application_operand computation) operand;
           computation
@@ -3065,3 +3075,53 @@ and quote_elims st quotation level head spine =
 
 let quote st level value =
   quote_shared st { remaining = Quoted.threshold; table = None } level value
+
+(* A named tactic is evaluated before it receives the reflected hole.
+   Its partial application retains values, not the checked arguments.
+   Recover their syntax only for an unchanged spine of plain binders.
+   The outermost App corresponds to the newest cell before the hole. *)
+let apply_tactic st env source hole =
+  let fn = eval st env source in
+  let ordinary () = apply st fn hole in
+  match (st.operand_capture, fn) with
+  | Some capture, VDef (id, (_ :: _ as spine)) -> (
+      let alias head =
+        match st.globals.(head).definition with
+        | Function { tree = Some (Body (Def target)); builtin = None; _ } ->
+            target = id && rewrite_rules_for st head = []
+        | _ -> false
+      in
+      let rec aligned source spine tree =
+        match (source, spine, tree) with
+        | App (head, _), EApp _ :: rest, Bind tree ->
+            tick st;
+            aligned head rest tree
+        | Def head, [], Bind (Body body) when head = id || alias head ->
+            Some body
+        | _ -> None
+      in
+      let rec remember source cells =
+        match (source, cells) with
+        | App (head, body), _ :: rest ->
+            remember_operand st capture (Bound_operand cells) { env; body };
+            remember head rest
+        | _ -> ()
+      in
+      match st.globals.(id).definition with
+      | Function { tree = Some tree; builtin = None; _ }
+        when rewrite_rules_for st id = [] -> (
+          match aligned source spine tree with
+          | None -> ordinary ()
+          | Some body ->
+              let cells =
+                List.map
+                  (function EApp x -> x | EProj _ -> assert false)
+                  spine
+              in
+              remember source cells;
+              enter st;
+              let result = case_body st body (hole :: cells) [] in
+              st.depth <- st.depth - 1;
+              result)
+      | _ -> ordinary ())
+  | _ -> ordinary ()

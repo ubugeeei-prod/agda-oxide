@@ -272,6 +272,18 @@ ok = refl
       accepts (check "y + b" 0 2);
       rejects (check "x + a" 0 3) "wrong index";
       rejects (check "x + a" 1 2) "wrong index");
+  it "should contract an eta expansion inside a quoted operand" (fun () ->
+      let contracted =
+        "lam visible (abs _ (def (quote _+_) (arg _ (var 2 []) ∷ [])))"
+      in
+      List.iter
+        (fun computation ->
+          accepts (inspect computation contracted);
+          rejects (inspect computation (addition 3 0)) "wrong index")
+        [
+          "quoteTC (λ (x z : ℕ) → a + z)";
+          "bindTC (returnTC (λ (z : ℕ) → a + z)) λ k → quoteTC (λ (x : ℕ) → k)";
+        ]);
   it "should preserve a returned lambda's own binder under a new lambda"
     (fun () ->
       (* Substituting k under x puts z at index zero and shifts a past

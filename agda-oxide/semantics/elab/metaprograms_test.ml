@@ -34,6 +34,63 @@ answer = copy 4
       rejects
         (header ^ "macro\n  copy = zero\n")
         "Result type of a macro must be Term → TC ⊤");
+  it "should preserve distinct macro operands that compute the same value"
+    (fun () ->
+      let program domain first operation =
+        header
+        ^ {|
+open import Agda.Primitive using (Setω)
+data Fields : Setω where
+  fieldAt : ℕ → Fields
+second : Term → Term → TC ⊤
+second (def _ (_ ∷ arg _ y ∷ [])) h = unify h y
+second _ _ = typeError []
+first : ℕ → ℕ → |}
+        ^ domain ^ "\nfirst x y = " ^ first ^ "\nmacro\n  read : " ^ domain
+        ^ " → Term → TC ⊤\n  read n h = bindTC (" ^ operation
+        ^ {| n) λ t → second t h
+left : read (first 0 3) ≡ 3
+left = refl
+right : read (first 0 7) ≡ 7
+right = refl
+|}
+      in
+      List.iter
+        (fun source ->
+          accepts
+            (source
+           ^ "local : ∀ x y → read (first y (suc x)) ≡ suc x\n\
+              local x y = refl\n");
+          rejects
+            (source
+           ^ "bad : ∀ x y → read (first y (suc x)) ≡ suc y\nbad x y = refl\n")
+            "!=<";
+          rejects (source ^ "bad : read (first 0 7) ≡ 3\nbad = refl\n") "!=<")
+        [ program "ℕ" "x" "quoteTC"; program "Fields" "fieldAt x" "quoteωTC" ]);
+  it "should inspect a nested constructor and replay its inferred field type"
+    (fun () ->
+      let program =
+        header
+        ^ {|
+data Box : Set₁ where
+  pack : {A : Set} → A → ℕ → Box
+  wrap : Box → Box
+pass : Term → Term → TC ⊤
+pass t@(con _ (arg _ (con _ (arg _ _ ∷ arg _ _ ∷ arg _ (lit (nat 7)) ∷ [])) ∷ [])) h = unify h t
+pass _ _ = typeError (strErr "expected seven" ∷ [])
+copy : Box → Term → TC ⊤
+copy b h = bindTC (quoteTC b) λ t → pass t h
+macro
+  copyBox = copy
+|}
+      in
+      let check pair =
+        program ^ "ok : copyBox (wrap (pack " ^ pair
+        ^ ")) ≡ wrap (pack 3 7)\nok = refl\n"
+      in
+      accepts (check "3 7");
+      rejects (check "3 6") "expected seven";
+      rejects (check "5 7") "!=<");
   it "should preserve hidden record parameters through inferType and normalise"
     (fun () ->
       accepts ~bare:true

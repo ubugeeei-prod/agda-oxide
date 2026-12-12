@@ -1077,18 +1077,35 @@ let rec run r ctx computation continuations =
           proceed r ctx
             (quote_value r ctx ~normalising value (lazy type_))
             continuations
+      | Some "AGDATCMQUOTEOMEGATERM", [ type_; value ]
       | Some "AGDATCMQUOTETERM", [ _; type_; value ] ->
-          if mentions_stand_in r value then
-            unsupported e r.token
-              "quoteTC of a value that holds a withheld term";
           let reflected =
-            if !(r.normalising) then
+            if mentions_stand_in r value then
+              (* A lambda can close over a withheld value that its solved
+                 metavariables discard. Require a fully representable normal
+                 form before retaining it. Only expose it on request. *)
+              let normal =
+                match value with
+                | VLam _ ->
+                    Quotation.reflect_normal_form e ctx r.kit value (lazy type_)
+                | _ -> None
+              in
+              match normal with
+              | Some term when !(r.normalising) -> eval e ctx term
+              | Some _ -> withhold r ctx value (lazy type_)
+              | None ->
+                  unsupported e r.token
+                    "quoteTC of a value that holds a withheld term"
+            else if !(r.normalising) then
               quote_value r ctx ~normalising:true value (lazy type_)
             else
               match
                 Option.bind (Core.captured_operand e.core computation)
                   (fun operand ->
-                    Quotation.reflect_operand e ctx r.kit r.token operand
+                    Quotation.reflect_operand
+                      ~withhold:(fun v ty ->
+                        quote e ctx (withhold r ctx v (lazy ty)))
+                      e ctx r.kit r.token operand
                       (lazy type_))
               with
               | Some term -> eval e ctx term
@@ -1524,7 +1541,9 @@ let start e ctx token =
 let capture_operands e (execute @ local) =
   match builtin e "AGDATCMQUOTETERM" with
   | Some quotation ->
-      Core.with_operand_capture e.core ~quotation
+      Core.with_operand_capture
+        ?omega_quotation:(builtin e "AGDATCMQUOTEOMEGATERM")
+        e.core ~quotation
         ~return:(builtin e "AGDATCMRETURN")
         execute
   | None -> execute ()
@@ -1550,8 +1569,8 @@ let run_on_hole r ctx (tactic @ local) hole type_ =
   let e = r.e in
   let reflected = reflect_hole r ctx hole type_ in
   let execute () =
-    let tactic = tactic () in
-    ignore (run r ctx (Core.apply e.core tactic reflected) Done);
+    let computation = tactic reflected in
+    ignore (run r ctx computation Done);
     if Lazy.is_val r.generation then check_generated r (Lazy.force r.generation)
   in
   let generated = e.generated in
@@ -1563,7 +1582,7 @@ let run_on_hole r ctx (tactic @ local) hole type_ =
 
 (* The tactic of an omitted argument. *)
 let run_tactic e ctx token tactic hole type_ =
-  run_on_hole (start e ctx token) ctx (fun () -> tactic) hole type_
+  run_on_hole (start e ctx token) ctx (Core.apply e.core tactic) hole type_
 
 (* [unquote tactic] against [expected]: the tactic, of type [Term → TC ⊤], is
    run on a new hole of type [expected], which is the result. *)
@@ -1574,7 +1593,7 @@ let unquote e ctx token tactic expected =
   in
   let r = start e ctx token in
   let hole = Metas.typed_meta e ctx token expected in
-  run_on_hole r ctx (fun () -> eval e ctx tactic) hole expected;
+  run_on_hole r ctx (Core.apply_tactic e.core ctx.env tactic) hole expected;
   hole
 
 (* Agda's application of a macro: [m a₁ … aₙ] is [unquote (m a₁' … aₖ')]
@@ -1688,7 +1707,7 @@ let macro e ctx (atom : Parse.expr) trees expected =
   match (expected, rest) with
   | Some expected, [] ->
       let hole = Metas.typed_meta e ctx token expected in
-      run_on_hole r ctx (fun () -> eval e ctx tactic) hole expected;
+      run_on_hole r ctx (Core.apply_tactic e.core ctx.env tactic) hole expected;
       (hole, expected, [])
   | _ ->
       (* Agda's [unquote v a b]: the hole is a function of new types, the
@@ -1718,7 +1737,7 @@ let macro e ctx (atom : Parse.expr) trees expected =
       (* As Agda checks the application against the type, before the
          tactic runs. *)
       Option.iter (Session.unify e ctx token type_) expected;
-      run_on_hole r ctx (fun () -> eval e ctx tactic) hole hole_type;
+      run_on_hole r ctx (Core.apply_tactic e.core ctx.env tactic) hole hole_type;
       (applied, type_, [])
 
 (* [TC ⊤]. *)

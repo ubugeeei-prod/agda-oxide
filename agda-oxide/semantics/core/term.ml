@@ -533,6 +533,7 @@ type operand_key = Application_operand of value | Bound_operand of value list
 
 type operand_capture = {
   quotation : int;
+  omega_quotation : int option;
   return : int option;
   mutable operands : (operand_key * closure) option array;
   mutable next_operand : int;

@@ -195,6 +195,19 @@ let rec instantiate ~read_back e token level env term =
               "quoteTerm of a solved metavariable whose solution holds a \
                natural number";
           instantiate ~read_back e token level env solution)
+  | Def id when (not read_back) && Ids.mem e.session.fields id ->
+      (* [defined] leaves out the parameters of a projection. Their
+         solutions have no observable syntax in this quotation. *)
+      let record, _ = Ids.find e.session.fields id in
+      let parameters = (Core.datatype_info e.core record).parameters in
+      List.fold_left
+        (fun head arg -> App (head, arg))
+        head
+        (List.mapi
+           (fun index arg ->
+             if index < parameters then arg
+             else instantiate ~read_back e token level env arg)
+           arguments)
   | _ when arguments <> [] ->
       List.fold_left
         (fun head argument ->
@@ -524,7 +537,7 @@ let quote_term e ctx token term type_ =
   in
   (reflected, VDef (kit.term_type, []))
 
-let reflect_tc_term e ctx kit term type_ =
+let reflect_tc_term ?(operand = false) e ctx kit term type_ =
   let path_apply = builtin e "PATHAPPLY" in
   let rec representable term =
     tick e.core;
@@ -538,10 +551,20 @@ let reflect_tc_term e ctx kit term type_ =
     | Meta _ | Lit (Word _) -> false
     (* The ordinary reflector reduces redexes. TC needs the checked
        application structure before evaluation can erase it. *)
-    | App ((Lam _ | Pi _ | Lit _ | Sort _), _) -> false
     | Lam (_, body) -> representable body
-    | App (head, argument) | Pi (_, head, argument) ->
-        representable head && representable argument
+    | App _ -> (
+        let head, arguments = Core.spine_view [] term in
+        let visible =
+          match head with
+          | Def id when operand && Ids.mem e.session.fields id ->
+              let record, _ = Ids.find e.session.fields id in
+              drop (Core.datatype_info e.core record).parameters arguments
+          | _ -> arguments
+        in
+        match head with
+        | Lam _ | Pi _ | Lit _ | Sort _ -> false
+        | _ -> representable head && List.for_all representable visible)
+    | Pi (_, head, argument) -> representable head && representable argument
     | Proj (record, _, projection) ->
         Ids.mem e.session.fields projection && representable record
     | Sort (Universe level | Proposition level | Strict level) ->
@@ -566,7 +589,89 @@ let reflect_tc_term e ctx kit term type_ =
 let reflect_normal_form e ctx kit value type_ =
   reflect_tc_term e ctx kit (Core.quote e.core ctx.level value) type_
 
-let reflect_operand e ctx kit token (operand : closure) type_ =
+(* In an otherwise opaque constructor, expose fields whose checked syntax
+   survives. A later field can depend on an earlier one, so instantiate
+   the constructor telescope with the actual parameters and field values.
+   The reflected parameters themselves remain [unknown], as in [reflect]. *)
+let reflect_fields e ctx kit token ~withhold source type_ =
+  let core = e.core in
+  let exception Unavailable in
+  let rec field source expected =
+    tick core;
+    let depth = Core.depth core in
+    Core.enter core;
+    let result =
+      match Core.spine_view [] source with
+      | Con id, fields -> (
+          let info = Core.constructor_info core id in
+          match Core.force core expected with
+          | VDef (datatype, spine)
+            when datatype = info.datatype
+                 && List.compare_length_with fields info.fields = 0
+                 && List.for_all
+                      (function EApp _ -> true | EProj _ -> false)
+                      spine ->
+              let free = free_parameters e kit datatype in
+              let rec parameters index type_ values acc =
+                if index = info.parameters then arguments type_ fields acc
+                else
+                  match (Core.force core type_, values) with
+                  | VPi (binder, _, next), value :: values ->
+                      tick core;
+                      let acc =
+                        if index < free then acc
+                        else arg kit binder (Con kit.unknown) :: acc
+                      in
+                      parameters (index + 1)
+                        (Core.instantiate core next value)
+                        values acc
+                  | _ -> raise Unavailable
+              and arguments type_ fields acc =
+                match fields with
+                | [] -> List.rev acc
+                | term :: rest -> (
+                    match Core.force core type_ with
+                    | VPi (binder, domain, next) when not binder.irrelevant ->
+                        let body = field term domain in
+                        let value = Core.eval core ctx.env term in
+                        arguments
+                          (Core.instantiate core next value)
+                          rest
+                          (arg kit binder body :: acc)
+                    | _ -> raise Unavailable)
+              in
+              let args =
+                parameters 0 (Core.global core id).type_value
+                  (arguments_of_spine spine) []
+              in
+              construct kit.con [ Lit (Name (Defined_name id)); list kit args ]
+          | _ -> raise Unavailable)
+      | _ -> (
+          let result =
+            try
+              let term =
+                instantiate ~read_back:false e token ctx.level ctx.env source
+              in
+              reflect_tc_term ~operand:true e ctx kit (eta_contract e term)
+                (lazy expected)
+            with
+            | Error diagnostic
+            when String.starts_with ~prefix:"unsupported:" diagnostic.message
+            ->
+              None
+          in
+          match result with
+          | Some term -> term
+          | None -> withhold (Core.eval core ctx.env source) expected)
+    in
+    Core.restore_depth core depth;
+    result
+  in
+  match Core.spine_view [] source with
+  | Con _, _ -> ( try Some (field source type_) with Unavailable -> None)
+  | _ -> None
+
+let reflect_operand ~withhold e ctx kit token (operand : closure) type_ =
   let core = e.core in
   let exception Unavailable in
   let rec cell index env =
@@ -624,11 +729,18 @@ let reflect_operand e ctx kit token (operand : closure) type_ =
           if originally_closed then operand.body
           else rebase operand.env 0 0 operand.body
         in
-        let term =
-          instantiate ~read_back:false e token ctx.level ctx.env body
-        in
-        if originally_closed && not (closed term) then None
-        else reflect_tc_term e ctx kit term type_
+        try
+          let term =
+            instantiate ~read_back:false e token ctx.level ctx.env body
+          in
+          if originally_closed && not (closed term) then None
+          else
+            reflect_tc_term ~operand:true e ctx kit (eta_contract e term) type_
+        with
+        | Error diagnostic
+        when String.starts_with ~prefix:"unsupported:" diagnostic.message
+        ->
+          reflect_fields e ctx kit token ~withhold body (Lazy.force type_)
       with
       | Unavailable -> None
       | Error diagnostic
