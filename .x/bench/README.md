@@ -187,8 +187,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_13_package_coverage_01e4d24d \
-  .x/bench/history/2026_12_13_package_coverage_db30e29e
+  .x/bench/history/2026_12_13_package_coverage_db30e29e \
+  .x/bench/history/2026_12_13_package_coverage_32e84090
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -225,7 +225,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `db30e29e`](history/2026_12_13_package_coverage_db30e29e/README.md).
+The compatibility card reads the [combined package run at `32e84090`](history/2026_12_13_package_coverage_32e84090/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a

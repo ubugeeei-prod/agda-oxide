@@ -55,34 +55,36 @@ also passed all 216 selected successes and 388 selected rejections.
 
 ### Pinned package coverage
 
-At [`db30e29e`](.x/bench/history/2026_12_13_package_coverage_db30e29e/README.md), `agx check` accepted
-**1,458 of 2,381 modules**. All checks finished. No previous success was lost.
+At [`32e84090`](.x/bench/history/2026_12_13_package_coverage_32e84090/README.md), `agx check` accepted
+**1,460 of 2,381 modules**. All checks finished. No previous success was lost.
 Each check starts with a pinned source file and includes its imports.
 
 | Package | Accepted | Coverage | Cumulative gain | Rejected | Incomplete |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Agda standard library v2.4](.x/bench/history/2026_12_13_package_coverage_db30e29e/cumulative_standard_library.json) | 1,187 / 1,187 | 100% | +101 | 0 | 0 |
-| [Cubical v0.9](.x/bench/history/2026_12_13_package_coverage_db30e29e/cumulative_cubical.json) | 168 / 1,091 | 15.40% | +60 | 923 | 0 |
-| [agda2hs v1.4 libraries](.x/bench/history/2026_12_13_package_coverage_db30e29e/cumulative_agda2hs.json) | 103 / 103 | 100% | +5 | 0 | 0 |
+| [Agda standard library v2.4](.x/bench/history/2026_12_13_package_coverage_32e84090/cumulative_standard_library.json) | 1,187 / 1,187 | 100% | +101 | 0 | 0 |
+| [Cubical v0.9](.x/bench/history/2026_12_13_package_coverage_32e84090/cumulative_cubical.json) | 170 / 1,091 | 15.58% | +62 | 921 | 0 |
+| [agda2hs v1.4 libraries](.x/bench/history/2026_12_13_package_coverage_32e84090/cumulative_agda2hs.json) | 103 / 103 | 100% | +5 | 0 | 0 |
 
-[Agda 2.8.0](.x/bench/history/2026_12_13_package_coverage_db30e29e/README.md#source-checks-against-agda-280)
-accepted all 1,187 standard library modules, the 168 Cubical successes
+[Agda 2.8.0](.x/bench/history/2026_12_13_package_coverage_32e84090/README.md#source-checks-against-agda-280)
+accepted all 1,187 standard library modules, the 170 Cubical successes
 and all 103 agda2hs modules.
-At `6271f06f`, all four evaluators [checked the entire standard library](.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#evaluator-batches)
-with identical output. At `db30e29e`, all four agreed on [168 Cubical modules](.x/bench/history/2026_12_13_package_coverage_db30e29e/README.md#cubical-gains),
-including `Experiments.EscardoSIP` and `Structures.Parameterized`.
+At `db30e29e`, all four evaluators [checked the entire standard library](.x/bench/history/2026_12_13_package_coverage_32e84090/README.md#evaluator-batches)
+with identical output. At `32e84090`, all four agreed on [170 Cubical modules](.x/bench/history/2026_12_13_package_coverage_32e84090/README.md#cubical-gains),
+including `Categories.Instances.Discrete` and `Modalities.Lex`.
 Agda's separate internal check
-[still stops in some imports](.x/bench/history/2026_12_13_package_coverage_db30e29e/README.md#source-checks-against-agda-280).
+[still stops in some imports](.x/bench/history/2026_12_13_package_coverage_32e84090/README.md#source-checks-against-agda-280).
 
 In Cubical v0.9, 747 [remaining rejections](agda-oxide/roadmap.md#where-the-standard-library-fixture-stands)
 first reach the [same square endpoint](.x/decisions/0705_square_endpoint_oracle.md).
-Another 173 encounter `--lossy-unification`. The other 3 stop at 3 locations.
+Another 173 encounter `--lossy-unification`. Only `Foundations.HLevels.Extend`
+stops elsewhere.
 In a [separate copy without the option](.x/bench/history/2026_12_13_package_coverage_37d1d3c3/README.md#where-the-option-refusals-lead),
 172 of those 173 reached the same square endpoint.
 The [last full run](.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
 on upstream Cubical `f92da774` with that endpoint corrected accepted
-**323 / 1,257**. Agda 2.8.0 and [agx at `db30e29e`](.x/bench/history/2026_12_13_package_coverage_db30e29e/README.md#separate-upstream-cubical-checks)
-both checked those 323 and 24 more in a follow-up. The [Algebra.AbGroup.Base check](.x/bench/history/2026_12_13_package_coverage_db30e29e/README.md#separate-upstream-cubical-checks)
+**323 / 1,257**. Agda 2.8.0 and [agx at `32e84090`](.x/bench/history/2026_12_13_package_coverage_32e84090/README.md#separate-upstream-cubical-checks)
+both checked those 323 and 25 more in a follow-up. On this upstream revision,
+`Discrete` exhausted the agx checking budget. The [Algebra.AbGroup.Base check](.x/bench/history/2026_12_13_package_coverage_32e84090/README.md#separate-upstream-cubical-checks)
 exhausted its budget after resolving the qualified operator.
 These results stay outside the pinned total.
 
@@ -95,20 +97,22 @@ Recheck the two largest packages with
 
 ### Native test coverage
 
-The [instrumented run at `db30e29e`](.x/bench/history/2026_12_13_package_coverage_db30e29e/coverage.json)
+The [instrumented run at `32e84090`](.x/bench/history/2026_12_13_package_coverage_32e84090/coverage.json)
 covered 114 implementations with zero skipped instrumentation points.
 
 | Metric | Reached | Coverage |
 | --- | ---: | ---: |
-| Lines | 38,631 / 40,058 | 96.44% |
-| Branch outcomes | 19,880 / 21,942 | 90.60% |
+| Lines | 38,674 / 40,101 | 96.44% |
+| Branch outcomes | 19,914 / 21,982 | 90.59% |
 
-[CI at `db30e29e`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49040298836)
-ran 4,750 named tests. All 138 audited modules have tests and safe Agda
+[CI at `32e84090`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49041839475)
+ran 4,753 named tests. All 138 audited modules have tests and safe Agda
 specifications. [Agda double-checks the terms](.x/decisions/0946_double_check_specifications.md)
 and all four agx modes check the same sources. Refinement of the native
 implementation remains open.
 
+The [projection and nested arrow tests](.x/bench/history/2026_12_13_package_coverage_32e84090/README.md#focused-mutation-check)
+detected **5 of 5** compiled mutations in unification and transport.
 The [transport and path tests](.x/bench/history/2026_12_13_package_coverage_db30e29e/README.md#focused-mutation-check)
 detected **3 of 3** compiled mutations in level handling and path inference.
 The [interval family tests](.x/bench/history/2026_12_13_package_coverage_01e4d24d/README.md#focused-mutation-check)
