@@ -1524,6 +1524,8 @@ and partial_union st id left_face right_face left right rest arguments =
    - a universe, a datatype without parameters or indices, a record without
      parameters or fields, and the builtin types with constant transport
      ([Level], [Char], [String], [Word64]) transport to [a];
+   - a point constructor of a parameterized datatype transports to itself
+     when transport is the identity at every field;
    - a function type, whose domain is the interval or a type known to be
      in a universe, transports an argument [u] backwards along the domain
      and the result forwards along the codomain.
@@ -1578,8 +1580,55 @@ and transport st id names level family face base rest arguments =
                         env = [ VDef (id, spine_of arguments) ];
                         body = App (Var 1, Var 0);
                       } ))
+          | `Data (head, parameters) -> (
+              match force st base with
+              | VCon (constructor, fields) as base -> (
+                  match
+                    transport_constructor st names size head parameters
+                      constructor fields
+                  with
+                  | `Base -> apply_all st base rest
+                  | `Stuck reason -> stuck reason)
+              | other -> stuck other)
           | `Stuck -> stuck line)
       | family -> stuck family)
+
+(* Upstream's [compData] transports a point constructor field by field.
+   Instantiate only its parameters at the fresh point. Each field whose
+   transport is the identity stays arbitrary when checking later domains. *)
+and transport_constructor st names size head parameters constructor fields =
+  let info = constructor_info st constructor in
+  let rec check level type_ remaining =
+    tick st;
+    match force st type_ with
+    | VPi (_, domain, codomain) when remaining > 0 -> (
+        let domain = force st domain in
+        match transport_line st names level domain with
+        | `Base ->
+            check (level + 1)
+              (instantiate st codomain (VRigid (level, [])))
+              (remaining - 1)
+        | _ -> `Stuck domain)
+    | VDef (target, _) when target = head && remaining = 0 -> `Base
+    | other -> `Stuck other
+  in
+  let rec open_parameters type_ = function
+    | [] -> check (size + 1) type_ info.fields
+    | argument :: rest -> (
+        tick st;
+        match force st type_ with
+        | VPi (_, _, body) ->
+            open_parameters (instantiate st body argument) rest
+        | other -> `Stuck other)
+  in
+  if
+    info.datatype = head
+    && info.parameters = List.length parameters
+    && info.fields = List.length fields
+    && not (global st constructor).sealed
+  then
+    open_parameters (global st constructor).type_value (arguments_of parameters)
+  else `Stuck (VDef (head, parameters))
 
 (* On the two endpoint faces the uniform part of the system is empty.
    At extent zero, Agda's gcomp is ordinary transport and equivProof
@@ -1722,6 +1771,15 @@ and heterogeneous_composition st ~transport ~composition names level family face
 and transport_line st names size line =
   match line with
   | VSort (VUniverse _) -> `Base
+  | VDef (head, (EApp _ :: _ as parameters))
+    when match (global st head).definition with
+         | Datatype data ->
+             data.defined && (not data.record) && data.indices = 0
+             && List.compare_length_with parameters data.parameters = 0
+             && List.for_all (function EApp _ -> true | _ -> false) parameters
+             && type_in_universe st (size + 1) line
+         | _ -> false ->
+      `Data (head, parameters)
   | VDef (head, [ EApp equiv; EApp side; EApp face; EApp a; EApp lt; EApp la ])
     -> (
       match st.globals.(head).definition with

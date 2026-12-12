@@ -11,10 +11,10 @@ let () =
     add_global st ~name ~type_ ~type_value:(Eval.eval st [] type_) definition
   in
 
-  let datatype ?(record = false) ?(eta = false) () =
+  let datatype ?(record = false) ?(eta = false) ?(parameters = 0) () =
     Datatype
       {
-        parameters = 0;
+        parameters;
         indices = 0;
         constructors = [||];
         record;
@@ -1586,22 +1586,75 @@ let () =
           (VSort VLevel_universe, Sort Level_universe);
           (VSort VSize_universe, Sort Size_universe);
         ]);
+  let transport_fixture st =
+    let interval = add st "I" set (Primitive Interval_type) in
+    let zero = add st "i0" (Def interval) (Primitive Interval_zero) in
+    let one = add st "i1" (Def interval) (Primitive Interval_one) in
+    let min = add st "min" set (Primitive Interval_min) in
+    let max = add st "max" set (Primitive Interval_max) in
+    let endpoints = { zero; one; min; max } in
+    let negation = add st "neg" set (Primitive (Interval_negation endpoints)) in
+    let names = { interval; endpoints; negation } in
+    let transp = add st "transp" set (Primitive (Kan (Transport, names))) in
+    (names, transp)
+  in
+  it "should resume constructor transport when the field type or base is solved"
+    (fun () ->
+      let st = create () in
+      let names, transp = transport_fixture st in
+      let zero = names.endpoints.zero in
+      let data = add st "D" set (datatype ()) in
+      let element = add st "d" (Def data) Axiom in
+      let box =
+        add st "Box" (Pi (explicit "A", set, set)) (datatype ~parameters:1 ())
+      in
+      let wrap =
+        add st "wrap"
+          (Pi (explicit "A", set, Pi (explicit "x", Var 0, App (Def box, Var 1))))
+          (Constructor
+             {
+               datatype = box;
+               ordinal = 0;
+               parameters = 1;
+               fields = 1;
+               index_fields = None;
+             })
+      in
+      complete st box [| wrap |] [||];
+      let move type_ base =
+        let constant body = Lam (explicit "i", body) in
+        Eval.eval st []
+          (List.fold_left
+             (fun fn x -> App (fn, x))
+             (Def transp)
+             [
+               constant (Def level_zero);
+               constant (App (Def box, type_));
+               Def zero;
+               base;
+             ])
+      in
+      let value = App (Con wrap, Def element) in
+      let resume meta result solution =
+        require
+          (match result with
+          | VBlocked (id, _, blocker) -> id = transp && blocker = meta
+          | _ -> false)
+          "transport must track its blocker";
+        st.metas.(meta).solution <- Some (Eval.eval st [] solution);
+        assert_eq ~expected:value (Eval.quote st 0 result)
+      in
+      let field = fresh_meta st in
+      resume field (move (Meta field) value) (Def data);
+      let base = fresh_meta st in
+      resume base (move (Def data) (Meta base)) value);
   (* The Kan operations read the types of the heads in a function's domain.
      Each case here keeps a transport stuck, or opens a line whose
      environment holds every kind of value, and checks the result. *)
   it "should keep transp stuck where the sort of a domain is unknown" (fun () ->
       let st = create () in
-      let interval = add st "I" set (Primitive Interval_type) in
-      let zero = add st "i0" (Def interval) (Primitive Interval_zero) in
-      let one = add st "i1" (Def interval) (Primitive Interval_one) in
-      let min = add st "min" set (Primitive Interval_min) in
-      let max = add st "max" set (Primitive Interval_max) in
-      let endpoints = { zero; one; min; max } in
-      let negation =
-        add st "neg" set (Primitive (Interval_negation endpoints))
-      in
-      let names = { interval; endpoints; negation } in
-      let transp = add st "transp" set (Primitive (Kan (Transport, names))) in
+      let names, transp = transport_fixture st in
+      let { interval; endpoints = { zero; one; _ }; _ } = names in
       let data = add st "D" set (datatype ()) in
       let element = add st "d" (Def data) Axiom in
       let family = add st "F" (Pi (explicit "_", set, set)) Axiom in
@@ -1779,7 +1832,9 @@ let () =
         | _ -> false)
         "the side is applied to the extra argument";
       (* A stuck union applied to a proof keeps the canonical proof. *)
-      let union = add st "por" set (Primitive (Partial_union endpoints)) in
+      let union =
+        add st "por" set (Primitive (Partial_union names.endpoints))
+      in
       let unite extra =
         Eval.eval st
           [ VRigid (0, []) ]

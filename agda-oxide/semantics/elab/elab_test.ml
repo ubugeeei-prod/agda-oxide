@@ -1491,6 +1491,44 @@ test f b p a i j = p a i
         (path
        ^ "bad : (p : a ≡p a) (i : I) (x : A) → p i ≡ x\nbad p i x = refl\n")
         "p i ≡ p i !=< p i ≡ x");
+  it "should transport an inductive product only at a ready constructor"
+    (fun () ->
+      let product =
+        interval
+        ^ {|
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+
+same : {A : Set} {x : A} → x ≡p x
+same {x = x} _ = x
+
+data Pair (A B : Set) : Set where
+  pair : A → B → Pair A B
+|}
+      in
+      accepts ~options:cubical
+        (product
+       ^ {|
+move : (i : I) (n m : ℕ) → primTransp (λ _ → Pair ℕ ℕ) i (pair n m) ≡p pair n m
+move i n m = same
+|}
+        );
+      let stuck body = rejects ~options:cubical (product ^ body) "!=" in
+      stuck
+        {|
+neutral : (p : Pair ℕ ℕ) → primTransp (λ _ → Pair ℕ ℕ) i0 p ≡p p
+neutral p = same
+|};
+      stuck
+        {|
+unknown : (A : Set) (x : A) → primTransp (λ _ → Pair ℕ A) i0 (pair 2 x) ≡p pair 2 x
+unknown A x = same
+|};
+      stuck
+        {|
+wrong : primTransp (λ _ → Pair ℕ ℕ) i0 (pair 1 2) ≡p pair 2 1
+wrong = same
+|});
+
   it "should reduce transp by type former and check its side condition"
     (fun () ->
       let transport =
