@@ -129,3 +129,20 @@ module Addition where
 
 field-application : ∀ n m → Addition.Field.result n m ≡ Operator.apply (Addition.add n) m
 field-application n m = refl
+
+-- An irrelevant local value can depend on an irrelevant field. Only
+-- the visible component determines the result up to definitional equality.
+record Bounded : Set where
+  constructor bounded
+  field
+    value : ℕ
+    .bound : ℕ
+
+advance : Bounded → Bounded
+advance (bounded n p) =
+  let .q : ℕ
+      q = suc p
+  in bounded (suc n) q
+
+advance-visible : ∀ n p → advance (bounded n p) ≡ bounded (suc n) zero
+advance-visible n p = refl

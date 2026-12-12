@@ -845,11 +845,23 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                   (match Scope.find e.let_outer name with
                   | Some entry -> Scope.add own name entry
                   | None -> Scope.remove own name);
-              (* Like upstream, the clauses of an irrelevant definition
-                 can use irrelevant definitions; irrelevant variables stay
-                 unusable without --irrelevant-projections. *)
               let outer = e.irrelevant_body in
-              if Ids.mem e.session.irrelevant id then e.irrelevant_body <- true;
+              let irrelevant = Ids.mem e.session.irrelevant id in
+              if irrelevant then e.irrelevant_body <- true;
+              (* Agda checks a dotted let's value under the binding's
+                 modality. Only variables already in scope become relevant.
+                 The value's own binders keep their declared relevance. *)
+              let body_ctx =
+                if e.shadowing && irrelevant then
+                  let binders =
+                    List.map
+                      (fun (b : binder) ->
+                        if b.irrelevant then { b with irrelevant = false } else b)
+                      ctx.binders
+                  in
+                  { ctx with binders }
+                else ctx
+              in
               (* The clauses of an erased definition are checked in
                  compile-time mode. *)
               Fun.protect
@@ -857,7 +869,7 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                 (fun () ->
                   erased_position e (Ids.mem e.session.erased id) (fun () ->
                       checking_body e id (fun () ->
-                          define_group e ctx id name head mine)));
+                          define_group e body_ctx id name head mine)));
               (if e.shadowing then
                  match Scope.find own name with
                  | Some entry ->

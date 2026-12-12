@@ -18,6 +18,36 @@ let () =
       rejects_open "f : _ → Bool\ng : ℕ → Bool\nf _ = true\ng n = true\n";
       rejects_open "f : _ → Bool\ng : ℕ → Bool\nf _ = _\ng n = f n\n";
       rejects_open "f : _ → Bool\nf _ = true\ng : ℕ → Bool\ng n = f n\n");
+  it "should use captured evidence only inside a dotted let value" (fun () ->
+      let local body =
+        "ignore : .ℕ → ℕ\nignore _ = zero\nf : .ℕ → ℕ\nf x = " ^ body ^ "\n"
+      in
+      accepts (local "let .p : ℕ; p = suc x in ignore p");
+      accepts (local "let .p : ℕ; p = let q : ℕ; q = suc x in q in ignore p");
+      accepts (local "let .p : .ℕ → ℕ; p y = suc x in ignore (p x)");
+      rejects (local "let .p : ℕ; p = suc x in p") "p is declared irrelevant";
+      List.iter
+        (fun body -> rejects (local body) "x is irrelevant")
+        [
+          "let .p : ℕ; p = suc x in suc x";
+          "let .p : ℕ; p = suc x; q : ℕ; q = suc x in ignore p";
+          "let p : ℕ; p = suc x in ignore p";
+          "ignore p\n  where\n    .p : ℕ\n    p = suc x";
+        ];
+      rejects ".f : .ℕ → ℕ\nf x = suc x\n" "x is irrelevant");
+  it "should preserve new irrelevant binders and captured erasure" (fun () ->
+      let local body =
+        "ignore : .ℕ → ℕ\nignore _ = zero\nf : .ℕ → ℕ\nf x = let .p : .ℕ → ℕ; "
+        ^ body ^ " in ignore (p x)\n"
+      in
+      rejects (local "p y = suc y") "y is irrelevant";
+      rejects (local "p = λ y → suc y") "y is irrelevant";
+      rejects ~options:"{-# OPTIONS --erasure #-}\n"
+        "ignore : .ℕ → ℕ\n\
+         ignore _ = zero\n\
+         f : (@0 x : ℕ) → ℕ\n\
+         f x = let .p : ℕ; p = suc x in ignore p\n"
+        "[VariableIsErased]");
   it "should check erased definitions in compile-time mode" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       accepts ~options
