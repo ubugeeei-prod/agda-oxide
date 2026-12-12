@@ -55,20 +55,21 @@ also passed all 216 selected successes and 388 selected rejections.
 
 ### Pinned package coverage
 
-At [`6812d41e`](.x/bench/history/2026_12_12_package_coverage_6812d41e/README.md), `agx check` accepted **33 more modules**
+At [`9cc34da5`](.x/bench/history/2026_12_12_package_coverage_9cc34da5/README.md), `agx check` accepted **34 more modules**
 across three packages. Every previously accepted module still passed.
 Each check starts from the pinned source and includes its imports.
 
 | Package | Accepted | Coverage | Change | Rejected | Incomplete |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Agda standard library v2.4](.x/bench/history/2026_12_12_package_coverage_6812d41e/standard_library/comparison.json) | 1,102 / 1,187 | 92.84% | +16 | 84 | 1 |
-| [Cubical v0.9](.x/bench/history/2026_12_12_package_coverage_6812d41e/cubical/comparison.json) | 120 / 1,091 | 11.00% | +12 | 971 | 0 |
-| [agda2hs v1.4 libraries](.x/bench/history/2026_12_12_package_coverage_6812d41e/agda2hs/comparison.json) | 103 / 103 | 100% | +5 | 0 | 0 |
+| [Agda standard library v2.4](.x/bench/history/2026_12_12_package_coverage_9cc34da5/cumulative_standard_library.json) | 1,102 / 1,187 | 92.84% | +16 | 84 | 1 |
+| [Cubical v0.9](.x/bench/history/2026_12_12_package_coverage_9cc34da5/cumulative_cubical.json) | 121 / 1,091 | 11.09% | +13 | 970 | 0 |
+| [agda2hs v1.4 libraries](.x/bench/history/2026_12_12_package_coverage_9cc34da5/cumulative_agda2hs.json) | 103 / 103 | 100% | +5 | 0 | 0 |
 
-Agda 2.8.0 also accepted the 33 gains. The standard library gained regex,
-rational arithmetic and list and vector proofs. `Data.Rational.Solver`
-timed out. In Cubical, 725 checks stop at the
-[same square endpoint](.x/decisions/0705_square_endpoint_oracle.md).
+[Agda 2.8.0](.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md) accepted all 1,187 standard library modules,
+the 121 Cubical successes and all 103 agda2hs modules. The standard library
+gained regex, rational arithmetic and list and vector proofs in agx.
+`Data.Rational.Solver` exhausted the checking budget. In Cubical, 728 checks
+stop at the [same square endpoint](.x/decisions/0705_square_endpoint_oracle.md).
 [Remaining failures](agda-oxide/roadmap.md#where-the-standard-library-fixture-stands)
 
 Changes use `c4bb382e` for the standard library and Cubical and `f1c96972`
@@ -80,16 +81,16 @@ Recheck the two largest packages with
 
 ### Native test coverage
 
-The [instrumented run at `6812d41e`](.x/bench/history/2026_12_12_package_coverage_6812d41e/coverage.json)
+The [instrumented run at `9cc34da5`](.x/bench/history/2026_12_12_package_coverage_9cc34da5/coverage.json)
 covered 114 implementations with zero skipped instrumentation points.
 
 | Metric | Reached | Coverage |
 | --- | ---: | ---: |
-| Lines | 36,019 / 37,341 | 96.46% |
-| Branch outcomes | 18,187 / 19,992 | 90.97% |
+| Lines | 36,098 / 37,423 | 96.46% |
+| Branch outcomes | 18,255 / 20,070 | 90.96% |
 
-[CI at the same revision](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/48977502820)
-ran 4,412 named tests. All 138 audited modules have tests and safe Agda
+[CI at the same revision](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/48978333234)
+ran 4,423 named tests. All 138 audited modules have tests and safe Agda
 specifications. Refinement of the native implementation remains open.
 
 The [mutation tests](.x/bench/history/2026_12_12_branch_coverage_7753ec97/README.md#mutation-testing)
@@ -129,7 +130,7 @@ and outline request fell from 3.19 ms to 1.55 ms with identical replies.
 Conditions, samples, and more workloads are in the
 [benchmark history](.x/bench/README.md).
 
-![Historical verification, compatibility, and performance snapshot](.x/bench/dashboard.svg)
+![Verification, standard library, Cubical and agda2hs checks, and serial checking time](.x/bench/dashboard.svg)
 
 ## Development
 

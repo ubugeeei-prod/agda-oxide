@@ -138,8 +138,8 @@ a larger run. For example, compare the two retained agda2hs runs with
 
 ```sh
 ./x corpus compare agda2hs \
-  .x/bench/history/2026_12_12_branch_coverage_f1c96972/agda2hs \
-  .x/bench/history/2026_12_12_package_coverage_6812d41e/agda2hs
+  .x/bench/history/2026_12_12_package_coverage_6812d41e/agda2hs \
+  .x/bench/history/2026_12_12_package_coverage_9cc34da5
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -176,11 +176,11 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the
-[five-fixture run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md).
-It shows the accepted modules and the incomplete checks from the same run.
-The [three package checks at `6812d41e`](history/2026_12_12_package_coverage_6812d41e/README.md)
-record 1,102 standard library, 120 Cubical and 103 agda2hs acceptances.
+The compatibility card reads the [combined package run at `9cc34da5`](history/2026_12_12_package_coverage_9cc34da5/README.md).
+It includes the standard library, Cubical and agda2hs. The
+[five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
+also measured agda-categories and Agda primitives, so its total has a
+different denominator.
 The [square constructor comparison](history/2026_12_12_square_constructors/README.md)
 measures a Cubical control with equal output.
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the

@@ -52,9 +52,10 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `6812d41e`](../.x/bench/history/2026_12_12_package_coverage_6812d41e/standard_library/standard_library.json)
-accepted 1,102 of 1,187 modules. All 1,086 prior successes still passed.
-`Data.Rational.Solver` timed out after 30 seconds. Of the 84 rejections,
+The [standard library run at `9cc34da5`](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/standard_library.json)
+accepted 1,102 of 1,187 modules. [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
+accepted all 1,187. `Data.Rational.Solver` exhausted the checking budget.
+Of the 84 rejections,
 the following groups share a first diagnostic, sometimes in an import.
 
 | Stops | First failure | Where |
@@ -62,12 +63,12 @@ the following groups share a first diagnostic, sometimes in an import.
 | 21 | unsupported `NON_TERMINATING` pragma | `IO.Base:87` |
 | 4 | ambiguous constructor | `Data.Tree.AVL.Indexed.Relation.Unary.Any.Properties.Insert:67` |
 | 4 | unsolved implicit argument | `Data.List.Fresh.Relation.Unary.All:47` |
-| 3 | unsolved implicit argument | `Data.List.Relation.Binary.BagAndSetEquality:222` |
+| 3 | unresolved pattern type | `Data.List.Relation.Binary.BagAndSetEquality:366` |
 | 3 | too many arguments | `Effect.Monad.Partiality:448` |
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_12_package_coverage_6812d41e/cubical/cubical.json)
-accepted 120 of 1,091 modules with no incomplete checks. Of the 971
-rejections, 725 first reached `Equiv.Properties:195`, where
+The [Cubical run at the same revision](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/cubical.json)
+accepted 121 of 1,091 modules with no incomplete checks. Of the 970
+rejections, 728 first reached `Equiv.Properties:195`, where
 [Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
 As more imports check, more roots reach this point. Other shared stops
 include `BinProduct:25` (eight roots), `Slice.Base:100` (six) and
