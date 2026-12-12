@@ -760,7 +760,7 @@ module Recent = struct
       terms = [||];
     }
 
-  let start table =
+  let start ?(buckets = buckets) table =
     table.cursors <- Array.make buckets 0;
     table.levels <- Array.make (buckets * ways) (-1);
     table.values <- Array.make (buckets * ways) (VLit (Nat 0));
@@ -3308,6 +3308,7 @@ and quote_spine st recent level head spine =
    Decision 0466 records the measurements. *)
 module Quoted = struct
   type t = {
+    overflow : Recent.t option;
     (* -1 marks an empty slot. *)
     mutable levels : int array;
     mutable values : value array;
@@ -3320,12 +3321,15 @@ module Quoted = struct
   let initial_capacity = 1024
   let max_capacity = 1 lsl 20
 
-  (* Probing stops after this many slots. A value whose slots are taken is
-     read back again instead of being remembered. *)
+  (* Keep the first reads even when many complex values hash alike.
+     For sibling faces only, rotate rejected insertions in a small
+     overflow table. Both tables belong to this one quotation. *)
   let max_probes = 8
+  let overflow_buckets = 64
 
-  let create () =
+  let create ?(faces = false) () =
     {
+      overflow = (if faces then Some (Recent.create ()) else None);
       levels = Array.make initial_capacity (-1);
       values = Array.make initial_capacity (VLit (Nat 0));
       terms = Array.make initial_capacity (Var 0);
@@ -3347,7 +3351,13 @@ module Quoted = struct
         then This (Array.unsafe_get table.terms index)
         else probe ((index + 1) land mask) (remaining - 1)
     in
-    probe (hash land mask) max_probes
+    match probe (hash land mask) max_probes with
+    | This _ as found -> found
+    | Null -> (
+        match table.overflow with
+        | Some recent when Array.length recent.levels > 0 ->
+            Recent.find recent (hash land (overflow_buckets - 1)) level value
+        | _ -> Null)
 
   let rec add table ~hash value level term =
     let capacity = Array.length table.levels in
@@ -3368,18 +3378,28 @@ module Quoted = struct
     if 2 * (table.count + 1) <= Array.length table.levels then
       let mask = Array.length table.levels - 1 in
       let rec probe index remaining =
-        if remaining > 0 then
-          if Array.unsafe_get table.levels index < 0 then (
-            Array.unsafe_set table.levels index level;
-            Array.unsafe_set table.values index value;
-            Array.unsafe_set table.terms index term;
-            table.count <- table.count + 1)
-          else probe ((index + 1) land mask) (remaining - 1)
+        if remaining = 0 then false
+        else if Array.unsafe_get table.levels index < 0 then (
+          Array.unsafe_set table.levels index level;
+          Array.unsafe_set table.values index value;
+          Array.unsafe_set table.terms index term;
+          table.count <- table.count + 1;
+          true)
+        else probe ((index + 1) land mask) (remaining - 1)
       in
-      probe (hash land mask) max_probes
+      if not (probe (hash land mask) max_probes) then
+        match table.overflow with
+        | None -> ()
+        | Some recent ->
+            if Array.length recent.levels = 0 then
+              Recent.start ~buckets:overflow_buckets recent;
+            Recent.remember recent
+              (hash land (overflow_buckets - 1))
+              level value term
 end
 
-type quotation = { mutable remaining : int; mutable table : Quoted.t option }
+type quote_table = Ordinary | Sibling_faces | Sharing of Quoted.t
+type quotation = { mutable remaining : int; mutable table : quote_table }
 
 (* Leaves need no forcing, evaluation, or depth: read them back directly. *)
 (* The binder of a [VPi] for a [Pi] over a context of [level] slots: its
@@ -3402,20 +3422,22 @@ let rec quote_shared st quotation level value =
   | VLit literal -> Lit literal
   | _ -> (
       match quotation.table with
-      | None -> (
+      | (Ordinary | Sibling_faces) as kind -> (
           if quotation.remaining > 0 then
             quotation.remaining <- quotation.remaining - 1
-          else quotation.table <- Some (Quoted.create ());
+          else
+            quotation.table <-
+              Sharing (Quoted.create ~faces:(kind = Sibling_faces) ());
           let term = read_back st quotation level value in
           (* The table can start while this value is read back. *)
           match quotation.table with
-          | Some table ->
+          | Sharing table ->
               Quoted.add table
                 ~hash:(Quoted.hash_key value level)
                 value level term;
               term
-          | None -> term)
-      | Some table -> (
+          | Ordinary | Sibling_faces -> term)
+      | Sharing table -> (
           let hash = Quoted.hash_key value level in
           match Quoted.find table ~hash value level with
           | This term -> term
@@ -3484,7 +3506,12 @@ and quote_elims st quotation level head spine =
       Proj (quote_elims st quotation level head rest, field, projection)
 
 let quote st level value =
-  quote_shared st { remaining = Quoted.threshold; table = None } level value
+  quote_shared st { remaining = Quoted.threshold; table = Ordinary } level value
+
+let quote_faces st level value =
+  quote_shared st
+    { remaining = Quoted.threshold; table = Sibling_faces }
+    level value
 
 (* A named tactic is evaluated before it receives the reflected hole.
    Its partial application retains values, not the checked arguments.

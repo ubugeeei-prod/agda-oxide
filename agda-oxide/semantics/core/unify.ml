@@ -785,7 +785,7 @@ let compare_faces st names level maps left right (compare @ local) =
             match !saved with
             | Some (solved, body) when st.solved = solved -> body
             | _ ->
-                let body = quote st level value in
+                let body = quote_faces st level value in
                 saved := Some (st.solved, body);
                 body
         in

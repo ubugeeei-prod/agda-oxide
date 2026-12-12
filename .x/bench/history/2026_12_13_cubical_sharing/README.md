@@ -75,3 +75,44 @@ cannot establish throughput when different amounts of input are checked.
 | Woset.Simulation | early | 5.13 | 15,815,285,208 | 229,031,936 |
 | AbGroup.Base | line | 11.83 | 38,664,610,968 | 2,012,217,344 |
 | AbGroup.Base | early | 11.83 | 38,990,355,768 | 1,889,943,552 |
+
+## Sibling faces
+
+[Decision 0985](../../../decisions/0985_face_collisions.md) compares
+three ways to reduce work below the first face readback. All trials use
+the same checked summaries. The first two use four native pairs.
+
+* [Rotation only](rotation.csv) substitutes the recent table from
+  projected reads for the usual table on a shared lambda. Cubes steps
+  went from 3,197,480 to 3,063,101. Wall changed by −5.77%.
+* [Restricting the capture](restricted.csv) also selects a branch of
+  the captured value of a constant lambda with body Var 1 when the
+  map fixes its deciding variable. This saved another 140 steps on
+  Cubes and 10 on both Slice.Base and Subtypes. Cubes wall rose 1.39%.
+  The other dimensions still need the open term.
+* [Overflow](overflow.csv) instead keeps all primary slots and rotates
+  rejected insertions. At 1,024 buckets with a separate hash it saved
+  142,347 steps on Cubes but increased wall by 6.88% and Slice.Base
+  allocation by 1.50%. [64 buckets reusing the hash](short_overflow.csv)
+  improved Cubes wall by 4.68% against stable but increased Slice.Base
+  allocation by 1.67%. Move both overflow operations outside the local
+  recursive probe in the kept implementation. These are separate runs.
+
+[Five native pairs](side_table.csv) compare stable to the kept side table.
+
+| Root | Wall seconds | Wall change | Allocated | Steps |
+| --- | ---: | ---: | ---: | ---: |
+| Cubes | 0.531 → 0.504 | −5.38% | −3.68% | 3,197,480 → 3,057,614 |
+| Slice.Base | 0.581 → 0.558 | −0.61% | +216 bytes | 3,676,054 both |
+| Cubes.Subtypes | 0.308 → 0.310 | −0.38% | unchanged | 2,567,095 both |
+| Categories.Isomorphism | 0.199 → 0.200 | −0.12% | unchanged | 1,371,971 both |
+| Data.Nat.Properties | 0.231 → 0.234 | +0.33% | unchanged | 444,623 both |
+
+In a separate metered build, sample fuel in compare_faces at level 8
+with eight maps, before and after each read, before applying the proofs
+and around the comparison. Switch only the shared read between quote
+and quote_faces. The two first reads in fillCube4 took 0 and 404,741
+steps before, 0 and 267,972 after (−33.79% on the expensive one).
+The other seven maps reused both terms. For each of the eight maps
+in both runs, evaluation to the proof functions cost zero additional
+steps, the two proof applications together cost 18 and comparison cost 5.
