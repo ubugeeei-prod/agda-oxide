@@ -1624,6 +1624,24 @@ g n = app step n
   where
   step = λ { zero → zero ; (suc m) → m }
 |});
+  it "should wait for the domain of a mixfix constructor pattern" (fun () ->
+      let program body =
+        {|
+data Other : Set where
+  [_] : ℕ → Other
+data Wrapped : Set where
+  [_] : ℕ → Wrapped
+postulate
+  D : Set → Set
+  d : D ℕ
+  map : {A B : Set} → (A → B) → (B → A) → D A → D B
+  _$_ : {A : Set} {B : A → Set} → ((x : A) → B x) → ((x : A) → B x)
+answer : D Wrapped
+answer = map [_] (λ where [ p ] → |}
+        ^ body ^ ") $ d\n"
+      in
+      accepts (program "p");
+      rejects (program "Set") "Set₁ !=<");
   it "should refuse to infer the type of pattern syntax and hidden arguments"
     (fun () ->
       (* Checked against an unknown type, the lambda waits for a use that

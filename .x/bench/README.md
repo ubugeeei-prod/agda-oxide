@@ -1086,3 +1086,15 @@ Ten alternating fresh-process pairs after two warm-up pairs on Darwin
 arm64 gave median wall times of 10.21 ms at `1cf5bead` and 10.20 ms
 with this change. The full corpus ran concurrently.
 [Raw samples](history/2026_12_12_erased_locals/erased_locals.csv).
+
+## Mixfix lambda domains
+
+For [decision 0819](../decisions/0819_mixfix_lambda_domains.md), repeat
+the reduced overloaded constructor example 64 times, using a reverse map
+of type `{n : Nat} → B → A` and the lambda `λ where {n} ([ p ]) → p`.
+The parentheses let the previous checker read the pattern too. Agda
+2.8.0 accepted the control with double checking. Both pinned OxCaml dev
+builds reported 136 definitions. Ten alternating fresh-process pairs after
+two warm-up pairs on Darwin arm64 gave median wall times of 10.715 ms
+at `5407d6d2` and 10.365 ms with the change. Other builds ran concurrently.
+[Raw samples](history/2026_12_12_mixfix_domain/control.csv).

@@ -367,6 +367,9 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Text/Regex/Base.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 35) );
+    ( ".x/fixtures/git/standard_library/src/Text/Regex/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 93) );
     ("agda-oxide/semantics/elab/binders.agda", [], Check (Ok 25));
     ( ".x/fixtures/git/standard_library/src/Data/List/Kleene/AsList.agda",
       [ ".x/fixtures/git/standard_library/src" ],
