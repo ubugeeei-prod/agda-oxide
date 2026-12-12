@@ -164,10 +164,98 @@ let rec mentions_number = function
       mentions_number level
   | Sort _ -> false
 
+let map_level f = function
+  | Universe level -> Universe (f level)
+  | Proposition level -> Proposition (f level)
+  | Strict level -> Strict (f level)
+  | sort -> sort
+
+(* Visit free variables underneath their local binders. Both substitution
+   of a lifted let and replay of a TC operand must preserve its syntax. *)
+let map_variables ?(expand = fun _ _ -> None) core replace term =
+  let rec go bound term =
+    tick core;
+    let depth = Core.depth core in
+    Core.enter core;
+    let same = go bound in
+    let under = go (bound + 1) in
+    let term =
+      match term with
+      | Var index when index >= bound -> replace bound (index - bound)
+      | Lam (binder, body) -> Lam (binder, under body)
+      | Pi (binder, domain, body) ->
+          Pi (map_tactic same binder, same domain, under body)
+      | App _ | Def _ -> (
+          let head, arguments = Core.spine_view [] term in
+          match expand head arguments with
+          | Some expanded -> same expanded
+          | None ->
+              let head = match head with Def _ -> head | _ -> same head in
+              List.fold_left (fun fn arg -> App (fn, same arg)) head arguments)
+      | Proj (record, field, projection) -> Proj (same record, field, projection)
+      | Sort sort -> Sort (map_level same sort)
+      | Var _ | Con _ | Meta _ | Lit _ -> term
+    in
+    Core.restore_depth core depth;
+    term
+  in
+  go 0 term
+
+(* The newest argument is variable zero. Arguments from the caller move
+   under the binders of the body. The outer variables of a beta redex
+   lose the slots of the binders that have just been consumed. *)
+let substitute core arguments body =
+  match arguments with
+  | [] -> body
+  | _ ->
+      let arguments = Array.of_list arguments in
+      let count = Array.length arguments in
+      map_variables core
+        (fun bound index ->
+          if index >= count then var (bound + index - count)
+          else if bound = 0 then arguments.(index)
+          else
+            map_variables core
+              (fun local index -> var (local + index + bound))
+              arguments.(index))
+        body
+
+(* Only let definitions have substitution semantics. A user definition,
+   including an INLINE one, remains observable by its own name. *)
+let let_body e token id arguments =
+  let rec beta body arguments =
+    match (body, arguments) with
+    | Lam (_, body), argument :: rest ->
+        tick e.core;
+        beta (substitute e.core [ argument ] body) rest
+    | _ -> List.fold_left (fun fn argument -> App (fn, argument)) body arguments
+  in
+  let rec apply given tree arguments =
+    tick e.core;
+    match (tree, arguments) with
+    | Bind rest, argument :: arguments ->
+        apply (argument :: given) rest arguments
+    | Body body, _ -> beta (substitute e.core given body) arguments
+    | Bind _, [] ->
+        unsupported e token "quotation of a partially applied let function"
+    | _ -> unsupported e token "quotation of a let with pattern matching"
+  in
+  match (Core.global e.core id).definition with
+  | Function { tree = Some tree; _ } -> apply [] tree arguments
+  | _ -> unsupported e token "quotation of an unavailable let"
+
 let rec instantiate ~read_back e token level env term =
   tick e.core;
   let head, arguments = Core.spine_view [] term in
   match head with
+  | Def id when Ids.mem e.session.let_values id ->
+      let depth = Core.depth e.core in
+      Core.enter e.core;
+      Fun.protect
+        ~finally:(fun () -> Core.restore_depth e.core depth)
+        (fun () ->
+          instantiate ~read_back e token level env
+            (let_body e token id arguments))
   | Var index when not (variable_slot level env index) ->
       (* Agda substitutes the pattern for the variable, as [con zero []] for
          [n@zero]; agx has only its value, in which [zero] is the literal
@@ -238,12 +326,6 @@ let rec occurs index = function
   | Proj (record, _, _) -> occurs index record
   | Sort (Universe term | Proposition term | Strict term) -> occurs index term
   | Def _ | Con _ | Meta _ | Lit _ | Sort _ -> false
-
-let map_level f = function
-  | Universe level -> Universe (f level)
-  | Proposition level -> Proposition (f level)
-  | Strict level -> Strict (f level)
-  | sort -> sort
 
 (* Remove unused variables at the front of a term's context. *)
 let rec lower count depth = function
@@ -741,35 +823,26 @@ let reflect_operand ~withhold e ctx kit token (operand : closure) type_ =
         if env == wanted then Some index
         else lexical_index (index + 1) wanted rest
   in
-  (* [bound] counts binders in this source. [offset] counts target binders
-     already outside a substituted operand. *)
-  let rec rebase env offset bound term =
-    tick core;
-    let depth = Core.depth core in
-    Core.enter core;
-    let same = rebase env offset bound in
-    let under = rebase env offset (bound + 1) in
-    let term =
-      match term with
-      | Var index when index >= bound -> (
-          let binding = cell (index - bound) env in
-          match lexical_index 0 binding ctx.env with
-          | Some index -> var (offset + bound + index)
-          | None -> (
-              match Core.captured_binding core binding with
-              | Some operand ->
-                  rebase operand.env (offset + bound) 0 operand.body
-              | None -> raise Unavailable))
-      | Lam (binder, body) -> Lam (binder, under body)
-      | Pi (binder, domain, body) ->
-          Pi (map_tactic same binder, same domain, under body)
-      | App (head, argument) -> App (same head, same argument)
-      | Proj (record, field, projection) -> Proj (same record, field, projection)
-      | Sort sort -> Sort (map_level same sort)
-      | Var _ | Def _ | Con _ | Meta _ | Lit _ -> term
-    in
-    Core.restore_depth core depth;
-    term
+  (* A lifted let can carry the tactic hole among its unused captures.
+     Substitute it before looking up lexical cells. [offset] counts
+     target binders outside a substituted operand. *)
+  let expand head arguments =
+    match head with
+    | Def id when Ids.mem e.session.let_values id ->
+        Some (let_body e token id arguments)
+    | _ -> None
+  in
+  let rec rebase env offset term =
+    map_variables ~expand core
+      (fun bound index ->
+        let binding = cell index env in
+        match lexical_index 0 binding ctx.env with
+        | Some index -> var (offset + bound + index)
+        | None -> (
+            match Core.captured_binding core binding with
+            | Some operand -> rebase operand.env (offset + bound) operand.body
+            | None -> raise Unavailable))
+      term
   in
   let closed term = not (Core.free_in_prefix max_int term) in
   let originally_closed = closed operand.body in
@@ -780,7 +853,7 @@ let reflect_operand ~withhold e ctx kit token (operand : closure) type_ =
       try
         let body =
           if originally_closed then operand.body
-          else rebase operand.env 0 0 operand.body
+          else rebase operand.env 0 operand.body
         in
         try
           let term =

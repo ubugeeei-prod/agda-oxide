@@ -237,6 +237,81 @@ r8 = refl
      g n@zero = quoteTerm n\n\
      g n@(suc m) = quoteTerm m\n"
     "unsupported: quoteTerm of a variable that a pattern defines";
+  let let_prefix =
+    {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+
+kind : Term → Nat
+kind (def _ _) = 1
+kind (con _ _) = 2
+kind (var i _) = 3 + i
+kind (lit _) = 0
+kind _ = 8
+macro
+  see : Nat → Term → TC ⊤
+  see n h = bindTC (quoteTC n) λ t → unify h (lit (nat (kind t)))
+|}
+  in
+  it "should quote let values by their syntax instead of a lifted name"
+    (fun () ->
+      let test operand expected =
+        Printf.sprintf
+          {|
+term : kind (quoteTerm (%s)) ≡ %d
+term = refl
+tc : see (%s) ≡ %d
+tc = refl
+|}
+          operand expected operand expected
+      in
+      List.iter
+        (fun (operand, expected) ->
+          accepts ~bare:true (let_prefix ^ test operand expected))
+        [
+          ("let x = 1 in x", 0);
+          ("let x = 1; y = suc x in y", 2);
+          ("let x = 1 + 2 in x", 1);
+          ("let f x = suc x in f 3", 2);
+        ];
+      rejects ~bare:true
+        (let_prefix
+       ^ "wrong : kind (quoteTerm (let x = 1 in x)) ≡ 1\nwrong = refl\n")
+        "!=<";
+      rejects ~bare:true
+        (let_prefix ^ "wrong : see (let x = 1 in x) ≡ 1\nwrong = refl\n")
+        "!=<";
+      accepts ~bare:true
+        (let_prefix
+       ^ {|
+original : quoteTerm (let x = 1 + 2 in x) ≡ quoteTerm (1 + 2)
+original = refl
+scoped : (n : Nat) → quoteTerm (let x = n in λ (y : Nat) → x) ≡ quoteTerm (λ (y : Nat) → n)
+scoped n = refl
+applied : (n : Nat) → quoteTerm (let f : Nat → Nat; f x = x + n in f 1) ≡ quoteTerm (1 + n)
+applied n = refl
+|}
+        ));
+  it "should charge the expanded occurrences of a shared let value" (fun () ->
+      let run depth =
+        let declarations =
+          String.concat "; "
+            (List.init depth (fun n ->
+                 Printf.sprintf "x%d = x%d + x%d" (n + 1) n n))
+        in
+        let source =
+          Printf.sprintf
+            "test : Term\ntest = quoteTerm (let x0 = 1; %s in x%d)\n"
+            declarations depth
+        in
+        Check.run ~max_steps:100_000 (Source.of_string (let_prefix ^ source))
+      in
+      ignore (Result.get_ok (run 3));
+      Test.assert_eq ~expected:Check.Resource (Result.get_error (run 18)).kind);
   let inspect computation shape =
     Printf.sprintf
       {|
@@ -252,6 +327,14 @@ ok = refl
 |}
       shape computation
   in
+  it "should discard unused tactic captures before rebasing a local let"
+    (fun () ->
+      let operand = "quoteTC (let x = a in x)" in
+      accepts (inspect operand "var 1 []");
+      rejects (inspect operand "var 0 []") "wrong index";
+      accepts
+        (inspect "quoteTC (let x = suc b in x)"
+           "con (quote suc) (arg _ (var 0 []) ∷ [])"));
   it "should keep the quoteTC hole out of the reflected context" (fun () ->
       accepts (inspect "quoteTC b" "var 0 []");
       accepts
