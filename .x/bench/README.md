@@ -162,8 +162,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_13_package_coverage_e7a0f386 \
-  .x/bench/history/2026_12_13_package_coverage_1d6cf44e
+  .x/bench/history/2026_12_13_package_coverage_1d6cf44e \
+  .x/bench/history/2026_12_13_package_coverage_0e7c76de
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -200,7 +200,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `1d6cf44e`](history/2026_12_13_package_coverage_1d6cf44e/README.md).
+The compatibility card reads the [combined package run at `0e7c76de`](history/2026_12_13_package_coverage_0e7c76de/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -234,13 +234,18 @@ Other controls cover [dependent projections](history/2026_12_13_refined_projecti
 [nested paths](history/2026_12_13_nested_path_splits/README.md),
 [coinductive observations](history/2026_12_13_coinductive_path_projections/README.md)
 and [curried application](history/2026_12_13_curried_depth/README.md).
-The new package checks include measurements of
+Package checks include measurements of
 [record pattern domains](history/2026_12_13_record_pattern_domains/README.md),
 [hidden patterns](history/2026_12_13_dotted_hidden_patterns/README.md),
 [generalized suspensions](history/2026_12_13_generalized_suspensions/README.md),
 [copattern laws](history/2026_12_13_copattern_laws/README.md),
-[square faces](history/2026_12_13_square_split_faces/README.md) and
-[variable lookup](history/2026_12_13_environment_gaps/README.md).
+[square faces](history/2026_12_13_square_split_faces/README.md),
+[variable lookup](history/2026_12_13_environment_gaps/README.md),
+[shared record indices](history/2026_12_13_shared_record_indices/README.md),
+[applied field transport](history/2026_12_13_applied_field_transport/README.md),
+[rigid string tails](history/2026_12_13_rigid_string_tails/README.md),
+[computed edges](history/2026_12_13_computed_square_edges/README.md) and
+[UTF-8 validation](history/2026_12_13_validated_text/README.md).
 
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
