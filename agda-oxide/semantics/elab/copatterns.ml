@@ -733,7 +733,7 @@ let refute_missing e head missing =
    [check], and show them again. Upstream checks clause by clause, so a clause
    sees every clause before it; a field hidden here is one of which upstream
    has seen only some clauses, and what is hidden cannot reduce. *)
-let define e (parts : part list) check =
+let define e id (parts : part list) check =
   let defined = ref [] in
   List.iter
     (fun part ->
@@ -750,9 +750,12 @@ let define e (parts : part list) check =
               | _ -> None)
           !defined
       in
+      let enclosing = e.active_copatterns in
+      e.active_copatterns <- id :: enclosing;
       if part.irrelevant then e.erasing <- e.erasing + 1;
       Fun.protect
         ~finally:(fun () ->
+          e.active_copatterns <- enclosing;
           if part.irrelevant then e.erasing <- e.erasing - 1;
           List.iter (fun ((fn : function_), tree) -> fn.tree <- tree) hidden)
         (fun () -> check part);

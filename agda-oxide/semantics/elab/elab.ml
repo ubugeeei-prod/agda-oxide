@@ -435,6 +435,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
       delayed_syntax = [];
       field_notations = [];
       pending = [];
+      active_copatterns = [];
       group = [];
       defined = [];
       declared = Spellings.of_list [];

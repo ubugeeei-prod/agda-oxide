@@ -408,6 +408,19 @@ dep : Bool → Σ Bool T
         (pair ^ sigma ^ "p : ℕ → ℕ × Bool\nπ₁ (p n) = true\nsnd (p n) = true\n")
         "π₁ is not a field of the record type Nat × Bool";
       rejects (pair ^ "fst (p n) = 1\n") "missing type signature for p");
+  it "should compute a nested sibling without re-entering its caller" (fun () ->
+      let fields =
+        pair
+        ^ {|
+value : ℕ → ℕ × (ℕ × ℕ)
+value n .fst = n
+value n .snd .fst = suc n
+value n .snd .snd = |}
+      in
+      let sibling = fields ^ "value n .snd .fst\n" in
+      accepts (sibling ^ "ok : value 2 ≡ (2 , (3 , 3))\nok = refl\n");
+      rejects (sibling ^ "bad : value 2 ≡ (2 , (3 , 2))\nbad = refl\n") "!=<";
+      rejects (fields ^ "value n .snd .snd\n") "termination checking failed");
   it "should distinguish calls to different fields of a path" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let path first second =

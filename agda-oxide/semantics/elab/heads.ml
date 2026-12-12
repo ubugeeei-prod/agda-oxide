@@ -532,7 +532,35 @@ let postfix_projection e ctx token term type_ projection =
         irrelevant_projection e token;
       let info = Option.get (datatype_of e data) in
       let parameters = take info.parameters (arguments_of_spine spine) in
-      ( Proj (term, index, projection),
+      (* Evaluating an entire eta constructor in its own clauses would
+         re-enter the field being checked. Only select a visible helper
+         whose clauses are already installed. *)
+      let field =
+        let fallback () = Proj (term, index, projection) in
+        if e.active_copatterns = [] then fallback ()
+        else
+          match Core.spine_view [] term with
+          | Def id, arguments
+            when List.mem id e.active_copatterns
+                 && not (Core.global e.core id).sealed -> (
+              match Ids.find_opt e.session.copattern_fields id with
+              | Some (owner, fields)
+                when owner = data && fields.(index) <> Core.erased -> (
+                  let auxiliary = fields.(index) in
+                  match Core.global e.core auxiliary with
+                  | {
+                   sealed = false;
+                   definition = Function { tree = Some _; _ };
+                   _;
+                  } ->
+                      List.fold_left
+                        (fun head arg -> App (head, arg))
+                        (Def auxiliary) arguments
+                  | _ -> fallback ())
+              | _ -> fallback ())
+          | _ -> fallback ()
+      in
+      ( field,
         List.fold_left (instantiate_pi e)
           (Core.global e.core projection).type_value
           (parameters @ [ eval e ctx term ]) )

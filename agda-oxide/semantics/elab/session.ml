@@ -630,6 +630,8 @@ type state = {
   (* During a record telescope, a field's notation belongs to its slot. *)
   mutable field_notations : (term Lazy.t list * Mixfix.notation) list;
   mutable pending : (int * int) list;
+  (* Enclosing definitions while checking their copattern clauses. *)
+  mutable active_copatterns : int list;
   mutable group : (int * int) list;
   mutable defined : string list;
   mutable declared : Spellings.t;

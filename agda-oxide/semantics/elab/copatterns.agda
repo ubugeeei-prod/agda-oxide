@@ -10,6 +10,18 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 
 data ⊥ : Set where
 
+module NestedSibling where
+  Pair : Set → Set → Set
+  Pair A B = Σ A (λ _ → B)
+
+  value : ℕ → Pair ℕ (Pair ℕ ℕ)
+  value n .fst = n
+  value n .snd .fst = suc n
+  value n .snd .snd = value n .snd .fst
+
+  computes : (n : ℕ) → value n ≡ (n , (suc n , suc n))
+  computes n = refl
+
 -- The law constrains the first argument even though the second
 -- argument is a pair of observations. Check the result on arbitrary
 -- inputs, including ones outside the law.

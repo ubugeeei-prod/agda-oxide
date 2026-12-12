@@ -627,7 +627,7 @@ let rec define_group ?(allow_named = true) ?(projected_field = false) e ctx id
       | _ -> true
     in
     let defer = boundaries <> [] || ordered parts in
-    Copatterns.define e parts (fun (part : Copatterns.part) ->
+    Copatterns.define e id parts (fun (part : Copatterns.part) ->
         define_group ~allow_named:false ~projected_field:defer e ctx
           part.auxiliary part.name part.token part.clauses);
     Copatterns.refute_missing e head missing;
