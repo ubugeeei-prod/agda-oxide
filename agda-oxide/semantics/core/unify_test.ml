@@ -3789,6 +3789,53 @@ let () =
       assert_eq ~expected:None (Unify.retry st);
       assert_eq ~expected:[] (postponed st);
       assert_eq ~expected:j (Eval.force st (at j k i)));
+  let generalized st =
+    let m = fresh_meta st in
+    keep_meta st m;
+    freeze_meta st m;
+    VFlex (m, [])
+  in
+  it "should project a generalized level across the written binders" (fun () ->
+      let st = create () in
+      let x = generalized st in
+      let y = generalized st in
+      let meta = fresh_meta st in
+      let at a b =
+        VFlex (meta, [ EApp a; EApp b; EApp (variable 1); EApp (variable 0) ])
+      in
+      let applied = at y x and join = Eval.level_maximum st in
+      Unify.equate st 2 x (join applied x);
+      assert_eq ~expected:false (meta_solved st meta);
+      Unify.equate st 3 applied (join x applied);
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (postponed st);
+      assert_eq ~expected:(variable 2)
+        (Eval.force st (at (variable 3) (variable 2))));
+  it "should require matching generalized parameters and distinct local slots"
+    (fun () ->
+      let i = variable 0 and j = variable 1 in
+      let st = create () in
+      let x = generalized st in
+      let y = generalized st in
+      let z = generalized st in
+      let waits ?(guarded = false) ?other args =
+        let meta = fresh_meta st in
+        let at xs = VFlex (meta, List.map (fun v -> EApp v) xs) in
+        let first = at args
+        and second = at (Option.value ~default:args other) in
+        let join = Eval.level_maximum st in
+        if guarded then Unify.postpone_guarded st 2 x (join x first)
+        else Unify.equate st 2 x (join x first);
+        Unify.equate st 2 second (join x second);
+        assert_eq ~expected:false (meta_solved st meta)
+      in
+      waits [ y; j; i ];
+      waits [ y; y; x; j; i ];
+      waits [ x; y; j; i ];
+      waits [ y; x; i; i ];
+      waits [ y; x; variable 2 ];
+      waits ~other:[ z; x; j; i ] [ y; x; j; i ];
+      waits ~guarded:true [ y; x; j; i ]);
   it "should leave unrelated or non-pattern level bounds open" (fun () ->
       let i = variable 0 and j = variable 1 and k = variable 2 in
       let waits ~guarded xs ys =

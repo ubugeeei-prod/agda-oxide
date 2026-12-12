@@ -208,6 +208,23 @@ module PermutedLevels where
   computes : ∀ {a} (X : Set a) → infer X ≡ both refl refl
   computes X = refl
 
+-- The inferred level depends on two generalized parameters and two
+-- written binders. Both witnesses force the level of A.
+module GeneralizedLevels where
+  private
+    variable
+      ℓ : Level
+      A : Set ℓ
+
+  data Meets {a b : Level} (p : a ⊔ b ≡ a) (q : b ⊔ a ≡ b) : Set where
+    ok : Meets p q
+
+  infer : (x y : A) → Meets {ℓ} refl refl
+  infer x y = ok
+
+  computes : ∀ {a} {B : Set a} (x y : B) → infer x y ≡ ok {a} {a} {refl} {refl}
+  computes x y = refl
+
 module ReciprocalLevels where
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b
   same-result refl refl = refl

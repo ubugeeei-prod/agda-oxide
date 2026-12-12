@@ -2186,12 +2186,36 @@ and absorb_level_maximum st level left right =
             tick st;
             match (x, y) with
             | EApp (VRigid (i, [])), EApp (VRigid (j, [])) -> i = j
+            | EApp (VFlex (i, [])), EApp (VFlex (j, [])) ->
+                i = j && meta_frozen st i
             | _ -> false)
           xs ys
     | _ -> false
   in
   let supported a b =
     match (a, b) with
+    | VFlex (x, []), VFlex (y, (_ :: _ as args))
+    | VFlex (y, (_ :: _ as args)), VFlex (x, [])
+      when x < y && meta_frozen st x && st.metas.(x).kept
+           && not st.metas.(y).kept ->
+        (* Rescoping prepends generalized parameters to the reversed
+           spine. Require distinct frozen parameters followed by ordinary
+           binders, and the level itself in the parameter prefix. *)
+        let rec variables limit = function
+          | [] -> true
+          | EApp (VRigid (i, [])) :: rest when i >= 0 && i < limit ->
+              tick st;
+              variables i rest
+          | _ -> false
+        in
+        let rec parameters limit found = function
+          | EApp (VFlex (i, [])) :: rest
+            when i < limit && meta_frozen st i && st.metas.(i).kept ->
+              tick st;
+              parameters i (found || i = x) rest
+          | rest -> found && variables level rest
+        in
+        parameters y false args
     | VFlex (x, xs), VFlex (y, ys) ->
         (* Two applied metas can share a level when their arguments
            name the same distinct slots in binder order. *)

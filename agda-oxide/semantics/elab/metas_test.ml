@@ -368,6 +368,31 @@ test a = choose {a} refl refl
       rejects (choose "a" "a") "unsolved metavariable";
       rejects (choose "b" "b") "unsolved metavariable");
 
+  it "should require both bounds under generalized and explicit binders"
+    (fun () ->
+      let meets left right =
+        {|open import Agda.Primitive
+open import Agda.Builtin.Equality
+
+variable
+  ℓ : Level
+  A : Set ℓ
+
+data Meets {a b : Level} (p : a ⊔ b ≡ |}
+        ^ left ^ ") (q : b ⊔ a ≡ " ^ right
+        ^ {|) : Set where
+  ok : Meets p q
+
+test : (x y : A) → Meets {ℓ} refl refl
+test x y = ok
+|}
+      in
+      accepts ~bare:true (meets "a" "b");
+      accepts ~bare:true (meets "b" "a");
+      rejects ~bare:true (meets "a" "a") "unsolved metavariable";
+      rejects ~bare:true (meets "b" "b") "unsolved metavariable";
+      rejects ~bare:true (meets "a" "lsuc b") "unsolved metavariable");
+
   it "should infer the level of a relation path from its endpoints" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let relation left right sort =
