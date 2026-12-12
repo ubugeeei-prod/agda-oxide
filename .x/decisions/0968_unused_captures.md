@@ -7,7 +7,7 @@ at Data.List.Scans.Properties:55.
 
 This also hid a missing solution. For `g a zero = zero` and
 `g a (suc n) = let m = n in m`, the equation `g _ y = g x y` incorrectly
-supplied `x` for the hole. The [argument polarity rule](0514_stuck_spine_comparison.md)
+supplied `x` for the hole. The [argument polarity rule](0514_stuck_call_arguments.md)
 must leave that hole open, since the value of the first argument is
 irrelevant to this comparison.
 
