@@ -114,14 +114,20 @@ let data_header ?(is_record = false) e ctx token name params
       fail e signature.first
         "the sort of a datatype cannot depend on its indices"
   done;
-  (* A parameter written without a type, as [W] in [record PullbackObj W]
-     or [i] in [data _⊢_≈_ i], gets its type from the fields or the
-     constructors: what the header leaves open is due once they are
-     checked. *)
+  (* Constructors can determine an omitted parameter type or a shared
+     annotation such as [(x y : _)]. Keep the original metavariable for
+     the whole group and require its solution at the end of the datatype. *)
+  let rec inferred (annotation : Parse.expr) =
+    match annotation.form with
+    | Parse.Underscore -> true
+    | Parse.Paren inner -> inferred inner
+    | _ -> false
+  in
   let defer =
     is_record
     || List.exists
-         (fun (binding : Parse.binding) -> Option.is_none binding.type_)
+         (fun (binding : Parse.binding) ->
+           Option.fold ~none:true ~some:inferred binding.type_)
          params
   in
   finish_declaration ~defer e mark;

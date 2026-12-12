@@ -459,6 +459,54 @@ module _ {A : Set} (equal : A → A → Set) where
        ^ "data D i : ℕ → Set where\n  c : D i zero\n  d : P i → D i 1\n");
       accepts (positive ^ "data D i : Set\ndata D i where\n  c : P i → D i\n");
       rejects "data D i : Set where\n  c : D i\n" "unsolved metavariable");
+  it "should infer a shared parameter annotation from the constructors"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let fields =
+        {|
+data Number : ℕ → Set where
+  present : Number zero
+data Flag : Bool → Set where
+  on : Flag true
+|}
+      in
+      let pair header body =
+        fields ^ "data Pair " ^ header ^ " : Set where\n" ^ body
+      in
+      accepts ~options
+        (pair "(x y : _)"
+           "  pair : Number x → Pair x y\n\n\
+            element : Pair 0 1\n\
+            element = pair present\n");
+      accepts ~options (pair "(x y : (_))" "  pair : Number x → Pair x y\n");
+      accepts ~options
+        (fields
+       ^ "data Pair (x y : _) : Set\n\
+          data Pair x y where\n\
+         \  pair : Number x → Pair x y\n");
+      accepts ~options
+        (pair "(x : _) (y : _)" "  pair : Number x → Flag y → Pair x y\n");
+      rejects ~options
+        (pair "(x y : _)"
+           "  first : Number x → Pair x y\n  second : Flag y → Pair x y\n")
+        "Nat !=< Bool";
+      rejects ~options
+        (pair "(x y : _)" "  pair : Number x → Pair y x\n")
+        "declared parameters";
+      rejects ~options
+        (pair "(x y : ?)" "  pair : Number x → Pair x y\n")
+        "unsolved goal");
+  it "should require parameter holes to be solved before later declarations"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let header = "data Unknown (x : _) : Set where\n" in
+      rejects ~options header "unsolved metavariable";
+      rejects ~options
+        (header ^ "  item : Unknown x\nuse : Unknown zero\nuse = item\n")
+        "unsolved metavariable";
+      rejects ~options
+        (header ^ "  item : (A : Set) → x ≡ zero → Unknown x\n")
+        "does not fit in the universe");
   it "should take a constructor's module parameters from the context" (fun () ->
       (* Agda's getDefFreeVars: where the module that declared the datatype
          is open, its parameters are applied already, so written hidden

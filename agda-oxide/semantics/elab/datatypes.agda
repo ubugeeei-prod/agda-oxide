@@ -111,11 +111,17 @@ value (next i) = suc (value i)
 count-steps : value (next (next (first {n = zero}))) ≡ 2
 count-steps = refl
 
--- The constructor's enclosing parameters determine the type of its
--- untyped field through the dependent index of the returned datatype.
+-- The constructor determines the shared type of x and y. The dependent
+-- index of IsEquality then fixes the type of its untyped evidence field.
 module _ {A : Set} (equal : A → A → Set) where
-  data Related (x y : A) : Set where
+  data Related (x y : _) : Set where
     proof : equal x y → Related x y
+
+  start : ∀ {x y} → Related x y → equal x y
+  start (proof value) = value
+
+  start-proof : ∀ {x y} (p : equal x y) → start (proof p) ≡ p
+  start-proof p = refl
 
   data IsEquality {x y} : Related x y → Set where
     exact : ∀ evidence → IsEquality (proof evidence)
