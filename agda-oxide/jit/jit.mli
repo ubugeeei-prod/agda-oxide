@@ -28,7 +28,7 @@ val specialize :
     belong to a checked Boolean-indexed family of Nat and Bool. With a vector,
     specialize an admitted projection at its nonempty input. *)
 
-val interpret : residual -> bool -> value
+val interpret : residual -> bool -> value [@@zero_alloc strict]
 
 type session
 type compiled
@@ -42,6 +42,8 @@ val prepare :
     the supplied head and length. *)
 
 val call : compiled -> bool -> value
+[@@zero_alloc strict]
+(** Return the checked result for this index, retaining its scalar tag. *)
 
 val origin : compiled -> Check.t * int
 (** The checked snapshot and declaration that this handle pins. *)

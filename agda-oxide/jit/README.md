@@ -58,9 +58,10 @@ retained vector handle selects one of that handle's two values.
 
 For repeated calls, `Jit.prepare session ~entry` pins one checked snapshot
 and caches up to sixteen entries. A returned handle remains valid across
-eviction or source edits. A varying scalar Boolean selection can still use
-an executable word selector or interpret its residual when executable memory
-is unavailable. [API](jit.mli) · [Word selection](../../lib/word_select/word_select.mli)
+eviction or source edits. Each handle stores the tagged result at each Boolean
+index. A call selects one of those values, including when the two indices
+have different result types. Both `Jit.call` and `Jit.interpret` carry a
+compiler-checked zero-heap-allocation contract. [API](jit.mli)
 
 `agx check --eval-mode reference|cached|native|projection FILE` selects an independent
 experiment inside type checking. The default is `reference`. The cached and native modes
@@ -80,6 +81,6 @@ computed aliases use the reference evaluator. The same body step and depth
 check apply. This mode interprets the plan inside the kernel.
 
 The AOT comparison still covers 10,080 closed Nat and 3,250 closed Bool
-entries. Native and interpreted residuals also have independent conformance
-tests. The [Agda model](jit.agda) proves specialization preserves the result
+entries. The executable tests also compare known, symbolic and prepared
+results at each Boolean index. The [Agda model](jit.agda) proves specialization preserves the result
 at each Boolean index in the model.

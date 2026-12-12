@@ -37,6 +37,13 @@ inputs. Timings compare the actual standard-library entry to the boxed kernel,
 and the existing JIT to the new path across fresh and retained inputs.
 [Measurements and replay](history/2026_12_12_vector_projections/README.md)
 
+## Prepared scalar results
+
+A Boolean-indexed scalar function can retain the typed result at each index.
+The comparison covers fresh preparation, repeated calls, complete source
+checking, vector controls and fresh command-line processes.
+[Measurements and replay](history/2026_12_12_scalar_leaves/README.md)
+
 ## Modules
 
 | Module | Responsibility |

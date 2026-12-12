@@ -216,6 +216,21 @@ let jit_trial workload iterations =
         fun i ->
           let b = i land 1 = 1 in
           if run b <> expected b then failwith "indexed result"
+    | "scalar-source" | "scalar-batch" ->
+        let input = source family in
+        let check_source () = check Core.Reference input in
+        let checked = check_source () in
+        let calls = if workload = "scalar-batch" then 64 else 1 in
+        fun i ->
+          let checked = if calls = 1 then check_source () else checked in
+          let code =
+            Result.get_ok
+              (Jit.prepare (Jit.session checked) ~entry:(entry checked))
+          in
+          for j = 0 to calls - 1 do
+            let b = (i + j) land 1 = 1 in
+            if Jit.call code b <> expected b then failwith "indexed result"
+          done
     | "vector-prepare" | "vector-reuse" | "vector-tail" | "vector-head"
     | "vector-source" ->
         let body =

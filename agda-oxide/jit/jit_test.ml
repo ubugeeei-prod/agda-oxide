@@ -105,6 +105,57 @@ let () =
       assert_eq ~expected:(Jit.Nat 58) (Jit.call other false);
       assert_eq ~expected:(Jit.Nat 7) (Jit.call edited false);
       assert_eq ~expected:(Jit.Bool false) (Jit.call first true));
+  it "should distinguish equal word payloads at different result types"
+    (fun () ->
+      List.iter
+        (fun (no_ty, no_body, no, yes_ty, yes_body, yes) ->
+          let checked =
+            check
+              (Printf.sprintf
+                 "F : Bool → Set\n\
+                  F false = %s\n\
+                  F true = %s\n\
+                  main : (b : Bool) → F b\n\
+                  main false = %s\n\
+                  main true = %s\n"
+                 no_ty yes_ty no_body yes_body)
+          in
+          let entry = last checked in
+          assert_eq
+            ~expected:(Ok (Jit.Select { if_false = no; if_true = yes }))
+            (Jit.specialize checked ~entry ~argument:None);
+          let program =
+            Result.get_ok (Jit.prepare (Jit.session checked) ~entry)
+          in
+          List.iter
+            (fun (b, expected) ->
+              assert_eq ~expected (Jit.call program b);
+              assert_eq ~expected:(Ok (Jit.Constant expected))
+                (Jit.specialize checked ~entry ~argument:(Some b)))
+            [ (false, no); (true, yes) ])
+        [
+          ("Nat", "0", Jit.Nat 0, "Bool", "false", Jit.Bool false);
+          ("Bool", "true", Jit.Bool true, "Nat", "1", Jit.Nat 1);
+        ]);
+  it
+    "should report overflow in the other indexed arm before publishing a result"
+    (fun () ->
+      let checked =
+        check
+          (Printf.sprintf
+             "F : Bool → Set\n\
+              F false = Bool\n\
+              F true = Nat\n\
+              main : (b : Bool) → F b\n\
+              main false = true\n\
+              main true = %d + 1\n"
+             max_int)
+      in
+      let entry = last checked in
+      assert_eq ~expected:(Error Scalar.out_of_range)
+        (Jit.specialize checked ~entry ~argument:(Some false));
+      assert_eq ~expected:(Error Scalar.out_of_range)
+        (Jit.prepare (Jit.session checked) ~entry));
   it "should refuse an unsupported unselected arm before specialization"
     (fun () ->
       let checked =
