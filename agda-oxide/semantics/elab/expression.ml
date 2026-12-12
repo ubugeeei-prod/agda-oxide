@@ -1858,7 +1858,8 @@ and apply_with_instances e ctx token pending term type_ arguments =
             (* Check the operand first. Its inferred family may now ignore
                the value, even when the written codomain mentions it. *)
             let argument_value =
-              if Core.codomain_needs_argument e.core closure then eval e ctx value
+              if Core.codomain_needs_argument e.core closure then
+                eval e ctx value
               else VDef (Core.erased, [])
             in
             apply_with_instances e ctx token pending
