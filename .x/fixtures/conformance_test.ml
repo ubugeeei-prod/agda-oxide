@@ -68,6 +68,12 @@ let cases =
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Applicative.agda",
       haskell,
       Check (Ok 0) );
+    ( ".x/fixtures/git/agda2hs/lib/containers/agda/Data/Map/Prop.agda",
+      haskell,
+      Check (Ok 84) );
+    ( ".x/fixtures/git/agda2hs/lib/containers/agda/Containers.agda",
+      haskell,
+      Check (Ok 0) );
     ( ".x/fixtures/git/agda_categories/src/Categories/2-Category.agda",
       [
         ".x/fixtures/git/agda_categories/src";

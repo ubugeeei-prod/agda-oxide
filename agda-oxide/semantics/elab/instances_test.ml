@@ -594,6 +594,52 @@ postulate
       rejects (general ^ "pick : D ℕ\npick = it\n") "Resolve instance argument";
       accepts
         (general ^ "{-# OVERLAPPABLE anything #-}\npick : D ℕ\npick = it\n"));
+  it "should distinguish a postulated type constructor from a datatype"
+    (fun () ->
+      let map = "postulate Map : Set → Set → Set\n" in
+      let instances =
+        {|
+record Foldable (T : Set → Set) : Set₁ where
+  field test : {A : Set} → A → T A → Bool
+open Foldable ⦃...⦄
+instance
+  list : Foldable List
+  list = record { test = λ _ _ → true }
+  table : {K : Set} → Foldable (Map K)
+  table = record { test = λ _ _ → false }
+|}
+      in
+      let on_list =
+        {|
+onList : {K : Set} → K → List K → Bool
+onList key items = test key items
+|}
+      in
+      accepts
+        (map ^ instances ^ on_list
+       ^ {|
+onMap : {K A : Set} → A → Map K A → Bool
+onMap value items = test value items
+list-result : {K : Set} (x : K) (xs : List K) → onList x xs ≡ true
+list-result x xs = refl
+map-result : {K A : Set} (x : A) (xs : Map K A) → onMap x xs ≡ false
+map-result x xs = refl
+|}
+        );
+      rejects
+        (map ^ instances
+       ^ "  other : Foldable List\n  other = record { test = λ _ _ → false }\n"
+       ^ on_list)
+        "candidates list, other";
+      rejects ~options:"{-# OPTIONS --rewriting #-}\n"
+        (map
+       ^ {|
+open import Agda.Builtin.Equality.Rewrite
+postulate collapse : (A : Set) → Map Bool A ≡ List A
+{-# REWRITE collapse #-}
+|}
+       ^ instances ^ on_list)
+        "candidates list, table");
   (* Conformance with InstanceExamples in instances.agda (record 0487), on
      cases where its order-independent rule and Agda's incremental overlap
      resolution agree: an overlapping candidate wins in either declaration

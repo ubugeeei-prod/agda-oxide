@@ -1979,8 +1979,8 @@ and solve st level meta spine value left right =
 
 (* A type [D (E (?A Γ x))] with rigid datatypes [D] and [E] cannot agree
    with [?T Γ] until its flexible argument no longer needs [x]. Follow
-   rigid datatypes, PathP, function types, sorts, level maxima, and open lambdas
-   inside their arguments. A stuck function can lose its arguments through
+   rigid datatypes, postulates, function types, sorts, level maxima, and
+   open lambdas inside them. A stuck function can lose its arguments through
    reduction, so stop there. Upstream prunes the same metavariables in its
    occurs check, so [?B Γ = Set (?l Γ A)] makes [?l] independent of [A],
    and [?T Γ = ?A Γ x → C] makes [?A] independent of [x]. *)
@@ -1988,7 +1988,8 @@ and restrict_datatype_arguments st level meta spine value =
   let rigid_head id =
     match (global st id).definition with
     | Datatype _ -> true
-    | Axiom -> id = st.faces.path
+    (* A rewrite rule can erase an argument once its pattern matches. *)
+    | Axiom -> rewrite_rules_for st id = []
     | _ -> false
   in
   let rigid_type =

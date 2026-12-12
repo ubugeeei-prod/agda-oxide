@@ -898,6 +898,11 @@ measure registration of both postulates and definitions in source order.
 [Paired CLI checks](history/2026_12_12_instance_pattern_arguments/README.md)
 measure an omitted instance followed by a two-clause pattern lambda.
 
+## Rigid postulate arguments
+
+[Paired CLI checks](history/2026_12_12_rigid_postulate_arguments/README.md)
+measure competing list and map instances under a rigid type constructor.
+
 ## Erased instance helpers
 
 [Paired CLI checks](history/2026_12_12_erased_instance_helpers/README.md)
