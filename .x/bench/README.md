@@ -24,6 +24,8 @@ isolate the cost of projecting a supplied or path-derived equivalence.
 traces the first consumer and measures which work it can avoid.
 [Woset assignment profiles](history/2026_12_13_woset_assignment/README.md)
 locate the interrupted solution and measure its live heap during unwinding.
+[Pruning projected holes](history/2026_12_13_woset_solution/guard.md)
+measures when an outer projection makes free-variable readback unnecessary.
 
 ## Project metrics
 

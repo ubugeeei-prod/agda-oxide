@@ -2449,8 +2449,15 @@ and prune st level meta spine value =
         narrow st meta arity arguments (stack_ fun head ->
             contains st head mentioned)
         [@nontail]
-    | Rigidly_blocked_argument | Unsupported_argument ->
-        prune_neutral_arguments st level meta spine value
+    | Rigidly_blocked_argument | Unsupported_argument -> (
+        (* The outermost projection makes the neutral argument collector
+           stop before its first argument. No variable in the right-hand
+           side can change that result. Leave the equation for retry. *)
+        match (spine, st.evaluation) with
+        | EProj _ :: _, Families _
+          when st.operand_capture = None && not (rewriting_active st) ->
+            ()
+        | _ -> prune_neutral_arguments st level meta spine value)
     | Variables _ -> ()
 
 (* A neutral argument cannot be inspected by pattern matching: a call to

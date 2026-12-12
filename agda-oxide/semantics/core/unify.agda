@@ -58,6 +58,28 @@ module NarrowedEvidence where
   computes : test 0 0 refl ≡ refl
   computes = refl
 
+-- The first argument constrains only a field of an unknown record.
+-- Its second argument supplies the record needed to recheck that field.
+module ProjectedHole where
+  record Box : Set₁ where
+    constructor box
+    field carrier : Set
+
+  data At (A : Set) : Set where
+    at : At A
+
+  data Tag (b : Box) : Set where
+    tag : Tag b
+
+  use : {b : Box} → At (Box.carrier b) → Tag b → ℕ
+  use _ _ = zero
+
+  check : (A : Set) → At (A → A) → Tag (box (A → A)) → ℕ
+  check A x t = use x t
+
+  computes : check ℕ at tag ≡ zero
+  computes = refl
+
 -- The law supplies the two projections of r. The inferred operation
 -- must also compute when given the fields as separate arguments.
 module WrappedPair where

@@ -2455,6 +2455,55 @@ let () =
       check chosen;
       check (VFlex (fresh_meta st, []));
       equal_int ~expected:2 (List.length (postponed st)));
+  it "should wait on a projected hole without reading an unusable result"
+    (fun () ->
+      let check eval_mode ~max_depth ~wrong =
+        let st = create ~eval_mode ~max_depth () in
+        let b = explicit "x" in
+        let r, make =
+          record_fixture st ~name:"Box" ~parameters:0 set
+            (fun id -> Pi (b, set, Def id))
+            [ ("field", false, fun id -> Pi (b, Def id, set)) ]
+        in
+        let projection = (datatype_info st r).projections.(0) in
+        let a =
+          add_global st ~name:"A" ~type_:set ~type_value:set_value Axiom
+        in
+        let rec nested n =
+          if n = 0 then Def a else Pi (b, Def a, nested (n - 1))
+        in
+        let hole = fresh_meta st in
+        let left = VFlex (hole, [ EProj (0, projection) ]) in
+        let type_ = Pi (b, set, set) in
+        let family =
+          add_global st ~name:"F" ~type_ ~type_value:(eval st [] type_) Axiom
+        in
+        let right = VDef (family, [ EApp (eval st [] (nested 24)) ]) in
+        let attempt () = Unify.equate st 0 left right in
+        assert_eq ~expected:Unify.Waits (Unify.trial ~commit:false st attempt);
+        assert_eq ~expected:[] (postponed st);
+        attempt ();
+        equal_int ~expected:1 (meta_count st);
+        equal_int ~expected:0 (solved_count st);
+        (match postponed st with
+        | [ eq ] ->
+            require
+              (eq.left == left && eq.right == right)
+              "changed the equation"
+        | _ -> fail "missing projected equation");
+        let field = if wrong then VDef (a, []) else right in
+        Unify.set_solution st hole (VCon (make, [ field ]));
+        assert_eq ~expected:wrong (Option.is_some (Unify.retry st));
+        assert_eq ~expected:[] (postponed st);
+        equal_int ~expected:0 (depth st)
+      in
+      List.iter
+        (fun wrong ->
+          check Reference ~max_depth:128 ~wrong;
+          check Projection ~max_depth:128 ~wrong;
+          check Cached ~max_depth:8 ~wrong;
+          check Native ~max_depth:8 ~wrong)
+        [ false; true ]);
   it "should prune a finally stuck argument with an unused rigid head"
     (fun () ->
       let st = create () in
