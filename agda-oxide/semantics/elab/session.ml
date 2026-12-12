@@ -1792,12 +1792,17 @@ let sort_has_meta e level = function
    and constructors have no inferable type here. *)
 let rec type_of e ctx value =
   match Core.force e.core value with
-  | VRigid (variable, spine) ->
+  | VRigid (variable, spine) -> (
       if variable >= ctx.level then None
       else
-        spine_type e (slot_type ctx variable)
-          (VRigid (variable, []))
-          (List.rev spine)
+        let type_ = slot_type ctx variable in
+        match List.rev spine with
+        | [] -> Some type_
+        | EProj _ :: _ as fields ->
+            (* A partial record refinement keeps unsolved fields neutral.
+               Their types still depend on the solved fields of this slot. *)
+            spine_type e type_ (slot_value ctx variable) fields
+        | arguments -> spine_type e type_ (VRigid (variable, [])) arguments)
   | VDef (id, _) when id = Core.erased -> None
   | VDef (id, spine) | VBlocked (id, spine, _) ->
       spine_type e (Core.global e.core id).type_value

@@ -100,6 +100,25 @@ module M where
 x : ℕ
 x = y
 |} "not in scope: y");
+  it "should use a refined first projection when inferring the second's type"
+    (fun () ->
+      let declaration =
+        {|
+open import Agda.Builtin.Sigma
+
+module _ {I : Set} {A : I → Set}
+         (R : {i j : I} → A i → A j → Set)
+         (g : {i : I} {x y : A i} → R {i} {i} x y → R {i} {i} x y) where
+  f : {x y : Σ I A} → fst x ≡ fst y → R (snd x) (snd y) → R (snd x) (snd y)
+|}
+      in
+      accepts (declaration ^ "  f refl p = g p\n");
+      accepts
+        (declaration ^ "  f {x} {y} refl p = g {x = snd x} {y = snd y} p\n");
+      rejects (declaration ^ "  f q p = g p\n") "!=<";
+      rejects
+        (declaration ^ "  f {x} {y} refl p = g {x = snd y} {y = snd x} p\n")
+        "!=<");
   it "should ensure that diagnostics point at the offending token" (fun () ->
       let found = diagnostic "x : ℕ\nx = missing\n" in
       equal_int ~expected:8 found.line;
