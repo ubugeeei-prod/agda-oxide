@@ -172,6 +172,13 @@ let () =
         equal_int
           ~expected:(if mode = Projection then 5 else 0)
           (projection_hits st);
+        let call =
+          App (App (App (Def fn, Lit (Nat 18)), Lit (Nat 8)), Lit (Nat 42))
+        in
+        assert_eq ~expected:(num 42) (Eval.eval st [] call);
+        equal_int
+          ~expected:(if mode = Projection then 6 else 0)
+          (projection_hits st);
         st.fuel <- 0;
         raises ~expected:"body step"
           ~matches:(function Resource_exhausted Steps -> true | _ -> false)
@@ -471,6 +478,91 @@ let () =
             (fun () ->
               ignore (Eval.eval st env (apply [ Var index; Var 79; Var 0 ]))))
         [ 80; 100; -1 ]);
+  it "should keep captured operand syntax scoped to its original binding"
+    (fun () ->
+      let st = create () in
+      let binder = explicit "_" in
+      let id = add st "capture" set (function_ ()) in
+      install st id (Bind (Body (Lam (binder, Var 1))));
+      let fn = Eval.eval st [] (Lam (binder, Lam (binder, Var 1))) in
+      let operand = { env = []; body = Lit (Nat 7) } in
+      Eval.with_operand_capture st ~quotation:id ~return:None (fun () ->
+          match Eval.apply_with_operand st fn (VLit (Nat 7)) operand with
+          | VLam (_, caller) -> (
+              assert_eq ~expected:(Some operand)
+                (Eval.captured_binding st caller.env);
+              match Eval.apply_global st id caller.env with
+              | VLam (_, callee) ->
+                  assert_eq ~expected:None (Eval.captured_binding st callee.env)
+              | _ -> fail "expected the global to return a closure")
+          | _ -> fail "expected the continuation to return a closure"));
+  it "should preserve the full call spine when a binder prefix gets stuck"
+    (fun () ->
+      let trial mode =
+        let st = create ~eval_mode:mode ~max_depth:1 ~max_steps:0 () in
+        let id = add st "choose" set (function_ ()) in
+        let meta = fresh_meta st in
+        let split =
+          Split_literal { slot = 1; cases = [::]; fallback = Body (Var 0) }
+        in
+        install st id (Bind (Bind (Bind (Bind split))));
+        let call args =
+          List.fold_left
+            (fun head argument -> App (head, argument))
+            (Def id) args
+        in
+        let a, b, c = (Lit (Nat 2), Meta meta, Lit (Nat 5)) in
+        let prefix =
+          [ EApp (VLit (Nat 5)); EApp (VFlex (meta, [])); EApp (VLit (Nat 2)) ]
+        in
+        assert_eq
+          ~expected:(VDef (id, prefix))
+          (Eval.eval st [] (call [ a; b; c ]));
+        assert_eq
+          ~expected:
+            (VBlocked
+               (id, EApp (VLit (Nat 11)) :: EApp (VLit (Nat 7)) :: prefix, meta))
+          (Eval.eval st [] (call [ a; b; c; Lit (Nat 7); Lit (Nat 11) ]));
+        equal_int ~expected:0 (depth st);
+        equal_int ~expected:0 (remaining_steps st)
+      in
+      List.iter trial [ Reference; Cached; Native; Projection ]);
+  it "should charge the case body and apply surplus inside the call depth"
+    (fun () ->
+      let binder = explicit "_" in
+      let trial mode max_depth steps =
+        let st = create ~eval_mode:mode ~max_depth ~max_steps:steps () in
+        let id = add st "first" set (function_ ()) in
+        install st id (Bind (Bind (Bind (Body (Lam (binder, Var 3))))));
+        let term =
+          List.fold_left
+            (fun head n -> App (head, Lit (Nat n)))
+            (Def id) [ 2; 3; 5; 7 ]
+        in
+        let result = Eval.eval st [] term in
+        equal_int ~expected:0 (depth st);
+        equal_int ~expected:0 (remaining_steps st);
+        result
+      in
+      List.iter
+        (fun mode ->
+          assert_eq ~expected:(VLit (Nat 2)) (trial mode 2 1);
+          exhausts_steps (fun () -> ignore (trial mode 1 0));
+          raises ~expected:"surplus argument depth"
+            ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+            (fun () -> ignore (trial mode 1 1)))
+        [ Reference; Cached; Native; Projection ]);
+  it "should evaluate the rightmost operand before entering a case tree"
+    (fun () ->
+      let st = create ~max_depth:0 ~max_steps:0 () in
+      let id = add st "first" set (function_ ()) in
+      install st id (Bind (Bind (Body (Var 1))));
+      let bad = App (Lit (Nat 0), Lit (Nat 1)) in
+      raises ~expected:"right operand failure"
+        ~matches:(function
+          | Internal "applied a value that is not a function" -> true
+          | _ -> false)
+        (fun () -> ignore (Eval.eval st [] (App (App (Def id, Var 2), bad)))));
   it "should ensure that case trees dispatch on constructors" (fun () ->
       let st = create () in
       let _, zero, suc, plus = naturals st in

@@ -1,0 +1,88 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 6845b9dc..e3916a5c 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -564,6 +564,12 @@ let rec bind_prefix env arguments tail =
+     | next :: more -> bind_prefix (next :: env) more tail
+     | [] -> assert false
+
++let rec bind_call tree env size arguments =
++  match tree, arguments with
++  | Bind (Bind tree), a :: b :: rest -> bind_call tree (b :: a :: env) (size+2) rest
++  | Bind tree, a :: rest -> bind_call tree (a :: env) (size+1) rest
++  | _ -> #(tree, env, size, arguments)
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -628,13 +634,28 @@ and eval_application_from st env tail next head first rest =
+       in
+       match cursor with
+       | value :: tail ->
+-          eval_application_from st env tail (index + 1) fn value (first :: rest)
++          collect_pair st env tail (index + 1) fn value first rest
+       | [] -> raise (Internal "unbound variable"))
+   | App (fn, argument) ->
+       let argument = eval st env argument in
+-      eval_application_from st env tail next fn argument (first :: rest)
++      collect_pair st env tail next fn argument first rest
+   | Def id -> (
+       match st.globals.(id).definition with
++      | Function { tree = Some (Bind tree); builtin = None; _ } when st.evaluation = Uncached ->
++          enter st;
++          let value =
++            match rest with
++            | [] ->
++                let only = [first] in
++                run st id tree only 1 [] only
++            | _ ->
++                let #(leaf, env, size, surplus) = bind_call tree [first] 1 rest in
++                match leaf with
++                | Body body -> case_body st body env surplus
++                | _ -> run st id leaf env size surplus (first :: rest)
++          in
++          st.depth <- st.depth - 1;
++          value
+       | (Axiom | Datatype _) as definition when rewriting_active st ->
+           apply_definition st id definition (first :: rest)
+       | Axiom | Datatype _ ->
+@@ -647,6 +668,20 @@ and eval_application_from st env tail next head first rest =
+       | definition -> apply_definition st id definition (first :: rest))
+   | _ -> apply_from st (eval st env head) first rest
+
++and collect_pair st env tail next fn first second rest =
++  match fn with
++  | Def id -> (match st.globals.(id).definition with
++      | Function {tree=Some (Bind (Bind tree)); builtin=None; _} when st.evaluation = Uncached ->
++          enter st;
++          let #(leaf, bindings, size, surplus) = bind_call tree [second;first] 2 rest in
++          let value = match leaf with
++            | Body body -> case_body st body bindings surplus
++            | _ -> run st id leaf bindings size surplus (first::second::rest) in
++          st.depth <- st.depth - 1;
++          value
++      | _ -> eval_application_from st env tail next fn first (second :: rest))
++  | _ -> eval_application_from st env tail next fn first (second :: rest)
++
+ (* A restart at slot zero needs no traversal. For a gap, skip four cells
+    per iteration as in [Term.lookup], retaining the original suffix. *)
+ and[@zero_alloc] drop_variables env n =
+@@ -2218,12 +2253,14 @@ and builtin_nat st builtin arguments =
+       | _ -> Null)
+   | _ -> Null
+
++and case_body st body env arguments =
++  tick st;
++  let value = eval st env body in
++  apply_all st value arguments
++
+ and run st id tree env size arguments all =
+   match tree with
+-  | Body body ->
+-      tick st;
+-      let value = eval st env body in
+-      apply_all st value arguments
++  | Body body -> case_body st body env arguments
+   | Bind rest -> (
+       match arguments with
+       | argument :: remaining ->

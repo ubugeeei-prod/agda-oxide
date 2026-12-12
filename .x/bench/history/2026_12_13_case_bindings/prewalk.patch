@@ -1,0 +1,65 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 6845b9dc..e1f95451 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -564,6 +564,21 @@ let rec bind_prefix env arguments tail =
+     | next :: more -> bind_prefix (next :: env) more tail
+     | [] -> assert false
+
++let rec matched_body count tree =
++  match count, tree with
++  | 0, Body term -> This term
++  | n, Bind tree when n > 0 -> matched_body (n-1) tree
++  | _ -> Null
++
++let rec application_body st head count =
++  match head with
++  | App (fn, _) when count < 32 -> application_body st fn (count+1)
++  | Def id when id >= 0 && id < st.global_count ->
++      (match st.globals.(id).definition with
++       | Function { tree = Some tree; builtin = None; _ } -> matched_body count tree
++       | _ -> Null)
++  | _ -> Null
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -575,6 +590,19 @@ let rec eval st env term =
+       | None -> VFlex (id, []))
+   | Lam (binder, body) -> VLam (binder, { env; body })
+   | Pi (binder, domain, body) -> VPi (binder, eval st env domain, { env; body })
++  | App ((App _ as fn), operand)
++    when st.evaluation = Uncached && st.operand_capture = None ->
++      let result = application_body st fn 1 in
++      let first = match operand with Var index -> lookup env index | _ -> eval st env operand in
++      (match result with
++      | Null -> eval_application st env fn first []
++      | This body ->
++          let bindings = first :: case_arguments st env env 0 fn in
++          enter st;
++          tick st;
++          let value = eval st bindings body in
++          st.depth <- st.depth - 1;
++          value)
+   | App (fn, operand) -> (
+       (* Most operands are variables: read them without the stack check,
+          poll, and dispatch that a call to [eval] pays on entry. *)
+@@ -598,6 +626,18 @@ let rec eval st env term =
+   | Sort sort -> VSort (eval_sort st env sort)
+   | Lit literal -> VLit literal
+
++and[@tail_mod_cons] case_arguments st env tail next = function
++  | App (fn, Var index) ->
++      let cursor = if index = next then tail
++        else if index > next then drop_variables tail (index - next)
++        else drop_variables env index in
++      (match cursor with
++       | value :: more -> value :: case_arguments st env more (index + 1) fn
++       | [] -> raise (Internal "unbound variable"))
++  | App (fn, operand) ->
++      let value = eval st env operand in value :: case_arguments st env tail next fn
++  | _ -> []
++
+ and eval_sort st env = function
+   | Universe level -> VUniverse (eval st env level)
+   | Proposition level -> VProposition (eval st env level)

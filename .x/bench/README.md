@@ -233,8 +233,9 @@ Other controls cover [dependent projections](history/2026_12_13_refined_projecti
 [constant field transport](history/2026_12_13_constant_field_families/README.md),
 [nested paths](history/2026_12_13_nested_path_splits/README.md),
 [coinductive observations](history/2026_12_13_coinductive_path_projections/README.md),
-[curried application depth](history/2026_12_13_curried_depth/README.md)
-and [direct projection of curried arguments](history/2026_12_13_curried_projection/README.md).
+[curried application depth](history/2026_12_13_curried_depth/README.md),
+[direct projection of curried arguments](history/2026_12_13_curried_projection/README.md)
+and [collecting arguments for case trees](history/2026_12_13_case_bindings/README.md).
 Package checks include measurements of
 [record pattern domains](history/2026_12_13_record_pattern_domains/README.md),
 [hidden patterns](history/2026_12_13_dotted_hidden_patterns/README.md),

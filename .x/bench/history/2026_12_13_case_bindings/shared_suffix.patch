@@ -1,0 +1,48 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 6845b9dc..94f32fe4 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -564,6 +564,23 @@ let rec bind_prefix env arguments tail =
+     | next :: more -> bind_prefix (next :: env) more tail
+     | [] -> assert false
+
++(* The caller and callee use the same de Bruijn order for a contiguous run
++   of forwarded variables. Recognize a complete suffix and an exact binder
++   prefix before entering the function. *)
++let rec forwarded_body count tree =
++  if count = 0 then
++    match tree with Body body -> This body | _ -> Null
++  else match tree with Bind tree -> forwarded_body (count - 1) tree | _ -> Null
++
++let rec forwarded_call st head tail next count =
++  match head, tail with
++  | App (fn, Var index), _ :: tail when index = next ->
++      forwarded_call st fn tail (next + 1) (count + 1)
++  | Def id, [] -> (match st.globals.(id).definition with
++      | Function { tree = Some tree; builtin = None; _ } -> forwarded_body count tree
++      | _ -> Null)
++  | _ -> Null
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -575,6 +592,19 @@ let rec eval st env term =
+       | None -> VFlex (id, []))
+   | Lam (binder, body) -> VLam (binder, { env; body })
+   | Pi (binder, domain, body) -> VPi (binder, eval st env domain, { env; body })
++  | App ((App (_, Var previous) as fn), Var index)
++    when previous = index + 1 && st.evaluation = Uncached && st.operand_capture = None ->
++      let supplied = drop_variables env index in
++      (match supplied with
++      | first :: tail -> (match forwarded_call st fn tail (index + 1) 1 with
++          | This body ->
++              enter st;
++              tick st;
++              let value = eval st supplied body in
++              st.depth <- st.depth - 1;
++              value
++          | Null -> eval_application st env fn first [])
++      | [] -> raise (Internal "unbound variable"))
+   | App (fn, operand) -> (
+       (* Most operands are variables: read them without the stack check,
+          poll, and dispatch that a call to [eval] pays on entry. *)

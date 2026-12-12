@@ -1,0 +1,38 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 6845b9dc..9e8c9678 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -564,6 +564,25 @@ let rec bind_prefix env arguments tail =
+     | next :: more -> bind_prefix (next :: env) more tail
+     | [] -> assert false
+
++let counts = Iarray.init (33*3*6*4) (fun _ -> Atomic.make 0)
++let record_call st env outer =
++  let rec scan head n expected contiguous = match head with
++    | App (more, Var i) -> scan more (n + 1) (i + 1) (contiguous && (n = 0 || i = expected))
++    | App (more, _) -> scan more (n+1) 0 false
++    | Def id -> (match st.globals.(id).definition with
++      | Function {tree=Some tree; builtin=None; _} ->
++          let rec binds k = function Bind t -> binds (k+1) t | t -> (k,t) in
++          let k,t=binds 0 tree in
++          let kind=match t with Body (Var _) -> 0 | Body _ -> 1 | Split _ -> 2
++            | Split_literal _ -> 3 | Bound _ -> 4 | _ -> 5 in
++          let key=(((min 32 n * 3 + 1 + compare n k)*6 + kind)*2 + Bool.to_int contiguous)*2 + Bool.to_int (contiguous && List.length env = expected) in
++          Atomic.incr (Iarray.get counts key)
++      | _ -> ())
++    | _ -> () in scan outer 0 0 true
++let () = at_exit (fun () ->
++  Iarray.iteri (fun key v -> let v=Atomic.get v in if v>0 then
++    Printf.eprintf "%d,%d,%d,%d,%d,%d\n" (key/72) ((key/24 mod 3)-1) (key/4 mod 6) (key/2 mod 2) (key mod 2) v) counts)
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -576,6 +595,7 @@ let rec eval st env term =
+   | Lam (binder, body) -> VLam (binder, { env; body })
+   | Pi (binder, domain, body) -> VPi (binder, eval st env domain, { env; body })
+   | App (fn, operand) -> (
++      record_call st env term;
+       (* Most operands are variables: read them without the stack check,
+          poll, and dispatch that a call to [eval] pays on entry. *)
+       let argument =

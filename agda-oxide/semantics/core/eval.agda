@@ -138,6 +138,30 @@ module CurriedProjection (V : Set) where
   supplied [] x after env = captured after (x ∷ env) zero
   supplied (y ∷ before) x after env = supplied before x after (y ∷ env)
 
+-- The leading Bind nodes before a case-tree operation consume one argument
+-- each. Grouping two nodes must leave the same state at that operation, or
+-- at the first binder without an argument.
+module CaseBindPrefix (V : Set) where
+  data Stop : Set where
+    stop : ℕ → List V → ℕ → List V → Stop
+
+  single paired : ℕ → List V → ℕ → List V → Stop
+  single zero env size args = stop zero env size args
+  single (suc n) env size [] = stop (suc n) env size []
+  single (suc n) env size (a ∷ args) = single n (a ∷ env) (suc size) args
+
+  paired (suc (suc n)) env size (a ∷ b ∷ args) =
+    paired n (b ∷ a ∷ env) (suc (suc size)) args
+  paired n env size args = single n env size args
+
+  agrees : ∀ n env size args → paired n env size args ≡ single n env size args
+  agrees zero env size args = refl
+  agrees (suc zero) env size args = refl
+  agrees (suc (suc n)) env size [] = refl
+  agrees (suc (suc n)) env size (a ∷ []) = refl
+  agrees (suc (suc n)) env size (a ∷ b ∷ args) =
+    agrees n (b ∷ a ∷ env) (suc (suc size)) args
+
 +-∸-cancelʳ : ∀ m n → (m + n) - n ≡ m
 +-∸-cancelʳ m zero rewrite +-zero m = refl
 +-∸-cancelʳ m (suc n) rewrite +-suc m n = +-∸-cancelʳ m n

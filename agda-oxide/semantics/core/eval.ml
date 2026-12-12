@@ -564,6 +564,23 @@ let rec bind_prefix env arguments tail =
     | next :: more -> bind_prefix (next :: env) more tail
     | [] -> assert false
 
+(* Family plans recognize exactly one Boolean operand. A longer call cannot
+   consult a family plan. Projection plans accept different arities. *)
+let[@inline] direct_case_entry mode rest =
+  match mode with
+  | Uncached -> true
+  | Families _ -> not (List.is_empty rest)
+  | Projections _ -> false
+
+(* Only Bind consumes an argument without observing it. Stop at the first
+   other node, or at the first binder that still needs an argument. *)
+let rec bind_call tree env size arguments =
+  match (tree, arguments) with
+  | Bind (Bind tree), a :: b :: rest ->
+      bind_call tree (b :: a :: env) (size + 2) rest
+  | Bind tree, a :: rest -> bind_call tree (a :: env) (size + 1) rest
+  | _ -> #(tree, env, size, arguments)
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -635,6 +652,27 @@ and eval_application_from st env tail next head first rest =
       eval_application_from st env tail next fn argument (first :: rest)
   | Def id -> (
       match st.globals.(id).definition with
+      | Function { tree = Some (Bind tree); builtin = None; _ }
+        when direct_case_entry st.evaluation rest ->
+          (* The collector already holds [first] outside [rest]. A body can
+             use its bindings immediately. Other nodes can get stuck or
+             rewrite and need the original call, including surplus arguments. *)
+          enter st;
+          let value =
+            match rest with
+            | [] ->
+                let only = [ first ] in
+                run st id tree only 1 [] only
+            | _ -> (
+                let #(leaf, env, size, surplus) =
+                  bind_call tree [ first ] 1 rest
+                in
+                match leaf with
+                | Body body -> case_body st body env surplus
+                | _ -> run st id leaf env size surplus (first :: rest))
+          in
+          st.depth <- st.depth - 1;
+          value
       | (Axiom | Datatype _) as definition when rewriting_active st ->
           apply_definition st id definition (first :: rest)
       | Axiom | Datatype _ ->
@@ -2218,16 +2256,21 @@ and builtin_nat st builtin arguments =
       | _ -> Null)
   | _ -> Null
 
+and case_body st body env arguments =
+  tick st;
+  let value = eval st env body in
+  apply_all st value arguments
+
 and run st id tree env size arguments all =
   match tree with
-  | Body body ->
-      tick st;
-      let value = eval st env body in
-      apply_all st value arguments
+  | Body body -> case_body st body env arguments
   | Bind rest -> (
       match arguments with
       | argument :: remaining ->
-          run st id rest (argument :: env) (size + 1) remaining all
+          let #(tree, env, size, surplus) =
+            bind_call rest (argument :: env) (size + 1) remaining
+          in
+          run st id tree env size surplus all
       | [] -> stuck_run st id all (VDef (id, spine_of all)))
   | Bound (term, rest) ->
       run st id rest (eval st env term :: env) (size + 1) arguments all
