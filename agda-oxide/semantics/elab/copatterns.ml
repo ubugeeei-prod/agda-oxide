@@ -170,10 +170,10 @@ let plan e (ctx : ctx) id name head (clauses : (int * Parse.clause * lhs) list)
   for slot = 0 to ctx.level - 1 do
     target := instantiate_pi e !target (slot_value ctx slot)
   done;
-  let inner, result = open_result e ctx !target in
   (* Each interval pattern opens a path before the projection selects a
      field. Retain both faces of each dimension for the completed body. *)
   let rec open_paths (inner : ctx) result boundaries =
+    let inner, result = open_result e inner result in
     match path_type e result with
     | None -> (inner, result, boundaries)
     | Some (_, family, x, y) ->
@@ -184,7 +184,7 @@ let plan e (ctx : ctx) id name head (clauses : (int * Parse.clause * lhs) list)
           (Core.apply e.core family (VRigid (inner.level, [])))
           ((inner, family, x, y) :: boundaries)
   in
-  let inner, result, boundaries = open_paths inner result [] in
+  let inner, result, boundaries = open_paths ctx !target [] in
   let not_a_record () =
     fail e head
       (Printf.sprintf
@@ -501,22 +501,30 @@ let check_boundary e head
       | Some id -> VDef (id, [])
       | None -> fail e head ("a path needs the " ^ name ^ " builtin")
     in
-    (* Check a whole face, leaving every later interval generic. Testing
-       only the corners would miss a nonconstant loop on that face. *)
+    (* Check a whole face, leaving later arguments and intervals generic.
+       A path between functions still takes arguments before projection. *)
     let rec face (ctx : ctx) env result expected remaining =
       if remaining = 0 then (ctx, env, result, expected)
       else
-        match path_type e result with
-        | None -> unsupported e head "a varying path head at a record boundary"
-        | Some (_, family, _, _) ->
-            Core.tick e.core;
-            let fresh = VRigid (ctx.level, []) in
-            face
-              (bind e ctx "" (Core.explicit "") (interval_type e head))
-              (fresh :: env)
-              (Core.apply e.core family fresh)
-              (Core.apply e.core expected fresh)
-              (remaining - 1)
+        let fresh = VRigid (ctx.level, []) in
+        Core.tick e.core;
+        let advance binder domain target =
+          face
+            (bind e ctx "" binder domain)
+            (fresh :: env) target
+            (Core.apply e.core expected fresh)
+            (remaining - 1)
+        in
+        match Core.force e.core result with
+        | VPi (binder, domain, closure) ->
+            advance binder domain (Core.instantiate e.core closure fresh)
+        | result -> (
+            match path_type e result with
+            | None ->
+                unsupported e head "a varying path head at a record boundary"
+            | Some (_, family, _, _) ->
+                advance (Core.explicit "") (interval_type e head)
+                  (Core.apply e.core family fresh))
     in
     let ctx, env, result, expected =
       face ctx (point :: ctx.env)

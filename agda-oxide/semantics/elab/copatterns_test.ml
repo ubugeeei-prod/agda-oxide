@@ -88,6 +88,27 @@ line p i .snd = |}
       rejects ~options (path "suc zero") "at the endpoint i0";
       rejects ~options (path "rise i") "at the endpoint i1";
       rejects ~options (path "primIMax i i0") "!=<");
+  it "should check projections after applying a path between functions"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let program body =
+        pair
+        ^ {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+postulate rise : zero ≡p 1
+f g : ℕ → ℕ × ℕ
+f x = x , zero
+g x = x , 1
+line : f ≡p g
+line i x .fst = x
+line i x .snd = |}
+        ^ body ^ "\n"
+      in
+      accepts ~options (program "rise i");
+      rejects ~options (program "zero") "at the endpoint i1";
+      rejects ~options (program "1") "at the endpoint i0";
+      rejects ~options (program "x") "at the endpoint i0");
   it "should settle implicit carriers after the dependent path fields"
     (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
