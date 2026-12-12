@@ -446,6 +446,39 @@ f i j q x = x
         (naturals
        ^ "g : (i : Size) → (SNat i → SNat ∞) → SNat ∞ → SNat ∞\ng i h = h\n")
         "!=<");
+  it "should solve signature sizes before matching indexed constructors"
+    (fun () ->
+      let options = "{-# OPTIONS --sized-types --cubical-compatible #-}\n" in
+      let family =
+        {|open import Agda.Builtin.Size
+data D : Size → Set where
+  c : ∀ {k} → Bool → D k → D (↑ k)
+|}
+      in
+      let test variables =
+        "test : ∀ " ^ variables ^ " → c x s ≡ c y t → x ≡ y\ntest refl = refl\n"
+      in
+      accepts ~options (family ^ test "{i} {x y : Bool} {s t : D i}");
+      let general = family ^ "variable i j : Size\n" in
+      accepts ~options (general ^ test "{x y : Bool} {s : D i} {t}");
+      (* Both endpoints at the smaller type leave no variable that can
+         be solved at the generalized constructor field's size ∞. *)
+      rejects ~options
+        (general ^ test "{x y : Bool} {s t : D i}")
+        "cannot decide whether the constructor refl applies";
+      rejects ~options (general ^ "bad : D i → D j\nbad x = x\n") "!=<";
+      rejects ~options (general ^ "bad : D (↑ i) → D i\nbad x = x\n") "!=<");
+  it "should follow positive type parameters inside sized constructor fields"
+    (fun () ->
+      let family field =
+        "open import Agda.Builtin.Size\n\
+         open import Agda.Builtin.Sigma\n\
+         data D : Size → Set where\n\
+        \  c : ∀ {i} → Σ Bool (λ _ → " ^ field
+        ^ ") → D (↑ i)\nup : ∀ {i} → D i → D (↑ i)\nup d = d\n"
+      in
+      accepts ~options:sized (family "Bool → D i");
+      rejects ~options:sized (family "Size< i → Bool") "!=<");
   it "should give polarities only to arguments that are sizes" (fun () ->
       accepts ~options:sized
         (naturals

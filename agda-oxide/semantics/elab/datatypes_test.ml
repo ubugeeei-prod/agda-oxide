@@ -832,6 +832,32 @@ data Σ {a b} (A : Set a) (B : A → Set b) : Set (a ⊔ b) where
 |});
   it "should ensure that constructors must fit the datatype's universe"
     constructors_must_fit_the_datatype's_universe;
+  it "should invert linear size successors without deleting other equations"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical-compatible --sized-types #-}\n" in
+      let family ?(pre = "") ?(indices = "Size") target =
+        "open import Agda.Builtin.Size\n" ^ pre ^ "data D : " ^ indices
+        ^ " → Set where\n  ctor : ∀ {i : Size} → Bool → D " ^ target ^ "\n"
+      in
+      let injective =
+        "test : ∀ {i} (x y : Bool) → ctor {i} x ≡ ctor {i} y → x ≡ y\n\
+         test x .x refl = refl\n"
+      in
+      List.iter
+        (fun target -> accepts ~options (family target ^ injective))
+        [ "i"; "(↑ i)"; "(↑ (↑ i))" ];
+      List.iter
+        (fun source -> rejects ~options (source ^ injective) "i = i without K")
+        [
+          family "∞";
+          family ~indices:"Size → Size" "(↑ i) (↑ i)";
+          family ~pre:"postulate F : Size → Size\n" "(F i)";
+        ];
+      rejects ~options
+        (family "(↑ i)"
+       ^ "test : ∀ {i} {x : Bool} → ctor {i} x ≡ ctor {i} x → x ≡ x\n\
+          test refl = refl\n")
+        "x = x without K");
   it "should keep index types inside the datatype's sort without K" (fun () ->
       let without_k = "{-# OPTIONS --without-K #-}\n" in
       let small_equality =

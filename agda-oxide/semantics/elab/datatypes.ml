@@ -332,9 +332,19 @@ let linear_index_fields e (info : datatype) fields type_ =
           | _ -> false)
       | _ -> false
     in
+    (* StripSizeSuc in Agda's index unifier can peel matching size
+       successors. Only strip at an index root, never as a constructor
+       argument. Reuse the linearity check across all indices. *)
+    let index = function
+      | App (Def _, _) as term when Sizes.active e -> (
+          match Sizes.size_index e term with
+          | Some field -> linear (Var field)
+          | None -> false)
+      | term -> linear term
+    in
     let _, arguments = application (target type_) [] in
     let indices = drop info.parameters arguments in
-    if List.length indices = info.indices && List.for_all linear indices then
+    if List.length indices = info.indices && List.for_all index indices then
       Some seen
     else None
 

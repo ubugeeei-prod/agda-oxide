@@ -921,12 +921,21 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
   let sealing = e.sealing in
   (match sealing with Sealing_opaque _ -> e.sealing <- Transparent | _ -> ());
   let check_size_postulate = postulate && ctx.level > 0 && Sizes.active e in
+  let fresh_sizes = !(e.size_constraints) = [] in
   let term, sort, _ =
     Fun.protect
       ~finally:(fun () -> e.sealing <- sealing)
       (fun () -> signature ~sorts:check_size_postulate e ctx type_)
   in
-  if not postulate then Sizes.default_signature e mark;
+  if not postulate then (
+    (* Patterns must see the sizes inferred from the whole signature.
+       Local definitions can still learn bounds from their enclosing body. *)
+    if
+      fresh_sizes && e.nesting = 0
+      && !(e.size_constraints) <> []
+      && Core.postponed e.core = []
+    then Sizes.solve ~signature:mark e ~default:false;
+    Sizes.default_signature e mark);
   (* A clause can determine its local assumptions as well as its own
      signature. The enclosing check owns their metavariable range.
      A size postulate still needs a known sort at this boundary. *)

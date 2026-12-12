@@ -24,6 +24,14 @@ let size_type e value =
         Some (Some bound)
     | _ -> None
 
+(* Recognize only a variable below a chain of builtin size successors. *)
+let rec size_index e = function
+  | App (Def suc, inner) when is_builtin e "SIZESUC" suc ->
+      Core.tick e.core;
+      size_index e inner
+  | Var index -> Some index
+  | _ -> None
+
 let infinity e =
   match builtin e "SIZEINF" with
   | Some id -> VDef (id, [])
@@ -443,6 +451,40 @@ and compute e id (info : datatype) =
      | _ -> ());
   current
 
+(* When checking a field of a sized constructor, a strictly positive
+   parameter can carry the recursive type. A dependent parameter still
+   requires equality. Never change the cached comparison polarities. *)
+and field_polarities e head =
+  let known = polarities e head in
+  let global = Core.global e.core head in
+  match (global.definition, Ids.find_opt e.session.occurrences head) with
+  | Datatype other, Some occurrences
+    when (not global.sealed) && other.defined && other.parameters > 0
+         && Array.length known >= other.parameters ->
+      let result = Array.copy known in
+      let rec type_parameter = function
+        | Pi (_, _, body) -> type_parameter body
+        | Sort _ -> true
+        | _ -> false
+      in
+      let rec visit position = function
+        | Pi (_, domain, rest) when position < other.parameters ->
+            Core.tick e.core;
+            if
+              position < Array.length occurrences
+              && (match occurrences.(position) with
+                 | Strict_pos | Guard_pos -> true
+                 | _ -> false)
+              && type_parameter domain
+              && not (Core.free_in 0 rest)
+            then result.(position) <- Covariant;
+            visit (position + 1) rest
+        | _ -> ()
+      in
+      visit 0 (Core.instantiate_solved e.core 0 global.type_);
+      result
+  | _ -> known
+
 (* [sizePolarity]: a constructor of a sized datatype takes a size [j] such
    that its target's size index is [j] plus successors, [j] occurs nowhere
    else in the target, and only covariantly in the later fields. *)
@@ -458,13 +500,7 @@ and size_constructor e id (info : datatype) candidate constructor =
     else
       match builtin_polarities e head with
       | Some known -> known
-      | None -> polarities e head
-  in
-  let rec size_index term =
-    match term with
-    | App (Def suc, inner) when is_builtin e "SIZESUC" suc -> size_index inner
-    | Var index -> Some index
-    | _ -> None
+      | None -> field_polarities e head
   in
   let _, target_arguments = Core.spine_view [] target in
   let index_argument = List.nth_opt target_arguments parameters in
@@ -481,7 +517,7 @@ and size_constructor e id (info : datatype) candidate constructor =
              target. *)
           let index = count - 1 - position in
           let linear =
-            match Option.bind index_argument size_index with
+            match Option.bind index_argument (size_index e) with
             | Some found when found = index ->
                 not (List.exists (Core.free_in index) others)
             | _ -> false
@@ -928,7 +964,10 @@ let default_signature e mark =
    that are [due] become ∞ as well: agx requires the metavariables of a
    local definition to be solved when it is finished, where upstream
    leaves them to the enclosing declaration, which sets them to ∞. *)
-let solve ?(due = fun _ -> false) e ~default =
+(* At a signature boundary, default only fresh unsolved endpoints in
+   the constraint clusters. The ordinary signature pass handles the
+   remaining unconstrained sizes. *)
+let solve ?signature ?(due = fun _ -> false) e ~default =
   if active e then (
     let constraints = List.rev !(e.size_constraints) in
     e.size_constraints := [];
@@ -1011,11 +1050,18 @@ let solve ?(due = fun _ -> false) e ~default =
                     cannot_solve e c "no size solves it")
               solution;
             constrained := ids @ !constrained;
-            if default then (
+            if default || Option.is_some signature then (
               (* A meta from an uncastable comparison still has its original
                  spine. It was absent from the solver, but can default to ∞
                  there before the comparison is retried in its own context. *)
-              let default_meta meta = assign e meta Size_solver.Infinity in
+              let default_meta ((id, _) as meta) =
+                if
+                  default
+                  || Option.fold ~none:false
+                       ~some:(fun mark -> id >= mark)
+                       signature
+                then assign e meta Size_solver.Infinity
+              in
               List.iter default_meta spines;
               List.iter
                 (fun (_, _, metas) -> List.iter default_meta metas)

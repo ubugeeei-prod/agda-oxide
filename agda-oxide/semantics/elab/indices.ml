@@ -413,16 +413,21 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
               ( datatype_of e info.datatype,
                 Option.map (Core.force e.core) domain )
             with
-            | Some { record = true; _ }, Some (VDef (id, spine))
-              when id = info.datatype -> (
-                (* A later field can depend on an earlier blocked equation.
-                   Keep the constructor telescope when decomposing records. *)
+            | Some { record; indices; _ }, Some (VDef (id, spine))
+              when id = info.datatype
+                   && (record
+                      || indices > 0 && Sizes.active e
+                         && Option.is_some info.index_fields) -> (
+                (* Keep dependent record fields and sized constructor
+                   fields at their equation types. A variable living at
+                   a smaller size cannot be solved at a larger one. *)
                 let parameters =
                   take info.parameters (arguments_of_spine spine)
                 in
                 let fields = List.rev (List.combine left_fields right_fields) in
                 match
-                  unify_telescope ~strict e ctx ~flexible left parameters fields
+                  unify_telescope ?index_fields:info.index_fields ~strict e ctx
+                    ~flexible left parameters fields
                 with
                 | Unified ctx -> unify_indices ~strict e ctx ~flexible rest
                 | Impossible -> Impossible
@@ -506,7 +511,8 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
    telescope. Distinct constructors of [D i] clash even with [i]
    unknown. At a variable type [B], neither endpoint determines the
    datatype of the equation. *)
-and unify_telescope ?fresh ~strict e ctx ~flexible data parameters equations =
+and unify_telescope ?fresh ?index_fields ~strict e ctx ~flexible data parameters
+    equations =
   let rec comparable (ctx : ctx) index solved type_ pending = function
     | [] -> List.rev pending
     | ((left, _) as pair) :: rest -> (
@@ -550,6 +556,14 @@ and unify_telescope ?fresh ~strict e ctx ~flexible data parameters equations =
         let outcome =
           match pair with
           | VDef (l, _), VDef (r, _) when l = Core.erased && r = Core.erased ->
+              Unified ctx
+          | l, r
+            when match index_fields with
+                 | Some fields ->
+                     fields.(Array.length fields - 1 - solved)
+                     && Core.convertible e.core ctx.level (refresh e ctx l)
+                          (refresh e ctx r)
+                 | None -> false ->
               Unified ctx
           | _ -> unify_indices ?fresh ?domain ~strict e ctx ~flexible [ pair ]
         in
