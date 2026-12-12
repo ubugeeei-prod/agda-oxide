@@ -93,6 +93,31 @@ module _ {A : Set} (x y : T A) (p q : x ≡ y) (r s : p ≡ q) where
       rejects ~bare:true
         (cube "T A" ^ "read : T Bool → Bool\nread (point x) = x\n")
         "unsupported: pattern matching on higher inductive types");
+  it "should compute all four sides with a reversed edge" (fun () ->
+      let bottle =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data K : Set where
+  pt other : K
+  h v : pt ≡ pt
+  w : other ≡ other
+  face : PathP (λ i → h (primINeg i) ≡ h i) v v
+west : (j : I) → face i0 j ≡ v j
+west j k = v j
+east : (j : I) → face i1 j ≡ v j
+east j k = v j
+south : (i : I) → face i i0 ≡ h (primINeg i)
+south i k = h (primINeg i)
+north : (i : I) → face i i1 ≡ h i
+north i k = h i
+|}
+      in
+      accepts ~bare:true bottle;
+      rejects ~bare:true
+        (bottle ^ "bad : (i : I) → face i i0 ≡ h i\nbad i j = h i\n")
+        "at the endpoint i0");
   it "should refuse to compile a square as a single interval split" (fun () ->
       let read = square ^ "read : T Bool → Bool\nread (point b) = true\n" in
       List.iter

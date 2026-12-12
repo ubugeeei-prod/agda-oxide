@@ -285,6 +285,9 @@ let cases =
     ( ".x/fixtures/git/cubical/Cubical/Data/Prod/Properties.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 53) );
+    ( ".x/fixtures/git/cubical/Cubical/HITs/KleinBottle/Base.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 5) );
     ( ".x/fixtures/git/cubical/Cubical/HITs/GroupoidTruncation/Base.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 3) );

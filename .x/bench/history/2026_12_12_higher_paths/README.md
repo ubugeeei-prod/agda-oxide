@@ -30,3 +30,12 @@ pair and alternate order over nine pairs under `/usr/bin/time -lp`.
 The instruction change is below 0.05%. Wall times vary by more than
 their median difference. This control measures the existing one- and
 two-dimensional checks. A cube changes verdict between builds.
+
+## Closed squares
+
+Repeat the same workload and procedure at `429f4d35` with and without
+[closed squares](../../../decisions/0841_closed_squares.md). All pairs
+had identical output. [Nine pairs](closed.csv) gave equal wall and
+user medians (0.07 and 0.04 seconds). Median peak RSS changed from
+21,299,200 to 21,266,432 bytes and retired instructions from 679,462,370
+to 679,359,262. This is a control for existing path declarations.

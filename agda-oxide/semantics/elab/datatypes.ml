@@ -331,6 +331,32 @@ let linear_index_fields e (info : datatype) fields type_ =
       Some seen
     else None
 
+(* A closed square can use an earlier line as an edge in either
+   direction. Only the fresh interval can occur in that application.
+   No unchecked field expression is hidden inside the path family. *)
+let closed_square e data slot left right x y =
+  let earlier constructor =
+    let info = constructor_of e constructor in
+    info.datatype = data && info.fields = 0
+  in
+  let boundary value =
+    match Core.force e.core value with
+    | VCon (constructor, []) -> earlier constructor
+    | _ -> false
+  in
+  let edge value =
+    match Core.path_constructor e.core (Core.force e.core value) with
+    | Some (constructor, [], point, _, _) when earlier constructor -> (
+        match Core.force e.core point with
+        | VRigid (i, []) -> i = slot
+        | point -> (
+            match Core.interval_view e.core point with
+            | Interval_complement (VRigid (i, [])) -> i = slot
+            | _ -> false))
+    | _ -> false
+  in
+  boundary left && boundary right && edge x && edge y
+
 let data e ctx token name params signature constructors =
   let id, inner =
     match (signature, existing_datatype e name) with
@@ -473,6 +499,12 @@ let data e ctx token name params signature constructors =
                           in
                           match path_type e target with
                           | None -> (depth + 1, target)
+                          | Some (_, edge, x, y)
+                            when depth = 0
+                                 && closed_square e id depth left right x y ->
+                              ( depth + 2,
+                                Core.apply e.core edge (VRigid (depth + 1, []))
+                              )
                           | Some (_, edge, x, y) ->
                               if
                                 (not
