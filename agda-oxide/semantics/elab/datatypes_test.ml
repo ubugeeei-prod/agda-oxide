@@ -189,6 +189,48 @@ north i k = h i
       rejects ~bare:true
         (bottle ^ "bad : (i : I) → face i i0 ≡ h i\nbad i j = h i\n")
         "at the endpoint i0");
+  it "should check a split inside a function path against both sets of faces"
+    (fun () ->
+      let segment =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+open import Agda.Primitive.Cubical
+data Segment : Set where
+  left right : Segment
+  edge alt : left ≡ right
+id swap : Bool → Segment → Segment
+id b x = x
+swap b left = left
+swap b right = right
+swap b (edge i) = alt i
+swap b (alt i) = edge i
+|}
+      in
+      let split target coordinate =
+        segment ^ "same : " ^ target
+        ^ "\n\
+           same i b left = left\n\
+           same i b right = right\n\
+           same i b (edge j) = edge " ^ coordinate ^ "\n"
+      in
+      let complete target coordinate =
+        split target coordinate ^ "same i b (alt j) = alt j\n"
+      in
+      accepts ~bare:true
+        (complete "id ≡ id" "j"
+       ^ "interior : (i j : I) → same i true (edge j) ≡ edge j\n\
+          interior i j k = edge j\n");
+      rejects ~bare:true (complete "swap ≡ id" "j") "at the endpoint i0";
+      rejects ~bare:true (complete "id ≡ swap" "j") "at the endpoint i1";
+      rejects ~bare:true
+        (complete "id ≡ id" "(primIMax j (primIMin i (primINeg i)))")
+        "at the endpoint i0";
+      rejects ~bare:true
+        (complete "id ≡ id" "(primIMin j (primIMax i (primINeg i)))")
+        "at the endpoint i1";
+      rejects ~bare:true (split "id ≡ id" "j") "incomplete pattern matching");
   it "should require a complete square pattern and compatible faces" (fun () ->
       let read = square ^ "read : T Bool → Bool\nread (point b) = true\n" in
       rejects ~bare:true read "incomplete pattern matching";

@@ -959,6 +959,21 @@ let direct_argument (p : problem) variable =
   | latest :: _ -> variable = latest.exposed_slot && variable = p.ctx.level - 1
   | [] -> false
 
+(* A function path exposes its interval as an argument. Its boundary
+   check applies each endpoint to all later arguments after refinement.
+   An interval from an earlier constructor split is not exposed. *)
+let compatible_boundaries e (p : problem) variable =
+  match p.boundaries with
+  | [] -> true
+  | [ (slot, _, _) ] ->
+      direct_argument p variable
+      && List.exists
+           (fun arg ->
+             Core.tick e.core;
+             arg.exposed_slot = slot)
+           p.exposed
+  | _ -> false
+
 (* Split the newest argument or a field of its refined constructor.
    Keep the path application so that restricting an interval computes
    its face. Index unification and emptiness never use this split. *)
@@ -967,7 +982,7 @@ let recursive_path_cases e (p : problem) variable token =
   | VDef (data, spine)
     when Ids.mem e.session.higher_inductive data
          && Options.cubical e.options = `Full
-         && p.boundaries = []
+         && compatible_boundaries e p variable
          && (direct_argument p variable
             ||
             match p.exposed with
