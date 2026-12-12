@@ -216,7 +216,8 @@ let jit_trial workload iterations =
         fun i ->
           let b = i land 1 = 1 in
           if run b <> expected b then failwith "indexed result"
-    | "vector-prepare" | "vector-reuse" | "vector-tail" ->
+    | "vector-prepare" | "vector-reuse" | "vector-tail" | "vector-head"
+    | "vector-source" ->
         let body =
           {|data Vec (A : Set) : Nat → Set where
   nil : Vec A zero
@@ -226,9 +227,11 @@ main false _ = zero
 main true (cons x _) = x
 |}
         in
-        let checked = check Core.Reference (source body) in
+        let source = source body in
+        let checked = check Core.Reference source in
         let entry = entry checked in
         let vector = Option.get (Jit.nonempty_vector [: 7 :]) in
+        let other = Option.get (Jit.nonempty_vector [: 42; 9 :]) in
         let long =
           Option.get (Jit.nonempty_vector (Iarray.init 4096 (fun _ -> 7)))
         in
@@ -237,15 +240,25 @@ main true (cons x _) = x
           Result.get_ok (Jit.prepare ~vector session ~entry)
         in
         let code = prepare session vector in
+        let raw = Iarray.init 1024 (fun _ -> 7) in
         fun i ->
           let b = i land 1 = 1 in
+          let changed_head = workload = "vector-head" && i land 2 <> 0 in
           let program =
             match workload with
+            | "vector-source" ->
+                let checked = check Core.Reference source in
+                let xs = Option.get (Jit.nonempty_vector raw) in
+                Result.get_ok
+                  (Jit.prepare ~vector:xs (Jit.session checked) ~entry)
+            | "vector-head" ->
+                prepare session (if changed_head then other else vector)
             | "vector-prepare" -> prepare (Jit.session checked) vector
             | "vector-tail" -> prepare session (if b then long else vector)
             | _ -> code
           in
-          if Jit.call program b <> Jit.Nat (if b then 7 else 0) then
+          let expected = if not b then 0 else if changed_head then 42 else 7 in
+          if Jit.call program b <> Jit.Nat expected then
             failwith "vector projection"
     | "head-reference" | "head-cached" | "head-native" | "field-reference"
     | "field-projection" -> (

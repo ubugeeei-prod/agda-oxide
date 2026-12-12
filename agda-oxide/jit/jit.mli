@@ -13,7 +13,10 @@ type residual =
 type vector
 
 val nonempty_vector : int iarray -> vector option
-(** Admit an immutable, nonempty sequence of nonnegative machine integers. *)
+(** Validate the entire nonempty input and keep its head and length. *)
+
+val nonempty_vector_of_string : string -> vector option
+(** Read comma-separated decimal naturals with the same element bounds. *)
 
 val specialize :
   ?vector:vector ->
@@ -35,7 +38,8 @@ val session : Check.t -> session
 val prepare :
   ?vector:vector -> session -> entry:int -> (compiled, Scalar.error) result
 (** Cache up to sixteen entries per checked revision. Eviction preserves
-    previously returned handles. *)
+    previously returned handles. Vector entries bind the checked projections to
+    the supplied head and length. *)
 
 val call : compiled -> bool -> value
 

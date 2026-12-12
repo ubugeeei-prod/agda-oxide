@@ -65,15 +65,25 @@ let interpret plan input =
 type vector = Nonempty.t
 
 let nonempty_vector = Nonempty.of_naturals
+let nonempty_vector_of_string = Nonempty.of_decimal_list
+
+let residual argument no yes =
+  match argument with
+  | Some input -> Constant (if input then yes else no)
+  | None when no = yes -> Constant no
+  | None -> Select { if_false = no; if_true = yes }
 
 let specialize ?vector checked ~entry ~argument =
   admitted (fun () ->
-      let if_false, if_true =
-        match vector with
-        | Some xs ->
-            let no, yes = Nonempty.project checked ~entry xs in
-            (Nat no, Nat yes)
-        | None -> (
+      match vector with
+      | Some xs -> (
+          let plan = Nonempty.compile checked ~entry in
+          let at b = Nat (Nonempty.select plan xs b) in
+          match argument with
+          | Some b -> Constant (at b)
+          | None -> residual None (at false) (at true))
+      | None ->
+          let no, yes =
             match Scalar.definition checked entry with
             | Core.Pi (_, Core.Def domain, Core.Def result), _
               when domain = result ->
@@ -81,17 +91,15 @@ let specialize ?vector checked ~entry ~argument =
                 (Bool (bits land 1 <> 0), Bool (bits land 2 <> 0))
             | _ ->
                 let no, yes = Constants.indexed_function () checked ~entry in
-                (decode (fst no) (snd no), decode (fst yes) (snd yes)))
-      in
-      match argument with
-      | Some input -> Constant (if input then if_true else if_false)
-      | None when if_false = if_true -> Constant if_false
-      | None -> Select { if_false; if_true })
+                (decode (fst no) (snd no), decode (fst yes) (snd yes))
+          in
+          residual argument no yes)
 
 type implementation =
   | Immediate of value
   | Interpreted of residual
   | Native of { code : Word_select.t; no : value; yes : value }
+  | Projected of { plan : Nonempty.plan; no : value; yes : value }
 
 (* Each cache belongs to a single checked snapshot. Published entries are
    self-contained: instructions embed only immediates, never HIR pointers. *)
@@ -99,46 +107,67 @@ type compiled = {
   owner : Check.t;
   entry : int;
   implementation : implementation;
-  vector_head : int;
 }
 
 type session = { checked : Check.t; slots : compiled option array }
 
 let session checked = { checked; slots = Array.make 16 None }
 
+let publish session ~entry implementation =
+  let program = { owner = session.checked; entry; implementation } in
+  session.slots.(entry land 15) <- Some program;
+  Ok program
+
+let scalar_implementation = function
+  | Constant value -> Immediate value
+  | Select { if_false; if_true } as plan -> (
+      let word = function Bool b -> Bool.to_int b | Nat n -> n in
+      match
+        Word_select.compile ~if_false:(word if_false) ~if_true:(word if_true)
+      with
+      | Some code -> Native { code; no = if_false; yes = if_true }
+      | None -> Interpreted plan)
+
 let prepare ?vector session ~entry =
-  let vector_head =
-    match vector with None -> -1 | Some xs -> Nonempty.head xs
-  in
-  let slot = entry land 15 in
-  match session.slots.(slot) with
-  | Some program when program.entry = entry && program.vector_head = vector_head
-    ->
-      Ok program
-  | _ ->
-      Result.bind (specialize ?vector session.checked ~entry ~argument:None)
-        (fun plan ->
-          let word = function Bool b -> Bool.to_int b | Nat n -> n in
-          let implementation =
-            match plan with
-            | Constant value -> Immediate value
-            | Select { if_false; if_true } -> (
-                match
-                  Word_select.compile ~if_false:(word if_false)
-                    ~if_true:(word if_true)
-                with
-                | Some code -> Native { code; no = if_false; yes = if_true }
-                | None -> Interpreted plan)
-          in
-          let program =
-            { owner = session.checked; entry; vector_head; implementation }
-          in
-          session.slots.(slot) <- Some program;
-          Ok program)
+  match (vector, session.slots.(entry land 15)) with
+  | Some xs, Some ({ entry = id; implementation = Projected p; _ } as hit)
+    when id = entry -> (
+      let no = Nonempty.select p.plan xs false
+      and yes = Nonempty.select p.plan xs true in
+      match (p.no, p.yes) with
+      | Nat n, Nat y when n = no && y = yes -> Ok hit
+      | _ ->
+          publish session ~entry
+            (Projected { plan = p.plan; no = Nat no; yes = Nat yes }))
+  | Some xs, _ -> (
+      match admitted (fun () -> Nonempty.compile session.checked ~entry) with
+      | Error _ as error -> error
+      | Ok plan ->
+          publish session ~entry
+            (Projected
+               {
+                 plan;
+                 no = Nat (Nonempty.select plan xs false);
+                 yes = Nat (Nonempty.select plan xs true);
+               }))
+  | ( None,
+      Some
+        ({
+           entry = id;
+           implementation = Immediate _ | Interpreted _ | Native _;
+           _;
+         } as hit) )
+    when id = entry ->
+      Ok hit
+  | None, _ -> (
+      match specialize session.checked ~entry ~argument:None with
+      | Error _ as error -> error
+      | Ok plan -> publish session ~entry (scalar_implementation plan))
 
 let call program input =
   match program.implementation with
   | Immediate value -> value
+  | Projected p -> if input then p.yes else p.no
   | Interpreted plan -> interpret plan input
   | Native { code; no; yes } -> (
       let word = Word_select.call code input in

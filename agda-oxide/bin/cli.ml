@@ -630,20 +630,9 @@ let nonnegative name set value =
   set value
 
 let vector_argument value =
-  let invalid () =
-    raise (Arg.Bad "--vector expects comma-separated natural numbers")
-  in
-  let natural s =
-    if
-      String.length s = 0
-      || not (String.for_all (function '0' .. '9' -> true | _ -> false) s)
-    then invalid ();
-    match int_of_string_opt s with Some n when n >= 0 -> n | _ -> invalid ()
-  in
-  let elements =
-    String.split_on_char ',' value |> List.map natural |> Iarray.of_list
-  in
-  match Jit.nonempty_vector elements with Some xs -> xs | None -> invalid ()
+  match Jit.nonempty_vector_of_string value with
+  | Some xs -> xs
+  | None -> raise (Arg.Bad "--vector expects comma-separated natural numbers")
 
 let mode_options settings = function
   | Proving ->

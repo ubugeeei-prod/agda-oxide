@@ -35,18 +35,32 @@ main true (cons x _) = x
 ```
 
 With `agx run --arg true --vector 7,8,9 FILE` the result is `7`. The input
-boundary checks each element once. Specialization checks the family and
-constructor indices and follows the reachable constructor in the checked
-case tree. Only the head can reach the residual. A warmed session can
-reuse a handle across lengths and tails with the same head.
+boundary validates every decimal Nat and retains the head and element count.
+The checked constructor indices identify the hidden `n` with the predecessor
+of that count. Each Boolean branch can return a literal, the head, `n` or
+`suc n`. Ordinary checked projection helpers can contribute those results,
+including the level-polymorphic standard-library definitions below.
+
+```agda
+open import Data.Vec.Base using (Vec; length; head)
+
+main : {n : Nat} → Bool → Vec Nat (suc n) → Nat
+main false xs = length xs
+main true xs = head xs
+```
+
+The JIT follows the actual case trees. Helper applications and the closed
+solutions of inferred arguments share the 256-visit budget with both branches.
+A vector preparation session reuses those two projections across inputs.
+When the observed results change, it binds a new pair of values. Calling a
+retained vector handle selects one of that handle's two values.
 [Projection model](nonempty.agda)
 
-For repeated calls, `Jit.prepare session ~entry` materializes an unknown-input
-selection once. The session pins one checked snapshot and has sixteen cache
-slots. Each published handle keeps its origin and native code alive across
-eviction and source edits. The native mapping contains only immediate data
-and becomes executable after encoding finishes. If mappings are unavailable,
-the same handle interprets the residual. [API](jit.mli) · [Word selection](../../lib/word_select/word_select.mli)
+For repeated calls, `Jit.prepare session ~entry` pins one checked snapshot
+and caches up to sixteen entries. A returned handle remains valid across
+eviction or source edits. A varying scalar Boolean selection can still use
+an executable word selector or interpret its residual when executable memory
+is unavailable. [API](jit.mli) · [Word selection](../../lib/word_select/word_select.mli)
 
 `agx check --eval-mode reference|cached|native|projection FILE` selects an independent
 experiment inside type checking. The default is `reference`. The cached and native modes

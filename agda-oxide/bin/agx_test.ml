@@ -152,9 +152,37 @@ main true (cons x _) = x
       equal_string ~expected:"0\n" (run "false" "4" 0).stdout;
       List.iter
         (fun xs -> containing (run "false" xs 2).stderr "--vector expects")
-        [ ""; "1,"; "1,-2"; "0x8" ];
+        [
+          "";
+          "1,";
+          "1,-2";
+          "0x8";
+          "1," ^ Int64.to_string (Int64.succ (Int64.of_int max_int));
+        ];
       containing (run_with_exit ~input 2 [ "run"; "--vector"; "1"; "-" ]).stderr
         "--vector requires --arg");
+  it "should return the supplied vector length or head through checked helpers"
+    (fun () ->
+      let input =
+        {|module test where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+data Vec (A : Set) : Nat → Set where
+  nil : Vec A zero
+  cons : {n : Nat} → A → Vec A n → Vec A (suc n)
+length : {n : Nat} → Vec Nat n → Nat
+length {n} _ = n
+main : {n : Nat} → Bool → Vec Nat (suc n) → Nat
+main false xs = length xs
+main true (cons x _) = x
+|}
+      in
+      let run b vector =
+        (run_with_exit ~input 0 [ "run"; "--arg"; b; "--vector"; vector; "-" ])
+          .stdout
+      in
+      equal_string ~expected:"3\n" (run "false" "0007,0,19");
+      equal_string ~expected:"7\n" (run "true" "0007,0,19"));
   it "should print help and version and check fixtures without PATH" (fun () ->
       containing (run_with_exit 0 [ "--help" ]).stdout "Usage: agx";
       containing (run_with_exit 0 [ "--version" ]).stdout "agx (development)";
