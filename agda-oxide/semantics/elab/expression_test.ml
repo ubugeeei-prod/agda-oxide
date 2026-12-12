@@ -3,6 +3,44 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should exclude arrow domains from copattern captures under with"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let types =
+        {|
+record R : Set where
+  no-eta-equality
+  field get : Bool
+open R
+
+data Stamp (r : R) : Bool → Set where
+  yes : Stamp r true
+
+|}
+      in
+      let clause domain =
+        types ^ "test : (f : Bool → Bool) (x : Bool) → " ^ domain
+        ^ {|
+       Stamp (λ where .get → x) (f x)
+test f x eq with f x
+test f x refl | true = yes
+|}
+      in
+      accepts ~options (clause "f x ≡ true →");
+      List.iter
+        (fun binder ->
+          rejects ~options (clause binder)
+            "the type of the generated with-function is not well-formed")
+        [ "(p : f x ≡ true) →"; "(_ : f x ≡ true) →" ];
+      accepts ~options
+        (types
+       ^ {|
+test : (f : Bool → Bool) (x : Bool) → f x ≡ true → (y : Bool) →
+       Stamp (λ where .get → y) (f x)
+test f x eq y with f x
+test f x refl y | true = yes
+|}
+        ));
   it "should specialize a polymorphic proof before comparing relation indices"
     (fun () ->
       let proof ?(parameters = "{ℓ} {A : Set ℓ}") conclusion application =

@@ -989,8 +989,18 @@ and function_binder e binder domain_sort codomain_sort =
       | _ -> binder)
   | _ -> binder
 
-and arrow_type e ctx (expr : Parse.expr) ~erased (domain : Parse.expr) codomain
-    =
+(* A nondependent arrow contributes a binder to the resulting Pi, but
+   its codomain is checked outside that binder. Shift each component
+   of a chain once, after checking it in the source context. *)
+and under_arrows e ctx count term =
+  if count = 0 || ctx.level = 0 then term
+  else
+    Quotation.map_variables e.core
+      (fun bound index -> Core.var (bound + index + count))
+      term
+
+and arrow_type e ctx count (expr : Parse.expr) ~erased (domain : Parse.expr)
+    codomain =
   let domain, irrelevant =
     match domain.form with
     | Parse.Dot inner -> (inner, true)
@@ -1014,26 +1024,25 @@ and arrow_type e ctx (expr : Parse.expr) ~erased (domain : Parse.expr) codomain
     irrelevant || proposition_domain e ctx domain_sort domain_value
   in
   let binder = { (Core.explicit "_") with visibility; irrelevant; erased } in
-  (* An unnamed argument cannot be used in the codomain, not even by
-     instance search: Agda checks a non-dependent function type without
-     its domain in the context. *)
-  let inner =
-    Context.bind ~accessible:false e.core ctx "" binder domain_value
-  in
-  let codomain_term, codomain_sort = check_type e inner codomain in
+  let codomain_term, codomain_sort = arrow_tail e ctx (count + 1) codomain in
   let binder = function_binder e binder domain_sort codomain_sort in
-  ( Pi (binder, domain_term, codomain_term),
+  ( Pi (binder, under_arrows e ctx count domain_term, codomain_term),
     function_sort e ctx expr.first domain_sort codomain_sort )
 
-and check_type e ctx (expr : Parse.expr) =
+and check_type e ctx expr = arrow_tail e ctx 0 expr
+
+and arrow_tail e ctx count (expr : Parse.expr) =
   Core.set_origin e.core expr.first;
   match expr.form with
-  | Parse.Paren inner -> check_type e ctx inner
-  | Parse.Pi (bindings, body) -> pi_type e ctx (lambda_names e bindings) body
+  | Parse.Paren inner -> arrow_tail e ctx count inner
   | Parse.Erased_arrow (_, domain, codomain) ->
-      arrow_type e ctx expr ~erased:true domain codomain
+      arrow_type e ctx count expr ~erased:true domain codomain
   | Parse.Arrow (domain, codomain) ->
-      arrow_type e ctx expr ~erased:false domain codomain
+      arrow_type e ctx count expr ~erased:false domain codomain
+  | _ when count > 0 ->
+      let term, sort = check_type e ctx expr in
+      (under_arrows e ctx count term, sort)
+  | Parse.Pi (bindings, body) -> pi_type e ctx (lambda_names e bindings) body
   | _ -> (
       (* What is not a function type is a term; the sorts in it are used. *)
       let unused = e.sorts_unused in

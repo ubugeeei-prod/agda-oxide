@@ -23,6 +23,24 @@ module RecordPattern where
   computes : result ≡ 1
   computes = refl
 
+module ArrowScope where
+  open import Agda.Builtin.Bool using (Bool; true)
+  record R : Set where
+    no-eta-equality
+    field get : Bool
+  open R
+
+  data Stamp (r : R) : Bool → Set where
+    yes : Stamp r true
+
+  test : (f : Bool → Bool) (x : Bool) → f x ≡ true →
+         Stamp (λ where .get → x) (f x)
+  test f x eq with f x
+  test f x refl | true = yes
+
+  computes : (x : Bool) → test (λ _ → true) x refl ≡ yes
+  computes x = refl
+
 module InferredRecord where
   module Qualified where
     record Witness (A : Set) : Set where
