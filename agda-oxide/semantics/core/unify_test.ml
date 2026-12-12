@@ -455,6 +455,46 @@ let () =
       check ~whole:false ~expected:false ();
       check ~same:true ~expected:false ();
       check ~capture:true ~expected:false ());
+  it "should invert a unique projected input beside independent observations"
+    (fun () ->
+      let check ?(eta = true) ?(irrelevant = false) ?(source = 1)
+          ?(duplicate = false) ?(freeze = false) ~expected () =
+        let st = create ~max_steps:4096 () in
+        let constructor, first, second = pair st ~irrelevant in
+        let data = (constructor_info st constructor).datatype in
+        (datatype_info st data).eta <- eta;
+        let projection id = if id = first then Some (data, 0) else None in
+        let meta = fresh_meta st in
+        if freeze then freeze_meta st meta;
+        let observe field =
+          let arg = VRigid (source, [ field ]) in
+          VRigid (2, [ EApp arg; EProj (0, first) ])
+        in
+        let fields =
+          [ observe (EProj (1, second)); observe (EProj (0, first)) ]
+        in
+        let inputs = if duplicate then [ EApp (variable 0) ] else [] in
+        let left =
+          VFlex
+            ( meta,
+              EApp (VCon (constructor, fields)) :: EApp (variable 0) :: inputs
+            )
+        in
+        let right = VRigid (0, [ EProj (0, first) ]) in
+        Unify.equate st 3 left right;
+        assert_eq ~expected:false (meta_solved st meta);
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected (Unify.convertible st 3 left right);
+        assert_eq ~expected (meta_solved st meta);
+        equal_int ~expected:0 (depth st)
+      in
+      check ~expected:true ();
+      check ~freeze:true ~expected:false ();
+      check ~source:0 ~expected:false ();
+      check ~duplicate:true ~expected:false ();
+      check ~eta:false ~expected:false ();
+      check ~irrelevant:true ~expected:false ());
   it "should keep the common positions of two linear variable spines" (fun () ->
       let st = create ~max_steps:4096 () in
       let meta = fresh_meta st in

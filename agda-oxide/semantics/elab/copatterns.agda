@@ -10,6 +10,30 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 
 data ⊥ : Set where
 
+-- The law constrains the first argument even though the second
+-- argument is a pair of observations. Check the result on arbitrary
+-- inputs, including ones outside the law.
+module LaterLaw where
+  record Op : Set where
+    field identity : ℕ → ℕ
+  open Op
+
+  Pair : Set
+  Pair = Σ ℕ (λ _ → ℕ)
+
+  record Law (z : Pair) : Set where
+    field
+      app : Pair → Pair → ℕ
+      law : (x : Pair) → app x z ≡ fst x
+  open Law
+
+  left : (op : Op) (s : Pair) → Law (identity op (fst s) , identity op (snd s))
+  left op s .app x y = _
+  left op s .law x = refl
+
+  computes : (op : Op) (s x y : Pair) → app (left op s) x y ≡ fst x
+  computes op s x y = refl
+
 module FieldBoundaries where
   record Stream : Set where
     coinductive

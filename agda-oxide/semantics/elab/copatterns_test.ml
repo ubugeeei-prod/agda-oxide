@@ -503,6 +503,45 @@ record Stream (A : Set) : Set where
 open Stream
 |}
   in
+  it "should infer a projection from a later field and recheck all laws"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let law equation body extra =
+        {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+
+record Op : Set where
+  field identity : Nat → Nat
+open Op
+
+Pair = Σ Nat (λ _ → Nat)
+
+record Law (z : Pair) : Set where
+  field
+    app : Pair → Pair → Nat
+    law : (x : Pair) → |}
+        ^ equation ^ "\n"
+        ^ (if extra then "    other : (x : Pair) → app x z ≡ snd x\n" else "")
+        ^ {|
+open Law
+test : (op : Op) (s : Pair) → Law (identity op (fst s) , identity op (snd s))
+test op s .app x y = |}
+        ^ body ^ "\ntest op s .law x = refl\n"
+        ^ if extra then "test op s .other x = refl\n" else ""
+      in
+      let left = "app x z ≡ fst x" in
+      accepts ~bare:true ~options (law left "_" false);
+      accepts ~bare:true ~options (law "app z x ≡ snd x" "_" false);
+      rejects ~bare:true ~options (law left "snd x" false) "!=<";
+      rejects ~bare:true ~options (law left "_" true) "!=<";
+      rejects ~bare:true ~options
+        (law "app x x ≡ fst x" "_" false)
+        "unsolved metavariable";
+      rejects ~bare:true ~options
+        (law "fst x ≡ fst x" "_" false)
+        "unsolved metavariable");
   it "should check both endpoints of coinductive input projections" (fun () ->
       let options = "{-# OPTIONS --cubical --safe --guardedness #-}\n" in
       let path left right clauses =

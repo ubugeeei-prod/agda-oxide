@@ -3043,11 +3043,56 @@ let try_stuck_family ?(projection = fun _ -> None) st =
     eta_record st info.datatype
     && not (Array.exists Fun.id (datatype_info st info.datatype).irrelevant)
   in
+  (* In [?m p (f .op (x .a) , g .op (x .b)) = p .a] neither
+     component of the eta pair can supply a projection of [p].
+     Invert the unique bare [p] if the remaining variables and all
+     the observations in that pair are independent of it. *)
+  let project_input meta spine source field id =
+    let observation value =
+      tick st;
+      match force st value with
+      | VRigid (r, [ EApp arg; EProj _ ]) when r <> source -> (
+          match force st arg with
+          | VRigid (s, [ EProj _ ]) -> s <> source
+          | _ -> false)
+      | _ -> false
+    in
+    let rec collect slot at seen = function
+      | [] -> seen && at >= 0 && install st meta slot (Proj (Var at, field, id))
+      | EProj _ :: _ -> false
+      | EApp arg :: rest -> (
+          tick st;
+          match force st arg with
+          | VRigid (r, []) when r <> source -> collect (slot + 1) at seen rest
+          | VRigid (_, []) when at < 0 -> collect (slot + 1) slot seen rest
+          | VCon (c, fs)
+            when (not seen) && invertible_record c && fs <> []
+                 && List.compare_length_with fs (constructor_info st c).fields
+                    = 0
+                 && List.for_all observation fs ->
+              collect (slot + 1) at true rest
+          | _ -> false)
+    in
+    match projection id with
+    | Some (data, index) when index = field && eta_record st data ->
+        let info = datatype_info st data in
+        info.defined
+        && field < Array.length info.projections
+        && info.projections.(field) = id
+        && (not (irrelevant_field info field))
+        && collect 0 (-1) false spine
+    | _ -> false
+  in
   let candidate level meta spine value =
     if st.metas.(meta).kept || st.metas.(meta).frozen then false
     else
       match (spine, value) with
-      | _, VRigid (source, _ :: _) -> prune_field level meta spine source value
+      | _, VRigid (source, (_ :: _ as elims)) -> (
+          prune_field level meta spine source value
+          ||
+          match elims with
+          | [ EProj (field, id) ] -> project_input meta spine source field id
+          | _ -> false)
       | EApp argument :: _, VRigid (variable, []) -> (
           (* Invert [?g (r .field) = r] only if this projection supplies
              the whole record by eta. Reuse the ordinary pattern inverse
