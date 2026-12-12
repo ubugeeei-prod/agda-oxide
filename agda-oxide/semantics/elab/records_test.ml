@@ -148,6 +148,47 @@ record Sub (R : ℕ → ℕ → Set) : Set₁ where
 
 let () =
   describe "records" @@ fun it ->
+  it "should keep instance parameters in the record module and its constructor"
+    (fun () ->
+      let source =
+        {|
+record C (A : Set) : Set where
+  field get : A
+open C {{...}}
+record R (A : Set) {{c : C A}} : Set where
+  constructor make
+  field n : A
+  value : A
+  value = get
+postulate
+  c : C ℕ
+  r : R ℕ {{c}}
+|}
+      in
+      accepts
+        (source
+       ^ {|
+x : ℕ
+x = R.value {ℕ} {{c}} r
+y : ℕ
+y = R.n {ℕ} {{c}} r
+z : R ℕ {{c}}
+z = make {ℕ} {{c}} 1
+fromType : R ℕ {{c}}
+fromType = make 1
+instance
+  inst : C ℕ
+  inst = c
+inferred = make {ℕ} 1
+|}
+        );
+      rejects
+        (source ^ "bad : ℕ\nbad = R.value {ℕ} {c} r\n")
+        "unexpected hidden argument";
+      rejects
+        (source ^ "bad : R ℕ {{c}}\nbad = make {ℕ} {c} 1\n")
+        "unexpected hidden argument";
+      rejects (source ^ "bad = make {ℕ} 1\n") "No instance of type C");
   it "should erase fields declared with @0" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let record =

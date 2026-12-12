@@ -259,27 +259,29 @@ let close_above level ctx term =
   in
   go (ctx.level - level) ctx.binders ctx.telescope term
 
-(* The same with every slot hidden, as constructors and projections take
-   their parameters. *)
+(* As in Agda's hideOrKeepInstance, ordinary parameters become implicit
+   and instance parameters remain available to instance search. *)
+let hide_parameter (binder : binder) =
+  match binder.visibility with
+  | Explicit -> { binder with visibility = Implicit }
+  | Implicit | Instance -> binder
+
 let close_hidden ctx term =
   List.fold_left2
-    (fun body (binder : binder) type_ ->
-      Pi ({ binder with visibility = Implicit }, Lazy.force type_, body))
+    (fun body binder type_ ->
+      Pi (hide_parameter binder, Lazy.force type_, body))
     term ctx.binders ctx.telescope
 
 (* As upstream's [addConstant] closes a copy that still projects: every
    slot hidden except instance ones, and with [keep_last] the last slot, the
    record value the copy was given, as it is. *)
 let close_projection_copy ~keep_last ctx term =
-  let hide (binder : binder) =
-    match binder.visibility with
-    | Instance -> binder
-    | Explicit | Implicit -> { binder with visibility = Implicit }
-  in
   let _, closed =
     List.fold_left2
       (fun (last, body) (binder : binder) type_ ->
-        let binder = if last && keep_last then binder else hide binder in
+        let binder =
+          if last && keep_last then binder else hide_parameter binder
+        in
         (false, Pi (binder, Lazy.force type_, body)))
       (true, term) ctx.binders ctx.telescope
   in

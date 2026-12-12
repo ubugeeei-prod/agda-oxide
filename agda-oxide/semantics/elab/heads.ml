@@ -305,8 +305,9 @@ let constructor_fields ~check ?(fixed = 0) e ctx id known
       | VPi (binder, domain, closure) ->
           let given, arguments =
             match arguments with
-            | ({ arg_visibility = Implicit; arg_name; _ } as argument) :: rest
+            | ({ arg_visibility; arg_name; _ } as argument) :: rest
               when slot >= fixed
+                   && arg_visibility = binder.visibility
                    &&
                    match arg_name with
                    | None -> true
@@ -328,6 +329,10 @@ let constructor_fields ~check ?(fixed = 0) e ctx id known
                   expected;
                 value
             | None, Some value -> value
+            | None, None when binder.visibility = Instance ->
+                eval e ctx
+                  (Instances.resolve_binder e ctx (Core.origin e.core) binder
+                     domain)
             | None, None ->
                 eval e ctx (typed_meta e ctx (Core.origin e.core) domain)
           in

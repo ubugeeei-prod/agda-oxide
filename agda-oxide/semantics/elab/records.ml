@@ -490,14 +490,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       | [] -> ()
       | declarations ->
           let hidden =
-            {
-              inner with
-              binders =
-                List.map
-                  (fun (binder : binder) ->
-                    { binder with visibility = Implicit })
-                  inner.binders;
-            }
+            { inner with binders = List.map hide_parameter inner.binders }
           in
           let over = bind e hidden "" (Core.explicit "r") record_type in
           let prepare () =

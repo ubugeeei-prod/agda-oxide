@@ -59,6 +59,9 @@ let cases =
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/List.agda",
       haskell,
       Check (Ok 38) );
+    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Eq/Def.agda",
+      haskell,
+      Check (Ok 21) );
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Applicative/List.agda",
       haskell,
       Check (Ok 20) );

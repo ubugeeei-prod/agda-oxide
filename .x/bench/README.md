@@ -965,3 +965,13 @@ OxCaml dev binaries reported the same 386 definitions. Ten alternating
 fresh-process pairs after two warmups on Darwin arm64 gave median
 wall times of 15.855 ms at `fa9a67e0` and 15.405 ms with the revised
 handler. [Raw times in milliseconds](history/2026_12_12_rewrite_arguments/samples.csv).
+
+## Record parameter visibility
+
+The [telescope change](../decisions/0802_record_parameter_visibility.md)
+affects constructor checking. The pinned OxCaml dev binaries at
+`e191a10f` and with the change printed identical output for all 2,099
+definitions in Data.Nat.Properties. Ten alternating fresh-process
+pairs after two warm-up pairs on Darwin arm64 gave median wall times
+of 415.375 and 413.635 ms. Other builds were running on this host.
+[Raw times](history/2026_12_12_record_parameter_visibility/control.csv).
