@@ -1,0 +1,335 @@
+diff --git a/agda-oxide/jit/jit.ml b/agda-oxide/jit/jit.ml
+index 6363e0ae..5fa7d4b5 100644
+--- a/agda-oxide/jit/jit.ml
++++ b/agda-oxide/jit/jit.ml
+@@ -66,7 +66,7 @@ type vector = Nonempty.t
+
+ let nonempty_vector = Nonempty.of_naturals
+
+-let specialize ?vector checked ~entry ~argument =
++let eager ?vector checked ~entry ~argument =
+   admitted (fun () ->
+       let if_false, if_true =
+         match vector with
+@@ -88,6 +88,44 @@ let specialize ?vector checked ~entry ~argument =
+       | None when if_false = if_true -> Constant if_false
+       | None -> Select { if_false; if_true })
+
++type demands = { snapshot : Check.t; no : value Lazy.t; yes : value Lazy.t }
++
++let admit_demands checked ~entry =
++  let pack no yes = { snapshot = checked; no; yes } in
++  match
++    admitted (fun () ->
++        match Scalar.definition checked entry with
++        | Core.Pi (_, Core.Def domain, Core.Def result), _ -> domain = result
++        | _ -> false)
++  with
++  | Error reason -> Error reason
++  | Ok true ->
++      Result.map
++        (fun plan ->
++          pack
++            (Lazy.from_val (interpret plan false))
++            (Lazy.from_val (interpret plan true)))
++        (eager checked ~entry ~argument:None)
++  | Ok false ->
++      admitted (fun () ->
++          let no, yes =
++            Constants.indexed_demands () checked ~entry
++              ~boolean:(fun n -> Bool (n = 1))
++              ~natural:(fun n -> Nat n)
++          in
++          pack no yes)
++
++let demand_origin plan = plan.snapshot
++let demand plan input = Lazy.force (if input then plan.yes else plan.no)
++
++let specialize ?vector checked ~entry ~argument =
++  match (vector, argument) with
++  | None, Some input ->
++      Result.map
++        (fun plan -> Constant (demand plan input))
++        (admit_demands checked ~entry)
++  | _ -> eager ?vector checked ~entry ~argument
++
+ type implementation =
+   | Immediate of value
+   | Interpreted of residual
+diff --git a/agda-oxide/jit/jit.mli b/agda-oxide/jit/jit.mli
+index f8885a7b..b257d283 100644
+--- a/agda-oxide/jit/jit.mli
++++ b/agda-oxide/jit/jit.mli
+@@ -27,6 +27,12 @@ val specialize :
+
+ val interpret : residual -> bool -> value
+
++type demands
++
++val admit_demands : Check.t -> entry:int -> (demands, Scalar.error) result
++val demand_origin : demands -> Check.t
++val demand : demands -> bool -> value
++
+ type session
+ type compiled
+
+diff --git a/agda-oxide/jit/jit_test.ml b/agda-oxide/jit/jit_test.ml
+index 82358258..fbe01888 100644
+--- a/agda-oxide/jit/jit_test.ml
++++ b/agda-oxide/jit/jit_test.ml
+@@ -118,4 +118,97 @@ let () =
+         Jit.specialize checked ~entry:(last checked) ~argument:(Some true)
+       with
+       | Error (Scalar.Unsupported_entry _) -> ()
+-      | _ -> Test.fail "specialization concealed an unsupported arm")
++      | _ -> Test.fail "specialization concealed an unsupported arm");
++  let family = "F : Bool → Set\nF false = Nat\nF true = Bool\n" in
++  let indexed ?(prefix = "") body =
++    check
++      (prefix ^ family ^ "main : (b : Bool) → F b\nmain false = " ^ body
++     ^ "\nmain true = true\n")
++  in
++  let compare checked expected =
++    let entry = last checked in
++    let eager = Jit.specialize checked ~entry ~argument:None in
++    let plan = Jit.admit_demands checked ~entry in
++    List.iter
++      (fun b ->
++        let result = Result.map (fun p -> Jit.demand p b) plan in
++        assert_eq
++          ~expected:(Result.map (fun p -> Jit.interpret p b) eager)
++          result;
++        assert_eq ~expected:(expected b) result;
++        assert_eq
++          ~expected:(Result.map (fun v -> Jit.Constant v) result)
++          (Jit.specialize checked ~entry ~argument:(Some b)))
++      [ true; true; false; true; false ]
++  in
++  it "should retain the result at each index after a checked source edit"
++    (fun () ->
++      let old = indexed "(9 - 14) + (6 * 7)" in
++      let saved = Result.get_ok (Jit.admit_demands old ~entry:(last old)) in
++      compare (indexed "suc 6") (fun b ->
++          Ok (if b then Jit.Bool true else Nat 7));
++      Test.require (Jit.demand_origin saved == old) "lost the admitted snapshot";
++      assert_eq ~expected:(Jit.Nat 42) (Jit.demand saved false));
++  it "should check an unrequested arm for unsupported terms and overflow"
++    (fun () ->
++      let bad = indexed ~prefix:"postulate missing : Nat\n" "missing" in
++      let entry = last bad in
++      (match Jit.specialize bad ~entry ~argument:None with
++      | Error (Scalar.Unsupported_entry _ as e) ->
++          compare bad (fun _ -> Error e)
++      | _ -> Test.fail "unsupported control was admitted");
++      let large = string_of_int max_int in
++      List.iter
++        (fun term ->
++          compare (indexed term) (fun _ -> Error Scalar.out_of_range))
++        [ "(" ^ large ^ " + 1) * 0"; "(" ^ large ^ " * 2) - " ^ large ];
++      compare
++        (indexed ("(" ^ large ^ " - " ^ large ^ ") + 7"))
++        (fun b -> Ok (if b then Jit.Bool true else Jit.Nat 7)));
++  it "should preserve the shared 256 visits on both sides of the limit"
++    (fun () ->
++      let aliases = Buffer.create 8192 in
++      Buffer.add_string aliases "a0 : Nat\na0 = 42\n";
++      for i = 1 to 254 do
++        Printf.bprintf aliases "a%d : Nat\na%d = a%d\n" i i (i - 1)
++      done;
++      let run n =
++        indexed ~prefix:(Buffer.contents aliases) ("a" ^ string_of_int n)
++      in
++      compare (run 253) (fun b -> Ok (if b then Jit.Bool true else Jit.Nat 42));
++      compare (run 254) (fun _ -> Error Scalar.visit_limit));
++  it "should agree for small arithmetic terms in either index order" (fun () ->
++      List.iter
++        (fun (op, eval) ->
++          List.iter
++            (fun x ->
++              List.iter
++                (fun y ->
++                  let term = Printf.sprintf "(%d %s %d) * 2" x op y in
++                  let n = eval x y * 2 in
++                  compare (indexed term) (fun b ->
++                      Ok (if b then Jit.Bool true else Jit.Nat n));
++                  let reversed =
++                    check
++                      ("F : Bool → Set\nF false = Bool\nF true = Nat\n"
++                     ^ "main : (b : Bool) → F b\n\
++                        main false = false\n\
++                        main true = " ^ term ^ "\n")
++                  in
++                  compare reversed (fun b ->
++                      Ok (if b then Jit.Nat n else Jit.Bool false)))
++                [ 0; 1; 8 ])
++            [ 0; 1; 7 ])
++        [ ("+", ( + )); ("-", fun x y -> max 0 (x - y)); ("*", ( * )) ]);
++  it "should reject an ill-typed branch before runtime admission" (fun () ->
++      match
++        Check.run ~path:"bad.agda"
++          (Source.of_string
++             ("module bad where\n\
++               open import Agda.Builtin.Bool\n\
++               open import Agda.Builtin.Nat\n" ^ family
++            ^ "main : (b : Bool) → F b\nmain true = false\nmain false = true\n"
++             ))
++      with
++      | Error _ -> ()
++      | Ok _ -> Test.fail "ill-typed branch reached runtime admission")
+diff --git a/agda-oxide/semantics/scalar/scalar.ml b/agda-oxide/semantics/scalar/scalar.ml
+index f11fc213..f3239137 100644
+--- a/agda-oxide/semantics/scalar/scalar.ml
++++ b/agda-oxide/semantics/scalar/scalar.ml
+@@ -277,14 +277,14 @@ module Make (Code : Code) = struct
+          magnitude;
+        }
+
+-  let rec emit_nat state owner term =
++  let rec fold_nat literal binary state owner term =
+     spend state;
+     match term with
+     | Core.Lit (Core.Nat number) when number >= 0 -> literal state.code number
+     | Core.Con id when id = state.layout.zero -> literal state.code 0
+     | Core.App (Core.Con id, operand) when id = state.layout.suc ->
+-        let value = emit_nat state owner operand in
+-        emit_binary state.code Plus value (literal state.code 1)
++        let value = fold_nat literal binary state owner operand in
++        binary state.code Plus value (literal state.code 1)
+     | Core.Def id -> (
+         earlier ~owner id;
+         match definition state.checked id with
+@@ -293,17 +293,19 @@ module Make (Code : Code) = struct
+               { tree = Some (Core.Body term); constant = None; builtin = None }
+           )
+           when datatype = state.layout.datatype ->
+-            emit_nat state id term
++            fold_nat literal binary state id term
+         | _ -> unsupported_value "expected a closed natural definition")
+     | Core.App (Core.App (Core.Def id, left), right) ->
+         earlier ~owner id;
+         spend state;
+         let operation = arithmetic state.checked state.layout.datatype id in
+-        let left = emit_nat state owner left in
+-        let right = emit_nat state owner right in
+-        emit_binary state.code operation left right
++        let left = fold_nat literal binary state owner left in
++        let right = fold_nat literal binary state owner right in
++        binary state.code operation left right
+     | _ -> unsupported_value "unsupported natural expression"
+
++  let emit_nat state owner term = fold_nat literal emit_binary state owner term
++
+   let natural code checked ~entry =
+     match definition checked entry with
+     | ( Core.Def datatype,
+@@ -315,7 +317,7 @@ module Make (Code : Code) = struct
+
+   (* A closed two-equation type family acts as the result descriptor. Follow
+      the actual checked index in both the family and the value's case tree. *)
+-  let indexed_function code checked ~entry =
++  let indexed_arms code checked ~entry ~boolean ~natural =
+     let split datatype = function
+       | Core.Bind
+           (Core.Split
+@@ -367,17 +369,66 @@ module Make (Code : Code) = struct
+                    }
+                   body
+               in
+-              ((Bool_result, value), state.remaining)
++              (boolean value, state.remaining)
+           | Core.Def id ->
+               let state =
+                 { checked; layout = natural_layout checked id; code; remaining }
+               in
+-              let value = (emit_nat state entry body).#code in
+-              ((Nat_result, value), state.remaining)
++              let value = natural state entry body in
++              (value, state.remaining)
+           | _ -> unsupported "expected a builtin scalar result at each index"
+         in
+         let first, remaining = arm 256 0 (fst types) no in
+         let second, _ = arm remaining 1 (snd types) yes in
+         (first, second)
+     | _ -> unsupported "expected a function with one explicit Boolean index"
++
++  let indexed_function code checked ~entry =
++    indexed_arms code checked ~entry
++      ~boolean:(fun n -> (Bool_result, n))
++      ~natural:(fun state owner term ->
++        (Nat_result, (emit_nat state owner term).#code))
++
++  exception Inexact_bound
++
++  (* Width w means 0 <= n < 2^w. Subtraction saturates, so its left
++     operand alone bounds the result. Both operands must still be admitted. *)
++  let width_literal code n =
++    let rec width n = if n = 0 then 0 else 1 + width (n lsr 1) in
++    #{ code = Code.literal code 0; magnitude = width n }
++
++  let width_binary _ operation left right =
++    let a = left.#magnitude and b = right.#magnitude in
++    let width =
++      match operation with
++      | Minus -> a
++      | Plus when a = 0 || b = 0 -> max a b
++      | Plus -> 1 + max a b
++      | Times when a = 0 || b = 0 -> 0
++      | Times -> a + b
++    in
++    if width > Sys.int_size - 1 then raise_notrace Inexact_bound;
++    #{ code = left.#code; magnitude = width }
++
++  let indexed_demands code checked ~entry ~boolean ~natural =
++    let admit state owner term =
++      let start = state.remaining in
++      match term with
++      | Core.Lit (Core.Nat n) when n >= 0 ->
++          spend state;
++          Lazy.from_val (natural (Code.literal code n))
++      | _ -> (
++          match fold_nat width_literal width_binary state owner term with
++          | _ ->
++              let visits = start - state.remaining in
++              lazy
++                (natural
++                   (emit_nat { state with remaining = visits } owner term).#code)
++          | exception Inexact_bound ->
++              state.remaining <- start;
++              Lazy.from_val (natural (emit_nat state owner term).#code))
++    in
++    indexed_arms code checked ~entry
++      ~boolean:(fun n -> Lazy.from_val (boolean n))
++      ~natural:admit
+ end
+diff --git a/agda-oxide/semantics/scalar/scalar.mli b/agda-oxide/semantics/scalar/scalar.mli
+index 97244403..9bc4c170 100644
+--- a/agda-oxide/semantics/scalar/scalar.mli
++++ b/agda-oxide/semantics/scalar/scalar.mli
+@@ -48,5 +48,13 @@ module Make (Code : Code) : sig @@ portable
+   val indexed_function :
+     Code.t -> Check.t -> entry:int -> (kind * Code.value) * (kind * Code.value)
+
++  val indexed_demands :
++    Code.t ->
++    Check.t ->
++    entry:int ->
++    boolean:(Code.value -> 'a) ->
++    natural:(Code.value -> 'a) ->
++    'a Lazy.t * 'a Lazy.t
++
+   val natural : Code.t -> Check.t -> entry:int -> Code.value
+ end
+diff --git a/trial/known_index.ml b/trial/known_index.ml
+index 8a7fae34..9fe77db0 100644
+--- a/trial/known_index.ml
++++ b/trial/known_index.ml
+@@ -33,6 +33,9 @@ let prepare method_ checked =
+   | "eager" ->
+       let plan = Result.get_ok (Jit.specialize checked ~entry ~argument:None) in
+       Jit.interpret plan
++  | "demand" ->
++      let plan = Result.get_ok (Jit.admit_demands checked ~entry) in
++      Jit.demand plan
+   | _ -> invalid_arg "method"
+
+ let input pattern i =

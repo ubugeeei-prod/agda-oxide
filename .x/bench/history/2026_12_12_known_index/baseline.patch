@@ -1,0 +1,128 @@
+diff --git a/trial/dune b/trial/dune
+new file mode 100644
+index 00000000..4f40f582
+--- /dev/null
++++ b/trial/dune
+@@ -0,0 +1,5 @@
++(executable
++ (name known_index)
++ (modules known_index)
++ (libraries agx-bench agx-semantics.check agx-jit agx-text-source)
++ (ocamlopt_flags (:standard -O3)))
+diff --git a/trial/known_index.ml b/trial/known_index.ml
+new file mode 100644
+index 00000000..8a7fae34
+--- /dev/null
++++ b/trial/known_index.ml
+@@ -0,0 +1,111 @@
++let source shape =
++  let buf = Buffer.create 2048 in
++  Buffer.add_string buf
++    "module trial where\n\
++     open import Agda.Builtin.Bool\n\
++     open import Agda.Builtin.Nat\n";
++  let term =
++    match shape with
++    | "literal" -> "42"
++    | "arithmetic" ->
++        Buffer.add_string buf "a0 : Nat\na0 = 42\n";
++        for i = 1 to 20 do
++          Printf.bprintf buf "a%d : Nat\na%d = ((a%d * 2) - a0) + 0\n" i i
++            (i - 1)
++        done;
++        "a20"
++    | "fallback" -> Printf.sprintf "(%d - %d) + 42" max_int max_int
++    | _ -> invalid_arg "shape"
++  in
++  Buffer.add_string buf
++    ("F : Bool → Set\nF false = Nat\nF true = Bool\nmain : (b : Bool) → F b\n"
++   ^ "main true = false\nmain false = " ^ term ^ "\n");
++  Source.of_string (Buffer.contents buf)
++
++let check s =
++  match Check.run ~path:"trial.agda" s with
++  | Ok checked -> checked
++  | Error d -> failwith d.message
++
++let prepare method_ checked =
++  let entry = Check.Hir.global_count checked - 1 in
++  match method_ with
++  | "eager" ->
++      let plan = Result.get_ok (Jit.specialize checked ~entry ~argument:None) in
++      Jit.interpret plan
++  | _ -> invalid_arg "method"
++
++let input pattern i =
++  match pattern with
++  | "true" -> true
++  | "false" -> false
++  | "alternate" -> i land 1 = 0
++  | _ -> invalid_arg "pattern"
++
++let series plan pattern calls =
++  for i = 0 to calls - 1 do
++    let b = input pattern i in
++    match (plan b, b) with
++    | Jit.Bool false, true | Jit.Nat 42, false -> ()
++    | _ -> failwith "result differs at the selected index"
++  done
++
++let run method_ shape phase pattern calls iterations =
++  let s = source shape in
++  let checked = check s in
++  let operation =
++    match phase with
++    | "full" -> fun () -> series (prepare method_ (check s)) pattern calls
++    | "prepare" -> fun () -> series (prepare method_ checked) pattern calls
++    | "warm" ->
++        let plan = prepare method_ checked in
++        series plan pattern calls;
++        fun () -> series plan pattern calls
++    | _ -> invalid_arg "phase"
++  in
++  operation ();
++  Gc.full_major ();
++  let m =
++    Bench.measure ~iterations (fun n ->
++        for _ = 1 to n do
++          operation ()
++        done)
++  in
++  Printf.printf "%s,%s,%s,%s,%d,%d,%Ld,%.0f\n%!" method_ shape phase pattern
++    calls iterations m.wall_ns m.allocated_bytes
++
++(* Each preparation owns a new plan. A round measures the same ordered inputs
++   in both executables, with preparation inside its designated batch. *)
++let round method_ round =
++  let cases =
++    List.concat_map
++      (fun shape ->
++        let cases phase iterations =
++          List.map
++            (fun (pattern, calls) -> (shape, phase, pattern, calls, iterations))
++            [ ("true", 1); ("false", 1); ("true", 64); ("alternate", 64) ]
++        in
++        cases "prepare" (if shape = "arithmetic" then 1500 else 10000)
++        @ cases "warm" 10000
++        @ if shape = "fallback" then [] else cases "full" 12)
++      [ "literal"; "arithmetic"; "fallback" ]
++  in
++  let cases = if round mod 2 = 0 then cases else List.rev cases in
++  List.iter
++    (fun (shape, phase, pattern, calls, iterations) ->
++      Printf.printf "%d," round;
++      run method_ shape phase pattern calls iterations)
++    cases
++
++let () =
++  match Array.to_list Sys.argv with
++  | [ _; "round"; method_; n ] -> round method_ (int_of_string n)
++  | [ _; "source"; shape ] -> print_string (Source.bytes (source shape))
++  | [ _; "work"; method_; shape; pattern; calls ] ->
++      series
++        (prepare method_ (check (source shape)))
++        pattern (int_of_string calls)
++  | [ _; method_; shape; phase; pattern; calls; iterations ] ->
++      run method_ shape phase pattern (int_of_string calls)
++        (int_of_string iterations)
++  | _ -> invalid_arg "known_index METHOD SHAPE PHASE PATTERN CALLS ITERATIONS"

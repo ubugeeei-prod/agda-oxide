@@ -842,6 +842,10 @@ compare closed scalar execution, fresh CLI invocations, residual interpretation,
 native handles and successor-indexed vector projection. The same trial compares
 reference, cached and native Boolean-family reduction in the full checker.
 
+A known Boolean index can defer exact natural arithmetic after a range check
+of both arms. On the measured family, preparing the check cost more than the
+60 arithmetic operations it saved. [Trial, controls and patches](history/2026_12_12_known_index/README.md)
+
 ## Applied constructor projections
 
 [Evaluator and full-check measurements](history/2026_12_12_case_projection/README.md)

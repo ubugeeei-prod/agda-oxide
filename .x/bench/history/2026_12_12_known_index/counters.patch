@@ -1,0 +1,60 @@
+diff --git a/agda-oxide/semantics/scalar/scalar.ml b/agda-oxide/semantics/scalar/scalar.ml
+index f3239137..6acd74f1 100644
+--- a/agda-oxide/semantics/scalar/scalar.ml
++++ b/agda-oxide/semantics/scalar/scalar.ml
+@@ -263,6 +263,7 @@ module Make (Code : Code) = struct
+     #{ code; magnitude = 0 }
+
+   let emit_binary block operation left right =
++    Printf.eprintf "exact_op\n";
+     if operation = Minus && left.#magnitude < right.#magnitude then
+       literal block 0
+     else
+@@ -304,7 +305,11 @@ module Make (Code : Code) = struct
+         binary state.code operation left right
+     | _ -> unsupported_value "unsupported natural expression"
+
+-  let emit_nat state owner term = fold_nat literal emit_binary state owner term
++  let emit_nat state owner term =
++    let start = state.remaining in
++    let value = fold_nat literal emit_binary state owner term in
++    Printf.eprintf "nat_visits %d\n" (start - state.remaining);
++    value
+
+   let natural code checked ~entry =
+     match definition checked entry with
+@@ -369,6 +374,7 @@ module Make (Code : Code) = struct
+                    }
+                   body
+               in
++              Printf.eprintf "bool_visits %d\n" (remaining - state.remaining);
+               (boolean value, state.remaining)
+           | Core.Def id ->
+               let state =
+@@ -398,6 +404,7 @@ module Make (Code : Code) = struct
+     #{ code = Code.literal code 0; magnitude = width n }
+
+   let width_binary _ operation left right =
++    Printf.eprintf "bound_op\n";
+     let a = left.#magnitude and b = right.#magnitude in
+     let width =
+       match operation with
+@@ -416,15 +423,18 @@ module Make (Code : Code) = struct
+       match term with
+       | Core.Lit (Core.Nat n) when n >= 0 ->
+           spend state;
++          Printf.eprintf "literal_visits 1\n";
+           Lazy.from_val (natural (Code.literal code n))
+       | _ -> (
+           match fold_nat width_literal width_binary state owner term with
+           | _ ->
+               let visits = start - state.remaining in
++              Printf.eprintf "certificate_visits %d\n" visits;
+               lazy
+                 (natural
+                    (emit_nat { state with remaining = visits } owner term).#code)
+           | exception Inexact_bound ->
++              Printf.eprintf "certificate_visits %d\n" (start - state.remaining);
+               state.remaining <- start;
+               Lazy.from_val (natural (emit_nat state owner term).#code))
+     in
