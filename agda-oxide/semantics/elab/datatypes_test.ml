@@ -164,6 +164,55 @@ module _ {A : Set} (x y : T A) (p q : x ≡ y) (r s : p ≡ q) where
       rejects ~bare:true
         (cube "T A" ^ "read : T Bool → Bool\nread (point x) = x\n")
         "incomplete pattern matching");
+  it "should compute all sides of a square with nested point constructors"
+    (fun () ->
+      let square =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+
+data D : Set where
+  pt : D
+  s p : D → D
+  sp : (z : D) → s (p z) ≡ z
+  ps : (z : D) → p (s z) ≡ z
+  pair : D → D → D
+  edge : (z : D) → pair (s z) (p z) ≡ z
+  same : (z : D) → edge z ≡ edge z
+  coh : (z : D) → (λ i → s (ps z i)) ≡ |}
+      in
+      let checked = square ^ "sp (s z)\n" in
+      accepts ~bare:true
+        (checked
+       ^ {|
+west : (z : D) (j : I) → coh z i0 j ≡ s (ps z j)
+west z j i = s (ps z j)
+east : (z : D) (j : I) → coh z i1 j ≡ sp (s z) j
+east z j i = sp (s z) j
+south : (z : D) (i : I) → coh z i i0 ≡ s (p (s z))
+south z i j = s (p (s z))
+north : (z : D) (i : I) → coh z i i1 ≡ s z
+north z i j = s z
+|}
+        );
+      let wrong proof =
+        rejects ~bare:true (checked ^ proof) "at the endpoint i0"
+      in
+      wrong
+        "west : (z : D) (j : I) → coh z i0 j ≡ s (ps z j)\n\
+         west z j i = sp (s z) j\n";
+      wrong
+        "east : (z : D) (j : I) → coh z i1 j ≡ sp (s z) j\n\
+         east z j i = s (ps z j)\n";
+      wrong
+        "south : (z : D) (i : I) → coh z i i0 ≡ s (p (s z))\n\
+         south z i j = s z\n";
+      wrong
+        "north : (z : D) (i : I) → coh z i i1 ≡ s z\n\
+         north z i j = s (p (s z))\n";
+      rejects ~bare:true (square ^ "sp (p z)\n")
+        "unsupported: higher inductive types");
   it "should compute all four sides with a reversed edge" (fun () ->
       let bottle =
         {|{-# OPTIONS --safe --cubical #-}

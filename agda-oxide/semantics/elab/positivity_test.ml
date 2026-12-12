@@ -177,6 +177,29 @@ data Bad : Set where
           rejects ~bare:true (source path)
             "in an endpoint of the target of the higher constructor p")
         [ "g (f (A f)) ≡ g true"; "g true ≡ g (f (A f))" ]);
+  it "should scan the arguments and coordinate of an applied path constructor"
+    (fun () ->
+      let source application =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Bool
+
+data C : Set where
+  pt : C
+  loop : Bool → pt ≡ pt
+
+data A (f : Set → Bool) (u : Set → I) : Set where
+  box : C → A f u
+  q : box (|}
+        ^ application ^ ") ≡ box pt\n"
+      in
+      accepts ~bare:true (source "loop true (u Bool)");
+      List.iter
+        (fun application ->
+          rejects ~bare:true (source application) "A is not strictly positive")
+        [ "loop (f (A f u)) (u Bool)"; "loop true (u (A f u))" ]);
   it "should keep negative occurrences in a path family negative" (fun () ->
       rejects ~bare:true
         {|{-# OPTIONS --safe --cubical #-}

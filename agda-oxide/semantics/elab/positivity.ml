@@ -269,6 +269,11 @@ let rec forwarded_application core tree terms =
   | Bind tree, _ :: rest -> forwarded_application core tree rest
   | _ -> None
 
+let rec constructor_head = function
+  | App (fn, _) -> constructor_head fn
+  | Con _ -> true
+  | _ -> false
+
 (* How argument [i] of [id] occurs in it, for a definition outside the
    block being scanned. Like upstream, a projection keeps its record value
    strictly positive, and anything without known occurrences, such as a postulate or an abstract definition
@@ -327,6 +332,16 @@ and scan e g owner ctx size at term =
       scan e g owner (Other :: ctx) (size + 1) at codomain
   | Lam (_, body) -> scan e g owner (Other :: ctx) (size + 1) at body
   | Sort _ | Lit _ -> ()
+  | App (App (App (App (App (App (Def id, _), _), left), right), path), point)
+    when (Core.global e.core id).definition = Primitive Path_apply
+         && constructor_head path ->
+      (* Agda represents this as IApply on the constructor. The hidden
+         level and family annotate the elimination. Inspect the constructor
+         arguments, both endpoints and the interval at the current polarity. *)
+      scan e g owner ctx size at path;
+      scan e g owner ctx size at left;
+      scan e g owner ctx size at right;
+      scan e g owner ctx size at point
   | Var _ | Def _ | Con _ | Meta _ | App _ | Proj _ ->
       let head, arguments = Core.spine_view [] term in
       spine e g owner ctx size at head arguments []

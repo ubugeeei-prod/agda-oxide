@@ -1477,6 +1477,18 @@ module CubicalSources where
   swap-boundaries : ∀ fields l r → path fields l r ≡ path fields r l
   swap-boundaries fields l r rewrite plus-comm l r = refl
 
+  -- A constructor followed by IApply retains its arguments, both
+  -- endpoints and the interval expression under the enclosing use.
+  applied : Occ → Occ → Occ → Occ → Occ
+  applied args l r i = plus args (plus l (plus r i))
+
+  applied-bad : ∀ use args l r i → through use (applied args l r i) ≡
+    (through use args ∨ᵇ (through use l ∨ᵇ (through use r ∨ᵇ through use i)))
+  applied-bad use args l r i
+    rewrite alternatives use args (plus l (plus r i))
+          | alternatives use l (plus r i)
+          | alternatives use r i = refl
+
   -- Summarize a parameter in the defining module. Cubical index
   -- transport adds the index domains as generated fields.
   indexed : Bool → Occ → List Occ → Occ

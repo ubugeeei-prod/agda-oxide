@@ -544,20 +544,30 @@ let data e ctx token name params signature constructors =
                           | _ -> false
                         in
                         if not cubical then higher_inductive ();
-                        (* Positivity inspects the outer edges. Inside the
-                           family only allow fields or earlier points applied
-                           directly to fields, so corners cannot hide extra
-                           recursive expressions. *)
+                        (* Positivity inspects the outer edges separately.
+                           A corner inside the family may only nest saturated
+                           points of this datatype and field variables. *)
                         let endpoint ~corner value =
-                          match Core.force e.core value with
-                          | VCon (constructor, fields) ->
-                              let point = constructor_of e constructor in
-                              point.datatype = id
-                              && List.compare_length_with fields point.fields
-                                 = 0
-                              && ((not corner)
-                                 || List.for_all field_endpoint fields)
-                          | value -> field_endpoint value
+                          let rec visit pending value =
+                            Core.tick e.core;
+                            match Core.force e.core value with
+                            | VCon (constructor, fields) ->
+                                let point = constructor_of e constructor in
+                                point.datatype = id
+                                && List.compare_length_with fields point.fields
+                                   = 0
+                                && ((not corner)
+                                   ||
+                                   match fields with
+                                   | [ child ] -> visit pending child
+                                   | _ -> next (List.rev_append fields pending)
+                                   )
+                            | value -> field_endpoint value && next pending
+                          and next = function
+                            | [] -> true
+                            | child :: rest -> visit rest child
+                          in
+                          visit [] value
                         in
                         let rec open_path depth family left right =
                           let target =
