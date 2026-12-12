@@ -172,8 +172,8 @@ a larger run. For example, compare two standard library runs with
 
 ```sh
 ./x corpus compare standard_library \
-  .x/bench/history/2026_12_13_package_coverage_63c373f2 \
-  .x/bench/history/2026_12_13_package_coverage_2febab2e
+  .x/bench/history/2026_12_13_package_coverage_2febab2e \
+  .x/bench/history/2026_12_13_package_coverage_1f83aadc
 ```
 
 The JSON output gives both compiler revisions and fixture totals, counts
@@ -210,7 +210,7 @@ unmeasured, because `./x cover` measures it in a separate instrumented build,
 and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
-The compatibility card reads the [combined package run at `2febab2e`](history/2026_12_13_package_coverage_2febab2e/README.md).
+The compatibility card reads the [combined package run at `1f83aadc`](history/2026_12_13_package_coverage_1f83aadc/README.md).
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
@@ -309,8 +309,9 @@ Package checks include measurements of
 [copattern projections](history/2026_12_13_cubical_demand/README.md#projection-chains),
 [inferred cube faces](history/2026_12_13_inferred_cube_faces/README.md),
 [higher cell faces](history/2026_12_13_higher_cells/README.md),
-[function path splits](history/2026_12_13_function_path_split/README.md) and
-[closed cells](history/2026_12_13_closed_cells/README.md).
+[function path splits](history/2026_12_13_function_path_split/README.md),
+[closed cells](history/2026_12_13_closed_cells/README.md) and
+[path constructor occurrences](history/2026_12_13_path_occurrences/README.md).
 
 The timing panel reads the 32-root `Data.Nat.Properties` batch in the
 [paired serial check comparison](history/2026_12_11_shared_import_state/README.md).
