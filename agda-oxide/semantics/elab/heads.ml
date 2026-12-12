@@ -789,6 +789,14 @@ let check_application ~check ~apply e ctx token term type_
     | Parse.Paren inner -> written_function inner
     | _ -> false
   in
+  (* In [apply (map (λ p → …)) xs], the type of [xs] can decide
+     whether [p] takes hidden arguments or is a path. *)
+  let rec applied_lambda (expr : Parse.expr) =
+    match expr.form with
+    | Parse.Paren inner -> applied_lambda inner
+    | Parse.Raw_app (_ :: arguments) -> List.exists written_function arguments
+    | _ -> false
+  in
   (* A function given by clauses needs its whole type: what a clause may
      assume about the variables in scope shows in the result as well. *)
   let rec clauses (expr : Parse.expr) =
@@ -853,6 +861,11 @@ let check_application ~check ~apply e ctx token term type_
         ({ arg_tree = Mixfix.Leaf atom; arg_checker = None; _ }, domain, _, _)
       ->
         (written_function atom && unknown_domain ctx.level domain)
+        || (applied_lambda atom
+           &&
+           match Core.force e.core domain with
+           | VPi _ -> unknown_domain ctx.level domain
+           | _ -> false)
         || clauses atom
            && (unknown_domain ctx.level domain
               || unknown_result ~through_explicit:false ctx.level domain

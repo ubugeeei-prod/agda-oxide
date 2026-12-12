@@ -4,6 +4,41 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should infer a nested lambda's argument from a later operand" (fun () ->
+      let functions =
+        {|
+open import Agda.Builtin.Nat
+data Box (A : Set) : Set where
+  box : A → Box A
+map : {A B : Set} → (A → B) → Box A → Box B
+map f (box x) = box (f x)
+apply : {A B : Set} → (A → B) → A → B
+apply f x = f x
+|}
+      in
+      let hidden body =
+        functions
+        ^ {|
+open import Agda.Builtin.Equality
+run : Box ({n : Nat} → n ≡ zero → Nat) → Box Nat
+run q = apply (map (λ p → |}
+        ^ body ^ ")) q\n"
+      in
+      accepts ~bare:true (hidden "p refl");
+      rejects ~bare:true (hidden "p {suc zero} refl") "1 ≡ 1 !=< 1 ≡ 0";
+      rejects ~bare:true (hidden "p _") "unsolved metavariable";
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let lift body =
+        functions
+        ^ {|
+open import Agda.Builtin.Cubical.Path
+lift : (x y : Nat) → Box (x ≡ y) → Box (suc x ≡ suc y)
+lift x y q = apply (map (λ p i → |}
+        ^ body ^ ")) q\n"
+      in
+      accepts ~bare:true ~options (lift "suc (p i)");
+      rejects ~bare:true ~options (lift "suc y") "suc y != suc x";
+      rejects ~bare:true ~options (lift "suc x") "suc x != suc y");
   it "should infer a dependent pair from the next type in a reasoning chain"
     (fun () ->
       let chain index result =

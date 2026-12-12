@@ -11,6 +11,23 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Sigma using (Σ; _,_; snd)
 open import Agda.Primitive using (Level; lzero; _⊔_)
 
+module NestedLambda where
+  data Box (A : Set) : Set where
+    box : A → Box A
+
+  map : {A B : Set} → (A → B) → Box A → Box B
+  map f (box x) = box (f x)
+
+  apply : {A B : Set} → (A → B) → A → B
+  apply f x = f x
+
+  -- The box tells us that p takes an implicit natural number.
+  run : Box ({n : ℕ} → n ≡ zero → ℕ) → Box ℕ
+  run q = apply (map (λ p → p refl)) q
+
+  computes : ∀ k → run (box (λ _ → k)) ≡ box k
+  computes k = refl
+
 module DependentOperand where
   data Choice (A B : Set) : Set where
     left : A → Choice A B
