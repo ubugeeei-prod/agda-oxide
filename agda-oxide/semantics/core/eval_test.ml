@@ -1944,6 +1944,14 @@ let () =
         "a line with a rich environment still reduces";
       assert_eq ~expected:8
         (Eval.rigid_bound st (VLam (explicit "i", { env; body = Var 0 })));
+      let rec shared n value =
+        if n = 0 then value
+        else shared (n - 1) (VCon (element, [ value; value ]))
+      in
+      let bounded = create ~max_steps:4096 () in
+      assert_eq ~expected:24
+        (Eval.rigid_bound bounded
+           (VCon (element, [ shared 20 (VRigid (7, [])); VRigid (23, []) ])));
       (* [hcomp] at a function type whose domain sort is unknown. *)
       let hcomp =
         add st "hcomp" set (Primitive (Kan (Homogeneous_composition, names)))

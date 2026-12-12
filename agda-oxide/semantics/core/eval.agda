@@ -2278,7 +2278,7 @@ module TransportCasts where
   subst : ∀ {a b} {X : Set a} (F : X → Set b) {x y : X} → x ≡ y → F x → F y
   subst F refl z = z
 
--- The projection and field number must select the same direct parameter.
+-- The projection and field number must select the same field.
 -- Model the result of checking the record head and its application spine.
 -- Only a defined, unsealed eta record with a complete application spine
 -- can supply a table. A missing parameter entry means the telescope
@@ -2292,6 +2292,7 @@ module TransportSelection (Line : Set) where
 
   data Field : Set where
     dependent : Field
+    independent : (projection : ℕ) → Parameter → Field
     direct : (projection slot : ℕ) → Field
 
   data Head : Set where
@@ -2308,14 +2309,20 @@ module TransportSelection (Line : Set) where
   select (table fs ps) i name with lookup fs i
   ... | nothing = nothing
   ... | just dependent = nothing
-  ... | just (direct f slot) with f == name
+  ... | just (independent f p) with f == name
+  ...   | false = nothing
+  ...   | true = just p
+  select (table fs ps) i name | just (direct f slot) with f == name
   ...   | false = nothing
   ...   | true with lookup ps slot
   ...     | nothing = nothing
   ...     | just result = result
 
-  -- The level and argument come from one and the same telescope cell.
+  -- The level and type come from the same field or parameter.
   data Selected : Head → ℕ → ℕ → Parameter → Set where
+    computed : ∀ {fs ps i name p} →
+      lookup fs i ≡ just (independent name p) →
+      Selected (table fs ps) i name p
     found : ∀ {fs ps i name slot p} →
       lookup fs i ≡ just (direct name slot) →
       lookup ps slot ≡ just (just p) →
@@ -2326,7 +2333,12 @@ module TransportSelection (Line : Set) where
   selected (table fs ps) i name p ok with lookup fs i in entry
   selected (table fs ps) i name p () | nothing
   selected (table fs ps) i name p () | just dependent
-  ... | just (direct f slot) with f == name in matches
+  ... | just (independent f q) with f == name in matches
+  selected (table fs ps) i name p () | just (independent f q) | false
+  ... | true with ==-sound f name matches
+  ...   | refl with ok
+  ...     | refl = computed entry
+  selected (table fs ps) i name p ok | just (direct f slot) with f == name in matches
   selected (table fs ps) i name p () | just (direct f slot) | false
   ... | true with ==-sound f name matches
   ...   | refl with lookup ps slot in argument
@@ -2350,6 +2362,14 @@ module TransportSelection (Line : Set) where
 
   unknown-sort : select (table (direct 9 0 ∷ []) (nothing ∷ [])) 0 9 ≡ nothing
   unknown-sort = refl
+
+  applied-field : ∀ l t →
+    select (table (independent 8 (in-set l t) ∷ []) []) 0 8 ≡ just (in-set l t)
+  applied-field l t = refl
+
+  wrong-applied-field : ∀ l t →
+    select (table (independent 8 (in-set l t) ∷ []) []) 0 9 ≡ nothing
+  wrong-applied-field l t = refl
 
 -- A direct field of a record can live in a different universe from
 -- the record. Model the checked parameter spine by a code in Params.

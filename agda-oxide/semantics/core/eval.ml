@@ -2025,10 +2025,27 @@ and transport_function st id names size level levels face base domain codomain
 
 (* One more than the largest level of a rigid variable in [value], or 0. *)
 and rigid_bound st value =
+  (* The bound only grows as the traversal visits values. Once an
+     entire subtree has contributed to it, every subsequent visit to
+     that exact subtree can be skipped. Use a bounded direct map only
+     on larger traversals, with collisions falling back to a visit. *)
+  let remaining = ref 256 and seen = ref [||] in
   let rec go bound value =
     tick st;
     enter st;
-    let bound = visit bound value in
+    let bound =
+      if !remaining > 0 then (
+        decr remaining;
+        visit bound value)
+      else (
+        if Array.length !seen = 0 then seen := Array.make 256 (VLit (Nat 0));
+        let index = Hashtbl.hash value land 255 in
+        if !seen.(index) == value then bound
+        else
+          let result = visit bound value in
+          !seen.(index) <- value;
+          result)
+    in
     st.depth <- st.depth - 1;
     bound
   and visit bound value =
@@ -2351,7 +2368,10 @@ and project st record field projection =
   match record with
   | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
   | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)
-  | VDef (id, ([ EApp base; EApp face; EApp family; EApp _ ] as spine))
+  | VDef
+      ( id,
+        (( [ EProj _; EApp base; EApp face; EApp family; EApp _ ]
+         | [ EApp base; EApp face; EApp family; EApp _ ] ) as spine) )
     when match st.globals.(id).definition with
          | Primitive (Kan (Transport, _)) -> true
          | _ -> false ->
@@ -2379,6 +2399,11 @@ and project st record field projection =
    projection. When both the family and its universe ignore that
    projection, transport needs no filler for the earlier field. *)
 and project_transport st id spine family face base field projection =
+  let parent =
+    match spine with
+    | EProj (index, name) :: _ -> Some (index, name)
+    | _ -> None
+  in
   let stuck () = VDef (id, EProj (field, projection) :: spine) in
   let size = rigid_bound st family in
   let move type_ arg =
@@ -2390,6 +2415,11 @@ and project_transport st id spine family face base field projection =
           VLam
             ( Term.explicit "i",
               { env = outer; body = quote st (size + 1) value } )
+        in
+        let base =
+          match parent with
+          | None -> base
+          | Some (index, name) -> project st base index name
         in
         apply_global st id
           [ line level; line arg; face; project st base field projection ]
@@ -2413,20 +2443,69 @@ and project_transport st id spine family face base field projection =
         follow (remaining - 1) (instantiate st closure arg) rest
     | _ -> stuck ()
   in
-  match force st (apply st family (VRigid (size, []))) with
+  (* The second projection may discard the dependency of its parent.
+     Open the parent on a fresh record. Neither the final field domain
+     nor its universe may mention this record. *)
+  let record = force st (apply st family (VRigid (size, []))) in
+  let target =
+    match (parent, record) with
+    | None, _ -> record
+    | Some (index, outer), VDef (head, params) when not st.globals.(head).sealed
+      -> (
+        match st.globals.(head).definition with
+        | Datatype info
+          when info.record && info.eta && info.defined
+               && index < Array.length info.transport_parameters
+               && info.projections.(index) = outer
+               && List.compare_length_with params info.parameters = 0
+               && List.for_all (function EApp _ -> true | _ -> false) params ->
+            let rec instantiate_args t = function
+              | [] -> force st t
+              | a :: rest -> (
+                  tick st;
+                  match force st t with
+                  | VPi (_, _, c) -> instantiate_args (instantiate st c a) rest
+                  | _ -> VDef (erased, []))
+            in
+            instantiate_args st.globals.(outer).type_value
+              (arguments_of params @ [ VRigid (size + 1, []) ])
+        | _ -> VDef (erased, []))
+    | _ -> VDef (erased, [])
+  in
+  match target with
   | VDef (head, parameters) when not st.globals.(head).sealed -> (
       match st.globals.(head).definition with
       | Datatype info
         when info.record && info.eta && info.defined
              && field < Array.length info.transport_parameters
-             && info.transport_parameters.(field) >= 0
+             && info.transport_parameters.(field) <> Needs_filler
              && info.projections.(field) = projection
              && List.compare_length_with parameters info.parameters = 0
              && List.for_all (function EApp _ -> true | _ -> false) parameters
-        ->
-          follow
-            info.transport_parameters.(field)
-            st.globals.(head).type_value (arguments_of parameters)
+        -> (
+          match info.transport_parameters.(field) with
+          | Needs_filler -> stuck ()
+          | Type_parameter _ when parent <> None -> stuck ()
+          | Type_parameter position ->
+              follow position st.globals.(head).type_value
+                (arguments_of parameters)
+          | Independent_field { level; domain } ->
+              charge st info.parameters;
+              let env =
+                VDef (erased, [])
+                :: List.map
+                     (function
+                       | EApp arg -> arg
+                       | _ -> raise (Internal "record argument"))
+                     parameters
+              in
+              let level, domain = (eval st env level, eval st env domain) in
+              if
+                parent <> None
+                && (free_in 0 (quote st (size + 2) level)
+                   || free_in 0 (quote st (size + 2) domain))
+              then stuck ()
+              else move (VSort (VUniverse level)) domain)
       | _ -> stuck ())
   | _ -> stuck ()
 

@@ -388,6 +388,11 @@ type function_ = {
   mutable builtin : builtin option;
 }
 
+type field_transport =
+  | Needs_filler
+  | Type_parameter of int
+  | Independent_field of { level : term; domain : term }
+
 type datatype = {
   parameters : int;
   indices : int;
@@ -395,10 +400,9 @@ type datatype = {
   mutable record : bool;
   mutable eta : bool;
   mutable projections : int array;
-  (* For a cubical field typed by a record parameter or its application
-     to an earlier projection, the parameter's zero-based position in
-     the telescope. Other fields have -1 or no entry. *)
-  mutable transport_parameters : int array;
+  (* Direct parameter positions count from zero. Independent field
+     types and levels are open over the projection telescope. *)
+  mutable transport_parameters : field_transport array;
   (* For a record, which fields are irrelevant. All values of such a field
      are equal, so its projection is the one erased value. *)
   mutable irrelevant : bool array;

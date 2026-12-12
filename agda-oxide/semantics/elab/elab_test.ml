@@ -1657,6 +1657,56 @@ neutral A b = reflp
         )
         "!=<");
 
+  it "should transport an applied field independent of the enclosing record"
+    (fun () ->
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let record arg =
+        {|
+open import Agda.Primitive
+open import Agda.Primitive.Cubical renaming (primTransp to tr)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+
+refl : ∀ {ℓ} {A : Set ℓ} {x : A} → x ≡ x
+refl {x = x} i = x
+
+record R {a b} (A : Set a) (B : A → Set b) (x y : A) : Set (a ⊔ b) where
+  constructor box
+  field value : B |}
+        ^ arg ^ "\nopen R\n"
+      in
+      accepts ~bare:true ~options
+        (record "x"
+       ^ {|
+move : ∀ {a b} (A : Set a) (B : A → Set b) (x : I → A) (z : R A B (x i0) (x i0)) →
+  value (tr (λ i → R A B (x i) (x i0)) i0 z) ≡ tr (λ i → B (x i)) i0 (value z)
+move A B x z = refl
+
+nested : ∀ {a b} (A : Set a) (B : A → Set b) (x : I → A)
+         (z : Σ A (λ y → R A B (x i0) y)) →
+  value (snd (tr (λ i → Σ A (λ y → R A B (x i) y)) i0 z)) ≡ tr (λ i → B (x i)) i0 (value (snd z))
+nested A B x z = refl
+|}
+        );
+      rejects ~bare:true ~options
+        (record "x"
+       ^ {|
+wrong : (A : Set) (B : A → Set) (x : A) (z : R A B x x) →
+  value (tr (λ _ → R A B x x) i0 z) ≡ value z
+wrong A B x z = refl
+|}
+        )
+        "!=<";
+      let wrong =
+        {|
+wrong : (A : Set) (B : A → Set) (x : A) (z : Σ A (λ y → R A B x y)) →
+  value (snd (tr (λ _ → Σ A (λ y → R A B x y)) i0 z)) ≡ value (snd z)
+wrong A B x z = refl
+|}
+      in
+      rejects ~bare:true ~options (record "x" ^ wrong) "!=<";
+      rejects ~bare:true ~options (record "y" ^ wrong) "!=<");
   it "should transport the second projection of a constant family" (fun () ->
       let accepts, rejects = Source_cases.(accepts, rejects) in
       let options = "{-# OPTIONS --cubical --safe #-}\n" in

@@ -402,8 +402,12 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           && List.for_all
                (fun (_, (b : binder), _) -> not (b.irrelevant || b.erased))
                fields
-        then Array.make count (-1)
+        then Array.make count Needs_filler
         else [||]
+      in
+      let field_sorts =
+        if Array.length transport_parameters = 0 then [||]
+        else Array.of_list !sorts
       in
       let projection_env = ref inner.env in
       let space = ref (Scope.empty ()) in
@@ -415,7 +419,16 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           | (Var slot | App (Var slot, Proj (Var 0, _, _)))
             when slot > 0 && slot <= inner.level
                  && Array.length transport_parameters > 0 ->
-              transport_parameters.(index) <- inner.level - slot
+              transport_parameters.(index) <- Type_parameter (inner.level - slot)
+          | (App _ | Proj _)
+            when Array.length transport_parameters > 0
+                 && not (Core.free_in 0 field_term) -> (
+              match field_sorts.(count - index - 1) with
+              | VUniverse level, _, _ ->
+                  let level = quote e with_record level in
+                  transport_parameters.(index) <-
+                    Independent_field { level; domain = field_term }
+              | _ -> ())
           | _ -> ());
           let closed =
             close_hidden inner
