@@ -1,5 +1,10 @@
 # Allocation and timing measurements
 
+## Cubical evaluation
+
+[Cubical demand experiments](history/2026_12_13_cubical_demand/README.md)
+compare fresh checks including imports, conversion work and allocation.
+
 ## Project metrics
 
 | User operation | Measurements | First benchmark coverage |

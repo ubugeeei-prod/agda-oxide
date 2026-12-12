@@ -11,6 +11,26 @@ open import Agda.Builtin.Unit using (⊤)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 open import Agda.Primitive using (Level; _⊔_)
 
+-- During an interval of stable solutions the same open readback can be
+-- evaluated at every face. Each map still supplies its own endpoints.
+-- The runtime must establish stability again after a successful solve.
+module FaceReadback {Term Map Result : Set} (at : Map → Term → Result) where
+  fresh : List (Σ Map (λ _ → Term)) → List Result
+  fresh [] = []
+  fresh ((m , t) ∷ rest) = at m t ∷ fresh rest
+
+  shared : Term → List (Σ Map (λ _ → Term)) → List Result
+  shared t [] = []
+  shared t ((m , _) ∷ rest) = at m t ∷ shared t rest
+
+  data Stable (t : Term) : List (Σ Map (λ _ → Term)) → Set where
+    done : Stable t []
+    step : ∀ {m u rest} → t ≡ u → Stable t rest → Stable t ((m , u) ∷ rest)
+
+  preserves : ∀ {t xs} → Stable t xs → shared t xs ≡ fresh xs
+  preserves done = refl
+  preserves (step refl rest) rewrite preserves rest = refl
+
 -- The middle family of composition is independent of its proof input.
 -- Both irrelevant goals still obtain witnesses after that input drops.
 module NarrowedEvidence where

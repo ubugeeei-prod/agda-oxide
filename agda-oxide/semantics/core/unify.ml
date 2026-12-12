@@ -659,6 +659,103 @@ let literal_predecessor st number argument =
       raise Mismatch
   | _ -> VLit (natural_pred number)
 
+let face_environment names level map =
+  List.init level (fun index ->
+      let variable = level - 1 - index in
+      match List.assoc_opt variable map with
+      | Some true -> VDef (names.one, [])
+      | Some false -> VDef (names.zero, [])
+      | None -> VRigid (variable, []))
+
+(* A saturated path application or partial union can select its result
+   before readback when the map directly fixes its deciding variable.
+   In particular a right face alone cannot override a true left face. *)
+let face_branch st names level map value =
+  let endpoint id expected =
+    id >= 0 && id < st.global_count
+    && interval_endpoint st (VDef (id, [])) = Some expected
+  in
+  let select variable zero one =
+    if variable < 0 || variable >= level then value
+    else
+      match List.assoc_opt variable map with
+      | Some true when endpoint names.one Interval_one ->
+          tick st;
+          one
+      | Some false when endpoint names.zero Interval_zero ->
+          tick st;
+          zero
+      | _ -> value
+  in
+  match value with
+  | VDef (id, spine) -> (
+      match (st.globals.(id).definition, spine) with
+      | ( Primitive Path_apply,
+          [
+            EApp (VRigid (variable, []));
+            EApp _;
+            EApp right;
+            EApp left;
+            EApp _;
+            EApp _;
+          ] ) ->
+          select variable left right
+      | ( Primitive (Partial_union _),
+          [
+            EApp right;
+            EApp left;
+            EApp _;
+            EApp _;
+            EApp (VRigid (variable, []));
+            EApp _;
+          ] ) ->
+          select variable right left
+      | _ -> value)
+  | _ -> value
+
+(* Share the full readback across sibling maps, still evaluating it
+   separately in each environment. Between maps a successful solve
+   increments [solved]. A failed trial restores both solutions and count.
+   Neither quotation nor its guard escapes this comparison. *)
+let compare_faces st names level maps left right (compare @ local) =
+  let specialize () =
+    match st.evaluation with
+    | Families _ -> st.operand_capture = None && not (rewriting_active st)
+    | _ -> false
+  in
+  let multiple = match maps with _ :: _ :: _ -> true | _ -> false in
+  let operand value =
+    let saved = ref None in
+    fun map env ->
+      if map = [] then value
+      else if not (specialize ()) then eval st env (quote st level value)
+      else
+        let branch = face_branch st names level map value in
+        let body =
+          if (not multiple) || branch != value then quote st level branch
+          else
+            match !saved with
+            | Some (solved, body) when st.solved = solved -> body
+            | _ ->
+                let body = quote st level value in
+                saved := Some (st.solved, body);
+                body
+        in
+        eval st env body
+  in
+  let left = operand left and right = operand right in
+  let proof = VDef (erased, []) in
+  let rec each = function
+    | [] -> ()
+    | map :: rest ->
+        let env = if map = [] then [] else face_environment names level map in
+        compare map
+          (apply st (left map env) proof)
+          (apply st (right map env) proof);
+        each rest
+  in
+  each maps [@nontail]
+
 let rec same st level left right =
   let depth = st.depth in
   try
@@ -961,14 +1058,8 @@ and unify_on_faces st solving level id spine other =
   | [ _; left_face; right_face; _; _; _ ] -> (
       match (face_maps st left_face, face_maps st right_face) with
       | Some left_maps, Some right_maps ->
-          let proof = VDef (erased, []) in
-          List.iter
-            (fun map ->
-              let at value =
-                apply st (substitute_faces st names level map value) proof
-              in
-              unify st solving level (at other) (at system))
-            (left_maps @ right_maps)
+          compare_faces st names level (left_maps @ right_maps) other system
+            (fun _ left right -> unify st solving level left right)
       | _ -> postpone st solving level system other)
   | _ -> raise (Internal "partial element")
 
@@ -1002,14 +1093,7 @@ and substitute_faces st names level map value =
   match map with
   | [] -> value
   | _ ->
-      let env =
-        List.init level (fun index ->
-            let variable = level - 1 - index in
-            match List.assoc_opt variable map with
-            | Some true -> VDef (names.one, [])
-            | Some false -> VDef (names.zero, [])
-            | None -> VRigid (variable, []))
-      in
+      let env = face_environment names level map in
       eval st env (quote st level value)
 
 (* The carrier and face of Glue are ordinary arguments. The side type
@@ -2807,17 +2891,12 @@ and equate_on_faces st ~(variable_type @ local) level face codomain left right =
   | Some maps ->
       let proof = VDef (erased, []) in
       let names = st.faces.endpoints in
-      let rec each = function
-        | [] -> ()
-        | map :: rest ->
-            let at value = substitute_faces st names level map value in
-            equate_argument st ~variable_type level
-              (at (instantiate st codomain proof))
-              (apply st (at left) proof)
-              (apply st (at right) proof);
-            each rest
-      in
-      each maps [@nontail]
+      compare_faces st names level maps left right (fun map left right ->
+          let type_ =
+            substitute_faces st names level map (instantiate st codomain proof)
+          in
+          equate_argument st ~variable_type level type_ left right)
+      [@nontail]
 
 (* [equate_argument] where neither function nor record eta applies. *)
 and equate_neutral st ~(variable_type @ local) level type_ left_value

@@ -4101,6 +4101,91 @@ let () =
       let i = variable 0 and j = variable 1 in
       assert_eq ~expected:Unify.Waits
         (Unify.probe_equate st 2 (meet hole i) (meet i j)));
+  it "should specialize only a decisive endpoint of a saturated face operand"
+    (fun () ->
+      let st = create ~eval_mode:Native () in
+      let add name primitive =
+        add_global st ~name ~type_:set ~type_value:set_value
+          (Primitive primitive)
+      in
+      let zero = add "i0" Interval_zero and one = add "i1" Interval_one in
+      let names = { zero; one; min = -1; max = -1 } in
+      let path = add "apply" Path_apply
+      and union = add "or" (Partial_union names) in
+      let i = variable 0 and j = variable 1 in
+      let left = VLam (explicit "o", { env = []; body = Def zero }) in
+      let right = VLam (explicit "o", { env = []; body = Def one }) in
+      let point =
+        VDef (path, spine_of [ set_value; set_value; left; right; j; i ])
+      in
+      let system =
+        VDef (union, spine_of [ set_value; i; j; set_value; left; right ])
+      in
+      let choose v = Unify.face_branch st names 2 [ (0, v) ] in
+      assert_eq ~expected:left (choose false point);
+      assert_eq ~expected:right (choose true point);
+      assert_eq ~expected:right (choose false system);
+      assert_eq ~expected:left (choose true system);
+      assert_eq ~expected:system
+        (Unify.face_branch st names 2 [ (1, true) ] system);
+      let extra = Eval.apply st point i in
+      assert_eq ~expected:extra (choose true extra);
+      let blocked =
+        VBlocked
+          ( union,
+            spine_of [ set_value; i; j; set_value; left; right ],
+            fresh_meta st )
+      in
+      assert_eq ~expected:blocked (choose true blocked);
+      let maps = [ [ (0, false) ]; [ (0, true) ] ] in
+      Unify.compare_faces st names 2 maps point system (fun map a b ->
+          let generic value =
+            Eval.apply st
+              (Unify.substitute_faces st names 2 map value)
+              (VDef (erased, []))
+          in
+          assert_eq ~expected:(generic point) a;
+          assert_eq ~expected:(generic system) b);
+      st.fuel <- 0;
+      raises ~expected:"step budget"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () -> ignore (choose true point)));
+  it "should share readback only between sibling faces with unchanged solutions"
+    (fun () ->
+      let run eval_mode solve =
+        let st = create ~eval_mode () in
+        let zero, one, _, _, _ = interval st in
+        let id = function
+          | VDef (id, []) -> id
+          | _ -> fail "expected endpoint"
+        in
+        let names = { zero = id zero; one = id one; min = -1; max = -1 } in
+        let meta = fresh_meta st in
+        let meet =
+          add_global st ~name:"meet" ~type_:set ~type_value:set_value
+            (Primitive Interval_min)
+        in
+        let value =
+          VLam
+            ( explicit "o",
+              {
+                env = [ variable 0 ];
+                body = App (App (Def meet, Var 1), Def names.one);
+              } )
+        in
+        let maps = [ [ (0, false) ]; [ (0, true) ] ] in
+        let seen = ref [] in
+        Unify.compare_faces st names 1 maps value value (fun _ a b ->
+            assert_eq ~expected:a b;
+            if solve && !seen = [] then Unify.set_solution st meta one;
+            seen := a :: !seen);
+        assert_eq ~expected:[ one; zero ] !seen;
+        equal_int ~expected:0 (depth st);
+        remaining_steps st
+      in
+      let ordinary = run Reference false in
+      equal_int ~expected:(ordinary + 2) (run Native false);
+      equal_int ~expected:ordinary (run Cached true));
   it "should compare partial elements only where their face holds" (fun () ->
       let st = create () in
       let zero, one, _, join, negate = interval st in
