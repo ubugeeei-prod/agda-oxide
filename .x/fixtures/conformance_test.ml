@@ -342,6 +342,9 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Data/Container/Indexed/Relation/Binary/Pointwise/Properties.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 4) );
+    ( ".x/fixtures/git/standard_library/src/Data/Digit/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 4) );
     ( ".x/fixtures/git/standard_library/src/Data/Fin/Show.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 3) );
@@ -366,6 +369,9 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Data/Nat/Show.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 16) );
+    ( ".x/fixtures/git/standard_library/src/Data/Nat/Show/Properties.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 4) );
     ( ".x/fixtures/git/standard_library/src/Data/Product/Effectful/Right.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 83) );
