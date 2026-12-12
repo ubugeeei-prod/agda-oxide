@@ -1377,10 +1377,15 @@ and split e p (row : row) variable absurd token =
                   in
                   let call env = boundary_call e p token data points env in
                   match Core.path_constructor e.core value with
-                  | Some (_, _, Higher_faces coordinates) ->
+                  | Some (id, _, Higher_faces coordinates) ->
+                      let boundary =
+                        if (constructor_of e id).fields = 0 then fun slot ->
+                          recursive_boundary e p ctx fields slot call
+                        else recursive
+                      in
                       List.fold_left
                         (fun boundaries -> function
-                          | VRigid (slot, []) -> recursive slot :: boundaries
+                          | VRigid (slot, []) -> boundary slot :: boundaries
                           | _ ->
                               raise
                                 (Internal "path split without a fresh interval"))

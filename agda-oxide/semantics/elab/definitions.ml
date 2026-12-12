@@ -336,15 +336,24 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
     target := instantiate_pi e !target (slot_value ctx slot)
   done;
   (* A local function with signature [_] can acquire its telescope
-     from a later use. In cubical mode this also determines whether
-     patterns bind arguments or path points. *)
+     from a later use. A constructor split on the unknown domain of
+     [_ → _] likewise needs that use before trying the first clause. *)
   let pending_telescope =
     Option.is_none field_modules
     && e.defer_local_types && (not e.shadowing) && (not e.irrelevant_body)
     && e.compile_time = 0
     && Option.is_some e.postponed_definitions
     && (match nodes with node :: _ -> node.patterns <> [] | _ -> false)
-    && match Core.force e.core !target with VFlex _ -> true | _ -> false
+    &&
+    match Core.force e.core !target with
+    | VFlex _ -> true
+    | VPi ({ visibility = Explicit; _ }, domain, _)
+      when Options.cubical e.options = `Full -> (
+        match nodes with
+        | { patterns = { pattern = P_con _; _ } :: _; _ } :: _ -> (
+            match Core.force e.core domain with VFlex _ -> true | _ -> false)
+        | _ -> false)
+    | _ -> false
   in
   (* A postponed helper could publish its module outside its field
      group. Keep helpers with named clauses in the group's scope. *)

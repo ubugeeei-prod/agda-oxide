@@ -189,6 +189,74 @@ north i k = h i
       rejects ~bare:true
         (bottle ^ "bad : (i : I) → face i i0 ≡ h i\nbad i j = h i\n")
         "at the endpoint i0");
+  it "should check all six constant faces of a closed cube" (fun () ->
+      let flip coordinates =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+data S : Set where
+  pt : S
+  surf : PathP (λ i → PathP (λ j → pt ≡ pt) refl refl) refl refl
+flip : S → S
+flip pt = pt
+flip (surf i j k) = |}
+        ^ coordinates ^ "\n"
+      in
+      accepts ~bare:true (flip "surf k j i");
+      let check lower upper =
+        rejects ~bare:true (flip lower) "at the endpoint i0";
+        rejects ~bare:true (flip upper) "at the endpoint i1"
+      in
+      check "surf k j (primIMax i (primIMin j (primINeg j)))"
+        "surf k j (primIMin i (primIMax j (primINeg j)))";
+      check "surf k (primIMax j (primIMin k (primINeg k))) i"
+        "surf k (primIMin j (primIMax k (primINeg k))) i";
+      check "surf (primIMax k (primIMin j (primINeg j))) j i"
+        "surf (primIMin k (primIMax j (primINeg j))) j i";
+      rejects ~bare:true (flip "flip (surf i j k)") "unsolved constraint");
+  it "should keep nonconstant loops outside the constant cube rule" (fun () ->
+      (* Agda accepts this cube. Its generic edge is a loop, even though
+         both ends of that loop reduce to the same point. *)
+      rejects ~bare:true
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+data S : Set where
+  pt : S
+  loop : pt ≡ pt
+  surf : PathP (λ i → PathP (λ j → pt ≡ pt) (λ k → loop k) (λ k → loop k)) refl refl
+|}
+        "unsupported: higher inductive types");
+  it "should infer a local split before checking a square with a constant side"
+    (fun () ->
+      let lines =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data B : Set where
+  pt : B
+  loop : pt ≡ pt
+  cell : PathP (λ i → pt ≡ loop i) loop (λ j → pt)
+copy : B → B
+copy = go
+  where
+  go : _ → _
+  go pt = pt
+  go (loop i) = loop i
+|}
+      in
+      let square body = lines ^ "  go (cell i j) = " ^ body ^ "\n" in
+      accepts ~bare:true (square "cell i j");
+      rejects ~bare:true lines "incomplete pattern matching";
+      rejects ~bare:true (square "loop j") "at the endpoint i1";
+      rejects ~bare:true (square "go (cell i j)") "termination checking failed");
   it "should check a split inside a function path against both sets of faces"
     (fun () ->
       let segment =

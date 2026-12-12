@@ -1006,9 +1006,13 @@ let recursive_path_cases e (p : problem) variable token =
               | VRigid (slot, []) -> slot >= p.ctx.level && slot < ctx.level
               | _ -> false
             in
+            (* A closed cell's faces have already been restricted to
+               earlier constructors at declaration time. *)
+            let closed = direct && fields = 0 && parameters = [] in
+            let face value = closed || fresh value in
             let endpoint = function
               | VCon (id, _) -> direct && (constructor_of e id).datatype = data
-              | value -> fresh value
+              | value -> face value
             in
             let refuse () =
               unsupported e token "pattern matching on higher inductive types"
@@ -1049,16 +1053,14 @@ let recursive_path_cases e (p : problem) variable token =
                 match path_type e target with
                 | None -> finish inner value target
                 | Some _ ->
-                    if not (fresh x && fresh y && fresh a && fresh b) then
-                      refuse ();
-                    (* All further faces must be supplied by fields of this
-                       split, independently of every interval coordinate. *)
+                    if not (face x && face y && face a && face b) then refuse ();
+                    (* Further faces come from fields or closed constant paths. *)
                     let rec higher inner value target =
                       Core.tick e.core;
                       match path_type e target with
                       | None -> finish inner value target
                       | Some (level, family, c, d) ->
-                          if not (fresh c && fresh d) then refuse ();
+                          if not (face c && face d) then refuse ();
                           let inner, value, target =
                             open_path inner value level family c d
                           in

@@ -352,18 +352,46 @@ let linear_index_fields e (info : datatype) fields type_ =
       Some seen
     else None
 
+(* Test a path defined by interval clauses (such as refl) or by
+   lambdas at fresh interior coordinates until we reach a point. *)
+let rec constant_face e data slot type_ value =
+  Core.tick e.core;
+  match path_type e type_ with
+  | None -> (
+      match Core.force e.core value with
+      | VCon (id, []) ->
+          let info = constructor_of e id in
+          info.datatype = data && info.fields = 0
+      | _ -> false)
+  | Some (level, family, x, y) -> (
+      let point = VRigid (slot, []) in
+      match builtin e "PATHAPPLY" with
+      | None -> false
+      | Some apply ->
+          let value =
+            Core.apply_global e.core apply [ level; family; x; y; value; point ]
+          in
+          constant_face e data (slot + 1) (Core.apply e.core family point) value
+      )
+
 (* A closed square can use an earlier line as an edge in either
    direction. Only the fresh interval can occur in that application.
    No unchecked field expression is hidden inside the path family. *)
-let closed_square e data slot left right x y =
+let closed_square e data slot family left right x y =
   let earlier constructor =
     let info = constructor_of e constructor in
     info.datatype = data && info.fields = 0
   in
-  let boundary value =
+  let boundary name value =
     match Core.force e.core value with
-    | VCon (constructor, []) -> earlier constructor
-    | _ -> false
+    | VCon (id, []) -> earlier id
+    | _ -> (
+        match builtin e name with
+        | Some side ->
+            constant_face e data slot
+              (Core.apply e.core family (VDef (side, [])))
+              value
+        | None -> false)
   in
   let edge value =
     match Core.path_constructor e.core (Core.force e.core value) with
@@ -374,9 +402,12 @@ let closed_square e data slot left right x y =
             match Core.interval_view e.core point with
             | Interval_complement (VRigid (i, [])) -> i = slot
             | _ -> false))
-    | _ -> false
+    | _ -> (
+        match Core.force e.core value with
+        | VCon (id, []) -> earlier id
+        | _ -> false)
   in
-  boundary left && boundary right && edge x && edge y
+  boundary "IZERO" left && boundary "IONE" right && edge x && edge y
 
 let data e ctx token name params signature constructors =
   let id, inner =
@@ -542,7 +573,8 @@ let data e ctx token name params signature constructors =
                               (depth + 1, target)
                           | Some (_, edge, x, y)
                             when depth = 0
-                                 && closed_square e id depth left right x y ->
+                                 && closed_square e id depth family left right x
+                                      y ->
                               ( depth + 2,
                                 Core.apply e.core edge (VRigid (depth + 1, []))
                               )
@@ -554,6 +586,10 @@ let data e ctx token name params signature constructors =
                               if
                                 field_endpoint left && field_endpoint right
                                 && field_endpoint x && field_endpoint y
+                                || level = 0
+                                   && constant_face e id (depth + 1) target left
+                                   && constant_face e id (depth + 1) target
+                                        right
                               then open_path (depth + 1) edge x y
                               else if
                                 depth = level && endpoint ~corner:true x
