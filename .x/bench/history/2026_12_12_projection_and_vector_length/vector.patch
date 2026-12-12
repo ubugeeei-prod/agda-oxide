@@ -1,0 +1,523 @@
+--- a/agda-oxide/bin/cli.ml
++++ b/agda-oxide/bin/cli.ml
+@@ -54,6 +54,7 @@
+   | Check_format of input_files
+   | Lint of input_files
+   | Prove of { files : input_files; max_search : int }
++  | Run_vector_length of string * bool * Jit.Length_map.vector
+   | Run of string * bool option * Jit.vector option
+   | Build_object of string
+   | Build of { file : string; output : string }
+@@ -595,6 +596,7 @@
+   mutable eval_mode : Core.eval_mode;
+   mutable argument : bool option;
+   mutable vector : Jit.vector option;
++  mutable length_input : (bool * Jit.Length_map.vector) option;
+   mutable check_format : bool;
+   mutable max_search : int;
+   mutable jobs : int option;
+@@ -615,6 +617,7 @@
+     eval_mode = Core.Reference;
+     argument = None;
+     vector = None;
++    length_input = None;
+     check_format = false;
+     max_search = 4096;
+     jobs = None;
+@@ -629,7 +632,7 @@
+   if value < 0 then raise (Arg.Bad (name ^ " must be nonnegative"));
+   set value
+
+-let vector_argument value =
++let vector_elements value =
+   let invalid () =
+     raise (Arg.Bad "--vector expects comma-separated natural numbers")
+   in
+@@ -640,10 +643,20 @@
+     then invalid ();
+     match int_of_string_opt s with Some n when n >= 0 -> n | _ -> invalid ()
+   in
+-  let elements =
+-    String.split_on_char ',' value |> List.map natural |> Iarray.of_list
+-  in
+-  match Jit.nonempty_vector elements with Some xs -> xs | None -> invalid ()
++  String.split_on_char ',' value |> List.map natural |> Iarray.of_list
++
++let vector_argument value =
++  match Jit.nonempty_vector (vector_elements value) with
++  | Some xs -> xs | None -> raise (Arg.Bad "expected a nonempty vector")
++
++let length_input settings specialize =
++  Arg.String (fun value ->
++    if Option.is_some settings.length_input || String.length value > 65536 then
++      raise (Arg.Bad "expected one bounded vector input");
++    let data = if value = "" then [::] else vector_elements value in
++    match Jit.Length_map.of_naturals data with
++    | Some xs -> settings.length_input <- Some (specialize, xs)
++    | None -> raise (Arg.Bad "expected representable naturals"))
+
+ let mode_options settings = function
+   | Proving ->
+@@ -699,6 +712,8 @@
+       ]
+   | Running ->
+       [
++        ("--length-input", length_input settings true, "N,... Evaluate an indexed Nat vector");
++        ("--reference-length-input", length_input settings false, "N,... Interpret an indexed Nat vector");
+         ( "--arg",
+           Arg.Symbol
+             ( [ "false"; "true" ],
+@@ -789,6 +804,11 @@
+            "fmt writes one file to stdout; use --check for multiple files")
+   | Linting -> Lint files
+   | Proving -> Prove { files; max_search = settings.max_search }
++  | Running when Option.is_some settings.length_input ->
++      if Option.is_some settings.argument || Option.is_some settings.vector then
++        raise (Arg.Bad "length input takes one vector argument");
++      let specialize, xs = Option.get settings.length_input in
++      Run_vector_length (single_file "run expects one file", specialize, xs)
+   | Running ->
+       if Option.is_some settings.vector && Option.is_none settings.argument then
+         raise (Arg.Bad "--vector requires --arg");
+@@ -955,6 +975,10 @@
+         (prove_source ~files:reads ~max_bytes ~includes budget search)
+         files
+       |> finish
++  | Run_vector_length (file, specialize, xs) ->
++      process_native
++        ~produce:(fun checked ~entry -> Jit.Length_map.run ~specialize checked ~entry xs)
++        ~publish:(fun n -> publish_stdout (string_of_int n ^ "\n")) file
+   | Run (file, argument, vector) ->
+       let produce checked ~entry =
+         match argument with
+diff --git a/agda-oxide/jit/dune b/agda-oxide/jit/dune
+index a8577cac..68d33e62 100644
+--- a/agda-oxide/jit/dune
++++ b/agda-oxide/jit/dune
+@@ -1,7 +1,7 @@
+ (library
+  (name jit)
+  (public_name agx-jit)
+- (modules jit nonempty)
++ (modules jit nonempty length_map)
+  (modes native)
+  (libraries
+   agx-word-select
+diff --git a/agda-oxide/jit/jit.ml b/agda-oxide/jit/jit.ml
+index 6363e0ae..4d7c14de 100644
+--- a/agda-oxide/jit/jit.ml
++++ b/agda-oxide/jit/jit.ml
+@@ -147,3 +147,5 @@ let call program input =
+       | Nat _ -> Nat word)
+
+ let origin program = (program.owner, program.entry)
++
++module Length_map = Length_map
+diff --git a/agda-oxide/jit/jit.mli b/agda-oxide/jit/jit.mli
+index f8885a7b..72f02350 100644
+--- a/agda-oxide/jit/jit.mli
++++ b/agda-oxide/jit/jit.mli
+@@ -41,3 +41,5 @@ val call : compiled -> bool -> value
+
+ val origin : compiled -> Check.t * int
+ (** The checked snapshot and declaration that this handle pins. *)
++
++module Length_map : module type of Length_map
+diff --git a/agda-oxide/jit/nonempty.mli b/agda-oxide/jit/nonempty.mli
+index 8eeea338..133c32ae 100644
+--- a/agda-oxide/jit/nonempty.mli
++++ b/agda-oxide/jit/nonempty.mli
+@@ -10,3 +10,5 @@ val head : t -> int
+ val project : Check.t -> entry:int -> t -> int * int
+ (** Specialize both Boolean arms after checking the constructor telescopes and
+     the successor index. Raises [Scalar.Refused] for unsupported terms. *)
++
++val layout : Check.t -> int -> int -> int -> int -> unit
+diff --git a/agda-oxide/semantics/check/check.mli b/agda-oxide/semantics/check/check.mli
+index 1ac1c823..e1dc060a 100644
+--- a/agda-oxide/semantics/check/check.mli
++++ b/agda-oxide/semantics/check/check.mli
+@@ -139,6 +139,7 @@ val syntax : t -> Parse.t
+ val remaining_steps : t -> int
+
+ module Hir : sig
++  val core : t -> Core.t
+   val source_bytes : t -> int
+
+   val module_name : t -> (string * int * int) option
+diff --git a/agda-oxide/jit/length_map.ml b/agda-oxide/jit/length_map.ml
+new file mode 100644
+--- /dev/null
++++ b/agda-oxide/jit/length_map.ml
+@@ -0,0 +1,109 @@
++open Core
++
++type t = Check.t
++type vector = int iarray
++
++let of_naturals xs = if Iarray.for_all (fun x -> x >= 0) xs then Some xs else None
++let elements xs = xs
++let refuse () = Scalar.unsupported "expected structural length of mapped Vec Nat"
++
++let tree checked id =
++  match Scalar.definition checked id with
++  | _, Function {tree = Some t; constant = None; builtin = None} -> t
++  | _ -> refuse ()
++
++let clauses vec slot = function
++  | Split {slot = i; data; branches = [: Some (0, Body base); Some (3, cons) :]; _}
++    when i = slot && data = vec ->
++      (match cons with
++       | Bound (Var 2, Bound (Var 2, Bound (Var 2, Body step))) -> base, step
++       | _ -> refuse ())
++  | _ -> refuse ()
++
++let layout checked entry =
++  let core = Check.Hir.core checked in
++  let nat, vec =
++    match Scalar.definition checked entry with
++    | Pi (index, Def n, Pi (xs, App (App (Def v, Def a), Var 0), Def r)), _
++      when n = a && n = r && index.visibility = Implicit && xs.visibility = Explicit
++           && not (xs.irrelevant || xs.erased) -> n, v
++    | _ -> refuse ()
++  in
++  let numbers = Scalar.natural_layout checked nat in
++  if core.nat_zero <> numbers.zero || core.nat_suc <> numbers.suc then refuse ();
++  Nonempty.layout checked vec nat numbers.zero numbers.suc;
++  let nil, cons = match Scalar.definition checked vec with
++    | _, Datatype {constructors = [|nil; cons|]; _} -> nil, cons | _ -> refuse ()
++  in
++  numbers, vec, nil, cons
++
++let admit checked entry =
++  let core = Check.Hir.core checked in
++  if core.rewrite_rule_count <> 0 || Option.is_some core.operand_capture then refuse ();
++  let numbers, vec, nil, cons = layout checked entry in
++  let length, map, f = match tree checked entry with
++    | Bind (Bind (Body (App (App (Def length, Var 1),
++        App (App (App (Def map, Var 1), Def f), Var 0))))) -> length, map, f
++    | _ -> refuse ()
++  in
++  let lnil, lcons = match tree checked length with
++    | Bind (Bind split) -> clauses vec 1 split | _ -> refuse ()
++  in
++  if lnil <> Con numbers.zero ||
++     lcons <> App (Con numbers.suc, App (App (Def length, Var 2), Var 0)) then refuse ();
++  let mnil, mcons = match tree checked map with
++    | Bind (Bind (Bind split)) -> clauses vec 2 split | _ -> refuse ()
++  in
++  let tail = App (App (App (Def map, Var 2), Var 7), Var 0) in
++  let cell = App (App (App (Con cons, Var 2), App (Var 7, Var 1)), tail) in
++  if mnil <> Con nil || mcons <> cell then refuse ();
++  match tree checked f with
++  | Bind (Body (App (App (Def op, Var 0), Lit (Nat k)))) when k >= 0 ->
++      (match Scalar.definition checked op with
++       | _, Function {builtin = Some Nat_minus; tree = Some _; _} -> ()
++       | _ -> refuse ())
++  | _ -> refuse ()
++
++let compile checked ~entry =
++  match admit checked entry with
++  | () -> Some checked
++  | exception Scalar.Refused (Scalar.Unsupported _) -> None
++
++let call checked xs =
++  let n = Iarray.length xs in
++  let core = Check.Hir.core checked in
++  if n > 1024 || core.max_depth - core.depth < 4 * n + 16 then Null
++  else
++    let cost = 3 * n + 3 in
++    if core.fuel < cost then Null
++    else (Core.charge core cost; This n)
++
++let box ~nil ~cons data =
++  let v = ref (VCon (nil, [])) in
++  let n = Iarray.length data in
++  for i = n - 1 downto 0 do
++    v := VCon (cons, [ !v; VLit (Nat (Iarray.get data i)); VLit (Nat (n - 1 - i)) ])
++  done;
++  !v
++
++let generic core ~entry ~length vector =
++  match Core.apply_global core entry [VLit (Nat length); vector] with
++  | VLit (Nat k) -> k
++  | _ -> Scalar.unsupported "result is outside the vector trial representation"
++
++let run ~specialize checked ~entry xs =
++  let execute () =
++    let result = if specialize then
++        match compile checked ~entry with Some plan -> call plan xs | None -> Null
++      else Null in
++    match result with
++    | This n -> n
++    | Null ->
++        let _, _, nil, cons = layout checked entry in
++        generic (Check.Hir.core checked) ~entry ~length:(Iarray.length xs) (box ~nil ~cons xs)
++  in
++  match execute () with
++  | n -> Ok n
++  | exception Scalar.Refused (Scalar.Unsupported message) -> Error (Scalar.Unsupported_entry message)
++  | exception Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
++  | exception (Core.Resource_exhausted _ | Stack_overflow) -> Error (Scalar.Limit "vector evaluation budget exhausted")
+diff --git a/agda-oxide/jit/length_map.mli b/agda-oxide/jit/length_map.mli
+new file mode 100644
+--- /dev/null
++++ b/agda-oxide/jit/length_map.mli
+@@ -0,0 +1,15 @@
++@@ portable
++
++type t
++type vector
++
++val compile : Check.t -> entry:int -> t option
++val of_naturals : int iarray -> vector option
++val elements : vector -> int iarray
++val call : t -> vector -> int or_null
++(** Return the index and charge the reference body steps, or request generic
++    evaluation when the input or the remaining session budget requires it. *)
++
++val box : nil:int -> cons:int -> int iarray -> Core.value
++val generic : Core.t -> entry:int -> length:int -> Core.value -> int
++val run : specialize:bool -> Check.t -> entry:int -> vector -> (int, Scalar.error) result
+diff --git a/trial/dune b/trial/dune
+new file mode 100644
+--- /dev/null
++++ b/trial/dune
+@@ -0,0 +1,16 @@
++(rule
++ (targets witness.ml)
++ (action
++  (with-stdout-to witness.ml
++   (progn (echo "let bytes = {|") (cat vector.agda) (echo "|}")))))
++
++(executable
++ (name vector_trial)
++ (modules vector_trial witness)
++ (libraries agx-bench agx-jit agx-semantics.check agx-semantics.core agx-text-source)
++ (ocamlopt_flags (:standard -O3)))
++
++(executable
++ (name cli_runs)
++ (modules cli_runs)
++ (libraries unix))
+diff --git a/trial/vector_trial.ml b/trial/vector_trial.ml
+new file mode 100644
+--- /dev/null
++++ b/trial/vector_trial.ml
+@@ -0,0 +1,152 @@
++type program = { core : Core.t; entry : int; nil : int; cons : int; plan : Jit.Length_map.t option }
++let verify bytes =
++  match Check.run ~path:"vector.agda" (Source.of_string bytes) with
++  | Error d -> failwith d.message
++  | Ok checked -> checked
++
++let program ~specialize checked =
++  let core = Check.Hir.core checked in
++  let global name =
++    let rec find id =
++      if id < 0 then failwith name
++      else if (Core.global core id).name = name then id else find (id - 1)
++    in find (Core.global_count core - 1)
++  in
++  let entry = global "vector.main" in
++  { core; entry; nil = global "vector.nil"; cons = global "vector.cons";
++    plan = if specialize then Jit.Length_map.compile checked ~entry else None }
++
++let check ~specialize bytes = program ~specialize (verify bytes)
++
++let box p = Jit.Length_map.box ~nil:p.nil ~cons:p.cons
++let generic p length v = Jit.Length_map.generic p.core ~entry:p.entry ~length v
++
++type strategy = Generic | Scan | Descriptor
++type input = Boxed of int * Core.value | Packed of Jit.Length_map.t * Jit.Length_map.vector
++let prepare p data =
++  match Jit.Length_map.of_naturals data with
++  | None -> invalid_arg "negative Nat"
++  | Some xs ->
++      match p.plan with
++      | Some plan when Iarray.length data <= 1024 -> Packed (plan, xs)
++      | _ -> Boxed (Iarray.length data, box p data)
++
++let call strategy p = function
++  | Boxed (n, v) -> generic p n v
++  | Packed (plan, xs) ->
++      let data = Jit.Length_map.elements xs in
++      match Jit.Length_map.call plan xs with
++      | Null -> generic p (Iarray.length data) (box p data)
++      | This n ->
++          match strategy with
++          | Descriptor -> n
++          | Scan -> Iarray.fold_left (fun k _ -> k + 1) 0 data
++          | Generic -> assert false
++
++let strategies = [|Generic, "generic"; Scan, "scan"; Descriptor, "descriptor"|]
++let source = Bytes.to_string (Bytes.of_string Witness.bytes)
++let setup strategy = check ~specialize:(strategy <> Generic) source
++let data n = Iarray.init n (fun i -> match i mod 3 with 0 -> 0 | 1 -> max_int | _ -> i)
++let assert_result n actual = if actual <> n then failwith "wrong vector length"
++
++let controls () =
++  let reference = setup Generic and plan = setup Descriptor in
++  let outcome p f fuel depth =
++    p.core.fuel <- fuel; p.core.depth <- depth;
++    let result = try Ok (f ()) with Core.Resource_exhausted reason -> Error reason in
++    result, p.core.fuel, p.core.depth
++  in
++  for n = 0 to 1025 do
++    let raw = data n in
++    let ref_input = prepare reference raw and plan_input = prepare plan raw in
++    if (match plan_input with Packed _ -> true | Boxed _ -> false) <> (n <= 1024) then
++      failwith "size guard";
++    let run p strategy input = fun () -> call strategy p input in
++    let compare fuel depth =
++      let a = outcome reference (run reference Generic ref_input) fuel depth in
++      let b = outcome plan (run plan Descriptor plan_input) fuel depth in
++      if a <> b then failwith (Printf.sprintf "outcomes differ at %d" n);
++      a
++    in
++    let cost = 3 * n + 3 in
++    if compare cost 0 <> (Ok n, 0, 0) then failwith "exact budget";
++    if n < 4 || n mod 64 = 0 then (
++      let result, _, _ = compare (cost - 1) 0 in
++      if result <> Error Core.Steps then failwith "short fuel";
++      let result, _, _ = compare cost (plan.core.max_depth - 1) in
++      if result <> Error Core.Depth then failwith "depth guard")
++  done;
++  List.iter (fun p ->
++    List.iter (fun a ->
++      match prepare p a with
++      | exception Invalid_argument _ -> ()
++      | _ -> failwith "accepted negative Nat") [[: -1; 0 :]; [: 0; -1 :]]) [reference; plan];
++  let before marker =
++    let n = String.length marker in
++    let rec find i =
++      if i + n > String.length source then failwith marker
++      else if String.sub source i n = marker then String.sub source 0 i
++      else find (i + 1)
++    in find 0
++  in
++  let edited = before "main {n} xs =" ^ "main {n} xs = zero\n" in
++  let changed = check ~specialize:true edited in
++  if Option.is_some changed.plan then failwith "reused edited program";
++  assert_result 0 (call Descriptor changed (prepare changed (data 16)));
++  plan.core.fuel <- 4096; plan.core.depth <- 0;
++  assert_result 16 (call Descriptor plan (prepare plan (data 16)));
++  let replace_step body =
++    let tail = before "step x = x - 1" in
++    tail ^ body ^ String.sub source (String.length tail + 14) (String.length source - String.length tail - 14)
++  in
++  let still_eligible = check ~specialize:true (replace_step "step x = x - 2") in
++  if Option.is_none still_eligible.plan then failwith "equivalent map shape refused";
++  assert_result 16 (call Descriptor still_eligible (prepare still_eligible (data 16)));
++  let different_cost = check ~specialize:true (replace_step "step x = x + 1") in
++  if Option.is_some different_cost.plan then failwith "unchecked primitive accepted";
++  let invalid = before "main {n} xs =" ^ "main {n} xs = Set\n" in
++  if Result.is_ok (Check.run ~path:"vector.agda" (Source.of_string invalid)) then
++    failwith "accepted invalid revision";
++  if not (String.equal (In_channel.with_open_bin Sys.argv.(2) In_channel.input_all) source)
++  then failwith "proof source differs from pinned witness";
++  print_endline "checked lengths 0..1025, step and depth boundaries, negative inputs and source revisions"
++
++let sample round strategy name n scope =
++  let raw = data n in
++  let checked = verify source in
++  let from_checked () = program ~specialize:(strategy <> Generic) checked in
++  let p = from_checked () in
++  let input = prepare p raw in
++  let reuse = if scope = "warm64" then 64 else 1 in
++  let iterations = match scope with
++    | "full" -> 12
++    | "compile" | "prepare" -> max 100 (16000 / (n + 1))
++    | _ -> min 200000 (max 6 (160000 / (reuse * (if strategy = Descriptor then 1 else n + 1))))
++  in
++  let sequence () =
++    let p = if scope = "full" then setup strategy else if scope = "compile" then from_checked () else p in
++    let input = if scope = "prepare" || scope = "compile" || scope = "full" then prepare p raw else input in
++    for _ = 1 to reuse do assert_result n (call strategy p (Sys.opaque_identity input)) done
++  in
++  sequence (); Gc.full_major ();
++  p.core.fuel <- max_int;
++  let measure = Bench.measure ~iterations (fun count -> for _ = 1 to count do sequence () done) in
++  Printf.printf "%d,%d,%s,%s,%d,%.3f,%.3f\n%!" round n name scope iterations
++    (Int64.to_float measure.wall_ns /. float iterations)
++    (measure.allocated_bytes /. float iterations)
++
++let () =
++  if Sys.argv.(1) = "controls" then controls ()
++  else (
++    print_endline "round,length,strategy,scope,iterations,ns_per_sequence,bytes_per_sequence";
++    for round = 1 to int_of_string Sys.argv.(1) do
++      let sizes = [0; 1; 16; 128; 512; 1024] in
++      List.iter (fun n ->
++        List.iter (fun scope ->
++          for i = 0 to 2 do
++            let step = if round mod 2 = 0 then 2 - i else i in
++            let strategy, name = strategies.((round / 2 + step) mod 3) in
++            sample round strategy name n scope
++          done) ["full"; "compile"; "prepare"; "warm1"; "warm64"])
++        (if round mod 2 = 0 then List.rev sizes else sizes)
++    done)
+diff --git a/trial/vector.agda b/trial/vector.agda
+new file mode 100644
+--- /dev/null
++++ b/trial/vector.agda
+@@ -0,0 +1,27 @@
++{-# OPTIONS --safe --without-K #-}
++module vector where
++
++open import Agda.Builtin.Nat
++open import Agda.Builtin.Equality
++
++data Vec (A : Set) : Nat → Set where
++  nil : Vec A zero
++  cons : {n : Nat} → A → Vec A n → Vec A (suc n)
++
++vmap : {n : Nat} → (Nat → Nat) → Vec Nat n → Vec Nat n
++vmap f nil = nil
++vmap f (cons {k} x xs) = cons {Nat} {k} (f x) (vmap {k} f xs)
++
++vlength : {n : Nat} → Vec Nat n → Nat
++vlength nil = zero
++vlength (cons {k} x xs) = suc (vlength {k} xs)
++
++step : Nat → Nat
++step x = x - 1
++
++main : {n : Nat} → Vec Nat n → Nat
++main {n} xs = vlength {n} (vmap {n} step xs)
++
++sound : {n : Nat} (xs : Vec Nat n) → main xs ≡ n
++sound nil = refl
++sound (cons x xs) rewrite sound xs = refl
+diff --git a/trial/cli_runs.ml b/trial/cli_runs.ml
+new file mode 100644
+--- /dev/null
++++ b/trial/cli_runs.ml
+@@ -0,0 +1,27 @@
++let () =
++  let exe, path = Sys.argv.(1), Sys.argv.(2) in
++  let rounds = int_of_string Sys.argv.(3) in
++  let out = Filename.temp_file "vector" ".out" and err = Filename.temp_file "vector" ".err" in
++  let read path = In_channel.with_open_bin path In_channel.input_all in
++  Fun.protect ~finally:(fun () -> Sys.remove out; Sys.remove err) (fun () ->
++    print_endline "round,length,strategy,seconds";
++    for round = 0 to rounds do
++      let sizes = if round mod 2 = 0 then [0;16;1024] else [1024;16;0] in
++      List.iter (fun n ->
++        let raw = List.init n (fun i -> string_of_int (if i mod 3 = 0 then max_int else i)) |> String.concat "," in
++        let run specialize =
++          let fd path = Unix.openfile path [Unix.O_WRONLY; Unix.O_TRUNC] 0o600 in
++          let stdout = fd out and stderr = fd err in
++          let flag = if specialize then "--length-input" else "--reference-length-input" in
++          let argv = [|exe; "run"; flag; raw; path|] in
++          let start = Unix.gettimeofday () in
++          let pid = Unix.create_process exe argv Unix.stdin stdout stderr in
++          Unix.close stdout; Unix.close stderr;
++          let _, status = Unix.waitpid [] pid in
++          let time = Unix.gettimeofday () -. start in
++          if status <> Unix.WEXITED 0 || read err <> "" || read out <> string_of_int n ^ "\n" then
++            failwith ("unexpected CLI result: " ^ read err);
++          if round > 0 then Printf.printf "%d,%d,%s,%.6f\n%!" round n
++            (if specialize then "descriptor" else "generic") time
++        in run (round mod 2 = 0); run (round mod 2 <> 0)) sizes
++    done)

@@ -22,6 +22,14 @@ source snapshots prepared before timing. Keep diagnostic and rejection cases in
 the correctness suite. Compare against upstream Agda once both tools complete
 the same workload.
 
+## Field projections and indexed vector length
+
+A bounded evaluator plan and a fixed projection recognizer reduced allocation
+during standard-library checking. A runtime plan returned the length of a
+mapped vector from its validated index. The measurements include fresh CLI
+processes, edited-document diagnostics, input validation and warm calls.
+[Measurements and replay](history/2026_12_12_projection_and_vector_length/README.md)
+
 ## Modules
 
 | Module | Responsibility |

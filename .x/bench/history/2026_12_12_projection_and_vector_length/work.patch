@@ -1,0 +1,11 @@
+--- a/agda-oxide/bin/cli.ml
++++ b/agda-oxide/bin/cli.ml
+@@ -348,6 +348,8 @@
+
+ (* The warnings of a checked source, for standard error, and its summary. *)
+ let check_summary ~mode ~color budget display result =
++  Printf.eprintf "work,%s,%d,%.0f\n" display (Check.remaining_steps result)
++    (Gc.allocated_bytes ());
+   budget.steps <- Check.remaining_steps result;
+   ( String.concat ""
+       (List.map

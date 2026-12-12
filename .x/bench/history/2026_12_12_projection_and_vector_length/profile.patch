@@ -1,0 +1,107 @@
+diff --git a/agda-oxide/bin/cli.ml b/agda-oxide/bin/cli.ml
+index 9f13ea56..4f05a77d 100644
+--- a/agda-oxide/bin/cli.ml
++++ b/agda-oxide/bin/cli.ml
+@@ -348,6 +348,12 @@ let check_source ?eval_mode ?cache ?(safe = false) ~files ~max_bytes ~includes
+
+ (* The warnings of a checked source, for standard error, and its summary. *)
+ let check_summary ~mode ~color budget display result =
++  Array.iteri (fun id row ->
++    if id < Check.Hir.global_count result then
++      for i = 0 to Array.length row / 2 - 1 do
++        if row.(2*i) > 0 then Printf.eprintf "%s\t%s\t%d\t%d\t%d\n"
++          display (Check.Hir.global_name result id) i row.(2*i) row.(2*i+1)
++      done) (Check.profile result);
+   budget.steps <- Check.remaining_steps result;
+   ( String.concat ""
+       (List.map
+diff --git a/agda-oxide/semantics/check/check.ml b/agda-oxide/semantics/check/check.ml
+index 40597455..8a7b1854 100644
+--- a/agda-oxide/semantics/check/check.ml
++++ b/agda-oxide/semantics/check/check.ml
+@@ -94,6 +94,7 @@ let warnings result =
+     result.warnings
+
+ let syntax result = result.syntax
++let profile result = (Elab.core result.session).profile
+ let remaining_steps result = Core.remaining_steps (Elab.core result.session)
+
+ module Hir = struct
+diff --git a/agda-oxide/semantics/check/check.mli b/agda-oxide/semantics/check/check.mli
+index 1ac1c823..5ac9d0de 100644
+--- a/agda-oxide/semantics/check/check.mli
++++ b/agda-oxide/semantics/check/check.mli
+@@ -136,6 +136,7 @@ val warnings : t -> diagnostic list
+     enabled warning is a [Typing] failure instead. *)
+
+ val syntax : t -> Parse.t
++val profile : t -> int array array
+ val remaining_steps : t -> int
+
+ module Hir : sig
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 378d222e..6d0544b5 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -534,6 +534,24 @@ let float_ratio ids pair x =
+     if e >= 0 then ratio (integral_float ids x) (small 1)
+     else ratio (small n) (integral_float ids (ldexp 1. (-e)))
+
++let record_shape st id tree args =
++  if id < Array.length st.profile then (
++    let rec body binds tree args = match tree, args with
++      | Bind tree, _ :: rest when binds < 32 -> body (binds + 1) tree rest
++      | Body t, [] ->
++          (match t with
++           | Var _ -> 0 | Def _ -> 1 | App (Def _, Var _) -> 2
++           | App (Var _, Var _) -> 3 | App _ -> 4 | Proj (Var _,_,_) -> 5
++           | Pi _ -> 6 | Lam _ -> 7 | _ -> 8), binds
++      | Split _, [] -> 9, binds | _ -> 10, binds
++    in
++    let shape, binds = body 0 tree args in
++    let row = if Array.length st.profile.(id) = 0 then (
++      let row = Array.make 22 0 in st.profile.(id) <- row; row)
++      else st.profile.(id) in
++    row.(2*shape) <- row.(2*shape) + 1;
++    row.(2*shape+1) <- row.(2*shape+1) + binds)
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -635,7 +653,7 @@ and apply_definition st id definition arguments =
+               enter st;
+               let value =
+                 match st.evaluation with
+-                | Uncached -> run st id tree [] 0 arguments arguments
++                | Uncached -> record_shape st id tree arguments; run st id tree [] 0 arguments arguments
+                 | Projections cache -> (
+                     match Case_projection.reduce st cache id tree arguments with
+                     | Null -> run st id tree [] 0 arguments arguments
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index d134e269..d13e604c 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -599,6 +599,7 @@ let fresh_evaluation_cache = function
+   | Projections _ -> evaluation_cache Projection
+
+ type t = {
++  profile : int array array;
+   evaluation : evaluation_cache;
+   mutable globals : global array;
+   mutable global_count : int;
+@@ -728,6 +729,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+     invalid_arg "Core.create: invalid resource limit";
+   let st =
+     {
++      profile = Array.make 32768 [||];
+       evaluation = evaluation_cache eval_mode;
+       globals = [||];
+       global_count = 0;
+@@ -825,6 +827,7 @@ let fork st ~fuel =
+     metas.(id) <- { solution; origin; birth; frozen; kept; irrelevant_goal }
+   done;
+   {
++    profile = Array.make 32768 [||];
+     evaluation = fresh_evaluation_cache st.evaluation;
+     globals;
+     global_count = st.global_count;

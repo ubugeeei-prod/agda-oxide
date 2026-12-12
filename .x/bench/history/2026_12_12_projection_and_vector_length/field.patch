@@ -1,0 +1,332 @@
+diff --git a/agda-oxide/bin/cli.ml b/agda-oxide/bin/cli.ml
+index 9f13ea56..ded767e7 100644
+--- a/agda-oxide/bin/cli.ml
++++ b/agda-oxide/bin/cli.ml
+@@ -658,10 +658,12 @@ let mode_options settings = function
+       [
+         ( "--eval-mode",
+           Arg.Symbol
+-            ( [ "reference"; "cached"; "native"; "projection" ],
++            ( [ "reference"; "cached"; "native"; "projection"; "fixed-field"; "planned-field" ],
+               function
+               | "cached" -> settings.eval_mode <- Core.Cached
+               | "native" -> settings.eval_mode <- Core.Native
++              | "fixed-field" -> settings.eval_mode <- Core.Fixed_field
++              | "planned-field" -> settings.eval_mode <- Core.Planned_field
+               | "projection" -> settings.eval_mode <- Core.Projection
+               | _ -> settings.eval_mode <- Core.Reference ),
+           "MODE Select the type-checking evaluator (default: reference)" );
+diff --git a/agda-oxide/lsp/sync.ml b/agda-oxide/lsp/sync.ml
+index d17c2196..20e8d495 100644
+--- a/agda-oxide/lsp/sync.ml
++++ b/agda-oxide/lsp/sync.ml
+@@ -16,9 +16,9 @@ type files = Document_imports.files = {
+ type report = (Check.diagnostic list, Check.diagnostic) result
+ type checked = { dependencies : Document_imports.dependencies; report : report }
+ type entry = { document : Workspace.document; mutable checked : checked option }
+-type t = { workspace : Workspace.t; mutable open_files : entry Files.t }
++type t = { eval_mode : Core.eval_mode; workspace : Workspace.t; mutable open_files : entry Files.t }
+
+-let create workspace = { workspace; open_files = Files.empty }
++let create ?(eval_mode = Core.Reference) workspace = { eval_mode; workspace; open_files = Files.empty }
+
+ let overlay sync path =
+   Option.map
+@@ -46,7 +46,7 @@ let check_file sync (files @ local) path entry =
+   let max_steps = Workspace.max_steps sync.workspace in
+   let result, dependencies =
+     with_syntax sync files path entry.document (fun ~load syntax ->
+-        Check.from_syntax ~max_steps ~path ~load syntax)
++        Check.from_syntax ~eval_mode:sync.eval_mode ~max_steps ~path ~load syntax)
+   in
+   let report = report result in
+   entry.checked <- Some { dependencies; report };
+diff --git a/agda-oxide/semantics/check/check.ml b/agda-oxide/semantics/check/check.ml
+index 40597455..b4f776b7 100644
+--- a/agda-oxide/semantics/check/check.ml
++++ b/agda-oxide/semantics/check/check.ml
+@@ -599,6 +599,6 @@ let run ?eval_mode ?library ?max_bytes ?max_steps ?solve ?path ?load source =
+ let eval_hits checked =
+   match checked.session.core.evaluation with
+   | Core.Families cache -> (cache.hits, cache.native_hits)
+-  | Uncached | Projections _ -> (0, 0)
++  | Uncached | Projections _ | Fixed_field_bodies | Planned_field_bodies _ -> (0, 0)
+
+ let projection_hits checked = Core.projection_hits checked.session.core
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 378d222e..b9c31407 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -534,6 +534,21 @@ let float_ratio ids pair x =
+     if e >= 0 then ratio (integral_float ids x) (small 1)
+     else ratio (small n) (integral_float ids (ldexp 1. (-e)))
+
++(* A plan describes only a saturated prefix of binders and one projection.
++   The normal kernel still interprets the projection on the actual value. *)
++let rec compile_field n = function
++  | Bind rest when n < 32 -> compile_field (n + 1) rest
++  | Body (Proj (Var i, field, projection)) when i >= 0 && i < n ->
++      Some { binds = n; slot = n - 1 - i; field; projection }
++  | _ -> None
++
++let field_plan cache id tree =
++  let slot = id land 255 in
++  if cache.sources.(slot) != tree then (
++    cache.fields.(slot) <- compile_field 0 tree;
++    cache.sources.(slot) <- tree);
++  cache.fields.(slot)
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -636,6 +651,14 @@ and apply_definition st id definition arguments =
+               let value =
+                 match st.evaluation with
+                 | Uncached -> run st id tree [] 0 arguments arguments
++                | Fixed_field_bodies ->
++                    fixed_field st id tree tree 0 arguments arguments
++                | Planned_field_bodies cache -> (
++                    match field_plan cache id tree with
++                    | Some p when List.compare_length_with arguments p.binds = 0 ->
++                        tick st;
++                        project st (List.nth arguments p.slot) p.field p.projection
++                    | _ -> run st id tree [] 0 arguments arguments)
+                 | Projections cache -> (
+                     match Case_projection.reduce st cache id tree arguments with
+                     | Null -> run st id tree [] 0 arguments arguments
+@@ -2027,6 +2050,15 @@ and builtin_nat st builtin arguments =
+       | _ -> Null)
+   | _ -> Null
+
++and fixed_field st id original tree n args all =
++  match tree, args with
++  | Bind rest, _ :: tail when n < 32 ->
++      fixed_field st id original rest (n + 1) tail all
++  | Body (Proj (Var i, field, projection)), [] when i >= 0 && i < n ->
++      tick st;
++      project st (List.nth all (n - 1 - i)) field projection
++  | _ -> run st id original [] 0 all all
++
+ and run st id tree env size arguments all =
+   match tree with
+   | Body body ->
+diff --git a/agda-oxide/semantics/core/eval_test.ml b/agda-oxide/semantics/core/eval_test.ml
+index daecde4b..b6b6e1a2 100644
+--- a/agda-oxide/semantics/core/eval_test.ml
++++ b/agda-oxide/semantics/core/eval_test.ml
+@@ -123,6 +123,45 @@ let () =
+     (bool, true_, false_)
+   in
+
++  it "should preserve field projection results, blockers, budgets and revision ownership"
++    (fun () ->
++      let trial mode =
++        let st = create ~eval_mode:mode () in
++        let _, _, suc, _ = naturals st in
++        let fn = add st "field" set (function_ ()) in
++        let tree i = Bind (Bind (Body (Proj (Var i, 0, fn)))) in
++        install st fn (tree 0);
++        let num n = VLit (Nat n) in
++        let recval n = VCon (suc, [num n]) in
++        let call st v = Eval.apply_global st fn [recval 12; v] in
++        let meta = fresh_meta st in
++        let before = remaining_steps st in
++        let got = List.map (call st)
++          [recval 42; VRigid (7, []); VDef (fn, []); VFlex (meta, []);
++           VBlocked (fn, [], meta)] in
++        st.metas.(meta).solution <- Some (recval 19);
++        let woke = call st (VFlex (meta, [])) in
++        assert_eq ~expected:(num 19) woke;
++        let child = fork st ~fuel:8 in
++        install st fn (tree 1);
++        assert_eq ~expected:(num 12) (call st (recval 42));
++        assert_eq ~expected:(num 42) (call child (recval 42));
++        let partial = Eval.apply_global st fn [recval 12] in
++        let extra = Eval.apply_global st fn [VRigid (1, []); recval 2; num 3] in
++        let used = before - remaining_steps st in
++        st.fuel <- 0;
++        raises ~expected:"field body step"
++          ~matches:(function Resource_exhausted Steps -> true | _ -> false)
++          (fun () -> ignore (call st (recval 1)));
++        st.depth <- st.max_depth;
++        raises ~expected:"field call depth"
++          ~matches:(function Resource_exhausted Depth -> true | _ -> false)
++          (fun () -> ignore (call st (recval 1)));
++        got, partial, extra, used
++      in
++      let expected = trial Reference in
++      List.iter (fun mode -> assert_eq ~expected (trial mode)) [Fixed_field; Planned_field]);
++
+   it "should return call arguments and constructor fields through slot aliases"
+     (fun () ->
+       let trial mode =
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index d134e269..5d326b87 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -543,7 +543,7 @@ let no_faces =
+   }
+
+ (* Acceleration state belongs to one evaluator and starts empty on a fork. *)
+-type eval_mode = Reference | Cached | Native | Projection
++type eval_mode = Reference | Cached | Native | Projection | Fixed_field | Planned_field
+
+ type family_plan = {
+   tree : tree;
+@@ -576,12 +576,19 @@ type projection_cache = {
+   mutable reductions : int;
+ }
+
++type field_plan = { binds : int; slot : int; field : int; projection : int }
++type field_cache = { sources : tree array; fields : field_plan option array }
++
+ type evaluation_cache =
++  | Fixed_field_bodies
++  | Planned_field_bodies of field_cache
+   | Uncached
+   | Families of family_cache
+   | Projections of projection_cache
+
+ let evaluation_cache = function
++  | Fixed_field -> Fixed_field_bodies
++  | Planned_field -> Planned_field_bodies { sources = Array.make 256 Unreachable; fields = Array.make 256 None }
+   | Reference -> Uncached
+   | Projection ->
+       Projections
+@@ -596,6 +603,8 @@ let evaluation_cache = function
+ let fresh_evaluation_cache = function
+   | Uncached -> Uncached
+   | Families cache -> evaluation_cache cache.mode
++  | Fixed_field_bodies -> Fixed_field_bodies
++  | Planned_field_bodies _ -> evaluation_cache Planned_field
+   | Projections _ -> evaluation_cache Projection
+
+ type t = {
+@@ -957,7 +966,7 @@ let remaining_steps st = st.fuel
+ let projection_hits st =
+   match st.evaluation with
+   | Projections cache -> cache.reductions
+-  | Uncached | Families _ -> 0
++  | Uncached | Families _ | Fixed_field_bodies | Planned_field_bodies _ -> 0
+
+ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
+diff --git a/agda-oxide/semantics/elab/elab.ml b/agda-oxide/semantics/elab/elab.ml
+index 61f60aa8..30c328bb 100644
+--- a/agda-oxide/semantics/elab/elab.ml
++++ b/agda-oxide/semantics/elab/elab.ml
+@@ -272,7 +272,7 @@ end = struct
+     let state =
+       match state.core.evaluation with
+       | Core.Uncached -> state
+-      | Families _ | Projections _ ->
++      | Families _ | Projections _ | Fixed_field_bodies | Planned_field_bodies _ ->
+           {
+             state with
+             core =
+diff --git a/field_trial/dune b/field_trial/dune
+new file mode 100644
+--- /dev/null
++++ b/field_trial/dune
+@@ -0,0 +1,11 @@
++(executable
++ (name edits)
++ (modules edits)
++ (libraries agx-bench agx-lsp.sync agx-lsp.wire agx-workspace agx-json
++  agx-text-source agx-semantics.core unix)
++ (ocamlopt_flags (:standard -O3)))
++
++(executable
++ (name check_runs)
++ (modules check_runs)
++ (libraries unix))
+diff --git a/field_trial/check_runs.ml b/field_trial/check_runs.ml
+new file mode 100644
+--- /dev/null
++++ b/field_trial/check_runs.ml
+@@ -0,0 +1,38 @@
++(* Run from the repository root. Results include process startup and imports. *)
++let base = ".x/fixtures/git/standard_library/src"
++let roots names = List.map (fun name -> base ^ "/" ^ name ^ ".agda") names
++let cases = [
++  "nat", roots ["Data/Nat/Properties"];
++  "solver", roots ["Data/Bool/Solver"];
++  "batch", roots ["Data/Nat/Properties"; "Function/Bundles"; "Algebra/Bundles"]
++]
++let modes = [|"reference"; "fixed-field"; "planned-field"|]
++let read path = In_channel.with_open_bin path In_channel.input_all
++let run exe mode files =
++  let out = Filename.temp_file "check" ".out" and err = Filename.temp_file "check" ".err" in
++  Fun.protect ~finally:(fun () -> Sys.remove out; Sys.remove err) (fun () ->
++    let fd path = Unix.openfile path [Unix.O_WRONLY; Unix.O_TRUNC] 0o600 in
++    let stdout = fd out and stderr = fd err in
++    let argv = [exe; "check"; "--jobs"; "1"; "--eval-mode"; mode; "--include"; base] @ files in
++    let start = Unix.gettimeofday () in
++    let pid = Unix.create_process exe (Array.of_list argv) Unix.stdin stdout stderr in
++    Unix.close stdout; Unix.close stderr;
++    let _, status = Unix.waitpid [] pid in
++    let seconds = Unix.gettimeofday () -. start in
++    let output = read out, read err in
++    if status <> Unix.WEXITED 0 then failwith (snd output);
++    seconds, output)
++let () =
++  let exe = Sys.argv.(1) and rounds = int_of_string Sys.argv.(2) in
++  print_endline "round,workload,mode,seconds";
++  List.iter (fun (label, files) ->
++    let _, expected = run exe "reference" files in
++    for round = 0 to rounds do
++      for i = 0 to 2 do
++        let index = if round mod 2 = 0 then i else 2 - i in
++        let mode = modes.((round / 2 + index) mod 3) in
++        let elapsed, actual = run exe mode files in
++        if expected <> actual then failwith (label ^ " output mismatch: " ^ mode);
++        if round > 0 then Printf.printf "%d,%s,%s,%.6f\n%!" round label mode elapsed
++      done
++    done) cases
+diff --git a/field_trial/edits.ml b/field_trial/edits.ml
+new file mode 100644
+--- /dev/null
++++ b/field_trial/edits.ml
+@@ -0,0 +1,42 @@
++let root = Filename.concat (Sys.getcwd ()) ".x/fixtures/git/standard_library/src"
++let modes = [| Core.Reference, "reference"; Fixed_field, "fixed-field"; Planned_field, "planned-field" |]
++let files =
++  let read path ~limit =
++    if not (Sys.file_exists path) then Ok None
++    else In_channel.with_open_bin path (fun ic ->
++      if in_channel_length ic > limit then Error (Check.Import_limit path)
++      else Ok (Some (Source.of_string (In_channel.input_all ic))))
++  in Some {Sync.includes = [root]; read}
++let run round (mode, name) =
++  let sync = Sync.create ~eval_mode:mode (Workspace.create ()) in
++  let uri = "file:///trial/Revision.agda" in
++  let base = "module Revision where\nimport Data.Nat.Properties\nU : Set₁\nU = " in
++  let change version text =
++    let open Json in
++    Sync.did_change sync files (Wire.require_object (object_ [
++      "textDocument", object_ ["uri", string uri; "version", int version];
++      "contentChanges", array [object_ ["text", string text]]
++    ]))
++  in
++  List.mapi (fun i (label, suffix) ->
++    let text = base ^ suffix ^ "\n" in
++    let result = Bench.measure ~iterations:1 (fun _ -> if i = 0 then
++        Sync.did_open sync files {uri; version=1; source=Source.of_string text}
++      else change (i+1) text) in
++    let msg = List.hd result.result in
++    let field v k = Option.get (Json.member v k) in
++    let diagnostics = match field (field msg "params") "diagnostics" with Json.Array ds -> ds | _ -> failwith "diagnostics" in
++    let errors = List.filter (fun d -> Json.integer (field d "severity") = Some 1) diagnostics in
++    if (errors <> []) <> (label = "invalid") then failwith (Json.render msg);
++    if round > 0 then Printf.printf "%d,%s,%s,%Ld,%.0f\n%!" round name label result.wall_ns result.allocated_bytes;
++    Json.render msg) ["open","Set"; "edit","(Set)"; "same","(Set)"; "invalid","Set₁"; "repair","Set"]
++let () =
++  print_endline "round,mode,action,ns,bytes";
++  let expected = run 0 modes.(0) in
++  for round = 1 to int_of_string Sys.argv.(1) do
++    for i = 0 to 2 do
++      let index = if round mod 2 = 0 then i else 2 - i in
++      let result = run round modes.((round / 2 + index) mod 3) in
++      if result <> expected then failwith "diagnostic mismatch"
++    done
++  done
