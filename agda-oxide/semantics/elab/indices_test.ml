@@ -64,6 +64,32 @@ computed = refl
       rejects ~options
         (pair ^ "pick p (c n m) = n\n")
         "Variable n is declared erased");
+  it "should recover just the run-time fields of a record index" (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let pick ?(eta = "") ?(first = "@0 ") ?(quantity = "") field =
+        Printf.sprintf
+          {|
+record Pair (A B : Set) : Set where
+%s  constructor pair
+  field
+    %sfirst : A
+    second : B
+data D : Pair ℕ ℕ → Set where
+  c : (@0 n m : ℕ) → D (pair n m)
+pick : (%sp : Pair ℕ ℕ) → D p → ℕ
+pick p (c n m) = %s
+|}
+          eta first quantity field
+      in
+      let result =
+        "computed : pick (pair 2 3) (c 2 3) ≡ 3\ncomputed = refl\n"
+      in
+      accepts ~options (pick "m" ^ result);
+      accepts ~options (pick ~eta:"  no-eta-equality\n" "m" ^ result);
+      rejects ~options (pick "n") "Variable n is declared erased";
+      rejects ~options (pick ~first:"." "n") "Variable n is declared erased";
+      rejects ~options (pick ~quantity:"@0 " "m")
+        "Variable m is declared erased");
   it "should keep a forced field erased when its index is erased" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let pick quantity =

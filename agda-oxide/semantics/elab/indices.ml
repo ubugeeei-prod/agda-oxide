@@ -150,8 +150,9 @@ let depends_through_types e (ctx : ctx) slot term =
       seen.(slot)
 
 (* A fresh constructor field may be bound by the pattern of a run-time
-   index instead of its erased declaration. Follow only ordinary, fully
-   applied constructors and their run-time argument positions. *)
+   index instead of its erased declaration. For both data and record
+   constructors, only a full application exposes its run-time fields.
+   Record eta does not affect a field supplied by a constructor. *)
 let bind_forced_fields e (ctx : ctx) fresh slot solution =
   let rec erased_field count (binders : binder list) =
     match binders with
@@ -180,8 +181,7 @@ let bind_forced_fields e (ctx : ctx) fresh slot solution =
           if
             List.length values = info.fields
             && (not (Ids.mem e.session.higher_inductive info.datatype))
-            && (not (Ids.mem e.session.erased id))
-            && not (Core.datatype_info e.core info.datatype).record
+            && not (Ids.mem e.session.erased id)
           then
             fields info.parameters (Core.global e.core id).type_
               (List.rev values)

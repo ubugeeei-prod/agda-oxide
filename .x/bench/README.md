@@ -1019,3 +1019,19 @@ identical output. Median wall time was 61.595 and 60.13 ms over ten
 alternating fresh-process pairs after two warm-up pairs with the
 pinned OxCaml dev profile on Darwin arm64. This is a control on a
 shared machine. [Raw samples](history/2026_12_12_nested_instances/control.csv).
+
+## Record index fields
+
+[Decision 0804](../decisions/0804_record_index_fields.md) extends
+the path for erasure-enabled splitting. The ordinary checking control
+on Data.Nat.Properties printed identical results for 2,099 definitions.
+With pinned OxCaml dev builds on Darwin arm64, the median wall time
+over ten alternating fresh-process pairs after two warm-up pairs was
+397.30 ms at `6d026a19` and 395.77 ms with the change.
+[Raw samples](history/2026_12_12_record_index_fields/control.csv).
+
+The [index mutation rerun](history/2026_12_12_record_index_fields/mutations.txt)
+detected 256 of 360 changes with 104 survivors, zero exclusions and
+zero timeouts. Removing the record exclusion changed the set of sites.
+For the improvement on a fixed implementation see
+[decision 0796](../decisions/0796_index_splitting_tests.md).
