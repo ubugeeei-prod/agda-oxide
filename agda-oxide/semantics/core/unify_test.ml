@@ -1076,6 +1076,75 @@ let () =
       Unify.equate st 0 term expected;
       require (postponed st <> []) "the ambiguous equation did not wait";
       require (not (meta_solved st duplicate)) "ambiguous projection was chosen");
+  it "should recover fields of a frozen generalizable parameter in either order"
+    (fun () ->
+      let check reverse =
+        let st = create () in
+        let record, constructor =
+          record_fixture st ~name:"Box" ~parameters:0 set
+            (fun id -> Pi (explicit "x", set, Def id))
+            [ ("value", false, fun id -> Pi (explicit "b", Def id, set)) ]
+        in
+        let projection = (datatype_info st record).projections.(0) in
+        let p = fresh_meta st and family = fresh_meta st in
+        keep_meta st p;
+        freeze_meta st p;
+        let parameter = VFlex (p, []) in
+        let call arg = VFlex (family, [ EApp (VLit (Nat 2)); EApp arg ]) in
+        let box = VCon (constructor, [ call parameter ]) in
+        let left, right =
+          if reverse then (box, parameter) else (parameter, box)
+        in
+        assert_eq ~expected:Unify.Fits (Unify.probe_equate st 0 left right);
+        assert_eq ~expected:0 (solved_count st);
+        Unify.equate st 0 left right;
+        assert_eq ~expected:false (meta_solved st p);
+        assert_eq ~expected:true (meta_solved st family);
+        assert_eq ~expected:[] (postponed st);
+        assert_eq
+          ~expected:(VRigid (0, [ EProj (0, projection) ]))
+          (Eval.force st (call (variable 0)))
+      in
+      check true;
+      check false);
+  it "should preserve the order of nested fields and reject ambiguous slots"
+    (fun () ->
+      let st = create () in
+      let p = fresh_meta st and family = fresh_meta st in
+      keep_meta st p;
+      let parameter = VFlex (p, []) in
+      let call x = VFlex (family, [ EApp x; EApp parameter ]) in
+      let literal = VLit (Nat 0) in
+      let fields = [ EProj (1, 20); EProj (0, 10) ] in
+      let target = VFlex (p, fields) in
+      let waits term rhs =
+        assert_eq ~expected:Unify.Waits (Unify.probe_equate st 0 term rhs);
+        assert_eq ~expected:0 (solved_count st)
+      in
+      waits (call literal) target;
+      freeze_meta st p;
+      waits (call parameter) target;
+      waits (call literal) (VFlex (p, EProj (1, 20) :: EApp literal :: fields));
+      Unify.equate st 0 (call literal) target;
+      assert_eq
+        ~expected:(VRigid (0, fields))
+        (Eval.force st (VFlex (family, [ EApp literal; EApp (variable 0) ]))));
+  it "should bound field selection before installing a solution" (fun () ->
+      let check st limit =
+        let p = fresh_meta st and family = fresh_meta st in
+        keep_meta st p;
+        freeze_meta st p;
+        let spine = [ EApp (VLit (Nat 2)); EApp (VFlex (p, [])) ] in
+        let fields = List.init 32 (fun _ -> EProj (0, 10)) in
+        raises ~expected:"projection budget"
+          ~matches:(function
+            | Resource_exhausted actual -> actual = limit | _ -> false)
+          (fun () ->
+            ignore (Unify.assign st 0 family spine (VFlex (p, fields))));
+        assert_eq ~expected:0 (solved_count st)
+      in
+      check (create ~max_steps:12 ()) Steps;
+      check (create ~max_depth:8 ()) Depth);
   it "should postpone projection of a kept parameter outside its allowed scope"
     (fun () ->
       let check ~older ~kept_result ~supplied =

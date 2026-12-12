@@ -749,6 +749,17 @@ and unify st solving level left right =
                assign st level left_meta left_spine (force st right)
                || assign st level right_meta right_spine (force st left))
         then postpone st true level left right
+    (* A frozen generalized variable is rigid. Compare a record with
+       it field by field, as for an ordinary variable, without solving
+       the parameter or assigning through a projection. *)
+    | (VFlex (meta, _) as parameter), VCon (constructor, fields)
+      when solving && st.metas.(meta).frozen && st.metas.(meta).kept
+           && eta_record st (constructor_info st constructor).datatype ->
+        unify_eta st solving level constructor fields parameter false
+    | VCon (constructor, fields), (VFlex (meta, _) as parameter)
+      when solving && st.metas.(meta).frozen && st.metas.(meta).kept
+           && eta_record st (constructor_info st constructor).datatype ->
+        unify_eta st solving level constructor fields parameter true
     | VFlex (meta, spine), other ->
         if not solving then raise Mismatch;
         solve st level meta spine other left right
@@ -2394,17 +2405,30 @@ and assign st level meta spine value =
       false
 
 (* A generalizable variable is an explicit parameter of the eventual
-   signature. If the required result is that same parameter, an otherwise
-   non-pattern spine can be solved by returning its unique occurrence. *)
+   signature. Return its unique occurrence in an otherwise non-pattern
+   spine. Once frozen, the result may select fields of that parameter.
+   Rebuild the reversed projections from the slot outward. An application
+   would need a separate scope check for its argument. *)
 and project_kept_argument st meta spine = function
-  | VFlex (parameter, [])
+  | VFlex (parameter, projections)
     when parameter < meta && st.metas.(parameter).kept
+         && (projections = [] || st.metas.(parameter).frozen)
          && not st.metas.(meta).kept ->
+      let rec select slot = function
+        | [] -> Var slot
+        | EApp _ :: _ -> raise Exit
+        | EProj (field, projection) :: rest ->
+            tick st;
+            enter st;
+            let record = select slot rest in
+            st.depth <- st.depth - 1;
+            Proj (record, field, projection)
+      in
       let rec find arity position = function
         | [] -> (
             match position with
             | Null -> false
-            | This slot -> install st meta arity (Var slot))
+            | This slot -> install st meta arity (select slot projections))
         | EApp (VFlex (argument, [])) :: rest when argument = parameter -> (
             tick st;
             match position with
