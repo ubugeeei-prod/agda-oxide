@@ -2370,6 +2370,38 @@ let () =
     let transp = add st "transp" set (Primitive (Kan (Transport, names))) in
     (names, transp)
   in
+  it "should open a transport above the live levels of nested closures"
+    (fun () ->
+      let st = create ~eval_mode:Native () in
+      let binder = explicit "i" in
+      let env = [ VRigid (2, []); VRigid (17, []); VRigid (5, []) ] in
+      let family body = VLam (binder, { env; body }) in
+      let body =
+        Pi (binder, Sort (Universe (Var 1)), Lam (binder, App (Var 5, Var 0)))
+      in
+      let line = family body in
+      equal_int ~expected:18 (Eval.rigid_bound st line);
+      equal_int ~expected:6 (Eval.transport_bound st line);
+      equal_int ~expected:18 (Eval.transport_bound (create ()) line);
+      equal_int ~expected:0 (Eval.transport_bound st (family (Var 0)));
+      let use = App (Meta (fresh_meta st), Proj (Var 2, 0, 0)) in
+      equal_int ~expected:18 (Eval.transport_bound st (family use));
+      let tactic = { binder with tactic = Some (Var 2) } in
+      equal_int ~expected:18
+        (Eval.transport_bound st (family (Pi (tactic, set, set))));
+      equal_int ~expected:18
+        (Eval.transport_bound st
+           (VPi (tactic, Eval.eval st [] set, { env; body = Var 0 })));
+      let rec nest n term =
+        if n = 0 then term else nest (n - 1) (Lam (binder, term))
+      in
+      equal_int ~expected:0 (Eval.transport_bound st (family (nest 63 (Var 0))));
+      equal_int ~expected:18
+        (Eval.transport_bound st (family (nest 64 (Var 0))));
+      let long = List.init Sys.int_size (fun level -> VRigid (level, [])) in
+      let distant = VLam (binder, { env = long; body = Var Sys.int_size }) in
+      equal_int ~expected:Sys.int_size (Eval.transport_bound st distant);
+      equal_int ~expected:0 (depth st));
   it "should keep a dependent function base neutral under universe transport"
     (fun () ->
       let st = create () in

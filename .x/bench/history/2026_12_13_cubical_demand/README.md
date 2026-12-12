@@ -37,3 +37,40 @@ on that base (faces), before integrating the concurrent elaborator changes.
 | Categories.Displayed.BinProduct | 0.177 → 0.169 | −4.83% | −7.98% | 1,705,185 → 1,342,101 |
 | Foundations.HLevels | 0.120 → 0.118 | −1.20% | −1.94% | 563,527 → 546,054 |
 | Data.Nat.Properties | 0.197 → 0.197 | −0.23% | 0.00% | 423,804 → 423,804 |
+
+## Live transport slots
+
+[Four native pairs](support.csv) compare f7079c2c (integrated_faces)
+with [closure slot selection](../../../decisions/0961_transport_slots.md)
+(support). This includes the intervening elaborator changes on main.
+
+| Module | Wall seconds | Wall change | Allocated | Steps |
+| --- | ---: | ---: | ---: | ---: |
+| Foundations.Cubes | 0.689 → 0.679 | −0.92% | −0.03% | 5,446,037 → 5,148,261 |
+| Foundations.Cubes.Subtypes | 0.482 → 0.478 | −0.54% | −0.04% | 4,866,795 → 4,571,589 |
+| Categories.Constructions.Slice.Base | 0.720 → 0.586 | −19.21% | −0.52% | 10,882,483 → 4,558,870 |
+| Categories.Isomorphism | 0.231 → 0.207 | −11.43% | −0.93% | 2,516,932 → 1,402,461 |
+| Categories.Displayed.BinProduct | 0.198 → 0.190 | −3.76% | −0.76% | 1,342,101 → 1,089,400 |
+| Foundations.HLevels | 0.137 → 0.142 | +0.63% | −0.07% | 546,054 → 486,047 |
+| Data.Nat.Properties | 0.232 → 0.227 | −2.94% | 0.00% | 423,804 → 423,804 |
+
+### Incomplete control
+
+The pinned Woset.Simulation and Algebra.AbGroup.Base stop at
+Equiv.Properties:195:74. For the [separate Woset control](../../../decisions/0939_woset_projection.md)
+use Cubical f92da774dd687f717fd0db4e095768e1b73c7a8f under its library
+flags. The Simulation source hash matches the earlier profile. Run
+`/usr/bin/time -l` on one fresh native-mode check with one job per variant.
+All three exhausted 100 million steps with exit 3. They reach different
+points, so these are costs of exhausting the budget, not throughput.
+
+| Variant | Wall seconds | Allocated bytes | Peak RSS bytes | Instructions |
+| --- | ---: | ---: | ---: | ---: |
+| integrated_faces | 4.67 | 5,624,096,832 | 177,340,416 | 82,158,410,232 |
+| support | 5.66 | 12,530,134,608 | 217,251,840 | 95,047,212,441 |
+| extra syntax charges | 2.78 | 6,622,348,320 | 190,316,544 | 46,450,619,729 |
+
+The last experiment charged 64 minus the remaining syntax budget on
+every mask calculation. At an unsupported shape it charged all 64.
+On Subtypes it spent 5,809,600 steps for the same 2,354,327,688 bytes.
+Keep the fixed bound on the guard and charge visited values as before.

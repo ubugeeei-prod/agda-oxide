@@ -2661,6 +2661,39 @@ module TransportCasts where
   subst : ∀ {a b} {X : Set a} (F : X → Set b) {x y : X} → x ≡ y → F x → F y
   subst F refl z = z
 
+-- Each live slot carries an exclusive upper bound for its free levels.
+-- A skipped slot cannot be used to construct a Live witness. This assumes
+-- the syntax analysis marks every read, including under binders.
+module TransportScope where
+  larger : ℕ → ℕ → ℕ
+  larger zero n = n
+  larger (suc m) zero = suc m
+  larger (suc m) (suc n) = suc (larger m n)
+
+  first : ∀ m n → m ≤ larger m n
+  first zero _ = z≤n
+  first (suc m) zero = ≤-refl (suc m)
+  first (suc m) (suc n) = s≤s (first m n)
+
+  second : ∀ m n → n ≤ larger m n
+  second zero n = ≤-refl n
+  second (suc m) zero = z≤n
+  second (suc m) (suc n) = s≤s (second m n)
+
+  bound : List (Maybe ℕ) → ℕ
+  bound [] = zero
+  bound (nothing ∷ xs) = bound xs
+  bound (just n ∷ xs) = larger n (bound xs)
+
+  data Live (i : ℕ) : List (Maybe ℕ) → Set where
+    read : ∀ {n xs} → suc i ≤ n → Live i (just n ∷ xs)
+    next : ∀ {x xs} → Live i xs → Live i (x ∷ xs)
+
+  fresh : ∀ {i xs} → Live i xs → suc i ≤ bound xs
+  fresh (read {n} {xs} p) = ≤-trans p (first n (bound xs))
+  fresh (next {nothing} p) = fresh p
+  fresh (next {just n} {xs} p) = ≤-trans (fresh p) (second n (bound xs))
+
 -- The projection and field number must select the same field.
 -- Model the result of checking the record head and its application spine.
 -- Only a defined, unsealed eta record with a complete application spine

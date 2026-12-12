@@ -665,6 +665,40 @@ let offset id count tail =
   if natural_zero count then tail
   else VDef (id, [ EApp tail; EApp (VLit count) ])
 
+(* A closure body starts under one binder. A set bit is an environment
+   slot read by the syntax, including arguments of unsolved metas. Limit
+   both the walk and the mask. On overflow keep the full environment. *)
+let closure_slots body =
+  let rec collect depth remaining mask term =
+    if remaining <= 0 then #(0, -1)
+    else
+      let remaining = remaining - 1 in
+      match term with
+      | Var index when index >= depth ->
+          let slot = index - depth in
+          if slot >= Sys.int_size - 1 then #(0, -1)
+          else #(remaining, mask lor (1 lsl slot))
+      | Var _ | Def _ | Con _ | Lit _ | Meta _
+      | Sort
+          ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
+          | Level_universe | Size_universe ) ->
+          #(remaining, mask)
+      | Proj (value, _, _)
+      | Sort (Universe value | Proposition value | Strict value) ->
+          collect depth remaining mask value
+      | App (head, argument) ->
+          let #(remaining, mask) = collect depth remaining mask head in
+          collect depth remaining mask argument
+      | Lam ({ tactic = None; _ }, body) ->
+          collect (depth + 1) remaining mask body
+      | Pi ({ tactic = None; _ }, domain, body) ->
+          let #(remaining, mask) = collect depth remaining mask domain in
+          collect (depth + 1) remaining mask body
+      | Lam _ | Pi _ -> #(0, -1)
+  in
+  let #(_, mask) = collect 1 64 0 body in
+  mask
+
 let rec eval st env term =
   match term with
   | Var index -> lookup env index
@@ -1802,10 +1836,10 @@ and transport st id names level family face base rest arguments =
              | VLam _ -> true
              | VDef (head, _) -> awaits_arguments st head
              | _ -> false -> (
-          (* No rigid variable of [family] is at [size] or above, so a
+          (* No live rigid variable of [family] is at [size] or above, so a
              variable there is fresh, and quotation at [size + 1] abstracts
              it. *)
-          let size = rigid_bound st family in
+          let size = transport_bound st family in
           let line = force st (apply st family (VRigid (size, []))) in
           match transport_line st names size line with
           | `Base -> apply_all st base rest
@@ -2254,7 +2288,19 @@ and transport_function st id names size level levels face base domain codomain
   apply_global st id [ codomain_level; line; face; apply st base start ]
 
 (* One more than the largest level of a rigid variable in [value], or 0. *)
-and rigid_bound st value =
+and rigid_bound st value = variable_bound st false value
+
+(* Only the line being opened can refer to the fresh point. Keep the
+   full traversal for uniform face tests, which inspect existing levels. *)
+and transport_bound st family =
+  let live =
+    match st.evaluation with
+    | Families _ -> st.operand_capture = None && not (rewriting_active st)
+    | _ -> false
+  in
+  variable_bound st live family
+
+and variable_bound st live value =
   (* The bound only grows as the traversal visits values. Once an
      entire subtree has contributed to it, every subsequent visit to
      that exact subtree can be skipped. Use a bounded direct map only
@@ -2284,9 +2330,8 @@ and rigid_bound st value =
     | VFlex (_, spine) | VDef (_, spine) | VBlocked (_, spine, _) ->
         spine_bound bound spine
     | VCon (_, fields) -> List.fold_left go bound fields
-    | VLam (_, closure) -> List.fold_left go bound closure.env
-    | VPi (_, domain, closure) ->
-        List.fold_left go (go bound domain) closure.env
+    | VLam (binder, closure) -> captured bound binder closure
+    | VPi (binder, domain, closure) -> captured (go bound domain) binder closure
     | VSort (VUniverse level | VProposition level | VStrict level) ->
         go bound level
     | VSort
@@ -2296,6 +2341,17 @@ and rigid_bound st value =
         bound
     | VLevel (_, atoms) ->
         List.fold_left (fun bound (atom, _) -> go bound atom) bound atoms
+  and captured bound binder closure =
+    if live && binder.tactic = None then
+      slots bound (closure_slots closure.body) closure.env
+    else List.fold_left go bound closure.env
+  and slots bound mask env =
+    match (mask, env) with
+    | 0, _ | _, [] -> bound
+    | -1, _ -> List.fold_left go bound env
+    | _, head :: tail ->
+        let bound = if mask land 1 = 0 then bound else go bound head in
+        slots bound (mask lsr 1) tail
   and spine_bound bound spine =
     List.fold_left
       (fun bound -> function EApp value -> go bound value | EProj _ -> bound)
@@ -2673,7 +2729,7 @@ and project_transport st id spine family face base field projection =
     | _ -> None
   in
   let stuck () = VDef (id, EProj (field, projection) :: spine) in
-  let size = rigid_bound st family in
+  let size = transport_bound st family in
   let move type_ arg =
     match force st type_ with
     | VSort (VUniverse level) ->
