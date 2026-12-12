@@ -163,13 +163,15 @@ let prepare ?(libraries = true) (fixtures : Manifest.fixture list)
   in
   (checkouts, plans)
 
+let decimal ~minimum text =
+  match int_of_string_opt text with
+  | Some n when n >= minimum -> Int.to_string n = text
+  | _ -> false
+
 (* The warnings that an accepted check printed: one compact diagnostic per
    line, each at a position in the checked file. Any other text on standard
    error is not a warning. *)
 let warnings file stderr =
-  let lines =
-    List.filter (fun line -> line <> "") (String.split_on_char '\n' stderr)
-  in
   let warning line =
     String.starts_with ~prefix:(file ^ ":") line
     &&
@@ -179,14 +181,15 @@ let warnings file stderr =
     in
     match String.split_on_char ':' rest with
     | "" :: line :: column :: _ ->
-        int_of_string_opt line <> None
-        && int_of_string_opt column <> None
+        decimal ~minimum:1 line && decimal ~minimum:1 column
         && String.starts_with
              ~prefix:(":" ^ line ^ ":" ^ column ^ ": warning: ")
              rest
     | _ -> false
   in
-  if List.for_all warning lines then Some lines else None
+  match List.rev (String.split_on_char '\n' stderr) with
+  | "" :: lines when List.for_all warning lines -> Some (List.rev lines)
+  | _ -> None
 
 (* A single invocation checks one file. Require the complete line emitted by
    Cli.check_summary before counting a zero exit as a completed check. *)
@@ -197,11 +200,7 @@ let checked_summary file stdout =
   length > 0
   && String.starts_with ~prefix stdout
   && String.ends_with ~suffix stdout
-  &&
-  let count = String.sub stdout start length in
-  match int_of_string_opt count with
-  | Some n when n >= 0 -> Int.to_string n = count
-  | _ -> false
+  && decimal ~minimum:0 (String.sub stdout start length)
 
 let classify file (result : Exec.result) =
   match result.status with

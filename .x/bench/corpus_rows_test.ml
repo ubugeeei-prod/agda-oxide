@@ -1,6 +1,19 @@
 let describe, equal_string, assert_eq, raises =
   Test.(describe, equal_string, assert_eq, raises)
 
+(* Exercise the actual capture limit without waiting for a process timeout. *)
+let () =
+  match Sys.argv with
+  | [| _; "--mock-check"; file |] ->
+      Printf.printf "checked %s (1 definitions)\n" file;
+      (match file with
+      | "src/Warning.agda" -> Printf.eprintf "%s:1:1: warning: unused\n" file
+      | "src/Partial.agda" -> Printf.eprintf "%s:1:1: warning: interrupted" file
+      | "src/Noisy.agda" -> prerr_string (String.make 65537 'x')
+      | _ -> exit 2);
+      exit 0
+  | _ -> ()
+
 let () =
   describe "corpus rows" @@ fun it ->
   it "should distinguish rejection from incomplete execution" (fun () ->
@@ -31,7 +44,7 @@ let () =
         "process_failure";
       check (Exited 0) "checked A.agda (0 definitions)\n"
         "A.agda: warning: [EmptyWhere] Empty `where' block\n" "process_failure";
-      check (Exited 0) "checked A.agda (0 definitions)\n" "A.agda:"
+      check (Exited 0) "checked A.agda (0 definitions)\n" "A.agda:\n"
         "process_failure";
       check (Exited 1) "" "typing error" "rejected";
       check (Exited 2) "" "usage" "process_failure";
@@ -40,6 +53,34 @@ let () =
       check (Exited 70) "" "internal error" "internal";
       check (Signaled Sys.sigkill) "" "" "process_failure";
       check Timed_out "" "" "timeout");
+  it "should require one-based decimal coordinates on each warning" (fun () ->
+      let file = "A.agda" and stdout = "checked A.agda (1 definitions)\n" in
+      let classify position =
+        let stderr = file ^ ":" ^ position ^ ": warning: unused name\n" in
+        Corpus.classify file { Exec.status = Exited 0; stdout; stderr }
+      in
+      assert_eq ~expected:Corpus.Accepted (classify "1:1");
+      List.iter
+        (fun position ->
+          assert_eq ~expected:Corpus.Process_failure (classify position))
+        [ "0:1"; "1:0"; "-1:1"; "1:+1"; "01:1"; "1:0x10"; "1_0:1" ]);
+  it "should reject blank or truncated warning lines on a successful exit"
+    (fun () ->
+      let file = "src/A.agda" in
+      let first = file ^ ":2:1: warning: first: detail" in
+      let last = file ^ ":5:12: warning: second" in
+      let classify stderr =
+        let stdout = "checked src/A.agda (1 definitions)\n" in
+        Corpus.classify file { Exec.status = Exited 0; stdout; stderr }
+      in
+      assert_eq ~expected:Corpus.Accepted (classify "");
+      assert_eq
+        ~expected:(Some [ first; last ])
+        (Corpus.warnings file (first ^ "\n" ^ last ^ "\n"));
+      List.iter
+        (fun stderr ->
+          assert_eq ~expected:Corpus.Process_failure (classify stderr))
+        [ "\n"; first; first ^ "\n" ^ last; first ^ "\n\n" ^ last ^ "\n" ]);
   it "should require a complete check summary even on a zero exit" (fun () ->
       let classify stdout =
         Corpus.classify "A.agda" { Exec.status = Exited 0; stdout; stderr = "" }
@@ -176,14 +217,45 @@ let () =
         (snapshot ~total:max_int ~resource:max_int ~timeout:1);
       refuse "corpus count overflow"
         (snapshot ~total:max_int ~resource:max_int ~timeout:0));
+  let example () =
+    let manifest =
+      Printf.sprintf
+        {|{"schema":1,"fixtures":[{"name":"example","path":".x/fixtures/git/example","release":"test","revision":"%s","oracle_version":"2.8.0","notices":{"LICENSE":"none"},"entrypoints":[],"flags":[],"coverage_roots":["src"],"include":["src"]}]}|}
+        (String.make 40 'a')
+    in
+    List.hd (Result.get_ok (Manifest.parse manifest))
+  in
+  it "should separate warnings from interrupted and oversized diagnostics"
+    (fun () ->
+      let fixture = example () in
+      let files =
+        [ "src/Warning.agda"; "src/Partial.agda"; "src/Noisy.agda" ]
+      in
+      Exec.with_directory (fun directory ->
+          let result =
+            Corpus.collect_fixture ~jobs:2
+              (Exec.absolute Sys.executable_name)
+              directory
+              (fixture, files, [ "--mock-check" ])
+          in
+          assert_eq ~expected:(3, 1, 2) (Corpus.totals [ result ]);
+          assert_eq
+            ~expected:(Some (Json.int 1))
+            (Json.member result.summary "accepted_with_warnings");
+          let outcomes, _, _ =
+            Corpus.Comparison.read_files directory fixture.name result.summary
+          in
+          assert_eq
+            ~expected:
+              [
+                ("src/Noisy.agda", Corpus.Output_limit);
+                ("src/Partial.agda", Process_failure);
+                ("src/Warning.agda", Accepted);
+              ]
+            (Corpus.Comparison.Files.bindings outcomes)));
   it "should restrict tracked sources to the declared roots and path budget"
     (fun () ->
-      let manifest =
-        Printf.sprintf
-          {|{"schema":1,"fixtures":[{"name":"example","path":".x/fixtures/git/example","release":"test","revision":"%s","oracle_version":"2.8.0","notices":{"LICENSE":"none"},"entrypoints":[],"flags":[],"coverage_roots":["src"],"include":["src"]}]}|}
-          (String.make 40 'a')
-      in
-      let fixture = List.hd (Result.get_ok (Manifest.parse manifest)) in
+      let fixture = example () in
       let entry path = "100644 " ^ fixture.revision ^ " 0\t" ^ path ^ "\000" in
       let tracked path = Corpus.tracked_sources fixture (entry path) in
       let path extra =
