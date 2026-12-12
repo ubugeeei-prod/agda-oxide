@@ -92,9 +92,7 @@ let cases =
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law/Ord.agda",
       haskell,
       Check (Ok 0) );
-    ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Law.agda",
-      haskell,
-      Check (Ok 0) );
+    (".x/fixtures/git/agda2hs/lib/base/Haskell/Law.agda", haskell, Check (Ok 0));
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Data/List.agda",
       haskell,
       Check (Ok 20) );
