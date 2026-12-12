@@ -255,6 +255,44 @@ let () =
     in
     List.hd (Result.get_ok (Manifest.parse manifest))
   in
+  it "should reject ignored inputs that the active checker can discover"
+    (fun () ->
+      Exec.with_directory (fun directory ->
+          let git args = Corpus.git ("-C" :: directory :: args) in
+          let check libraries =
+            Corpus.check_ignored_inputs ~libraries git "example"
+          in
+          let refuse libraries =
+            raises ~expected:"ignored Agda inputs"
+              ~matches:(function
+                | Failure message ->
+                    message = "fixture has ignored Agda inputs: example"
+                | _ -> false)
+              (fun () -> check libraries)
+          in
+          let write path text =
+            Out_channel.with_open_bin (Filename.concat directory path)
+              (fun channel -> output_string channel text)
+          in
+          ignore (git [ "init"; "-q"; "--template=" ]);
+          Sys.mkdir (Filename.concat directory "src") 0o700;
+          write ".gitignore" "src/\n";
+          write "src/Cached.agdai" "";
+          check true;
+          write "src/local.agda-lib" "name: local\n";
+          refuse true;
+          check false;
+          write "src/A.agda" "module A where\n";
+          refuse false));
+  it "should reject a file used as a pinned include directory" (fun () ->
+      let fixture = example () in
+      let path = Sys.executable_name in
+      let fixture = { fixture with coverage_includes = [ path ] } in
+      let expected = "missing corpus include directory: " ^ path in
+      raises ~expected
+        ~matches:(function Failure message -> message = expected | _ -> false)
+        (fun () ->
+          ignore (Corpus.prepare ~libraries:true [ fixture ] [ fixture ])));
   it "should separate warnings from interrupted and oversized diagnostics"
     (fun () ->
       let fixture = example () in

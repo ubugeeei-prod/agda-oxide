@@ -25,6 +25,14 @@ let mock_checker () =
     | "Truncated.agda" ->
         Printf.printf "checked %s (" file;
         exit 0
+    | "CreateLibrary.agda" ->
+        let library =
+          Filename.concat (Filename.dirname file) "local.agda-lib"
+        in
+        Out_channel.with_open_bin library (fun channel ->
+            output_string channel "name: local\n");
+        Printf.printf "checked %s (1 definitions)\n" file;
+        exit 0
     | _ ->
         Printf.eprintf "%s: internal failure\n" file;
         exit 70
@@ -183,6 +191,32 @@ let () =
             executable;
           let summary = read "results/results.json" |> field "summary" in
           equal_int ~expected:0 (integer "accepted" summary)));
+  it
+    "should withhold the report if ignored library options appear during \
+     checking" (fun () ->
+      with_fixture [ "src/CreateLibrary.agda" ] (fun executable _ path ->
+          let info = path ^ "/.git/info" in
+          if not (Sys.file_exists info) then Unix.mkdir info 0o700;
+          write (path ^ "/.git/info/exclude") "*.agda-lib\n";
+          let refuse output =
+            raises ~expected:"ignored library"
+              ~matches:(function
+                | Failure message -> Test.contains message "ignored Agda inputs"
+                | _ -> false)
+              (fun () ->
+                Corpus.run ~jobs:1 ~names:[] ~output:(Some output) executable)
+          in
+          refuse "results";
+          require (Sys.file_exists "results/example.json") "checker did not run";
+          require
+            (not (Sys.file_exists "results/results.json"))
+            "published results for changed library inputs";
+          refuse "retry";
+          require (not (Sys.file_exists "retry")) "started with unpinned inputs";
+          Corpus.run ~libraries:false ~jobs:1 ~names:[] ~output:(Some "bare")
+            executable;
+          let summary = read "bare/results.json" |> field "summary" in
+          equal_int ~expected:1 (integer "accepted" summary)));
   it "should retain every row when a check is incomplete" (fun () ->
       with_fixture [ "src/A.agda"; "src/Crash.agda"; "src/Truncated.agda" ]
         (fun executable _ _ ->

@@ -79,7 +79,20 @@ let tracked_sources (fixture : Manifest.fixture) output =
   in
   nul_fields output |> List.filter_map filename |> List.sort_uniq String.compare
 
-let checkout (fixture : Manifest.fixture) =
+(* Ignored files do not appear in a clean Git status. The checker can still
+   import ignored sources or pick up library flags and include directories. *)
+let check_ignored_inputs ~libraries query name =
+  let patterns =
+    if libraries then [ "*.agda"; "*.agda-lib" ] else [ "*.agda" ]
+  in
+  if
+    query
+      ([ "ls-files"; "--others"; "--ignored"; "--exclude-standard"; "--" ]
+      @ patterns)
+    <> ""
+  then failwith ("fixture has ignored Agda inputs: " ^ name)
+
+let checkout ~libraries (fixture : Manifest.fixture) =
   let query arguments = git ([ "-C"; fixture.path ] @ arguments) in
   let top = String.trim (query [ "rev-parse"; "--show-toplevel" ]) in
   if Unix.realpath fixture.path <> top then
@@ -94,22 +107,11 @@ let checkout (fixture : Manifest.fixture) =
     failwith ("fixture gitlink mismatch: " ^ fixture.name);
   if query [ "status"; "--porcelain=v1"; "-z"; "--untracked-files=all" ] <> ""
   then failwith ("fixture has changes: " ^ fixture.name);
-  if
-    query
-      [
-        "ls-files";
-        "--others";
-        "--ignored";
-        "--exclude-standard";
-        "--";
-        "*.agda";
-      ]
-    <> ""
-  then failwith ("fixture has ignored Agda sources: " ^ fixture.name)
+  check_ignored_inputs ~libraries query fixture.name
 
 (* Each file is checked with the options of the library file that owns it, as
    Agda checks it, unless [libraries] is off. *)
-let prepare ?(libraries = true) (fixtures : Manifest.fixture list)
+let prepare ~libraries (fixtures : Manifest.fixture list)
     (selected : Manifest.fixture list) =
   let dependencies =
     List.concat_map
@@ -132,7 +134,7 @@ let prepare ?(libraries = true) (fixtures : Manifest.fixture list)
         String.compare left.path right.path)
       (selected @ dependencies)
   in
-  List.iter checkout checkouts;
+  List.iter (checkout ~libraries) checkouts;
   let plans =
     List.map
       (fun fixture ->
@@ -506,7 +508,7 @@ let report ~jobs ~date ~host inputs (total, accepted, incomplete) results
       ("input_checkouts", Json.array (List.map checkout checkouts));
     ]
 
-let run ?libraries ~jobs ~names ~output executable =
+let run ?(libraries = true) ~jobs ~names ~output executable =
   if jobs < 1 || jobs > 32 then raise (Arg.Bad "--jobs must be in 1–32");
   let manifest = Manifest.read () in
   let fixtures =
@@ -515,7 +517,7 @@ let run ?libraries ~jobs ~names ~output executable =
     | Error message -> failwith message
   in
   let selected = select fixtures names in
-  let checkouts, plans = prepare ?libraries fixtures selected in
+  let checkouts, plans = prepare ~libraries fixtures selected in
   let inputs = observe_inputs ~manifest executable in
   let date = date () in
   let host = String.trim (command [ "uname"; "-smr" ]) in
@@ -524,7 +526,7 @@ let run ?libraries ~jobs ~names ~output executable =
   in
   Unix.mkdir directory 0o755;
   let results = List.map (collect_fixture ~jobs executable directory) plans in
-  List.iter checkout checkouts;
+  List.iter (checkout ~libraries) checkouts;
   if not (inputs_unchanged inputs executable) then
     failwith "snapshot inputs changed while checking";
   let ((total, accepted, incomplete) as totals) = totals results in
