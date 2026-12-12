@@ -3406,6 +3406,19 @@ let () =
       assert_eq ~expected:None (Unify.retry st);
       assert_eq ~expected:[] (postponed st);
       assert_eq ~expected:true (Unify.convertible st 2 (at j i) j));
+  it "should respect the parameter position in permuted level bounds" (fun () ->
+      let st = create () in
+      let meta = fresh_meta st in
+      let at x y z = VFlex (meta, [ EApp x; EApp y; EApp z ]) in
+      let i = variable 0 and j = variable 1 and k = variable 2 in
+      let applied = at i k j in
+      let join = Eval.level_maximum st in
+      Unify.equate st 3 i (join applied i);
+      assert_eq ~expected:false (meta_solved st meta);
+      Unify.equate st 4 applied (join i applied);
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (postponed st);
+      assert_eq ~expected:j (Eval.force st (at j k i)));
   it "should leave unrelated or non-pattern level bounds open" (fun () ->
       let i = variable 0 and j = variable 1 and k = variable 2 in
       let waits ~guarded xs ys =
@@ -3421,9 +3434,26 @@ let () =
         equal_int ~expected:2 (List.length (postponed st))
       in
       waits ~guarded:false [ j; i ] [ k; i ];
+      waits ~guarded:false [ i; k; j ] [ j; k; i ];
+      waits ~guarded:false [ i; k; i ] [ i; k; i ];
+      waits ~guarded:false [ j; i; k; j ] [ j; i; k; j ];
+      waits ~guarded:false [ i; k; zero_level ] [ i; k; zero_level ];
+      waits ~guarded:false [ j; k ] [ j; k ];
+      waits ~guarded:true [ i; k; j ] [ i; k; j ];
       waits ~guarded:false [ j; i; i ] [ j; i; i ];
       waits ~guarded:false [ j ] [ j ];
       waits ~guarded:true [ j; i ] [ j; i ]);
+  it "should charge the duplicate scan before using permuted bounds" (fun () ->
+      let st = create ~max_steps:8 () in
+      let i = variable 0 in
+      let args = List.init 16 (fun slot -> EApp (variable slot)) in
+      let meta = fresh_meta st in
+      let maximum = VLevel (0, [ (i, 0); (VFlex (meta, args), 0) ]) in
+      raises ~expected:"step budget"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () -> ignore (Unify.absorb_level_maximum st 16 i maximum));
+      assert_eq ~expected:false (meta_solved st meta);
+      assert_eq ~expected:[] (postponed st));
   it "should preserve strict level bounds without inferring equality" (fun () ->
       let st = create () in
       let upper = fresh_meta st and lower = fresh_meta st in

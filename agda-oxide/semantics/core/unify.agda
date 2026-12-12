@@ -174,6 +174,20 @@ module RelationLevels where
     computes : inferred ≡ P (λ i → A i → A i → Set b) (R lo) (R hi)
     computes = refl
 
+-- Generalization places a before the written X in the telescope.
+-- The implicit level in the result was created in the opposite order.
+module PermutedLevels where
+  private variable a : Level
+
+  data Bounds (a b : Level) : Set where
+    both : (a ⊔ b) ≡ a → (b ⊔ a) ≡ b → Bounds a b
+
+  infer : (X : Set a) → Bounds a _
+  infer X = both refl refl
+
+  computes : ∀ {a} (X : Set a) → infer X ≡ both refl refl
+  computes X = refl
+
 module ReciprocalLevels where
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b
   same-result refl refl = refl

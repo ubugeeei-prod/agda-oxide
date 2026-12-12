@@ -1995,11 +1995,30 @@ and absorb_level_maximum st level left right =
     match (a, b) with
     | VFlex (x, []), VFlex (y, []) -> x <> y
     | VRigid (x, []), VFlex (_, args) | VFlex (_, args), VRigid (x, []) ->
+        (* Generalization can append earlier slots after written binders.
+           Keep the ordered walk cheap and check the whole permutation
+           for duplicates only when it encounters an inversion. *)
+        let rec absent y = function
+          | [] -> true
+          | EApp (VRigid (z, [])) :: tail ->
+              tick st;
+              y <> z && absent y tail
+          | _ -> false
+        in
+        let rec permuted found = function
+          | [] -> found
+          | EApp (VRigid (y, [])) :: rest when y >= 0 && y < level ->
+              tick st;
+              absent y rest && permuted (found || x = y) rest
+          | _ -> false
+        in
         let rec binds limit found = function
           | [] -> found
-          | EApp (VRigid (y, [])) :: rest when y < limit ->
+          | EApp (VRigid (y, [])) :: rest when y >= 0 && y < limit ->
               tick st;
               binds y (found || x = y) rest
+          | EApp (VRigid (y, [])) :: _ when y > limit && y < level ->
+              permuted false args
           | _ -> false
         in
         binds level false args
