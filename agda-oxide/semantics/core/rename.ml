@@ -195,14 +195,18 @@ let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
       fill_positions positions (slot - 1) rest
   | _ -> raise (Internal "non-variable argument in a dense inverse")
 
-type inverse = Identity | Sparse of (int * int) list | Dense of int array
+type inverse =
+  | Identity
+  | Sparse of (int * int) list
+  | Dense of int array
+  | Eta_pair of (int * int) list * int * int
 
 let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
     variable =
   match inverse with
   | Identity ->
       if variable >= 0 && variable < codomain then This variable else Null
-  | Sparse map -> position variable map
+  | Sparse map | Eta_pair (map, _, _) -> position variable map
   | Dense positions ->
       let level = Array.length positions in
       if variable < 0 || variable >= codomain then Null
@@ -214,6 +218,8 @@ let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
 let extend domain codomain (inverse @ local) @ local =
   match inverse with
   | Sparse map -> exclave_ Sparse ((codomain, domain) :: map)
+  | Eta_pair (map, source, constructor) ->
+      exclave_ Eta_pair ((codomain, domain) :: map, source, constructor)
   | Identity | Dense _ -> inverse
 
 (* The variables of a context of [level] slots that a term mentions. *)
@@ -257,7 +263,7 @@ let parameter st domain (inverse @ local) at =
     let code = -at - 3 in
     let slot = code / field_limit and field = code mod field_limit in
     match inverse with
-    | Sparse map -> (
+    | Sparse map | Eta_pair (map, _, _) -> (
         match position (record_key slot) map with
         | This constructor ->
             let data = (constructor_info st constructor).datatype in
@@ -297,7 +303,18 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                innermost elimination is the last of the spine. *)
             match inverse with
             | Identity | Dense _ -> raise Exit
-            | Sparse map -> (
+            | Eta_pair (map, source, constructor) when variable = source ->
+                (* The spine supplies both fields of this eta record. Look
+                   them up under the current binders, including inside a
+                   blocked call. Preserve all eliminations on the record. *)
+                let field index =
+                  match position (projected_key source index) map with
+                  | This slot when slot >= 0 -> Var (domain - slot - 1)
+                  | _ -> raise Exit
+                in
+                let pair = App (App (Con constructor, field 0), field 1) in
+                rename_spine st meta domain codomain inverse pair spine
+            | Sparse map | Eta_pair (map, _, _) -> (
                 let argument key rest =
                   match position key map with
                   | This position when position = repeated -> raise Exit
@@ -319,7 +336,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         if other = meta then reject_occurrence st spine;
         match
           match inverse with
-          | Sparse map when st.metas.(other).frozen ->
+          | (Sparse map | Eta_pair (map, _, _)) when st.metas.(other).frozen ->
               position (frozen_key other) map
           | _ -> Null
         with
@@ -429,6 +446,12 @@ and rename_atoms st meta domain codomain (inverse @ local) = function
 
 let rename st meta domain codomain (map @ local) value =
   rename_with st meta domain codomain (stack_ Sparse map) value [@nontail]
+
+let rename_pair st meta domain codomain (map @ local) ~source ~constructor value
+    =
+  rename_with st meta domain codomain
+    (stack_ Eta_pair (map, source, constructor))
+    value [@nontail]
 
 let rename_full st meta level value =
   rename_with st meta level level Identity value

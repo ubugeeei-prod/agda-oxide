@@ -25,6 +25,19 @@ val rename :
   Term.value ->
   Term.term
 
+val rename_pair :
+  Term.t ->
+  int ->
+  int ->
+  int ->
+  (int * int) list @ local ->
+  source:int ->
+  constructor:int ->
+  Term.value ->
+  Term.term
+(** Like [rename] when both relevant projections of the same eta pair appear in
+    the inverse. The caller verifies the projection identities. *)
+
 val rename_full : Term.t -> int -> int -> Term.value -> Term.term
 
 type solution = { arity : int; body : Term.term @@ global }

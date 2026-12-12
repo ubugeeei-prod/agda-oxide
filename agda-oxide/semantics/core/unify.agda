@@ -100,6 +100,29 @@ module WrappedPair where
   inferred-computes : (g : Pair → ℕ) → inferred g ≡ g (pair 2 3)
   inferred-computes g = refl
 
+  -- Recover the pair itself, including through a projected call
+  -- whose definition is still pending at the use site.
+  rebuild : (F : ℕ → ℕ → Pair) → ((r : Pair) → F (fst r) (snd r) ≡ r) → Pair
+  rebuild F law = F 3 5
+
+  rebuilt : rebuild _ (λ r → refl) ≡ pair 3 5
+  rebuilt = refl
+
+  mutual
+    observe : Pair → Pair
+
+    through : (F : ℕ → ℕ → ℕ) →
+              ((r : Pair) → F (snd r) (fst r) ≡ fst (observe r)) → ℕ
+    through F law = F 3 5
+
+    chosen : ℕ
+    chosen = through _ (λ r → refl)
+
+    observe r = r
+
+  ordered : chosen ≡ 5
+  ordered = refl
+
 -- The list expected by test is outside i's scope. Once the inferred
 -- mapping function is independent of i, the result fixes it to suc.
 module NeutralMap where

@@ -646,6 +646,95 @@ let () =
       check ~eta:false [ 0; 1 ] false;
       check ~irrelevant:true [ 0; 1 ] false;
       check ~frozen:true [ 0; 1 ] false);
+  it "should recover an eta pair inside a blocked projection" (fun () ->
+      let check ?(swapped = false) ?(escape = false) ?(blocked = true)
+          ?(other = false) expected =
+        let st = create ~max_steps:4096 () in
+        let constructor, first, second = pair st ~irrelevant:false in
+        let data = (constructor_info st constructor).datatype in
+        let projection id =
+          if id = first then Some (data, 0)
+          else if id = second then Some (data, 1)
+          else None
+        in
+        let meta = fresh_meta st in
+        let fst = EApp (VRigid (0, [ EProj (0, first) ])) in
+        let snd =
+          EApp (VRigid ((if other then 1 else 0), [ EProj (1, second) ]))
+        in
+        let left =
+          VFlex (meta, if swapped then [ fst; snd ] else [ snd; fst ])
+        in
+        let source = variable (if escape then 2 else 0) in
+        let right =
+          if not blocked then source
+          else
+            let ty = Pi (explicit "p", Def data, Def data) in
+            let f =
+              add_global st ~name:"observe" ~type_:ty
+                ~type_value:(eval st [] ty)
+                (Function { tree = None; constant = None; builtin = None })
+            in
+            VBlocked (f, [ EProj (0, first); EApp source ], undefined f)
+        in
+        st.postponed <-
+          [
+            {
+              level = 3;
+              left;
+              right;
+              origin = 0;
+              inversion = 0;
+              guarded = false;
+            };
+          ];
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected (meta_solved st meta);
+        if expected then (
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:true (Unify.convertible st 3 left right));
+        equal_int ~expected:0 (depth st)
+      in
+      check true;
+      check ~blocked:false true;
+      check ~swapped:true true;
+      check ~other:true false;
+      check ~escape:true false);
+  it "should restrict arguments applied to a known relevant projection"
+    (fun () ->
+      let check ?(eta = true) ?(irrelevant = false) ?(wrong = false)
+          ?(inside = false) ?(hidden = false) expected =
+        let st = create ~max_steps:4096 () in
+        let constructor, first, second = pair st ~irrelevant in
+        let data = (constructor_info st constructor).datatype in
+        (datatype_info st data).eta <- eta;
+        let projection id = if id = second then Some (data, 1) else None in
+        let f = variable 0 and later = variable 1 in
+        let meta = fresh_meta st in
+        let argument = VFlex (meta, [ EApp later; EApp f ]) in
+        let left = VFlex (fresh_meta st, [ EApp f ]) in
+        let field = EProj (1, if wrong then first else second) in
+        let args =
+          if inside then [ EApp f; field; EApp argument ]
+          else [ EApp argument; field ]
+        in
+        let right = VRigid ((if hidden then 1 else 0), args) in
+        Unify.equate st 2 left right;
+        assert_eq ~expected:false (meta_solved st meta);
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected (meta_solved st meta);
+        if expected then (
+          assert_eq ~expected:false (Unify.try_equate st 2 argument later);
+          assert_eq ~expected:true (Unify.try_equate st 2 argument f);
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:true (Unify.convertible st 2 left right))
+      in
+      check true;
+      check ~hidden:true false;
+      check ~wrong:true false;
+      check ~inside:true false;
+      check ~eta:false false;
+      check ~irrelevant:true false);
   it "should prune an applied eta field only when its sibling suffices"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(whole = true)

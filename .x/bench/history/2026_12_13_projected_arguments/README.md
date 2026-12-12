@@ -1,33 +1,26 @@
-# Arguments between generated projections
+# Inference through record projections
 
-Use Cubical f92da774 lines 1–270 of `Cubical/Reflection/RecordEquiv.agda`,
-rename the module to `ObserveProjection` and append this field clause
-inside Example. Agda 2.8.0 accepted it with the library flags.
+Compare pinned development builds before (`872b5da8`) and after
+[the change](../../../decisions/1000_projected_arguments.md)
+on Darwin arm64. Alternate fresh processes under `/usr/bin/time -lp`,
+discard one warm-up pair per root and compare stdout in each pair.
+Other work ran concurrently.
 
-```agda
-    record Projected : Type where
-      field result : ℕ
-    witness : Projected
-    unquoteDef witness = R.defineFun witness
-      (R.clause [] (varg (R.proj (quote Projected.result)) ∷ [])
-        (R.con (quote zero) []) ∷ [])
-    test-result : Projected.result witness ≡ 0
-    test-result = refl
+```sh
+d=.x/fixtures/git/cubical
+agx check --include "$d" "$d/Cubical/Codata/Stream/Properties.agda"
+agx check --include "$d" "$d/Cubical/Foundations/HLevels.agda"
 ```
 
-Compare c86edecf with [the generated pattern change](../../../decisions/0915_projected_arguments.md)
-using the development profile on Darwin arm64. Every new process ran
-`agx check --include <root> <root>/ObserveProjection.agda` and checked
-the same 51 definitions. Use one warm-up pair and nine alternating
-[pairs](checks.csv) with `/usr/bin/time -lp`.
+| Median of seven pairs | [Stream](stream.csv) before | After | [HLevels](hlevels.csv) before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Definitions | 64 | 64 | 195 | 195 |
+| Wall seconds | 0.16 | 0.17 | 0.22 | 0.22 |
+| User seconds | 0.15 | 0.15 | 0.21 | 0.21 |
+| Maximum RSS in bytes | 41,435,136 | 41,418,752 | 49,987,584 | 50,036,736 |
+| Retired instructions | 1,365,971,559 | 1,366,588,397 | 1,866,272,601 | 1,866,241,517 |
 
-| Median | Before | After |
-| --- | ---: | ---: |
-| Wall seconds | 0.51 | 0.51 |
-| User seconds | 0.49 | 0.48 |
-| Peak RSS bytes | 82,214,912 | 82,362,368 |
-| Retired instructions | 4,555,283,758 | 4,556,776,246 |
-
-Instructions rose by 0.03% and peak RSS by 144 KiB. User time moved
-by one timer tick. The original module changed verdict, so this
-comparison exercises the shared projection-only case.
+Stream took 10 ms longer at the timer resolution, with 0.05% more
+instructions and 16 KiB less RSS. HLevels used 48 KiB more RSS and
+about the same instructions. Keep the change for correctness. Discrete
+and Lex both failed early before the change.

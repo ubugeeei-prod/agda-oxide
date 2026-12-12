@@ -2306,7 +2306,26 @@ and solve st level meta spine value left right =
    the same metavariables in its occurs check, so [?B Γ = Set (?l Γ A)]
    makes [?l] independent of [A],
    and [?T Γ = ?A Γ x → C] makes [?A] independent of [x]. *)
-and restrict_datatype_arguments st level meta spine value =
+and restrict_datatype_arguments ?projection st level meta spine value =
+  (* Only applications outside the projection are rigid arguments.
+     A projection can discard an argument of the record producer. *)
+  let rec rigid_arguments = function
+    | [] -> true
+    | EApp _ :: rest -> rigid_arguments rest
+    | [ EProj (field, id) ] -> (
+        match projection with
+        | None -> false
+        | Some lookup -> (
+            match lookup id with
+            | Some (data, index) when field = index && eta_record st data ->
+                let info = datatype_info st data in
+                info.defined && field >= 0
+                && field < Array.length info.projections
+                && info.projections.(field) = id
+                && not (irrelevant_field info field)
+            | _ -> false))
+    | EProj _ :: _ -> false
+  in
   let rigid_head id =
     match (global st id).definition with
     | Datatype _ -> true
@@ -2379,14 +2398,9 @@ and restrict_datatype_arguments st level meta spine value =
               if neutral id arguments blocker then
                 restrict_arguments scope allowed arguments
           | VRigid (head, (EApp _ :: _ as arguments)) ->
-              (* [?g f x = f x (?z f x y)] forces [?z] to ignore [y].
-                 A projection can discard fields, so stop at such spines. *)
-              if
-                contains st head allowed
-                && List.for_all
-                     (function EApp _ -> true | EProj _ -> false)
-                     arguments
-              then restrict_arguments scope allowed arguments
+              (* [?g f x = f x (?z f x y)] forces [?z] to ignore [y]. *)
+              if contains st head allowed && rigid_arguments arguments then
+                restrict_arguments scope allowed arguments
           | VSort (VUniverse inner | VProposition inner | VStrict inner) ->
               restrict scope allowed inner
           | VLevel (_, atoms) -> restrict_atoms scope allowed atoms
@@ -3437,31 +3451,42 @@ let try_stuck_family ?(projection = fun _ -> None) st =
       match (spine, value) with
       | EProj (0, first) :: args, (VRigid (_, []) as x) ->
           complete_pair level meta args first x
-      | ( EApp (VRigid (a, [ EProj (i, p) ]) as x)
-          :: EApp (VRigid (b, [ EProj (j, q) ]) as y)
+      | ( EApp (VRigid (a, [ EProj (i, p) ]))
+          :: EApp (VRigid (b, [ EProj (j, q) ]))
           :: _,
-          ( VCon (_, [ VRigid (source, []) ])
-          | VRigid (_, [ EApp (VRigid (source, [])) ]) ) )
-        when a = source && b = source ->
-          (* Reconstruct the argument of a unary constructor or a rigid
-             function only from both relevant fields. Let ordinary pattern
-             inversion check the function and the enclosing arguments. *)
-          let expand first second fst snd =
+          _ )
+        when a = b
+             &&
+             match value with
+             | VRigid (source, []) | VRigid (_, [ EApp (VRigid (source, [])) ])
+               ->
+                 source = a
+             | VCon (outer, [ VRigid (source, []) ]) ->
+                 source = a && (constructor_info st outer).fields = 1
+             | VBlocked (_, EProj _ :: _, _) -> true
+             | _ -> false ->
+          (* The two arguments together supply the original record, even
+             when a blocked projection consumes it inside its argument. *)
+          let expand fst snd =
             match eta_pair fst with
             | Some info when info.projections.(1) = snd -> (
-                let pair = VCon (info.constructors.(0), [ second; first ]) in
-                match value with
-                | VCon (outer, _) when (constructor_info st outer).fields = 1 ->
-                    assign st level meta spine (VCon (outer, [ pair ]))
-                | VRigid (f, _) ->
-                    assign st level meta spine (VRigid (f, [ EApp pair ]))
-                | _ -> false)
+                match invert st spine with
+                | Some (arity, map) ->
+                    let body =
+                      rename_pair st meta arity level map ~source:a
+                        ~constructor:info.constructors.(0) value
+                    in
+                    install st meta arity body
+                | None -> false)
             | _ -> false
           in
-          if i = 1 && j = 0 then expand y x q p
-          else i = 0 && j = 1 && expand x y p q
+          if i = 1 && j = 0 then expand q p else i = 0 && j = 1 && expand p q
       | _, VRigid (source, (_ :: _ as elims)) -> (
-          prune_field level meta spine source value
+          (match elims with
+          | EApp _ :: _ ->
+              restrict_datatype_arguments ~projection st level meta spine value
+          | _ -> false)
+          || prune_field level meta spine source value
           ||
           match elims with
           | [ EProj (field, id) ] -> project_input meta spine source field id
