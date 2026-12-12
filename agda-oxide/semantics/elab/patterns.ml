@@ -195,17 +195,26 @@ and pattern_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
       fail e origin.first "an operator section is not a pattern"
 
 and argument_pattern e ctx (tree : Parse.expr Mixfix.tree) =
-  let hidden ~pun visibility (inner : Parse.expr) =
+  (* Both [whole@{n}] and [.{n = e}] move their modifier inside
+     the braces, preserving the visibility and any argument name.
+     Only an unmodified name can be a hidden argument pun. *)
+  let hidden modifier visibility (inner : Parse.expr) =
+    let pattern value =
+      match modifier with
+      | `Plain -> pattern_of e ctx value
+      | `As name -> P_as (text e name, name, pattern_of e ctx value)
+      | `Dot -> P_dot value
+    in
     match inner.form with
     | Parse.Named (name, value) ->
         {
           visibility;
           argument = Some (text e name);
-          pattern = pattern_of e ctx value;
+          pattern = pattern value;
           origin = inner.first;
         }
     | Parse.Ident
-      when pun && inner.first = inner.last
+      when modifier = `Plain && inner.first = inner.last
            && Options.hidden_argument_puns e.options ->
         let name = text e inner.first in
         (if lookup ctx name < 0 then
@@ -226,34 +235,30 @@ and argument_pattern e ctx (tree : Parse.expr Mixfix.tree) =
         {
           visibility;
           argument = None;
-          pattern = pattern_of e ctx inner;
+          pattern = pattern inner;
           origin = inner.first;
         }
   in
-  (* [whole@{n}] puts the as-pattern inside the hidden argument. Its
-     contents are a pattern, not a bare name eligible for expansion. *)
-  let named_hidden name visibility inner =
-    let argument = hidden ~pun:false visibility inner in
-    { argument with pattern = P_as (text e name, name, argument.pattern) }
+  let explicit () =
+    {
+      visibility = Explicit;
+      argument = None;
+      pattern = pattern_of_tree e ctx tree;
+      origin = tree_token e tree;
+    }
+  in
+  let argument modifier (expr : Parse.expr) =
+    match expr.form with
+    | Parse.Braces inner -> hidden modifier Implicit inner
+    | Parse.Double_braces inner -> hidden modifier Instance inner
+    | _ -> explicit ()
   in
   match tree with
-  | Mixfix.Leaf { form = Parse.Braces inner; _ } ->
-      hidden ~pun:true Implicit inner
-  | Mixfix.Leaf { form = Parse.Double_braces inner; _ } ->
-      hidden ~pun:true Instance inner
-  | Mixfix.Leaf { form = Parse.As (name, { form = Parse.Braces inner; _ }); _ }
-    ->
-      named_hidden name Implicit inner
-  | Mixfix.Leaf
-      { form = Parse.As (name, { form = Parse.Double_braces inner; _ }); _ } ->
-      named_hidden name Instance inner
-  | _ ->
-      {
-        visibility = Explicit;
-        argument = None;
-        pattern = pattern_of_tree e ctx tree;
-        origin = tree_token e tree;
-      }
+  | Mixfix.Leaf { form = Parse.As (name, inner); _ } ->
+      argument (`As name) inner
+  | Mixfix.Leaf { form = Parse.Dot inner; _ } -> argument `Dot inner
+  | Mixfix.Leaf atom -> argument `Plain atom
+  | _ -> explicit ()
 
 (* The head of a clause: a function applied to patterns, an ellipsis, or the
    projection of such a head by a record field, applied to further patterns.

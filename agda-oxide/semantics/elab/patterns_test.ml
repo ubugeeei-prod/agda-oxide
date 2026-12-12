@@ -190,6 +190,28 @@ b : dup (1 ∷ 2 ∷ []) ≡ 1 ∷ 1 ∷ 2 ∷ []
 b = refl
 |};
       rejects "f : ℕ → ℕ → ℕ\nf n n = n\n" "repeated pattern variable");
+  it "should check dotted hidden indices after matching the constructor"
+    (fun () ->
+      let tag = {|data Tag : ℕ → Set where
+  tag : (x : ℕ) → Tag (suc x)
+|} in
+      let hidden pattern =
+        tag ^ "f : {n : ℕ} → Tag n → ℕ\nf ." ^ pattern
+        ^ " (tag x) = x\nok : f (tag 4) ≡ 4\nok = refl\n"
+      in
+      accepts (hidden "{n = suc x}");
+      accepts (hidden "{suc x}");
+      rejects (hidden "{n = zero}") "forced to be suc x";
+      rejects (hidden "{other = suc x}") "unexpected hidden argument pattern";
+      rejects (hidden "{n = unknown}") "not in scope: unknown";
+      accepts
+        (tag
+       ^ {|f : {{n : ℕ}} → Tag n → ℕ
+f .{{n = suc x}} (tag x) = x
+ok : f {{5}} (tag 4) ≡ 4
+ok = refl
+|}
+        ));
   it "should name a hidden argument that a pattern matches" (fun () ->
       accepts
         {|
