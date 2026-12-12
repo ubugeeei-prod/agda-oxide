@@ -1779,6 +1779,28 @@ module _ (d c : Level) (A : Set d) (B : Set c) (f : A → B) (u : A) where
       accepts ~bare:true (law "tr (λ _ → B) i0 (f (tr (λ _ → A) i0 u))");
       rejects ~bare:true (law "tr (λ _ → B) i0 (f u)") "!=<";
       rejects ~bare:true (law "f (tr (λ _ → A) i0 u)") "!=<");
+  it "should preserve both level lines under a nested arrow" (fun () ->
+      let law rhs =
+        {|{-# OPTIONS --cubical --safe #-}
+module Demo where
+open import Agda.Primitive using (Level)
+open import Agda.Primitive.Cubical renaming (primTransp to tr; primINeg to ~_; primIMax to _∨_)
+open import Agda.Builtin.Cubical.Path
+refl : ∀ {ℓ} {A : Set ℓ} {x : A} → x ≡ x
+refl {x = x} = λ _ → x
+
+module _ (d c : Level) (A : Set d) (B : Set c) (f : A → A → B) (u : A) where
+  t : A
+  t = tr (λ _ → A) i0 u
+
+  law : tr (λ _ → A → A → B) i0 f u u ≡ |}
+        ^ rhs ^ "\n  law = refl\n"
+      in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      accepts ~bare:true (law "tr (λ _ → B) i0 (f t t)");
+      rejects ~bare:true (law "tr (λ _ → B) i0 (f t u)") "!=<";
+      rejects ~bare:true (law "tr (λ _ → B) i0 (f u t)") "!=<";
+      rejects ~bare:true (law "f t t") "!=<");
   it "should reduce transp by type former and check its side condition"
     (fun () ->
       let transport =

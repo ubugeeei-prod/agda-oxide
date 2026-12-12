@@ -1015,14 +1015,35 @@ and function_binder e depth count binder domain_sort codomain_sort =
       match (Core.force e.core d, Core.force e.core c) with
       | VLevel (d, []), VLevel (c, []) ->
           { binder with transport_levels = Closed_levels (d, c) }
-      | VRigid (d, []), VRigid (c, [])
-        when d >= 0 && c >= 0 && d < depth && c < depth ->
-          (* Only references outside this binder are available to
-             the backward filler. Arrows insert [count] extra binders
-             between their source context and this Pi. *)
-          let slot i = Core.var (depth + count - 1 - i) in
-          { binder with transport_levels = Open_levels (slot d, slot c) }
-      | _ -> binder)
+      | d, c ->
+          (* A nested arrow contributes a join. Its atoms must be available
+             outside this Pi. Count the maxima and successors copied into
+             each binder, including repeated joins in long arrow chains. *)
+          let variable = function
+            | VRigid (i, []) -> i >= 0 && i < depth
+            | _ -> false
+          in
+          let available = function
+            | VLevel (constant, atoms) ->
+                let rec fits remaining = function
+                  | [] -> true
+                  | (atom, offset) :: rest ->
+                      remaining > offset && variable atom
+                      &&
+                      (Core.charge e.core (offset + 1);
+                       fits (remaining - offset - 1) rest)
+                in
+                constant <= e.core.max_depth
+                &&
+                (Core.charge e.core constant;
+                 fits (e.core.max_depth - constant) atoms)
+            | value -> variable value
+          in
+          if available d && available c then
+            (* Pending arrows insert [count] binders before this Pi. *)
+            let line = Core.quote e.core (depth + count) in
+            { binder with transport_levels = Open_levels (line d, line c) }
+          else binder)
   | _ -> binder
 
 (* A nondependent arrow contributes a binder to the resulting Pi, but

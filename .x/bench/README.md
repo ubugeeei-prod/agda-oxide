@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Transport under nested arrows](history/2026_12_13_nested_arrow_levels/README.md)
+compares Stream and HLevels on the same accepted inputs.
+
 [Inference through record projections](history/2026_12_13_eta_pair_inference/README.md)
 compares Stream and HLevels on the same accepted inputs.
 
