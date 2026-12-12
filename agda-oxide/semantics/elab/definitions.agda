@@ -115,3 +115,17 @@ from-name x =
 
 name-shadow : ∀ x → from-name x ≡ suc x
 name-shadow x = refl
+
+-- A named field module closes over the argument before the projection
+-- and the argument after it, in the same order as the field helper.
+record Operator : Set where
+  field apply : ℕ → ℕ
+
+module Addition where
+  add : ℕ → Operator
+  add n .Operator.apply m = result module Field where
+    result : ℕ
+    result = n + m
+
+field-application : ∀ n m → Addition.Field.result n m ≡ Operator.apply (Addition.add n) m
+field-application n m = refl

@@ -717,6 +717,12 @@ let recursive_boundary e (p : problem) ctx fields slot call =
   in
   (slot, face "IZERO", face "IONE")
 
+let public_owner e owner =
+  let definition = Core.global e.core owner in
+  match Scope.find e.exports (Core.short_name definition.name) with
+  | Some { entity = Global { id; _ }; _ } -> id = owner
+  | _ -> false
+
 let rec compile e (p : problem) =
   let normalized, bounds = normalize e p [] in
   let tree =
@@ -1585,12 +1591,7 @@ and finish_body e p ctx (rhs : rhs) =
         | Some (Parse.Local_where declarations) ->
             e.hooks.local_block e ctx declarations leaf
         | Some (Parse.Named_where module_) ->
-            let owner = Core.global e.core p.owner in
-            let public =
-              match Scope.find e.exports (Core.short_name owner.name) with
-              | Some { entity = Global { id; _ }; _ } -> id = p.owner
-              | _ -> false
-            in
+            let public = public_owner e p.owner in
             e.hooks.named_where e ~public ~defer_export:true ~outer:p.flexible
               ctx module_ leaf))
 

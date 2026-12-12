@@ -310,7 +310,7 @@ let in_scope e (written : written_scope) run =
 
 (* [written_in]: a postponed definition is checked again in the scope its
    clauses are written in. *)
-let rec define_function ?(trailing = As_written) ?written_in
+let rec define_function ?(trailing = As_written) ?written_in ?field_modules
     ?(projected_field = false) e ctx id token nodes =
   let written = Option.value written_in ~default:(current_scope e) in
   let postpone =
@@ -333,13 +333,18 @@ let rec define_function ?(trailing = As_written) ?written_in
      from a later use. In cubical mode this also determines whether
      patterns bind arguments or path points. *)
   let pending_telescope =
-    e.defer_local_types && (not e.shadowing) && (not e.irrelevant_body)
+    Option.is_none field_modules
+    && e.defer_local_types && (not e.shadowing) && (not e.irrelevant_body)
     && e.compile_time = 0
     && Option.is_some e.postponed_definitions
     && (match nodes with node :: _ -> node.patterns <> [] | _ -> false)
     && match Core.force e.core !target with VFlex _ -> true | _ -> false
   in
-  let postpone = postpone || pending_telescope in
+  (* A postponed helper could publish its module outside its field
+     group. Keep helpers with named clauses in the group's scope. *)
+  let postpone =
+    (postpone || pending_telescope) && Option.is_none field_modules
+  in
   let rows =
     List.map
       (fun node ->
@@ -357,7 +362,8 @@ let rec define_function ?(trailing = As_written) ?written_in
   in
   e.nesting <- e.nesting + 1;
   let outer_modules = e.clause_modules in
-  e.clause_modules <- [];
+  e.clause_modules <-
+    (match field_modules with None -> [] | Some modules -> !modules);
   let p =
     {
       ctx;
@@ -390,8 +396,8 @@ let rec define_function ?(trailing = As_written) ?written_in
     | Some written -> in_scope e written compile_here
   in
   let finish tree =
-    finish_function ~projected_field e ctx id token nodes mark outer_modules
-      tree
+    finish_function ~field_modules ~projected_field e ctx id token nodes mark
+      outer_modules tree
   in
   if not postpone then finish (compile ())
   else
@@ -422,9 +428,9 @@ let rec define_function ?(trailing = As_written) ?written_in
              }
             :: Option.value e.postponed_definitions ~default:[])
 
-and finish_function ~projected_field e ctx id token nodes mark outer_modules
-    tree =
-  let clause_modules = List.rev e.clause_modules in
+and finish_function ~field_modules ~projected_field e ctx id token nodes mark
+    outer_modules tree =
+  let clause_modules = e.clause_modules in
   e.clause_modules <- outer_modules;
   e.nesting <- e.nesting - 1;
   (match unused_node nodes with
@@ -439,10 +445,13 @@ and finish_function ~projected_field e ctx id token nodes mark outer_modules
     e mark ~also;
   install e id (wrap ctx.level tree);
   (match tree with Body _ -> capture_let_value e id | _ -> ());
-  List.iter
-    (fun (token, name, contents, public) ->
-      Imports.install_where e token name contents ~public)
-    clause_modules;
+  (match field_modules with
+  | Some modules -> modules := clause_modules
+  | None ->
+      List.iter
+        (fun (token, name, contents, public) ->
+          Imports.install_where e token name contents ~public)
+        (List.rev clause_modules));
   e.pending <- List.filter (fun (other, _) -> other <> id) e.pending;
   e.group <- (id, token) :: e.group;
   end_group e
@@ -595,8 +604,8 @@ let pattern_binding e (ctx : ctx) token (clause : Parse.clause) =
 
 (* Define a function from its clauses. Clauses that project the result
    define it field by field, each field as a function of its own. *)
-let rec define_group ?(allow_named = true) ?(projected_field = false) e ctx id
-    name head mine =
+let rec define_group ?(allow_named = true) ?(projected_field = false)
+    ?field_modules e ctx id name head mine =
   let projected = List.exists Copatterns.projected mine in
   if
     (not projected)
@@ -605,7 +614,7 @@ let rec define_group ?(allow_named = true) ?(projected_field = false) e ctx id
     let mine =
       if projected then Copatterns.mixed_branches e ctx mine else mine
     in
-    define_function ~projected_field
+    define_function ?field_modules ~projected_field
       ~trailing:(if e.shadowing then Let_binding else As_written)
       e ctx id head
       (build_nodes ~allow_named e ctx name mine None)
@@ -627,8 +636,22 @@ let rec define_group ?(allow_named = true) ?(projected_field = false) e ctx id
       | _ -> true
     in
     let defer = boundaries <> [] || ordered parts in
+    (* Field helpers group clauses out of source order. Share the
+       pending modules across helpers so [Clauses.finish_in_scope]
+       still checks source tokens before admitting a sibling. *)
+    let named =
+      Option.is_none field_modules
+      && allow_named
+      && List.exists
+           (fun (_, (clause : Parse.clause), _) ->
+             match clause.where_ with
+             | Some (Parse.Named_where _) -> true
+             | _ -> false)
+           mine
+    in
+    let field_modules = if named then Some (ref []) else field_modules in
     Copatterns.define e id parts (fun (part : Copatterns.part) ->
-        define_group ~allow_named:false ~projected_field:defer e ctx
+        define_group ?field_modules ~allow_named ~projected_field:defer e ctx
           part.auxiliary part.name part.token part.clauses);
     Copatterns.refute_missing e head missing;
     List.iter (Copatterns.check_boundary e head) boundaries;
@@ -640,6 +663,17 @@ let rec define_group ?(allow_named = true) ?(projected_field = false) e ctx id
       ?defer:(declaration_deferral e ~projected_field)
       e mark
       ~also:(List.map (fun (_, first, limit) -> (first, limit)) own);
+    (match field_modules with
+    | Some modules when named ->
+        let public = Clauses.public_owner e id in
+        List.iter
+          (fun (token, name, contents, _) ->
+            Imports.install_where e token name contents
+              ~public:(public || Option.is_none name))
+          (List.stable_sort
+             (fun (a, _, _, _) (b, _, _, _) -> Int.compare a b)
+             !modules)
+    | _ -> ());
     e.pending <- List.filter (fun (other, _) -> other <> id) e.pending;
     e.group <- (id, head) :: e.group;
     end_group e

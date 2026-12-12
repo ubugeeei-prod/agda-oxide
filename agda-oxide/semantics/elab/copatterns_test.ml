@@ -37,6 +37,179 @@ record Irr (A : Set) : Set where
 open Irr
 |}
   in
+
+  let options = "{-# OPTIONS --safe #-}\n" in
+  let box =
+    {|
+record Box : Set where
+  field run : ℕ → ℕ
+        other : ℕ
+open Box
+|}
+  in
+  it "should respect source order across interleaved field helpers" (fun () ->
+      accepts ~options
+        (box
+       ^ {|
+box : Box
+box .run zero = answer module Field where
+  answer = 5
+box .other = Field.answer
+box .run (suc x) = Field.answer
+test : other box ≡ 5
+test = refl
+|}
+        );
+      rejects ~options
+        (box
+       ^ {|
+box : Box
+box .run zero = 0
+box .other = Field.answer 3
+box .run (suc n) = answer module Field where
+  answer : ℕ
+  answer = 5
+|}
+        )
+        "not in scope: Field.answer");
+  it "should publish projected modules with their enclosing visibility"
+    (fun () ->
+      accepts ~options
+        {|
+record Box : Set where
+  field run : ℕ → ℕ
+open Box
+module Outer where
+  box : ℕ → Box
+  box n .run x = answer module Field where
+    answer : ℕ
+    answer = n + x
+
+byName : Outer.Field.answer 3 2 ≡ 5
+byName = refl
+|};
+      rejects ~options
+        (box
+       ^ {|
+module Outer where
+  private
+    box : ℕ → Box
+    box n .run x = answer module Field where
+      answer : ℕ
+      answer = n + x
+    box n .other = Field.answer n 3
+bad : Outer.Field.answer 1 2 ≡ 3
+bad = refl
+|}
+        )
+        "not in scope: Outer.Field.answer";
+      accepts ~options
+        (box
+       ^ {|
+module Outer where
+  private
+    box : Box
+    box .run n = answer module _ where
+      answer = suc n
+    box .other = answer 2
+test : Outer.answer 3 ≡ 4
+test = refl
+|}
+        ));
+  it "should carry pattern arguments through nested field modules" (fun () ->
+      accepts ~options
+        (box
+       ^ {|
+module Outer where
+  box : ℕ → Box
+  box n .run x = run inner x module Field where
+    inner : Box
+    inner .run y = answer module Nested where
+      answer : ℕ
+      answer = n + x + y
+    inner .other = Nested.answer 0
+  box n .other = Field.Nested.answer n 2 3
+result : Outer.Field.Nested.answer 1 2 3 ≡ 6
+result = refl
+helper : other (Outer.box 1) ≡ 6
+helper = refl
+|}
+        );
+      accepts ~options
+        (box
+       ^ {|
+record Wrapper : Set where
+  field unbox : Box
+open Wrapper
+wrap : Wrapper
+wrap .unbox .run n = answer module Field where
+  answer : ℕ
+  answer = suc n
+wrap .unbox .other = Field.answer 2
+test : Field.answer 3 ≡ 4
+test = refl
+|}
+        ));
+  it "should keep a module out of its own clause and reject duplicates"
+    (fun () ->
+      rejects ~options
+        (box
+       ^ {|
+box : Box
+box .run x = Field.answer module Field where
+  answer = x
+box .other = 3
+|}
+        )
+        "not in scope: Field.answer";
+      rejects ~options
+        (box
+       ^ {|
+box : Box
+box .run x = answer module Field where
+  answer = x
+box .other = helper module Field where
+  helper = 5
+|}
+        )
+        "duplicate definition of module Field");
+  it "should check recursion inside field modules and through their parent"
+    (fun () ->
+      accepts ~options
+        (box
+       ^ {|
+box : Box
+box .run n = count n module Field where
+  count : ℕ → ℕ
+  count zero = 0
+  count (suc x) = suc (count x)
+box .other = Field.count 0 3
+test : other box ≡ 3
+test = refl
+|}
+        );
+      rejects ~options
+        (box
+       ^ {|
+box : Box
+box .run n = count n module Field where
+  count : ℕ → ℕ
+  count x = count x
+box .other = 0
+|}
+        )
+        "termination checking failed for count";
+      rejects ~options
+        (box
+       ^ {|
+box : Box
+box .run n = loop module Field where
+  loop : ℕ
+  loop = run box n
+box .other = 5
+|}
+        )
+        "termination checking failed for box");
   it "should resolve an infix copattern by the result record" (fun () ->
       let select body =
         {|
