@@ -145,20 +145,26 @@ let () =
       assert_eq ~expected:(0, 0, 0) (Corpus.totals []);
       assert_eq ~expected:(11, 5, 3)
         (Corpus.totals [ fixture 6 2 3; fixture 5 3 0 ]));
-  let package name ~total ~accepted ~rejected ~resource ~timeout =
+  let package ?warnings name ~total ~accepted ~rejected ~resource ~timeout =
+    let optional =
+      match warnings with
+      | None -> []
+      | Some n -> [ ("accepted_with_warnings", Json.int n) ]
+    in
     Json.object_
-      [
-        ("name", Json.string name);
-        ("total", Json.int total);
-        ("accepted", Json.int accepted);
-        ("rejected", Json.int rejected);
-        ("resource", Json.int resource);
-        ("timeout", Json.int timeout);
-        ("internal", Json.int 0);
-        ("io", Json.int 0);
-        ("output_limit", Json.int 0);
-        ("process_failure", Json.int 0);
-      ]
+      (optional
+      @ [
+          ("name", Json.string name);
+          ("total", Json.int total);
+          ("accepted", Json.int accepted);
+          ("rejected", Json.int rejected);
+          ("resource", Json.int resource);
+          ("timeout", Json.int timeout);
+          ("internal", Json.int 0);
+          ("io", Json.int 0);
+          ("output_limit", Json.int 0);
+          ("process_failure", Json.int 0);
+        ])
   in
   let report fixtures ~total ~accepted ~incomplete =
     let summary =
@@ -217,6 +223,30 @@ let () =
         (snapshot ~total:max_int ~resource:max_int ~timeout:1);
       refuse "corpus count overflow"
         (snapshot ~total:max_int ~resource:max_int ~timeout:0));
+  it "should bound warnings by acceptances even outside the focused package"
+    (fun () ->
+      let entry ?warnings name =
+        package ?warnings name ~total:2 ~accepted:1 ~rejected:1 ~resource:0
+          ~timeout:0
+      in
+      let selected = entry "selected" in
+      let snapshot other =
+        report [ selected; other ] ~total:4 ~accepted:2 ~incomplete:0
+      in
+      assert_eq ~expected:selected
+        (Corpus.Comparison.select
+           (snapshot (entry ~warnings:1 "other"))
+           "selected");
+      refuse "inconsistent count for accepted_with_warnings in other"
+        (snapshot (entry ~warnings:2 "other"));
+      refuse "invalid count for other: accepted_with_warnings"
+        (snapshot (entry ~warnings:(-1) "other"));
+      refuse "empty fixture name" (snapshot (entry ""));
+      let empty =
+        package "other" ~total:0 ~accepted:0 ~rejected:0 ~resource:0 ~timeout:0
+      in
+      refuse "empty fixture other"
+        (report [ selected; empty ] ~total:2 ~accepted:1 ~incomplete:0));
   let example () =
     let manifest =
       Printf.sprintf
@@ -310,24 +340,28 @@ let () =
                 (Corpus.Comparison.compare_fixture ~fixture ~before:"before"
                    ~after:"after")))
         [ "results"; "."; "group/library" ]);
-  (* The fixed six-file report omits the optional digest so the reader must
+  (* The report omits the optional digest so the reader must
      reconcile the supplied rows with the declared counts. *)
-  let snapshot ?(timeout = 30000) ?(dependency = 'b') rows use =
-    let directory = Filename.temp_dir "corpus_rows" "" in
-    let results = Filename.concat directory "results.json" in
-    let sources = Filename.concat directory "example.json" in
-    let cleanup () =
-      List.iter
-        (fun path -> if Sys.file_exists path then Sys.remove path)
-        [ results; sources ];
-      Sys.rmdir directory
+  let snapshot ?(dependency = 'b') ?(overrides = []) rows use =
+    let rec edit = function
+      | Json.Object fields ->
+          let replace (key, value) =
+            match List.assoc_opt key overrides with
+            | Some replacement -> (key, replacement)
+            | None -> (key, edit value)
+          in
+          Json.object_ (List.map replace fields)
+      | Json.Array values -> Json.array (List.map edit values)
+      | value -> value
     in
-    Fun.protect ~finally:cleanup (fun () ->
+    Exec.with_directory (fun directory ->
+        let results = Filename.concat directory "results.json" in
+        let sources = Filename.concat directory "example.json" in
         let pin = String.make 40 'a' and sha = String.make 64 'c' in
         let metadata =
           Printf.sprintf
             {|{"schema":1,"manifest_sha256":"%s","profile":"release",
-               "timeout_ms":%d,"max_output_bytes_per_stream":65536,
+               "timeout_ms":30000,"max_output_bytes_per_stream":65536,
                "compiler_revision":"%s","working_tree":false,
                "executable_sha256":"%s","host":"test","jobs":1,
                "input_checkouts":[{"name":"example","revision":"%s"},
@@ -337,12 +371,13 @@ let () =
                  "arguments":["--check"],"outcomes":"example.json",
                  "total":6,"accepted":3,"rejected":3,"resource":0,"timeout":0,
                  "internal":0,"io":0,"output_limit":0,"process_failure":0}]}|}
-            sha timeout pin sha pin
+            sha pin sha pin
             (String.make 40 dependency)
             pin
         in
         let row (file, outcome) = Corpus.row file outcome None "" "" in
-        Out_channel.with_open_bin results (fun ch -> output_string ch metadata);
+        Out_channel.with_open_bin results (fun ch ->
+            output_string ch (Json.render (edit (Json.parse metadata))));
         Out_channel.with_open_bin sources (fun ch ->
             output_string ch (Json.render (Json.array (List.map row rows))));
         use directory)
@@ -411,10 +446,55 @@ let () =
                 | Failure message -> message = expected | _ -> false)
               (fun () -> ignore (compare before after))
           in
-          snapshot ~timeout:1 baseline
+          snapshot
+            ~overrides:[ ("timeout_ms", Json.int 1) ]
+            baseline
             (refuse "different corpus inputs: timeout_ms");
           snapshot ~dependency:'d' baseline
             (refuse "different corpus checkout: dependency")));
+  it "should read a one-file package without a historical warning count"
+    (fun () ->
+      let overrides =
+        [
+          ("total", Json.int 1);
+          ("accepted", Json.int 1);
+          ("rejected", Json.int 0);
+        ]
+      in
+      let file = "src/Only.agda" in
+      let run =
+        snapshot ~overrides
+          [ (file, Accepted) ]
+          (Corpus.Comparison.snapshot ~fixture:"example")
+      in
+      assert_eq
+        ~expected:[ (file, Corpus.Accepted) ]
+        (Corpus.Comparison.Files.bindings run.files));
+  it "should verify run metadata even when the selected rows agree" (fun () ->
+      let refuse ((key, _) as override) =
+        snapshot ~overrides:[ override ] baseline (fun directory ->
+            let expected = "invalid " ^ key in
+            raises ~expected
+              ~matches:(function
+                | Corpus.Comparison.Invalid message -> message = expected
+                | _ -> false)
+              (fun () ->
+                ignore (Corpus.Comparison.snapshot ~fixture:"example" directory)))
+      in
+      List.iter refuse
+        [
+          ("timeout_ms", Json.int 0);
+          ("max_output_bytes_per_stream", Json.string "65536");
+          ("jobs", Json.int 0);
+          ("working_tree", Json.string "false");
+          ("profile", Json.null);
+          ("host", Json.string "");
+          ("compiler_revision", Json.null);
+          ("manifest_sha256", Json.string (String.make 64 'g'));
+          ("executable_sha256", Json.null);
+          ("roots", Json.array []);
+          ("arguments", Json.array [ Json.string "check"; Json.null ]);
+        ]);
   it "should detect a missing rejection and an unreported loss of acceptance"
     (fun () ->
       let refuse expected rows =

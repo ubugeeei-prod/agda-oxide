@@ -626,6 +626,7 @@ module Comparison = struct
     in
     let collect (fixtures, total, accepted, incomplete) entry =
       let name = string entry "name" in
+      if name = "" then invalid "empty fixture name";
       if Fixtures.mem name fixtures then
         invalid ("duplicate fixture " ^ name ^ " in fixtures");
       let count key =
@@ -640,7 +641,13 @@ module Comparison = struct
       in
       if files <> count "total" then
         invalid ("inconsistent fixture total for " ^ name);
+      if files = 0 then invalid ("empty fixture " ^ name);
       let passed = count "accepted" in
+      (* Older snapshots omit the warned subset. For packages without a
+         local row file we can still check that the subset fits. *)
+      let warnings = "accepted_with_warnings" in
+      if Option.is_some (Json.member entry warnings) && count warnings > passed
+      then invalid ("inconsistent count for " ^ warnings ^ " in " ^ name);
       let unfinished = files - passed - count "rejected" in
       ( Fixtures.add name entry fixtures,
         add total files,
