@@ -7,6 +7,19 @@ open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
+module LocalApplication where
+  apply : {A : Set} → (A → A) → A → A
+  apply f x = f x
+
+  advance : ℕ → ℕ
+  advance n = apply step n
+    where
+    step : _
+    step x = suc x
+
+  computes : ∀ n → advance n ≡ suc n
+  computes n = refl
+
 module LambdaOperands where
   module Boxes where
     data Box : Set where

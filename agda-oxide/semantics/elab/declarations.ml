@@ -265,8 +265,14 @@ let interleave e (inner : Parse.declaration list) =
 (* Elaborate declarations in order. Return the context in which the names
    they define hide variables of the same name, and those names. *)
 let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
-    ?before_final_clauses e ctx (list : Parse.declaration list)
-    (on_anonymous @ local) =
+    ?before_retry e ctx (list : Parse.declaration list) (on_anonymous @ local) =
+  (* Cubical systems and projected definitions need the enclosing
+     expression even before their first check. *)
+  let before_final_clauses =
+    match before_retry with
+    | Some _ when Options.cubical e.options <> `None -> before_retry
+    | _ -> None
+  in
   let fixities = e.fixities in
   e.fixities <- declared_fixities e fixities list;
   (* A keyword block shares the POLARITY pragmas of the block around it,
@@ -364,6 +370,12 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
         loop rest on_anonymous
   in
   loop list on_anonymous;
+  (* A where function with a missing type can be waiting for the
+     enclosing expression to decide whether its patterns bind ordinary
+     arguments or interval points. Supply that use before the last retry. *)
+  (match (before_retry, e.postponed_definitions) with
+  | Some use, Some (_ :: _) -> use !ctx
+  | _ -> ());
   retry_postponed_definitions ~final:true e;
   e.postponed_definitions <- outer_postponed;
   e.fixities <- fixities;
@@ -1359,17 +1371,17 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
      Check the enclosing expression once and still check every clause
      and the pending list before returning. *)
   let inner, checked =
-    if shadowing || (not defer_types) || Options.cubical e.options = `None then
-      (declarations e ctx list, None)
+    if shadowing || not defer_types then (declarations e ctx list, None)
     else
       let checked = ref None in
-      let before_final_clauses inner =
-        e.defer_local_types <- defer_local_types;
-        checked := Some (continue inner);
-        e.defer_local_types <- true
+      let before_retry inner =
+        if Option.is_none !checked then (
+          e.defer_local_types <- defer_local_types;
+          checked := Some (continue inner);
+          e.defer_local_types <- true)
       in
       let inner, _ =
-        declarations_hiding ~before_final_clauses e ctx list ignore_anonymous
+        declarations_hiding ~before_retry e ctx list ignore_anonymous
       in
       (inner, !checked)
   in

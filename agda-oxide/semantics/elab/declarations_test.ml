@@ -4,6 +4,50 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should infer a local function from the enclosing application" (fun () ->
+      let local use clauses =
+        {|
+apply : {A : Set} → (A → A) → A → A
+apply f x = f x
+
+test : ℕ
+test = |}
+        ^ use ^ {|
+  where
+  d : _
+  |} ^ clauses ^ "\n"
+      in
+      let used = local "apply d 0" in
+      accepts
+        (used "d zero = suc zero\n  d (suc a) = a"
+        ^ "ok : test ≡ 1\nok = refl\n");
+      rejects (used "d a = ℕ") "Set !=< Nat";
+      rejects (used "d a b = a") "too many arguments";
+      rejects (used "d a = _") "unsolved metavariable";
+      rejects (local "0" "d a = a") "too many arguments";
+      rejects (used "d a = d a") "termination checking failed";
+      rejects
+        (used "d a = later a\n  later : ℕ → ℕ\n  later x = x")
+        "not in scope: later");
+  it "should check both endpoints of a local path inferred from its use"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let path body =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+use : zero ≡ zero → Nat
+use _ = zero
+test : zero ≡ suc zero → Nat
+test p = use path
+  where
+  path : _
+  path i = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true ~options (path "zero");
+      rejects ~bare:true ~options (path "suc zero") "at the endpoint i0";
+      rejects ~bare:true ~options (path "p i") "at the endpoint i1");
   let interleaved = "interleaved mutual\n" in
   it "should group interleaved clauses at the first clause" (fun () ->
       let signatures = "  f : ℕ → ℕ\n  g : ℕ → ℕ\n" in
