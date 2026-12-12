@@ -81,7 +81,7 @@ six = refl
       (* Non-associative operators do not chain. *)
       rejects "x : Set\nx = 1 ≡ 1 ≡ 1\n"
         "could not parse this operator application";
-      rejects "f : ℕ → ℕ\nf x + y = x\n" "missing type signature");
+      rejects "f : ℕ → ℕ\nf x + y = x\n" "too many arguments");
   it "should ensure that sections are functions of the open operand" (fun () ->
       accepts
         (map

@@ -291,6 +291,12 @@ let projections_of e ctx (atom : Parse.expr) =
       | _ -> [])
   | fields -> fields
 
+let operator_fields e ctx name =
+  match Scope.find e.scope name with
+  | Some { entity; _ } when lookup ctx name < 0 ->
+      fields_of_entity e (Some entity)
+  | _ -> []
+
 let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
   match tree with
   | Mixfix.Leaf { form = Parse.Ellipsis; _ } -> Lhs_ellipsis
@@ -330,14 +336,8 @@ let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
         fail e origin.first "a clause cannot define a qualified name";
       (* The first operand of a projection operator is the record,
          including any patterns on the function that returns it. *)
-      let fields =
-        match Scope.find e.scope name with
-        | Some { entity; _ } when lookup ctx name < 0 ->
-            fields_of_entity e (Some entity)
-        | _ -> []
-      in
-      match (fields, arguments) with
-      | _ :: _, record :: after ->
+      match (operator_fields e ctx name, arguments) with
+      | (_ :: _ as fields), record :: after ->
           applied e ctx
             (Lhs_field (lhs_of_tree e ctx record, fields, origin.first, []))
             after
@@ -379,6 +379,34 @@ let awaited e name =
    in it is also a part of an operator, the reading that does so is the one
    meant: with a constructor [+] in scope, [a + b = …] still defines [_+_]. *)
 let lhs e ctx (clause : Parse.clause) =
+  let pending tree =
+    match defined e tree with Some name -> awaited e name | None -> false
+  in
+  let pattern_tree () =
+    tree_of ~sections:false ~constructors:true e ctx clause.lhs
+  in
+  (* A part of an ordinary operator can bind a pattern variable in the
+     arguments of a prefix function awaiting its clauses. The pattern
+     grammar retains constructor operators. Reserve field names for
+     copatterns too, even if a projection lacks an operand. *)
+  let pending_prefix = function
+    | Mixfix.Apply (head, arguments) when pending head ->
+        let reserved (notation : Mixfix.notation) =
+          Core.tick e.core;
+          Scope.is_conflicting notation.fixity
+          || operator_fields e ctx notation.name <> []
+        in
+        List.for_all
+          (function
+            | Mixfix.Leaf ({ Parse.form = Parse.Ident; _ } as atom)
+              when atom.first = atom.last ->
+                not
+                  (List.exists reserved
+                     (Scope.notations e.scope (text e atom.first)))
+            | _ -> true)
+          arguments
+    | _ -> false
+  in
   let tree =
     (* A clause head can name the function it defines by an operator. When
        no reading succeeds, a let can still bind a constructor pattern, where
@@ -391,7 +419,8 @@ let lhs e ctx (clause : Parse.clause) =
         | Some { entity = Constructors _ | Synonym _; _ } -> true
         | _ -> false
       in
-      match tree_of ~sections:false ~constructors:true e ctx clause.lhs with
+      match pattern_tree () with
+      | tree when pending_prefix tree -> tree
       | Mixfix.Operator (name, origin, _) as tree
         when (not (qualified_operator origin)) && constructor name ->
           tree
@@ -400,15 +429,17 @@ let lhs e ctx (clause : Parse.clause) =
   let tree =
     match (defined e tree, clause.lhs.form) with
     | Some name, Parse.Raw_app atoms when not (awaited e name) -> (
-        match
-          List.filter
-            (fun reading ->
-              match defined e reading with
-              | Some name -> awaited e name
-              | None -> false)
-            (readings ~sections:false e ctx atoms)
-        with
+        match List.filter pending (readings ~sections:false e ctx atoms) with
         | [ reading ] -> reading
+        | []
+          when match tree with
+               | Mixfix.Operator (_, origin, _) ->
+                   (not (qualified_operator origin))
+                   && operator_fields e ctx name = []
+               | _ -> false -> (
+            match pattern_tree () with
+            | reading when pending_prefix reading -> reading
+            | _ | (exception Error _) -> tree)
         | _ -> tree)
     | _ -> tree
   in

@@ -4,6 +4,68 @@ open Source_cases
 
 let () =
   describe "patterns" @@ fun it ->
+  it "should bind an ordinary operator part in the arguments of a pending head"
+    (fun () ->
+      let prefix = {|infix 4 _⊆_
+_⊆_ : ℕ → ℕ → ℕ
+m ⊆ n = n
+|} in
+      accepts
+        (prefix
+       ^ {|select : ℕ → ℕ → ℕ → ℕ
+select x ⊆ z with z
+... | zero = ⊆
+... | suc _ = x
+proof : select 1 2 0 ≡ 2
+proof = refl
+|}
+        );
+      rejects
+        (prefix ^ "select : ℕ → ℕ → ℕ → Bool\nselect x ⊆ z = ⊆\n")
+        "Nat !=< Bool";
+      rejects
+        (prefix ^ "select : ℕ → ℕ → ℕ → ℕ\nselect ⊆ ⊆ z = z\n")
+        "repeated pattern variable");
+  it "should bind a final pattern matching the name part of a prefix operator"
+    (fun () ->
+      accepts
+        {|postulate ∂_ : ℕ → ℕ
+take : {n : ℕ} → ℕ → ℕ
+take {zero} ∂ = ∂
+take {suc n} ∂ = ∂
+ok : take {2} 3 ≡ 3
+ok = refl
+|});
+  it "should preserve projection and constructor patterns ahead of variables"
+    (fun () ->
+      let projection = {|record R : Set where
+  field _⊆_ : ℕ → ℕ
+open R
+|} in
+      accepts
+        (projection
+       ^ {|select : ℕ → R
+select x ⊆ z = x
+ok : (select 1 ⊆ 2) ≡ 1
+ok = refl
+|}
+        );
+      rejects
+        (projection ^ "select : ℕ → ℕ\nselect ⊆ = ⊆\n")
+        "could not parse this operator application";
+      let constructor = "data T : Set where\n  _⊆_ : ℕ → ℕ → T\n" in
+      accepts (constructor ^ "select : T → ℕ\nselect (x ⊆ z) = x\n");
+      rejects
+        (constructor ^ "select : ℕ → ℕ → ℕ → ℕ\nselect x ⊆ z = ⊆\n")
+        "duplicate definition of _⊆_";
+      rejects
+        {|module M where
+  _⊆_ : ℕ → ℕ → ℕ
+  m ⊆ n = n
+select : ℕ → ℕ → ℕ → ℕ
+select x M.⊆ z = x
+|}
+        "a clause cannot define a qualified name");
   it "should check types, coverage, and recursive calls in literal splits"
     (fun () ->
       let prefix = "open import Agda.Builtin.String using (String)\n" in
