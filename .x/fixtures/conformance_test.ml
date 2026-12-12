@@ -485,6 +485,12 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Data/List/Relation/Binary/Permutation/Propositional/Properties/WithK.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 4) );
+    ( ".x/fixtures/git/standard_library/src/Effect/Monad/Partiality.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 466) );
+    ( ".x/fixtures/git/standard_library/src/Effect/Monad/Partiality/Instances.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 1) );
     ( ".x/fixtures/git/standard_library/src/Data/Trie.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 78) );
