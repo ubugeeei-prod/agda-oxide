@@ -68,6 +68,18 @@ module WrappedPair where
   swapped-computes : swapped ≡ wrap (pair 1 0)
   swapped-computes = refl
 
+  -- A rigid function can also observe the whole record. The inferred
+  -- family must supply both fields in declaration order.
+  apply : (g : Pair → ℕ) (F : ℕ → ℕ → ℕ) →
+          ((r : Pair) → F (fst r) (snd r) ≡ g r) → ℕ
+  apply g F law = F 2 3
+
+  inferred : (g : Pair → ℕ) → ℕ
+  inferred g = apply g _ (λ r → refl)
+
+  inferred-computes : (g : Pair → ℕ) → inferred g ≡ g (pair 2 3)
+  inferred-computes g = refl
+
 -- The list expected by test is outside i's scope. Once the inferred
 -- mapping function is independent of i, the result fixes it to suc.
 module NeutralMap where

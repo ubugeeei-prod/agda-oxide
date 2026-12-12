@@ -416,6 +416,63 @@ let () =
       require
         (not (meta_solved st meta))
         "a variable beside its projection was a pattern");
+  it "should assemble an eta pair from matching postponed projections"
+    (fun () ->
+      let check ?(eta = true) ?(irrelevant = false) ?(frozen = false)
+          ?(other = false) ?(guarded = false) ?(level = 3) ?(args = [ 0; 1 ])
+          ?(result = 1) ?(wrong_field = false) ?(reverse = false) expected =
+        let st = create ~max_steps:4096 () in
+        let constructor, first, second = pair st ~irrelevant in
+        let data = (constructor_info st constructor).datatype in
+        (datatype_info st data).eta <- eta;
+        let projection id =
+          if id = first then Some (data, 0)
+          else if id = second then Some (data, 1)
+          else None
+        in
+        let meta = fresh_meta st in
+        if frozen then freeze_meta st meta;
+        let head = if other then fresh_meta st else meta in
+        let applied id args =
+          List.rev_map (fun i -> EApp (variable i)) args |> fun spine ->
+          VFlex (id, spine)
+        in
+        let left = applied meta [ 0; 1 ] in
+        let observe level guarded left right =
+          let left, right = if reverse then (right, left) else (left, right) in
+          { level; left; right; origin = 0; inversion = 0; guarded }
+        in
+        let one =
+          observe 3 false
+            (Eval.apply_elim st left (EProj (0, first)))
+            (variable 0)
+        in
+        let two =
+          observe level guarded (variable result)
+            (Eval.apply_elim st (applied head args)
+               (EProj (1, if wrong_field then first else second)))
+        in
+        st.postponed <- [ two; one ];
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected (meta_solved st meta);
+        if expected then (
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:true
+            (Unify.convertible st 3 left
+               (VCon (constructor, [ variable 1; variable 0 ]))));
+        equal_int ~expected:0 (depth st)
+      in
+      check true;
+      check ~reverse:true true;
+      check ~guarded:true ~reverse:true false;
+      check ~other:true false;
+      check ~args:[ 1; 0 ] false;
+      check ~result:2 false;
+      check ~level:4 false;
+      check ~wrong_field:true false;
+      check ~frozen:true false;
+      check ~eta:false false;
+      check ~irrelevant:true false);
   it "should reconstruct a wrapped eta pair from exactly its two fields"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(frozen = false)

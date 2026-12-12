@@ -3098,33 +3098,77 @@ let try_stuck_family ?(projection = fun _ -> None) st =
         && collect 0 (-1) false spine
     | _ -> false
   in
+  let eta_pair first =
+    match projection first with
+    | Some (data, 0) when eta_record st data ->
+        let info = datatype_info st data in
+        if
+          info.defined
+          && Array.length info.projections = 2
+          && info.projections.(0) = first
+          && not (irrelevant_field info 0 || irrelevant_field info 1)
+        then Some info
+        else None
+    | _ -> None
+  in
+  (* A narrowed head can leave just the equations [fst (?f Γ) = x]
+     and [snd (?f Γ) = y]. Use the pair only when both observations are
+     on the same variable spine. Ordinary assignment checks scope. *)
+  let complete_pair level meta args first x =
+    match eta_pair first with
+    | None -> false
+    | Some info ->
+        let same_arg a b =
+          tick st;
+          match (a, b) with
+          | EApp a, EApp b -> (
+              match (force st a, force st b) with
+              | VRigid (x, []), VRigid (y, []) -> x = y
+              | _ -> false)
+          | _ -> false
+        in
+        let sibling left right =
+          match (force st left, force st right) with
+          | VFlex (other, EProj (1, second) :: rest), (VRigid (_, []) as y)
+            when other = meta
+                 && second = info.projections.(1)
+                 && List.equal same_arg args rest ->
+              assign st level meta args (VCon (info.constructors.(0), [ y; x ]))
+          | _ -> false
+        in
+        List.exists
+          (fun (p : postponed) ->
+            tick st;
+            p.level = level
+            && (not (waits_on_guard st p))
+            && (sibling p.left p.right || sibling p.right p.left))
+          st.postponed
+  in
   let candidate level meta spine value =
     if st.metas.(meta).kept || st.metas.(meta).frozen then false
     else
       match (spine, value) with
+      | EProj (0, first) :: args, (VRigid (_, []) as x) ->
+          complete_pair level meta args first x
       | ( EApp (VRigid (a, [ EProj (i, p) ]) as x)
           :: EApp (VRigid (b, [ EProj (j, q) ]) as y)
           :: _,
-          VCon (outer, [ VRigid (source, []) ]) )
-        when a = source && b = source && (constructor_info st outer).fields = 1
-        ->
-          (* In [?f (fst r) (snd r) = wrap r] expand [r] inside
-             [wrap] only if both relevant fields are available. Keep
-             the original spine so ordinary inversion checks all
-             arguments, including duplicates in the enclosing context. *)
+          ( VCon (_, [ VRigid (source, []) ])
+          | VRigid (_, [ EApp (VRigid (source, [])) ]) ) )
+        when a = source && b = source ->
+          (* Reconstruct the argument of a unary constructor or a rigid
+             function only from both relevant fields. Let ordinary pattern
+             inversion check the function and the enclosing arguments. *)
           let expand first second fst snd =
-            match projection fst with
-            | Some (data, 0) when eta_record st data ->
-                let info = datatype_info st data in
-                info.defined
-                && Array.length info.projections = 2
-                && info.projections.(0) = fst
-                && info.projections.(1) = snd
-                && (not (irrelevant_field info 0 || irrelevant_field info 1))
-                && assign st level meta spine
-                     (VCon
-                        ( outer,
-                          [ VCon (info.constructors.(0), [ second; first ]) ] ))
+            match eta_pair fst with
+            | Some info when info.projections.(1) = snd -> (
+                let pair = VCon (info.constructors.(0), [ second; first ]) in
+                match value with
+                | VCon (outer, _) when (constructor_info st outer).fields = 1 ->
+                    assign st level meta spine (VCon (outer, [ pair ]))
+                | VRigid (f, _) ->
+                    assign st level meta spine (VRigid (f, [ EApp pair ]))
+                | _ -> false)
             | _ -> false
           in
           if i = 1 && j = 0 then expand y x q p
