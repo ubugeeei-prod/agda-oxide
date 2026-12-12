@@ -950,7 +950,6 @@ let recursive_path_cases e (p : problem) variable token =
             let refuse () =
               unsupported e token "pattern matching on higher inductive types"
             in
-            if not (endpoint x && endpoint y) then refuse ();
             let apply =
               match builtin e "PATHAPPLY" with
               | Some id -> id
@@ -975,17 +974,27 @@ let recursive_path_cases e (p : problem) variable token =
                     Refined (inner, value) )
               | _ -> refuse ()
             in
-            (* Only a homogeneous square with four field boundaries.
-               Closed squares and higher dimensions require other splits. *)
             match path_type e target with
-            | None -> finish inner value target
-            | Some (level, family, a, b) ->
-                if not (direct && fresh x && fresh y && fresh a && fresh b) then
-                  refuse ();
+            | None ->
+                if not (endpoint x && endpoint y) then refuse ();
+                finish inner value target
+            | Some (level, family, a, b) -> (
+                if not (direct && endpoint a && endpoint b) then refuse ();
                 let inner, value, target =
                   open_path inner value level family a b
                 in
-                finish inner value target)
+                match path_type e target with
+                | None -> finish inner value target
+                | Some (level, family, c, d) ->
+                    if
+                      not
+                        (fresh x && fresh y && fresh a && fresh b && fresh c
+                       && fresh d)
+                    then refuse ();
+                    let inner, value, target =
+                      open_path inner value level family c d
+                    in
+                    finish inner value target))
       in
       Some (data, Array.map case (Core.datatype_info e.core data).constructors)
   | _ -> None

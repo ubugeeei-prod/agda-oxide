@@ -136,7 +136,7 @@ module _ {A : Set} (x y : T A) (p q : x ≡ y) (r s : p ≡ q) where
         "not strictly positive";
       rejects ~bare:true
         (cube "T A" ^ "read : T Bool → Bool\nread (point x) = x\n")
-        "unsupported: pattern matching on higher inductive types");
+        "incomplete pattern matching");
   it "should compute all four sides with a reversed edge" (fun () ->
       let bottle =
         {|{-# OPTIONS --safe --cubical #-}
@@ -203,6 +203,90 @@ inside x y p q i j k = squash (copy x) (copy y) (λ l → copy (p l)) (λ l → 
       rejects ~bare:true
         (copy ^ "copy (squash x y p q i j)\n")
         "termination checking failed");
+  it "should reduce earlier point and path clauses on the sides of a square"
+    (fun () ->
+      let branch body =
+        delta
+        ^ {|
+copy : {A : Set} → H A → H A
+copy (η a) = η a
+copy (ε a b p i) = ε a b p i
+copy (δ a b p i j) = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true
+        (branch "δ a b p i j"
+       ^ {|
+inside : {A : Set} (a b : A) (p : a ≡ b) (i j : I) → copy (δ a b p i j) ≡ δ a b p i j
+inside a b p i j k = δ a b p i j
+|}
+        );
+      rejects ~bare:true (branch "ε a b p j") "at the endpoint i1");
+  let cube =
+    cubical ^ {|
+  cube : (x y : T A) (p q : x ≡ y) (r s : p ≡ q) → r ≡ s
+|}
+  in
+  let copy body =
+    {|
+copy : T Bool → T Bool
+copy (point b) = point b
+copy (cube x y p q r s i j k) = |}
+    ^ body ^ "\n"
+  in
+  let map_cube =
+    {|
+  cube (copy x) (copy y)
+  (λ u → copy (p u)) (λ u → copy (q u))
+  (λ u v → copy (r u v)) (λ u v → copy (s u v)) |}
+  in
+  it "should reduce a recursive cube clause in the interior" (fun () ->
+      accepts ~bare:true
+        (cube
+        ^ copy (map_cube ^ "i j k")
+        ^ {|
+inside : (x y : T Bool) (p q : x ≡ y) (r s : p ≡ q) (i j k : I) →
+  copy (cube x y p q r s i j k) ≡ cube (copy x) (copy y)
+    (λ u → copy (p u)) (λ u → copy (q u))
+    (λ u v → copy (r u v)) (λ u v → copy (s u v)) i j k
+inside x y p q r s i j k l = cube (copy x) (copy y)
+  (λ u → copy (p u)) (λ u → copy (q u))
+  (λ u v → copy (r u v)) (λ u v → copy (s u v)) i j k
+|}
+        ));
+  it "should check each cube face with two generic coordinates" (fun () ->
+      let wrong args message =
+        rejects ~bare:true (cube ^ copy (map_cube ^ args)) message
+      in
+      wrong "i1 j k" "at the endpoint i0";
+      wrong "i0 j k" "at the endpoint i1";
+      wrong "i (primIMax j (primIMin i (primINeg i))) k" "unsolved constraint";
+      wrong "i (primIMin j (primIMax i (primINeg i))) k" "unsolved constraint";
+      wrong
+        "i j (primIMax k (primIMin (primIMin i (primINeg i)) (primIMin j \
+         (primINeg j))))"
+        "unsolved constraint";
+      wrong
+        "i j (primIMin k (primIMax (primIMax i (primINeg i)) (primIMax j \
+         (primINeg j))))"
+        "unsolved constraint");
+  it "should retain nondecreasing calls even in unused inline arguments"
+    (fun () ->
+      let whole = "copy (cube x y p q r s i j k)" in
+      rejects ~bare:true (cube ^ copy whole) "termination checking failed";
+      let keep =
+        cube
+        ^ {|
+keep : T Bool → T Bool → T Bool
+keep x y = x
+{-# INLINE keep #-}
+|}
+      in
+      let kept arg =
+        keep ^ copy ("keep (" ^ map_cube ^ "i j k) (" ^ arg ^ ")")
+      in
+      accepts ~bare:true (kept "copy x");
+      rejects ~bare:true (kept whole) "termination checking failed");
   it "should reconstruct the point enclosing a path field" (fun () ->
       let join branch =
         {|

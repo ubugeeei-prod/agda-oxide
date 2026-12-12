@@ -683,10 +683,29 @@ let owner_arguments e (p : problem) env =
   in
   collect (p.ctx.level - 1) p.exposed [] env
 
-(* Restrict the whole scrutinee one direction at a time. A square
-   keeps its opposite coordinate generic. A field split rebuilds the
-   surrounding constructors before we select the owner's arguments. *)
-let recursive_boundary e (p : problem) ctx fields slot =
+(* The owner is still under construction. A direct face can already
+   run a checked point or line branch, even at a generic position. *)
+let boundary_call e (p : problem) token data points env =
+  let args = owner_arguments e p env in
+  let earlier id fields =
+    let info = constructor_of e id in
+    if info.datatype <> data then unsupported e token "a foreign path endpoint";
+    match points.(info.ordinal) with
+    | Some (count, tree) when List.compare_length_with fields count = 0 ->
+        Core.run e.core p.owner tree (fields @ env) (p.ctx.level + count) []
+          args
+    | _ -> unsupported e token "a forward path endpoint"
+  in
+  match List.hd env with
+  | VCon (id, fields) -> earlier id fields
+  | value -> (
+      match Core.path_constructor e.core value with
+      | Some (id, fields, _) -> earlier id fields
+      | None -> Core.apply_global e.core p.owner args)
+
+(* Restrict one coordinate, leaving every other coordinate generic.
+   A field split rebuilds the surrounding constructors first. *)
+let recursive_boundary e (p : problem) ctx fields slot call =
   let face name =
     let point =
       match builtin e name with
@@ -694,8 +713,7 @@ let recursive_boundary e (p : problem) ctx fields slot =
       | None -> raise (Internal "a path split without its endpoints")
     in
     let at = refine e ctx ~flexible:p.flexible slot point in
-    let args = owner_arguments e p (drop fields at.env) in
-    Core.apply_global e.core p.owner args
+    call (drop fields at.env)
   in
   (slot, face "IZERO", face "IONE")
 
@@ -1346,33 +1364,29 @@ and split e p (row : row) variable absurd token =
                   | _ -> mark_inexact e p.ctx variable p.rows
                 in
                 let boundaries =
+                  let recursive slot =
+                    recursive_boundary e p ctx fields slot (fun env ->
+                        Core.apply_global e.core p.owner
+                          (owner_arguments e p env))
+                  in
+                  let call env = boundary_call e p token data points env in
                   match Core.path_constructor e.core value with
+                  | Some
+                      ( _,
+                        _,
+                        Cube_faces
+                          (VRigid (i, []), VRigid (j, []), VRigid (k, [])) ) ->
+                      recursive i :: recursive j :: recursive k :: p.boundaries
                   | Some (_, _, Square_faces (VRigid (i, []), VRigid (j, [])))
                     ->
-                      recursive_boundary e p ctx fields i
-                      :: recursive_boundary e p ctx fields j
+                      recursive_boundary e p ctx fields i call
+                      :: recursive_boundary e p ctx fields j call
                       :: p.boundaries
                   | Some (_, _, Line_faces (VRigid (slot, []), _, _))
                     when not (direct_argument p variable) ->
-                      recursive_boundary e p ctx fields slot :: p.boundaries
+                      recursive slot :: p.boundaries
                   | Some (_, _, Line_faces (VRigid (slot, []), x, y)) ->
-                      (* The owner is still under construction. Run the
-                         already checked point branch for a constructor
-                         endpoint, leaving recursive field calls neutral. *)
-                      let endpoint point =
-                        let env = point :: List.tl p.ctx.env in
-                        let args = owner_arguments e p env in
-                        match point with
-                        | VCon (id, fields) -> (
-                            match points.((constructor_of e id).ordinal) with
-                            | Some (count, tree) when List.length fields = count
-                              ->
-                                Core.run e.core p.owner tree (fields @ env)
-                                  (p.ctx.level + count) [] args
-                            | _ -> unsupported e token "a forward path endpoint"
-                            )
-                        | _ -> Core.apply_global e.core p.owner args
-                      in
+                      let endpoint point = call (point :: List.tl p.ctx.env) in
                       (slot, endpoint x, endpoint y) :: p.boundaries
                   | Some _ ->
                       raise (Internal "path split without a fresh interval")

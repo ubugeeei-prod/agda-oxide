@@ -276,6 +276,7 @@ type interval_view =
 type constructor_faces =
   | Line_faces of value * value * value
   | Square_faces of value * value
+  | Cube_faces of value * value * value
 
 let path_constructor st = function
   | VDef (head, [ EApp j; EApp path; EApp y; EApp x; _; _ ])
@@ -285,6 +286,19 @@ let path_constructor st = function
       | VDef (inner, [ EApp i; EApp (VCon (id, fields)); _; _; _; _ ])
         when inner = head ->
           Some (id, j :: i :: fields, Square_faces (i, j))
+      | VDef
+          ( inner,
+            [
+              EApp k;
+              EApp
+                (VDef (first, [ EApp i; EApp (VCon (id, fields)); _; _; _; _ ]));
+              _;
+              _;
+              _;
+              _;
+            ] )
+        when inner = head && first = head ->
+          Some (id, j :: k :: i :: fields, Cube_faces (i, k, j))
       | _ -> None)
   | _ -> None
 

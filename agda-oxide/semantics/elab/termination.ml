@@ -283,9 +283,10 @@ let rec inline_body count = function
 
 let inlinable tree = Option.is_some (inline_body 0 tree)
 
-(* [kept] tells which arguments hold calls that must stay visible: a body
-   that would drop such an argument is not substituted. *)
-let rec unfold_inline ?(depth = 0) e core ~kept fuel term =
+(* [kept] identifies arguments whose calls must stay visible. If
+   substitution would discard one, visit it separately or keep the call
+   intact when the caller cannot inspect unused arguments. *)
+let rec unfold_inline ?(depth = 0) ?visit_unused e core ~kept fuel term =
   if fuel = 0 then term
   else
     let head, arguments = Core.spine_view [] term in
@@ -301,11 +302,13 @@ let rec unfold_inline ?(depth = 0) e core ~kept fuel term =
         (fun index argument ->
           Core.tick core;
           if kept depth argument && not (occurs count index body) then
-            dropped := true)
+            match visit_unused with
+            | None -> dropped := true
+            | Some visit -> visit depth argument)
         given;
       if !dropped then term
       else
-        unfold_inline ~depth e core ~kept (fuel - 1)
+        unfold_inline ~depth ?visit_unused e core ~kept (fuel - 1)
           (apply
              (substitute count given body)
              (List.filteri (fun i _ -> i >= count) arguments))
@@ -333,8 +336,8 @@ let rec unfold_inline ?(depth = 0) e core ~kept fuel term =
                   apply (shift 0 missing term) (variables (missing - 1))
                 in
                 let unfolded =
-                  unfold_inline ~depth:(depth + missing) e core ~kept fuel
-                    applied
+                  unfold_inline ~depth:(depth + missing) ?visit_unused e core
+                    ~kept fuel applied
                 in
                 if unfolded == applied then term else abstract missing unfolded
             | _ -> term)
@@ -1030,7 +1033,7 @@ let check e group =
                && (Core.global core id).definition = Primitive Path_apply -> (
             match arguments with
             | [ _; _; x; y; path; _ ] ->
-                square_edge env (shape env x) (shape env y) (shape env path)
+                path_field env (shape env x) (shape env y) (shape env path)
             | _ -> opaque)
         | Def id when Ids.mem e.session.inline id -> look_through env term
         | Def id -> (
@@ -1051,13 +1054,14 @@ let check e group =
         | Lam _ -> opaque
         | contracted -> shape env contracted)
     | Def _ | Pi _ | Sort _ -> opaque
-  (* A square field applied to an interval is smaller than its
-     constructor even when application selects an endpoint. Require
-     the path and both endpoints to be fields of the same real split.
-     Keep scanning the entire application for calls in [ordinary_calls]. *)
-  and square_edge env x y path =
+  (* A path field remains smaller at its endpoints when both endpoints
+     are fields of the same split. A cube also permits the second
+     application of a square field. Retain the spine so a third
+     application cannot use this argument. *)
+  and path_field env x y path =
     match (x, y, path) with
-    | VRigid (a, []), VRigid (b, []), VRigid (p, []) ->
+    | VRigid (a, []), VRigid (b, []), VRigid (p, (([] | [ EApp _ ]) as spine))
+      ->
         let member slot fields =
           List.exists
             (fun field ->
@@ -1065,17 +1069,23 @@ let check e group =
               match field with VRigid (k, []) -> k = slot | _ -> false)
             fields
         in
-        let square value =
+        let contains_fields value =
           Core.tick core;
           match value with
-          | VCon (ctor, _ :: _ :: fields) ->
+          | VCon (ctor, _ :: _ :: rest) ->
               let info = Core.constructor_info core ctor in
+              let matches fields =
+                List.compare_length_with fields info.fields = 0
+                && member p fields && member a fields && member b fields
+              in
               Ids.mem e.session.higher_inductive info.datatype
-              && List.compare_length_with fields info.fields = 0
-              && member p fields && member a fields && member b fields
+              && ((spine = [] && matches rest)
+                 ||
+                 match rest with _ :: fields -> matches fields | [] -> false)
           | _ -> false
         in
-        if List.exists square env then VRigid (p, [ EApp opaque ]) else opaque
+        if List.exists contains_fields env then VRigid (p, EApp opaque :: spine)
+        else opaque
     | _ -> opaque
   and solution_shape env bound body arguments =
     Core.tick core;
@@ -1154,8 +1164,8 @@ let check e group =
     | Sort (Proposition level') -> Sort (Proposition (solved level env level'))
     | Sort (Strict level') -> Sort (Strict (solved level env level'))
   in
-  let inlined env size term =
-    unfold_inline e core
+  let inlined ?visit_unused env size term =
+    unfold_inline ?visit_unused e core
       ~kept:(fun depth argument ->
         may_call functions argument
         &&
@@ -1482,14 +1492,33 @@ let check e group =
           rest
     | Ordinary -> ordinary_calls ~guarded caller parameters env size term
   and ordinary_calls ~guarded caller parameters env size term =
+    (* Inlining a congruence can drop its motive, which itself
+       contains recursive calls. Inspect those calls under any missing
+       binders before substituting the actual path into the body. *)
+    let expand term =
+      if core.faces.path < 0 || guarded_group then inlined env size term
+      else
+        let visit_unused depth argument =
+          let rec extend n env =
+            if n = depth then
+              calls ~guarded:false caller parameters env (size + n) argument
+            else extend (n + 1) (VRigid (size + n, []) :: env)
+          in
+          extend 0 env
+        in
+        inlined ~visit_unused env size term
+    in
+    let unfolded =
+      match term with App _ | Def _ | Meta _ -> expand term | _ -> term
+    in
     let reduction = ref None in
     let reduced callee arguments =
       reduction := reduce_away caller callee env arguments;
       Option.is_some !reduction
     in
     match term with
-    | (App _ | Def _ | Meta _) when inlined env size term != term ->
-        calls ~guarded caller parameters env size (inlined env size term)
+    | _ when unfolded != term ->
+        calls ~guarded caller parameters env size unfolded
     | (App _ | Def _ | Meta _ | Proj _) when guarded_group -> (
         let head, eliminations = view term in
         let arguments =
