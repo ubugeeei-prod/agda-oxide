@@ -416,6 +416,24 @@ let cases =
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 7) );
     ("agda-oxide/semantics/elab/binders.agda", [], Check (Ok 25));
+    ( ".x/fixtures/git/cubical/Cubical/Foundations/Cubes/Base.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 33) );
+    ( ".x/fixtures/git/cubical/Cubical/Foundations/Cubes/Dependent.agda",
+      [ ".x/fixtures/git/cubical" ],
+      Check (Ok 18) );
+    ( ".x/fixtures/git/standard_library/src/Data/Fin/Induction.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 42) );
+    ( ".x/fixtures/git/standard_library/src/Data/Fin/Substitution/Lemmas.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 999) );
+    ( ".x/fixtures/git/standard_library/src/Data/Fin/Substitution/List.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 110) );
+    ( ".x/fixtures/git/standard_library/src/Data/Fin/Substitution/Example.agda",
+      [ ".x/fixtures/git/standard_library/src" ],
+      Check (Ok 131) );
     ( ".x/fixtures/git/standard_library/src/Data/List/Kleene/AsList.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Hir

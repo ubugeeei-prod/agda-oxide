@@ -1,1 +1,1 @@
-.x/fixtures/git/cubical/Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP (B.ℓ ⊔ _24150 A.ℓ A B.ℓ B f ishaef s η x) (λ i → B) (f x) (f x)
+.x/fixtures/git/cubical/Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)
