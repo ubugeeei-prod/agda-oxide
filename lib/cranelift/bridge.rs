@@ -21,6 +21,13 @@ enum Mode {
     Object,
     Dump,
     Unary,
+    UnaryObject,
+}
+
+impl Mode {
+    fn unary(self) -> bool {
+        matches!(self, Self::Unary | Self::UnaryObject)
+    }
 }
 
 struct Reader<'a> {
@@ -190,10 +197,10 @@ impl Program {
                 blocks,
             });
         }
-        if r.at != words.len() || functions[entry].arity != usize::from(mode == Mode::Unary) {
+        if r.at != words.len() || functions[entry].arity != usize::from(mode.unary()) {
             return Err("invalid Cranelift entry or trailing commands".into());
         }
-        if mode == Mode::Unary
+        if mode.unary()
             && (count != 1
                 || functions[0].blocks.len() != 1
                 || functions[0].values > 2048
@@ -237,7 +244,11 @@ fn build<M: Module>(
             .resize(function.arity, AbiParam::new(types::I64));
         signature.returns.push(AbiParam::new(types::I64));
         let name = if index == program.entry {
-            "agx_entry".into()
+            if function.arity == 1 {
+                "agx_entry_nat".into()
+            } else {
+                "agx_entry".into()
+            }
         } else {
             format!("agx_f{index}")
         };
@@ -379,7 +390,7 @@ fn object_module(isa: OwnedTargetIsa) -> Result<ObjectModule, String> {
 }
 
 fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
-    if mode == Mode::Unary && words.len() > 16_384 {
+    if mode.unary() && words.len() > 16_384 {
         return Err("native unary command buffer limit exceeded".into());
     }
     let program = Program::read(words, mode)?;
@@ -414,7 +425,7 @@ fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
             })?;
             Ok(bytes)
         }
-        Mode::Object => {
+        Mode::Object | Mode::UnaryObject => {
             let mut module = object_module(isa)?;
             build(&mut module, &program, define_function)?;
             module.finish().emit().map_err(|e| e.to_string())
@@ -465,6 +476,7 @@ pub unsafe extern "C" fn agx_aot_build_v2(words: *const i64, length: usize, mode
             1 => Mode::Object,
             2 => Mode::Dump,
             3 => Mode::Unary,
+            4 => Mode::UnaryObject,
             _ => return Err("invalid Cranelift FFI arguments".into()),
         };
         compile(unsafe { std::slice::from_raw_parts(words, length) }, mode)
@@ -510,7 +522,7 @@ mod tests {
     #[test]
     fn foreign_abi_rejects_unknown_modes_and_null_inputs() {
         let words = constant();
-        for mode in [-1, 0, 4, i32::MAX] {
+        for mode in [-1, 0, 5, i32::MAX] {
             let output = unsafe { agx_aot_build_v2(words.as_ptr(), words.len(), mode) };
             assert_ne!(output.status, 0);
             unsafe {
@@ -543,6 +555,8 @@ mod tests {
     fn unary_requires_one_argument_and_no_control_transfer() {
         let mut words = vec![1, 1, 0, 13, 1, 1, 1, 0, 1, 1, 0, 11, 0];
         assert!(!compile(&words, Mode::Unary).unwrap().is_empty());
+        assert!(!compile(&words, Mode::UnaryObject).unwrap().is_empty());
+        assert!(compile(&constant(), Mode::UnaryObject).is_err());
         assert!(compile(&words, Mode::Object).is_err());
         assert!(compile(&constant(), Mode::Unary).is_err());
         words.splice(11.., [9, 0, 1, 0]);
@@ -552,6 +566,7 @@ mod tests {
                 .unwrap_err()
                 .contains("straight-line")
         );
+        assert!(compile(&words, Mode::UnaryObject).is_err());
         words.splice(11.., [8, 1, 0, 1, 0, 11, 1]);
         words[3] = words.len() as i64;
         words[5] = 2;

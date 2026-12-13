@@ -193,13 +193,14 @@ let commands owner entry ~parameters =
   assert (!cursor = owner.words);
   words
 
-let invoke mode owner entry =
-  let status, bytes = compile mode (commands owner entry ~parameters:0) in
+let invoke mode ~parameters owner entry =
+  let status, bytes = compile mode (commands owner entry ~parameters) in
   if status <> 0 then fail bytes;
   bytes
 
-let object_code owner ~entry = invoke 1 owner entry
-let dump owner ~entry = invoke 2 owner entry
+let object_code owner ~entry = invoke 1 ~parameters:0 owner entry
+let dump owner ~entry = invoke 2 ~parameters:0 owner entry
+let unary_object owner ~entry = invoke 4 ~parameters:1 owner entry
 
 type unary : value mod contended portable
 

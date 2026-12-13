@@ -48,7 +48,7 @@ val return : block -> value -> unit
 
 (** {1 Compilation}
 
-    Object and dump entry functions take no parameters. *)
+    [object_code] and [dump] expect a zero-argument entry. *)
 
 val object_code : t -> entry:func -> string
 (** Compile the same module to a host object exporting [agx_entry]. The result
@@ -60,6 +60,10 @@ val dump : t -> entry:func -> string
     the host calling convention. Use the in-memory builder for integrations and
     production compilation. Raises [Error] if verification fails or the output
     exceeds 1 MiB. *)
+
+val unary_object : t -> entry:func -> string
+(** Emit a host object exporting [agx_entry_nat] with one I64 input and one I64
+    result. Apply the same single-block limits as [unary]. *)
 
 type unary : value mod contended portable
 

@@ -2,10 +2,13 @@
 
 `agx-cranelift` exposes the `Cranelift` module to native OxCaml callers.
 Create a module, declare functions and blocks, then append I64 instructions.
-Terminate each block and select a zero-argument entry function for object
-generation and dumps.
+Terminate each block and select a zero-argument entry for the default ABI.
 `Cranelift.dump` returns verified CLIF text and `Cranelift.object_code`
 returns host object bytes exporting `agx_entry`. [Builder interface](cranelift.mli)
+
+`Cranelift.unary_object` emits a host object exporting `agx_entry_nat` with
+one I64 input. It accepts the same bounded instruction sequence as the
+unary native compiler. No executable mapping is required for object output.
 
 `Cranelift.unary` materializes one verified straight-line I64 function
 with one argument on supported Unix x86-64 and AArch64 hosts. The handle
