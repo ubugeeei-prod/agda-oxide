@@ -2,6 +2,10 @@
 
 ## Project coverage
 
+[Constant path families](history/2026_12_14_constant_path/README.md)
+reduce peak memory on repeated congruence and let the smash product
+reach its higher constructors.
+
 [Cardinal arithmetic](history/2026_12_14_cardinal/README.md) brings
 upstream Cubical to 747 confirmed modules.
 

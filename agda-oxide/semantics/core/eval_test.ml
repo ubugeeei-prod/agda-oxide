@@ -3161,6 +3161,38 @@ let () =
     in
     (id, call, Def names.endpoints.zero, Def names.endpoints.one)
   in
+  it "should skip a path point only when the family ignores it" (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let path_elim, call, zero, _ = path_fixture st in
+        st.faces <- { st.faces with path_elim };
+        let b = explicit "x" in
+        let left = Lit (Nat 41) and right = Lit (Nat 17) in
+        let point = call set set left right (Lam (b, left)) zero in
+        let run fn = Eval.eval st [ fn ] (App (Var 0, point)) in
+        let constant = VLam (b, { env = [ VLit (Nat 13) ]; body = Var 1 }) in
+        let meta = fresh_meta st in
+        let pending = VFlex (meta, []) in
+        let selected = VLit (Nat 41) in
+        assert_eq ~expected:(VFlex (meta, [ EApp selected ])) (run pending);
+        st.metas.(meta).solution <- Some constant;
+        let before = remaining_steps st in
+        assert_eq ~expected:(VLit (Nat 13)) (run pending);
+        equal_int ~expected:0 (before - remaining_steps st);
+        let dependent = Eval.eval st [] (Lam (b, Lam (b, Var 1))) in
+        assert_eq ~expected:selected (Eval.apply st (run dependent) constant);
+        let before = remaining_steps st in
+        Eval.with_operand_capture st ~quotation:erased ~return:None (fun () ->
+            assert_eq ~expected:(VLit (Nat 13)) (run constant));
+        require (remaining_steps st < before) "lost operand evaluation";
+        st.call_inference <- Lossy;
+        let id = add st "family" set (function_ ()) in
+        assert_eq
+          ~expected:(VCall (id, [ EApp selected ], VLit (Nat 13)))
+          (run (VCall (id, [], constant)));
+        equal_int ~expected:0 (depth st)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
   it "should select the endpoint before building the path or its family"
     (fun () ->
       let check eval_mode =

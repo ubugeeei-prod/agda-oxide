@@ -676,10 +676,10 @@ let offset id count tail =
   if natural_zero count then tail
   else VDef (id, [ EApp tail; EApp (VLit count) ])
 
-(* A closure body starts under one binder. A set bit is an environment
-   slot read by the syntax, including arguments of unsolved metas. Limit
-   both the walk and the mask. On overflow keep the full environment. *)
-let closure_slots body =
+(* A set bit marks an environment slot read under [depth] binders,
+   including arguments of unsolved metas. Bound both the walk and the
+   mask. On overflow keep the full environment. *)
+let term_slots depth body =
   let rec collect depth remaining mask term =
     if remaining <= 0 then #(0, -1)
     else
@@ -714,8 +714,10 @@ let closure_slots body =
           collect (depth + 1) remaining mask body
       | Lam _ | Pi _ -> #(0, -1)
   in
-  let #(_, mask) = collect 1 64 0 body in
+  let #(_, mask) = collect depth 64 0 body in
   mask
+
+let closure_slots body = term_slots 1 body
 
 (* Select a generated eta field only while its source and both helpers
    are visible. The helper takes the same arguments as the producer. *)
@@ -1160,6 +1162,24 @@ let rec eval st env term =
       | None -> VFlex (id, []))
   | Lam (binder, body) -> VLam (binder, { env; body })
   | Pi (binder, domain, body) -> VPi (binder, eval st env domain, { env; body })
+  (* A dependent path family [fun i -> B (p i)] can become constant
+     after solving B. Only skip the checked argument if a bounded walk
+     proves that the lambda never reads its binding. *)
+  | App
+      ( Var index,
+        (App (App (App (App (App (App (Def id, _), _), _), _), _), _) as operand)
+      )
+    when id >= 0 && id = st.faces.path_elim && st.operand_capture = None
+         && not (rewriting_active st) ->
+      let fn =
+        match lookup env index with VFlex _ as v -> force st v | v -> v
+      in
+      let argument =
+        match fn with
+        | VLam (_, c) when term_slots 0 c.body land 1 = 0 -> VDef (erased, [])
+        | _ -> eval st env operand
+      in
+      apply st fn argument
   (* Readback can share both occurrences of a large argument. In this
      binary call they are evaluated consecutively in the same environment.
      Preserve both argument positions, even when the function is stuck. *)
