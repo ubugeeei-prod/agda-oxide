@@ -613,6 +613,30 @@ bad n prove = prove {fzero} refl
         "unsolved metavariable");
   let polymorphism = "open import Agda.Primitive using (Level; _⊔_)\n" in
 
+  it "should wait for the indices under a shifted level application" (fun () ->
+      let source input output =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Sigma using (Σ; fst)
+
+Box : (l : Level) → Set (lsuc l)
+Box l = Σ (Set l) (λ A → A)
+unbox : {l : Level} → Box l → Set l
+unbox P = fst P
+
+module Family {α : Level → Level} {β : Level → Level → Level}
+  (A : (l : Level) → Set (α l))
+  (R : {l k : Level} → A l → A k → Box (|}
+        ^ input ^ ")) where\n  rel : {l k : Level} → A l → A k → Set (" ^ output
+        ^ ")\n  rel x y = unbox (R x y)\n"
+      in
+      let plain = source "β l k" and joined = source "β l k ⊔ l ⊔ k" in
+      accepts ~bare:true (plain "β l k");
+      accepts ~bare:true (joined "β l k ⊔ l ⊔ k");
+      rejects ~bare:true (plain "β k l") "!=<";
+      rejects ~bare:true (plain "lsuc (β l k)") "!=<";
+      rejects ~bare:true (joined "β k l ⊔ l ⊔ k") "!=<");
   it "should infer a local level only from both reciprocal bounds" (fun () ->
       let choose upper lower =
         polymorphism ^ "choose : {a b : Level} → a ⊔ b ≡ " ^ upper

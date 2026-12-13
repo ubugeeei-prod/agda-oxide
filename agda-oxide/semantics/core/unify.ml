@@ -4105,7 +4105,22 @@ and unify_level st (mode @ local) level left right =
       | Term.VBlocked _ as stuck -> has_meta (Eval.quote st level stuck)
       | _ -> false
     in
-    let has_flexible (_, atoms) = List.exists flexible atoms in
+    (* The head of [β ?i ?j] stays rigid, but other constraints can
+       settle its operands. Retain the whole shifted maximum for retry.
+       Such an application cannot itself be assigned zero by [all_zero]. *)
+    let has_flexible (_, atoms) =
+      List.exists
+        (function
+          | (Term.VRigid (_, _ :: _) as atom), _
+            when st.Term.operand_capture = None
+                 && not (Eval.rewriting_active st) ->
+              Term.tick st;
+              Eval.readback_has_meta st level
+                (fun id -> not (Term.meta_frozen st id))
+                atom
+          | atom -> flexible atom)
+        atoms
+    in
     (* [meta + offset = other] has the solution [other - offset] when every
        component of the other level is at least [offset]. *)
     let subtract (constant, atoms) offset =

@@ -5230,6 +5230,43 @@ let () =
       waits
         (join (suc (suc Term.zero_level)) (suc (applied (Term.fresh_meta st))))
         rhs);
+  it "should retry a shifted level after its rigid head's arguments settle"
+    (fun () ->
+      let check ~joined ~swapped =
+        let st = Term.create () in
+        let i = variable 1 and j = variable 2 in
+        let meta = Term.fresh_meta st in
+        let unknown = Term.VFlex (meta, [ Term.EApp j; Term.EApp i ]) in
+        let family x =
+          let value = Term.VRigid (0, [ Term.EApp j; Term.EApp x ]) in
+          let raised = Eval.level_successor st value in
+          if joined then Eval.level_maximum st i raised else raised
+        in
+        let lhs = family unknown and rhs = family i in
+        assert_eq ~expected:false (Unify.convertible st 3 lhs rhs);
+        Unify.equate st 3 lhs rhs;
+        equal_int ~expected:1 (List.length (Term.postponed st));
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        Unify.equate st 3 unknown (if swapped then j else i);
+        assert_eq ~expected:swapped (Option.is_some (Unify.retry st));
+        assert_eq ~expected:(not swapped) (Unify.convertible st 3 lhs rhs)
+      in
+      check ~joined:false ~swapped:false;
+      check ~joined:false ~swapped:true;
+      check ~joined:true ~swapped:false;
+      check ~joined:true ~swapped:true);
+  it "should reject a shifted rigid application with only frozen operands"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      Term.freeze_meta st meta;
+      let shifted arg =
+        Eval.level_successor st (Term.VRigid (0, [ Term.EApp arg ]))
+      in
+      let lhs = shifted (Term.VFlex (meta, []))
+      and rhs = shifted (variable 1) in
+      assert_eq ~expected:Unify.Different (Unify.probe_equate st 2 lhs rhs);
+      assert_eq ~expected:[] (Term.postponed st));
   it "should share a level when opposite bounds meet across binders" (fun () ->
       let st = Term.create () in
       let older = Term.fresh_meta st and younger = Term.fresh_meta st in

@@ -2,6 +2,10 @@
 
 ## Project coverage
 
+[Waiting on arguments of a rigid level](history/2026_12_14_rigid_levels/README.md)
+unblocked three more agda-unimath modules in all four modes. The control
+used 0.16% more instructions and 5.16% less peak memory.
+
 [The 150-file sample](history/2026_12_14_library_natural_numbers/README.md)
 checked 147 more modules across four batches and brought the total to 1,686.
 
