@@ -280,6 +280,31 @@ let () =
                   Unify.equate st 3 left different));
           empty st)
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should retain new completed captures after saturating a bucket" (fun () ->
+      let st = Term.create ~max_steps:30_000 () in
+      let body = Term.Var 1 in
+      let close leaf =
+        let rec copy n value =
+          if n = 0 then value
+          else copy (n - 1) (Term.VRigid (n, [ Term.EApp value ]))
+        in
+        { Term.body; env = [ copy 64 (variable leaf) ] }
+      in
+      Eval.with_record_lines st (fun () ->
+          let check a b =
+            require (Unify.matching_captures st 256 a b) "lost equal copies"
+          in
+          for _ = 1 to 17 do
+            check
+              (close (Sys.opaque_identity 0))
+              (close (Sys.opaque_identity 0))
+          done;
+          let a = close 0 and b = close 0 in
+          check a b;
+          require (Unify.matching_captures st 2 a b) "revisited a recent pair";
+          require
+            (not (Unify.matching_captures st 256 a (close 1)))
+            "accepted a different leaf"));
   it "should compare both the call and its result in a captured environment"
     (fun () ->
       let st = Term.create () in

@@ -287,6 +287,9 @@ separates repeated bound searches from rebuilding a shared solution.
 [Completed retries](history/2026_12_14_completed_retries/README.md)
 measures repeated comparisons and samples the remaining Woset work.
 
+[Recent capture pairs](history/2026_12_14_capture_eviction/README.md)
+reduce repeated comparisons in GroupPath. The full file still exceeds the checking budget.
+
 [Lambda inspection](history/2026_12_13_lambda_inspection/README.md)
 measures partial application retries and the live heap of pending equations.
 

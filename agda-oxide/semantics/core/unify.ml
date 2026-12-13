@@ -1467,8 +1467,13 @@ let matching_captures st budget (left : Term.closure) (right : Term.closure) =
            let equal = node (depth - 1) a b in
            (if equal && before - st.fuel >= 8 then
               let pairs = scope.captures.(slot) in
-              if List.length pairs < 16 then
-                scope.captures.(slot) <- (a, b) :: pairs);
+              (* Repeated copies of the same graph hash alike but have
+                 distinct identities. A full bucket must still admit
+                 a completed pair for the next shared edge. *)
+              let keep =
+                if List.length pairs < 16 then pairs else List.take 15 pairs
+              in
+              scope.captures.(slot) <- (a, b) :: keep);
            equal
   and node depth a b =
     match (a, b) with
