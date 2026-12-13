@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[New Cubical checks](history/2026_12_14_binary_universe/README.md) bring the upstream inventory to 788 of 1,257 files.
+
 [Partial applications](history/2026_12_14_applied_producer/README.md) unlock [13 reflection modules](history/2026_12_14_library_reflection_tci/README.md) in standard-library-meta.
 
 [Local imports before recursive definitions](history/2026_12_14_local_imports/README.md) unblock [three reflection modules](history/2026_12_14_library_monad_tc/README.md) in standard-library-meta.
@@ -535,6 +537,8 @@ the correctness suite. Compare against upstream Agda once both tools complete
 the same workload.
 
 ## Native execution
+
+[Loop results](history/2026_12_14_loop_result/README.md) compare accumulating an offset in the loop with adding it after a successful return.
 
 [Unary definitions](history/2026_12_14_unary_bodies/README.md) compare explicit arguments, partial applications and lambdas in the JIT and AOT compiler.
 

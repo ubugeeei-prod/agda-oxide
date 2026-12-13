@@ -1,0 +1,34 @@
+file	exit_code	definitions	first_diagnostic	timeout_seconds
+Cubical/Algebra/Group/Abelianization/AbelianizationAsCoeq.agda	3	-	Cubical/Algebra/Group/Abelianization/AbelianizationAsCoeq.agda:1:1: resource	46
+Cubical/Categories/DistLatticeSheaf/Base.agda	1	-	Cubical/Categories/DistLatticeSheaf/Base.agda:245:15: typing	54
+Cubical/Categories/Instances/Functors/Currying.agda	1	-	Cubical/Categories/Instances/Functors/Currying.agda:132:51: typing	50
+Cubical/Data/DescendingList/Examples.agda	1	-	Cubical/Data/DescendingList/Examples.agda:88:13: typing	50
+Cubical/Data/FinSet/Binary/Small.agda	0	0	-	54
+Cubical/Data/FinSet/Binary/Small/Properties.agda	0	47	-	54
+Cubical/Data/FinWeak/Properties.agda	1	-	Cubical/Data/FinWeak/Properties.agda:49:35: typing	50
+Cubical/Data/IterativeSets/Pi.agda	124	-	timeout	46
+Cubical/Data/IterativeSets/Sigma.agda	3	-	Cubical/Data/IterativeSets/Sigma.agda:1:1: resource	46
+Cubical/Data/IterativeSets/Sum.agda	3	-	Cubical/Data/IterativeSets/Sum.agda:1:1: resource	46
+Cubical/Data/IterativeSets/Universes.agda	1	-	Cubical/Data/IterativeSets/Universes.agda:37:3: typing	50
+Cubical/Data/IterativeSets/W.agda	3	-	Cubical/Data/IterativeSets/W.agda:1:1: resource	46
+Cubical/Data/Quiver/Reachability.agda	124	-	timeout	46
+Cubical/Data/Rationals/MoreRationals/QuoQ/Properties.agda	1	-	Cubical/Data/Rationals/MoreRationals/QuoQ/Properties.agda:123:10: typing	50
+Cubical/Experiments/Combinatorics.agda	3	-	Cubical/Experiments/Combinatorics.agda:1:1: resource	46
+Cubical/Experiments/Generic.agda	1	-	Cubical/Experiments/Generic.agda:45:5: typing	54
+Cubical/Experiments/HoTT-UF.agda	1	-	Cubical/Experiments/HoTT-UF.agda:93:7: typing	54
+Cubical/Experiments/IsoInt/Base.agda	1	-	Cubical/Experiments/IsoInt/Base.agda:54:25: typing	54
+Cubical/Experiments/Poset.agda	1	-	Cubical/Experiments/Poset.agda:176:80: typing	50
+Cubical/Experiments/ZCohomologyOld/KcompPrelims.agda	1	-	Cubical/Experiments/ZCohomologyOld/KcompPrelims.agda:172:15: typing	54
+Cubical/Foundations/Univalence/Universe.agda	0	26	-	50
+Cubical/HITs/CumulativeHierarchy/Base.agda	1	-	Cubical/HITs/CumulativeHierarchy/Base.agda:45:19: typing	50
+Cubical/HITs/James/Inductive/PushoutFormula.agda	1	-	Cubical/HITs/James/Inductive/PushoutFormula.agda:52:17: typing	54
+Cubical/HITs/James/Inductive/Reduced.agda	1	-	Cubical/HITs/James/Inductive/Reduced.agda:56:5: typing	54
+Cubical/HITs/KleinBottle/Properties.agda	1	-	Cubical/HITs/KleinBottle/Properties.agda:202:5: typing	54
+Cubical/HITs/SmashProduct/Hexagon.agda	124	-	timeout	54
+Cubical/HITs/SmashProduct/Pentagon.agda	124	-	timeout	54
+Cubical/HITs/Sn/Multiplication.agda	1	-	Cubical/HITs/Sn/Multiplication.agda:157:5: typing	54
+Cubical/HITs/Torus/Base.agda	1	-	Cubical/HITs/Torus/Base.agda:134:31: typing	50
+Cubical/Homotopy/Group/Pi4S3/BrunerieExperiments.agda	1	-	Cubical/Homotopy/Group/Pi4S3/BrunerieExperiments.agda:81:3: typing	54
+Cubical/Relation/Binary/Order/Poset/Mappings.agda	1	-	Cubical/Relation/Binary/Order/Poset/Mappings.agda:281:27: typing	50
+Cubical/Tactics/CategorySolver/Solver.agda	1	-	Cubical/Tactics/CategorySolver/Solver.agda:43:20: typing	54
+Cubical/Tactics/FunctorSolver/Examples.agda	1	-	Cubical/Tactics/FunctorSolver/Examples.agda:30:7: typing	54
