@@ -4643,42 +4643,80 @@ let try_stuck_family ?(projection = fun _ -> None) st =
             && (sibling p.left p.right || sibling p.right p.left))
           st.postponed
   in
+  (* In [?B Γ (a , x) = A] or [?B Γ (a , x) z = A], the solution
+     can depend on a unique parameter of Γ independent of the fields
+     and of any trailing variable. Keep the original positions in Γ. *)
+  let independent level meta value ~extra constructor fields args =
+    if
+      (not (invertible_record constructor))
+      || List.compare_length_with fields
+           (constructor_info st constructor).fields
+         <> 0
+    then false
+    else
+      match field_variables fields with
+      | None -> false
+      | Some variables -> (
+          match invert st args with
+          | None -> false
+          | Some (arity, map) ->
+              let rec remove_fields (map @ local) = exclave_
+                match map with
+                | [] -> []
+                | (key, _) :: rest when List.mem key variables ->
+                    remove_fields rest
+                | entry :: rest -> entry :: remove_fields rest
+              in
+              let width = arity + extra in
+              install st meta width
+                (rename st meta width level (remove_fields map) value))
+  in
+  (* Both projections can supply a pair under an applied head, as in
+     [?D Γ (fst t) (snd t) k = Σ (C t) (Q t k)]. Include trailing
+     variables in the inverse, even when they follow the two projections. *)
+  let rec reconstruct_pair level meta spine value = function
+    | EApp (VRigid (a, [ EProj (i, p) ]))
+      :: EApp (VRigid (b, [ EProj (j, q) ]))
+      :: _
+      when a = b
+           &&
+           match value with
+           | VRigid (source, []) -> source = a
+           | VRigid (_, EApp _ :: _) -> true
+           | VCon (outer, [ VRigid (source, []) ]) ->
+               source = a && (constructor_info st outer).fields = 1
+           | VBlocked (_, EProj _ :: _, _) -> true
+           | VDef (id, _) -> id <> erased
+           | _ -> false ->
+        let expand fst snd =
+          match eta_pair fst with
+          | Some info when info.projections.(1) = snd -> (
+              match invert st spine with
+              | Some (arity, map) ->
+                  let body =
+                    rename_pair st meta arity level map ~source:a
+                      ~constructor:info.constructors.(0) value
+                  in
+                  install st meta arity body
+              | None -> false)
+          | _ -> false
+        in
+        if i = 1 && j = 0 then expand q p else i = 0 && j = 1 && expand p q
+    | EApp (VRigid (_, [])) :: rest
+      when match value with
+           | VDef _ | VRigid (_, EApp _ :: _) -> true
+           | _ -> false ->
+        tick st;
+        reconstruct_pair level meta spine value rest
+    | _ -> false
+  in
   let candidate level meta spine value =
     if st.metas.(meta).kept || st.metas.(meta).frozen then false
     else
       match (spine, value) with
       | EProj (0, first) :: args, (VRigid (_, []) as x) ->
           complete_pair level meta args first x
-      | ( EApp (VRigid (a, [ EProj (i, p) ]))
-          :: EApp (VRigid (b, [ EProj (j, q) ]))
-          :: _,
-          _ )
-        when a = b
-             &&
-             match value with
-             | VRigid (source, []) | VRigid (_, [ EApp (VRigid (source, [])) ])
-               ->
-                 source = a
-             | VCon (outer, [ VRigid (source, []) ]) ->
-                 source = a && (constructor_info st outer).fields = 1
-             | VBlocked (_, EProj _ :: _, _) -> true
-             | _ -> false ->
-          (* The two arguments together supply the original record, even
-             when a blocked projection consumes it inside its argument. *)
-          let expand fst snd =
-            match eta_pair fst with
-            | Some info when info.projections.(1) = snd -> (
-                match invert st spine with
-                | Some (arity, map) ->
-                    let body =
-                      rename_pair st meta arity level map ~source:a
-                        ~constructor:info.constructors.(0) value
-                    in
-                    install st meta arity body
-                | None -> false)
-            | _ -> false
-          in
-          if i = 1 && j = 0 then expand q p else i = 0 && j = 1 && expand p q
+      | _ when reconstruct_pair level meta spine value spine -> true
       | _, VRigid (source, (_ :: _ as elims)) -> (
           (match elims with
           | EApp _ :: _ ->
@@ -4705,38 +4743,22 @@ let try_stuck_family ?(projection = fun _ -> None) st =
                        (VCon (info.constructors.(0), [ field ]))
               | _ -> false)
           | VCon (constructor, fields), result
-            when List.compare_length_with fields
-                   (constructor_info st constructor).fields
-                 = 0
-                 && invertible_record constructor
-                 &&
-                 match result with
+            when match result with
                  | VRigid (_, []) -> true
-                 | VDef (data, _) -> (
+                 | VDef (data, _) when data <> erased -> (
                      match (global st data).definition with
                      | Datatype _ -> true
                      | _ -> false)
-                 | _ -> false -> (
-              (* The result of [uncurry _+_] can be [Nat] for every pair.
-                 Likewise [?B Γ (a , x) = A] may use a unique parameter A
-                 from Γ independently of both fields.
-                 Upstream inverts a constructor of variables through its
-                 projections when the record has eta and relevant fields.
-                 Any other constructor or field can be matched on, so its
-                 equation stays postponed. *)
-              match (field_variables fields, invert st rest) with
-              | Some variables, Some (arity, map) ->
-                  (* A field variable that is also a later argument is
-                     given twice, so the solution may not mention it. *)
-                  let rec remove_fields (map @ local) = exclave_
-                    match map with
-                    | [] -> []
-                    | (key, _) :: rest when List.mem key variables ->
-                        remove_fields rest
-                    | entry :: rest -> entry :: remove_fields rest
-                  in
-                  install st meta (arity + 1)
-                    (rename st meta (arity + 1) level (remove_fields map) value)
+                 | _ -> false ->
+              independent level meta value ~extra:1 constructor fields rest
+          | VRigid (last, []), VRigid (source, []) when last <> source -> (
+              match rest with
+              | EApp record :: args -> (
+                  match force st record with
+                  | VCon (constructor, (_ :: _ as fields)) ->
+                      independent level meta value ~extra:2 constructor fields
+                        args
+                  | _ -> false)
               | _ -> false)
           | VRigid (source, [ EProj (field, _) ]), VPi _
             when field < 4096

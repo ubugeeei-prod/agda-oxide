@@ -570,6 +570,81 @@ t = test
       accepts (source "(p .fst .snd , x)");
       rejects (source "(x , x)") "unsolved metavariable");
 
+  it "should reconstruct a pair inside an inferred family" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      (* Reduced from agda-unimath's cones-over-cospan-diagrams. The
+         expected type mentions t under equality. Both projections of t
+         must be available to abstract it into D. *)
+      let source witness fields target =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma
+Pair = Σ ℕ (λ _ → ℕ)
+build : {D : ℕ → ℕ → Set} → D %s → Σ Pair (λ t → D %s)
+build d = (0 , 1) , d
+
+goal : Σ Pair (λ t → t ≡ %s)
+goal = build refl
+
+β : fst goal ≡ (0 , 1)
+β = refl
+|}
+          witness fields target
+      in
+      let forward = source "0 1" "(fst t) (snd t)" in
+      accepts ~options (forward "(0 , 1)");
+      accepts ~options (source "1 0" "(snd t) (fst t)" "(0 , 1)");
+      rejects ~options (forward "(1 , 0)") "!=<";
+      rejects ~options
+        (source "0 0" "(fst t) (fst t)" "(0 , 1)")
+        "unsolved metavariable");
+
+  it "should keep projections from different pairs separate" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source owner =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma
+Pair = Σ ℕ (λ _ → ℕ)
+data Tag (A : Set) : Set where
+  ok : Tag A
+build : {D : ℕ → ℕ → Set} →
+        Tag (Σ Pair (λ s → Σ Pair (λ t → D (fst t) (snd %s))))
+build = ok
+goal : Tag (Σ Pair (λ s → Σ Pair (λ t → t ≡ t)))
+goal = build
+|}
+          owner
+      in
+      accepts ~options (source "t");
+      rejects ~options (source "s") "unsolved metavariable");
+
+  it "should reconstruct the argument of a family under nested pairs" (fun () ->
+      (* The outer family uses Q t k. The variable k is bound under
+         the first pair. The inner application must infer a second family. *)
+      accepts ~options:"{-# OPTIONS --safe --without-K #-}\n"
+        {|
+open import Agda.Builtin.Sigma
+data Tag (X : Set) : Set where
+  ok : Tag X
+
+T : {A : Set} → (A → Set) → Set
+T {A} P = Tag (Σ A P)
+
+build : {A : Set} {B C : A → Set} {D : (x : A) → B x → C x → Set}
+  → T C → (t : Σ A C) → T (λ y → D (fst t) y (snd t))
+  → T {Σ A B} (λ t → Σ (C (fst t)) (D (fst t) (snd t)))
+build _ _ _ = ok
+
+Pair = Σ ℕ (λ _ → ℕ)
+Triple = Σ ℕ (λ _ → Pair)
+goal : (Q : (t : Triple) → zero ≡ fst t → zero ≡ fst (snd t) → Set) →
+       T {Triple} (λ t → Σ (zero ≡ fst t) (λ k → Σ (zero ≡ fst (snd t)) (Q t k)))
+goal Q =
+  build {C = λ n → zero ≡ n} ok (zero , refl)
+    (build {C = λ n → zero ≡ n} ok (zero , refl) ok)
+|});
+
   it "should reconstruct a record from its only projection with eta" (fun () ->
       let use fields =
         "record R : Set where\n" ^ fields

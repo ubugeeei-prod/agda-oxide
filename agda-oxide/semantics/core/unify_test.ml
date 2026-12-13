@@ -1048,6 +1048,41 @@ let () =
       check (variable 3) false;
       check ~extra:[ EApp a ] a false;
       check ~frozen:true a false);
+  it "should infer an independent parameter before a pair and a final variable"
+    (fun () ->
+      (* [F A x y (x , y) z = A] uses the original slot for A. *)
+      let x = variable 0
+      and y = variable 1
+      and a = variable 2
+      and z = variable 3 in
+      let check ?(extra = []) ?(last = z) ?(irrelevant = false)
+          ?(frozen = false) result expected =
+        let st = create () in
+        let constructor, _, _ = pair st ~irrelevant in
+        let meta = fresh_meta st in
+        if frozen then freeze_meta st meta;
+        let record = VCon (constructor, [ y; x ]) in
+        let family =
+          VFlex
+            ( meta,
+              EApp last :: EApp record :: EApp y :: EApp x :: EApp a :: extra )
+        in
+        Unify.equate st 5 family result;
+        assert_eq ~expected:false (meta_solved st meta);
+        assert_eq ~expected (Unify.try_stuck_family st);
+        assert_eq ~expected (meta_solved st meta);
+        assert_eq ~expected (Unify.convertible st 5 family result);
+        assert_eq ~expected:0 (depth st)
+      in
+      check a true;
+      check ~extra:[ EApp y ] a true;
+      check x false;
+      check y false;
+      check (variable 4) false;
+      check ~last:a a false;
+      check ~extra:[ EApp a ] a false;
+      check ~irrelevant:true a false;
+      check ~frozen:true a false);
   it "should invert an eta record constructor of variables in a family"
     (fun () ->
       (* Agda 2.8.0's [inverseSubst] maps the fields of [?F (x , y) z] to
