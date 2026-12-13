@@ -1,0 +1,350 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -669,7 +669,122 @@ let fresh_evaluation_cache = function
+   | Families cache -> evaluation_cache cache.mode
+   | Projections _ -> evaluation_cache Projection
+
++(* A single-worker observer. Never consulted by the conversion. *)
++module Metrics = struct
++  module Id (T : sig
++    type t
++  end) =
++  struct
++    module H = Hashtbl.MakePortable (struct
++      type t = T.t
++
++      let equal a b = a == b
++      let hash v = Hashtbl.hash_param 48 96 v
++    end)
++
++    let id table v =
++      match H.find_opt table v with
++      | Some i -> i
++      | None ->
++          let i = H.length table + 1 in
++          if i > 262144 then raise Exit;
++          H.add table v i;
++          i
++  end
++
++  module V = Id (struct
++    type t = value
++  end)
++
++  module T = struct
++    module H = Hashtbl.MakePortable (struct
++      type t = term
++
++      let equal a b = a == b || a = b
++      let hash v = Hashtbl.hash_param 64 128 v
++    end)
++
++    let id table v =
++      let budget = ref 4096 in
++      let rec check d t =
++        if !budget = 0 || d > 512 then raise Exit;
++        decr budget;
++        let use = check (d + 1) in
++        match t with
++        | Lam (b, t) ->
++            binder use b;
++            use t
++        | Pi (b, a, t) ->
++            binder use b;
++            use a;
++            use t
++        | App (a, t) ->
++            use a;
++            use t
++        | Proj (x, _, _) | Sort (Universe x | Proposition x | Strict x) -> use x
++        | _ -> ()
++      and binder use b =
++        Option.iter use b.tactic;
++        match b.transport_levels with
++        | Open_levels (a, b) ->
++            use a;
++            use b
++        | _ -> ()
++      in
++      check 0 v;
++      match H.find_opt table v with
++      | Some i -> i
++      | None ->
++          let i = H.length table + 1 in
++          if i > 262144 then raise Exit;
++          H.add table v i;
++          i
++  end
++
++  type stats = {
++    mutable count : int;
++    mutable steps : int;
++    mutable own : int;
++    keys : (int list, int) Hashtbl.t;
++    mutable dropped : int;
++  }
++
++  type t = {
++    v : int V.H.t;
++    t : int T.H.t;
++    types : (string, stats) Hashtbl.t;
++    mutable nesting : int;
++    mutable child : int;
++  }
++
++  let create () =
++    {
++      v = V.H.create 1;
++      t = T.H.create 1;
++      types = Hashtbl.create 1;
++      child = 0;
++      nesting = 0;
++    }
++
++  let report x =
++    Hashtbl.iter
++      (fun tag s ->
++        let lengths =
++          Hashtbl.fold (fun k n acc -> (n, k) :: acc) s.keys []
++          |> List.sort (fun (n, _) (m, _) -> compare m n)
++        in
++        Printf.eprintf "obs,%s,%d,%d,%d,%d,%d\n" tag s.count s.steps s.own
++          (List.length lengths) s.dropped;
++        List.iter
++          (fun (n, k) ->
++            Printf.eprintf "top,%s,%d,%s\n" tag n
++              (String.concat ":" (List.map string_of_int (List.take 10 k))))
++          (List.take 5 lengths))
++      x.types
++end
++
+ type t = {
++  metrics : Metrics.t;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;
+   mutable globals : global array;
+@@ -831,6 +946,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+       solution_trail = None;
+       preserved_meta_scopes = [];
+       operand_capture = None;
++      metrics = Metrics.create ();
+       fuel = max_steps;
+       depth = 0;
+       max_depth;
+@@ -931,6 +1047,7 @@ let fork st ~fuel =
+     solution_trail = st.solution_trail;
+     preserved_meta_scopes = st.preserved_meta_scopes;
+     operand_capture = None;
++    metrics = Metrics.create ();
+     fuel;
+     depth = st.depth;
+     max_depth = st.max_depth;
+@@ -1069,6 +1186,7 @@ let observe_heap phase st =
+     ignore (Sys.opaque_identity st))
+
+ let observe_limit st =
++  if st.metrics.nesting = 0 then Metrics.report st.metrics;
+   observe_heap "limit" st;
+   Printf.eprintf "limit %d %d %d %d\n%s%!" st.origin st.depth st.solved
+     st.global_count
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2,6 +2,110 @@ open Term
+ open Eval
+ open Rename
+
++module Trace = struct
++  open Metrics
++
++  let stats st tag =
++    let types = st.metrics.types in
++    match Hashtbl.find_opt types tag with
++    | Some s -> s
++    | None ->
++        let s =
++          {
++            count = 0;
++            steps = 0;
++            own = 0;
++            keys = Hashtbl.create 16;
++            dropped = 0;
++          }
++        in
++        Hashtbl.add types tag s;
++        s
++
++  let key st tag fn =
++    let s = stats st tag in
++    s.count <- s.count + 1;
++    try
++      let k = fn () in
++      match Hashtbl.find_opt s.keys k with
++      | Some i -> Hashtbl.replace s.keys k (i + 1)
++      | None ->
++          if Hashtbl.length s.keys >= 131072 then raise Exit;
++          Hashtbl.add s.keys k 1
++    with Exit -> s.dropped <- s.dropped + 1
++
++  let slot st = function
++    | VRigid (i, []) -> (-4 * i) - 1
++    | VDef (i, []) when i >= 0 -> (-4 * i) - 2
++    | x -> V.id st.metrics.v x
++
++  let sub st c = List.map (slot st) c.env
++  let observed st = st.origin = 11452
++
++  let transport st level projections mode (l : closure) (r : closure) =
++    if observed st then (
++      let rigid c =
++        List.for_all (function VRigid (_, []) -> true | _ -> false) c.env
++      in
++      key st "context" (fun () -> [ st.solved; level; projections; mode ]);
++      key st "left_env" (fun () -> level :: sub st l);
++      key st "right_env" (fun () -> level :: sub st r);
++      key st "bodies" (fun () ->
++          [ T.id st.metrics.t l.body; T.id st.metrics.t r.body ]);
++      key st "shape" (fun () ->
++          [
++            List.length l.env;
++            List.length r.env;
++            Bool.to_int (rigid l && rigid r);
++            Bool.to_int (l.body == r.body);
++            projections;
++            mode;
++          ]);
++      key st "both_env" (fun () ->
++          level :: List.length l.env :: (sub st l @ sub st r));
++      key st "line" (fun () ->
++          level :: T.id st.metrics.t l.body :: T.id st.metrics.t r.body
++          :: List.length l.env
++          :: (sub st l @ sub st r)))
++
++  let face st level map value =
++    if observed st then (
++      let m () =
++        level :: List.map (fun (i, p) -> (2 * i) + Bool.to_int p) map
++      in
++      key st "face_map" m;
++      key st "face_arity" (fun () -> [ List.length map ]);
++      match value with
++      | VLam (_, c) ->
++          key st "face_lambda" (fun () ->
++              T.id st.metrics.t c.body :: List.length c.env :: (sub st c @ m ()))
++      | _ -> ())
++
++  let time st tag (f @ local) =
++    if not (observed st) then f ()
++    else
++      let s = stats st tag and fuel = st.fuel and previous = st.metrics.child in
++      st.metrics.nesting <- st.metrics.nesting + 1;
++      st.metrics.child <- 0;
++      s.count <- s.count + 1;
++      let finish () =
++        st.metrics.nesting <- st.metrics.nesting - 1;
++        let used = fuel - st.fuel in
++        s.steps <- s.steps + used;
++        s.own <- s.own + used - st.metrics.child;
++        st.metrics.child <- previous + used
++      in
++      match f () with
++      | r ->
++          finish ();
++          r
++      | exception e ->
++          finish ();
++          if st.fuel = 0 && st.metrics.nesting = 0 then
++            Metrics.report st.metrics;
++          raise e
++end
++
+ let set_solution st meta value =
+   let cell = st.metas.(meta) in
+   (match st.solution_trail with
+@@ -1474,7 +1578,10 @@ and unify st (mode @ local) level left right =
+           unify_on_faces st mode level left left_spine
+             (VDef (right, right_spine))
+         else if left <> erased && awaits_argument st left then
+-          if compare_partial_spine st mode level left_spine right_spine then ()
++          if
++            Trace.time st ("head_" ^ (global st left).name) (fun () ->
++                compare_partial_spine st mode level left_spine right_spine)
++          then ()
+           else
+             (* Upstream compares terms of a function type by eta, so a
+                partial application unfolds once both sides are applied; its
+@@ -1542,7 +1649,10 @@ and unify_transport st (mode @ local) level projections left right =
+       unify_transport st mode level (projections + 1) ls rs
+   | ( [ EApp base; EApp face; EApp (VLam (x, l) as family); EApp u ],
+       [ EApp base'; EApp face'; EApp (VLam (y, r) as family'); EApp u' ] ) ->
+-      unify st mode level u u';
++      Trace.transport st level projections
++        (match mode with Read -> 0 | Solve -> 1 | Inspect _ -> 2)
++        l r;
++      Trace.time st "universe" (fun () -> unify st mode level u u');
+       if
+         not
+           (family == family'
+@@ -1550,10 +1660,12 @@ and unify_transport st (mode @ local) level projections left right =
+              && x.erased = y.erased
+              && x.visibility = y.visibility
+              && st.depth < st.max_depth
+-             && same_transport_line st level ~nested:(projections >= 2) l r)
+-      then unify st mode level family family';
+-      unify st mode level face face';
+-      unify st mode level base base'
++             && Trace.time st "syntax" (fun () ->
++                    same_transport_line st level ~nested:(projections >= 2) l r)
++          )
++      then Trace.time st "family" (fun () -> unify st mode level family family');
++      Trace.time st "face" (fun () -> unify st mode level face face');
++      Trace.time st "base" (fun () -> unify st mode level base base') [@nontail]
+   | _ -> unify_spine st mode level left right
+
+ (* A system [primPOr i j u v] that is not applied to a proof: a partial
+@@ -1618,6 +1730,11 @@ and face_maps st value =
+
+ (* [value] with the variables of [map] replaced by their endpoints. *)
+ and substitute_faces st names level map value =
++  Trace.face st level map value;
++  Trace.time st "substitute_faces" (fun () ->
++      substitute_faces_inner st names level map value)
++
++and substitute_faces_inner st names level map value =
+   match map with
+   | [] -> value
+   | _ -> (
+@@ -1676,6 +1793,11 @@ and unify_composition st (mode @ local) level names left right =
+    particular a projection of a system can compute on each face even
+    when the system itself is stuck at a generic point. *)
+ and unify_glue st (mode @ local) level names left right =
++  Trace.time st "unify_glue" (fun () ->
++      unify_glue_inner st mode level names left right)
++  [@nontail]
++
++and unify_glue_inner st (mode @ local) level names left right =
+   match (left, right) with
+   | ( EApp equiv :: EApp side :: (EApp face :: [ _; _; _ ] as prefix),
+       EApp equiv' :: EApp side' :: (EApp _ :: [ _; _; _ ] as prefix') ) -> (
+@@ -2414,6 +2536,9 @@ and interval_expression st value =
+    whether it is negated. Every clause and literal costs a step, which bounds
+    the exponential cases of distribution. *)
+ and interval_form st value =
++  Trace.time st "interval_form" (fun () -> interval_form_inner st value)
++
++and interval_form_inner st value =
+   let rec form value positive =
+     tick st;
+     let value = force st value in
+@@ -2449,6 +2574,10 @@ and interval_canonical form =
+ (* [left ≤ right]: every conjunction on the left is below some conjunction on
+    the right, that is, contains all of its literals. *)
+ and interval_below st level left right =
++  Trace.time st "interval_below" (fun () ->
++      interval_below_inner st level left right)
++
++and interval_below_inner st level left right =
+   List.for_all
+     (fun left_clause ->
+       List.exists

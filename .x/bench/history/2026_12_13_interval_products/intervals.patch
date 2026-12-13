@@ -1,0 +1,75 @@
+diff --git a/probe/dune b/probe/dune
+new file mode 100644
+--- /dev/null
++++ b/probe/dune
+@@ -0,0 +1,4 @@
++(executable
++ (name intervals)
++ (modules intervals)
++ (libraries agx-semantics.term agx-semantics.unify))
+diff --git a/probe/intervals.ml b/probe/intervals.ml
+new file mode 100644
+--- /dev/null
++++ b/probe/intervals.ml
+@@ -0,0 +1,61 @@
++open Term
++
++let interval st =
++  let add name definition =
++    add_global st ~name ~type_:(Sort (Universe (Def level_zero)))
++      ~type_value:(VSort (VUniverse zero_level)) (Primitive definition)
++  in
++  let meet = add "meet" Interval_min and join = add "join" Interval_max in
++  let bin f a b = VDef (f, [ EApp b; EApp a ]) in
++  (bin meet, bin join)
++
++let variable i = VRigid (i, [])
++
++let chain f n =
++  let rec loop i x = if i = n then x else loop (i + 1) (f x (variable i)) in
++  loop 1 (variable 0)
++
++let probe count expected st n tag f =
++  let repeat = count / n in
++  let call () = f () in
++  assert (call () = expected);
++  Gc.full_major ();
++  let start = Sys.time () and bytes = Gc.allocated_bytes () in
++  let remaining = st.fuel and result = ref 0 in
++  for _ = 1 to repeat do
++    result := !result + call ()
++  done;
++  let elapsed = Sys.time () -. start
++  and allocated = Gc.allocated_bytes () -. bytes in
++  assert (!result = expected * repeat);
++  Printf.printf "%s,%d,%d,%d,%d,%.6f,%.0f\n%!" tag n repeat !result
++    (remaining - st.fuel) elapsed allocated
++
++let run n =
++  let st = create ~max_steps:2_000_000_000 () in
++  let meet, join = interval st in
++  let a = chain meet n and b = chain join n in
++  let conjunction = Unify.interval_form st a
++  and disjunction = Unify.interval_form st b in
++  let pairs =
++    List.init n (fun i -> [ (variable 0, true); (variable (i + 1), false) ])
++  in
++  let reverse = List.rev_map List.rev in
++  let cost = probe 4096 in
++  cost n st n "meet" (fun () ->
++      List.length (List.hd (Unify.interval_form st a)));
++  cost n st n "join" (fun () -> List.length (Unify.interval_form st b));
++  cost n st n "maps" (fun () ->
++      List.length (List.hd (Option.get (Unify.face_maps st a))));
++  let test tag form =
++    let other = reverse form in
++    cost 1 st n tag (fun () ->
++        Bool.to_int (Unify.interval_below st (n + 1) form other))
++  in
++  test "subset" conjunction;
++  test "singletons" disjunction;
++  test "pairs" pairs;
++  cost 1 st n "compare" (fun () ->
++      Bool.to_int (Unify.convertible st (n + 1) a (chain meet n)))
++
++let () = List.iter run [ 64; 256; 1024; 4096 ]

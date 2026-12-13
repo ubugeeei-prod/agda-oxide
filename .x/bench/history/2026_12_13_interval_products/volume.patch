@@ -1,0 +1,245 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -1047,6 +1047,43 @@ let global st id =
+   st.globals.(id)
+
+ let global_count st = st.global_count
++
++(* Replay-only counters, independent of the checker's resource budget. *)
++module Volume = struct
++  let origin = Option.map int_of_string (Sys.getenv_opt "TERM_ORIGIN")
++
++  let counter name =
++    let result = Atomic.make 0 in
++    at_exit (fun () ->
++        Printf.eprintf "volume,%s,%d\n%!" name (Atomic.get result));
++    result
++
++  let[@inline] add st counter =
++    match origin with
++    | Some i when i <> st.origin -> ()
++    | _ -> Atomic.incr counter
++
++  let evaluations = counter "evaluations"
++  let applications = counter "applications"
++  let instantiations = counter "instantiations"
++  let line_visits = counter "line_visits"
++  let line_reads = counter "line_reads"
++  let quote_requests = counter "quote_requests"
++  let quote_queries = counter "quote_queries"
++  let quote_reads = counter "quote_reads"
++  let renames = counter "renames"
++  let mapped = counter "mapped"
++  let line_apps = counter "line_apps"
++  let quote_apps = counter "quote_apps"
++  let rename_apps = counter "rename_apps"
++  let mapped_apps = counter "mapped_apps"
++  let lambda_bodies = counter "lambda_bodies"
++  let spine_pairs = counter "spine_pairs"
++  let conversion_pairs = counter "conversion_pairs"
++  let family_visits = counter "family_visits"
++  let predicates = counter "predicates"
++end
++
+ let remaining_steps st = st.fuel
+
+ let projection_hits st =
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1494,6 +1494,7 @@ and postpone st (mode @ local) level left right =
+   else raise Mismatch
+
+ and unify st (mode @ local) level left right =
++  Volume.add st Volume.conversion_pairs;
+   if left != right then (
+     tick st;
+     enter st;
+@@ -1760,6 +1761,7 @@ and unify st (mode @ local) level left right =
+    The family is the only operand whose comparison may be discharged
+    syntactically. Its level, face and base still use the current mode. *)
+ and unify_transport st (mode @ local) level projections left right =
++  Volume.add st Volume.family_visits;
+   match (left, right) with
+   | EProj (i, _) :: ls, EProj (j, _) :: rs when i = j ->
+       unify_transport st mode level (projections + 1) ls rs
+@@ -2694,6 +2696,7 @@ and unify_values st (mode @ local) level left right =
+   | _ -> raise Mismatch
+
+ and unify_spine st (mode @ local) level left right =
++  Volume.add st Volume.spine_pairs;
+   match (left, right) with
+   | [], [] -> ()
+   | EApp left :: left_rest, EApp right :: right_rest ->
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -885,6 +885,7 @@ type readback_query =
+   | Calls of (int -> bool)
+
+ let rec eval st env term =
++  Volume.add st Volume.evaluations;
+   match term with
+   | Var index -> lookup env index
+   | Def id -> global_value st id
+@@ -1057,6 +1058,7 @@ and eval_sort st env = function
+ (* Hold the first argument separately. Neutral globals can build their
+    retained spine directly, without boxing that argument in a temporary list. *)
+ and eval_application st env head first rest =
++  Volume.add st Volume.applications;
+   if st.faces.path < 0 then eval_application_from st env env 0 head first rest
+   else
+     match head with
+@@ -3075,6 +3077,7 @@ and[@inline never] run_literal st id slot cases fallback env size arguments all
+   | _ -> raise (Internal "split on a non-literal value")
+
+ and instantiate st closure argument =
++  Volume.add st Volume.instantiations;
+   instantiate_body st closure.env closure.body argument
+
+ and instantiate_body st env body argument = apply_body st env body argument []
+@@ -3092,6 +3095,7 @@ and apply_from st fn argument rest =
+    A variable body selects an existing value. Other bodies need the environment
+    extended with exactly the consumed prefix, including for partial application. *)
+ and apply_body st env body argument rest =
++  Volume.add st Volume.lambda_bodies;
+   enter st;
+   let #(value, surplus) =
+     match (body, rest) with
+@@ -3547,6 +3551,7 @@ and mentions_parent st parent value =
+   else free_in 0 (quote st (parent + 1) value)
+
+ and readback_occurs st query visit level value =
++  Volume.add st Volume.predicates;
+   enter st;
+   let occurs value = visit level value in
+   let argument = function EApp arg -> occurs arg | EProj _ -> false in
+@@ -3594,6 +3599,7 @@ and quote_line st level value =
+   else quote st level value
+
+ and quote_part st recent level value =
++  Volume.add st Volume.line_visits;
+   enter st;
+   let term =
+     match (recent, value) with
+@@ -3619,6 +3625,7 @@ and quote_part st recent level value =
+   term
+
+ and quote_node st recent level value =
++  Volume.add st Volume.line_reads;
+   match force_for_quote st value with
+   | VRigid (variable, _)
+     when (variable < 0 || variable >= level)
+@@ -3639,7 +3646,9 @@ and quote_node st recent level value =
+       quote_spine st recent level (Def id) spine
+   | VCon (constructor, fields) ->
+       List.fold_right
+-        (fun field head -> App (head, quote_part st recent level field))
++        (fun field head ->
++          Volume.add st Volume.line_apps;
++          App (head, quote_part st recent level field))
+         fields (Con constructor)
+   | VLam (binder, closure) ->
+       Lam
+@@ -3677,6 +3686,7 @@ and quote_spine st recent level head spine =
+   | [] -> head
+   | EApp argument :: rest ->
+       let fn = quote_spine st recent level head rest in
++      Volume.add st Volume.line_apps;
+       App (fn, quote_part st recent level argument)
+   | EProj (field, projection) :: rest ->
+       Proj (quote_spine st recent level head rest, field, projection)
+@@ -3894,6 +3904,7 @@ let quote_binder st level binder closure =
+     binder
+
+ let rec quote_shared st quotation level value =
++  Volume.add st Volume.quote_requests;
+   match value with
+   | VRigid (variable, []) -> var (level - variable - 1)
+   | VCon (constructor, []) when not st.rewriting.constructor_heads ->
+@@ -3907,12 +3918,14 @@ let rec quote_shared st quotation level value =
+   | VSort VSize_universe -> Sort Size_universe
+   | VLit literal -> Lit literal
+   | _ ->
++      Volume.add st Volume.quote_queries;
+       share_read quotation level value
+         (fun () -> read_back st quotation level value)
+         (fun table hash term -> Quoted.add table ~hash value level term)
+         Fun.id
+
+ and read_back st quotation level value =
++  Volume.add st Volume.quote_reads;
+   enter st;
+   let term =
+     match force_for_quote st value with
+@@ -3923,7 +3936,9 @@ and read_back st quotation level value =
+         quote_elims st quotation level (Def id) spine
+     | VCon (constructor, fields) ->
+         List.fold_right
+-          (fun field head -> App (head, quote_shared st quotation level field))
++          (fun field head ->
++            Volume.add st Volume.quote_apps;
++            App (head, quote_shared st quotation level field))
+           fields (Con constructor)
+     | VLam (binder, closure) ->
+         Lam
+@@ -3967,6 +3982,7 @@ and quote_elims st quotation level head spine =
+   | [] -> head
+   | EApp argument :: rest ->
+       let fn = quote_elims st quotation level head rest in
++      Volume.add st Volume.quote_apps;
+       App (fn, quote_shared st quotation level argument)
+   | EProj (field, projection) :: rest ->
+       Proj (quote_elims st quotation level head rest, field, projection)
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -288,6 +288,7 @@ let rec reject_occurrence st = function
+ (* Quote [value] from a context of [codomain] variables into the body of a
+    solution with [domain] parameters. [Exit] asks the caller to wait. *)
+ let rec rename_with st meta domain codomain (inverse @ local) value =
++  Volume.add st Volume.renames;
+   enter st;
+   let term =
+     match force_for_quote st value with
+@@ -422,6 +423,7 @@ and rename_spine st meta domain codomain (inverse @ local) head spine =
+   | [] -> head
+   | EApp argument :: rest ->
+       let fn = rename_spine st meta domain codomain inverse head rest in
++      Volume.add st Volume.rename_apps;
+       App (fn, rename_with st meta domain codomain inverse argument)
+   | EProj (field, projection) :: rest ->
+       Proj
+@@ -436,6 +438,7 @@ and rename_fields st meta domain codomain (inverse @ local) constructor =
+       let head =
+         rename_fields st meta domain codomain inverse constructor rest
+       in
++      Volume.add st Volume.rename_apps;
+       App (head, rename_with st meta domain codomain inverse field)
+
+ and rename_atoms st meta domain codomain (inverse @ local) = function
+diff --git a/agda-oxide/semantics/elab/quotation.ml b/agda-oxide/semantics/elab/quotation.ml
+--- a/agda-oxide/semantics/elab/quotation.ml
++++ b/agda-oxide/semantics/elab/quotation.ml
+@@ -175,6 +175,7 @@ let map_level f = function
+ let map_variables ?(lambda_annotations = false) ?(expand = fun _ _ -> None) core
+     replace term =
+   let rec go bound term =
++    Core.Volume.add core Core.Volume.mapped;
+     tick core;
+     let depth = Core.depth core in
+     Core.enter core;
+@@ -198,7 +199,11 @@ let map_variables ?(lambda_annotations = false) ?(expand = fun _ _ -> None) core
+           | Some expanded -> same expanded
+           | None ->
+               let head = match head with Def _ -> head | _ -> same head in
+-              List.fold_left (fun fn arg -> App (fn, same arg)) head arguments)
++              List.fold_left
++                (fun fn arg ->
++                  Core.Volume.add core Core.Volume.mapped_apps;
++                  App (fn, same arg))
++                head arguments)
+       | Proj (record, field, projection) -> Proj (same record, field, projection)
+       | Sort sort -> Sort (map_level same sort)
+       | Var _ | Con _ | Meta _ | Lit _ -> term

@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Interval products and shared arguments](history/2026_12_13_interval_products/README.md)
+tracks transport substitutions, interval scaling and term construction.
+
 [Pointed equivalence](history/2026_12_13_pointed_equivalence/README.md)
 checks local paths and nested record fields in the loop space library.
 

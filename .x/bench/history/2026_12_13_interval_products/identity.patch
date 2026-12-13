@@ -1,0 +1,81 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -696,50 +696,9 @@ module Metrics = struct
+     type t = value
+   end)
+
+-  module T = struct
+-    module H = Hashtbl.MakePortable (struct
+-      type t = term
+-
+-      let equal a b = a == b || a = b
+-      let hash v = Hashtbl.hash_param 64 128 v
+-    end)
+-
+-    let id table v =
+-      let budget = ref 4096 in
+-      let rec check d t =
+-        if !budget = 0 || d > 512 then raise Exit;
+-        decr budget;
+-        let use = check (d + 1) in
+-        match t with
+-        | Lam (b, t) ->
+-            binder use b;
+-            use t
+-        | Pi (b, a, t) ->
+-            binder use b;
+-            use a;
+-            use t
+-        | App (a, t) ->
+-            use a;
+-            use t
+-        | Proj (x, _, _) | Sort (Universe x | Proposition x | Strict x) -> use x
+-        | _ -> ()
+-      and binder use b =
+-        Option.iter use b.tactic;
+-        match b.transport_levels with
+-        | Open_levels (a, b) ->
+-            use a;
+-            use b
+-        | _ -> ()
+-      in
+-      check 0 v;
+-      match H.find_opt table v with
+-      | Some i -> i
+-      | None ->
+-          let i = H.length table + 1 in
+-          if i > 262144 then raise Exit;
+-          H.add table v i;
+-          i
+-  end
++  module T = Id (struct
++    type t = term
++  end)
+
+   type stats = {
+     mutable count : int;
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -74,7 +74,7 @@ module Trace = struct
+         level :: List.map (fun (i, p) -> (2 * i) + Bool.to_int p) map
+       in
+       key st "face_map" m;
+-      key st "face_arity" (fun () -> [ List.length map ]);
++      key st "face_operand" (fun () -> slot st value :: m ());
+       match value with
+       | VLam (_, c) ->
+           key st "face_lambda" (fun () ->
+@@ -1578,10 +1578,7 @@ and unify st (mode @ local) level left right =
+           unify_on_faces st mode level left left_spine
+             (VDef (right, right_spine))
+         else if left <> erased && awaits_argument st left then
+-          if
+-            Trace.time st ("head_" ^ (global st left).name) (fun () ->
+-                compare_partial_spine st mode level left_spine right_spine)
+-          then ()
++          if compare_partial_spine st mode level left_spine right_spine then ()
+           else
+             (* Upstream compares terms of a function type by eta, so a
+                partial application unfolds once both sides are applied; its
