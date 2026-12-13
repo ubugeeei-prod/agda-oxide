@@ -345,6 +345,10 @@ separates repeated bound searches from rebuilding a shared solution.
 [Completed retries](history/2026_12_14_completed_retries/README.md)
 measures repeated comparisons and samples the remaining Woset work.
 
+[Glue endpoints and lambda inspection](history/2026_12_14_glue_opening/README.md)
+reduce steps by 10.1% and allocation by 17.0% through the later Woset
+assignment. Six completed inputs take 532 more steps in total.
+
 [Path openings and Glue images](history/2026_12_14_path_line_demand/README.md)
 reduce steps by 14.6% and allocation by 13.0% through a later Woset
 assignment. The full file still reaches the step limit.

@@ -1,0 +1,50 @@
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1447,6 +1447,10 @@
+   | Parent of int
+   | Pending of (int -> bool)
+   | Calls of (int -> bool)
++
++let openings = Atomic.make 0
++let shared = Atomic.make 0
++let quotes = Atomic.make 0
+-
++
+ let rec eval st env term =
+   match term with
+@@ -3215,6 +3219,7 @@
+    At extent zero, Agda's gcomp is ordinary transport and equivProof
+    selects the centre of the fibre of the final equivalence. *)
+ and transport_glue st id names size kit family la lt a side equiv base =
++  if st.Term.origin = 11452 then Atomic.incr openings;
+   let line = abstract_line st size in
+   let zero = Term.VDef (names.Term.endpoints.zero, []) in
+   let one = Term.VDef (names.endpoints.one, []) in
+@@ -3235,6 +3240,7 @@
+         in
+         match glue_branches st names size family kit.snd equiv with
+         | #(This left, This right, inputs) ->
++            if st.origin = 11452 then Atomic.incr shared;
+             let select body point =
+               Term.tick st;
+               let pair = apply_body st (point :: inputs) body erased [] in
+@@ -5825,6 +5831,7 @@
+           raise error)
+-
++
+ and quote_part st recent level value =
++  if st.Term.origin = 11452 then Atomic.incr quotes;
+   Term.enter st;
+   let term =
+     match recent with
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5631,6 +5631,8 @@
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      Printf.eprintf "COUNT %d %d %d\n%!" (Atomic.get Eval.openings)
++        (Atomic.get Eval.shared) (Atomic.get Eval.quotes);
+       Gc.full_major ();
+       Printf.eprintf "live %d\n%!" ((Gc.stat ()).live_words * (Sys.word_size / 8));
+       ignore (Sys.opaque_identity st);

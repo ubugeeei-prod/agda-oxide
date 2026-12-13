@@ -1,0 +1,11 @@
+--- a/agda-oxide/bin/cli.ml
++++ b/agda-oxide/bin/cli.ml
+@@ -353,6 +353,8 @@
+ (* Keep JSON diagnostics free of unstructured reflection output. *)
+ let check_summary ~mode ~color budget display result =
+   budget.steps <- Check.remaining_steps result;
++  let cached, native = Check.eval_hits result in
++  Printf.eprintf "%d,%d,%d," budget.steps cached native;
+   let trace =
+     match mode with
+     | Diag.Json -> ""
