@@ -281,6 +281,15 @@ let rec constructor_head = function
 let rec argument_occurrence e id i =
   let global = Core.global e.core id in
   if global.sealed then Mixed
+  else if global.definition = Primitive Path_apply then
+    (* Agda's IApply carries the endpoints and the coordinate, but no
+       level or family. The path itself is the head of the application. *)
+    match i with 0 | 1 -> Unused | 4 -> Strict_pos | _ -> Mixed
+  else if
+    match global.definition with
+    | Primitive (Kan (Homogeneous_composition, _)) -> i = 1 || i = 3 || i = 4
+    | _ -> false
+  then Strict_pos
   else if projection_owner e id <> None then if i = 0 then Strict_pos else Mixed
   else
     let stored () = Ids.find_opt e.session.occurrences id in
@@ -394,6 +403,24 @@ and ordinary_spine e g owner ctx size at head terms extra =
   | Meta _ -> arguments_at (fun _ -> mixed at Meta_arg)
   | Proj (record, _, projection) ->
       definition e g owner ctx size at projection (`Term record :: arguments)
+  | Def id
+    when id >= 0
+         &&
+         match ((Core.global e.core id).definition, terms) with
+         | Primitive (Partial_union _), [ Def level; _; _; Lam _; Lam _; _ ] ->
+             level = Core.erased
+         | _ -> false ->
+      (* A checked system stores the result family solely for kernel
+         replay. Its two clause bodies retain their enclosing polarity.
+         A user-written primPOr has a real level and ordinary argument
+         occurrences. *)
+      List.iteri
+        (fun i a ->
+          match i with
+          | 0 | 3 -> ()
+          | 4 | 5 -> argument e g owner ctx size at a
+          | _ -> argument e g owner ctx size (mixed at (Def_arg (id, i))) a)
+        arguments
   | Def id -> (
       match projection_owner e id with
       | Some owner_record ->

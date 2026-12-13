@@ -200,6 +200,32 @@ data A (f : Set → Bool) (u : Set → I) : Set where
         (fun application ->
           rejects ~bare:true (source application) "A is not strictly positive")
         [ "loop (f (A f u)) (u Bool)"; "loop true (u (A f u))" ]);
+  it "should distinguish generated face systems from an explicit partial union"
+    (fun () ->
+      let source system =
+        {|{-# OPTIONS --safe --cubical #-}
+open import Agda.Primitive.Cubical renaming (primINeg to ~_; primIMax to _∨_)
+open import Agda.Builtin.Cubical.Path
+wall : {A : Set} {a : A} (p r : a ≡ a) (i j : I) → Partial (i ∨ ~ i) A
+|}
+        ^ system
+        ^ {|join : {A : Set} {a : A} (p r : a ≡ a) → a ≡ a
+join {a = a} p r i = primHComp (wall (λ _ → a) r i) (p i)
+data T : Set where
+  pt : T
+  a b : pt ≡ pt
+  cell : join a b ≡ join b a
+|}
+      in
+      accepts ~bare:true
+        (source {|wall p r i j (i = i0) = p (~ j)
+wall p r i j (i = i1) = r j
+|});
+      rejects ~bare:true
+        (source
+           {|wall {A} p r i j = primPOr (~ i) i {A = λ _ → A} (λ _ → p (~ j)) (λ _ → r j)
+|})
+        "T is not strictly positive");
   it "should keep negative occurrences in a path family negative" (fun () ->
       rejects ~bare:true
         {|{-# OPTIONS --safe --cubical #-}
