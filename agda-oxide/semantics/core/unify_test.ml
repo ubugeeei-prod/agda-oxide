@@ -1011,6 +1011,33 @@ let () =
       in
       check z true;
       check x false);
+  it "should infer an independent family parameter beside a repeated eta pair"
+    (fun () ->
+      (* In [B A x y (x , y) = A], neither field can supply A.
+         A duplicated field or a repeated A has no unique inverse. *)
+      let x = variable 0 and y = variable 1 and a = variable 2 in
+      let check ?(extra = []) ?(frozen = false) result expected =
+        let st = create () in
+        let constructor, _, _ = pair st ~irrelevant:false in
+        let meta = fresh_meta st in
+        if frozen then freeze_meta st meta;
+        let record = VCon (constructor, [ y; x ]) in
+        let family =
+          VFlex (meta, EApp record :: EApp y :: EApp x :: EApp a :: extra)
+        in
+        Unify.equate st 4 family result;
+        assert_eq ~expected:false (meta_solved st meta);
+        assert_eq ~expected (Unify.try_stuck_family st);
+        assert_eq ~expected (meta_solved st meta);
+        assert_eq ~expected (Unify.convertible st 4 family result);
+        assert_eq ~expected:0 (depth st)
+      in
+      check a true;
+      check x false;
+      check y false;
+      check (variable 3) false;
+      check ~extra:[ EApp a ] a false;
+      check ~frozen:true a false);
   it "should invert an eta record constructor of variables in a family"
     (fun () ->
       (* Agda 2.8.0's [inverseSubst] maps the fields of [?F (x , y) z] to

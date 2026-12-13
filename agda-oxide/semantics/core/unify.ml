@@ -4632,13 +4632,11 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           match elims with
           | [ EProj (field, id) ] -> project_input meta spine source field id
           | _ -> false)
-      | EApp argument :: _, VRigid (variable, []) -> (
-          (* Invert [?g (r .field) = r] only if this projection supplies
-             the whole record by eta. Reuse the ordinary pattern inverse
-             to abstract the field and check the scope of the solution. *)
-          match force st argument with
-          | VRigid (source, [ EProj (0, id) ]) as field when source = variable
-            -> (
+      | EApp argument :: rest, (VDef _ | VPi _ | VRigid (_, [])) -> (
+          match (force st argument, value) with
+          (* A single-field eta projection can supply its whole record. *)
+          | (VRigid (source, [ EProj (0, id) ]) as field), VRigid (variable, [])
+            when source = variable -> (
               match projection id with
               | Some (data, 0) when eta_record st data ->
                   let info = datatype_info st data in
@@ -4649,17 +4647,22 @@ let try_stuck_family ?(projection = fun _ -> None) st =
                   && assign st level meta spine
                        (VCon (info.constructors.(0), [ field ]))
               | _ -> false)
-          | _ -> false)
-      | EApp argument :: rest, (VDef _ | VPi _) -> (
-          match (force st argument, value) with
-          | VCon (constructor, fields), VDef (data, _)
-            when List.length fields = (constructor_info st constructor).fields
+          | VCon (constructor, fields), result
+            when List.compare_length_with fields
+                   (constructor_info st constructor).fields
+                 = 0
                  && invertible_record constructor
                  &&
-                 match (global st data).definition with
-                 | Datatype _ -> true
+                 match result with
+                 | VRigid (_, []) -> true
+                 | VDef (data, _) -> (
+                     match (global st data).definition with
+                     | Datatype _ -> true
+                     | _ -> false)
                  | _ -> false -> (
               (* The result of [uncurry _+_] can be [Nat] for every pair.
+                 Likewise [?B Γ (a , x) = A] may use a unique parameter A
+                 from Γ independently of both fields.
                  Upstream inverts a constructor of variables through its
                  projections when the record has eta and relevant fields.
                  Any other constructor or field can be matched on, so its

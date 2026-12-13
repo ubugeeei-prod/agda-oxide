@@ -6,7 +6,8 @@
 7,647 regular and literate sources to the compatibility inventory.
 
 [Dependent fibers](history/2026_12_13_dependent_fibers/README.md) tracks
-library elaboration and the cost of checking parameterized squares.
+[library elaboration](history/2026_12_13_dependent_fibers/projects.md),
+parameterized squares and [family inversion](../decisions/1065_independent_family.md).
 
 ## Cubical evaluation
 
