@@ -537,19 +537,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       Definitions.refuse_tactic e tactic;
       if visibility <> Parse.Explicit then
         Session.fail e token "only record fields can be declared hidden";
-      (* A where helper has a deeper nesting than the enclosing instance.
-         A local instance block registers its own signatures at block exit. *)
-      let global_instance =
-        match e.Session.instance_block with
-        | Some nesting -> nesting = e.nesting
-        | None -> false
-      in
-      let declared id =
-        Definitions.register_macro e token id;
-        if global_instance then (
-          e.instance_declared <- id :: e.instance_declared;
-          Instances.register ~prefix:ctx.Context.level e token id)
-      in
+      let declared = Definitions.register_definition e ctx token in
       List.iter
         (fun name ->
           Definitions.declare_signature ~irrelevant
@@ -768,8 +756,16 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
   | Parse.Module_alias { erasure = Some _; _ }
     when e.compile_time = 0 ->
       Session.erased_position e true (fun () -> declare_one e ctx declaration)
-  | Parse.Module { name; params; body; _ } ->
-      module_ e ctx token name params body
+  | Parse.Module { name; params; body; _ } -> (
+      (* Agda's mkInstance stops at module boundaries. Only an explicit
+         instance block inside the module marks its own signatures. *)
+      match e.instance_block with
+      | None -> module_ e ctx token name params body
+      | Some _ as block ->
+          e.instance_block <- None;
+          Fun.protect
+            ~finally:(fun () -> e.instance_block <- block)
+            (fun () -> module_ e ctx token name params body))
   | Parse.Module_alias { opened; name; params; target; directive; _ } -> (
       (* A plain alias is filtered by its directive. An opened alias names
          the full application and uses the directive on the opening. *)
@@ -1086,6 +1082,14 @@ and instances e ctx token (inner : Parse.declaration list) =
     (fun (declaration : Parse.declaration) ->
       match declaration.decl with
       | Parse.Signature _ | Parse.Clause _ | Parse.Open _ | Parse.Import _ -> ()
+      | Parse.Module _ when not local -> ()
+      | Parse.Block (Parse.Private, modules)
+        when (not local)
+             && List.for_all
+                  (fun (d : Parse.declaration) ->
+                    match d.decl with Parse.Module _ -> true | _ -> false)
+                  modules ->
+          ()
       | Parse.Block (Parse.Postulate, _) -> ()
       (* An overlap pragma may follow the instance it marks, as in Agda's
          Overlap1. *)

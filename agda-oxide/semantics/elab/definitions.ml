@@ -856,11 +856,19 @@ let check_macro_type e token id =
   | exception Core.Mismatch ->
       Session.fail e token "Result type of a macro must be Term → TC ⊤"
 
-let register_macro e token id =
-  match e.Session.macro_block with
+(* A signature and an inferred definition both introduce a type for
+   subsequent declarations. A where helper has a deeper nesting than
+   its enclosing block. Local instances are registered separately. *)
+let register_definition e ctx token id =
+  (match e.Session.macro_block with
   | Some nesting when nesting = e.nesting ->
       check_macro_type e token id;
       Session.Ids.replace e.session.macros id ()
+  | _ -> ());
+  match e.instance_block with
+  | Some nesting when nesting = e.nesting ->
+      e.instance_declared <- id :: e.instance_declared;
+      Instances.register ~prefix:ctx.Context.level e token id
   | _ -> ()
 
 (* Register each let variable before a sibling can quote it. Only a
@@ -922,7 +930,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
         ?defer:(declaration_deferral e ~defer_metas:false)
         e mark;
       let id = Session.add_function e ctx name (Session.quote e ctx type_) in
-      register_macro e token id;
+      register_definition e ctx token id;
       if e.compile_time > 0 then Session.Ids.replace e.session.erased id ();
       install_function e id ctx.level (Core.Body term);
       Session.capture_let_value e id;
