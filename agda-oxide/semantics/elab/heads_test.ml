@@ -4,6 +4,39 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should infer the middle universe after hidden arguments in a chain"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let chain first middle final =
+        {|open import Agda.Primitive
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+infixr 0 _⟨_⟩_
+infix 4 _∼_
+_∼_ : ∀ {a b} → Set a → Set b → Set (a ⊔ b)
+X ∼ Y = Σ (X → Y) (λ _ → Y → X)
+_⟨_⟩_ : ∀ {a b c} (X : Set a) {Y : Set b} {Z : Set c} → X ∼ Y → Y ∼ Z → X ∼ Z
+_ ⟨ (f , g) ⟩ (h , k) = (λ x → h (f x)) , (λ z → g (k z))
+sym : ∀ {a} {X : Set a} {x y : X} → x ≡ y → y ≡ x
+sym refl = refl
+turn : ∀ {a} {X : Set a} {x y : X} → (x ≡ y) ∼ (y ≡ x)
+turn = sym , sym
+last : ∀ {a} {X Y : Set a} → (X ∼ Y) ∼ (Y ∼ X)
+last = (λ p → snd p , fst p) , (λ p → snd p , fst p)
+done : ∀ {a} (X : Set a) → X ∼ X
+done _ = (λ x → x) , (λ x → x)
+test : ∀ {a} (X P : Set a) → (X ≡ P) ∼ (X ∼ P) → (P ≡ X) ∼ (P ∼ X)
+test X P next = (P ≡ X) ⟨ |}
+        ^ first ^ " ⟩ (X ≡ P) ⟨ " ^ middle ^ " ⟩ (X ∼ P) ⟨ last ⟩ done ("
+        ^ final ^ ")\n"
+      in
+      accepts ~bare:true ~options (chain "turn" "next" "P ∼ X");
+      rejects ~bare:true ~options (chain "next" "next" "P ∼ X") "!=<";
+      rejects ~bare:true ~options (chain "turn" "turn" "P ∼ X") "!=<";
+      rejects ~bare:true ~options (chain "turn" "next" "X ∼ P") "!=<";
+      rejects ~bare:true ~options
+        (chain "turn" "_" "P ∼ X")
+        "unsolved metavariable");
   it "should get a lambda's hidden input from a later equality proof" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let prefix =
@@ -57,6 +90,34 @@ lemma : One → {a b : Nat} → Nat → a ≡ b → |}
       in
       accepts ~bare:true ~options (source "a ≡ b");
       rejects ~bare:true ~options (source "b ≡ a") "!=<");
+  it "should preserve applied steps across a universe join" (fun () ->
+      accepts ~bare:true ~options:"{-# OPTIONS --safe --without-K #-}\n"
+        {|open import Agda.Primitive
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+infixr 0 _⟨_⟩_
+infix 4 _∼_
+_∼_ : ∀ {a b} → Set a → Set b → Set (a ⊔ b)
+X ∼ Y = Σ (X → Y) (λ _ → Y → X)
+_⟨_⟩_ : ∀ {a b c} (X : Set a) {Y : Set b} {Z : Set c} → X ∼ Y → Y ∼ Z → X ∼ Z
+_ ⟨ (f , g) ⟩ (h , k) = (λ x → h (f x)) , (λ z → g (k z))
+record Lift (b : Level) {a} (X : Set a) : Set (a ⊔ b) where
+  constructor up
+  field down : X
+done : ∀ {a} (X : Set a) → X ∼ X
+done _ = (λ x → x) , (λ x → x)
+turn : ∀ {a b} {X : Set a} {Y : Set b} → X ∼ Y → Y ∼ X
+turn (f , g) = g , f
+cast : ∀ {a} (X Y : Set a) → X ≡ Y → X ∼ Y
+cast X .X refl = done X
+test : ∀ {a b} (F : Level → Level) (A : ∀ {i} → Set i → Set (F i))
+       (lift : ∀ {i j} (Z : Set i) → A Z ∼ A (Lift j Z))
+       (X : Set a) (Y : Set b) → A (Lift b X) ≡ A (Lift a Y) → A X ∼ A Y
+test {a} {b} F A lift X Y q =
+  A X ⟨ lift X ⟩
+  A (Lift b X) ⟨ cast (A (Lift b X)) (A (Lift a Y)) q ⟩
+  A (Lift a Y) ⟨ turn (lift Y) ⟩ done (A Y)
+|});
   it "should infer a nested lambda's argument from a later operand" (fun () ->
       let functions =
         {|

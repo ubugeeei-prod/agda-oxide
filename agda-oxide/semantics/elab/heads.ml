@@ -1126,13 +1126,40 @@ let check_application ~check ~apply e ctx token term type_
         String.equal (Core.short_name (Core.global e.core id).name) name
     | _ -> false
   in
-  let build term = function
+  (* A bare polymorphic step needs its hidden parameters inferred.
+     A written application can already determine the intermediate
+     universe from its own arguments. Leave it in source order. *)
+  let implicit_step argument =
+    match argument with
+    | {
+     arg_tree = Mixfix.Leaf ({ form = Parse.Ident; _ } as atom);
+     arg_binders = [];
+     arg_checker = None;
+     _;
+    } -> (
+        match operand_entity atom with
+        | Some (Global { id; _ }) -> (
+            match (Core.global e.core id).type_ with
+            | Pi ({ visibility = Implicit; _ }, _, _) -> true
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  let rec build term = function
     | [] -> term
-    | [
-        (Waiting (_, _, false, false) as tail);
-        (Waiting (_, _, false, false) as step);
-      ]
-      when chain ->
+    | (Waiting (_, _, false, false) as tail)
+      :: (Waiting (argument, _, false, false) as step)
+      :: earlier
+      when chain
+           && (earlier = []
+              || implicit_step argument
+                 && List.for_all
+                      (function Ready _ -> true | _ -> false)
+                      earlier) ->
+        (* The implicit intermediate and final types may follow the
+           explicit first type. Apply only already prepared arguments
+           before checking the suffix, then retain the written order. *)
+        let term = build term earlier in
         let suffix = checked tail in
         App (App (term, checked step), suffix)
     | [ operand ] ->
