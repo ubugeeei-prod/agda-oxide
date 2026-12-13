@@ -840,6 +840,19 @@ let rec solve_symbolic e (ctx : ctx) base = function
       | VCon (left, lhs), VCon (right, rhs) when left = right -> (
           let info = constructor_of e left in
           match datatype_of e info.datatype with
+          | Some
+              {
+                defined = true;
+                indices = 0;
+                record = true;
+                eta = true;
+                projections = [||];
+                _;
+              }
+            when info.fields = 0 && lhs = [] && rhs = [] ->
+              (* An empty eta record contributes no field equations.
+                 Keep checking siblings, including rigid variables. *)
+              solve_symbolic e ctx base rest
           | Some { indices = 0; record = false; _ }
             when List.length lhs = info.fields && List.length rhs = info.fields
             ->

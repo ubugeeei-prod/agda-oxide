@@ -504,6 +504,41 @@ loop refl = refl
 loop : (p : _≡_ {A = zero ≡ zero} refl refl) → p ≡ refl
 loop refl = refl
 |});
+  it
+    "should discharge an empty eta record while retaining other index equations"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let one = "record One : Set where\n  constructor star\n" in
+      accepts ~options
+        (one
+       ^ {|
+data Wrap : Set where
+  box : One → Wrap
+loop : (p : _≡_ {A = box star ≡ box star} refl refl) → p ≡ refl
+loop refl = refl
+|}
+        );
+      rejects ~options
+        (one
+       ^ {|
+data Wrap (A : Set) : Set where
+  box : One → A → Wrap A
+loop : {A : Set} (x : A) (p : _≡_ {A = box star x ≡ box star x} refl refl) → p ≡ refl
+loop x refl = refl
+|}
+        )
+        "cannot apply constructor injectivity without K";
+      rejects ~options
+        {|
+record One (A : Set) : Set where
+  constructor star
+  field x : A
+data Wrap (A : Set) : Set where
+  box : One A → Wrap A
+loop : {A : Set} (x : A) (p : _≡_ {A = box (star x) ≡ box (star x)} refl refl) → p ≡ refl
+loop x refl = refl
+|}
+        "cannot apply constructor injectivity without K");
   it "should certify empty list indices when a witness occurs twice" (fun () ->
       accepts ~options:"{-# OPTIONS --safe --without-K #-}\n"
         {|

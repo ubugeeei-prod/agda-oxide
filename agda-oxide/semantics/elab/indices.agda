@@ -152,6 +152,23 @@ Deletion = ∀ (A : Set) (x : A) (p : x ≡ x) → p ≡ refl
 -- This file is checked with --without-K, so no proof of Deletion is given.
 -- The executable cases check that such a match is rejected under the flag.
 
+-- Unlike an arbitrary endpoint, this constructor reduces to a single
+-- empty eta record. The equation telescope has no residual fields.
+module EmptyRecordEndpoint where
+  record One : Set where
+    constructor star
+
+  data Wrap (A : Set) : Set where
+    value : A → Wrap A
+    exception : One → Wrap A
+
+  unique : ∀ {A} (p : _≡_ {A = exception {A} star ≡ exception star} refl refl) →
+           p ≡ refl
+  unique refl = refl
+
+  computes : unique {ℕ} refl ≡ refl
+  computes = refl
+
 -- A constructor with no fields can still retain a path in its index.
 -- Mark fixes the parameter x. At index y it has the same information
 -- as x ≡ y, even when y happens to be x at the point of use.
