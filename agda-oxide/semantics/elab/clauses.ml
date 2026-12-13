@@ -1483,7 +1483,41 @@ and path_slot e p token family x y =
 
 (* The body of a clause that binds interval variables for a path is each
    endpoint of that path where the variable is the endpoint. *)
-and check_boundaries e p ctx token term =
+and check_boundaries e (p : Session.problem) ctx token term =
+  (* A previous point clause can strip one more constructor after
+     [boundary_call]. Follow only a direct call on its sole bound
+     field. Keep the owner unavailable and the original recursive
+     call intact for termination checking. *)
+  let reduce_point value =
+    match (e.Session.point_split, value) with
+    | ( Some { Session.owner_id; data_id; arity = 1; points },
+        Core.VBlocked
+          ( id,
+            [
+              Core.EApp
+                (Core.VCon (constructor, [ (Core.VRigid (_, []) as field) ]));
+            ],
+            blocker ) )
+      when id = owner_id && id = p.Session.owner
+           && blocker = Core.undefined id
+           && e.core.operand_capture = None
+           && (not (Core.rewriting_active e.core))
+           && not (Session.Ids.mem e.session.seals id) -> (
+        let info = Session.constructor_of e constructor in
+        if info.Core.datatype <> data_id || info.fields <> 1 then value
+        else
+          match points.(info.ordinal) with
+          | Some
+              ( 1,
+                Core.Bound
+                  ( Core.Var 0,
+                    Core.Body (Core.App (Core.Def callee, Core.Var 0)) ) )
+            when callee = id ->
+              Core.tick e.core;
+              Core.apply_global e.core id [ field ]
+          | _ -> value)
+    | _ -> value
+  in
   List.iter
     (fun boundary ->
       let slot = boundary.Session.interval_slot in
@@ -1500,7 +1534,9 @@ and check_boundaries e p ctx token term =
              patterns bind. *)
           let expected = apply_endpoint e p at boundary expected in
           Core.set_origin e.core token;
-          try Core.equate e.core ctx.Context.level actual expected
+          try
+            Core.equate e.core ctx.Context.level (reduce_point actual)
+              (reduce_point expected)
           with Core.Mismatch ->
             Session.fail e token
               (Printf.sprintf "%s != %s at the endpoint %s of the path"

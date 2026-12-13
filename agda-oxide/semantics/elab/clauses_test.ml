@@ -3,6 +3,34 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "clauses" @@ fun it ->
+  it "should use a completed unary point clause at a nested path endpoint"
+    (fun () ->
+      let source ?(point = "x") ?(dec = "f x") ?(body = "f x") path =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I)
+open import Agda.Builtin.Bool using (Bool; true; false)
+data T : Set where
+  point : Bool → T
+  inc dec : T → T
+  cancel : (x : T) → |}
+        ^ path ^ "\nf : T → Bool\nf (point x) = " ^ point
+        ^ "\nf (inc x) = f x\nf (dec x) = " ^ dec ^ "\nf (cancel x i) = " ^ body
+        ^ "\n"
+      in
+      let left = "inc (dec x) ≡ x" and right = "x ≡ inc (dec x)" in
+      accepts ~bare:true (source left);
+      accepts ~bare:true (source right);
+      accepts ~bare:true (source "inc (dec x) ≡ dec (inc x)");
+      rejects ~bare:true (source ~dec:"true" left) "at the endpoint i0";
+      rejects ~bare:true (source ~dec:"false" right) "at the endpoint i1";
+      rejects ~bare:true
+        (source ~point:"f (point x)" left)
+        "termination checking failed";
+      rejects ~bare:true
+        (source ~body:"f (dec x)" left)
+        "termination checking failed");
   it "should split a constructor before the index it forces in another row"
     (fun () ->
       let source ?(last = "(next p)") ?(middle = true) statement =

@@ -32,6 +32,8 @@ A [recursive call through a helper](history/2026_12_14_loop_wrappers/README.md) 
 
 ## Project coverage
 
+[Unary point clauses](history/2026_12_14_nested_points/README.md) bring Cubical upstream to 801 of 1,257 files. Instructions rose by 0.30% on the control.
+
 [Descending lists](history/2026_12_14_descending_list/README.md) bring Cubical upstream to 799 of 1,257 files.
 
 [Cumulative hierarchy](history/2026_12_14_cumulative_hierarchy/README.md) brings Cubical upstream to 796 of 1,257 files.
