@@ -300,3 +300,62 @@ module SquareEdges where
 
     disagreement : Bad.Wrong.Agree → Empty
     disagreement agree = impossible (Bad.forces-equality agree)
+
+  -- In a successor-indexed family the image of an earlier line and
+  -- the two outer edges all land in the same twice-raised fibre.
+  module Raised (A : ℕ → Set) (n : ℕ) (wrap : A (suc n) → A (suc (suc n)))
+                (p : Edge (A (suc n))) (fixed : A (suc (suc n)))
+                (edges : End → Edge (A (suc (suc n))))
+                (inside : ℕ → ℕ → A (suc (suc n))) where
+    B : Set
+    B = A (suc (suc n))
+
+    Checked : Set
+    Checked = ∀ i j → point (edges i) j ≡ choose (wrap (point p i)) fixed j
+
+    side : I → End → B
+    side i lo = wrap (run p i)
+    side i hi = fixed
+
+    corners : Checked → ∀ i j → run (edges i) (end j) ≡ side (end i) j
+    corners ok i lo = trans (computes (edges i) lo)
+                            (trans (ok i lo) (sym (computes (image wrap p) i)))
+    corners ok i hi = trans (computes (edges i) hi) (ok i hi)
+
+    reduce : I → I → B
+    reduce (end i) j = run (edges i) j
+    reduce (neutral i) (end j) = side (neutral i) j
+    reduce (neutral i) (neutral j) = inside i j
+
+    -- The equation at a generic coordinate is stronger than agreement
+    -- at the corners. Replacing the image by an endpoint would force
+    -- the image of the entire line to be constant.
+    inner-face : Checked → ∀ i j → reduce i (end j) ≡ side i j
+    inner-face ok (end i) j = corners ok i j
+    inner-face ok (neutral i) j = refl
+
+    frozen : Checked → (∀ i → reduce i (end lo) ≡ wrap (point p lo)) →
+             ∀ i → wrap (run p i) ≡ wrap (point p lo)
+    frozen ok eq i = trans (sym (inner-face ok i lo)) (eq i)
+
+  module MovingExample where
+    constant : Edge ℕ
+    constant = edge (λ _ → 1) (λ _ → 1) (λ _ → refl)
+
+    module R = Raised (λ _ → ℕ) 0 (λ x → x) (Example.line 2) 1
+                      (choose (Example.line 3) constant) (λ _ _ → 4)
+
+    checked : R.Checked
+    checked lo lo = refl
+    checked lo hi = refl
+    checked hi lo = refl
+    checked hi hi = refl
+
+    open-face : R.reduce (neutral 0) (end lo) ≡ 2
+    open-face = R.inner-face checked (neutral 0) lo
+
+    impossible : 2 ≡ 0 → Example.Empty
+    impossible ()
+
+    cannot-freeze : (∀ i → R.reduce i (end lo) ≡ 0) → Example.Empty
+    cannot-freeze eq = impossible (R.frozen checked eq (neutral 0))

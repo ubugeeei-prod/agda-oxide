@@ -378,6 +378,15 @@ let rec constant_face e data slot type_ value =
           constant_face e data (slot + 1) (Core.apply e.core family point) value
       )
 
+(* A successor prefix preserves the dependency of its tail. Require
+   the tail itself to be a field bound before the first interval. *)
+let rec fixed_natural e ~first ~limit value =
+  Core.tick e.core;
+  match Core.force e.core value with
+  | VRigid (i, []) -> first <= i && i < limit
+  | VCon (c, [ n ]) when c = e.core.nat_suc -> fixed_natural e ~first ~limit n
+  | _ -> false
+
 (* Positivity inspects the two outer boundaries. Inside the family
    only a point or an earlier line applied to rigid fields may occur.
    The signature checker has already compared the four corners. *)
@@ -404,11 +413,42 @@ let constructor_square e data ~first slot family left right x y =
         earlier id args && Indices.square_fields e ~first ~limit:slot args
     | _ -> false
   in
+  (* A point may wrap a single earlier line, as in [up (unit xs i)].
+     Its siblings and the opposite point remain fixed. Admit at most
+     one further layer of saturated points with fixed arguments. *)
+  let wrapped value =
+    let fixed arg =
+      Core.tick e.core;
+      match Core.force e.core arg with
+      | VRigid (i, ([] | [ EProj _ ])) when i < first -> true
+      | arg -> fixed_natural e ~first ~limit:slot arg
+    in
+    let rec fields moving = function
+      | [] -> Some moving
+      | arg :: rest -> (
+          Core.tick e.core;
+          match Core.force e.core arg with
+          | VCon (id, args) when earlier id args ->
+              if List.for_all fixed args then fields moving rest else None
+          | arg when fixed arg -> fields moving rest
+          | arg
+            when (not moving) && Indices.line_side e data ~first ~limit:slot arg
+            ->
+              fields true rest
+          | _ -> None)
+    in
+    match Core.force e.core value with
+    | VCon (id, args) when earlier id args -> fields false args
+    | _ -> None
+  in
   let x_line = Indices.line_side e data ~first ~limit:slot x
   and y_line = Indices.line_side e data ~first ~limit:slot y in
-  (slot = 0 || x_line || y_line)
-  && (x_line || point x)
-  && (y_line || point y)
+  (((slot = 0 || x_line || y_line) && (x_line || point x) && (y_line || point y))
+  || slot > first
+     &&
+     match (wrapped x, wrapped y) with
+     | Some true, Some false | Some false, Some true -> true
+     | _ -> false)
   && boundary "IZERO" left && boundary "IONE" right
 
 (* A cube without constructor fields may join two earlier squares.
@@ -732,7 +772,9 @@ let data e ctx token name params signature constructors =
                                              field_endpoint
                                                (Core.force e.core field))
                                        spine
-                                 | value -> field_endpoint value
+                                 | value ->
+                                     fixed_natural e ~first:inner.level
+                                       ~limit:(inner.level + fields) value
                                in
                                if
                                  List.compare_length_with indices info.indices

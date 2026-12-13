@@ -43,6 +43,107 @@ copy (line x y i) = |}
       rejects ~bare:true (good "line y x i") "!=<";
       rejects ~bare:true (good "end x y") "at the endpoint i0";
       rejects ~bare:true (good "point x y") "at the endpoint i1");
+  it "should preserve fixed successor indices while checking both faces"
+    (fun () ->
+      let points =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data T : Nat → Set where
+  a : (n : Nat) → T (suc (suc n))
+  b : (n : Nat) → T (suc (suc n))
+|}
+      in
+      let copy line =
+        points
+        ^ {|  line : (n : Nat) → a n ≡ b n
+copy : {n : Nat} → T n → T n
+copy (a n) = a n
+copy (b n) = b n
+copy (line n i) = |}
+        ^ line ^ "\n"
+      in
+      accepts ~bare:true (copy "line n i");
+      rejects ~bare:true (copy "line (suc n) i") "!=<";
+      rejects ~bare:true (copy "a n") "at the endpoint i1";
+      rejects ~bare:true (copy "b n") "at the endpoint i0";
+      rejects ~bare:true
+        (points
+       ^ {|  line : (n m : Nat) (p : n ≡ m) → PathP (λ i → T (suc (suc (p i)))) (a n) (b m)
+|}
+        )
+        "unsupported: higher inductive types");
+  it "should require builtin successor for a compound index" (fun () ->
+      rejects ~bare:true
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data Nat : Set where
+  zero : Nat
+  suc : Nat → Nat
+data T : Nat → Set where
+  a : (n : Nat) → T (suc (suc n))
+  b : (n : Nat) → T (suc (suc n))
+  line : (n : Nat) → a n ≡ b n
+|}
+        "unsupported: higher inductive types");
+  it "should check a square whose moving side is under a point constructor"
+    (fun () ->
+      let family =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+
+module Family (X : Set) (x₀ : X) where
+  data J : Nat → Set where
+    nil : J 0
+    add : {n : Nat} → X → J n → J (suc n)
+    up : {n : Nat} → J n → J (suc n)
+    dist : {n : Nat} → (x : X) (xs : J n) → up (add x xs) ≡ add x (up xs)
+    unit : {n : Nat} → (xs : J n) → up xs ≡ add x₀ xs
+    coh : {n : Nat} → (xs : J n) → PathP (λ i → up (unit xs i) ≡ add x₀ (up xs)) (unit (up xs)) (dist x₀ xs)
+|}
+      in
+      let copy side =
+        family
+        ^ {|  copy : {n : Nat} → J n → J n
+  copy nil = nil
+  copy (add x xs) = add x xs
+  copy (up xs) = up xs
+  copy (dist x xs i) = dist x xs i
+  copy (unit xs i) = unit xs i
+  copy (coh xs i j) = |}
+        ^ side ^ "\n"
+      in
+      accepts ~bare:true (copy "coh xs i j");
+      rejects ~bare:true (copy "dist x₀ xs j") "at the endpoint i0";
+      rejects ~bare:true (copy "unit (up xs) j") "at the endpoint i1";
+      let side term =
+        family
+        ^ {|  side : {n : Nat} → (xs : J n) (i : I) → coh xs i i0 ≡ up (unit xs i)
+  side xs i j = |}
+        ^ term ^ "\n"
+      in
+      accepts ~bare:true (side "up (unit xs i)");
+      rejects ~bare:true (side "up (up xs)") "at the endpoint i0");
+  it "should keep two moving arguments outside the supported square fragment"
+    (fun () ->
+      rejects ~bare:true
+        (cubical
+       ^ {|  end : A → T A
+  pair : T A → T A → T A
+  line : (x : A) → point x ≡ end x
+  start : (x : A) → pair (point x) (point x) ≡ point x
+  finish : (x : A) → pair (end x) (end x) ≡ point x
+  square : (x : A) → PathP (λ i → pair (line x i) (line x i) ≡ point x) (start x) (finish x)
+|}
+        )
+        "unsupported: higher inductive types");
   it "should refine a path indexed by a parameter applied to a fixed field"
     (fun () ->
       let header =
