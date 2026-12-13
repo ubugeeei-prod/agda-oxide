@@ -1695,10 +1695,9 @@ turn (a & b) = turn (b & a)
          f (suc (suc x)) y = y\n"
         "termination checking failed for f");
   it "should keep eta expansion for aliases that expose a function" (fun () ->
-      let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source result call =
         Printf.sprintf
-          {|open import Agda.Builtin.Nat
+          {|open import Agda.Builtin.Nat using (Nat; zero; suc)
 Result : Nat → Set
 Result n = %s
 mutual
@@ -1712,14 +1711,20 @@ mutual
       let function_case y =
         source "Nat → Nat" ("g x zero = zero\n  g x (suc y) = f x " ^ y)
       in
-      accepts ~options ~bare:true (function_case "y");
-      let reject src =
-        rejects ~options ~bare:true src "termination checking failed"
+      (* Check both the syntactic Cubical shortcut and the evaluated
+         datatype head used after instantiation without path builtins. *)
+      let check options =
+        accepts ~options ~bare:true (function_case "y");
+        let reject src =
+          rejects ~options ~bare:true src "termination checking failed"
+        in
+        reject (function_case "(suc y)");
+        accepts ~options ~bare:true
+          (source "Nat" "g zero = zero\n  g (suc n) = f n");
+        reject (source "Nat" "g x = f x")
       in
-      reject (function_case "(suc y)");
-      accepts ~options ~bare:true
-        (source "Nat" "g zero = zero\n  g (suc n) = f n");
-      reject (source "Nat" "g x = f x"));
+      check "{-# OPTIONS --safe --cubical #-}\n";
+      check "{-# OPTIONS --safe --without-K #-}\n");
   it "should eta-expand a clause over the rest of its type" (fun () ->
       (* Agda's [etaExpandClause]: [f x = g x] is checked as
          [f x y = g x y], so the call from [g] decreases [f]'s second

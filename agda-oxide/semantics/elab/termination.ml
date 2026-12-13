@@ -2284,10 +2284,21 @@ let check e group =
           (apply (shift 0 count term) (count - 1), types, env, size, parameters)
     in
     match remaining with
-    | Some remaining when may_call functions term ->
-        go 0
-          (Core.eval core env (Core.quote core size remaining))
-          types env size parameters
+    | Some remaining when may_call functions term -> (
+        (* A resolved datatype head survives substitution of the branch
+           variables. Quoting its indices cannot reveal an eta argument.
+           Keep walking the original clause for recursive calls. *)
+        match remaining with
+        | Core.VDef (id, _)
+          when id >= 0
+               && core.operand_capture = None
+               && (not (Core.rewriting_active core))
+               && Option.is_some (Session.datatype_of e id) ->
+            (term, types, env, size, parameters)
+        | _ ->
+            go 0
+              (Core.eval core env (Core.quote core size remaining))
+              types env size parameters)
     | _ -> (term, types, env, size, parameters)
   in
   let rec walk ~remaining ~types caller tree env size parameters lets =
