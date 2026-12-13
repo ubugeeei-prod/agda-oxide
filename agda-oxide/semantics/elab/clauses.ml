@@ -443,6 +443,19 @@ exception Undecided_split of int * string
    it. *)
 exception Stuck_split of int * string
 
+(* A pattern lambda can split a constructor field whose type is a
+   projection from a postponed instance. Resolve that receiver in its
+   original scope before inspecting the datatype. A pattern must never
+   determine the instance by the constructor it names. *)
+let rec resolve_split_domain e domain =
+  match Heads.force_indexed_type e domain with
+  | VFlex (meta, spine)
+    when List.exists (function EProj _ -> true | EApp _ -> false) spine
+         && Instances.resolve_blocker e meta ->
+      Core.tick e.core;
+      resolve_split_domain e domain
+  | _ -> ()
+
 (* Agda checks both the motive and the telescope after the scrutinee.
    A pending argument is still part of the motive's function type. *)
 let check_fibrant_split e (p : problem) variable data token =
@@ -1242,6 +1255,8 @@ and split e p (row : row) variable absurd token =
   if variable < p.flexible then
     fail e token
       "cannot match on a variable that is bound outside this definition";
+  if e.instance_obligations <> [] then
+    resolve_split_domain e (slot_type p.ctx variable);
   (* Under an irrelevant field nothing is used relevantly, so an irrelevant
      argument may be matched there as any other. A proof follows the rule
      for Prop below instead. *)

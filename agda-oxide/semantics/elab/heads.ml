@@ -912,6 +912,63 @@ let check_application ~check ~apply e ctx token term type_
     | Some (Ambiguous _ as entity) -> Option.is_some (field_candidates e entity)
     | _ -> false
   in
+  (* Expanding a pattern synonym builds checked operands with callbacks.
+     An overloaded constructor cannot retain those for a postponed check.
+     Delay the written synonym instead, before expansion. *)
+  let rec needs_operand_type (atom : Parse.expr) =
+    let overloaded_synonym = function
+      | Some (Synonym [ { stands_for = P_con (_ :: _ :: _, _, _); _ } ])
+      | Some (Synonym (_ :: _ :: _)) ->
+          true
+      | _ -> false
+    in
+    match atom.form with
+    | Parse.Paren inner ->
+        Core.tick e.core;
+        needs_operand_type inner
+    | Parse.Raw_app (head :: _) -> overloaded_synonym (operand_entity head)
+    | _ ->
+        let entity = operand_entity atom in
+        overloaded_field entity || overloaded_synonym entity
+  in
+  (* In [ap (λ h → h {x}) p], the type of [p] supplies the hidden
+     telescope of [h]. Keep the lambda as a constrained operand until
+     the later arguments have been checked, without guessing a Pi. *)
+  let rec hidden_application (atom : Parse.expr) =
+    match atom.form with
+    | Parse.Paren inner ->
+        Core.tick e.core;
+        hidden_application inner
+    | Parse.Lambda
+        ( [
+            {
+              visibility = Explicit;
+              names = [ name ];
+              type_ = None;
+              pattern = None;
+              _;
+            };
+          ],
+          {
+            form =
+              Parse.Raw_app
+                ({ form = Parse.Ident; first; last }
+                :: { form = Parse.Braces _ | Parse.Double_braces _; _ }
+                :: _);
+            _;
+          } ) ->
+        first = last && String.equal (text e first) (text e name)
+    | _ -> false
+  in
+  let needs_hidden_domain tree domain =
+    match tree with
+    | Mixfix.Leaf atom when hidden_application atom -> (
+        match Core.force e.core domain with
+        | VPi ({ visibility = Explicit; _ }, input, _) -> (
+            match Core.force e.core input with VFlex _ -> true | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
   let rec operand_kind = function
     | Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _ ->
         `Section
@@ -971,8 +1028,7 @@ let check_application ~check ~apply e ctx token term type_
         || delayed_base atom domain
         || (match domain with
            | VPi _ | VFlex _ ->
-               unknown_domain ctx.level domain
-               && overloaded_field (operand_entity atom)
+               unknown_domain ctx.level domain && needs_operand_type atom
            | _ -> false)
         || (applied_lambda atom
            &&
@@ -1362,7 +1418,11 @@ let check_application ~check ~apply e ctx token term type_
                        || operand_kind argument.arg_tree <> `Other)
                      rest)
         in
-        if overloaded || defer_functions then (
+        if
+          overloaded || defer_functions
+          || (not binder.erased) && rest <> []
+             && needs_hidden_domain arg_tree domain
+        then (
           (* A function such as [zip _,_ (λ f g p → …)] can need its result
              family before checking the lambda. Keep the earlier operands in
              the dependent types with checked placeholders. *)

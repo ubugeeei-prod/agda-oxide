@@ -129,6 +129,54 @@ test = apply |}
       accepts ~bare:true (source numbers "1");
       rejects ~bare:true (source numbers "0") "Nat is not a function type";
       rejects ~bare:true (source "" "1") "No instance of type");
+  it "should resolve an instance before splitting a projected field type"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source instances clauses =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+data Evidence (x : Nat) : Set where
+  proof : Nat → Evidence x
+data Answer {A : Set} (R : A → Set) (x : A) : Set where
+  yes : R x → Answer R x
+  no : Answer R x
+record Ask (A : Set) : Set₁ where
+  field
+    Test : A → Set
+    ask : (x : A) → Answer Test x
+open Ask {{...}}
+on : {A : Set} → A → (A → Nat) → Nat
+on x f = f x
+|}
+        ^ instances ^ "\nresult : Nat → Nat\nresult n = on (ask n) λ { "
+        ^ clauses ^ " }\n"
+      in
+      let nat =
+        {|
+instance
+  nat : Ask Nat
+  nat = record { Test = Evidence ; ask = λ x → yes (proof x) }
+|}
+      in
+      let other =
+        {|
+instance
+  other : Ask Nat
+  other = record { Test = λ _ → Bool ; ask = λ _ → no }
+|}
+      in
+      let first = "(yes (proof k)) → " in
+      let clauses = first ^ "k ; no → zero" in
+      let reject instances clauses reason =
+        rejects ~bare:true ~options (source instances clauses) reason
+      in
+      accepts ~bare:true ~options (source nat clauses);
+      reject nat (first ^ "true ; no → zero") "Bool !=< Nat";
+      reject nat (first ^ "k") "incomplete pattern matching";
+      reject other clauses "incomplete pattern matching";
+      reject "" clauses "No instance of type Ask Nat";
+      reject (nat ^ other) clauses "cannot match on a value of type");
   it "should resolve the instance blocking a lambda's expected type" (fun () ->
       let source instance_ n =
         indexed instance_

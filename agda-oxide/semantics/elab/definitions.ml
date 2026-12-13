@@ -378,6 +378,31 @@ let pending_path_domain e ctx domain body =
        (path_type e (Core.instantiate e.core body (VRigid (ctx.level, []))))
   && term_has_meta e (quote e ctx domain)
 
+(* A local [(x , (y , z))] can expose the outer record before its
+   field family is known. As for a pattern lambda, let the enclosing
+   use determine that family before attempting the nested split. *)
+let pending_record_split e ctx domain (nodes : node list) =
+  match nodes with
+  | {
+      patterns =
+        { visibility = Explicit; pattern = P_con (_, fields, _); _ } :: _;
+      _;
+    }
+    :: _
+    when List.exists
+           (fun (field : arg_pattern) ->
+             Core.tick e.core;
+             match field.pattern with P_con _ -> true | _ -> false)
+           fields -> (
+      match Core.force e.core domain with
+      | VDef (data, _ :: _) as record -> (
+          match datatype_of e data with
+          | Some { record = true; defined = true; _ } ->
+              term_has_meta e (quote e ctx record)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* [written_in]: a postponed definition is checked again in the scope its
    clauses are written in. *)
 let rec define_function ?(trailing = As_written) ?written_in ?field_modules
@@ -419,6 +444,9 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
         (* A path clause may use a field of this argument to determine
            whether an application in its body eliminates a path or a Pi.
            Let the enclosing use constrain the domain before splitting. *)
+        true
+    | VPi ({ visibility = Explicit; _ }, domain, _)
+      when pending_record_split e ctx domain nodes ->
         true
     | VPi ({ visibility = Explicit; _ }, domain, _)
       when Options.cubical e.options = `Full -> (
@@ -743,10 +771,14 @@ let register_let e id =
 
 let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
     =
-  match (clause.rhs, clause.where_) with
-  | Some rhs, (None | Some (Parse.Named_where _)) ->
+  match clause.rhs with
+  | Some rhs ->
       let mark = Core.meta_count e.core in
       let infer ctx =
+        (* The inferred owner has no signature in scope while its where
+           declarations are checked. Check its name in their scope too. *)
+        if Option.is_some clause.where_ && name <> "_" then
+          fresh e token name Definition;
         match arguments with
         | []
           when e.defer_local_types && (not e.shadowing)
@@ -769,10 +801,13 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
       in
       let term, type_ =
         match clause.where_ with
+        | Some _ when e.shadowing -> fail e token "not a valid let binding"
+        | Some (Parse.Local_where declarations) ->
+            e.hooks.local_block e ctx declarations infer
         | Some (Parse.Named_where module_) ->
             e.hooks.named_where e ~public:(not e.private_) ~defer_export:false
               ~outer:ctx.level ctx module_ infer
-        | _ -> infer ctx
+        | None -> infer ctx
       in
       finish_declaration
         ?defer:(declaration_deferral e ~defer_metas:false)
@@ -787,7 +822,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
       e.group <- (id, token) :: e.group;
       end_group e;
       id
-  | _ -> fail e token ("missing type signature for " ^ name)
+  | None -> fail e token ("missing type signature for " ^ name)
 
 (* [let (a , b) = e]: the value is taken apart by the constructor of a
    record with eta-equality, which cannot fail to match; the names are

@@ -4,6 +4,36 @@ open Source_cases
 
 let () =
   describe "definitions" @@ fun it ->
+  it "should learn a local record family before a nested constructor split"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source family use clauses =
+        {|open import Agda.Builtin.Sigma
+T = Σ ℕ (λ n → |} ^ family
+        ^ ")\npick : T → ℕ\npick " ^ use ^ {| where
+  aux : Σ ℕ _ → ℕ
+|}
+        ^ clauses
+      in
+      let first = "  aux (n , true) = n\n" in
+      let both = first ^ "  aux (_ , false) = 0\n" in
+      let ordinary = source "Bool" "= aux" in
+      accepts ~options
+        (ordinary both ^ "proof : pick (2 , true) ≡ 2\nproof = refl\n");
+      accepts ~options
+        (source "n ≡ 0" "= aux" "  aux (n , refl) = n\n"
+        ^ "proof : pick (0 , refl) ≡ 0\nproof = refl\n");
+      rejects ~options (ordinary first) "incomplete pattern matching";
+      rejects ~options
+        (ordinary (first ^ "  aux (_ , false) = true\n"))
+        "Bool !=< Nat";
+      rejects ~options
+        (ordinary (first ^ "  aux (_ , false) = _\n"))
+        "unsolved metavariable";
+      rejects ~options (source "Bool" "_ = 0" both) "cannot match on a value";
+      rejects ~options
+        (source "n ≡ n" "= aux" "  aux (n , refl) = n\n")
+        "cannot eliminate the reflexive equation");
   it "should auto-inline only linear bodies that drop a parameter" (fun () ->
       let options = "{-# OPTIONS --safe --auto-inline #-}\n" in
       let down =
@@ -289,6 +319,34 @@ unused : ℕ
 unused = let f , _ = select in 0
 |})
         "unsolved metavariable");
+  it "should infer an argument-free definition in its own where block"
+    (fun () ->
+      let local rhs declarations =
+        "f : ℕ → ℕ\nf n = " ^ rhs ^ " where\n  q = t where\n    " ^ declarations
+        ^ "\n"
+      in
+      accepts (local "q" "t = suc n" ^ "proof : f 2 ≡ 3\nproof = refl\n");
+      accepts "q = t where\n  t = suc 2\nproof : q ≡ 3\nproof = refl\n";
+      rejects (local "t" "t = suc n") "not in scope: t";
+      let duplicate = "duplicate definition of q" in
+      rejects "q = q where\n  q = 0\n" duplicate;
+      rejects "q = q module Here where\n  q = 0\n" duplicate;
+      rejects "f : ℕ\nf = q where\n  q = q where\n    q = 1\n" duplicate;
+      rejects (local "q" "t : ℕ") "missing definition of t";
+      rejects (local "q" "t = true") "Bool !=< Nat";
+      rejects (local "q" "t = f n") "termination checking failed for f";
+      rejects "q = 0 where\n  unused : ℕ\n  unused = true\n" "Bool !=< Nat";
+      rejects "q x = t where\n  t = x\n" "missing type signature for q";
+      rejects
+        "f : ℕ\nf = let q = t module Here where\n          t = 2\n    in q\n"
+        "not a valid let binding";
+      rejects
+        {|f : ℕ
+f = let q = t where
+          t = 2
+    in q
+|}
+        "not a valid let binding");
   let where_blocks_see_the_clause's_variables () =
     accepts
       {|

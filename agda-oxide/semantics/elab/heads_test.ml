@@ -4,6 +4,41 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should get a lambda's hidden input from a later equality proof" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let prefix =
+        {|open import Agda.Builtin.Equality
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+ap : {X Y : Set} (h : X → Y) {x y : X} → x ≡ y → h x ≡ h y
+ap h refl = refl
+|}
+      in
+      let source body result =
+        prefix
+        ^ {|one : {X : Set} {A : X → Set} {f g : {x : X} → A x}
+    → (λ {x} → f {x}) ≡ g → (x : X) → |}
+        ^ result ^ "\none {X} {A} {f} {g} p x = ap (λ h → h " ^ body ^ ") p\n"
+      in
+      let forward body = source body "f {x} ≡ g {x}" in
+      accepts ~bare:true ~options (forward "{x}");
+      accepts ~bare:true ~options (forward "{x = x}");
+      accepts ~bare:true ~options
+        (prefix
+       ^ {|one : {X : Set} {A : X → Set} {f g : {{x : X}} → A x}
+    → (λ {{x}} → f {{x}}) ≡ g → (x : X) → f {{x}} ≡ g {{x}}
+one {X} {A} {f} {g} p x = ap (λ h → h {{x}}) p
+|}
+        );
+      rejects ~bare:true ~options (forward "{true}") "Bool !=< X";
+      rejects ~bare:true ~options (forward "{bad = x}") "is not a function type";
+      rejects ~bare:true ~options (source "{x}" "g {x} ≡ f {x}") "!=<";
+      rejects ~bare:true ~options
+        (prefix
+       ^ {|wrong : {n m : Nat} → n ≡ m → n ≡ m
+wrong p = ap (λ h → h {0}) p
+|})
+        "is not a function type");
   it "should infer the motive before inserting a base case's hidden arguments"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

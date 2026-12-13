@@ -4,6 +4,33 @@ open Source_cases
 
 let () =
   describe "synonym_terms" @@ fun it ->
+  it "should let a fold result determine the constructor under a synonym"
+    (fun () ->
+      let fold =
+        {|
+data Term : Set where
+  con : ℕ → List Term → Term
+data Pat : Set where
+  con : ℕ → List Pat → Pat
+pattern empty n = con n []
+pattern both x xs = con zero (x ∷ xs ∷ [])
+fold : {A B : Set} → (A → B → B) → B → List A → B
+fold step base xs = base
+|}
+      in
+      let body = "collect = fold (λ x xs → both x xs) (empty zero)\n" in
+      let result = fold ^ "collect : List Term → Term\n" in
+      accepts
+        (result ^ body ^ "check : collect [] ≡ Term.con zero []\ncheck = refl\n");
+      rejects
+        (result ^ "collect = fold (λ x xs → both x xs) (empty true)\n")
+        "Bool !=< Nat";
+      rejects
+        (fold
+       ^ "collect : List ℕ → Bool\ncollect = fold (λ x xs → xs) (empty zero)\n"
+        )
+        "no constructor of this name builds Bool";
+      rejects (fold ^ body) "ambiguous constructor");
   let decisions =
     {|
 data Reflects (A : Set) : Bool → Set where
