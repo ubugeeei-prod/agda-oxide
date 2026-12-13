@@ -2830,15 +2830,24 @@ and prune_neutral_arguments st level meta spine value =
                     tick st;
                     result rest
                 | [ EApp point; EApp path; _; _; _; _ ] -> (
-                    (* The recursive path is neutral in its own clauses.
-                       Its projections preserve the interval elimination.
-                       The definition may discard its ordinary arguments. *)
-                    match (force st path, force st point) with
-                    | VBlocked (fn, _, wait), VRigid (i, [])
+                    (* A recursive or abstract path is neutral while its
+                       clauses are unavailable. Reversing the interval
+                       preserves the same rigid variable. The definition
+                       may discard its ordinary arguments. *)
+                    match force st path with
+                    | VBlocked (fn, _, wait)
                       when wait = blocker
                            && undefined_function wait = fn
-                           && clause_neutral st fn ->
-                        This (contains st i mentioned)
+                           && clause_neutral st fn -> (
+                        let point = force st point in
+                        let coordinate =
+                          match interval_view st point with
+                          | Interval_complement inner -> force st inner
+                          | _ -> point
+                        in
+                        match coordinate with
+                        | VRigid (i, []) -> This (contains st i mentioned)
+                        | _ -> Null)
                     | _ -> Null)
                 | _ -> Null
               in

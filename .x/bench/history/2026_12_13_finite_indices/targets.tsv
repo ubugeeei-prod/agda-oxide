@@ -1,0 +1,16 @@
+Cubical/Algebra/Group/Abelianization/AbelianizationAsCoeq.agda	3
+Cubical/Algebra/Group/Abelianization/Properties.agda	0
+Cubical/Data/Fin.agda	0
+Cubical/Data/Fin/Arithmetic.agda	3
+Cubical/Data/Fin/LehmerCode.agda	3
+Cubical/Data/Fin/Properties.agda	0
+Cubical/Data/Int/Properties.agda	1
+Cubical/Data/IterativeSets/Nat.agda	0
+Cubical/Data/Sequence.agda	1
+Cubical/Data/Sequence/Base.agda	0
+Cubical/Data/Sequence/Properties.agda	1
+Cubical/HITs/FreeAbGroup.agda	0
+Cubical/HITs/FreeAbGroup/Base.agda	0
+Cubical/HITs/Modulo.agda	0
+Cubical/HITs/Modulo/FinEquiv.agda	0
+Cubical/HITs/Modulo/Properties.agda	0

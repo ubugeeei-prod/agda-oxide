@@ -267,7 +267,10 @@ let define_projected r ctx id spelling clauses =
           let depth = Core.depth e.core in
           Core.enter e.core;
           let lhs =
-            project (Patterns.Lhs_field (lhs, [ field ], r.token, after)) rest
+            let atom =
+              { Parse.first = r.token; last = r.token; form = Parse.Ident }
+            in
+            project (Patterns.Lhs_field (lhs, [ field ], atom, after)) rest
           in
           Core.restore_depth e.core depth;
           lhs

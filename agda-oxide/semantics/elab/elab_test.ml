@@ -573,6 +573,32 @@ test q p = choose (eta q) same p same
       in
       accepts ~options:cubical (source "p i");
       rejects ~options:cubical (source "q i") "!=<");
+  it "should infer a constructor over a reversed abstract path" (fun () ->
+      let source proof =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data Fin : Nat → Set where
+  zero : {n : Nat} → Fin (suc n)
+  suc : {n : Nat} → Fin n → Fin (suc n)
+module Hidden where
+  abstract
+    keep : {x y : Nat} → x ≡ y → x ≡ y
+    keep p = p
+rev : {x y : Nat} → x ≡ y → y ≡ x
+rev p i = p (primINeg i)
+cong : {A : Set} {B : A → Set} {x y : A} (f : (a : A) → B a) (p : x ≡ y) →
+       PathP (λ i → B (p i)) (f x) (f y)
+cong f p i = f (p i)
+test : (x y : Nat) → x ≡ y → suc y ≡ suc x
+test x y p = cong suc |}
+        ^ proof ^ "\n"
+      in
+      Source_cases.accepts ~bare:true ~options:cubical
+        (source "(rev (Hidden.keep p))");
+      Source_cases.rejects ~bare:true ~options:cubical
+        (source "(Hidden.keep p)") "!=<");
   it "should infer an overloaded successor over a recursive path" (fun () ->
       let congruence =
         interval

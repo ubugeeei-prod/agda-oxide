@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Finite indices](history/2026_12_13_finite_indices/README.md)
+checks 423 upstream roots including Fin, Modulo and abelianization.
+
 [Projected paths](history/2026_12_13_projected_paths/README.md)
 checks 413 upstream roots including queues, James and M-types.
 

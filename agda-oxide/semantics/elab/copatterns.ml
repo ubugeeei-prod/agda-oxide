@@ -46,8 +46,8 @@ let mixed_branches e ctx clauses =
         tokens a.first
     | _ -> false
   in
-  let field args (clause : Parse.clause) ids token after =
-    let atom = { Parse.first = token; last = token; form = Parse.Ident } in
+  let field args (clause : Parse.clause) ids (atom : Parse.expr) after =
+    let token = atom.first in
     (* The lambda resolves its projections inside the branch. Do not
        reinterpret a field as a dot pattern under a shadowing binder. *)
     let spelling = text e token in
@@ -100,8 +100,8 @@ let mixed_branches e ctx clauses =
         in
         let rhs =
           {
-            Parse.first = at;
-            last = at;
+            Parse.first = at.first;
+            last = at.last;
             form = Parse.Ext_lambda (None, fields);
           }
         in
@@ -129,7 +129,7 @@ let rec peel = function
   | Lhs_field (Lhs_name (_, head, before), field, token, after) ->
       Some
         ( field,
-          token,
+          token.first,
           before,
           after,
           fun name -> Lhs_name (name, head, before @ after) )
@@ -521,6 +521,79 @@ let splits_natural e auxiliary before data =
   | Function { tree = Some tree; _ } -> walk 0 0 (-1) tree
   | _ -> false
 
+(* A case tree that splits the variable at [slot], of type [type_], down
+   to an empty datatype: the variable itself, or a field of a record with
+   eta, recursively. Upstream's coverage checker finds such a split for a
+   field that no clause defines. [size] is the number of bound variables. *)
+let rec refutation e size slot type_ =
+  Core.tick e.core;
+  match Core.force e.core type_ with
+  | VDef (data, spine) -> (
+      match datatype_of e data with
+      | Some { record = false; defined = true; constructors = [||]; _ } ->
+          Some
+            (Split
+               {
+                 slot;
+                 data;
+                 branches = Iarray.of_list [];
+                 index_refinements = None;
+               })
+      | Some ({ record = true; eta = true; defined = true; _ } as info)
+        when Array.length info.constructors = 1 ->
+          let constructor = info.constructors.(0) in
+          let count = (constructor_of e constructor).fields in
+          let rec fields position type_ =
+            if position = count then None
+            else
+              match Core.force e.core type_ with
+              | VPi (_, domain, closure) -> (
+                  match
+                    refutation e (size + count) (size + position) domain
+                  with
+                  | Some _ as found -> found
+                  | None ->
+                      fields (position + 1)
+                        (Core.instantiate e.core closure
+                           (VRigid (size + position, []))))
+              | _ -> None
+          in
+          Option.map
+            (fun subtree ->
+              Split
+                {
+                  slot;
+                  data;
+                  branches = Iarray.of_list [ Some (count, subtree) ];
+                  index_refinements = None;
+                })
+            (fields 0
+               (List.fold_left (instantiate_pi e)
+                  (Core.global e.core constructor).type_value
+                  (take info.parameters (arguments_of_spine spine))))
+      | _ -> None)
+  | _ -> None
+
+(* A field can split on a natural in the telescope before its path.
+   Only replay a direct split on an argument of that telescope. *)
+let outer_natural e (ctx : ctx) before auxiliary =
+  let rec walk count = function
+    | Bind tree when count < before ->
+        Core.tick e.core;
+        walk (count + 1) tree
+    | Split { slot; data; index_refinements = None; _ }
+      when slot < count && slot_bound ctx slot
+           && (not (slot_binder ctx slot).irrelevant)
+           && builtin e "NATURAL" = Some data -> (
+        match Core.force e.core (slot_type ctx slot) with
+        | VDef (id, []) when id = data -> Some slot
+        | _ -> None)
+    | _ -> None
+  in
+  match (Core.global e.core auxiliary).definition with
+  | Function { tree = Some tree; _ } when e.core.nat_suc >= 0 -> walk 0 tree
+  | _ -> None
+
 (* Evaluate the compiled clauses directly. Path application at an endpoint
    would return the declared value without consulting any clause. Check
    fields in telescope order, using path eta at a path-valued field. *)
@@ -663,7 +736,42 @@ let check_boundary e head
                             VCon (e.core.nat_suc, [ VRigid (ctx.level, []) ])
                           in
                           check_at (bind e ctx "" binder input) successor
-                      | _ -> typed ())
+                      | _ -> (
+                          match
+                            outer_natural e ctx (ctx.level - later)
+                              auxiliaries.(index)
+                          with
+                          | None -> typed ()
+                          | Some slot ->
+                              (* A field may have no inputs after refinement, as
+                                 happens for a function out of Fin zero. *)
+                              let check_at scope value =
+                                let inner =
+                                  refine e scope ~flexible:slot slot value
+                                in
+                                let input = refresh e inner input in
+                                match
+                                  refutation e (inner.level + 1) inner.level
+                                    input
+                                with
+                                | Some _ -> ()
+                                | None ->
+                                    Core.equate_argument e.core
+                                      ~variable_type:(stack_ fun k ->
+                                        slot_type inner k)
+                                      inner.level (refresh e inner domain)
+                                      (refresh e inner field)
+                                      (refresh e inner target) [@nontail]
+                              in
+                              check_at ctx (VLit (Nat 0));
+                              let scope =
+                                bind e ctx "" (Core.explicit "")
+                                  (slot_type ctx slot)
+                              in
+                              check_at scope
+                                (VCon
+                                   (e.core.nat_suc, [ VRigid (ctx.level, []) ]))
+                          ))
                   | _ -> Core.equate e.core ctx.level field target)
               | Some _ ->
                   let fresh = VRigid (ctx.level, []) in
@@ -680,59 +788,6 @@ let check_boundary e head
     compare info auxiliaries parameters actual expected
   in
   List.iter check [ ("IZERO", left); ("IONE", right) ]
-
-(* A case tree that splits the variable at [slot], of type [type_], down
-   to an empty datatype: the variable itself, or a field of a record with
-   eta, recursively. Upstream's coverage checker finds such a split for a
-   field that no clause defines. [size] is the number of bound variables. *)
-let rec refutation e size slot type_ =
-  Core.tick e.core;
-  match Core.force e.core type_ with
-  | VDef (data, spine) -> (
-      match datatype_of e data with
-      | Some { record = false; defined = true; constructors = [||]; _ } ->
-          Some
-            (Split
-               {
-                 slot;
-                 data;
-                 branches = Iarray.of_list [];
-                 index_refinements = None;
-               })
-      | Some ({ record = true; eta = true; defined = true; _ } as info)
-        when Array.length info.constructors = 1 ->
-          let constructor = info.constructors.(0) in
-          let count = (constructor_of e constructor).fields in
-          let rec fields position type_ =
-            if position = count then None
-            else
-              match Core.force e.core type_ with
-              | VPi (_, domain, closure) -> (
-                  match
-                    refutation e (size + count) (size + position) domain
-                  with
-                  | Some _ as found -> found
-                  | None ->
-                      fields (position + 1)
-                        (Core.instantiate e.core closure
-                           (VRigid (size + position, []))))
-              | _ -> None
-          in
-          Option.map
-            (fun subtree ->
-              Split
-                {
-                  slot;
-                  data;
-                  branches = Iarray.of_list [ Some (count, subtree) ];
-                  index_refinements = None;
-                })
-            (fields 0
-               (List.fold_left (instantiate_pi e)
-                  (Core.global e.core constructor).type_value
-                  (take info.parameters (arguments_of_spine spine))))
-      | _ -> None)
-  | _ -> None
 
 (* Define each field that no clause gave by an absurd split on one of its
    arguments, or report it as missing. *)

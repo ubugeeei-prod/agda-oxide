@@ -296,6 +296,46 @@ get = local
       accepts ~options (program "f x");
       rejects ~options (program "f") "Bool → Bool !=< Bool";
       rejects ~options (program "missing") "not in scope: missing");
+  it "should preserve qualified fields when grouping mixed clauses" (fun () ->
+      let source rhs =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+record Pair : Set where
+  constructor pair
+  field a b : Nat
+fill : {n : Nat} → Pair
+Pair.a (fill {n = zero}) = 0
+Pair.b (fill {n = zero}) = |}
+        ^ rhs
+        ^ {|
+fill {n = suc n} = pair n n
+ok : fill {zero} ≡ pair 0 1
+ok = refl
+|}
+      in
+      accepts ~bare:true ~options (source "1");
+      rejects ~bare:true ~options (source "2") "!=<");
+  it "should refine an outer natural before comparing a function field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source rhs =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data Empty : Set where
+D : Nat → Set
+D zero = Empty
+D (suc n) = Nat
+record R (n : Nat) : Set where
+  field run : D n → Nat
+open R
+test : (n : Nat) (r : R n) → r ≡ r
+run (test (suc n) r i) x = |}
+        ^ rhs ^ "\n"
+      in
+      accepts ~bare:true ~options (source "run r x");
+      rejects ~bare:true ~options (source "zero") "at the endpoint i0");
   it "should check both branches of a natural split after projection" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let line zero successor =

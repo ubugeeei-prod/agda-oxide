@@ -275,7 +275,7 @@ and argument_pattern e ctx (tree : Parse.expr Mixfix.tree) =
 type lhs =
   | Lhs_ellipsis
   | Lhs_name of string * int * Parse.expr Mixfix.tree list
-  | Lhs_field of lhs * int list * int * Parse.expr Mixfix.tree list
+  | Lhs_field of lhs * int list * Parse.expr * Parse.expr Mixfix.tree list
 
 let rec lhs_root = function
   | Lhs_ellipsis -> None
@@ -328,7 +328,7 @@ let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
     when fields_of e ctx atom <> [] ->
       let field = fields_of e ctx atom in
       applied e ctx
-        (Lhs_field (lhs_of_tree e ctx record, field, atom.first, []))
+        (Lhs_field (lhs_of_tree e ctx record, field, atom, []))
         after
   | Mixfix.Apply
       ( Mixfix.Leaf atom,
@@ -339,7 +339,7 @@ let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
         (Lhs_field
            ( lhs_of_tree e ctx (tree_of ~sections:false e ctx record),
              field,
-             atom.first,
+             atom,
              [] ))
         after
   | Mixfix.Apply (head, arguments) ->
@@ -350,7 +350,7 @@ let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
       match (operator_fields e ctx name origin, arguments) with
       | (_ :: _ as fields), record :: after ->
           applied e ctx
-            (Lhs_field (lhs_of_tree e ctx record, fields, origin.first, []))
+            (Lhs_field (lhs_of_tree e ctx record, fields, origin, []))
             after
       | _ when qualified_operator origin ->
           fail e origin.first "a clause cannot define a qualified name"
@@ -370,7 +370,7 @@ and applied e ctx lhs arguments =
   | Mixfix.Leaf { form = Parse.Dot inner; _ } :: rest
     when projections_of e ctx inner <> [] ->
       let field = projections_of e ctx inner in
-      applied e ctx (Lhs_field (lhs, field, inner.first, [])) rest
+      applied e ctx (Lhs_field (lhs, field, inner, [])) rest
   | argument :: rest -> applied e ctx (extend_lhs e lhs argument) rest
 
 (* The function a tree would define as a clause head. *)
@@ -485,7 +485,7 @@ let rec build_nodes ~allow_named e ctx name
               fail e head ("this clause does not define " ^ name);
             (List.map (argument_pattern e ctx) arguments, [])
         | Lhs_field (_, _, field, _), _ ->
-            fail e field ("this projection does not define " ^ name)
+            fail e field.first ("this projection does not define " ^ name)
       in
       let with_patterns =
         inherited @ List.map (pattern_of e ctx) clause.with_patterns
