@@ -1123,17 +1123,31 @@ let check e group =
   (* Distinguish an ordinary argument of a path-valued field from
      a previously applied interval. *)
   and path_field env syntax x y path =
-    (* In [p s i], [p s] must be a direct application of the
-       original variable. Calls in [s] are still scanned separately. *)
-    let direct p =
-      match syntax with
-      | App (Var index, _) -> (
+    (* Recognise only ordinary applications of the original variable.
+       Calls in the arguments and both endpoints are scanned separately. *)
+    let rec direct p syntax spine =
+      Core.tick core;
+      match (syntax, spine) with
+      | App (fn, _), EApp _ :: rest -> direct p fn rest
+      | Var index, [] -> (
           match List.nth env index with VRigid (k, []) -> k = p | _ -> false)
       | _ -> false
     in
     match (x, y, path) with
+    | VCon (left, xs), VCon (right, ys), VRigid (p, (_ :: _ as spine))
+      when left = right && direct p syntax spine ->
+        (* The two endpoints can be built with the same constructor.
+           Compare the applied field with its pattern, not either endpoint.
+           Extra interval arguments on a split must not count as fields. *)
+        let arity = (Core.constructor_info core left).fields in
+        Core.charge core arity;
+        if
+          List.compare_length_with xs arity = 0
+          && List.compare_length_with ys arity = 0
+        then VRigid (p, EApp opaque :: spine)
+        else opaque
     | VRigid (_, []), VRigid (_, []), VRigid (p, ([ EApp _ ] as spine))
-      when direct p ->
+      when direct p syntax spine ->
         (* Agda's compareTerm' treats a variable followed by ordinary
            and interval applications as that variable. A lifted helper
            can pass [p s i] through without seeing the caller's split.
@@ -1150,7 +1164,7 @@ let check e group =
     | ( VRigid (a, [ EApp _ ]),
         VRigid (b, [ EApp _ ]),
         VRigid (p, ([ EApp _ ] as spine)) )
-      when direct p ->
+      when direct p syntax spine ->
         smaller_face env ~applied:true a b p spine
     | _ -> opaque
   and smaller_face env ~applied a b p spine =

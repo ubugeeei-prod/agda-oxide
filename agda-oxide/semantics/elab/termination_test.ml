@@ -150,6 +150,32 @@ module _ (S : Set) (s : S) (step : Nat → S) where
           rejects ~bare:true ~options (source argument)
             "termination checking failed for rec")
         [ "hub p i"; "hub (λ _ → hub p) i"; "p (step (rec (hub p i))) i" ]);
+  it "should check calls inside arguments of a path with constructed endpoints"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let program argument =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data Tree : Set where
+  leaf : Tree
+  up : Tree → Tree
+  box : (x y : Tree) → (Bool → Bool → up x ≡ up y) → Tree
+walk : Tree → I → Bool
+walk leaf i = true
+walk (up t) i = walk t i
+walk (box x y p) i = walk (|}
+        ^ argument ^ ") i\n"
+      in
+      accepts ~bare:true ~options (program "p true false i");
+      accepts ~bare:true ~options (program "p (walk x i) false i");
+      let reject argument =
+        rejects ~bare:true ~options (program argument)
+          "termination checking failed for walk"
+      in
+      reject "box x y p";
+      reject "p (walk (box x y p) i) false i");
   it "should retain a path field through a local function" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source argument =
