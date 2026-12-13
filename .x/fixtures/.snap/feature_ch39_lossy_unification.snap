@@ -3,6 +3,6 @@ ex02_constant_function	accept	unsupported	ch39_lossy_unification/ex02_constant_f
 ex03_constant_function_default	reject	rejected	ch39_lossy_unification/ex03_constant_function_default.agda:19:10: typing: unsolved metavariable: this implicit argument cannot be inferred
 ex04_lossy_commits_early	reject	unsupported	ch39_lossy_unification/ex04_lossy_commits_early.agda:1:1: typing: unsupported: option --lossy-unification
 ex05_default_finds_solution	accept	accepted
-ex06_injective_for_inference	accept	unsupported	ch39_lossy_unification/ex06_injective_for_inference.agda:1:1: typing: unsupported: option --no-require-unique-meta-solutions
+ex06_injective_for_inference	accept	unsupported	ch39_lossy_unification/ex06_injective_for_inference.agda:15:1: typing: unsupported: pragma INJECTIVE_FOR_INFERENCE
 ex07_bit_vectors	accept	unsupported	ch39_lossy_unification/ex07_bit_vectors.agda:1:1: typing: unsupported: option --lossy-unification
 ex08_bit_vectors_default	reject	rejected	ch39_lossy_unification/ex08_bit_vectors_default.agda:30:7: typing: unsolved metavariable: this implicit argument cannot be inferred

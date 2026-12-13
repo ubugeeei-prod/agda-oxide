@@ -2,7 +2,7 @@ ex01_display_form	accept	accepted
 ex02_display_unknown_name	reject	rejected	ch41_pragmas/ex02_display_unknown_name.agda:11:1: typing: [NotInScope] Not in scope: plus
 ex03_injective	accept	unsupported	ch41_pragmas/ex03_injective.agda:15:1: typing: unsupported: pragma INJECTIVE
 ex04_injective_missing	reject	rejected	ch41_pragmas/ex04_injective_missing.agda:15:15: typing: cannot decide whether the constructor refl applies: Fin n ≟ Fin m
-ex05_injective_for_inference	accept	unsupported	ch41_pragmas/ex05_injective_for_inference.agda:1:1: typing: unsupported: option --no-require-unique-meta-solutions
+ex05_injective_for_inference	accept	unsupported	ch41_pragmas/ex05_injective_for_inference.agda:23:3: typing: unsupported: pragma INJECTIVE_FOR_INFERENCE
 ex06_inline_noinline	accept	accepted
 ex07_inline_ctor	accept	unsupported	ch41_pragmas/ex07_inline_ctor.agda:18:1: typing: unsupported: INLINE on a coinductive constructor
 ex08_ctor_not_inlined	reject	rejected	ch41_pragmas/ex08_ctor_not_inlined.agda:16:1: typing: termination checking failed for nats: a recursive call does not decrease any argument

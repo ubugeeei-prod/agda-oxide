@@ -26,6 +26,35 @@ let () =
       ~imported:(options imported) "M"
   in
 
+  it "should keep the library option defaults and honor explicit overrides"
+    (fun () ->
+      let settings flags =
+        let o = options flags in
+        Options.(auto_inline o, infer_absurd_clauses o, hidden_argument_puns o)
+      in
+      let defaults = (false, true, false) in
+      assert_eq ~expected:defaults (settings []);
+      let enable =
+        "--auto-inline --no-infer-absurd-clauses --hidden-argument-puns"
+      in
+      assert_eq ~expected:(true, false, true) (settings [ enable ]);
+      assert_eq ~expected:defaults
+        (settings
+           [
+             enable;
+             "--no-auto-inline --infer-absurd-clauses --no-hidden-argument-puns";
+           ]));
+  it "should preserve the smallest valid search and termination depths"
+    (fun () ->
+      let check flag minimum get =
+        let option n = flag ^ "=" ^ string_of_int n in
+        assert_eq ~expected:minimum (get (options [ option minimum ]));
+        assert_eq ~expected:None (unsupported [ option minimum ]);
+        assert_eq ~expected:(Some flag) (unsupported [ option (minimum - 1) ])
+      in
+      check "--instance-search-depth" 0 Options.instance_search_depth;
+      check "--inversion-max-depth" 0 Options.inversion_max_depth;
+      check "--termination-depth" 1 Options.termination_depth);
   it "should reject options that Agda does not recognize" (fun () ->
       assert_eq ~expected:(Some "Unrecognized option: --foo")
         (error [ "--foo" ]);
