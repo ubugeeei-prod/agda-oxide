@@ -26,7 +26,7 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [Cubical upstream `f92da774`](.x/bench/history/2026_12_13_lattices/README.md) | ≥694 / 1,257 | 55.21% |
 | [Cubical v0.9](.x/bench/history/2026_12_13_remainder/README.md#pinned-packages) | 171 / 1,091 | 15.67% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
-| [agda-categories](.x/bench/history/2026_12_13_category_indices/README.md#deadline-retries) | ≥453 / 502 | 90.24% |
+| [agda-categories](.x/bench/history/2026_12_13_ag2o_replay/README.md#categories) | ≥457 / 502 | 91.04% |
 | [47 additional projects](.x/bench/history/2026_12_13_library_inputs/README.md) | ≥1,383 / 9,424 | 14.68% |
 
 Cubical upstream fixes a [square endpoint](.x/decisions/0705_square_endpoint_oracle.md)

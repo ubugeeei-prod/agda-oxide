@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[The installed Ag2O replay](history/2026_12_13_ag2o_replay/README.md)
+adds four agda-categories files and rechecks all 694 Cubical paths.
+
 [Lattices, finite sets and Kan extensions](history/2026_12_13_lattices/README.md)
 bring upstream Cubical to 694 confirmed modules.
 
