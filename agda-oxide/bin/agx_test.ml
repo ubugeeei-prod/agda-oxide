@@ -851,6 +851,47 @@ main (N.suc n) = N._*_ n n
           (result.status = Exec.Exited 0)
           ("unexpected result from the linked object: " ^ result.stderr))
   in
+  it "should compile factorial with the recursive result under multiplication"
+    (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+main : N.Nat → N.Nat
+main N.zero = 1
+main (N.suc k) = N._*_ (N.suc k) (main k)
+|}
+      in
+      let run code args =
+        run_with_exit ~input code [ "run"; "--nat"; args; "-" ]
+      in
+      let args = "0,1,2,5,10,20" in
+      let expected = "1\n1\n2\n120\n3628800\n2432902008176640000\n" in
+      equal_string ~expected (run 0 args).stdout;
+      equal_string ~expected:"" (run 1 "5,21").stdout;
+      Exec.with_directory (fun directory ->
+          let program = Filename.concat directory "factorial" in
+          ignore
+            (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+          let result = Exec.run [ program; args ] in
+          require (result.status = Exec.Exited 0) result.stderr;
+          equal_string ~expected result.stdout;
+          let overflow = Exec.run [ program; "5,21" ] in
+          require (overflow.status = Exec.Exited 1) overflow.stderr;
+          equal_string ~expected:"" overflow.stdout);
+      let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
+      check_object obj.stdout
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  int64_t expected = 1;
+  for (int64_t i = 0; i <= 20; ++i) {
+    if (i > 0) expected *= i;
+    if (agx_entry_nat(i) != expected) return 1;
+  }
+  return agx_entry_nat(21) != -1 || agx_entry_nat(-1) != -1;
+}
+|});
   it "should link a bounded tail loop and report exhaustion before output"
     (fun () ->
       let input =

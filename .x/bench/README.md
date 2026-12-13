@@ -498,6 +498,8 @@ the same workload.
 
 ## Native execution
 
+[Primitive recursion](history/2026_12_14_primitive_recursion/README.md) compares two ways to compute triangular numbers on portable and native backends.
+
 [Runtime tail calls](history/2026_12_14_tail_calls/README.md) compare portable and native loops on the same 4,096 inputs.
 
 [Natural batches](history/2026_12_14_natural_cases/README.md#returning-an-array-of-results) reduce per-input allocations on both backends.

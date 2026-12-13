@@ -249,6 +249,52 @@ main (N.suc (N.suc n)) = N._*_ n n
           assert_eq ~expected:(Ok max_int) (Nat_jit.call code 4096);
           assert_eq ~expected:(Error Scalar.out_of_range)
             (Nat_jit.call code 4097)));
+  it "should reuse the predecessor result in both arguments" (fun () ->
+      both
+        "main : N.Nat → N.Nat\n\
+         main N.zero = 1\n\
+         main (N.suc x) = N._+_ (main x) (main x)\n" (fun code ->
+          assert_eq
+            ~expected:(Ok [| 1; 1024; 2; 1 lsl 61 |])
+            (Nat_jit.batch code [| 0; 10; 1; 61 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 62)));
+  it "should keep the original scrutinee and its predecessor distinct"
+    (fun () ->
+      let program =
+        "sum : N.Nat → N.Nat\n\
+         sum N.zero = 0\n\
+         sum n@(N.suc k) = N._+_ n (sum k)\n" ^ main "sum (N._-_ x 1)"
+      in
+      both program (fun code ->
+          assert_eq
+            ~expected:(Ok [| 0; 0; 1; 55; 8390656 |])
+            (Nat_jit.batch code [| 0; 1; 2; 11; 4097 |]);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 4098)));
+  it "should count each fold step once and keep overflow sticky" (fun () ->
+      let body z expr =
+        "main : N.Nat → N.Nat\nmain N.zero = " ^ z ^ "\nmain (N.suc x) = "
+        ^ expr ^ "\n"
+      in
+      both (body "0" "N.suc (main x)") (fun code ->
+          assert_eq ~expected:(Ok 4096) (Nat_jit.call code 4096);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.batch code [| 2; max_int |]));
+      both
+        (body (string_of_int (max_int - 4096)) "N.suc (main x)")
+        (fun code ->
+          assert_eq ~expected:(Ok max_int) (Nat_jit.call code 4096);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code 4097));
+      both
+        (body (string_of_int max_int) "N._*_ (N.suc (main x)) 0")
+        (fun code ->
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 2);
+          assert_eq ~expected:(Ok max_int) (Nat_jit.call code 0)));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -259,8 +305,13 @@ main (N.suc (N.suc n)) = N._*_ n n
           "postulate main : N.Nat → N.Nat\n";
           "main : N.Nat\nmain = 0\n";
           "main : {x : N.Nat} → N.Nat\nmain {x} = x\n";
-          "main : N.Nat → N.Nat\n\
+          "{-# NON_TERMINATING #-}\n\
+           main : N.Nat → N.Nat\n\
            main N.zero = 0\n\
+           main (N.suc x) = N.suc (main (N.suc x))\n";
+          "{-# NON_TERMINATING #-}\n\
+           main : N.Nat → N.Nat\n\
+           main N.zero = main 0\n\
            main (N.suc x) = N.suc (main x)\n";
           "{-# NON_TERMINATING #-}\nmain : N.Nat → N.Nat\nmain n = main n\n";
           "down : N.Nat → N.Nat\ndown N.zero = 0\ndown (N.suc n) = down n\n"

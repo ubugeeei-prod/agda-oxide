@@ -231,3 +231,116 @@ agreement fuel step =
 entry-agreement : (step : Args → Transfer) (args : Args) →
   E._≡_ (tail-native 4096 (encoded step) args) (tail-reference 4096 step args)
 entry-agreement = agreement 4096
+
+-- Natural primitive recursion. A step reads its predecessor index and the
+-- previous answer. An overflowing operand poisons the entire computation.
+Step : Set
+Step = N.Nat → N.Nat → Trace
+
+apply-step : Step → N.Nat → Outcome → Outcome
+apply-step _ _ overflow = overflow
+apply-step step k (represented a) = reference (step k a)
+
+recursive : Trace → Step → N.Nat → Outcome
+recursive z _ N.zero = reference z
+recursive z step (N.suc k) = apply-step step k (recursive z step k)
+
+advance : Step → N.Nat → Registers → Registers
+advance step k (pair failed a) = collect failed (step k a)
+
+advance-preserves : (step : Step) (k : N.Nat) (acc : Registers) →
+  E._≡_ (finish (advance step k acc)) (apply-step step k (finish acc))
+advance-preserves step k (pair B.false a)
+  rewrite finish-collect B.false (step k a) = preservation (step k a)
+advance-preserves step k (pair B.true a)
+  rewrite finish-collect B.true (step k a) = sticky (step k a)
+
+-- At zero fuel the current step still runs. Its overflow takes priority
+-- over the failed request to enter the loop again.
+timeout : Outcome → LoopOutcome
+timeout overflow = stopped overflow
+timeout (represented _) = exhausted
+
+countdown : Step → N.Nat → N.Nat → N.Nat → Registers → LoopOutcome
+countdown _ _ N.zero _ acc = stopped (finish acc)
+countdown step N.zero (N.suc _) k acc = timeout (finish (advance step k acc))
+countdown step (N.suc fuel) (N.suc left) k acc =
+  countdown step fuel left (N.suc k) (advance step k acc)
+
+bottom-up : Trace → Step → N.Nat → N.Nat → LoopOutcome
+bottom-up z step fuel n = countdown step fuel n N.zero (collect B.false z)
+
+-- A backend can exit immediately on failure instead of carrying the
+-- sticky flag through all remaining iterations.
+advance-failed : (step : Step) (k : N.Nat) (acc : Registers) →
+  E._≡_ (finish acc) overflow → E._≡_ (finish (advance step k acc)) overflow
+advance-failed step k acc bad rewrite advance-preserves step k acc | bad = E.refl
+
+countdown-failed : (step : Step) (fuel left k : N.Nat) (acc : Registers) →
+  E._≡_ (finish acc) overflow →
+  E._≡_ (countdown step fuel left k acc) (stopped overflow)
+countdown-failed _ _ N.zero _ acc bad rewrite bad = E.refl
+countdown-failed step N.zero (N.suc _) k acc bad
+  rewrite advance-failed step k acc bad = E.refl
+countdown-failed step (N.suc fuel) (N.suc left) k acc bad =
+  countdown-failed step fuel left (N.suc k) (advance step k acc)
+    (advance-failed step k acc bad)
+
+-- At entry to iteration k the accumulator represents f k.
+initial : (z : Trace) → E._≡_ (finish (collect B.false z)) (reference z)
+initial z rewrite finish-collect B.false z = preservation z
+
+invariant : (z : Trace) (step : Step) (k : N.Nat) (acc : Registers) →
+  E._≡_ (finish acc) (recursive z step k) →
+  E._≡_ (finish (advance step k acc)) (recursive z step (N.suc k))
+invariant z step k acc ih rewrite advance-preserves step k acc | ih = E.refl
+
+data AtMost : N.Nat → N.Nat → Set where
+  none : {m : N.Nat} → AtMost N.zero m
+  more : {n m : N.Nat} → AtMost n m → AtMost (N.suc n) (N.suc m)
+
+add-zero : (k : N.Nat) → E._≡_ (N._+_ k N.zero) k
+add-zero N.zero = E.refl
+add-zero (N.suc k) rewrite add-zero k = E.refl
+
+shift : (k n : N.Nat) → E._≡_ (N._+_ k (N.suc n)) (N._+_ (N.suc k) n)
+shift N.zero _ = E.refl
+shift (N.suc k) n rewrite shift k n = E.refl
+
+countdown-preserves : (z : Trace) (step : Step) (fuel left k : N.Nat)
+                      (acc : Registers) → AtMost left fuel →
+  E._≡_ (finish acc) (recursive z step k) →
+  E._≡_ (countdown step fuel left k acc)
+         (stopped (recursive z step (N._+_ k left)))
+countdown-preserves z step _ N.zero k acc none ih
+  rewrite add-zero k | ih = E.refl
+countdown-preserves z step (N.suc fuel) (N.suc left) k acc (more fits) ih
+  rewrite shift k left =
+  countdown-preserves z step fuel left (N.suc k) (advance step k acc) fits
+    (invariant z step k acc ih)
+
+bottom-up-preserves : (z : Trace) (step : Step) (fuel n : N.Nat) →
+  AtMost n fuel →
+  E._≡_ (bottom-up z step fuel n) (stopped (recursive z step n))
+bottom-up-preserves z step fuel n fits =
+  countdown-preserves z step fuel n N.zero (collect B.false z) fits (initial z)
+
+-- With too little fuel we observe exactly one more step than the number
+-- of permitted reentries. A later overflow cannot change this result.
+countdown-short : (z : Trace) (step : Step) (fuel left k : N.Nat)
+                  (acc : Registers) → AtMost (N.suc fuel) left →
+  E._≡_ (finish acc) (recursive z step k) →
+  E._≡_ (countdown step fuel left k acc)
+         (timeout (recursive z step (N._+_ k (N.suc fuel))))
+countdown-short z step N.zero (N.suc _) k acc (more _) ih
+  rewrite shift k N.zero | add-zero k | invariant z step k acc ih = E.refl
+countdown-short z step (N.suc fuel) (N.suc left) k acc (more short) ih
+  rewrite shift k (N.suc fuel) =
+  countdown-short z step fuel left (N.suc k) (advance step k acc) short
+    (invariant z step k acc ih)
+
+bottom-up-short : (z : Trace) (step : Step) (fuel n : N.Nat) →
+  AtMost (N.suc fuel) n →
+  E._≡_ (bottom-up z step fuel n) (timeout (recursive z step (N.suc fuel)))
+bottom-up-short z step fuel n short =
+  countdown-short z step fuel n N.zero (collect B.false z) short (initial z)

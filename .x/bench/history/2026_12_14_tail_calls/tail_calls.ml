@@ -11,7 +11,23 @@ main : N.Nat → N.Nat
 main n = sum 0 n
 |}
 
+let primitive =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+main : N.Nat → N.Nat
+main N.zero = 0
+main (N.suc k) = N._+_ (N.suc k) (main k)
+|}
+
 let () =
+  let source, args =
+    match Array.to_list Sys.argv with
+    | _ :: "--primitive" :: args -> (primitive, args)
+    | _ :: args -> (source, args)
+    | [] -> invalid_arg "missing program name"
+  in
   let checked =
     match Check.run ~path:"sample.agda" source with
     | Ok checked -> checked
@@ -41,8 +57,8 @@ let () =
     Printf.printf "%d,%b,%b,%d,%.6f,%.0f\n%!" pair native fresh size elapsed
       bytes
   in
-  match Array.to_list Sys.argv with
-  | [ _; "--check" ] ->
+  match args with
+  | [ "--check" ] ->
       let evaluate native =
         Result.get_ok (Nat_jit.batch (prepare native) inputs)
       in
@@ -53,7 +69,7 @@ let () =
             failwith "wrong batch";
           Printf.printf "%d,%d\n" n expected.(i))
         inputs
-  | [ _ ] ->
+  | [] ->
       print_endline "pair,native,fresh,body_bytes,seconds,ocaml_bytes";
       for pair = 1 to 5 do
         let first = pair mod 2 = 0 in
@@ -63,4 +79,4 @@ let () =
             sample pair (not first) fresh)
           [ true; false ]
       done
-  | _ -> invalid_arg "usage: tail_calls [--check]"
+  | _ -> invalid_arg "usage: tail_calls [--primitive] [--check]"

@@ -3,8 +3,6 @@ let describe, assert_eq, require = Test.(describe, assert_eq, require)
 let () =
   describe "tail_calls" @@ fun it ->
   it "should match a running sum across sixteen complete cycles" (fun () ->
-      let result = Exec.run [ Sys.argv.(1); "--check" ] in
-      require (result.status = Exec.Exited 0) result.stderr;
       let expected = Buffer.create 40960 in
       for _ = 1 to 16 do
         let sum = ref 0 in
@@ -13,7 +11,12 @@ let () =
           Printf.bprintf expected "%d,%d\n" i !sum
         done
       done;
-      assert_eq ~expected:(Buffer.contents expected) result.stdout);
+      List.iter
+        (fun args ->
+          let result = Exec.run (Sys.argv.(1) :: args) in
+          require (result.status = Exec.Exited 0) result.stderr;
+          assert_eq ~expected:(Buffer.contents expected) result.stdout)
+        [ [ "--check" ]; [ "--primitive"; "--check" ] ]);
   let rows file =
     In_channel.with_open_bin file In_channel.input_lines
     |> List.tl

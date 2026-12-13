@@ -73,6 +73,9 @@ let build checked entry target =
     if id = owner && target = None then raise_notrace (Recursive id);
     Scalar.earlier ~owner id
   in
+  (* Only the successor clause of a unary fold may read this register.
+     Calls from other functions still require an earlier definition. *)
+  let previous = ref None in
   let rec invoke ?loop id arguments =
     let arity = List.length arguments in
     let rec bind env size pending tree =
@@ -149,6 +152,14 @@ let build checked entry target =
         if d <> datatype then
           Scalar.unsupported "expected a closed natural definition";
         read id [] body
+    | Core.App (Core.Def id, Core.Var i) when id = owner && i >= 0 -> (
+        visit ();
+        match (!previous, List.nth_opt env i) with
+        | Some (fn, index, answer), Some x when fn = id && x = index -> answer
+        | _ ->
+            if target = None then raise_notrace (Recursive id);
+            Scalar.unsupported "expected recursion on the immediate predecessor"
+        )
     | Core.App (Core.Def id, argument) ->
         earlier ~owner id;
         let arg = read owner env argument in
@@ -181,11 +192,41 @@ let build checked entry target =
         collect head [ last ] 1
     | _ -> Scalar.unsupported "unsupported runtime natural expression"
   in
+  (* Match a single split, preserving the existing tail-call lowering
+     for direct calls. Ignore aliases only during this bounded lookahead.
+     The actual traversal checks and charges every alias in both clauses. *)
+  let rec non_tail depth id = function
+    | Core.Bound (_, body) when depth > 0 -> non_tail (depth - 1) id body
+    | Core.Body term -> tail_arguments id term = None
+    | _ -> false
+  in
+  let clause id env tree =
+    let rec bind env tree =
+      visit ();
+      match tree with
+      | Core.Bound (Core.Var i, body) when i >= 0 && i < List.length env ->
+          bind (List.nth env i :: env) body
+      | Core.Body term -> read id env term
+      | _ -> Scalar.unsupported "expected a natural recursion clause"
+    in
+    bind env tree
+  in
+  let loop initial compile =
+    let base = !count in
+    let setup =
+      { steps = Array.of_list (List.rev !instructions); output = Literal 0 }
+    in
+    instructions := [];
+    (* Reserve disjoint current and next state. *)
+    count := base + (2 * Array.length initial);
+    let body = block (fun () -> compile base) in
+    { slots = !count; body; loop = Some { setup; base; initial } }
+  in
   match target with
   | None ->
       let body = block (fun () -> invoke entry [ Input ]) in
       { slots = !count; body; loop = None }
-  | Some id ->
+  | Some id -> (
       let initial =
         if id = entry then [| Input |]
         else (
@@ -203,18 +244,44 @@ let build checked entry target =
       in
       let arity = Array.length initial in
       if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";
-      let setup =
-        { steps = Array.of_list (List.rev !instructions); output = Literal 0 }
-      in
-      instructions := [];
-      let base = !count in
-      (* Reserve disjoint current and next state so a permutation such as
-         (a,b,n) -> (b,a+b,n-1) reads the old tuple in full. *)
-      count := base + (2 * arity);
-      let formals = List.init arity (fun i -> Register (base + i)) in
-      let loop = (base, ref [], Array.make arity true) in
-      let body = block (fun () -> invoke ~loop id formals) in
-      { slots = !count; body; loop = Some { setup; base; initial } }
+      match Scalar.natural_function checked ~datatype ~arity id with
+      | Core.Bind
+          (Core.Split
+            {
+              slot = 0;
+              data;
+              branches = [: Some (0, z); Some (1, s) :];
+              index_refinements = None;
+            })
+        when arity = 1 && data = datatype && non_tail !remaining id s ->
+          visit ();
+          visit ();
+          let seed = clause id [ Literal 0 ] z in
+          (* At the header the answer is f(index), with index + remaining
+             equal to the initial argument. Only a checked occurrence of
+             f(index) may reuse it. No runtime call stack is needed. *)
+          loop
+            [| initial.(0); Literal 0; seed |]
+            (fun base ->
+              let test = Register base
+              and index = Register (base + 1)
+              and answer = Register (base + 2) in
+              let zero = { steps = [||]; output = answer } in
+              let successor =
+                block (fun () ->
+                    let rest = emit Scalar.Minus test (Literal 1) in
+                    let next = emit Scalar.Plus index (Literal 1) in
+                    previous := Some (id, index, answer);
+                    let value = clause id [ index; next ] s in
+                    let args = [| rest; next; value |] in
+                    assign (fun dst -> Repeat { dst; base; args }))
+              in
+              assign (fun dst -> Split { dst; test; zero; successor }))
+      | _ ->
+          loop initial (fun base ->
+              let formals = List.init arity (fun i -> Register (base + i)) in
+              let state = (base, ref [], Array.make arity true) in
+              invoke ~loop:state id formals))
 
 let lower checked entry =
   try build checked entry None
