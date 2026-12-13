@@ -2,6 +2,11 @@
 
 ## Project coverage
 
+[Additional library checks](history/2026_12_14_library_frontier/README.md) bring the 47 smaller projects to 1,402 confirmed files.
+
+[Local path types](history/2026_12_14_local_path_types/README.md)
+bring upstream Cubical to [772 confirmed modules](history/2026_12_14_local_path_types/checked.txt).
+
 [Projecting transported results](../decisions/1158_project_transport_results.md)
 restores Sets and FinSet.Base under the default checking limits.
 
