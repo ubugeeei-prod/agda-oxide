@@ -4,6 +4,23 @@ open Source_cases
 
 let () =
   describe "clauses" @@ fun it ->
+  it "should retain a trailing binder's sort obligation during a local split"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source domain =
+        "open import Agda.Builtin.Nat\n" ^ "constant : " ^ domain
+        ^ " → Nat\nconstant _ = zero\n" ^ "use : Nat → " ^ domain
+        ^ {| → Nat
+use n s =
+  let f : ∀ (x y : Nat) z → Nat
+      f = λ { x zero → constant
+            ; zero (suc y) → constant
+            ; (suc x) (suc y) → constant }
+  in f n n s
+|}
+      in
+      accepts ~bare:true ~options (source "Nat");
+      rejects ~bare:true ~options (source "SSet") "SSet₁ !=< Set");
   it "should infer an empty argument after a written path coordinate" (fun () ->
       let source options body =
         "{-# OPTIONS --safe --cubical " ^ options ^ " #-}\n"

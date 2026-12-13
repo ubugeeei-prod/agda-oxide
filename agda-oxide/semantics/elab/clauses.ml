@@ -480,6 +480,42 @@ let check_fibrant_split e (p : problem) variable data token =
       | Some (VSort VInterval_universe) -> domain
       | _ -> false
     in
+    (* A trailing unannotated binder can have a known sort before its
+       domain is solved. Its own outstanding universe obligation still
+       checks the solution. The interval exception for these binders is
+       also a permitted domain. Inspect the codomain under a fresh slot. *)
+    let pending_binder () =
+      match Core.force e.core p.target with
+      | VPi (binder, domain, body) when e.defer_local_types -> (
+          match Core.force e.core domain with
+          | VFlex (meta, args)
+            when List.exists
+                   (fun obligation ->
+                     Core.tick e.core;
+                     match
+                       (obligation.obligation_meta, obligation.obligation_type)
+                     with
+                     | VFlex (id, original), VSort (VUniverse _) ->
+                         obligation.obligation_binder && id = meta
+                         && List.equal
+                              (fun a b ->
+                                Core.tick e.core;
+                                match (a, b) with
+                                | EApp _, EApp _ -> true
+                                | _ -> false)
+                              original args
+                     | _ -> false)
+                   e.obligations -> (
+              let inner = bind e p.ctx "" binder domain in
+              let result =
+                Core.instantiate e.core body (VRigid (p.ctx.level, []))
+              in
+              match Option.map (Core.force e.core) (type_of e inner result) with
+              | Some (VSort (VUniverse _ | VOmega _)) -> true
+              | _ -> false)
+          | _ -> false)
+      | _ -> false
+    in
     let reject target =
       raise
         (Undecided_split
@@ -488,7 +524,8 @@ let check_fibrant_split e (p : problem) variable data token =
              ^ show e p.ctx (slot_type p.ctx variable)
              ^ " unless " ^ target ^ " is also fibrant" ))
     in
-    if not (permitted ~domain:false p.target) then reject "target type";
+    if not (permitted ~domain:false p.target || pending_binder ()) then
+      reject "target type";
     let rec check count = function
       | ty :: rest when count > 0 ->
           Core.tick e.core;
