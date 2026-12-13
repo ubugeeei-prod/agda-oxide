@@ -4019,6 +4019,22 @@ and restrict_datatype_arguments ?projection st level meta spine value =
             other <> meta && full_context level args
             && full_context (level - 1) spine
             && local < level - 1
+        | VRigid (local, []), 1, VFlex (other, args), 1
+        | VFlex (other, args), 1, VRigid (local, []), 1 ->
+            (* [?p Γ = lsuc (a ⊔ ?b Γ i)] also fixes a single universe.
+               Generalization can move [i] past earlier arguments. Removing
+               exactly that slot must recover the complete outer context. *)
+            let rec extended size = function
+              | EApp (VRigid (i, [])) :: rest ->
+                  tick st;
+                  if i = level - 1 then full_context size rest
+                  else size > 0 && i = size - 1 && extended (size - 1) rest
+              | _ -> false
+            in
+            other <> meta
+            && local < level - 1
+            && full_context (level - 1) spine
+            && extended (level - 1) args
         | _ -> false)
     | VSort (VUniverse _ | VProposition _ | VStrict _) | VPi _ -> true
     | _ -> false

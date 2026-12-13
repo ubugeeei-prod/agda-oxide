@@ -588,6 +588,36 @@ test x y = ok
       rejects ~bare:true (meets "b" "b") "unsolved metavariable";
       rejects ~bare:true (meets "a" "lsuc b") "unsolved metavariable");
 
+  it "should infer a motive level only when both bounds determine it" (fun () ->
+      let motive left right =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Bool
+
+private variable a : Level
+
+data Box : Set where
+  box : Bool → Box
+
+elim : ∀ {c} {P : Box → Set c} → ((x : Bool) → P (box x)) → (t : Box) → P t
+elim k (box x) = k x
+
+data Wrap (a b : Level) (t : Box) : Set (lsuc (a ⊔ b)) where
+  wrap : (a ⊔ b) ≡ |}
+        ^ left ^ " → (a ⊔ b) ≡ " ^ right
+        ^ {| → Wrap a b t
+
+test : (t : Box) → Wrap a _ t
+test = elim (λ x → wrap refl refl)
+|}
+      in
+      accepts ~bare:true (motive "a" "b");
+      accepts ~bare:true (motive "b" "a");
+      rejects ~bare:true (motive "a" "a") "unsolved metavariable";
+      rejects ~bare:true (motive "b" "b") "unsolved metavariable";
+      rejects ~bare:true (motive "a" "(lsuc a)") "!=<");
+
   it "should infer the level of a relation path from its endpoints" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let relation left right sort =

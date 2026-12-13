@@ -316,6 +316,27 @@ module RelationLevels where
     computes : inferred ≡ P (λ i → A i → A i → Set b) (R lo) (R hi)
     computes = refl
 
+-- The motive of elim must have one fixed universe, lsuc (a ⊔ b).
+-- At the constructor, the two bounds then force b to be a.
+module MotiveLevels where
+  open import Agda.Primitive using (lsuc)
+  private variable a : Level
+
+  data Box : Set where
+    box : Bool → Box
+
+  elim : ∀ {c} {P : Box → Set c} → ((x : Bool) → P (box x)) → (t : Box) → P t
+  elim k (box x) = k x
+
+  data Wrap (a b : Level) (t : Box) : Set (lsuc (a ⊔ b)) where
+    wrap : (a ⊔ b) ≡ a → (a ⊔ b) ≡ b → Wrap a b t
+
+  infer : (t : Box) → Wrap a _ t
+  infer = elim (λ x → wrap refl refl)
+
+  computes : ∀ {a} (x : Bool) → infer {a} (box x) ≡ wrap {a} {a} {box x} refl refl
+  computes x = refl
+
 -- Generalization places a before the written X in the telescope.
 -- The implicit level in the result was created in the opposite order.
 module PermutedLevels where
