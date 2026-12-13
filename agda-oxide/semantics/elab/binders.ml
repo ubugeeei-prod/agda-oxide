@@ -114,6 +114,9 @@ let bind_pattern ?(lambda = false) e ctx tree term type_ =
     if lambda then Some "an irrelevant record field in a lambda binder"
     else None
   in
+  (* Consecutive let patterns can shadow each other, but each pattern
+     must bind each name at most once. *)
+  let names = ref (Spellings.of_list []) in
   visit_pattern ~irrelevant_error e ctx tree term type_
     (fun token spelling (binder : binder) term type_ ->
       let define spelling =
@@ -141,8 +144,9 @@ let bind_pattern ?(lambda = false) e ctx tree term type_ =
       in
       if spelling = "" then candidate (define "") None
       else (
-        if lambda && Spellings.mem spelling e.declared then
+        if Spellings.mem spelling (if lambda then e.declared else !names) then
           fail e token ("repeated pattern variable: " ^ spelling);
+        if not lambda then names := Spellings.add spelling !names;
         let id = define spelling in
         declare e spelling (global_entity id ctx.level 0);
         candidate id (Some spelling)))

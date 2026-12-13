@@ -329,6 +329,12 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
     e.defined <- [];
     conceal e
   in
+  (* A literal record pattern binds its fields immediately in a let. It
+     cannot be grouped with the clauses of a surrounding definition. *)
+  let record_binding (clause : Parse.clause) =
+    e.shadowing
+    && match clause.lhs.form with Record_expr _ -> true | _ -> false
+  in
   let rec loop (list : Parse.declaration list) (on_anonymous @ local) =
     let prefix =
       match list with
@@ -338,6 +344,16 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
     in
     match list with
     | [] -> ()
+    | { decl = Parse.Clause clause; token } :: rest when record_binding clause
+      ->
+        if
+          clause.withs <> [] || clause.rewrites <> [] || clause.using_ <> []
+          || clause.with_patterns <> [] || clause.where_ <> None
+          || clause.rhs = None || clause.catchall <> None
+        then fail e token "not a valid let binding";
+        pattern_binding e !ctx token clause;
+        step token;
+        loop rest on_anonymous
     | first :: _
       when match first.decl with
            | Parse.Clause _ -> true
@@ -352,7 +368,7 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
                   invalid_catchall e token;
                   run clauses pending rest)
           | ({ decl = Parse.Clause clause; token } : Parse.declaration) :: rest
-            ->
+            when not (record_binding clause) ->
               (* Agda retains no pragma range on the first clause. *)
               let clause =
                 match pending with

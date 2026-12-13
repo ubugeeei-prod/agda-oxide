@@ -538,7 +538,10 @@ and declaration_in ~interleaved cursor =
                 };
           })
         else if word cursor "data" then data cursor first
-        else if word cursor "record" then record cursor first
+        else if word cursor "record" then
+          if raw_kind cursor (cursor.position + 1) = Lex.Left_brace then
+            clause_or_signature cursor first
+          else record cursor first
         else if word cursor "module" then module_ cursor first ~opened:false
         else if word cursor "open" then (
           ignore (take cursor);

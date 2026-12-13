@@ -102,6 +102,72 @@ w = refl
       rejects
         (product ^ "bad : ℕ × ℕ → ℕ\nbad p = a\n  where\n  a , b = p\n")
         "missing type signature for _,_");
+  it "should bind selected record fields in the rest of a let" (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Nat
+record R : Set where
+  field from to : Nat
+|}
+      in
+      accepts ~bare:true ~options
+        (source
+       ^ {|
+open import Agda.Builtin.Equality
+pick : R → Nat
+pick r = let record { from = from } = r in from
+first : pick (record { to = 2 ; from = 1 }) ≡ 1
+first = refl
+both : R → Nat
+both r = let s = r
+             record { to = x ; from = y } = s
+             record { from = x } = s
+         in x + y
+twice : both (record { to = 2 ; from = 1 }) ≡ 2
+twice = refl
+record Outer : Set where
+  field inner : R
+read : Outer → Nat
+read outer = let record { inner = record { from = x } } = outer in x
+|}
+        );
+      let reject pattern body =
+        rejects ~bare:true ~options
+          (source ^ "test : R → Nat\ntest r = let record { " ^ pattern
+         ^ " } = r in " ^ body ^ "\n")
+      in
+      reject "from = x ; to = x" "x" "repeated pattern variable: x";
+      reject "from = x ; from = y" "x" "duplicate record field";
+      reject "unknown = x" "x" "no record in scope";
+      reject "from = zero" "zero" "record with eta";
+      reject "to = _" "from" "not in scope: from";
+      reject "to = f x" "zero" "only a constructor";
+      rejects ~bare:true ~options
+        (source
+       ^ "test : R → Nat\ntest r = x where\n  record { from = x } = r\n")
+        "expected a function clause");
+  it "should introduce the hidden index before the record pattern let"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source =
+        {|
+record Maps (A B : Set) : Set where
+  field to : A → B
+module M (X : Set) (P Q : X → Set) where
+  transfer : ({x : X} → Maps (P x) (Q x)) → ({x : X} → P x) → {x : X} → Q x
+  transfer h = λ f → let record { to = g } = h in |}
+      in
+      accepts ~bare:true ~options (source ^ "g f\n");
+      rejects ~bare:true ~options (source ^ "λ {x} → g f\n") "a lambda cannot";
+      rejects ~bare:true ~options
+        {|
+record Maps (A B : Set) : Set where
+  field to : A → B
+unused : {X : Set} {P Q : X → Set} → ({x : X} → Maps (P x) (Q x)) → Set₁
+unused h = let record { to = g } = h in Set
+|}
+        "unsolved metavariable");
   let boxes =
     {|
 record Box : Set where

@@ -615,10 +615,29 @@ let rec check e ctx (expr : Parse.expr) expected =
           with
           | Some term when Kernel.verify e ctx term expected -> term
           | _ -> fail e expr.first "unsolved goal"))
-  | Parse.Let (declarations, body) ->
-      fst
-        (e.hooks.local_block_term e ctx declarations (fun ctx ->
-             (check e ctx body expected, expected)))
+  | Parse.Let (declarations, body) -> (
+      match Core.force e.core expected with
+      | VPi (binder, domain, closure)
+        when binder.visibility <> Explicit
+             && List.exists
+                  (fun (d : Parse.declaration) ->
+                    Core.tick e.core;
+                    match d.decl with
+                    | Clause { lhs = { form = Record_expr _; _ }; _ } -> true
+                    | _ -> false)
+                  declarations ->
+          (* The record may itself be an implicit function. Its inserted
+             argument must see the same hidden binder as the projected
+             field's use. Introduce it before checking the binding. *)
+          let inner = bind e ctx "" binder domain in
+          Lam
+            ( binder,
+              check e inner expr
+                (Core.instantiate e.core closure (VRigid (ctx.level, []))) )
+      | _ ->
+          fst
+            (e.hooks.local_block_term e ctx declarations (fun ctx ->
+                 (check e ctx body expected, expected))))
   | Parse.Generated key -> generated e key ctx expected
   | Parse.Underscore when e.erasing <> 0 ->
       (* Keep the whole evidence goal visible to conversion. An inserted

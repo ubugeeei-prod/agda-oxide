@@ -37,6 +37,18 @@ let () =
         ->
           equal_int ~expected:1 (List.length (Parse.declarations file))
       | _ -> fail "a mixed instance delimiter changed the module header");
+  it "should parse a record pattern in a let as a clause" (fun () ->
+      let outer =
+        clause
+          (List.hd
+             (declarations "f r = let record { x = a ; y = b } = r in a\n"))
+      in
+      match outer.rhs with
+      | Some { form = Let ([ binding ], _); _ } -> (
+          match (clause binding).lhs.form with
+          | Record_expr [ _; _ ] -> ()
+          | _ -> fail "expected two record field patterns")
+      | _ -> fail "expected a single let binding");
   it "should separate siblings and continuations by layout" (fun () ->
       equal_int ~expected:2 (List.length (declarations "f : Set₁\nf = Set\n"));
       equal_int ~expected:2
