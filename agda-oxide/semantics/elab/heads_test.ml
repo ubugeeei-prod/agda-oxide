@@ -1369,6 +1369,34 @@ data Apart : List ℕ → Set where
        ^ "bad : Apart (0 ∷ 0 ∷ [])\nbad = (λ { (there ()) }) ∷ ((λ ()) ∷ nil)\n"
         )
         "incomplete pattern matching");
+  it "should infer a missing map before checking a wrapped pattern lambda"
+    (fun () ->
+      let source map pattern body =
+        {|
+open import Agda.Builtin.Bool
+data Box : Set where
+  box : Bool → Box
+data P {Y : Set} (z : Y) : Set where
+  mark : P z
+m : {b : Bool} → P (box b)
+m = mark
+data Tag {X Y : Set} (f : X → Y) : Set where
+  tag : Tag f
+combine : ∀ {X Y} (f : X → Y) → X → Y → ((x : X) → P (f x)) → Tag f
+combine f x y p = tag
+pass : {T : Set} → T → T
+pass x = x
+test : Tag {Box} {Box} |}
+        ^ map ^ "\ntest = combine _ (box true) (box true) (pass λ { (box "
+        ^ pattern ^ ") → " ^ body ^ " })\n"
+      in
+      let identity = "(λ x → x)" in
+      accepts ~bare:true (source identity "x" "m");
+      rejects ~bare:true (source identity "x" "m {true}") "!=<";
+      rejects ~bare:true
+        (source identity "true" "m")
+        "incomplete pattern matching";
+      rejects ~bare:true (source "_" "x" "m") "unsolved metavariable");
   it "should check a pattern lambda after a later operand solves its domain"
     (fun () ->
       let tree =

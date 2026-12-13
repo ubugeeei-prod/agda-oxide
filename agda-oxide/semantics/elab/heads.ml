@@ -1365,6 +1365,29 @@ let check_application ~check ~apply e ctx token term type_
     | VSort _ -> true
     | _ -> false
   in
+  (* In [combine _ ... (pass λ { ... })], the result can fix the
+     missing map before the clauses apply it to a constructor. Scan
+     once, only for a leading explicit hole and a final clause operand. *)
+  let map_before_clauses =
+    match arguments with
+    | {
+        arg_tree = Mixfix.Leaf { form = Parse.Underscore; _ };
+        arg_visibility = Explicit;
+        arg_checker = None;
+        _;
+      }
+      :: rest ->
+        let rec last = function
+          | [] -> false
+          | [ argument ] ->
+              argument.arg_checker = None && clausal_operand argument.arg_tree
+          | _ :: tail ->
+              Core.tick e.core;
+              last tail
+        in
+        last rest
+    | _ -> false
+  in
   let absurd_later =
     List.exists (function
       | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
@@ -1528,6 +1551,19 @@ let check_application ~check ~apply e ctx token term type_
            even when the result type depends on its value. *)
         check_final term applied_family defer_functions operands argument domain
           closure
+    | VPi (binder, domain, closure), argument :: (_ :: _ as rest)
+      when map_before_clauses
+           && binder.visibility = Explicit
+           && (not (binder.erased || binder.irrelevant))
+           && argument.arg_visibility = Explicit
+           && argument.arg_name = None
+           && argument.arg_checker = None
+           && operand argument
+           && not (clausal_operand argument.arg_tree) ->
+        let argument = check e ctx argument domain in
+        let result = Core.instantiate e.core closure (eval e ctx argument) in
+        plan term applied_family defer_functions result rest
+          (Ready argument :: operands)
     | ( VPi (binder, domain, closure),
         ({
            arg_visibility = Explicit;
