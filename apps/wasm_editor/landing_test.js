@@ -143,6 +143,14 @@ test("separates Cubical progress from the release comparison without JavaScript"
     /\d+(?:\.\d+)?%/,
   );
   await expect(table.getByRole("row", { name: /Cubical/ })).toHaveCount(1);
+  const reports = table.getByRole("link");
+  await expect(reports).toHaveCount(await table.getByRole("rowheader").count());
+  for (const report of await reports.all()) {
+    await expect(report).toHaveAttribute(
+      "href",
+      /^https:\/\/github\.com\/ubugeeei-prod\/agda-oxide\/blob\/(?:[a-f0-9]{40}|main)\/\.x\/bench\/history\//,
+    );
+  }
   const comparison = page.locator("#progress details");
   const result = comparison.locator("strong");
   await expect(result).toBeHidden();

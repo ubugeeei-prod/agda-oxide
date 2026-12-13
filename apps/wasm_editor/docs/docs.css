@@ -119,6 +119,18 @@ th {
 th:first-child {
   overflow-wrap: anywhere;
 }
+tbody a {
+  color: inherit;
+  text-decoration-color: #b6aaa0;
+}
+tbody a:hover,
+tbody a:focus-visible {
+  color: var(--red);
+  text-decoration-color: currentColor;
+}
+td:last-child {
+  font-weight: 600;
+}
 thead th {
   font:
     540 0.8em Archivo,
