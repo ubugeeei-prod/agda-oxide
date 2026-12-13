@@ -117,6 +117,37 @@ test f n = disc (f n) (λ _ → f n) where
       rejects ~bare:true ~options
         (source "Bool" "true" (suc "zero"))
         "Nat !=< Bool");
+  it "should infer a local with-clause motive from its enclosing use" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source ?(motive = "_") target first rest =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+test : (Bool → Bool) → Bool → |}
+        ^ target ^ {|
+test f b = helper where
+  helper : |} ^ motive
+        ^ {|
+  helper with f b
+  ... | true = |} ^ first ^ "\n" ^ rest
+      in
+      let otherwise value = "  ... | false = " ^ value ^ "\n" in
+      accepts ~bare:true ~options (source "Nat" "0" (otherwise "1"));
+      rejects ~bare:true ~options
+        (source ~motive:"SSet₁" "SSet₁" "SSet" (otherwise "SSet"))
+        "Cannot eliminate fibrant type";
+      rejects ~bare:true ~options
+        (source "SSet₁" "SSet" (otherwise "SSet"))
+        "SSet₂ !=< Set";
+      rejects ~bare:true ~options (source "Nat" "0" "")
+        "incomplete pattern matching";
+      rejects ~bare:true ~options
+        (source "Nat" "0" (otherwise "true"))
+        "Bool !=< Nat";
+      rejects ~bare:true ~options
+        (source "Nat" "0" (otherwise "helper"))
+        "termination checking failed");
   it "should check a local untyped lambda against the enclosing path" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source body =

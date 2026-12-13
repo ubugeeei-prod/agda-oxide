@@ -437,13 +437,21 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
   done;
   (* A local function with signature [_] can acquire its telescope
      from a later use. A constructor split on the unknown domain of
-     [_ → _] likewise needs that use before trying the first clause. *)
+     [_ → _] likewise needs that use before trying the first clause.
+     With no leading arguments a local with-clause still splits a
+     scrutinee and needs the sort of the inferred motive. *)
   let pending_telescope =
     Option.is_none field_modules
     && e.defer_local_types && (not e.shadowing) && (not e.irrelevant_body)
     && e.compile_time = 0
     && Option.is_some e.postponed_definitions
-    && (match nodes with node :: _ -> node.patterns <> [] | _ -> false)
+    && (match nodes with
+       | node :: _ ->
+           node.patterns <> []
+           || node.withs <> []
+              && Options.cubical e.options = `Full
+              && Options.two_level e.options
+       | [] -> false)
     &&
     match Core.force e.core !target with
     | VFlex _ -> true
