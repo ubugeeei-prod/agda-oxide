@@ -1,0 +1,34 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5499,6 +5499,30 @@
+           p = m && projected 8 args
+       | _ -> false)
+   | _ -> false
++
++let equate_retried st (eq : Term.postponed) =
++  let before = st.Term.fuel and pending = List.length st.postponed in
++  let solved = st.solved and bytes = Gc.allocated_bytes () in
++  let record result =
++    let steps = before - st.fuel and after = List.length st.postponed in
++    if st.origin = 11452 && (steps > 100_000 || pending <> after) then (
++      Printf.eprintf "retry %s %d %d %d %d %d %d %d %.0f %d\n%!" result
++        eq.level before steps solved st.solved pending after
++        (Gc.allocated_bytes () -. bytes) st.meta_count;
++      if eq.level = 11 && pending = 11 && after = 12
++         && Sys.getenv_opt "CUT" <> None then (
++        let allocated = Gc.allocated_bytes () in
++        Gc.full_major ();
++        Printf.eprintf "cut %d %.0f %d\n%!" st.fuel allocated
++          ((Gc.stat ()).live_words * (Sys.word_size / 8));
++        ignore (Sys.opaque_identity st);
++        raise (Term.Resource_exhausted Term.Steps)))
++  in
++  match equate_retried st eq with
++  | () -> record "returned"
++  | exception error ->
++      record "raised";
++      raise error
+-
++
+ (* Upstream's [solveAwakeConstraints], run where a trial has just solved
+    metavariables: a postponed equation that is now definitely false makes

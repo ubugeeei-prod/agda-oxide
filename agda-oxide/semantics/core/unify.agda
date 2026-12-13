@@ -83,6 +83,37 @@ module SpineReplay (State : Set) where
   preserve-replay w yes no s (quiet ok) rewrite replay-unnecessary w s ok = refl
   preserve-replay w yes no s (requested ok) = refl
 
+-- Each element represents a pair of arguments at one solution state.
+-- Spines store the last argument first. A read visits the prefix first,
+-- while the bounded probe can notice a witness in the suffix.
+module BlockedRead {Pair : Set} (read witness : Pair → Bool)
+                   (sound : ∀ p → witness p ≡ true → read p ≡ false) where
+  both : Bool → Bool → Bool
+  both true  b = b
+  both false _ = false
+
+  spine : List Pair → Bool
+  spine []       = true
+  spine (p ∷ ps) = both (spine ps) (read p)
+
+  probe : ℕ → List Pair → Bool
+  probe zero    _        = false
+  probe (suc _) []       = false
+  probe (suc n) (p ∷ ps) with witness p
+  ... | true  = true
+  ... | false = probe n ps
+
+  stop : ∀ b → both b false ≡ false
+  stop true  = refl
+  stop false = refl
+
+  skip-read : ∀ n ps → probe n ps ≡ true → spine ps ≡ false
+  skip-read zero    _        ()
+  skip-read (suc _) []       ()
+  skip-read (suc n) (p ∷ ps) hit with witness p in seen
+  ... | true  rewrite sound p seen = stop (spine ps)
+  ... | false rewrite skip-read n ps hit = refl
+
 -- During an interval of stable solutions the same open readback can be
 -- evaluated at every face. Each map still supplies its own endpoints.
 -- The runtime must establish stability again after a successful solve.

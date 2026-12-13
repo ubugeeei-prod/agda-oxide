@@ -1804,6 +1804,37 @@ let checked_absurd st id =
       true
   | _ -> false
 
+(* After inversion has had its chance, congruence of two blocked calls
+   only reads the arguments. A flexible head opposite a rigid variable
+   or a permanently stuck call cannot pass that read. Look for a witness
+   near the end without opening either argument or comparing dependent
+   types out of order. The caller still postpones the entire equation. *)
+let blocked_read st left right =
+  let different input other =
+    match input with
+    | Term.VFlex (m, _) ->
+        (match other with
+        | Term.VRigid _ -> true
+        | Term.VBlocked (_, _, blocker) -> blocker = Term.rigid
+        | _ -> false)
+        && ((not (Term.meta_solved st m))
+           ||
+           match st.scope.flexible_scrutinee with
+           | This arg -> input == arg
+           | Null -> false)
+    | _ -> false
+  in
+  let rec check remaining left right =
+    if remaining = 0 then false
+    else
+      match (left, right) with
+      | Term.EApp x :: xs, Term.EApp y :: ys ->
+          Term.tick st;
+          different x y || different y x || check (remaining - 1) xs ys
+      | _ -> false
+  in
+  Eval.can_reuse_opening st && check 8 left right
+
 let rec same st level left right =
   let depth = st.Term.depth in
   try
@@ -2127,8 +2158,10 @@ and unify st (mode @ local) level left right =
             use_injectivity st level left_id right_spine right_blocker left
           else false
         then ()
-        else if not (same_spine st level left_spine right_spine) then
-          postpone st mode level left right
+        else if
+          (left_fixed <> right_fixed && blocked_read st left_spine right_spine)
+          || not (same_spine st level left_spine right_spine)
+        then postpone st mode level left right
     | ( Term.VBlocked (id, blocked, _),
         ((Term.VDef _ | Term.VRigid _ | Term.VPi _) as rhs) )
     | ( ((Term.VDef _ | Term.VRigid _ | Term.VPi _) as rhs),

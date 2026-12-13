@@ -919,6 +919,7 @@ let with_record_lines st (check @ local) =
     let clear () =
       cache.opening_at <- -1;
       cache.capture_after <- -1;
+      cache.flexible_scrutinee <- Null;
       cache.captures <- [||];
       cache.bounds <- None;
       cache.nonvariant <- [||];
@@ -4541,7 +4542,16 @@ and run st id tree env size arguments all =
   | Term.Split_literal { slot; cases; fallback } ->
       run_literal st id slot cases fallback env size arguments all
   | Term.Split { slot; data; branches; _ } -> (
-      let scrutinee = force st (Term.lookup env (size - 1 - slot)) in
+      let input = Term.lookup env (size - 1 - slot) in
+      let scrutinee = force st input in
+      (* The stuck call keeps its original arguments. Remember one input
+         that forced through a solution to another flexible head, before
+         any special handling of higher inductive constructors. *)
+      (match (input, scrutinee) with
+      | Term.VFlex _, Term.VFlex _
+        when input != scrutinee && can_reuse_opening st ->
+          st.scope.flexible_scrutinee <- This input
+      | _ -> ());
       (* A higher inductive split observes the point of a transported
          path. Open it here so a resulting composition reaches the same
          branches as an explicit one. Keep ordinary path application lazy. *)

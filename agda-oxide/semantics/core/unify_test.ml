@@ -2611,6 +2611,137 @@ let () =
       (Term.Function
          { Term.tree = Some tree; Term.constant = None; Term.builtin = None })
   in
+  it
+    "should defer an expensive prefix when a later split still needs a solution"
+    (fun () ->
+      let check eval_mode reverse =
+        let st = Term.create ~eval_mode () in
+        let select, chosen =
+          selection ~result_type:(fun data -> Term.Def data) st
+        in
+        let data =
+          match chosen with
+          | Term.VCon (id, _) -> (Term.constructor_info st id).Term.datatype
+          | _ -> fail "missing choice constructor"
+        in
+        (* [pick A chosen x = x]. Inversion cannot pick a clause when
+           the result could be another application of [pick]. *)
+        let arrow a b = Term.Pi (Term.explicit "_", a, b) in
+        let split =
+          Term.Split
+            {
+              slot = 1;
+              data;
+              branches = [: Some (0, Term.Body (Term.Var 0)) :];
+              index_refinements = None;
+            }
+        in
+        let pick =
+          function_of st "pick"
+            (arrow set (arrow (Term.Def data) (arrow set set)))
+            (Term.Bind (Term.Bind (Term.Bind split)))
+        in
+        let call x y =
+          let args =
+            List.init 128 (fun i -> Term.EApp (Term.VLit (Term.Nat i)))
+          in
+          Eval.apply_global st pick [ Term.VRigid (0, args); x; y ]
+        in
+        let alias = Term.fresh_meta st and m = Term.fresh_meta st in
+        let stuck = call (select (variable 1) chosen) (variable 2) in
+        let blocked = call (Term.VFlex (alias, [])) stuck in
+        Unify.set_solution st alias (Term.VFlex (m, []));
+        let left, right =
+          if reverse then (stuck, blocked) else (blocked, stuck)
+        in
+        Term.set_origin st 17;
+        let before = st.Term.fuel in
+        Unify.equate st 3 left right;
+        require (before - st.fuel < 64) "read the prefix before postponing";
+        require
+          (match st.scope.flexible_scrutinee with
+          | Null -> true
+          | This _ -> false)
+          "retained a split after postponement";
+        assert_eq ~expected:false (Term.meta_solved st m);
+        equal_int ~expected:1 (List.length st.postponed);
+        let q = List.hd st.postponed in
+        require (q.left == left && q.right == right) "lost a postponed operand";
+        equal_int ~expected:17 q.origin;
+        assert_eq ~expected:Unify.Fits
+          (Unify.trial ~commit:false st (fun () ->
+               Unify.set_solution st m chosen;
+               Unify.wake st));
+        assert_eq ~expected:false (Term.meta_solved st m);
+        assert_eq ~expected:None (Unify.retry st);
+        equal_int ~expected:1 (List.length st.postponed);
+        Unify.set_solution st m chosen;
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected:[] st.postponed
+      in
+      List.iter
+        (fun mode ->
+          check mode false;
+          check mode true)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should bound the read probe and discard its split observation" (fun () ->
+      let st = Term.create () in
+      let select, chosen = selection st in
+      let alias = Term.fresh_meta st and m = Term.fresh_meta st in
+      let hole = Term.VFlex (m, []) in
+      let apply x = Term.VFlex (alias, [ Term.EApp x ]) in
+      let input = apply hole in
+      Unify.set_solution st alias
+        (eval st [] (Term.Lam (Term.explicit "x", Term.Var 0)));
+      let probe x n =
+        let args y =
+          List.init n (fun _ -> Term.EApp chosen) @ [ Term.EApp y ]
+        in
+        Unify.blocked_read st (args x) (args (variable 0))
+      in
+      let check () =
+        assert_eq ~expected:false (probe input 0);
+        ignore (select input set_value);
+        assert_eq ~expected:true (probe input 7);
+        assert_eq ~expected:false (probe input 8);
+        assert_eq ~expected:false (probe (apply (variable 0)) 0);
+        assert_eq ~expected:true (probe hole 0);
+        assert_eq ~expected:false
+          (Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+             (fun () -> probe input 0));
+        assert_eq ~expected:Unify.Fits
+          (Unify.trial ~commit:false st (fun () ->
+               Unify.set_solution st m chosen;
+               assert_eq ~expected:false (probe input 0)));
+        assert_eq ~expected:true (probe input 0);
+        st.fuel <- 0;
+        ignore (probe input 0)
+      in
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> Eval.with_record_lines st check);
+      require
+        (match st.scope.flexible_scrutinee with
+        | Null -> true
+        | This _ -> false)
+        "retained a split after exhaustion";
+      st.fuel <- 100;
+      let rule =
+        Term.add_rewrite_rule st
+          {
+            Term.proof = Term.erased;
+            Term.head = Term.level_zero;
+            Term.uninvertible = true;
+            Term.patterns = [ Term.Rewrite_variable 0 ];
+            Term.arity = 1;
+            Term.variables = 1;
+            Term.rhs = Term.Var 0;
+          }
+      in
+      Eval.with_record_lines st (fun () ->
+          Term.activate_rewrite_rules st [ rule ];
+          assert_eq ~expected:false (probe hole 0)));
   let on_nat nat ?(index_refinements = None) zero successor =
     Term.Bind
       (Term.Split
