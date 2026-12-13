@@ -12,6 +12,9 @@ let () =
       ("_*_", fixity Mixfix.Left 7.0);
       ("_∷_", fixity Mixfix.Right 5.0);
       ("_≡_", fixity Mixfix.Non 4.0);
+      ("_≡_by_", fixity Mixfix.Left 0.0);
+      ("_~_by_", fixity Mixfix.Left 0.0);
+      ("begin_", fixity Mixfix.Left 1.0);
       ("¬_", fixity Mixfix.Non 3.0);
       ("-_", fixity Mixfix.Non 8.0);
       ("if_then_else_", fixity Mixfix.Non 0.0);
@@ -220,6 +223,18 @@ let () =
       equal_string ~expected:"[_+_ (f a b) (g c)]" (resolve "f a b + g c");
       equal_string ~expected:"(f a)" (resolve "f a");
       equal_string ~expected:"a" (resolve "a"));
+  it "should leave the first part of a step for the enclosing reasoning chain"
+    (fun () ->
+      equal_string
+        ~expected:"[_≡_by_ [_≡_by_ [begin_ [_+_ a b]] [_+_ c d] (f p)] e q]"
+        (resolve "begin a + b ≡ c + d by f p ≡ e by q");
+      equal_string ~expected:"[begin_ [_≡_ a b]]" (resolve "begin a ≡ b");
+      equal_string ~expected:"[_≡_by_ a [begin_ [_≡_ b c]] p]"
+        (resolve "a ≡ begin b ≡ c by p");
+      require
+        (Result.is_error
+           (Mixfix.resolve (tokens [ "begin"; "a"; "≡"; "b"; "by" ])))
+        "a step without a proof parsed");
   it "should keep ordinary applications in source order within their budget"
     (fun () ->
       require (Mixfix.resolve [||] = Error (-1)) "the empty token array parsed";

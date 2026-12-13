@@ -240,6 +240,35 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
     | _ -> true
   in
   let level (notation : notation) = notation.fixity.level in
+  (* In [begin a = b by p], the tighter [_=_] in the operand of
+     [begin_] would strand [by]. Leave [=] for the enclosing level's
+     [_=_by_] when the next token can only be a delimiter. A delimiter
+     awaited by the current hole is already accounted for. *)
+  let strands_delimiter ~stop floor position next =
+    match tokens.(position) with
+    | Part (_, _, _ :: _ :: _) | Qualified_part (_, _, _ :: _ :: _) -> (
+        next < count
+        && (not (stops stop next))
+        &&
+        match tokens.(next) with
+        | Part (_, spelling, candidates) ->
+            List.exists
+              (fun (op : notation) ->
+                spend ();
+                op.leading
+                && level op <= floor
+                && Array.length op.parts > 1
+                && op.parts.(1) = spelling
+                && part_is ~qualified:false position op 0)
+              candidates
+            && List.for_all
+                 (fun (op : notation) ->
+                   spend ();
+                   op.parts.(0) <> spelling)
+                 candidates
+        | _ -> false)
+    | _ -> false
+  in
   (* Backtracking parses the same hole from the same token again, for example
      at every step of a reasoning chain whose operators share a first part.
      The outcome depends only on the token, the floor, the awaited part, and
@@ -328,6 +357,10 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
                 here true next
             else
               let finish right next chain =
+                if
+                  Array.length notation.parts = 1
+                  && strands_delimiter ~stop floor position next
+                then fail next;
                 continue ~stop floor
                   (Operator
                      ( notation.name,
