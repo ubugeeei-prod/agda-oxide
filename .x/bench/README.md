@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Spheres and projective spaces](history/2026_12_14_sn_properties/README.md)
+bring upstream Cubical to 768 confirmed modules.
+
 [Sequential colimit eliminators](history/2026_12_14_sequential_colimit/README.md)
 bring upstream Cubical to 761 confirmed modules.
 
