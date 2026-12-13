@@ -622,7 +622,8 @@ let () =
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(frozen = false)
           ?(other = false) ?(guarded = false) ?(level = 3) ?(args = [ 0; 1 ])
-          ?(result = 1) ?(wrong_field = false) ?(reverse = false) expected =
+          ?source ?(result = 1) ?(wrong_field = false) ?(reverse = false)
+          expected =
         let st = create ~max_steps:4096 () in
         let constructor, first, second = pair st ~irrelevant in
         let data = (constructor_info st constructor).datatype in
@@ -652,13 +653,22 @@ let () =
             guarded;
           }
         in
+        let x, y, solution =
+          match source with
+          | None ->
+              ( variable 0,
+                variable result,
+                VCon (constructor, [ variable 1; variable 0 ]) )
+          | Some source ->
+              ( Eval.apply_elim st (variable source) (EProj (0, first)),
+                Eval.apply_elim st (variable result) (EProj (1, second)),
+                variable source )
+        in
         let one =
-          observe 3 false
-            (Eval.apply_elim st left (EProj (0, first)))
-            (variable 0)
+          observe 3 false (Eval.apply_elim st left (EProj (0, first))) x
         in
         let two =
-          observe level guarded (variable result)
+          observe level guarded y
             (Eval.apply_elim st (applied head args)
                (EProj (1, if wrong_field then first else second)))
         in
@@ -667,14 +677,21 @@ let () =
         assert_eq ~expected (meta_solved st meta);
         if expected then (
           assert_eq ~expected:None (Unify.retry st);
-          assert_eq ~expected:true
-            (Unify.convertible st 3 left
-               (VCon (constructor, [ variable 1; variable 0 ]))));
+          assert_eq ~expected:true (Unify.convertible st 3 left solution));
         equal_int ~expected:0 (depth st)
       in
       check true;
       check ~reverse:true true;
       check ~guarded:true ~reverse:true false;
+      check ~source:1 true;
+      check ~source:0 ~result:0 ~reverse:true true;
+      check ~source:0 false;
+      check ~source:2 ~result:2 false;
+      check ~source:1 ~eta:false false;
+      check ~source:1 ~irrelevant:true false;
+      check ~source:1 ~wrong_field:true false;
+      check ~source:1 ~guarded:true ~reverse:true false;
+      check ~source:1 ~args:[ 1; 0 ] false;
       check ~other:true false;
       check ~args:[ 1; 0 ] false;
       check ~result:2 false;

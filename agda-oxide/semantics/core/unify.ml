@@ -5018,7 +5018,9 @@ let try_stuck_family ?(projection = fun _ -> None) st =
   in
   (* A narrowed head can leave just the equations [fst (?f Γ) = x]
      and [snd (?f Γ) = y]. Use the pair only when both observations are
-     on the same variable spine. Ordinary assignment checks scope. *)
+     on the same variable spine. If both right sides project the same
+     fields of a single variable, record eta recovers that variable.
+     Ordinary assignment checks scope in either case. *)
   let complete_pair level meta args first x =
     match eta_pair first with
     | None -> false
@@ -5034,11 +5036,18 @@ let try_stuck_family ?(projection = fun _ -> None) st =
         in
         let sibling left right =
           match (force st left, force st right) with
-          | VFlex (other, EProj (1, second) :: rest), (VRigid (_, []) as y)
+          | VFlex (other, EProj (1, second) :: rest), y
             when other = meta
                  && second = info.projections.(1)
-                 && List.equal same_arg args rest ->
-              assign st level meta args (VCon (info.constructors.(0), [ y; x ]))
+                 && List.equal same_arg args rest -> (
+              match (x, y) with
+              | VRigid (_, []), VRigid (_, []) ->
+                  assign st level meta args
+                    (VCon (info.constructors.(0), [ y; x ]))
+              | VRigid (a, [ EProj (0, p) ]), VRigid (b, [ EProj (1, q) ])
+                when a = b && p = first && q = second ->
+                  assign st level meta args (VRigid (a, []))
+              | _ -> false)
           | _ -> false
         in
         List.exists
@@ -5120,7 +5129,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
     if st.metas.(meta).kept || st.metas.(meta).frozen then false
     else
       match (spine, value) with
-      | EProj (0, first) :: args, (VRigid (_, []) as x) ->
+      | EProj (0, first) :: args, (VRigid (_, ([] | [ EProj (0, _) ])) as x) ->
           complete_pair level meta args first x
       | _ when reconstruct_pair level meta spine value spine -> true
       | EApp arg :: rest, (VDef _ | VCon _ | VBlocked _ | VRigid _ | VPi _)

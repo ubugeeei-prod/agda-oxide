@@ -161,6 +161,11 @@ module WrappedPair where
       fst snd : ℕ
   open Pair
 
+  -- When both projected equations compare the same two pairs, eta
+  -- determines the original value without a choice of new fields.
+  projections : (p q : Pair) → fst p ≡ fst q → snd p ≡ snd q → p ≡ q
+  projections (pair a b) (pair .a .b) refl refl = refl
+
   data Wrapped : Set where
     wrap : Pair → Wrapped
 
