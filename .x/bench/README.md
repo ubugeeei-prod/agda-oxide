@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Inferring edges of function squares](history/2026_12_13_function_lines/README.md)
+brings upstream Cubical to 734 confirmed modules.
+
 [Fixed parameter applications](../decisions/1128_fixed_parameter_indices.md#control)
 exercise indexed paths in the free functor.
 
