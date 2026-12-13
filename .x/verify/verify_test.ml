@@ -531,6 +531,41 @@ module T (let open F using (value)) where
                 "Unix.getcwd";
               refuses "agda-oxide/bin/cli_io.ml" "let p = Unix.getcwd ()"
                 "Unix.getcwd"));
+      it "should scope the unary entry operations to the Cranelift bridge"
+        (fun () ->
+          with_specifications (fun _ ->
+              Unix.mkdir "lib" 0o700;
+              Unix.mkdir "lib/cranelift" 0o700;
+              let bridge = "lib/cranelift/cranelift.ml" in
+              let write path names =
+                Out_channel.with_open_bin path (fun channel ->
+                    List.iteri
+                      (fun i name ->
+                        Printf.fprintf channel
+                          "external f%d : int -> int = %S\n" i name)
+                      names)
+              in
+              let names =
+                [
+                  "agx_cranelift_unary";
+                  "agx_cranelift_unary_call";
+                  "agx_cranelift_unary_size";
+                ]
+              in
+              write bridge names;
+              ignore (run_with_exit 0 [ "io-boundaries" ]);
+              let refuses path name =
+                write path [ name ];
+                let result = run_with_exit 1 [ "io-boundaries" ] in
+                require
+                  (contains result.stderr
+                     ("external " ^ name
+                    ^ " belongs at the production I/O boundary"))
+                  result.stderr
+              in
+              refuses bridge "agx_cranelift_unary_other";
+              write bridge names;
+              List.iter (refuses "lib/cranelift/other.ml") names));
       it "should keep framing at the root and callbacks out of retained state"
         (fun () ->
           with_specifications (fun _ ->
