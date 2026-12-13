@@ -1,0 +1,332 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 67536def..32d2dd97 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -327,18 +327,25 @@ let family_plan cache id tree =
+       cache.slots.(slot) <- saved;
+       saved
+
++let family_selections = Atomic.make 0
++let compile_attempts = Atomic.make 0
++let native_calls = Atomic.make 0
++
+ (* The installed leaf witnesses one reduction. Always check native results
+    before looking up the chosen global in the current kernel state. *)
+ let select_family cache plan no yes high =
++  Atomic.incr family_selections;
+   let target = if high then yes else no in
+   cache.hits <- cache.hits + 1;
+   if cache.mode = Native && plan.calls < 8 then (
+     plan.calls <- plan.calls + 1;
+-    if plan.calls = 8 then
+-      plan.native <- Word_select.compile ~if_false:no ~if_true:yes);
++    if plan.calls = 8 then (
++      Atomic.incr compile_attempts;
++      plan.native <- Word_select.compile ~if_false:no ~if_true:yes));
+   match plan.native with
+   | None -> target
+   | Some code ->
++      Atomic.incr native_calls;
+       let proposed = Word_select.call code high in
+       if proposed = target then (
+         cache.native_hits <- cache.native_hits + 1;
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 3607734b..4f2381be 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -285,9 +285,67 @@ let rec reject_occurrence st = function
+       tick st;
+       reject_occurrence st rest
+
++let shape body =
++  let rec head n = function
++    | Def _ -> 0
++    | Var _ -> 1
++    | Meta _ -> 2
++    | Proj _ -> 3
++    | Con _ -> 4
++    | App (f, _) when n > 0 -> head (n - 1) f
++    | _ -> 5
++  in
++  match body with App (f, _) -> head 31 f | Proj _ -> 6 | Pi _ -> 7 | _ -> 8
++
++let open_sampled st (c : closure) argument =
++  match st.evaluation with
++  | Families { sample = Some p; _ } when not p.opening ->
++      p.opening <- true;
++      let i = Hashtbl.hash c.body land (Weak.length p.closures - 1) in
++      let changed =
++        match Weak.get p.closures i with
++        | Some old when old.body == c.body ->
++            p.repeated <- p.repeated + 1;
++            p.streaks.(i) <- p.streaks.(i) + 1;
++            old.env != c.env
++        | _ ->
++            p.streaks.(i) <- 1;
++            false
++      in
++      Weak.set p.closures i (Some c);
++      let seen = p.streaks.(i) in
++      if seen = 8 then p.eighth <- p.eighth + 1;
++      p.opened <- p.opened + 1;
++      if changed then p.changed_env <- p.changed_env + 1;
++      if seen > 8 then p.later <- p.later + 1;
++      let fuel = st.fuel in
++      Fun.protect
++        ~finally:(fun () ->
++          let cost = fuel - st.fuel in
++          p.opening <- false;
++          p.steps <- p.steps + cost;
++          if changed then p.changed_steps <- p.changed_steps + cost;
++          let row = p.shapes.(shape c.body) in
++          row.(0) <- row.(0) + 1;
++          row.(1) <- row.(1) + cost;
++          if seen > 8 then (
++            p.later_steps <- p.later_steps + cost;
++            row.(2) <- row.(2) + 1;
++            row.(3) <- row.(3) + cost;
++            if changed then row.(4) <- row.(4) + cost;
++            if seen > 128 then row.(5) <- row.(5) + cost;
++            if cost >= 128 then (
++              row.(6) <- row.(6) + 1;
++              row.(7) <- row.(7) + cost)))
++        (fun () -> instantiate st c argument)
++  | _ -> instantiate st c argument
++
+ (* Quote [value] from a context of [codomain] variables into the body of a
+    solution with [domain] parameters. [Exit] asks the caller to wait. *)
+ let rec rename_with st meta domain codomain (inverse @ local) value =
++  (match st.evaluation with
++  | Families { sample = Some p; _ } -> p.visits <- p.visits + 1
++  | _ -> ());
+   enter st;
+   let term =
+     match force_for_quote st value with
+@@ -358,14 +416,14 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
+           ( binder,
+             rename_with st meta (domain + 1) (codomain + 1)
+               (extend domain codomain inverse)
+-              (instantiate st closure (VRigid (codomain, []))) )
++              (open_sampled st closure (VRigid (codomain, []))) )
+     | VPi (binder, type_, closure) ->
+         Pi
+           ( rename_binder st meta domain codomain inverse binder closure,
+             rename_with st meta domain codomain inverse type_,
+             rename_with st meta (domain + 1) (codomain + 1)
+               (extend domain codomain inverse)
+-              (instantiate st closure (VRigid (codomain, []))) )
++              (open_sampled st closure (VRigid (codomain, []))) )
+     | VSort (VUniverse level) ->
+         Sort (Universe (rename_with st meta domain codomain inverse level))
+     | VSort (VProposition level) ->
+@@ -454,7 +512,81 @@ let rename_pair st meta domain codomain (map @ local) ~source ~constructor value
+     value [@nontail]
+
+ let rename_full st meta level value =
+-  rename_with st meta level level Identity value
++  match st.evaluation with
++  | Families cache when meta = 69116 && st.origin = 11776 && cache.sample = None
++    ->
++      let shapes =
++        [|
++          "app_def";
++          "app_var";
++          "app_meta";
++          "app_proj";
++          "app_con";
++          "app_other";
++          "proj";
++          "pi";
++          "other";
++        |]
++      in
++      let p =
++        {
++          closures = Weak.create 8192;
++          streaks = Array.make 8192 0;
++          visits = 0;
++          opening = false;
++          opened = 0;
++          repeated = 0;
++          changed_env = 0;
++          eighth = 0;
++          later = 0;
++          steps = 0;
++          later_steps = 0;
++          changed_steps = 0;
++          shapes = Array.init (Array.length shapes) (fun _ -> Array.make 8 0);
++        }
++      in
++      let fuel = st.fuel and solved = st.solved in
++      let hits = Atomic.get family_selections
++      and builds = Atomic.get compile_attempts
++      and calls = Atomic.get native_calls in
++      cache.sample <- Some p;
++      Fun.protect
++        ~finally:(fun () ->
++          cache.sample <- None;
++          Printf.eprintf "sample";
++          List.iter (Printf.eprintf ",%d")
++            [
++              meta;
++              level;
++              solved;
++              st.solved;
++              fuel;
++              fuel - st.fuel;
++              hits;
++              builds;
++              calls;
++              Atomic.get family_selections - hits;
++              Atomic.get compile_attempts - builds;
++              Atomic.get native_calls - calls;
++              p.visits;
++              p.opened;
++              p.repeated;
++              p.changed_env;
++              p.eighth;
++              p.later;
++              p.steps;
++              p.changed_steps;
++              p.later_steps;
++            ];
++          Printf.eprintf "\n%!";
++          Array.iteri
++            (fun i row ->
++              Printf.eprintf "shape,%s" shapes.(i);
++              Array.iter (Printf.eprintf ",%d") row;
++              Printf.eprintf "\n%!")
++            p.shapes)
++        (fun () -> rename_with st meta level level Identity value)
++  | _ -> rename_with st meta level level Identity value
+
+ type solution = { arity : int; body : term @@ global }
+
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 535bf53f..82f98175 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -605,6 +605,7 @@ type family_plan = {
+
+ type family_cache = {
+   mode : eval_mode;
++  mutable sample : opening_sample option;
+   slots : family_plan option array;
+   mutable hits : int;
+   mutable native_hits : int;
+@@ -616,6 +617,22 @@ type family_cache = {
+   mutable nonvariant : (int * tree * int) option array;
+ }
+
++and opening_sample = {
++  closures : closure Weak.t;
++  streaks : int array;
++  mutable visits : int;
++  mutable opening : bool;
++  mutable opened : int;
++  mutable repeated : int;
++  mutable changed_env : int;
++  mutable eighth : int;
++  mutable later : int;
++  mutable steps : int;
++  mutable later_steps : int;
++  mutable changed_steps : int;
++  shapes : int array array;
++}
++
+ type projection_source = Argument of int | Constructor_field of int
+ type projection_arm = { arity : int; fields : int; result : projection_source }
+
+@@ -649,6 +666,7 @@ let evaluation_cache = function
+       Families
+         {
+           mode;
++          sample = None;
+           slots = Array.make 16 None;
+           hits = 0;
+           native_hits = 0;
+diff --git a/.tools/compare.ml b/.tools/compare.ml
+new file mode 100644
+index 00000000..a4e0835c
+--- /dev/null
++++ b/.tools/compare.ml
+@@ -0,0 +1,79 @@
++let read_file file = In_channel.with_open_bin file In_channel.input_all
++
++let measure output errors mode name count binary =
++  let root =
++    ".x/fixtures/git/"
++    ^ if name.[0] = 'C' then "cubical" else "standard_library/src"
++  in
++  let path = root ^ "/" ^ name ^ ".agda" in
++  let command =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      mode;
++      "--include";
++      root;
++      path;
++    |]
++  in
++  let open Unix in
++  let file path = openfile path [ O_WRONLY; O_TRUNC ] 0o600 in
++  let stdout = file output and stderr = file errors in
++  let start = gettimeofday () in
++  let child = create_process binary command stdin stdout stderr in
++  close stdout;
++  close stderr;
++  let _, status = waitpid [] child in
++  let elapsed = gettimeofday () -. start in
++  let summary = read_file output and metrics = String.trim (read_file errors) in
++  if
++    status <> WEXITED 0
++    || summary <> Printf.sprintf "checked %s (%d definitions)\n" path count
++  then failwith (summary ^ metrics);
++  if List.length (String.split_on_char ',' metrics) <> 5 then failwith metrics;
++  (elapsed, metrics)
++
++let () =
++  let directory = Filename.dirname Sys.argv.(0) in
++  let variants =
++    [|
++      ("before", "cached");
++      ("before", "native");
++      ("after", "cached");
++      ("after", "native");
++    |]
++  in
++  let roots =
++    [
++      ("Cubical/Categories/Constructions/Slice/Base", 126);
++      ("Data/Rational/Solver", 59);
++    ]
++  in
++  let out = Filename.temp_file "check" ".out"
++  and err = Filename.temp_file "check" ".err" in
++  Fun.protect
++    ~finally:(fun () ->
++      Sys.remove out;
++      Sys.remove err)
++    (fun () ->
++      print_endline
++        "round,mode,module,variant,seconds,fuel_left,family_hits,native_hits,cpu_seconds,allocated_bytes";
++      for round = 0 to 8 do
++        List.iter
++          (fun (name, count) ->
++            List.iter
++              (fun index ->
++                let name_of_build, mode = variants.((index + round) mod 4) in
++                let binary =
++                  Filename.concat directory (name_of_build ^ "_meter.exe")
++                in
++                let elapsed, metrics = measure out err mode name count binary in
++                if round > 0 then
++                  Printf.printf "%d,%s,%s,%s,%.6f,%s\n%!" round mode name
++                    name_of_build elapsed metrics)
++              [ 0; 1; 3; 2 ])
++          (if round mod 2 = 0 then roots else List.rev roots)
++      done)

@@ -1,4 +1,10 @@
-# Just-in-time execution
+# Checked scalar execution and JIT experiments
+
+The [performance comparisons](../../.x/decisions/1014_jit_attribution.md)
+separate work saved by the checker, code generated during checking and
+execution of checked entries.
+
+## Running a checked entry
 
 `agx run FILE` checks the module and returns its closed builtin Bool or Nat
 `main` directly. The shared scalar traversal checks both arms, enforces the
@@ -70,11 +76,21 @@ index. A call selects one of those values, including when the two indices
 have different result types. Both `Jit.call` and `Jit.interpret` carry a
 compiler-checked zero-heap-allocation contract. [API](jit.mli)
 
-`agx check --eval-mode reference|cached|native|projection FILE` selects an independent
-experiment inside type checking. The default is `reference`. The cached and native modes
-recognize Boolean case trees returning a global type. After eight concrete
-calls a native plan can propose the target id. The evaluator verifies the
-proposal against the selected leaf and then evaluates the target in its
+The current scalar paths interpret residuals or select stored results.
+They generate no native entry for the user program.
+
+## Generating code during checking
+
+`agx check --eval-mode reference|cached|native|projection FILE` selects an
+experiment inside type checking. The default is `reference`. The cached
+and native modes share evaluator and unifier optimizations, including
+[partial argument comparison](../../.x/decisions/1010_partial_spine_replay.md).
+Both recognize Boolean case trees returning a global type. On the eighth
+concrete call to an eligible plan, `native` attempts to generate a
+[word selector](../../lib/word_select/word_select.mli) for the two target
+ids. If generation fails, the cached selection remains available.
+When generation succeeds, the evaluator verifies each proposed id
+against the selected leaf and then evaluates the target in its
 current environment. Open, blocked, opaque and rewrite-sensitive applications
 follow the ordinary evaluator. Every accepted shortcut charges the reference
 body step. [Core evaluation](../semantics/core/eval.ml)
@@ -86,6 +102,8 @@ arguments or constructor fields. Builtin Nat literals can supply the predecessor
 Partial and extra applications, blocked heads, active constructor rewrites, and
 computed aliases use the reference evaluator. The same body step and depth
 check apply. This mode interprets the plan inside the kernel.
+
+## Scalar checks
 
 The AOT comparison still covers 10,080 closed Nat and 3,250 closed Bool
 entries. The executable tests also compare known, symbolic and prepared

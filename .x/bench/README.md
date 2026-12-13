@@ -50,6 +50,8 @@ trace retained fields, delayed solutions and their first repeated use.
 separate read-only argument tests from the solving walks that follow them.
 [Partial application replay](history/2026_12_13_partial_spine_replay/README.md)
 measures when a single argument traversal suffices in solving mode.
+[Checker and JIT costs](history/2026_12_13_jit_attribution/README.md)
+isolate the effect of native selection and trace repeated bodies in Woset.
 
 ## Project metrics
 

@@ -32,11 +32,12 @@ coinduction, `Prop`, rewriting, and erasure. The
 agree with pinned Agda. The [roadmap](agda-oxide/roadmap.md) tracks remaining
 language support and proof obligations.
 
-The [JIT](agda-oxide/jit/README.md) executes closed Boolean and natural-number
-programs with `agx run` and specializes unary Boolean entries with `--arg`. The [AOT compiler](agda-oxide/aot/README.md) builds
-the closed scalar subset with Cranelift. A
-[browser playground](apps/wasm_editor/README.md) runs the language server in
-WebAssembly.
+`agx run` evaluates checked Boolean and natural-number entries and specializes
+unary Boolean entries with `--arg`. A separate [JIT experiment](agda-oxide/jit/README.md)
+generates code for Boolean type families during checking. The
+[AOT compiler](agda-oxide/aot/README.md) builds the closed scalar subset with
+Cranelift. A [browser playground](apps/wasm_editor/README.md) runs the
+language server in WebAssembly.
 
 ## Measured progress
 
