@@ -247,6 +247,49 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
       in
       let left = read left in
       let right = read right in
+      (* A stuck computation of an eta record can still determine a
+         constructor's flexible fields. Compare its projections in the
+         existing dependent field telescope. Never invert the computation. *)
+      let expand id fields neutral =
+        let info = constructor_of e id in
+        match Option.map (Core.force e.core) domain with
+        | Some (VDef (data, _))
+          when data = info.datatype
+               && Core.eta_record e.core data
+               && info.fields > 0
+               && List.length fields = info.fields
+               && List.for_all
+                    (function
+                      | VRigid (slot, []) -> slot >= flexible | _ -> false)
+                    fields ->
+            let record = Core.datatype_info e.core data in
+            let rec project index values =
+              if index = info.fields then VCon (id, values)
+              else (
+                Core.tick e.core;
+                let projection = record.projections.(index) in
+                if
+                  Core.irrelevant_field record index
+                  || Ids.mem e.session.erased projection
+                then neutral
+                else
+                  let field = Core.project e.core neutral index projection in
+                  project (index + 1) (field :: values))
+            in
+            if Array.length record.projections = info.fields then project 0 []
+            else neutral
+        | _ -> neutral
+      in
+      let #(left, right) =
+        match (left, right) with
+        | VCon (id, fields), VBlocked (_, _, blocker) when blocker = Core.rigid
+          ->
+            #(left, expand id fields right)
+        | VBlocked (_, _, blocker), VCon (id, fields) when blocker = Core.rigid
+          ->
+            #(expand id fields left, right)
+        | _ -> #(left, right)
+      in
       (* An equation that cannot be solved yet does not end the search: as
          Agda's unifier tries the later equations, a constructor clash
          among them still makes the constructor inapplicable. *)

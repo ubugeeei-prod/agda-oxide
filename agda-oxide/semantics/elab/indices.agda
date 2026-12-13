@@ -29,6 +29,16 @@ module PairEquality {A : Set} {B : A → Set} {p@(x , u) q@(y , v) : Σ A B} whe
   from-fields : Σ (x ≡ y) (λ eq → transport-field B eq u ≡ v) → p ≡ q
   from-fields (refl , refl) = refl
 
+  to-fields : p ≡ q → Σ (x ≡ y) (λ eq → transport-field B eq u ≡ v)
+  to-fields refl = refl , refl
+
+  rebuild : (eq : p ≡ q) → from-fields (to-fields eq) ≡ eq
+  rebuild refl = refl
+
+  recover : (fields : Σ (x ≡ y) (λ eq → transport-field B eq u ≡ v)) →
+            to-fields (from-fields fields) ≡ fields
+  recover (refl , refl) = refl
+
 -- The two second fields can live in different families. Refinement at
 -- the first projection transports the right payload in its own family.
 module Compare {I : Set} (A B : I → Set)

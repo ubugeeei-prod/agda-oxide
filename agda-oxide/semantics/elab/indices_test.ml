@@ -4,6 +4,35 @@ open Source_cases
 
 let () =
   describe "indices" @@ fun it ->
+  it "should solve an eta record index by projecting a stuck computation"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(eta = "") equation field =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+record Pair : Set where
+|}
+        ^ eta
+        ^ {|  constructor pair
+  field fst snd : Nat
+choose : Nat → Pair
+choose zero = pair zero zero
+choose (suc n) = pair n n
+test : (n x y : Nat) → |}
+        ^ equation ^ " → Pair.fst (choose n) ≡ " ^ field
+        ^ "\ntest n x y refl = refl\n"
+      in
+      let forward = "choose n ≡ pair x y" in
+      accepts ~bare:true ~options (source forward "x");
+      accepts ~bare:true ~options (source "pair x y ≡ choose n" "x");
+      rejects ~bare:true ~options (source forward "y") "!=<";
+      let stuck text =
+        rejects ~bare:true ~options text
+          "cannot decide whether the constructor refl applies"
+      in
+      stuck (source ~eta:"  no-eta-equality\n" forward "x");
+      stuck (source "choose n ≡ pair x x" "x");
+      stuck (source "choose n ≡ pair n y" "x"));
   it "should infer the index of a partially applied dependent pair family"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
