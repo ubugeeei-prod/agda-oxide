@@ -177,42 +177,53 @@ and pattern_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
       match head with
       | Mixfix.Apply (head, earlier) ->
           pattern_of_tree e ctx (Mixfix.Apply (head, earlier @ arguments))
-      | Mixfix.Leaf _ -> pattern_of_tree e ctx (Mixfix.Apply (head, arguments))
+      | Mixfix.Leaf _ | Mixfix.Operator _ ->
+          pattern_of_tree e ctx (Mixfix.Apply (head, arguments))
       | _ ->
           fail e (tree_token e head)
             "this pattern is not a constructor application")
+  | Mixfix.Apply (Mixfix.Operator (name, origin, arguments), trailing) ->
+      operator_pattern e ctx name origin arguments trailing
   | Mixfix.Apply (head, _) ->
       fail e (tree_token e head) "this pattern is not a constructor application"
-  | Mixfix.Operator (name, origin, arguments) -> (
-      let operands () =
-        List.map
-          (fun argument ->
-            {
-              visibility = Explicit;
-              argument = None;
-              pattern = pattern_of_tree e ctx argument;
-              origin = tree_token e argument;
-            })
-          arguments
-      in
-      match
-        Option.bind (operator_scope e origin) (fun scope ->
-            Scope.find scope name)
-      with
-      | Some { entity = Constructors uses; _ } ->
-          P_con
-            (constructor_pattern e origin.first uses, operands (), origin.first)
-      | Some { entity = Synonym synonym; _ } ->
-          Synonyms.pattern e origin.first synonym (operands ())
-      | _ ->
-          fail e origin.first
-            ("the operator " ^ name ^ " is not a constructor in this pattern"))
+  | Mixfix.Operator (name, origin, arguments) ->
+      operator_pattern e ctx name origin arguments []
   | Mixfix.Section (_, _, origin, _)
   | Mixfix.Section_ends (_, origin, _, _)
   | Mixfix.Section_holes (_, origin, _, _)
   | Mixfix.Section_operand (origin, _) ->
       (* Unreachable while patterns are resolved without sections. *)
       fail e origin.first "an operator section is not a pattern"
+
+(* In [(x · y) a b] only x and y occupy the operator's holes. Trailing
+   constructor arguments retain their written visibility and names. *)
+and operator_pattern e ctx name origin arguments trailing =
+  let operands () =
+    let supplied =
+      List.map
+        (fun argument ->
+          {
+            visibility = Explicit;
+            argument = None;
+            pattern = pattern_of_tree e ctx argument;
+            origin = tree_token e argument;
+          })
+        arguments
+    in
+    match trailing with
+    | [] -> supplied
+    | _ -> supplied @ List.map (argument_pattern e ctx) trailing
+  in
+  match
+    Option.bind (operator_scope e origin) (fun scope -> Scope.find scope name)
+  with
+  | Some { entity = Constructors uses; _ } ->
+      P_con (constructor_pattern e origin.first uses, operands (), origin.first)
+  | Some { entity = Synonym synonym; _ } ->
+      Synonyms.pattern e origin.first synonym (operands ())
+  | _ ->
+      fail e origin.first
+        ("the operator " ^ name ^ " is not a constructor in this pattern")
 
 and argument_pattern e ctx (tree : Parse.expr Mixfix.tree) =
   (* Both [whole@{n}] and [.{n = e}] move their modifier inside

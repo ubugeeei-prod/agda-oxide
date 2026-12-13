@@ -234,8 +234,17 @@ length′ (_∷ᵛ_ {n = k} x xs) = suc k
       rejects "f : ℕ → ℕ → ℕ\nf zero y = 0\nf ((suc x) y) = x\n"
         "too many arguments";
       rejects "f : List ℕ → ℕ\nf [] = 0\nf ((x ∷ xs) y) = x\n"
-        "this pattern is not a constructor application";
+        "too many arguments in a constructor pattern";
       rejects "f : ℕ → ℕ\nf ((n) m) = n\n" "only a constructor can be applied");
+  it "should align trailing fields after parenthesized infix patterns"
+    (fun () ->
+      let source tail =
+        "data Four : Set where\n  _·_ : ℕ → ℕ → {pivot : ℕ} → ℕ → Four\n"
+        ^ "pick : Four → ℕ\npick ((x · y) {pivot = z}" ^ tail ^ ") = z\n"
+      in
+      accepts (source " t" ^ "check : pick ((0 · 1) {2} 3) ≡ 2\ncheck = refl\n");
+      rejects (source "") "too few arguments in a constructor pattern";
+      rejects (source " t u") "too many arguments in a constructor pattern");
   it "should resolve qualified constructors in patterns and using bindings"
     (fun () ->
       accepts

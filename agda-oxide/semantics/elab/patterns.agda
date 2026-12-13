@@ -10,6 +10,16 @@ open import Agda.Builtin.Char using (Char)
 open import Agda.Builtin.String using (String; primStringUncons)
 open import Agda.Builtin.Sigma using (_,_)
 
+module TrailingFields where
+  data Four : Set where
+    _·_ : ℕ → ℕ → {pivot : ℕ} → ℕ → Four
+
+  pick : Four → ℕ
+  pick ((x · y) {pivot = z} t) = z
+
+  position : ∀ x y z t → pick ((x · y) {z} t) ≡ z
+  position x y z t = refl
+
 module LiteralPatterns where
   classify : String → ℕ
   classify "" = 1
