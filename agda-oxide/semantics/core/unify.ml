@@ -1613,6 +1613,19 @@ module Rigid_clauses = struct
     | Top -> Some true
 end
 
+let checked_absurd st id =
+  id >= 0
+  &&
+  match global st id with
+  | {
+   absurd_lambda = true;
+   sealed = false;
+   definition = Function { tree = Some _; builtin = None; constant = None };
+   _;
+  } ->
+      true
+  | _ -> false
+
 let rec same st level left right =
   let depth = st.depth in
   try
@@ -1815,6 +1828,13 @@ and unify st (mode @ local) level left right =
       when st.faces.path >= 0 && path_application st id && can_solve mode
            && blocker = rigid
            && assign_path st level blocked left ->
+        ()
+    (* Agda's [bothAbsurd]. Function comparison already compares the
+       domains and applies the two helpers to a fresh variable. Only
+       calls stuck on checked absurd clauses can ignore their spines. *)
+    | VBlocked (a, _, x), VBlocked (b, _, y)
+      when x = rigid && y = rigid && checked_absurd st a && checked_absurd st b
+      ->
         ()
     | ( VBlocked (left_id, left_spine, left_blocker),
         VBlocked (right_id, right_spine, right_blocker) )

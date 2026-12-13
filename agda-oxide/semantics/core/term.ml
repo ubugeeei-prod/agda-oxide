@@ -484,6 +484,9 @@ type global = {
   (* Declaration-site eligibility for the projection-like shape test.
      The importing module may use different options from the defining one. *)
   mutable projection_status : projection_status;
+  (* Only a checked [λ ()] helper, never an ordinary absurd clause or a
+     braced pattern lambda. Its printed name carries no such evidence. *)
+  mutable absurd_lambda : bool;
   name : string;
   mutable declared_fixity : declared_fixity option;
   mutable type_ : term;
@@ -769,6 +772,7 @@ let dummy_global () =
     declared_fixity = None;
     call_plan = Ordinary_call;
     projection_status = No_projection;
+    absurd_lambda = false;
     type_ = Var 0;
     type_value = VLit (Nat 0);
     definition = Axiom;
@@ -841,6 +845,7 @@ let add_global st ~name ~type_ ~type_value definition =
       declared_fixity = None;
       call_plan = Ordinary_call;
       projection_status = No_projection;
+      absurd_lambda = false;
       type_;
       type_value;
       definition;

@@ -4,6 +4,22 @@ open Source_cases
 
 let () =
   describe "patterns" @@ fun it ->
+  it "should identify checked absurd lambdas and keep named clauses distinct"
+    (fun () ->
+      let source left right =
+        "data Empty : Set where\nf : Empty → ℕ\nf " ^ left
+        ^ "\ng : Empty → ℕ\ng " ^ right ^ "\nsame : f ≡ g\nsame = refl\n"
+      in
+      accepts
+        (source "= λ ()" "= λ ()"
+       ^ "applied : (x y : Empty) → f x ≡ g y\n\
+          applied x y = refl\n\
+          again : (x y : Empty) → f x ≡ f y\n\
+          again x y = refl\n");
+      rejects (source "()" "()") "!=<";
+      rejects (source "= λ ()" "()") "!=<";
+      rejects (source "= λ { () }" "= λ { () }") "!=<";
+      rejects "bad : ℕ → ℕ\nbad = λ ()\n" "not absurd");
   it "should define pending signatures through reordered syntax holes"
     (fun () ->
       accepts

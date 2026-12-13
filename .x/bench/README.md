@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Absurd lambda conversion](../decisions/1108_absurd_lambda_conversion.md#cost-and-remaining-work)
+records the cost of distinguishing generated helpers in sheaf diagrams.
+
 [Colimits and finite quotients](history/2026_12_13_colimits/README.md)
 bring upstream Cubical to 702 confirmed modules.
 

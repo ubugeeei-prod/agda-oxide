@@ -1902,6 +1902,9 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
       in
       let before = Core.postponed e.core in
       define_function e ctx id expr.first nodes;
+      (match expr.form with
+      | Parse.Absurd_lambda _ -> (Core.global e.core id).absurd_lambda <- true
+      | _ -> ());
       match e.generalizing with
       | Some ({ created = _ :: _; _ } as g) -> signature_lambda e ctx id g
       (* A path boundary can already have saved a call to the helper

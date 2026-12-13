@@ -2268,6 +2268,23 @@ let () =
            index_refinements;
          })
   in
+  it "should require an active absurd helper on both sides" (fun () ->
+      let st = create () in
+      let arrow = Pi (explicit "x", set, set) in
+      let helper name = function_of st name arrow (Bind Unreachable) in
+      let a = helper "λ-1" and b = helper "λ-2" in
+      let left = VBlocked (a, [ EApp (variable 0) ], rigid)
+      and right = VBlocked (b, [ EApp (variable 1) ], rigid) in
+      let compare expected =
+        assert_eq ~expected (Unify.convertible st 2 left right)
+      in
+      compare false;
+      (global st a).absurd_lambda <- true;
+      compare false;
+      (global st b).absurd_lambda <- true;
+      compare true;
+      (global st a).sealed <- true;
+      compare false);
   it "should group the clauses of a function by the head each returns"
     (fun () ->
       let st = create ~max_steps:4096 () in
