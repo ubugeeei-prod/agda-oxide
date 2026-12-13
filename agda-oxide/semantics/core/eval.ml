@@ -3736,6 +3736,44 @@ and project st record field projection =
       in
       st.depth <- st.depth - 1;
       result
+  | VDef
+      ( id,
+        [
+          EApp j;
+          EApp (VDef (head, spine) as path);
+          EApp _;
+          EApp _;
+          EApp _;
+          EApp _;
+        ] )
+    when id >= 0 && id = st.faces.path_elim && head >= 0
+         && st.operand_capture = None
+         && (not (rewriting_active st))
+         && path_transport st head spine ->
+      enter st;
+      let result = project st (apply st path j) field projection in
+      st.depth <- st.depth - 1;
+      result
+  | VDef
+      ( id,
+        ([
+           EApp base;
+           EApp sides;
+           EApp face;
+           EApp (VDef (head, parameters));
+           EApp _;
+         ] as spine) )
+    when id >= 0 && id = st.faces.hcomp && head >= 0
+         && (not st.globals.(head).sealed)
+         && st.operand_capture = None
+         && not (rewriting_active st) ->
+      enter st;
+      let result =
+        project_composition st id spine head parameters face sides base field
+          projection
+      in
+      st.depth <- st.depth - 1;
+      result
   | VDef (id, spine) -> VDef (id, EProj (field, projection) :: spine)
   | VFlex _ | VBlocked _ -> (
       match force st record with
@@ -3749,6 +3787,52 @@ and project st record field projection =
           | None -> VBlocked (id, EProj (field, projection) :: spine, blocker))
       | reduced -> project st reduced field projection)
   | _ -> raise (Internal "projected a value that is not a record")
+
+(* Project a homogeneous composition at a universe-valued record field.
+   A direct parameter supplies its level. Project the partial element
+   at its original interval and face witness as well as the base. *)
+and project_composition st id spine head parameters face sides base field
+    projection =
+  let stuck () = VDef (id, EProj (field, projection) :: spine) in
+  let rec follow remaining type_ args =
+    tick st;
+    match (force st type_, args) with
+    | VPi (_, domain, c), arg :: rest -> (
+        if remaining > 0 then follow (remaining - 1) (instantiate st c arg) rest
+        else
+          match (force st domain, force st arg) with
+          | VSort (VUniverse level), VSort (VUniverse _) ->
+              let wall =
+                VLam
+                  ( explicit "i",
+                    {
+                      env = [ sides ];
+                      body =
+                        Lam
+                          ( { (explicit "o") with irrelevant = true },
+                            Proj
+                              ( App (App (Var 2, Var 1), Var 0),
+                                field,
+                                projection ) );
+                    } )
+              in
+              apply_global st id
+                [ level; arg; face; wall; project st base field projection ]
+          | _ -> stuck ())
+    | _ -> stuck ()
+  in
+  match st.globals.(head).definition with
+  | Datatype info
+    when info.record && info.defined && info.eta
+         && field < Array.length info.transport_parameters
+         && info.projections.(field) = projection
+         && List.compare_length_with parameters info.parameters = 0
+         && List.for_all (function EApp _ -> true | _ -> false) parameters -> (
+      match info.transport_parameters.(field) with
+      | Type_parameter pos ->
+          follow pos st.globals.(head).type_value (arguments_of parameters)
+      | _ -> stuck ())
+  | _ -> stuck ()
 
 (* Within one evaluation the stuck transport and its projections often
    open the same record family. Reuse only the opened type. Each field
@@ -3905,8 +3989,14 @@ and project_transport st id spine family face base field projection =
   | VDef (head, parameters) when not st.globals.(head).sealed -> (
       match st.globals.(head).definition with
       | Datatype info
-        when info.record && info.eta && info.defined
+        when info.record && info.defined
              && field < Array.length info.transport_parameters
+             && (info.eta
+                || parent = None
+                   &&
+                   match info.transport_parameters.(field) with
+                   | Function_field _ -> true
+                   | _ -> false)
              && info.transport_parameters.(field) <> Needs_filler
              && info.projections.(field) = projection
              && List.compare_length_with parameters info.parameters = 0
@@ -3923,7 +4013,8 @@ and project_transport st id spine family face base field projection =
           | Type_parameter position ->
               follow None position st.globals.(head).type_value
                 (arguments_of parameters)
-          | Independent_field { level; domain } ->
+          | Independent_field { level; domain }
+          | Function_field { level; domain } ->
               charge st info.parameters;
               let env =
                 VDef (erased, [])

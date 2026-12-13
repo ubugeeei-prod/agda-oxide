@@ -440,6 +440,16 @@ let record ~body:elaborate ~between e ctx token name params signature body =
             when slot > 0 && slot <= inner.level
                  && Array.length transport_parameters > 0 ->
               transport_parameters.(index) <- Type_parameter (inner.level - slot)
+          | Pi _
+            when !eta = Some false && (not !pattern)
+                 && Array.length transport_parameters > 0
+                 && not (Core.free_in 0 field_term) -> (
+              match field_sorts.(count - index - 1) with
+              | VUniverse level, _, _ ->
+                  let level = quote e with_record level in
+                  transport_parameters.(index) <-
+                    Function_field { level; domain = field_term }
+              | _ -> ())
           | (App _ | Proj _)
             when Array.length transport_parameters > 0
                  && not (Core.free_in 0 field_term) -> (

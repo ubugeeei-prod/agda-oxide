@@ -2499,6 +2499,53 @@ module _ {a b} (A : I → Set a) (B : (i : I) → A i → Set b)
       Source_cases.accepts ~bare:true ~options (source "(snd p)");
       Source_cases.rejects ~bare:true ~options (source "q") "!=<");
 
+  it "should project a transported function from a non-pattern no-eta record"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source directive base =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+record R (A : Set) : Set where
+  no-eta-equality
+|}
+        ^ directive
+        ^ {|
+  field run : A → A
+open R
+
+test : (A : I → Set) (s r : R (A i0))
+     → run (primTransp (λ i → R (A i)) i0 r)
+     ≡ primTransp (λ i → A i → A i) i0 (run |}
+        ^ base ^ {|)
+test A s r i = run (primTransp (λ j → R (A j)) i0 r)
+|}
+      in
+      Source_cases.accepts ~bare:true ~options (source "" "r");
+      Source_cases.rejects ~bare:true ~options (source "" "s") "!=";
+      Source_cases.rejects ~bare:true ~options (source "  pattern" "r") "!=");
+  it "should project the wall and base of a universe-valued composition"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source field =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+
+P : Set₁
+P = Σ Set (λ _ → Set)
+
+test : (p : P) (φ : I) →
+   fst (primHComp {A = P} {φ} (λ _ _ → p) p) ≡
+   primHComp {A = Set} {φ} (λ _ _ → |}
+        ^ field ^ {| p) (|} ^ field
+        ^ {| p)
+test p φ i = primHComp {A = Set} {φ} (λ _ _ → fst p) (fst p)
+|}
+      in
+      Source_cases.accepts ~bare:true ~options (source "fst");
+      Source_cases.rejects ~bare:true ~options (source "snd") "!=");
   it "should transport an applied field independent of the enclosing record"
     (fun () ->
       let accepts, rejects = Source_cases.(accepts, rejects) in
