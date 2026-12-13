@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Eilenberg–Mac Lane spaces](history/2026_12_14_blocked_calls/README.md)
+bring upstream Cubical to 759 confirmed modules.
+
 [Connected and four dependent modules](history/2026_12_14_connected/README.md)
 bring upstream Cubical to 758 confirmed modules.
 
