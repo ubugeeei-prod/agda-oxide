@@ -466,6 +466,27 @@ let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
       ->
         mentions_inner inner depth body
   in
+  (* In [cong f eq], solving the type of [f] prunes the implicit
+     codomain to the outer scope. Its universe level was also inserted
+     under [eq] and must follow the codomain out. Only restrict an
+     actual level argument, never an arbitrary level expression. *)
+  let restrict_sort type_ =
+    match Core.force e.core type_ with
+    | VSort (VUniverse value) -> (
+        match Core.force e.core value with
+        | VFlex (level, _) when level >= g.mark ->
+            ignore
+              (List.find_map
+                 (fun obligation ->
+                   Core.tick e.core;
+                   match Core.force e.core obligation.obligation_meta with
+                   | VFlex (found, _) when found = level ->
+                       open_level e ctx g.mark obligation
+                   | _ -> None)
+                 e.obligations)
+        | _ -> ())
+    | _ -> ()
+  in
   let type_of meta =
     List.find_map
       (fun obligation ->
@@ -473,11 +494,14 @@ let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
         match Core.force e.core obligation.obligation_meta with
         | VFlex (found, spine)
           when Int.equal found meta && level >= ctx.level
-               && List.length spine = ctx.level
-               && not
-                    (mentions_inner (level - ctx.level) 0
-                       (Core.quote e.core level obligation.obligation_type)) ->
-            Some obligation.obligation_type
+               && List.length spine = ctx.level ->
+            if level > ctx.level then restrict_sort obligation.obligation_type;
+            if
+              not
+                (mentions_inner (level - ctx.level) 0
+                   (Core.quote e.core level obligation.obligation_type))
+            then Some obligation.obligation_type
+            else None
         | _ -> None)
       e.obligations
   in
@@ -510,6 +534,7 @@ let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
   | _ -> take parent 0 (List.sort Int.compare metas)
 
 let inherit_open_metas e (ctx : ctx) (g : generalization) =
+  let created = g.created in
   let applied meta =
     List.fold_left
       (fun fn slot -> App (fn, Var (ctx.level - 1 - slot)))
@@ -521,7 +546,10 @@ let inherit_open_metas e (ctx : ctx) (g : generalization) =
       if Core.meta_solved e.core meta then
         inherit_dependencies e ctx g name
           (open_metas e (zonk e ctx (applied meta))))
-    (List.rev g.created)
+    (List.rev g.created);
+  (* Knowing the inherited codomain's sort can now determine the level
+     of the whole function type. Do this before freezing the variables. *)
+  if g.created != created then settle e
 
 let applied_meta (ctx : ctx) meta = Context.meta_term ctx meta
 

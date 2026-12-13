@@ -4,6 +4,50 @@ open Source_cases
 
 let () =
   describe "generalization" @@ fun it ->
+  it "should generalize a pruned codomain together with its universe level"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K #-}\n" in
+      let helpers =
+        {|
+variable
+  A : Set _
+  x y f : A
+cong : ∀ {a b} {A : Set a} {B : Set b} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
+cong f refl = refl
+sym : ∀ {a} {A : Set a} {x y : A} → x ≡ y → y ≡ x
+sym refl = refl
+|}
+      in
+      let header =
+        helpers
+        ^ {|
+opaque
+  cong-sym : (eq : x ≡ y) → cong f (sym eq) ≡ sym (cong f eq)
+|}
+      in
+      let use level =
+        header
+        ^ {|
+  cong-sym refl = refl
+use : ∀ {a b} {A : Set a} {B : Set b} {x y : A} (f : A → B) (eq : x ≡ y) →
+      cong f (sym eq) ≡ sym (cong f eq)
+use {a} {b} {A} {B} {x} {y} f eq = cong-sym {a} {A} {x} {y} |}
+        ^ level ^ " {B} {f} eq\n"
+      in
+      accepts ~options (use "{b}");
+      rejects ~options (use "{a}") "Set b !=< Set a";
+      rejects ~options (header ^ "  cong-sym eq = refl\n") "!=<";
+      (* A level bound inside the signature cannot escape into [f]. *)
+      rejects ~options
+        (helpers
+       ^ {|
+open import Agda.Primitive using (Level)
+opaque
+  bad : (b : Level) (eq : x ≡ y) → cong {_} {b} f (sym eq) ≡ sym (cong f eq)
+  bad b refl = refl
+|}
+        )
+        "Missing type signature for opaque definition bad.");
   it "should order inherited indices by creation before abstracting a product"
     (fun () ->
       let check_order order =
