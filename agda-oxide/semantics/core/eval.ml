@@ -5724,6 +5724,14 @@ module Quoted = struct
      need not mean the same value: lookups compare identities. *)
   let hash_key value level = Hashtbl.hash value lxor (level * 0x9e37_79b9)
 
+  (* A cubical line can reopen the same binder, code and environment in
+     a new lambda wrapper. Use the identity test of the line reader for
+     completed entries, keeping ordinary and captured reads unchanged. *)
+  let[@inline] same table a b =
+    match table.overflow with
+    | Discard -> a == b
+    | Last _ | Rotate _ -> Recent.same_value a b
+
   let find table ~hash value level =
     let mask = Array.length table.levels - 1 in
     let rec probe index remaining =
@@ -5731,7 +5739,9 @@ module Quoted = struct
       else
         let found = Array.unsafe_get table.levels index in
         if found < 0 then Null
-        else if found = level && Array.unsafe_get table.values index == value
+        else if
+          found = level
+          && same table (Array.unsafe_get table.values index) value
         then This (Array.unsafe_get table.terms index)
         else probe ((index + 1) land mask) (remaining - 1)
     in
@@ -5739,7 +5749,8 @@ module Quoted = struct
     | This _ as found -> found
     | Null -> (
         match table.overflow with
-        | Last x when x.level = level && x.value == value -> This x.term
+        | Last x when x.level = level && Recent.same_value x.value value ->
+            This x.term
         | Rotate recent when Array.length recent.levels > 0 ->
             Recent.find recent (hash land (overflow_buckets - 1)) level value
         | _ -> Null)

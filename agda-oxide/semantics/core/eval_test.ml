@@ -3238,6 +3238,27 @@ let () =
       miss (Term.VLam (Term.explicit "j", { Term.env; Term.body }));
       miss (Term.VLam (binder, { Term.env; Term.body = Term.Var 0 }));
       st.Term.faces <- { st.faces with Term.path = 0 };
+      require (shared (Eval.quote st 1 both)) "reopened a shared cubical lambda";
+      let same_at policy =
+        let table = Eval.Quoted.create ~policy () in
+        Eval.Quoted.add table ~hash:0 first 1 body;
+        fun level value ->
+          match Eval.Quoted.find table ~hash:0 value level with
+          | This term -> term == body
+          | Null -> false
+      in
+      assert_eq ~expected:false (same_at Eval.Quoted.Primary 1 second);
+      List.iter
+        (fun policy ->
+          let found = same_at policy in
+          assert_eq ~expected:true (found 1 second);
+          assert_eq ~expected:false (found 2 second);
+          assert_eq ~expected:false (found 1 (close [ Term.VRigid (1, []) ]));
+          assert_eq ~expected:false
+            (found 1 (Term.VLam (Term.explicit "j", { Term.env; Term.body })));
+          assert_eq ~expected:false
+            (found 1 (Term.VLam (binder, { Term.env; Term.body = Term.Var 0 }))))
+        [ Eval.Quoted.Siblings; Eval.Quoted.Faces ];
       let meta = Term.fresh_meta st in
       let solution v = Eval.quote_full_solution st meta 1 (pair v) in
       (match solution second with
