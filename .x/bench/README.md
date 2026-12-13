@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Indexed squares in James](history/2026_12_14_indexed_square/README.md)
+bring upstream Cubical to [769 confirmed modules](history/2026_12_14_indexed_square/checked.txt).
+
 [Spheres and projective spaces](history/2026_12_14_sn_properties/README.md)
 bring upstream Cubical to 768 confirmed modules.
 
