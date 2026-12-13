@@ -800,9 +800,9 @@ let check e group =
       then Size_change.unknown
       else Size_change.decr ~cutoff ~usable:true (count - projections)
   in
-  (* A caller's structural parameters are read with every function of the
-     group unfoldable, as before the walk, and only once a call of that caller
-     is recorded: most walked functions record none. *)
+  (* A dependent field type may mention a sibling whose termination
+     is still being checked. Only unfold confirmed components when
+     reading structural parameters, and only for callers with calls. *)
   let structural = List.map (fun (id, _, _, _) -> (id, ref None)) functions in
   (* Every caller is a function of the group. Another would count every
      column. *)
@@ -815,13 +815,12 @@ let check e group =
     | Some known -> known
     | None ->
         let known =
-          if Options.without_k e.options then (
-            restore ();
+          if Options.without_k e.options then
             let parameters =
-              structural_parameters e (Core.global core caller).type_value
+              with_confirmed (fun () ->
+                  structural_parameters e (Core.global core caller).type_value)
             in
-            remove ();
-            Some parameters)
+            Some parameters
           else None
         in
         cell := Some known;
@@ -1456,7 +1455,7 @@ let check e group =
      the clause its arguments select, when that clause mentions no function
      of the component. The call then disappears, and the calls in an
      argument remain only where the right side uses that argument. *)
-  let reduce_away caller callee env arguments =
+  let reduce_away ?field caller callee env arguments =
     match
       ( List.find_opt (fun (other, _, _, _) -> other = callee) functions,
         Hashtbl.find_opt component caller )
@@ -1490,6 +1489,28 @@ let check e group =
                   :: values)
                   (count + 1) (None :: sources) ((count, term) :: bound)
                   arguments
+          | Body term when Option.is_some field -> (
+              (* A mixed branch returns a copattern helper applied
+                 to its captured variables. Only a field whose own
+                 component has already passed termination is independent
+                 of the current cycle. The caller scans all arguments. *)
+              match (field, Core.spine_view [] term) with
+              | Some (owner, index), (Def helper, args)
+                when arguments = []
+                     && List.for_all
+                          (function Var _ -> true | _ -> false)
+                          args -> (
+                  match Hashtbl.find_opt copatterns helper with
+                  | Some (record, fields)
+                    when record = owner && index >= 0
+                         && index < Iarray.length fields -> (
+                      match
+                        Hashtbl.find_opt component (Iarray.get fields index)
+                      with
+                      | Some id when Hashtbl.mem confirmed id -> Some []
+                      | _ -> None)
+                  | _ -> None)
+              | _ -> None)
           | Body term ->
               if recursive count term then None
               else
@@ -1716,6 +1737,20 @@ let check e group =
     let unfolded =
       match term with App _ | Def _ | Meta _ -> expand term | _ -> term
     in
+    let projected_receiver projection receiver =
+      let fallback () = calls ~guarded caller parameters env size receiver in
+      match Ids.find_opt e.session.fields projection with
+      | Some field when (not guarded_group) && Hashtbl.length copatterns > 0
+        -> (
+          match Core.spine_view [] receiver with
+          | Def callee, args
+            when group_member callee functions
+                 && Option.is_some (reduce_away ~field caller callee env args)
+            ->
+              List.iter (calls ~guarded:false caller parameters env size) args
+          | _ -> fallback ())
+      | _ -> fallback ()
+    in
     let reduction = ref None in
     let reduced callee arguments =
       reduction := reduce_away caller callee env arguments;
@@ -1854,10 +1889,8 @@ let check e group =
               (fun index argument ->
                 if path && (index = 2 || index = 3) then
                   boundary_calls caller parameters env size argument
-                else
-                  calls
-                    ~guarded:(guarded && index = receiver)
-                    caller parameters env size argument)
+                else if index = receiver then projected_receiver id argument
+                else calls ~guarded:false caller parameters env size argument)
               arguments
         | Con _ ->
             List.iter (calls ~guarded caller parameters env size) arguments
@@ -1875,7 +1908,7 @@ let check e group =
         calls ~guarded caller parameters
           (VRigid (size, []) :: env)
           (size + 1) body
-    | Proj (record, _, _) -> calls ~guarded caller parameters env size record
+    | Proj (record, _, id) -> projected_receiver id record
     | Sort (Universe level | Proposition level | Strict level) ->
         calls ~guarded:false caller parameters env size level
     | Var _ | Con _ | Lit _

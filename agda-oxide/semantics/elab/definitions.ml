@@ -525,7 +525,22 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
                    branches
           | _ -> false
         in
-        if higher tree then Some id else None
+        (* In a mixed copattern branch, the proof of a field may
+           mention an earlier field through the owner's applied name.
+           Keep the same final conversion check after termination. *)
+        let mixed (node : node) =
+          match node.body with
+          | Some
+              {
+                form =
+                  Parse.Ext_lambda
+                    (_, { patterns = { form = Parse.Dot _; _ } :: _; _ } :: _);
+                _;
+              } ->
+              true
+          | _ -> false
+        in
+        if higher tree || List.exists mixed nodes then Some id else None
     | _ -> None
   in
   finish_declaration ?wait_for ?defer e mark ~also;

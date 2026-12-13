@@ -296,6 +296,61 @@ get = local
       accepts ~options (program "f x");
       rejects ~options (program "f") "Bool → Bool !=< Bool";
       rejects ~options (program "missing") "not in scope: missing");
+  let mixed_record endpoint f g law =
+    {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+record R : Set where
+  constructor mk
+  field
+    f : Nat → Nat
+    g : Nat → Nat
+    law : (n : Nat) → |}
+    ^ endpoint
+    ^ {|
+open R
+test : Nat → R
+test zero = mk (λ n → n) (λ n → n) (λ n i → n)
+f (test (suc m)) n = |}
+    ^ f ^ "\ng (test (suc m)) n = " ^ g ^ "\nlaw (test (suc m)) n i = " ^ law
+    ^ "\n"
+  in
+  it "should recheck mixed copattern laws through sibling projections"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source f = mixed_record "f (g n) ≡ n" f "n" in
+      let proof = "f (test (suc m)) (g (test (suc m)) n)" in
+      accepts ~bare:true ~options (source "n" proof);
+      accepts ~bare:true ~options
+        (source "n" "test (suc m) .f (test (suc m) .g n)");
+      rejects ~bare:true ~options (source "suc n" proof) "unsolved constraint";
+      rejects ~bare:true ~options
+        (source "f (test (suc m)) n" proof)
+        "termination checking failed for test";
+      rejects ~bare:true ~options
+        (source "n" "f (test (suc m)) (suc n)")
+        "unsolved constraint";
+      rejects ~bare:true ~options
+        (source "n" "f (test (suc m)) (law (test (suc m)) n i)")
+        "termination checking failed for test");
+  it "should distinguish a sibling projection from a mixed field cycle"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source f g = mixed_record "n ≡ n" f g "n" in
+      let first = "f (test (suc m)) n" and second = "g (test (suc m)) n" in
+      accepts ~bare:true ~options (source second "n");
+      accepts ~bare:true ~options (source "n" first);
+      rejects ~bare:true ~options
+        (source "g (test (suc (f (test (suc m)) n))) n" "m")
+        "termination checking failed for test";
+      rejects ~bare:true ~options
+        (source "test (suc (test (suc m) .f n)) .g n" "m")
+        "termination checking failed for test";
+      rejects ~bare:true ~options (source first "n")
+        "termination checking failed for test";
+      rejects ~bare:true ~options (source second first)
+        "termination checking failed for test");
   it "should preserve qualified fields when grouping mixed clauses" (fun () ->
       let source rhs =
         {|
