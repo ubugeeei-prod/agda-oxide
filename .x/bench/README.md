@@ -2,6 +2,10 @@
 
 ## Project coverage
 
+[Squares inside constructor fields](history/2026_12_14_nested_squares/README.md) add four Cubical modules, bringing the total to 782 of 1,257.
+
+[Reading final LaTeX blocks](history/2026_12_14_library_literate_end/README.md) adds 20 TypeTopology files.
+
 [Groupoid quotients](history/2026_12_14_groupoid_quotients/README.md) bring upstream Cubical to 778 of 1,257 checked modules.
 
 [Repeated pattern variables](history/2026_12_14_repeated_pattern_variables/README.md) unlock [12 more files](history/2026_12_14_library_repeated_patterns/README.md) across abstract-binding-trees, agda-unimath and TypeTopology.

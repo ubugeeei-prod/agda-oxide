@@ -1,0 +1,22 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/type_topology/source/Integers/Order.lagda	0	266	yes	-
+.x/fixtures/git/type_topology/source/UF/SetTrunc.lagda	0	8	yes	-
+.x/fixtures/git/type_topology/source/deprecated/Categories/Functor.lagda	0	183	yes	-
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/Integers.lagda	0	69	no	-
+.x/fixtures/git/type_topology/source/Cardinals/Type.lagda	0	8	no	-
+.x/fixtures/git/type_topology/source/Integers/Division.lagda	0	86	no	-
+.x/fixtures/git/type_topology/source/deprecated/Categories/NaturalTransformation.lagda	0	450	no	-
+.x/fixtures/git/type_topology/source/Duploids/Duploid.lagda	0	532	no	-
+.x/fixtures/git/type_topology/source/TWA/Thesis/AndrewSneap/DyadicRationals.lagda	0	116	no	-
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/BoehmStructure.lagda	0	102	no	-
+.x/fixtures/git/type_topology/source/Cardinals/Preorder.lagda	0	68	no	-
+.x/fixtures/git/type_topology/source/Integers/HCF.lagda	0	106	no	-
+.x/fixtures/git/type_topology/source/deprecated/Categories/Adjunction.lagda	0	249	no	-
+.x/fixtures/git/type_topology/source/Duploids/index.lagda	0	0	no	-
+.x/fixtures/git/type_topology/source/Rationals/Fractions.lagda	0	41	no	-
+.x/fixtures/git/type_topology/source/TWA/Thesis/AndrewSneap/DyadicReals.lagda	0	108	no	-
+.x/fixtures/git/type_topology/source/Integers/index.lagda	0	0	no	-
+.x/fixtures/git/type_topology/source/deprecated/Categories/index.lagda	0	0	no	-
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	1	-	no	.x/fixtures/git/type_topology/source/Rationals/Type.lagda:321:74: typing: Σ lzero lzero (Σ lzero lzero ℤ (λ x → ℕ)) (λ q → h lzero lzero ℕ _<ℕ_ lzero (λ x → λ _ → (y : ℕ) → Σ lzero lzero ℕ (λ h → Σ lzero lzero (Σ lzero lzero (Σ lzero lzero ℕ (λ a → (h * a) ＝ x)) (λ x₁ → Σ lzero lzero ℕ (λ a → (h * a) ＝ y))) (λ x₁ → (d : ℕ) → Σ lzero lzero (Σ lzero lzero ℕ (λ a → (d * a) ＝ x)) (λ x₂ → Σ lzero lzero ℕ (λ a → (d * a) ＝ y)) → Σ lzero lzero ℕ (λ a → (d * a) ＝ h)))) (λ x → λ _ → step x) (abs (q .pr₁)) (<-is-well-founded (abs (q .pr₁))) (succ (q .pr₂)) .pr₁ ＝ 1) !=< Σ lzero lzero (Σ lzero lzero ℤ (λ x → ℕ)) (λ x → h lzero lzero ℕ _<ℕ_ lzero (λ x₁ → λ _ → (y : ℕ) → Σ lzero lzero ℕ (λ h → Σ lzero lzero (Σ lzero lzero (Σ lzero lzero ℕ (λ a → (h * a) ＝ x₁)) (λ x₂ → Σ lzero lzero ℕ (λ a → (h * a) ＝ y))) (λ x₂ → (d : ℕ) → Σ lzero lzero (Σ lzero lzero ℕ (λ a → (d * a) ＝ x₁)) (λ x₃ → Σ lzero lzero ℕ (λ a → (d * a) ＝ y)) → Σ lzero lzero ℕ (λ a → (d * a) ＝ h)))) (λ x₁ → λ _ → step x₁) (abs (_ .pr₁ .pr₁)) (<-is-well-founded (abs (_ .pr₁ .pr₁))) (succ (_ .pr₁ .pr₂)) .pr₁ ＝ 1)
+.x/fixtures/git/type_topology/source/Rationals/FractionsOperations.lagda	0	165	no	-
+.x/fixtures/git/type_topology/source/Rationals/FractionsOrder.lagda	0	113	no	-
