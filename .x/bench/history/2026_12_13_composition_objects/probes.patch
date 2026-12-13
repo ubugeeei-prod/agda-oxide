@@ -1,0 +1,110 @@
+diff --git a/probes/faces.ml b/probes/faces.ml
+new file mode 100644
+--- /dev/null
++++ b/probes/faces.ml
+@@ -0,0 +1,22 @@
++open Term
++
++let () =
++  let names = { zero = 7; one = 8; min = 9; max = 10 } in
++  List.iter
++    (fun n ->
++      let map = List.init n (fun i -> (i, i land 1 = 0)) in
++      let repeat = 131072 / n in
++      let call () = Unify.face_environment names n (Sys.opaque_identity map) in
++      List.iteri
++        (fun j v ->
++          assert (v = VDef ((if (n - 1 - j) land 1 = 0 then 8 else 7), [])))
++        (call ());
++      Gc.full_major ();
++      let bytes = Gc.allocated_bytes () and start = Sys.time () in
++      for _ = 1 to repeat do
++        ignore (Sys.opaque_identity (call ()))
++      done;
++      Printf.printf "%d,%d,%.6f,%.0f\n%!" n repeat
++        (Sys.time () -. start)
++        (Gc.allocated_bytes () -. bytes))
++    [ 64; 128; 256; 512; 1024; 2048; 4096 ]
+diff --git a/probes/long_call.ml b/probes/long_call.ml
+new file mode 100644
+--- /dev/null
++++ b/probes/long_call.ml
+@@ -0,0 +1,13 @@
++let () =
++  let n = int_of_string Sys.argv.(1) in
++  let repeat s = String.concat "" (List.init n (fun _ -> s)) in
++  Printf.printf
++    "module long_call where\n\
++     open import Agda.Builtin.Bool\n\
++     F : Set\n\
++     F = %sBool\n"
++    (repeat "Bool → ");
++  let args = repeat " true" in
++  for i = 1 to 100 do
++    Printf.printf "run%d : F → Bool\nrun%d f = f%s\n" i i args
++  done
+diff --git a/probes/occurrences.ml b/probes/occurrences.ml
+new file mode 100644
+--- /dev/null
++++ b/probes/occurrences.ml
+@@ -0,0 +1,42 @@
++open Term
++
++let run kind n iterations f =
++  let result = ref 0 in
++  Gc.full_major ();
++  let allocated = Gc.allocated_bytes () and start = Sys.time () in
++  for _ = 1 to iterations do
++    result := !result + f ()
++  done;
++  let elapsed = Sys.time () -. start
++  and bytes = Gc.allocated_bytes () -. allocated in
++  Printf.printf "%s,%d,%d,%d,%.6f,%.0f\n%!" kind n iterations !result elapsed
++    bytes
++
++let () =
++  let binder = explicit "x" and domain = Def 5 in
++  List.iter
++    (fun n ->
++      let steps = List.init n Fun.id in
++      let term = List.fold_left (fun f _ -> App (f, Def 7)) (Def 6) steps in
++      let spine = Sys.opaque_identity (App (term, Var 0)) in
++      let body =
++        List.fold_left
++          (fun body _ -> Pi (binder, domain, body))
++          (Var (n / 2))
++          steps
++      in
++      let head = VPi (binder, VDef (5, []), { env = []; body }) in
++      let repeat = 131072 / n in
++      let check () =
++        let uses = telescope_uses head steps in
++        let rec loop total t =
++          let total = if uses_argument uses t then total + 1 else total in
++          match t with Pi (_, _, b) -> loop total b | _ -> total
++        in
++        loop 0 (Sys.opaque_identity body)
++      in
++      ignore (Sys.opaque_identity head);
++      run "rigid" n repeat (fun () ->
++          Bool.to_int (free_rigidly 0 (Sys.opaque_identity spine)));
++      run "telescope" n repeat check)
++    [ 128; 256; 512; 1024; 2048; 4096 ]
+diff --git a/probes/dune b/probes/dune
+new file mode 100644
+--- /dev/null
++++ b/probes/dune
+@@ -0,0 +1,13 @@
++(executable
++ (name occurrences)
++ (modules occurrences)
++ (libraries agx-semantics.term))
++
++(executable
++ (name faces)
++ (modules faces)
++ (libraries agx-semantics.term agx-semantics.unify))
++
++(executable
++ (name long_call)
++ (modules long_call))

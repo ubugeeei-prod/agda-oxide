@@ -1,0 +1,13 @@
+round,mode,module,variant,seconds,start_fuel,fuel_left,family_hits,native_hits,cpu_seconds,allocated_bytes
+1,reference,Data/Nat/Properties,delay,0.263667,,99555813,0,0,0.258543,483295424
+1,reference,Data/Nat/Properties,levels,0.289084,,99555813,0,0,0.276732,483295432
+1,reference,Cubical/Foundations/HLevels,delay,0.173412,,99547649,0,0,0.150582,343912464
+1,reference,Cubical/Foundations/HLevels,levels,0.157071,,99547142,0,0,0.151826,344056216
+1,reference,Cubical/Categories/Isomorphism,delay,0.230942,,99015182,0,0,0.219419,504044376
+1,reference,Cubical/Categories/Isomorphism,levels,0.238813,,98990743,0,0,0.225598,521839616
+1,reference,Cubical/Categories/Constructions/Slice/Base,delay,0.465252,,97809410,0,0,0.414831,933517632
+1,reference,Cubical/Categories/Constructions/Slice/Base,levels,0.440663,,97947651,0,0,0.427435,1022782360
+1,reference,Cubical/Foundations/Cubes/Subtypes,delay,0.220044,,98895920,0,0,0.213947,558491712
+1,reference,Cubical/Foundations/Cubes/Subtypes,levels,0.199515,,98895297,0,0,0.196643,558749488
+1,reference,Cubical/Foundations/Cubes,delay,0.432348,,98423043,0,0,0.410705,886208584
+1,reference,Cubical/Foundations/Cubes,levels,0.440956,,98422552,0,0,0.427018,886154952

@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Composition objects](history/2026_12_13_composition_objects/README.md)
+measures repeated scans, projected evidence and restricted face operands.
+
 [Loop adjunction](history/2026_12_13_loop_adjunction/README.md)
 checks the 482nd upstream module and two compiled mutations.
 
