@@ -44,8 +44,18 @@
   flex-basis: auto;
 }
 
-/* Keep the repository link visible below 520px. */
-@media (max-width: 520px) {
+/* Keep both destinations available on phones. */
+@media (max-width: 720px) {
+  .playground-page .frontispiece-title p {
+    display: none;
+  }
+
+  .playground-page .frontispiece-nav {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .playground-page .frontispiece-nav a:first-child,
   .playground-page .frontispiece-nav a:nth-child(2) {
     display: block;
   }

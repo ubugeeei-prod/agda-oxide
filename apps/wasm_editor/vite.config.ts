@@ -30,10 +30,11 @@ const designNotices = [
   ["ASSET-SOURCES.md", "asset_sources.md"],
 ] as const;
 
-// The landing page is the site root and the playground lives in its own
-// directory, with the checker worker beside it.
+// The landing page is the site root with documentation and a playground in their own
+// directories. The checker worker lives with the playground.
 const pages = {
   landing: fileURLToPath(new URL("index.html", import.meta.url)),
+  docs: fileURLToPath(new URL("docs/index.html", import.meta.url)),
   playground: fileURLToPath(new URL("playground/index.html", import.meta.url)),
 };
 

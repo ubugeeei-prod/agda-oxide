@@ -1,0 +1,139 @@
+@font-face {
+  font-family: "EB Garamond";
+  src: url("/design/agda-oxide/assets/fonts/eb-garamond-roman-variable.woff2") format("woff2");
+  font-display: swap;
+}
+
+html:root {
+  color-scheme: light;
+  color: #282724;
+  background: #f6f4ec;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 5vw;
+  background: var(--red);
+  color: #fffaf0;
+}
+header .home {
+  font-size: 2rem;
+}
+header nav {
+  display: flex;
+  gap: clamp(1rem, 4vw, 2.5rem);
+}
+main {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 45rem);
+  gap: 5vw;
+  max-width: 76rem;
+  margin: clamp(2.25rem, 6vw, 6rem) auto;
+  padding: 0 5vw;
+}
+aside {
+  align-self: start;
+  position: sticky;
+  top: 2rem;
+}
+aside p {
+  margin: 0 0 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #bbb5a9;
+  font-weight: 620;
+}
+aside a {
+  display: block;
+  margin: 0.85rem 0;
+}
+main a {
+  color: var(--red);
+}
+main a:focus-visible {
+  outline-color: currentColor;
+}
+article {
+  min-width: 0;
+  font:
+    1.35rem/1.48 "EB Garamond",
+    Georgia,
+    serif;
+}
+article a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+h1,
+h2 {
+  font-family: Archivo, sans-serif;
+  color: var(--red);
+  font-weight: 580;
+  line-height: 1.03;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(2.75rem, 6.6vw, 5.5rem);
+}
+h2 {
+  font-size: clamp(1.8rem, 3vw, 2.55rem);
+}
+section {
+  margin-top: 2.75rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid #bbb5a9;
+  scroll-margin-top: 1.25rem;
+}
+pre {
+  background: #ebe7dc;
+  border-left: 3px solid var(--red);
+  padding: 1rem 1.25rem;
+  margin: 1.35rem 0;
+  overflow-x: auto;
+  line-height: 1.75;
+  font-size: 0.98rem;
+}
+code,
+kbd {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.77em;
+}
+pre code {
+  font-size: inherit;
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.6rem 1.5rem;
+}
+dd {
+  margin: 0;
+}
+@media (width < 50rem) {
+  main {
+    display: block;
+  }
+  aside {
+    position: static;
+    margin-bottom: 2.5rem;
+  }
+  aside nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+  }
+  aside a {
+    margin: 0;
+  }
+  article {
+    font-size: 1.2rem;
+  }
+  dl {
+    display: block;
+  }
+  dd {
+    margin-bottom: 1rem;
+  }
+}

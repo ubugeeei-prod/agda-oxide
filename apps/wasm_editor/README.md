@@ -1,8 +1,9 @@
-# agda-oxide site
+# Ag2O site
 
 One Vite build produces the project's static site. The landing page is the
-site root and the agx Playground lives in `playground/`. Both follow the
-owner's design handoff.
+root at [ag2o.dev](https://ag2o.dev/). The [documentation](https://ag2o.dev/docs/)
+and [playground](https://ag2o.dev/playground/) use relative links so both
+also work under a repository path.
 [Landing page record](../../.x/decisions/0531_landing_page.md) ·
 [Design handoff record](../../.x/decisions/0537_site_design_handoff.md)
 
@@ -44,7 +45,7 @@ documentation, the repository, and the playground.
 
 ## Playground
 
-The static Monaco page starts the agx language server inside a browser worker.
+The static Monaco page starts the Ag2O language server inside a browser worker.
 It checks one editable module and shows the server's versioned UTF-16
 diagnostics. The checker can read its embedded Agda builtin modules. The
 worker has no project filesystem.
@@ -60,7 +61,7 @@ stone frame.
 
 The page opens on a module about length-indexed vectors with one deliberate
 index mistake, so the first check shows a diagnostic. The examples menu holds
-that module, three complete examples, and a blank module. Each is checked by agx in the
+that module, three complete examples, and a blank module. Each is checked by Ag2O in the
 browser test and by the pinned upstream Agda.
 
 The page loads the handoff's `styles.css` and `playground-refinement.css`,
@@ -91,7 +92,7 @@ The TypeScript entrypoint `src/main.ts` composes the page.
 - `src/examples.ts` holds the curated modules, and `src/examples_menu.ts`
   opens them from the running head. `src/inspector_tabs.ts` switches the
   marginal panel between diagnostics and the input method.
-- `public/playground/backend/worker.js` adapts the browser worker to agx's LSP entrypoint.
+- `public/playground/backend/worker.js` adapts the browser worker to Ag2O's LSP entrypoint.
 
 ## Build and verify
 
@@ -136,7 +137,7 @@ to the same generic allocator used by `Array.make` on the garbage-collected
 Wasm heap. Checking the imported builtin module in the browser exercises this
 path. [Wasm_of_ocaml overview](https://ocsigen.org/js_of_ocaml/latest/js_of_ocaml/wasm_overview.html)
 
-The build carries the agx, Monaco, Wasm_of_ocaml, font, and image notices in
+The build carries the Ag2O, Monaco, Wasm_of_ocaml, font, and image notices in
 `dist/licenses/`. The pages make no requests to other hosts. The compiler and standard library are from the
 [pinned OxCaml source](https://github.com/oxcaml/oxcaml/tree/5b5f19c242ee617ba50e88a43d89fb45afb744bd).
 

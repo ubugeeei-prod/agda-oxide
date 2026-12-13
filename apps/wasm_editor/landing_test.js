@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const documentation = "https://github.com/ubugeeei-prod/agda-oxide#readme";
+const documentation = "docs/";
 const repository = "https://github.com/ubugeeei-prod/agda-oxide";
 
 test("names the project in a heading broken after its hyphen", async ({ page }) => {
@@ -52,8 +52,8 @@ test("loads every resource from the site itself", async ({ page }) => {
   expect([...hosts]).toEqual([new URL(page.url()).host]);
 });
 
-test("serves the same favicon from both pages under the site base", async ({ page, request }) => {
-  for (const path of ["./", "playground/"]) {
+test("serves the same favicon on every page under the site base", async ({ page, request }) => {
+  for (const path of ["./", "docs/", "playground/"]) {
     await page.goto(path);
     const icon = page.locator('link[rel="icon"]');
     const url = await icon.evaluate((link) => link.href);
@@ -80,7 +80,25 @@ test("keeps the page within a 320 pixel viewport", async ({ page }) => {
 test("shows a visible focus ring on its links", async ({ page }) => {
   await page.goto("./");
   await page.keyboard.press("Tab");
-  const focused = page.getByRole("link", { name: "agx" });
+  const focused = page.getByRole("link", { name: "Ag2O" });
   await expect(focused).toBeFocused();
   await expect(focused).toHaveCSS("outline-style", "solid");
+});
+
+test("connects the Ag2O documentation and playground under the site base", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("link", { name: "Read the documentation" }).click();
+  await expect(page).toHaveTitle("Documentation — Ag2O");
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(246, 244, 236)");
+  await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
+  await expect(page.locator("article")).toContainText("ag2o check");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page
+    .getByRole("navigation", { name: "Project" })
+    .getByRole("link", { name: "Playground" })
+    .click();
+  await expect(page).toHaveTitle("Playground — Ag2O");
+  await page.getByRole("link", { name: "Documentation" }).click();
+  await expect(page).toHaveTitle("Documentation — Ag2O");
 });
