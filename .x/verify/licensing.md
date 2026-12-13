@@ -29,6 +29,12 @@ uses the Anti-Capitalist Software License 1.4. The Books checkout distinguishes
 code and prose. These repositories remain external gitlinks. Keep them out
 of release archives and review their terms before redistributing any contents.
 
+System Fω carries a BSD-3-Clause repository license. Its `Substitution.agda`
+credits an adaptation of `Data.Fin.Substitution` from the Agda standard
+library. Preserve that attribution alongside the repository license and
+review both upstream notices before any redistribution. The manifest pins
+the digest of the credited source as well as the license.
+
 ## Developer tools and the future native executable
 
 OxCaml's pinned `LICENSE` distinguishes the OCaml Core System's LGPL-2.1 terms

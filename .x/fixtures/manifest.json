@@ -1151,6 +1151,75 @@
       ],
       "flags": [],
       "oracle_probe": "bool.agda"
+    },
+    {
+      "name": "logrel_mltt",
+      "path": ".x/fixtures/git/logrel_mltt",
+      "upstream": "https://github.com/mr-ohman/logrel-mltt",
+      "revision": "9d6e290064962a1987c9e1a131c2fb967d6ef928",
+      "release": "9d6e29006496",
+      "license": "MIT",
+      "notices": {
+        "LICENSE": "286850d0e0ef88660c42802c18e437ee729905bcc21df90096a890ab91f7d488"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Tools/Empty.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/logrel_mltt",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": []
+    },
+    {
+      "name": "system_f_omega",
+      "path": ".x/fixtures/git/system_f_omega",
+      "upstream": "https://github.com/ollef/system-f-omega-agda",
+      "revision": "3cd539d785f20063daefc7077ab2ec52ef27de60",
+      "release": "3cd539d785f2",
+      "license": "BSD-3-Clause",
+      "notices": {
+        "LICENSE": "f0c56d8698a2d2fa191abc140b43fb607fd4486f28e85e68d2928a19dd77d6a1",
+        "Substitution.agda": "5c6676daa5fc874b756cd870bb97179cb65d951c13e44bc41c5fbbd488fb890d"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "SystemF.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/system_f_omega"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": []
+    },
+    {
+      "name": "mech_type_theories",
+      "path": ".x/fixtures/git/mech_type_theories",
+      "upstream": "https://github.com/HuStmpHrrr/mech-type-theories",
+      "revision": "152aaa5f5f913c1cf7d04167b4f3f7872edc8ca8",
+      "release": "152aaa5f5f91",
+      "license": "MIT",
+      "notices": {
+        "LICENSE": "85d3449c5019ae4fb0c83a4b9257bf9f0022e4fc2fe2b265f5437f7e6814700b"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/Lib.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/mech_type_theories/src",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": []
     }
   ]
 }

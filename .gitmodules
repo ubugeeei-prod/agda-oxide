@@ -173,3 +173,15 @@
 	path = .x/fixtures/git/ial
 	url = https://github.com/cedille/ial.git
 	shallow = true
+[submodule ".x/fixtures/git/logrel_mltt"]
+	path = .x/fixtures/git/logrel_mltt
+	url = https://github.com/mr-ohman/logrel-mltt.git
+	shallow = true
+[submodule ".x/fixtures/git/system_f_omega"]
+	path = .x/fixtures/git/system_f_omega
+	url = https://github.com/ollef/system-f-omega-agda.git
+	shallow = true
+[submodule ".x/fixtures/git/mech_type_theories"]
+	path = .x/fixtures/git/mech_type_theories
+	url = https://github.com/HuStmpHrrr/mech-type-theories.git
+	shallow = true
