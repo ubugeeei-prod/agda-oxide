@@ -535,11 +535,96 @@ main (N.suc (N.suc n)) = N._*_ n n
               assert_eq
                 ~expected:(Ok [| 7; 5 |])
                 (Nat_jit.batch code [| 0; 3 |]));
-          let hidden = source "count 4097" ^ main expr in
-          match prepare false hidden with
-          | Error (Scalar.Unsupported_entry _) -> ()
-          | _ -> Test.fail ("accepted a conditional call in " ^ expr))
+          both
+            (source "count 4097" ^ main expr)
+            (fun code ->
+              assert_eq
+                ~expected:
+                  (Error (Scalar.Limit "natural recursion budget exhausted"))
+                (Nat_jit.call code 0);
+              assert_eq ~expected:(Ok 8191) (Nat_jit.call code 4096)))
         [ "N._+_ (outer x) (count x)"; "N._+_ (count x) (outer x)" ]);
+  it "should resume only the selected entry branch after repeated splits"
+    (fun () ->
+      both
+        (count
+       ^ "wrapped : N.Nat → N.Nat\n\
+          wrapped n = count n\n\
+          main : N.Nat → N.Nat\n\
+          main N.zero = wrapped 4096\n\
+          main (N.suc N.zero) = count 4097\n\
+          main (N.suc (N.suc n)) = N._+_ (count n) (count (N.suc n))\n")
+        (fun code ->
+          let inputs = [| 2; 3; 0; 2049; 0; 2 |] in
+          let expected = Ok [| 1; 3; 4096; 4095; 4096; 1 |] in
+          assert_eq ~expected (Nat_jit.batch code inputs);
+          List.iter
+            (fun x ->
+              assert_eq
+                ~expected:
+                  (Error (Scalar.Limit "natural recursion budget exhausted"))
+                (Nat_jit.batch code [| 2; x; 0 |]))
+            [ 1; 2050 ];
+          assert_eq ~expected (Nat_jit.batch code inputs)));
+  it "should preserve prefix failures and suppress inactive arithmetic"
+    (fun () ->
+      let huge = string_of_int max_int in
+      let seed =
+        "add : N.Nat → N.Nat → N.Nat\n\
+         add a N.zero = N.suc a\n\
+         add a (N.suc n) = N.suc (add a n)\n"
+      in
+      let choose arm =
+        count ^ seed ^ "pick : N.Nat → N.Nat\npick N.zero = " ^ arm
+        ^ "\npick (N.suc n) = count n\n"
+      in
+      List.iter
+        (fun arm ->
+          both
+            (choose arm ^ main "pick (count x)")
+            (fun code ->
+              assert_eq
+                ~expected:(Ok [| 1; 2047; 0 |])
+                (Nat_jit.batch code [| 2; 2048; 1 |]);
+              assert_eq ~expected:(Error Scalar.out_of_range)
+                (Nat_jit.call code 0)))
+        [ "count (N.suc " ^ huge ^ ")"; "add " ^ huge ^ " 0"; "N.suc " ^ huge ];
+      both
+        (choose "count 4097" ^ main ("N._+_ (N.suc " ^ huge ^ ") (pick x)"))
+        (fun code ->
+          List.iter
+            (fun x ->
+              assert_eq ~expected:(Error Scalar.out_of_range)
+                (Nat_jit.call code x))
+            [ 0; 1 ]));
+  it "should mask an inactive tail loop with a failing base case" (fun () ->
+      let source =
+        "step : N.Nat → N.Nat → N.Nat\n\
+         step a N.zero = N.suc a\n\
+         step a (N.suc n) = step (N.suc a) n\n\
+         main : N.Nat → N.Nat\n\
+         main N.zero = 8\n\
+         main (N.suc k) = step " ^ string_of_int max_int ^ " k\n"
+      in
+      both source (fun code ->
+          List.iter
+            (fun x ->
+              assert_eq ~expected:(Error Scalar.out_of_range)
+                (Nat_jit.call code x))
+            [ 1; 2 ];
+          assert_eq ~expected:(Ok 8) (Nat_jit.call code 0)));
+  it "should charge unselected calls to the static limit" (fun () ->
+      let rec nest n = if n = 0 then "0" else "count (" ^ nest (n - 1) ^ ")" in
+      let pick n =
+        count ^ "pick : N.Nat → N.Nat\npick N.zero = " ^ nest n
+        ^ "\npick (N.suc k) = count k\n" ^ main "pick 1"
+      in
+      both (pick 7) (fun code ->
+          assert_eq ~expected:(Ok 0) (Nat_jit.call code 5));
+      assert_eq
+        ~expected:
+          (Error (Scalar.Limit "expected at most 8 recursive helper calls"))
+        (prepare true (pick 8)));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -548,15 +633,13 @@ main (N.suc (N.suc n)) = N._*_ n n
           | _ -> Test.fail ("unexpected runtime entry in " ^ body))
         [
           count
-          ^ "wrapped : N.Nat → N.Nat\n\
-             wrapped n = count n\n\
-             outer : N.Nat → N.Nat\n\
-             outer N.zero = wrapped 4097\n\
-             outer (N.suc n) = n\n" ^ main "outer x";
+          ^ "outer : N.Nat → N.Nat\n\
+             outer N.zero = count 1\n\
+             outer (N.suc n) = N.suc (outer n)\n" ^ main "outer x";
           count
           ^ "outer : N.Nat → N.Nat\n\
              outer N.zero = 1\n\
-             outer (N.suc n) = count n\n" ^ main "outer x";
+             outer (N.suc n) = count (outer n)\n" ^ main "outer x";
           "move : N.Nat → N.Nat → N.Nat\n\
            move a N.zero = a\n\
            move a (N.suc k) = N.suc (move (N.suc a) k)\n" ^ main "move 0 x";

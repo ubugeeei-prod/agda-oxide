@@ -11,10 +11,11 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     Helpers accept up to 64 explicit natural arguments. Exhaustive zero and
     successor cases share the visit limit across both arms. The entry may
     recurse on a structural predecessor or reach up to eight recursive helper
-    applications through unconditional calls. Results can feed subsequent calls
-    and arithmetic. A zero/successor recurrence may use its predecessor result
-    in an expression when every other argument is fixed across recursive calls.
-    Loop state is limited to 63 arguments. Compilation failures are errors. *)
+    applications across both arms of a split. Only selected calls spend fuel.
+    Results can feed subsequent calls and arithmetic. A zero/successor
+    recurrence may use its predecessor result in an expression when every other
+    argument is fixed across recursive calls. Loop state is limited to 63
+    arguments. Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path

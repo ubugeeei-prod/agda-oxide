@@ -1066,6 +1066,10 @@ fromSeven : N.Nat → N.Nat
 fromSeven N.zero = 7
 fromSeven (N.suc n) = N.suc (fromSeven n)
 
+choose : N.Nat → N.Nat → N.Nat
+choose n N.zero = sum 0 n
+choose n (N.suc k) = finish (sum 0 (N._-_ 3 k))
+
 main : N.Nat → N.Nat
 main n = |}
           ^ body ^ "\n"
@@ -1113,6 +1117,10 @@ main n = |}
       check "N._+_ (sum 0 n) (fromSeven (N._-_ 4096 n))"
         [ (0, 4103); (4096, 8390663) ]
         max_int;
+      (* Only the selected sum can spend fuel or report overflow. *)
+      check "choose n (N._-_ n 4097)"
+        [ (0, 0); (4096, 8390656); (4099, max_int); (max_int, max_int - 3) ]
+        4098;
       check "N.suc (series n)" [ (0, 1); (10, 66); (4096, 8394753) ] max_int;
       check "finish (sum 0 n)" [ (0, max_int - 3); (2, max_int) ] 3;
       check "N._*_ (sum 0 n) 0" [ (0, 0); (4096, 0) ] max_int);

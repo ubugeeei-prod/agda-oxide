@@ -57,6 +57,23 @@ main : N.Nat → N.Nat
 main n = N._+_ (sum 0 (N._-_ n 1)) (count n)
 |}
 
+let guarded =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat → N.Nat
+sum a N.zero = a
+sum a (N.suc n) = sum (N._+_ a (N.suc n)) n
+
+choose : N.Nat → N.Nat → N.Nat
+choose n N.zero = sum 0 n
+choose n (N.suc _) = N._+_ n (sum 0 (N._-_ n 1))
+
+main : N.Nat → N.Nat
+main n = choose n (N._-_ n 128)
+|}
+
 let partial =
   Source.of_string
     {|module sample where
@@ -99,6 +116,7 @@ let () =
     | _ :: "--seed" :: args -> (offset "sum n (N._-_ n 1)", args)
     | _ :: "--resume" :: args -> (offset "N._+_ n (sum 0 (N._-_ n 1))", args)
     | _ :: "--chain" :: args -> (chain, args)
+    | _ :: "--guarded" :: args -> (guarded, args)
     | _ :: "--wrapped" :: args -> (wrapped, args)
     | _ :: "--partial" :: args -> (partial, args)
     | _ :: "--primitive" :: args -> (primitive, args)
@@ -160,5 +178,5 @@ let () =
   | _ ->
       invalid_arg
         "usage: tail_calls \
-         [--primitive|--fixed|--partial|--seed|--resume|--wrapped|--chain] \
+         [--primitive|--fixed|--partial|--seed|--resume|--wrapped|--chain|--guarded] \
          [--check]"

@@ -43,7 +43,9 @@ Exceeding the per-input recursion limit returns −2. See the
 [power](../jit/README.md#fixed-parameters) examples. The entry can also
 [use a recursive result](../jit/README.md#using-a-recursive-result) in
 further arithmetic or [combine up to eight recursive calls](../jit/README.md#combining-recursive-calls).
-Unconditional calls share one budget of 4,096 steps per input.
+Calls share one budget of 4,096 steps per input. In a
+[case split](../jit/README.md#choosing-a-recursive-call) only the
+selected arm can consume steps or report overflow.
 Use `ag2o dump clif --nat cases.agda` to inspect the verified unary function.
 
 [Batch measurements](../../.x/bench/history/2026_12_14_unary_object/README.md)

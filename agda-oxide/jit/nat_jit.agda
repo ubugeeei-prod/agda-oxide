@@ -625,3 +625,59 @@ zero-handoff first second n t with t n
 ... | failed-step = E.refl
 ... | answer _ = E.refl
 ... | tail-call _ = E.refl
+
+-- The guard selects the whole stage, including its setup. An unselected
+-- call writes zero to its own answer register without taking a backedge.
+guarded : B.Bool → Stage → Stage
+guarded B.false _ _ _ = end (stopped (represented N.zero))
+guarded B.true stage fuel n = stage fuel n
+
+inactive : (stage : Stage) (fuel n : N.Nat) →
+  E._≡_ (guarded B.false stage fuel n) (end (stopped (represented N.zero)))
+inactive _ _ _ = E.refl
+
+inactive-fuel : {fuel : N.Nat} (r : Run fuel) (stage : Stage) →
+  E._≡_ (remaining (follow r (guarded B.false stage))) (remaining r)
+inactive-fuel (paid r) stage = inactive-fuel r stage
+inactive-fuel (end exhausted) _ = E.refl
+inactive-fuel (end (stopped overflow)) _ = E.refl
+inactive-fuel (end (stopped (represented _))) _ = E.refl
+
+-- A continuation that ignores the dead register observes exactly the
+-- original run, even when an earlier stage has already failed.
+bypass : {fuel : N.Nat} (r : Run fuel) (stage : Stage)
+         (next : (k : N.Nat) → Run k) →
+  E._≡_ (follow (follow r (guarded B.false stage)) (λ k _ → next k))
+         (follow r (λ k _ → next k))
+bypass (paid r) stage next rewrite bypass r stage next = E.refl
+bypass (end exhausted) _ _ = E.refl
+bypass (end (stopped overflow)) _ _ = E.refl
+bypass (end (stopped (represented _))) _ _ = E.refl
+
+-- A selected stage receives only the remainder of the successful prefix.
+active-accounted : {fuel : N.Nat} (r : Run fuel) (stage : Stage) (n : N.Nat) →
+  E._≡_ (outcome r) (stopped (represented n)) →
+  E._≡_ (N._+_ (spent (follow r (guarded B.true stage)))
+                (remaining (stage (remaining r) n))) fuel
+active-accounted (paid r) stage n ok
+  rewrite active-accounted r stage n ok = E.refl
+active-accounted {fuel} (end (stopped (represented n))) stage .n E.refl =
+  accounted (stage fuel n)
+
+data Failure : LoopOutcome → Set where
+  too-large : Failure (stopped overflow)
+  out-of-fuel : Failure exhausted
+
+active-first : {fuel : N.Nat} (r : Run fuel) (stage next : Stage)
+               (n : N.Nat) {fault : LoopOutcome} → Failure fault →
+  E._≡_ (outcome r) (stopped (represented n)) →
+  E._≡_ (outcome (stage (remaining r) n)) fault →
+  E._≡_ (follow (follow r (guarded B.true stage)) next) (follow r stage)
+active-first (paid r) stage next n f ok bad
+  rewrite active-first r stage next n f ok bad = E.refl
+active-first {fuel} (end (stopped (represented n))) stage next .n
+  too-large E.refl bad =
+  stop-overflow (stage fuel n) next bad
+active-first {fuel} (end (stopped (represented n))) stage next .n
+  out-of-fuel E.refl bad =
+  stop-exhausted (stage fuel n) next bad

@@ -273,10 +273,24 @@ All loops together have 4,096 steps per input. At zero remaining steps,
 the next loop can return its base case. If it needs another step, both
 commands exit with status 3 and discard the batch.
 
-Only unconditional applications in the entry and its inlined helpers
-can start a loop. A call in a selected arm or inside another loop's
-body cannot start a separate loop. The ordinary 256-visit limit still
-applies to the complete expression.
+### Choosing a recursive call
+
+The entry and its inlined helpers can choose a recursive call by
+pattern matching. For example, replace the definition of `main` in
+the power example with
+
+```agda
+main : N.Nat → N.Nat
+main N.zero = pow 2 3
+main (N.suc k) = pow 3 k
+```
+
+For inputs 0, 1 and 3 the results are 8, 1 and 9. Only the selected
+arm spends steps or reports overflow. A split can use the result of
+an earlier loop. Both arms count toward the eight calls and 256 visits
+allowed at compilation. A recursive body cannot start a separate loop.
+
+[Branch measurements](../../.x/bench/history/2026_12_14_guarded_calls/README.md)
 
 [Budget proof](nat_jit.agda) · [Two-loop measurements](../../.x/bench/history/2026_12_14_shared_fuel/README.md)
 

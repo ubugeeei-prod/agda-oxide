@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Recursive calls in case splits](history/2026_12_14_guarded_calls/README.md) spend fuel only in the selected arm. Reused native allocations stayed flat on the sequential control.
+
 [Sequential recursive calls](history/2026_12_14_shared_fuel/README.md) share a single counter. Native preparation grew by 120 OCaml bytes on the one-loop control.
 
 A [recursive call through a helper](history/2026_12_14_loop_wrappers/README.md) retains the 228-byte native loop and costs 368 extra OCaml bytes to prepare.
