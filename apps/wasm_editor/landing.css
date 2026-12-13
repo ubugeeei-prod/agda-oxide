@@ -158,6 +158,18 @@ a:focus-visible {
   letter-spacing: 0;
 }
 
+.read-link + .read-link {
+  margin-inline-start: 1.35em;
+}
+
+@media (width < 29rem) {
+  .read-link + .read-link {
+    display: block;
+    width: fit-content;
+    margin: 0.45rem 0 0;
+  }
+}
+
 /* Narrow windows: the name, the sentence, and then the figure, in order. */
 @media (width < 56rem) {
   .brand-canvas {

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - apps/wasm_editor/**
+      - README.md
       - .github/workflows/wasm_editor_pages.yml
       - .x/x.ml
       - agda-oxide/**

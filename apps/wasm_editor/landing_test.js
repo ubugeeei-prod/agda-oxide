@@ -127,3 +127,48 @@ test("connects the development model to the people and discussion forum", async 
     `${repository}/discussions`,
   );
 });
+
+test("shows the pinned results in the documentation without a client script", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 720 },
+  });
+  await page.goto("./");
+  await page.getByRole("link", { name: "Development progress" }).click();
+  const table = page.getByRole("table", { name: "Package coverage" });
+  await expect(table).toBeInViewport();
+  await expect(table.getByRole("row", { name: /Cubical upstream/ })).toContainText(
+    /\d+(?:\.\d+)?%/,
+  );
+  await expect(table.getByRole("row", { name: /Cubical v0\.9/ })).toBeVisible();
+  await expect(page.locator("pre").first()).toHaveCSS("border-left-width", "0px");
+  await page.close();
+});
+
+test("publishes a large image and canonical sharing links on every page", async ({
+  page,
+  request,
+}) => {
+  for (const path of ["", "docs/", "playground/"]) {
+    await page.goto("./" + path);
+    const canonical = "https://ag2o.dev/" + path;
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+    const image = "https://ag2o.dev/images/ag2o.jpg";
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      await page.title(),
+    );
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", image);
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", image);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image",
+    );
+  }
+  const preview = await request.get("images/ag2o.jpg");
+  expect(preview.ok()).toBe(true);
+  expect(preview.headers()["content-type"]).toContain("image/jpeg");
+});

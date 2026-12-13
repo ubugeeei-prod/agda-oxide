@@ -88,7 +88,6 @@ section {
 }
 pre {
   background: #ebe7dc;
-  border-left: 3px solid var(--red);
   padding: 1rem 1.25rem;
   margin: 1.35rem 0;
   overflow-x: auto;
@@ -102,6 +101,38 @@ kbd {
 }
 pre code {
   font-size: inherit;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+th,
+td {
+  padding: 0.45em 0;
+  text-align: right;
+}
+th {
+  text-align: left;
+  font-weight: 500;
+}
+th:first-child {
+  overflow-wrap: anywhere;
+}
+thead th {
+  font:
+    540 0.8em Archivo,
+    sans-serif;
+  color: var(--red);
+}
+th + th,
+td {
+  padding-left: 1em;
+  white-space: nowrap;
+  text-align: right;
+}
+tr {
+  border-bottom: 1px solid #d8d2c6;
 }
 dl {
   display: grid;
@@ -129,6 +160,14 @@ dd {
   }
   article {
     font-size: 1.2rem;
+  }
+  table {
+    font-size: clamp(0.97rem, 3.7vw, 1.2rem);
+    line-height: 1.25;
+  }
+  th + th,
+  td {
+    padding-left: 0.5em;
   }
   dl {
     display: block;

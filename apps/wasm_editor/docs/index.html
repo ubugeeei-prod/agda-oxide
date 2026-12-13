@@ -10,6 +10,33 @@
     />
     <title>Documentation — Ag2O</title>
     <link rel="canonical" href="https://ag2o.dev/docs/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ag2O" />
+    <meta property="og:title" content="Documentation — Ag2O" />
+    <meta
+      property="og:description"
+      content="Check your first Agda module with Ag2O, run the ag2o CLI, and explore the compiler and its proofs."
+    />
+    <meta property="og:url" content="https://ag2o.dev/docs/" />
+    <meta property="og:image" content="https://ag2o.dev/images/ag2o.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Ag2O, an Agda toolchain in OxCaml, beside an engraving of Euclid."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Documentation — Ag2O" />
+    <meta
+      name="twitter:description"
+      content="Check your first Agda module with Ag2O, run the ag2o CLI, and explore the compiler and its proofs."
+    />
+    <meta name="twitter:image" content="https://ag2o.dev/images/ag2o.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Ag2O, an Agda toolchain in OxCaml, beside an engraving of Euclid."
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/landing.css" />
     <link rel="stylesheet" href="/docs/docs.css" />
@@ -29,6 +56,7 @@
           <a href="#start">First module</a>
           <a href="#cli">Command line</a>
           <a href="#tools">Compiler and proofs</a>
+          <a href="#progress">Development progress</a>
           <a href="#agentic-trunk-based-development">How we develop</a>
           <a href="#community">Community</a>
         </nav>
@@ -112,6 +140,37 @@ nix run .#x -- check</code></pre>
             <a href="https://github.com/ubugeeei-prod/agda-oxide#pinned-package-coverage"
               >library compatibility results</a
             >. End-to-end verification remains open.
+          </p>
+        </section>
+        <section id="progress">
+          <h2>Development progress</h2>
+          <p>
+            Our goal is to check every module in the pinned libraries. A module counts when
+            <code>ag2o check</code> accepts it with its imports. The ≥ sign marks a lower bound.
+          </p>
+          <table aria-label="Package coverage">
+            <thead>
+              <tr>
+                <th scope="col">Package</th>
+                <th scope="col">Checked</th>
+                <th scope="col">Coverage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- package-results -->
+            </tbody>
+          </table>
+          <p>
+            Cubical is our next focus. The upstream revision fixes a
+            <a
+              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/decisions/0705_square_endpoint_oracle.md"
+              >square endpoint</a
+            >
+            shared by most failing modules in v0.9. We track the two versions separately. The
+            <a href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/roadmap.md"
+              >roadmap</a
+            >
+            also covers native compilation and verification.
           </p>
         </section>
         <section id="agentic-trunk-based-development">

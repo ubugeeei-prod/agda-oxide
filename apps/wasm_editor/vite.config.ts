@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
@@ -17,6 +17,29 @@ function buildCommit() {
   } catch {
     return "";
   }
+}
+
+// Render the README's pinned results into static HTML for readers without JavaScript.
+function progressRows() {
+  const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+  const table = readme
+    .replaceAll("\r\n", "\n")
+    .split("| Package | Checked | Coverage |")[1]
+    ?.trim()
+    .split("\n\n")[0];
+  if (!table) throw new Error("Missing package coverage table in README.md");
+  const rows = table.split("\n").slice(1);
+  if (!rows.length) throw new Error("No package results in README.md");
+  return rows
+    .map((row) => {
+      const cells = /^\| \[([\w .`-]+)\]\([^)]+\) \| (≥?[\d,]+ \/ [\d,]+) \| ([\d.]+%) \|$/.exec(
+        row,
+      );
+      if (!cells) throw new Error(`Unexpected package result in README.md: ${row}`);
+      const [, name, checked, coverage] = cells;
+      return `<tr><th scope="row">${name.replaceAll("`", "")}</th><td>${checked}</td><td>${coverage}</td></tr>`;
+    })
+    .join("\n");
 }
 
 // The design handoff ships its fonts with their licenses, and records the
@@ -49,6 +72,15 @@ export default defineConfig({
   },
   lint: { options: { typeAware: true, typeCheck: true } },
   plugins: [
+    {
+      name: "ag2o-documentation",
+      transformIndexHtml: {
+        order: "pre",
+        handler(html) {
+          return html.replace("<!-- package-results -->", progressRows);
+        },
+      },
+    },
     {
       name: "agx-wasm-artifacts",
       apply: "build",
