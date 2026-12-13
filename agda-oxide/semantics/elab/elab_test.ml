@@ -1452,6 +1452,34 @@ test n i k = r n i
       reject (source "edge zero j" "e" "n");
       reject (source "edge n j" "(edge n i)" "n");
       reject (source "edge n j" "e" "(suc n)"));
+  it "should hold recursor parameters fixed over a composition into Set"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source args face side =
+        Printf.sprintf
+          {|open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data S : Set where
+  base : S
+  loop : base ≡ base
+rec : ∀ {a} {A : Set a} (x : A) → x ≡ x → S → A
+rec x p base = x
+rec x p (loop i) = p i
+test : (A B : Set) (p q : A ≡ A) (r : B ≡ B) (i : I) →
+  rec %s (primHComp {φ = %s} (λ j o → %s) base) ≡
+  primHComp {φ = i} (λ j o → p j) A
+test A B p q r i k = primHComp {φ = i} (λ j o → p j) A
+|}
+          args face side
+      in
+      Source_cases.accepts ~options ~bare:true (source "A p" "i" "loop j");
+      let reject body =
+        Source_cases.rejects ~options ~bare:true body "at the endpoint i0"
+      in
+      reject (source "A q" "i" "loop j");
+      reject (source "B r" "i" "loop j");
+      reject (source "A p" "primINeg i" "loop j");
+      reject (source "A p" "i" "base"));
   it "should map higher inductive splits over composition on every face"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

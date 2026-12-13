@@ -3034,76 +3034,98 @@ and has_path_branch st constructors branches i =
    inductive datatype. A path branch binds interval coordinates in
    addition to the constructor fields. For a constant motive, map the
    function over the sides and base, keeping any trailing argument fixed. *)
-and split_composition st fn data comp face sides base rest =
+and split_composition st fn data comp face sides base rest slot env =
   let root = global st fn in
   match
-    ( (global st comp).definition,
-      (global st data).definition,
-      root.definition,
-      root.type_value )
+    ((global st comp).definition, (global st data).definition, root.definition)
   with
   | ( Primitive (Kan (Homogeneous_composition, _)),
       Datatype { indices = 0; record = false; defined = true; constructors; _ },
-      Function
-        {
-          tree =
-            Some
-              (Bind
-                (Split
-                  { slot = 0; data = owner; branches; index_refinements = None }));
-          _;
-        },
-      VPi (_, VDef (input, _), codomain) )
-    when owner = data && input = data && (not root.sealed)
+      Function { tree = Some tree; _ } )
+    when (not root.sealed)
          && (not (global st data).sealed)
          && (not (rewriting_active st))
-         && (not (free_in 0 codomain.body))
-         && has_path_branch st constructors branches 0 -> (
-      let map level target =
-        let open Build in
-        let builder = create () in
-        let u = capture builder sides in
-        let args = List.map (capture builder) rest in
-        let term =
-          lambda "i"
-            (fun i ->
-              lambda ~irrelevant:true "o" (fun o ->
-                  applied (global fn) ((u <@> i <@> o) :: args)))
-            0
-        in
-        let mapped = eval st (environment builder) term in
-        let start = apply_global st fn (base :: rest) in
-        This
-          (VDef
-             ( comp,
-               [ EApp start; EApp mapped; EApp face; EApp target; EApp level ]
-             ))
-      in
-      let result = force st (instantiate st codomain base) in
-      let closed = function
-        | VDef (id, []) as target -> (
-            match ((global st id).definition, (global st id).type_value) with
-            | ( Datatype
-                  {
-                    record = false;
-                    indices = 0;
-                    parameters = 0;
-                    defined = true;
-                    _;
-                  },
-                VSort (VUniverse level) )
-              when not (global st id).sealed ->
-                map level target
-            | _ -> Null)
+         && (slot = 0 || rest = []) -> (
+      (* A recursor can take its result type and its point and line
+         cases before it splits. Only follow ordinary binders to the
+         first split. Their values stay fixed over the composition. *)
+      let prefix = if slot = 0 then [] else List.rev (List.tl env) in
+      let rec locate tree type_ args =
+        tick st;
+        match (tree, force st type_, args) with
+        | Bind next, VPi (_, _, codomain), arg :: more ->
+            locate next (instantiate st codomain arg) more
+        | ( Bind
+              (Split
+                {
+                  slot = split;
+                  data = owner;
+                  branches;
+                  index_refinements = None;
+                }),
+            VPi (_, VDef (input, _), codomain),
+            [] )
+          when split = slot && owner = data && input = data
+               && (not (free_in 0 codomain.body))
+               && has_path_branch st constructors branches 0 ->
+            This codomain
         | _ -> Null
       in
-      match (result, rest) with
-      | VSort (VUniverse level), [] -> map (level_successor st level) result
-      | VPi (_, VDef (id, []), body), [ arg ]
-        when id = data && not (free_in 0 body.body) ->
-          closed (force st (instantiate st body arg))
-      | result, [] -> closed result
-      | _ -> Null)
+      match locate tree root.type_value prefix with
+      | Null -> Null
+      | This codomain -> (
+          let map level target =
+            let open Build in
+            let builder = create () in
+            let call =
+              applied (global fn) (List.map (capture builder) prefix)
+            in
+            let u = capture builder sides in
+            let args = List.map (capture builder) rest in
+            let term =
+              lambda "i"
+                (fun i ->
+                  lambda ~irrelevant:true "o" (fun o ->
+                      applied call ((u <@> i <@> o) :: args)))
+                0
+            in
+            let mapped = eval st (environment builder) term in
+            let start = apply_global st fn (prefix @ (base :: rest)) in
+            This
+              (VDef
+                 ( comp,
+                   [
+                     EApp start; EApp mapped; EApp face; EApp target; EApp level;
+                   ] ))
+          in
+          let result = force st (instantiate st codomain base) in
+          let closed = function
+            | VDef (id, []) as target -> (
+                match
+                  ((global st id).definition, (global st id).type_value)
+                with
+                | ( Datatype
+                      {
+                        record = false;
+                        indices = 0;
+                        parameters = 0;
+                        defined = true;
+                        _;
+                      },
+                    VSort (VUniverse level) )
+                  when not (global st id).sealed ->
+                    map level target
+                | _ -> Null)
+            | _ -> Null
+          in
+          match (result, rest) with
+          | VSort (VUniverse level), [] -> map (level_successor st level) result
+          | _ when slot <> 0 -> Null
+          | VPi (_, VDef (id, []), body), [ arg ]
+            when id = data && not (free_in 0 body.body) ->
+              closed (force st (instantiate st body arg))
+          | result, [] -> closed result
+          | _ -> Null))
   | _ -> Null
 
 and run st id tree env size arguments all =
@@ -3172,8 +3194,10 @@ and run st id tree env size arguments all =
       | VDef
           ( comp,
             [ EApp base; EApp sides; EApp face; EApp (VDef (carrier, _)); _ ] )
-        when size = 1 && slot = 0 && data = carrier -> (
-          match split_composition st id data comp face sides base arguments with
+        when size = slot + 1 && data = carrier -> (
+          match
+            split_composition st id data comp face sides base arguments slot env
+          with
           | This value -> value
           | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
       | VDef _ -> (
