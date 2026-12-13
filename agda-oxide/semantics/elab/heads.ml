@@ -1624,11 +1624,26 @@ let check_application ~check ~apply e ctx token term type_
             { body = Pi ({ visibility = Instance; _ }, _, _); _ } ),
         ({ arg_visibility = Explicit; arg_name = None; _ } as argument)
         :: (next :: _ as rest) )
-      when has_clauses next || returns_clauses next.arg_tree ->
+      when has_clauses next
+           || returns_clauses next.arg_tree
+           ||
+           match (argument.arg_visibility, rest) with
+           | ( Implicit,
+               [
+                 {
+                   arg_visibility = Explicit;
+                   arg_tree = Mixfix.Leaf atom;
+                   arg_checker = None;
+                   _;
+                 };
+               ] ) ->
+               applied_lambda atom
+           | _ -> false ->
         (* A written hidden argument can skip earlier binders by name.
            An explicit index can also determine a following instance.
            Consume it with the ordinary insertion rules, then let the
-           result determine the type matched by the following clauses. *)
+           result determine the type of the following clauses or the
+           domain of a lambda in the final application. *)
         let term, result =
           apply e ctx token (build term operands) type_ [ argument ]
         in

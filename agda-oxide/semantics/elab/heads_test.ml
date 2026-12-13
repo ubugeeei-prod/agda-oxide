@@ -731,6 +731,38 @@ test = choose {|}
       accepts ~options (source "A" "false");
       rejects ~options (source "A" "[]") "!=< Bool";
       rejects ~options (source "X" "false") "unexpected hidden argument");
+  it "should use the result after a named implicit before a nested application"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source name point =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+record Box : Set₁ where
+  field
+    A : Set
+    H : A → A → Set
+open Box
+postulate
+  P R : Nat → Box → Box → Set
+  mk : {n : Nat} {B C : Box} → (f : A B → A C) →
+       ({u v : A B} → H B u v → H C (f u) (f v)) → P n B C
+  total : {j : Nat} {n : Nat} {B C : Box} → P n B C → R j B C
+line : (f : I → Nat) → f i0 ≡ f i1
+line f i = f i
+x : Box
+x .A = Nat
+x .H u v = u ≡ v
+test : R zero x x
+test = total {|}
+        ^ name ^ " = zero} (mk (λ a → a) λ {u} {v} p → line λ i → p " ^ point
+        ^ ")\n"
+      in
+      accepts ~bare:true ~options (source "n" "i");
+      rejects ~bare:true ~options (source "n" "i0") "!=< PathP";
+      rejects ~bare:true ~options (source "n" "zero") "Nat !=< I";
+      rejects ~bare:true ~options (source "z" "i") "unexpected hidden argument");
   it "should use the result family to type a later lambda" (fun () ->
       accepts
         {|
