@@ -54,6 +54,24 @@ module StrictDescent {a b} (P : ℕ → ℕ → Set a) (B : Set b)
   strict zero (suc m) p lt = refl
   strict (suc n) (suc m) p lt = strict n m (step n m p) lt
 
+-- A tail call on both predecessors preserves the result after removing
+-- the common successor prefix. Both terminal cases stay with the caller.
+module CommonDescent where
+  common : ℕ → ℕ → ℕ
+  common m zero = zero
+  common zero (suc n) = zero
+  common (suc m) (suc n) = suc (common m n)
+
+  chain : ∀ {a} {A : Set a} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
+  chain refl q = q
+
+  reduce : ∀ {a} {A : Set a} (f : ℕ → ℕ → A)
+    → (∀ m n → f (suc m) (suc n) ≡ f m n)
+    → ∀ m n → f m n ≡ f (m - common m n) (n - common m n)
+  reduce f step m zero = refl
+  reduce f step zero (suc n) = refl
+  reduce f step (suc m) (suc n) = chain (step m n) (reduce f step m n)
+
 module WideNaturals where
   open import Agda.Builtin.Nat using (_*_; div-helper; mod-helper)
   open import Agda.Builtin.String using (primShowNat)

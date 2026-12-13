@@ -940,6 +940,46 @@ let descending_result st id =
         | _ -> -1)
     | _ -> -1
 
+(* The checked function first binds both arguments and splits on the
+   second, then the first. Both successors contribute one field and its
+   alias. In the recursive leaf the two predecessors therefore occupy
+   slots zero and two. Check the original tree as well as the current
+   leaf before reducing the entire common successor prefix. *)
+let diagonal_leaf st id body =
+  let successor data slot = function
+    | Split
+        {
+          slot = selected;
+          data = owner;
+          branches = [: _; Some (1, Bound (Var 0, next)) :];
+          _;
+        }
+      when selected = slot && owner = data ->
+        This next
+    | _ -> Null
+  in
+  if
+    st.nat_zero < 0 || st.nat_suc < 0
+    || st.call_inference <> Unique
+    || st.operand_capture <> None || rewriting_active st
+    || st.globals.(id).sealed
+  then false
+  else
+    match st.globals.(id).definition with
+    | Function { tree = Some (Bind (Bind next)); builtin = None; _ } -> (
+        let zero = constructor_info st st.nat_zero in
+        let suc = constructor_info st st.nat_suc in
+        zero.ordinal = 0 && suc.ordinal = 1
+        && zero.datatype = suc.datatype
+        &&
+        match successor zero.datatype 1 next with
+        | This inner -> (
+            match successor zero.datatype 0 inner with
+            | This (Body leaf) -> leaf == body
+            | _ -> false)
+        | Null -> false)
+    | _ -> false
+
 type readback_query =
   | Parent of int
   | Pending of (int -> bool)
@@ -3647,6 +3687,14 @@ and run st id tree env size arguments all =
               match body with
               | Var 0 | Var 1 -> value
               | Con _ | Def _ | Lit _ | Meta _ -> eval st [] body
+              | App (App (Def target, Var 0), Var 2) when target = id -> (
+                  match all with
+                  | VLit (Nat m) :: VLit (Nat n) :: _
+                    when m > 0 && n > 0 && diagonal_leaf st id body ->
+                      let pairs = min m n in
+                      apply_global st id
+                        [ VLit (Nat (m - pairs)); VLit (Nat (n - pairs)) ]
+                  | _ -> eval st (value :: (fields @ env)) body)
               | _ -> eval st (value :: (fields @ env)) body
             in
             apply_all st result arguments

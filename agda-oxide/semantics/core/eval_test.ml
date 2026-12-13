@@ -1398,6 +1398,56 @@ let () =
           | Internal "applied a value that is not a function" -> true
           | _ -> false)
         (fun () -> ignore (Eval.eval st [] (App (App (Def id, Var 2), bad)))));
+  it "should reduce only simultaneous predecessor tail calls" (fun () ->
+      let run eval_mode =
+        let st = create ~eval_mode ~max_steps:1000 ~max_depth:20 () in
+        let nat, zero, suc, _ = naturals st in
+        bind_naturals st ~zero ~suc;
+        let fn = add st "distance" set (function_ ()) in
+        let split slot terminal next =
+          Split
+            {
+              slot;
+              data = nat;
+              index_refinements = None;
+              branches =
+                [: Some (0, Body terminal); Some (1, Bound (Var 0, next)) :];
+            }
+        in
+        let define first second left right =
+          let body = Body (App (App (Def fn, Var first), Var second)) in
+          install st fn (Bind (Bind (split 1 left (split 0 right body))))
+        in
+        let call st m n =
+          Eval.eval st [] (App (App (Def fn, Lit (Nat m)), Lit (Nat n)))
+        in
+        define 0 2 (Var 1) (Var 2);
+        List.iter
+          (fun (m, n, d) -> assert_eq ~expected:(VLit (Nat d)) (call st m n))
+          [
+            (0, 3, 3);
+            (5, 0, 5);
+            (40000, 40000, 0);
+            (40000, 40005, 5);
+            (50000, 40000, 10000);
+          ];
+        equal_int ~expected:0 (depth st);
+        let limited = fork st ~fuel:1 in
+        raises ~expected:"terminal reduction budget"
+          ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+          (fun () -> ignore (call limited 40000 40000));
+        define 0 0 (Var 1) (Var 2);
+        assert_eq ~expected:(VLit (Nat 0)) (call st 2 6);
+        define 2 0 (Var 1) (Lit (Nat 99));
+        assert_eq ~expected:(VLit (Nat 5)) (call st 1 6);
+        define 0 2 (Lam (explicit "x", Var 0)) (Lam (explicit "x", Var 3));
+        let apply m n =
+          Eval.apply_global st fn [ VLit (Nat m); VLit (Nat n); VLit (Nat 7) ]
+        in
+        assert_eq ~expected:(VLit (Nat 7)) (apply 40000 40000);
+        assert_eq ~expected:(VLit (Nat 3)) (apply 40000 40003)
+      in
+      List.iter run [ Reference; Cached; Projection; Native ]);
   it "should ensure that case trees dispatch on constructors" (fun () ->
       let st = create () in
       let _, zero, suc, plus = naturals st in

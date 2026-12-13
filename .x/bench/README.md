@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Common descent](history/2026_12_13_common_descent/README.md)
+reduces instructions by 77% on the two-natural control.
+
 [Supplied copatterns](../decisions/1124_supplied_copatterns.md#cost-on-abgroupbase)
 reduce peak RSS on AbGroup.Base by about 10%.
 
