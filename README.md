@@ -85,9 +85,9 @@ In a [separate copy without the option](.x/bench/history/2026_12_13_package_cove
 172 of those 173 reached the same square endpoint.
 
 On **upstream Cubical `f92da774`**, which includes the endpoint fix,
-[agx and Agda 2.8.0 checked at least 504 / 1,257 modules (40.10%)](.x/bench/history/2026_12_13_truncation/README.md).
+[agx and Agda 2.8.0 checked at least 506 / 1,257 modules (40.25%)](.x/bench/history/2026_12_13_loopspace/README.md).
 That includes all [349 earlier successes](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
-and 155 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
+and 157 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
 `HITs.Nullification.Properties`, `HITs.Localization.Properties`, `Data.Nat.Mod`,
 `Data.Nat.BinarySearch`, `HITs.FiniteMultiset.Properties`,
 `HITs.FreeComMonoids.Properties`, `Data.Fin.Properties`,
@@ -98,11 +98,11 @@ and 155 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
 `HITs.MappingCones.Properties`, `HITs.DunceCap`,
 `HITs.Truncation.FromNegTwo.Properties`, `HITs.Truncation.Properties`,
 `Axiom.Choice`, `Algebra.CommSemiring.Instances.UpperNat`,
-`Structures.Record` and `HITs.Wedge.Base`.
+`Structures.Record`, `Homotopy.Loopspace`, `ZCohomology.Base` and `HITs.Wedge.Base`.
 The [last full run](.x/bench/history/2026_12_13_package_coverage_014ef8eb/README.md#upstream-cubical)
 improved from **323 to 373** with no lost successes. It recorded 347
 rejections, 527 resource limits and 10 timeouts. Later checks
-confirmed those 373 plus 131 additions.
+confirmed those 373 plus 133 additions.
 [Individual checks](.x/bench/history/2026_12_13_abgroup_readback/README.md#independent-checks)
 of `Algebra.AbGroup.Base`, `Instances.DirectProduct` and `Instances.Hom`
 finished in 28.25, 28.02 and 28.57 seconds respectively. Concurrent
@@ -138,8 +138,8 @@ covered 114 implementations with zero skipped instrumentation points.
 | Lines | 38,765 / 40,194 | 96.44% |
 | Branch outcomes | 19,964 / 22,045 | 90.56% |
 
-[CI at `6e7a8d36`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49068230366)
-ran 4,856 named tests on each of arm64 and x64. The [composition test](.x/bench/history/2026_12_13_composition_cost/README.md#mutation-check)
+[CI at `93948573`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49068650483)
+ran 4,858 named tests on each of arm64 and x64. The [composition test](.x/bench/history/2026_12_13_composition_cost/README.md#mutation-check)
 detected the return of excessive face comparisons. The [two earlier targeted mutations](.x/bench/history/2026_12_13_remainder/README.md#mutation-checks)
 both failed their regression tests. All 138 audited modules have tests and safe Agda
 specifications. [Agda double-checks the terms](.x/decisions/0946_double_check_specifications.md)

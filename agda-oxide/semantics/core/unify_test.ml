@@ -5415,6 +5415,8 @@ let () =
         {
           is_one;
           path = -1;
+          path_elim = -1;
+          union = -1;
           endpoints =
             {
               zero = (match zero with VDef (id, _) -> id | _ -> -1);

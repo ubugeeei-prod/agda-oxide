@@ -2469,6 +2469,19 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
              Its result can be a path, so inspect the checked motive before
              committing to a Pi for the next argument. *)
           apply_with_instances e ctx token uses pending term type_ arguments
+      (* An earlier equation can determine that the result at a
+         point is itself a path. Retry it before refining to a Pi. *)
+      | VFlex (meta, _)
+        when argument.arg_visibility = Explicit
+             && Options.cubical e.options <> `None
+             && (match Core.spine_view [] term with
+                | Def id, _ -> builtin e "PATHAPPLY" = Some id
+                | _ -> false)
+             && Core.postponed e.core <> []
+             &&
+             (retry_equations e;
+              Core.meta_solved e.core meta) ->
+          apply_with_instances e ctx token uses pending term type_ arguments
       | VFlex _ as flexible when argument.arg_visibility = Explicit -> (
           match
             refine_to_function ~guard:true e ctx argument_token

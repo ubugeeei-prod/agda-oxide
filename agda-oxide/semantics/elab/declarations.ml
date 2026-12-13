@@ -546,6 +546,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
                       | Primitive (Interval_negation _) ->
                           happened e (Interface.Bound ("primINeg", id))
                       | Primitive (Partial_union _) ->
+                          e.core.faces <- { e.core.faces with union = id };
                           happened e (Interface.Bound ("primPOr", id))
                       | Primitive (Kan (Transport, _)) ->
                           happened e (Interface.Bound ("primTransp", id))

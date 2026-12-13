@@ -1751,11 +1751,39 @@ and unify st (mode @ local) level left right =
         unify_constructor_path st mode level id spine constructor
     | VDef (id, _), (VRigid _ | VBlocked _)
     | (VRigid _ | VBlocked _), VDef (id, _)
-      when awaits_argument st id ->
+      when awaits_argument st id -> (
         (* A checked function stays a [VDef] only while it lacks arguments,
            so both sides are functions: compare them by eta. *)
         let fresh = VRigid (level, []) in
-        unify st mode (level + 1) (apply st left fresh) (apply st right fresh)
+        (* When a definition applies an unknown path to the reversed
+           coordinate, keep both endpoints of the opposing neutral path.
+           An ordinary application would lose them when the solution
+           is checked at the two faces. *)
+        let at_neutral fn args neutral applied =
+          match force st applied with
+          | VBlocked (op, EApp point :: _, _)
+            when op = st.faces.path_elim && can_solve mode
+                 &&
+                 match interval_view st (force st point) with
+                 | Interval_complement _ -> true
+                 | _ -> false -> (
+              match applied_type st (global st fn) args with
+              | VDef (p, [ EApp y; EApp x; EApp family; EApp l ])
+                when p = st.faces.path ->
+                  apply_global st op [ l; family; x; y; neutral; fresh ]
+              | _ -> apply st neutral fresh)
+          | _ -> apply st neutral fresh
+        in
+        match (left, right) with
+        | VDef (fn, args), VRigid _ ->
+            let body = apply st left fresh in
+            unify st mode (level + 1) body (at_neutral fn args right body)
+        | VRigid _, VDef (fn, args) ->
+            let body = apply st right fresh in
+            unify st mode (level + 1) (at_neutral fn args left body) body
+        | _ ->
+            unify st mode (level + 1) (apply st left fresh)
+              (apply st right fresh))
     | VDef (id, spine), _ when partial_element st id spine ->
         unify_on_faces st mode level id spine right
     | _, VDef (id, spine) when partial_element st id spine ->
@@ -1942,7 +1970,8 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
 (* A composition system supplies a partial element at every interval
    point. Compare its images on the common face after checking the
    carrier, extent and base. The mapped element rule produces closed
-   datatype targets. Keep ordinary spine comparison elsewhere. Opening
+   datatype targets. A path composition also needs both endpoint
+   faces. Keep ordinary spine comparison elsewhere. Opening
    nested systems over parameterized carriers can duplicate the entire
    surrounding environment at every face. *)
 and unify_composition st (mode @ local) level names left right =
@@ -1960,6 +1989,15 @@ and unify_composition st (mode @ local) level names left right =
              info.defined && (not info.record) && info.parameters = 0
              && info.indices = 0
          | _ -> false ->
+      unify_spine st mode level prefix prefix';
+      unify_composition_system st mode level names face sides sides' base other
+  | ( EApp base
+      :: EApp sides
+      :: (EApp face :: [ EApp (VDef (id, _)); _ ] as prefix),
+      EApp other
+      :: EApp sides'
+      :: (EApp _ :: [ EApp (VDef (id', _)); _ ] as prefix') )
+    when id = st.faces.path && id' = id ->
       unify_spine st mode level prefix prefix';
       unify_composition_system st mode level names face sides sides' base other
   | _ -> unify_spine st mode level left right
@@ -2184,6 +2222,41 @@ and assign_path st level blocked rhs =
     | [ EApp i; EApp path; EApp right; EApp left; _; _ ] -> (
         tick st;
         match force st i with
+        (* Negation is its own inverse. Reflect the last coordinate
+           of the candidate, check both endpoints and replay the
+           original equation read-only before committing. *)
+        | VDef (neg, [ EApp inner ]) as reversed
+          when points = [] && faces = [] && st.operand_capture = None
+               && (not (rewriting_active st))
+               &&
+               match (global st neg).definition with
+               | Primitive (Interval_negation ep) ->
+                   ep.zero = names.zero && ep.one = names.one
+               | _ -> false -> (
+            match (force st inner, force st path) with
+            | (VRigid (x, []) as point), VFlex (meta, args)
+              when x = next
+                   && List.for_all
+                        (function
+                          | EApp v -> (
+                              match force st v with
+                              | VRigid (k, []) -> k < x
+                              | _ -> false)
+                          | _ -> false)
+                        args ->
+                trial ~commit:true st (fun () ->
+                    let env =
+                      List.init level (fun i ->
+                          tick st;
+                          if i = 0 then reversed else VRigid (level - 1 - i, []))
+                    in
+                    let candidate = eval st env (quote st level rhs) in
+                    if not (assign st level meta (EApp point :: args) candidate)
+                    then raise Mismatch;
+                    check (path, left, right);
+                    unify st Read level (apply st (force st path) reversed) rhs)
+                = Fits
+            | _ -> false)
         | VRigid (x, []) as point when x = next -> (
             let points = EApp point :: points in
             let faces = (path, left, right) :: faces in
@@ -2275,6 +2348,12 @@ and unify_partial_functions st (mode @ local) level left left_spine right
     right_spine =
   let left_entry = global st left and right_entry = global st right in
   (match (left_entry.definition, right_entry.definition) with
+  | Primitive (Kan (Homogeneous_composition, _)), Function { tree = Some _; _ }
+    when path_composition st left left_spine ->
+      ()
+  | Function { tree = Some _; _ }, Primitive (Kan (Homogeneous_composition, _))
+    when path_composition st right right_spine ->
+      ()
   | Function { tree = Some _; _ }, Function { tree = Some _; _ }
   | Function { tree = Some _; _ }, Datatype { defined = true; _ }
   | Datatype { defined = true; _ }, Function { tree = Some _; _ } ->

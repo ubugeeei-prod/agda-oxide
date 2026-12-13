@@ -1095,6 +1095,56 @@ asEquiv : (P : I → Set) → P i0 ≃ P i1
 asEquiv P = pathToEquiv P
 |}
         ));
+  it "should infer the path under a reversed coordinate and check its ends"
+    (fun () ->
+      let source line =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+rev : {x y : Nat} → x ≡ y → y ≡ x
+rev p i = p (primINeg i)
+data Wrap {x y : Nat} (p : x ≡ y) : Set where
+  wrap : Wrap p
+revWrap : {x y : Nat} (p : x ≡ y) → Wrap (rev p)
+revWrap p = wrap
+test : {x y : Nat} (p : x ≡ y) → Wrap p
+|}
+        ^ line ^ "\n"
+      in
+      Source_cases.accepts ~bare:true ~options:cubical
+        (source "test p = revWrap _");
+      Source_cases.rejects ~bare:true ~options:cubical
+        (source "test {x} {y} p = revWrap {x} {y} _")
+        "!=<");
+  it "should compose paths at a point with both endpoints fixed" (fun () ->
+      let source face left right =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+point : (i : I) {x y : Nat} (p : x ≡ y) → x ≡ y
+point i {x} {y} p j =
+  primHComp (λ k → λ { (i = |}
+        ^ face
+        ^ {|) → p j
+                     ; (j = i0) → x
+                     ; (j = i1) → y }) (p j)
+test : (i : I) {x y : Nat} (p q : x ≡ y) →
+       |}
+        ^ left ^ " ≡ " ^ right ^ "\ntest i p q = refl\n"
+      in
+      let comp = "primHComp {A = x ≡ y} {φ = i} (λ _ _ → p) p" in
+      let point = "point i p" in
+      Source_cases.accepts ~bare:true ~options:cubical (source "i1" comp point);
+      Source_cases.accepts ~bare:true ~options:cubical (source "i1" point comp);
+      Source_cases.rejects ~bare:true ~options:cubical (source "i0" comp point)
+        "!=<";
+      Source_cases.rejects ~bare:true ~options:cubical
+        (source "i1" comp "point i q")
+        "!=<");
   it "should apply a projected function after neutral composition" (fun () ->
       let source argument =
         interval

@@ -1119,7 +1119,7 @@ let cubical_postulate e token kind name =
       fail e token (kind ^ " does not have the type of the builtin")
   | _ -> ());
   happened e (Interface.Bound (kind, id));
-  if kind = "PATHP" then
+  if kind = "PATHP" then (
     let () = bind_faces e.core kind id in
     (* As in Agda's builtinPathPHook, the family occurs strictly
        positively. Neither endpoint inherits that polarity. *)
@@ -1151,7 +1151,8 @@ let cubical_postulate e token kind name =
         ~type_value:(Core.eval e.core [] type_)
         (Primitive Path_apply)
     in
-    happened e (Interface.Bound ("PATHAPPLY", apply))
+    e.core.faces <- { e.core.faces with path_elim = apply };
+    happened e (Interface.Bound ("PATHAPPLY", apply)))
 
 let builtin_module e = String.starts_with ~prefix:"<builtin>/" e.path
 

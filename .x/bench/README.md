@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Loop spaces](history/2026_12_13_loopspace/README.md) checks path
+composition and reversal, bringing the upstream total to 506.
+
 [Interval products and shared arguments](history/2026_12_13_interval_products/README.md)
 tracks transport substitutions, interval scaling and term construction.
 

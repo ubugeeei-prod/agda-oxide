@@ -274,6 +274,15 @@ module Build = struct
     Lam ({ (Term.explicit name) with irrelevant }, body variable (depth + 1))
 end
 
+(* Only a saturated primitive on a PathP carrier can be observed
+   at a point this way. Never reinterpret a projection spine. *)
+let path_composition st head spine =
+  match (st.globals.(head).definition, spine) with
+  | ( Primitive (Kan (Homogeneous_composition, _)),
+      [ EApp _; EApp _; EApp _; EApp (VDef (p, [ _; _; _; _ ])); EApp _ ] ) ->
+      p = st.faces.path && st.faces.path_elim >= 0 && st.faces.union >= 0
+  | _ -> false
+
 type interval_view =
   | Interval_endpoint of primitive
   | Interval_meet of value * value
@@ -2088,6 +2097,8 @@ and path_body st path point =
   match path with
   | VLam (_, closure) -> This (instantiate st closure point)
   | VDef (head, _) when awaits_arguments st head -> This (apply st path point)
+  | VDef (head, spine) when path_composition st head spine ->
+      This (apply st path point)
   | _ -> Null
 
 and awaits_arguments st id =
@@ -2385,6 +2396,48 @@ and composition st id names level type_ face sides base rest arguments =
                       env = [ VDef (id, spine_of arguments) ];
                       body = App (Var 1, Var 0);
                     } ))
+      | VDef (p, [ EApp y; EApp x; EApp family; EApp l ])
+        when p = st.faces.path && st.faces.path_elim >= 0 && st.faces.union >= 0
+        -> (
+          match rest with
+          | [] -> stuck ()
+          | point :: rest ->
+              (* Agda's doPathPKanOp fixes the two endpoints in the
+                 new direction. At an interior point the original wall
+                 and base must both use path application. *)
+              let open Build in
+              let b = create () in
+              let cap = capture b in
+              let l = cap l
+              and family = cap family
+              and x = cap x
+              and y = cap y
+              and j = cap point
+              and phi = cap face in
+              let at path =
+                applied (global st.faces.path_elim) [ l; family; x; y; path; j ]
+              in
+              let side t = lambda ~irrelevant:true "o" (fun _ -> t) in
+              let neg = global names.negation <@> j in
+              let join a c = global names.endpoints.max <@> a <@> c in
+              let dimension = join neg j in
+              let combine a c u v =
+                applied (global st.faces.union)
+                  [ l; a; c; side (family <@> j); u; v ]
+              in
+              let walls = cap sides in
+              let system =
+                lambda "i" (fun i ->
+                    combine phi dimension
+                      (side (at (walls <@> i <@> global erased)))
+                      (combine j neg (side y) (side x)))
+              in
+              let body =
+                applied (global id)
+                  [ l; family <@> j; join phi dimension; system; at (cap base) ]
+                  0
+              in
+              apply_all st (eval st (environment b) body) rest)
       | _ -> stuck ())
 
 (* [primComp {ℓ} A {φ} u a] is [u i1 1=1] where [φ] is [i1]. Otherwise it is
