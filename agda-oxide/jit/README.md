@@ -190,10 +190,39 @@ Adding 21 to the batch causes overflow and leaves standard output empty.
 
 The successor clause may use the result at the immediate predecessor
 inside a larger expression. The compiler computes each result once,
-starting at zero. This works for a unary entry or a unary helper that
-the entry calls directly. The same 4,096-step limit applies per input.
+starting at zero. The same 4,096-step limit applies per input.
 
 [Loop invariant](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_primitive_recursion/README.md)
+
+### Fixed parameters
+
+A directly called helper can take extra natural arguments if they stay
+fixed across recursive calls. In `power.agda` the base stays fixed
+while the exponent counts down.
+
+```agda
+{-# OPTIONS --safe --without-K #-}
+module power where
+import Agda.Builtin.Nat as N
+
+pow : N.Nat → N.Nat → N.Nat
+pow b N.zero = 1
+pow b (N.suc k) = N._*_ b (pow b k)
+
+main : N.Nat → N.Nat
+main n = pow n n
+```
+
+```sh
+ag2o run --nat 0,2,3,15 power.agda
+ag2o build --nat -o power power.agda
+./power 0,2,3,15
+```
+
+Both runs print 1, 4, 27 and 437893890380859375 on separate lines.
+The empty product is 1. The result for 16 exceeds the supported range.
+The decreasing argument may come before, between or after the fixed
+parameters. Every recursive call must use its immediate predecessor.
 
 ## Generating code during checking
 

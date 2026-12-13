@@ -313,6 +313,51 @@ main (N.suc (N.suc n)) = N._*_ n n
         (fun code ->
           assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 2);
           assert_eq ~expected:(Ok max_int) (Nat_jit.call code 0)));
+  it "should keep the base of an exponent fixed for each input" (fun () ->
+      let pow =
+        "pow : N.Nat → N.Nat → N.Nat\n\
+         pow b N.zero = 1\n\
+         pow b (N.suc k) = N._*_ b (pow b k)\n"
+      in
+      both
+        (pow ^ main "pow x x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 1; 27; 437893890380859375; 4; 1 |])
+            (Nat_jit.batch code [| 0; 3; 15; 2; 0 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 16));
+      both
+        (pow ^ main "pow (N.suc x) 0")
+        (fun code ->
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code max_int);
+          assert_eq ~expected:(Ok 1) (Nat_jit.call code 0)));
+  it "should bind the predecessor before later fixed parameters" (fun () ->
+      let scale =
+        "scale : N.Nat → N.Nat → N.Nat → N.Nat\n\
+         scale a N.zero b = b\n\
+         scale a (N.suc k) b = N._+_ a (scale a k b)\n"
+      in
+      both
+        (scale ^ main "scale (N.suc x) x 7")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 16781319; 7; 13; 19 |])
+            (Nat_jit.batch code [| 4096; 0; 2; 3 |]);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 4097)));
+  it "should preserve a trailing parameter inside repeated calls" (fun () ->
+      both
+        ("twice : N.Nat → N.Nat → N.Nat\n\
+          twice N.zero b = b\n\
+          twice (N.suc k) b = N._+_ (twice k b) (twice k b)\n"
+       ^ main "twice x 3")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 3; 48; 6 |])
+            (Nat_jit.batch code [| 0; 4; 1 |])));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -320,6 +365,12 @@ main (N.suc (N.suc n)) = N._*_ n n
           | Error (Scalar.Unsupported_entry _) -> ()
           | _ -> Test.fail "unexpected runtime entry")
         [
+          "move : N.Nat → N.Nat → N.Nat\n\
+           move a N.zero = a\n\
+           move a (N.suc k) = N.suc (move (N.suc a) k)\n" ^ main "move 0 x";
+          "swap : N.Nat → N.Nat → N.Nat → N.Nat\n\
+           swap a N.zero b = a\n\
+           swap a (N.suc k) b = N.suc (swap b k a)\n" ^ main "swap 1 x 2";
           "postulate main : N.Nat → N.Nat\n";
           "main : N.Nat\nmain = 0\n";
           "main : {x : N.Nat} → N.Nat\nmain {x} = x\n";

@@ -21,10 +21,24 @@ main N.zero = 0
 main (N.suc k) = N._+_ (N.suc k) (main k)
 |}
 
+let fixed =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+series : N.Nat → N.Nat → N.Nat → N.Nat
+series a N.zero b = b
+series a (N.suc k) b = N._+_ (N._+_ a k) (series a k b)
+
+main : N.Nat → N.Nat
+main n = series 1 n 0
+|}
+
 let () =
   let source, args =
     match Array.to_list Sys.argv with
     | _ :: "--primitive" :: args -> (primitive, args)
+    | _ :: "--fixed" :: args -> (fixed, args)
     | _ :: args -> (source, args)
     | [] -> invalid_arg "missing program name"
   in
@@ -79,4 +93,4 @@ let () =
             sample pair (not first) fresh)
           [ true; false ]
       done
-  | _ -> invalid_arg "usage: tail_calls [--primitive] [--check]"
+  | _ -> invalid_arg "usage: tail_calls [--primitive|--fixed] [--check]"

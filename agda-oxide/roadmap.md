@@ -50,8 +50,10 @@ stage records its own result; missing stages fail the completion gate.
   executables. Inspect the host object computation with `ag2o dump clif --nat`.
 - [x] Specialize [decreasing recursive calls](../.x/decisions/1179_natural_descent.md)
   from a closed natural entry, including functions with leading accumulators.
-- [ ] Support bounded recursion on inputs supplied at runtime. Preserve
-  selected-path overflow behavior and the execution budget on both backends.
+- [x] Compile [bounded tail calls and primitive recursion](jit/README.md#runtime-tail-calls)
+  over runtime natural inputs, including [fixed parameters](jit/README.md#fixed-parameters).
+  Both backends check overflow on the selected path and enforce a per-input step limit.
+- [ ] Support nested recursive case trees and changing non-tail arguments.
 - [ ] Lower general checked terms and case trees, define runtime representation and
   erasure, and enforce execution budgets before exposing user programs to JIT.
 - [ ] Complete `ag2o build` and `ag2o run` for general programs, with upstream

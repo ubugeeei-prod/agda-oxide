@@ -892,6 +892,51 @@ int main(void) {
   return agx_entry_nat(21) != -1 || agx_entry_nat(-1) != -1;
 }
 |});
+  it "should compile a power with a runtime base and exponent" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+pow : N.Nat → N.Nat → N.Nat
+pow b N.zero = 1
+pow b (N.suc k) = N._*_ b (pow b k)
+
+main : N.Nat → N.Nat
+main n = pow n n
+|}
+      in
+      let run code args =
+        run_with_exit ~input code [ "run"; "--nat"; args; "-" ]
+      in
+      let args = "0,1,2,3,15" in
+      let expected = "1\n1\n4\n27\n437893890380859375\n" in
+      equal_string ~expected (run 0 args).stdout;
+      equal_string ~expected:"" (run 1 "2,16").stdout;
+      let dump = run_with_exit ~input 0 [ "dump"; "clif"; "--nat"; "-" ] in
+      containing dump.stdout "umulhi";
+      Exec.with_directory (fun directory ->
+          let program = Filename.concat directory "power" in
+          ignore
+            (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+          let result = Exec.run [ program; args ] in
+          require (result.status = Exec.Exited 0) result.stderr;
+          equal_string ~expected result.stdout;
+          let failed = Exec.run [ program; "2,16" ] in
+          require (failed.status = Exec.Exited 1) failed.stderr;
+          equal_string ~expected:"" failed.stdout);
+      let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
+      check_object obj.stdout
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 15; ++n) {
+    int64_t x = 1;
+    for (int64_t k = 0; k < n; ++k) x *= n;
+    if (agx_entry_nat(n) != x) return 1;
+  }
+  return agx_entry_nat(16) != -1 || agx_entry_nat(-1) != -1;
+}
+|});
   it "should link a bounded tail loop and report exhaustion before output"
     (fun () ->
       let input =

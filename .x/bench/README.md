@@ -512,6 +512,8 @@ the same workload.
 
 ## Native execution
 
+[Fixed parameters](history/2026_12_14_fixed_parameters/README.md) compare unary and three-argument recurrences over the same triangular sums.
+
 [Loop state](history/2026_12_14_loop_state/README.md) compares JIT, portable and linked triangular number programs before and after sharing the loop test.
 
 [Primitive recursion](history/2026_12_14_primitive_recursion/README.md) compares two ways to compute triangular numbers on portable and native backends.

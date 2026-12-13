@@ -369,3 +369,84 @@ single-split-preserves fuel emit (N.suc n) setup fault base next
 ... | B.false | N.suc _ = E.refl
 ... | B.true  | N.zero = E.refl
 ... | B.true  | N.suc _ = E.refl
+
+-- A recursive call may change one slot between two fixed argument lists.
+-- Source arguments are in call order. The saved slots are in binding order.
+append : Args → Args → Args
+append empty ys = ys
+append (push x xs) ys = push x (append xs ys)
+
+bind-tail : (xs env tail : Args) →
+  E._≡_ (bind xs (append env tail)) (append (bind xs env) tail)
+bind-tail empty _ _ = E.refl
+bind-tail (push x xs) env tail = bind-tail xs (push x env) tail
+
+rebuild-slot : (before after env : Args) (k : N.Nat) →
+  E._≡_ (bind (append before (push k after)) env)
+         (append (bind after empty) (push k (bind before env)))
+rebuild-slot empty after env k = bind-tail after empty (push k env)
+rebuild-slot (push x xs) after env k = rebuild-slot xs after (push x env) k
+
+module Fixed (before after : Args) (base : Args → Trace)
+             (body : Args → N.Nat → Trace) where
+  source : N.Nat → Args
+  source k = bind (append before (push k after)) empty
+
+  -- The caller saves both groups once per input. Only k changes in the loop.
+  slots : N.Nat → Args
+  slots k = append (bind after empty) (push k (bind before empty))
+
+  consume : Args → Outcome → Outcome
+  consume _ overflow = overflow
+  consume args (represented a) = reference (body args a)
+
+  -- At successor k the body reads the predecessor vector and f at k.
+  original : N.Nat → Outcome
+  original N.zero = reference (base (source N.zero))
+  original (N.suc k) = consume (source k) (original k)
+
+  seed : Trace
+  seed = base (slots N.zero)
+
+  update : Step
+  update k = body (slots k)
+
+  step-agrees : (k : N.Nat) (a : Outcome) →
+    E._≡_ (apply-step update k a) (consume (source k) a)
+  step-agrees _ overflow = E.refl
+  step-agrees k (represented a)
+    rewrite rebuild-slot before after empty k = E.refl
+
+  fold-agrees : (n : N.Nat) → E._≡_ (recursive seed update n) (original n)
+  fold-agrees N.zero rewrite rebuild-slot before after empty N.zero = E.refl
+  fold-agrees (N.suc k) rewrite fold-agrees k = step-agrees k (original k)
+
+  preserves : (fuel n : N.Nat) → AtMost n fuel →
+    E._≡_ (bottom-up seed update fuel n) (stopped (original n))
+  preserves fuel n fits
+    rewrite bottom-up-preserves seed update fuel n fits | fold-agrees n = E.refl
+
+  short : (fuel n : N.Nat) → AtMost (N.suc fuel) n →
+    E._≡_ (bottom-up seed update fuel n) (timeout (original (N.suc fuel)))
+  short fuel n less
+    rewrite bottom-up-short seed update fuel n less | fold-agrees (N.suc fuel)
+    = E.refl
+
+-- f b zero c = 1, f b (suc k) c = b * f b k c + c.
+affine : Args → N.Nat → Trace
+affine (push c (push k (push b empty))) a = result (N._+_ (N._*_ b a) c)
+affine _ _ = guard B.true B.false (result 0)
+
+module Example = Fixed (push 2 empty) (push 1 empty) (λ _ → result 1) affine
+
+middle-slot : E._≡_ (bottom-up Example.seed Example.update 4 4)
+                     (stopped (represented 31))
+middle-slot = E.refl
+
+-- Setting c to zero gives powers with the decreasing argument last.
+module Power = Fixed (push 3 empty) empty (λ _ → result 1)
+                     (λ xs → affine (push 0 xs))
+
+power-example : E._≡_ (bottom-up Power.seed Power.update 3 3)
+                       (stopped (represented 27))
+power-example = E.refl
