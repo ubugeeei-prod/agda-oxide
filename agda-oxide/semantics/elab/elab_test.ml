@@ -2,6 +2,38 @@ let describe, require, failf = Test.(describe, require, failf)
 
 let () =
   describe "elab" @@ fun it ->
+  it "should skip the accumulator only on a strict descent to a constant branch"
+    (fun () ->
+      let source step =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+
+keep : Bool → Bool
+keep b = b
+
+down : Nat → Nat → Bool → Bool
+down zero zero p = p
+down zero (suc m) p = true
+down (suc n) zero p = false
+down (suc n) (suc m) p = |}
+        ^ step
+        ^ {|
+
+test : down 257 258 (keep false) ≡ true
+test = refl
+
+same : down 3 3 (keep false) ≡ false
+same = refl
+
+greater : down 4 2 (keep true) ≡ false
+greater = refl
+|}
+      in
+      Source_cases.accepts ~bare:true (source "down n m (keep p)");
+      Source_cases.rejects ~bare:true (source "down m n (keep p)") "!=";
+      Source_cases.rejects ~bare:true (source "down n n (keep p)") "!=");
   it "should restore a large import with private writes and shared terms"
     (fun () ->
       let spent = 65_537 in

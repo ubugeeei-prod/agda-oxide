@@ -36,6 +36,24 @@ word-high-boundary = refl
 word-tagged-maximum : primWord64ToNat (primWord64FromNat 4611686018427387903) ≡ 4611686018427387903
 word-tagged-maximum = refl
 
+-- A simultaneous predecessor call can change the accumulator's type.
+-- Its result for strictly ordered inputs is independent of that argument.
+module StrictDescent {a b} (P : ℕ → ℕ → Set a) (B : Set b)
+    (base : B) (other : (n : ℕ) → P n zero → B)
+    (step : (n m : ℕ) → P (suc n) (suc m) → P n m) where
+  open import Agda.Builtin.Nat using (_<_)
+
+  run : (n m : ℕ) → P n m → B
+  run n zero p = other n p
+  run zero (suc m) p = base
+  run (suc n) (suc m) p = run n m (step n m p)
+
+  strict : (n m : ℕ) (p : P n m) → (n < m) ≡ true → run n m p ≡ base
+  strict zero zero p ()
+  strict (suc n) zero p ()
+  strict zero (suc m) p lt = refl
+  strict (suc n) (suc m) p lt = strict n m (step n m p) lt
+
 module WideNaturals where
   open import Agda.Builtin.Nat using (_*_; div-helper; mod-helper)
   open import Agda.Builtin.String using (primShowNat)

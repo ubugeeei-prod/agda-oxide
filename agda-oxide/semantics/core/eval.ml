@@ -888,6 +888,58 @@ let rec pending_field st count = function
       | _ -> Ordinary_call)
   | _ -> Ordinary_call
 
+(* If f 0 (suc m) p returns a constructor and f (suc n) (suc m) p
+   tail-calls f n m with any third argument, then f n m p returns the
+   same constructor whenever n < m. The proof argument is never observed.
+   Require the checked case tree, including both predecessor aliases. *)
+let descending_result st id =
+  let successor data slot = function
+    | Bind
+        (Split
+          {
+            slot = position;
+            data = head;
+            branches = [: _; Some (1, Bound (Var 0, Bind (Body body))) :];
+            _;
+          })
+      when position = slot && head = data ->
+        This body
+    | _ -> Null
+  in
+  if id < 0 || st.nat_zero < 0 || st.nat_suc < 0 then -1
+  else
+    match st.globals.(id).definition with
+    | Function
+        {
+          builtin = None;
+          tree =
+            Some
+              (Bind
+                (Split
+                  {
+                    slot = 0;
+                    data;
+                    branches =
+                      [: Some (0, at_zero); Some (1, Bound (Var 0, at_suc)) :];
+                    _;
+                  }));
+          _;
+        }
+      when (not st.globals.(id).sealed)
+           && (constructor_info st st.nat_zero).datatype = data
+           && (constructor_info st st.nat_zero).ordinal = 0
+           && (constructor_info st st.nat_suc).datatype = data
+           && (constructor_info st st.nat_suc).ordinal = 1 -> (
+        (* Both successors bind a field and its alias. In the recursive
+           branch the last binder is the unused accumulator, so the two
+           predecessors are four and one slots away. *)
+        match (successor data 1 at_zero, successor data 3 at_suc) with
+        | This (Con result), This (App (App (App (Def fn, Var 4), Var 1), _))
+          when fn = id ->
+            result
+        | _ -> -1)
+    | _ -> -1
+
 type readback_query =
   | Parent of int
   | Pending of (int -> bool)
@@ -917,6 +969,19 @@ let rec eval st env term =
       match supplied with
       | _ :: _ :: tail -> eval_variable_call st env supplied tail index head
       | _ -> raise (Internal "unbound variable"))
+  | App ((App (App (Def id, a), b) as fn), (App _ as arg))
+    when st.operand_capture = None && not (rewriting_active st) -> (
+      let result = descending_result st id in
+      if result < 0 then eval_application st env fn (eval st env arg) []
+      else
+        let y = eval st env b in
+        let x = eval st env a in
+        match (x, y) with
+        | VLit ((Nat _ | Wide_nat _) as n), VLit ((Nat _ | Wide_nat _) as m)
+          when compare_literals n m < 0 ->
+            tick st;
+            eval st [] (Con result)
+        | _ -> apply_global st id [ x; y; eval st env arg ])
   | App (fn, operand) -> (
       (* Most operands are variables: read them without the stack check,
          poll, and dispatch that a call to [eval] pays on entry. *)
