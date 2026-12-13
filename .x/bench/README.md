@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Partial applications](history/2026_12_14_applied_producer/README.md) unlock [13 reflection modules](history/2026_12_14_library_reflection_tci/README.md) in standard-library-meta.
+
 [Local imports before recursive definitions](history/2026_12_14_local_imports/README.md) unblock [three reflection modules](history/2026_12_14_library_monad_tc/README.md) in standard-library-meta.
 
 [Grouped module arguments](history/2026_12_14_module_arguments/README.md) bring [agdarsec to 27 of 27](history/2026_12_14_library_agdarsec/README.md) in a complete source replay.

@@ -1,0 +1,21 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/standard_library_meta/Reflection/TCI.agda	0	36	yes	-
+.x/fixtures/git/standard_library_meta/Meta/Init.agda	0	4	no	-
+.x/fixtures/git/standard_library_meta/Reflection/Tactic.agda	0	47	no	-
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Args.agda	0	22	no	-
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Records.agda	0	8	no	-
+.x/fixtures/git/standard_library_meta/Tactic/Derive/TestTypes.agda	1	-	no	.x/fixtures/git/standard_library_meta/Tactic/Derive/TestTypes.agda:2:1: typing: unsupported: option --verbose
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Metas.agda	0	12	no	-
+.x/fixtures/git/standard_library_meta/Reflection/AlphaEquality.agda	0	33	no	-
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Substitute.agda	0	34	no	-
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Core.agda	0	43	no	-
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Goal.agda	0	15	no	-
+.x/fixtures/git/standard_library_meta/Reflection/AntiUnification.agda	0	28	no	-
+.x/fixtures/git/standard_library_meta/Tactic/Rewrite.agda	1	-	no	.x/fixtures/git/standard_library_meta/Tactic/Rewrite.agda:162:6: typing: could not parse this operator application
+.x/fixtures/git/standard_library_meta/Reflection/Utils.agda	0	0	no	-
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Algebra.agda	0	118	no	-
+.x/fixtures/git/standard_library_meta/Reflection/Utils/TCI.agda	1	-	no	.x/fixtures/git/standard_library_meta/Reflection/Utils/TCI.agda:54:39: typing: _158303 M _ me mre _ A t x xs b x v m t₁ i x a b A B t₂ Bt₂ is not a function type, but it is applied
+.x/fixtures/git/standard_library_meta/Tactic/Existentials.agda	1	-	no	.x/fixtures/git/standard_library_meta/Tactic/Existentials.agda:32:7: typing: Name → Term → TC lzero ⊤ !=< Term → TC lzero ⊤
+.x/fixtures/git/standard_library_meta/Tactic/ByEq.agda	1	-	no	.x/fixtures/git/standard_library_meta/Tactic/ByEq.agda:28:7: typing: unsupported: unquoting a pattern-matching lambda
+.x/fixtures/git/standard_library_meta/Tactic/Inline.agda	1	-	no	.x/fixtures/git/standard_library_meta/Tactic/Inline.agda:60:11: typing: no record in scope has the written fields
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Core.agda	1	-	no	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Core.agda:163:15: typing: cannot match on a value of type _159313 x args o (just 0): it is not a defined datatype

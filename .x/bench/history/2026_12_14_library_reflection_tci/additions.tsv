@@ -1,0 +1,14 @@
+file	definitions
+.x/fixtures/git/standard_library_meta/Meta/Init.agda	4
+.x/fixtures/git/standard_library_meta/Reflection/AlphaEquality.agda	33
+.x/fixtures/git/standard_library_meta/Reflection/AntiUnification.agda	28
+.x/fixtures/git/standard_library_meta/Reflection/TCI.agda	36
+.x/fixtures/git/standard_library_meta/Reflection/Tactic.agda	47
+.x/fixtures/git/standard_library_meta/Reflection/Utils.agda	0
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Args.agda	22
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Core.agda	43
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Goal.agda	15
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Metas.agda	12
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Records.agda	8
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Substitute.agda	34
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Algebra.agda	118
