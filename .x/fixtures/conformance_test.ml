@@ -423,7 +423,7 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Data/Vec/Relation/Unary/AllPairs/Properties.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 7) );
-    ("agda-oxide/semantics/elab/binders.agda", [], Check (Ok 25));
+    ("agda-oxide/semantics/elab/binders.agda", [], Check (Ok 31));
     ( ".x/fixtures/git/cubical/Cubical/Foundations/Cubes/Base.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 33) );
