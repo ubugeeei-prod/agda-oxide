@@ -85,7 +85,7 @@ In a [separate copy without the option](.x/bench/history/2026_12_13_package_cove
 172 of those 173 reached the same square endpoint.
 
 On **upstream Cubical `f92da774`**, which includes the endpoint fix,
-[agx and Agda 2.8.0 checked at least 467 / 1,257 modules (37.15%)](.x/bench/history/2026_12_13_guarded_paths/README.md).
+[agx and Agda 2.8.0 checked at least 467 / 1,257 modules (37.15%)](.x/bench/history/2026_12_13_conatural_paths/README.md).
 That includes all [349 earlier successes](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
 and 118 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
 `HITs.Nullification.Base`, `HITs.Localization.Properties`, `Data.Nat.Mod`,

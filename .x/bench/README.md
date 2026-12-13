@@ -2,7 +2,7 @@
 
 ## Cubical evaluation
 
-[Guarded paths and local motives](history/2026_12_13_guarded_paths/README.md)
+[Guarded paths and local motives](history/2026_12_13_conatural_paths/README.md)
 checks 467 upstream roots including conatural properties.
 
 [Nested eta fields](history/2026_12_13_nested_eta_fields/README.md)

@@ -21,4 +21,4 @@ Tests include a strict target, an omitted branch, an incorrect endpoint
 and unguarded recursive calls. A constructor argument that leaves the
 motive ambiguous still fails, with a different diagnostic from Agda.
 
-See the [corpus and timing evidence](../bench/history/2026_12_13_guarded_paths/README.md).
+See the [corpus and timing evidence](../bench/history/2026_12_13_conatural_paths/README.md).
