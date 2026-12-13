@@ -92,9 +92,11 @@
 .x/fixtures/git/agda_prelude/src/Tactic/Reflection/Telescope.agda
 .x/fixtures/git/agda_unimath/src/commutative-algebra/maximal-ideals-commutative-rings.lagda.md
 .x/fixtures/git/agda_unimath/src/elementary-number-theory/ackermann-function.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/addition-natural-numbers.lagda.md
 .x/fixtures/git/agda_unimath/src/elementary-number-theory/integer-partitions.lagda.md
 .x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplicative-units-integers.lagda.md
 .x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplicative-units-standard-cyclic-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiset-coefficients.lagda.md
 .x/fixtures/git/agda_unimath/src/elementary-number-theory/natural-numbers.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation-core/booleans.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation-core/cartesian-product-types.lagda.md
@@ -217,6 +219,7 @@
 .x/fixtures/git/agda_unimath/src/foundation/interchange-law.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/iterated-dependent-pair-types.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/iterated-dependent-product-types.lagda.md
+.x/fixtures/git/agda_unimath/src/foundation/iterated-successors-truncation-levels.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/large-dependent-pair-types.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/large-homotopies.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/large-identity-types.lagda.md
@@ -243,6 +246,7 @@
 .x/fixtures/git/agda_unimath/src/foundation/product-decompositions.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/raising-universe-levels-booleans.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/raising-universe-levels-unit-type.lagda.md
+.x/fixtures/git/agda_unimath/src/foundation/retractions.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/sections.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/singleton-induction.lagda.md
 .x/fixtures/git/agda_unimath/src/foundation/sorial-type-families.lagda.md

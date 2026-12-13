@@ -4,7 +4,7 @@
 
 [Truncated types and dependent lists](history/2026_12_13_truncated_types/README.md)
 records the new Cubical imports, an equal-output control and
-[779 checked files](history/2026_12_13_truncated_types/projects.md)
+[783 checked files](history/2026_12_13_truncated_types/projects.md)
 across the expanded corpus.
 
 [Forty more projects](history/2026_12_13_expanded_corpus/README.md) adds

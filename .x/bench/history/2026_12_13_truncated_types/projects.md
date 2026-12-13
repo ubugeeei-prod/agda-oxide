@@ -1,12 +1,14 @@
 # Additional project coverage
 
-At b01afcd2, [779 of 7,647 files](accepted.txt) passed (10.19%).
-6,867 were rejected. The [Circle.Induction timeout](../../../decisions/1066_circle_induction.md)
+At 87cc2b95, [783 of 7,647 files](accepted.txt) passed (10.24%).
+6,863 were rejected. The [Circle.Induction timeout](../../../decisions/1066_circle_induction.md)
 remains in the denominator. All [700 previous successes](../2026_12_13_dependent_fibers/projects.md)
-still passed. The [elaboration changes](../../../decisions/1067_truncated_types.md)
+still passed. At b01afcd2 the [elaboration changes](../../../decisions/1067_truncated_types.md)
 added 68 in agda-unimath and 11 in TypeTopology.
+The [follow-up](../../../decisions/1068_argument_problems.md)
+added four more in agda-unimath, including addition-natural-numbers.
 
-| Project and revision | At 1e210ea7 | At b01afcd2 | Coverage |
+| Project and revision | At b01afcd2 | At 87cc2b95 | Coverage |
 | --- | ---: | ---: | ---: |
 | [agda_prelude](https://github.com/UlfNorell/agda-prelude/tree/4230566d3ae229b6a00258587651ac7bfd38d088) | 75 | 75 / 139 | 53.96% |
 | [standard_library_classes](https://github.com/agda/agda-stdlib-classes/tree/a21d7b5ed8326cbe2f10ac13bd3c6cbee12d2caf) | 44 | 44 / 98 | 44.90% |
@@ -14,8 +16,8 @@ added 68 in agda-unimath and 11 in TypeTopology.
 | [agdarsec](https://github.com/gallais/agdarsec/tree/28c5233e905474f3b02cb97fe410beb60364ba80) | 10 | 10 / 27 | 37.04% |
 | [algebraic_graphs](https://github.com/algebraic-graphs/agda/tree/0fdb96c0233d9be83eba637f0434d0fd22aefb1d) | 6 | 6 / 12 | 50.00% |
 | [agda_core](https://github.com/jespercockx/agda-core/tree/0c2d2cf3a99c9687f6aae93ab0344f18e6a60dbc) | 0 | 0 / 25 | 0.00% |
-| [agda_unimath](https://github.com/UniMath/agda-unimath/tree/6ccc9c784201eb7c07f0cdc4eb646d20c5d36817) | 182 | 250 / 3071 | 8.14% |
-| [type_topology](https://github.com/martinescardo/TypeTopology/tree/db9692d2733ffa5dca6256b6ad35e61cc53ccce3) | 185 | 196 / 1035 | 18.94% |
+| [agda_unimath](https://github.com/UniMath/agda-unimath/tree/6ccc9c784201eb7c07f0cdc4eb646d20c5d36817) | 250 | 254 / 3071 | 8.27% |
+| [type_topology](https://github.com/martinescardo/TypeTopology/tree/db9692d2733ffa5dca6256b6ad35e61cc53ccce3) | 196 | 196 / 1035 | 18.94% |
 | [plfa](https://github.com/plfa/plfa.github.io/tree/e5cf3cfc81b95c09e3a648aee5012722ad80f116) | 16 | 16 / 26 | 61.54% |
 | [one_lab](https://github.com/the1lab/1lab/tree/d45acb1d16acb2472ade6f1cfbad4ba00867ad1c) | 0 | 0 / 763 | 0.00% |
 | [hott_agda](https://github.com/HoTT/HoTT-Agda/tree/1037d82edcf29b620677a311dcfd4fc2ade2faa6) | 0 | 0 / 341 | 0.00% |
@@ -52,20 +54,30 @@ added 68 in agda-unimath and 11 in TypeTopology.
 ## Reproduction
 
 Repeat the [corpus procedure](../2026_12_13_expanded_corpus/README.md#reproduction)
-for [23 projects with four workers](projects_23.json),
-[agda-unimath with seven](projects_unimath.json) and
-[16 projects with seven](projects_16.json). All three summaries
+for [23 projects with four workers](latest_23.json),
+[agda-unimath with seven](latest_unimath.json) and
+[16 projects with seven](latest_16.json). All three summaries
 identify the same binary and manifest. The source paths, revisions
-and checker arguments matched the previous run.
+and checker arguments matched the [23](projects_23.json),
+[one](projects_unimath.json) and [16](projects_16.json) inventories
+at b01afcd2. All 779 earlier successes were retained.
+
+Separately, replay the [standard library paths](../2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155)
+in batches of 1,024 and 163 with three reference workers.
+All 1,187 passed and both the success lines and warnings matched
+the 1e210ea7 run byte for byte. Reference, native, cached and
+projection modes also reproduced the 171 pinned Cubical v0.9
+and 103 agda2hs successes with two jobs and identical success lines.
 
 ## Cross-checks with Agda 2.8.0
 
-All 521 passing modules from the following three projects also passed
+All 525 passing modules from the following three projects also passed
 Agda's double check. This compares source acceptance with imports.
 The other 258 have no claim of comprehensive upstream verification.
 
 Follow the [importer procedure](../2026_12_13_dependent_fibers/projects.md#independent-imports-with-agda-280)
-with module name Accepted366, including the previous importer options.
+with module name Accepted369 for agda-unimath and Accepted366 for the
+other two unchanged lists. Keep the previous importer options.
 Use `--no-default-libraries` in place of `--no-libraries` for agda-unimath.
 Its descriptor enables `--no-import-sorts`. Without it, the name Set
 clashes with the primitive sort in foundation-core.sets.
@@ -73,15 +85,21 @@ clashes with the primitive sort in foundation-core.sets.
 | Project | Imports | Importer SHA-256 |
 | --- | ---: | --- |
 | agda_prelude | 75 | `5134e2f70ad7becb0484de0b5c8c651db4a9fd1724cf4ebb6e7438ef6197edfd` |
-| agda_unimath | 250 | `27c16c0a3cae520a8f4d4daaf4027f401bb7b4cabd5c5348097edb4e9f1ec514` |
+| agda_unimath | 254 | `e10e14ebe45210e06a00ef607120d2a02d51103b9b4392f09d0e36dcd19c39da` |
 | type_topology | 196 | `a0dff4934cab1678b1fa7f22ac4994b1b4b975405353c5331237f41e51b85bc9` |
 
 ## First diagnostics
 
 The largest shared failures are at foundation/cones-over-cospan-diagrams.lagda.md
-line 155 (1,962), UF/UA-FunExt.lagda line 174 (615) and
-elementary-number-theory/addition-natural-numbers.lagda.md line 148
-(379). Resolving a dependency can reveal another failure.
+line 155 (2,335) and UF/UA-FunExt.lagda line 174 (615). At b01afcd2
+the first count was 1,962 and 379 checks stopped at a reasoning
+step in addition-natural-numbers. This explains why fixing that step
+had a smaller effect on acceptance than its diagnostic count suggested.
+
+Agda 2.8.0 accepted the original cones module with its library options.
+In a scratch copy, supplying D explicitly at both applications of
+is-torsorial-Eq-structure moved agx's first failure to line 486 in
+a call to multivariable-htpy-eq. Keep the original source in the count.
 
 In 1Lab, 532 checks reached the unsupported option `--quote-metas`.
 The other 231 stopped at lexing or parsing. The pinned project
