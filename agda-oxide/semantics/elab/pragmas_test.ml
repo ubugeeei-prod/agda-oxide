@@ -124,6 +124,27 @@ result = require refl refl refl
           accepts ~options:lossy source;
           rejects ~options:plain source "unsolved metavariable")
         [ nested; hidden ]);
+  it "should infer nested pair families after pruning in lossy mode" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let source last =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+data Box (A : Set) (B : A → Set) : Set where
+  [_] : (a : A) → Box A B
+elim : {A : Set} {B : A → Set} {P : Box A B → Set} → (∀ a → P [ a ]) → ∀ x → P x
+elim f [ a ] = f a
+end : ∀ {A : Set} (x : A) → x ≡ x
+end x i = x
+module M (C : Set) (G A : C → Set) where
+  Raw = Σ C (λ c → Σ (G c) (λ _ → A c))
+  Q = Box Raw (λ _ → C)
+  test : (q : Q) → q ≡ q
+  test = elim λ (c , g , a) → end [ c , g , |}
+        ^ last ^ " ]\n"
+      in
+      accepts ~bare:true ~options (source "a");
+      rejects ~bare:true ~options (source "g") "!=<");
   it "should roll back a partial argument match before reducing the sum"
     (fun () ->
       let source expected =

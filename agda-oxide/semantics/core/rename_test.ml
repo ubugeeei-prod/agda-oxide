@@ -57,6 +57,23 @@ let () =
           (outcome actual candidate value))
       values
   in
+  it "should retry a lossy field call only within the surviving scope"
+    (fun () ->
+      let st = create () in
+      st.lossy <- true;
+      let meta = fresh_meta st in
+      let call =
+        VCall
+          (17, spine [ variable 0; variable 1 ], VRigid (1, [ EProj (0, 18) ]))
+      in
+      assert_eq
+        ~expected:(App (App (Def 17, Var 1), Var 0))
+        (Rename.rename_full st meta 2 call);
+      assert_eq
+        ~expected:(Proj (Var 0, 0, 18))
+        (Rename.rename st meta 1 2 [ (1, 0) ] call);
+      assert_eq ~expected:0 (depth st);
+      escapes (fun () -> Rename.rename st meta 1 2 [ (0, 0) ] call));
   it "should agree with sparse renaming at dense context boundaries" (fun () ->
       let reverse width =
         List.init width (fun index -> variable (width - index - 1))

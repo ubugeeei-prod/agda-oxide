@@ -346,6 +346,16 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         with
         | This position -> Var (domain - position - 1)
         | Null -> flexible st meta domain codomain inverse (Meta other) spine)
+    (* A pattern lambda can bind a field by a local function that also
+       receives the enclosing parameters. Pruning may drop those unused
+       parameters while retaining the record. Retry only the actual rigid
+       projection, which must itself fit the same inverse substitution. *)
+    | VCall (id, spine, (VRigid (_, EProj _ :: _) as field)) -> (
+        let depth = st.depth in
+        try flexible st meta domain codomain inverse (Def id) spine
+        with Exit ->
+          st.depth <- depth;
+          rename_with st meta domain codomain inverse field)
     | VCall (id, spine, _) | VBlocked (id, spine, _) ->
         flexible st meta domain codomain inverse (Def id) spine
     | VDef (id, spine)
