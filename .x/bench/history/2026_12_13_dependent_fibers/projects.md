@@ -1,6 +1,6 @@
 # Additional project coverage
 
-At 1e210ea7, **700 of 7,647 files passed (9.15%)**, 6,946 were
+At 1e210ea7, **[700 of 7,647 files passed](accepted.txt) (9.15%)**, 6,946 were
 rejected and one timed out. The 52 additions since 68cc7ec9 all
 come from agda-unimath after [inferring a constant family](../../../decisions/1065_independent_family.md).
 The paths, revisions and command arguments matched across runs.
@@ -61,8 +61,9 @@ in the total. Each source must pass with its imports.
 Only selected cases have an independent Agda 2.8.0 check.
 
 The same binary replayed all 1,187 [standard library paths](../2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155)
-in reference mode with four workers in batches of 1,024 and 163.
-Success lines and warnings matched 69d05041 byte for byte. All four
+in batches of 1,024 and 163. Use four workers in reference mode
+and two in native, cached and projection modes. Success lines and
+warnings matched 69d05041 byte for byte in each mode. All four
 modes reproduced the 171 pinned Cubical successes and 103 agda2hs
 successes. These results are separate from the table.
 
@@ -72,6 +73,32 @@ and hidden applications in
 `foundation/dependent-products-propositions.lagda.md:65` (683)
 and `foundation/equality-dependent-function-types.lagda.md:50` (531).
 These counts group first diagnostics. Each file counts only once.
+
+## Independent imports with Agda 2.8.0
+
+Agda accepted all 442 paths from the three projects below using
+`--double-check`. This checks source acceptance with imports.
+It does not compare normal forms or diagnostics. The 258 other
+successes have no claim of full oracle coverage.
+
+| Repository | Source root | Imports | Options on the importer |
+| --- | --- | ---: | --- |
+| agda_prelude | src | 75 | `--guardedness --sized-types` |
+| agda_unimath | src | 182 | `--guardedness --rewriting` |
+| type_topology | source | 185 | `--rewriting` |
+
+For each repository, copy the source root and library descriptor to
+a scratch directory. Filter [the list](accepted.txt) to that root,
+keeping path order. Remove the prefix through the root and the
+`.agda`, `.lagda` or `.lagda.md` suffix. Replace slashes with dots.
+In the copied root write `Accepted359.agda` with the header
+`module Accepted359 where` and one `import` per module on separate
+lines. For agda_unimath and type_topology add the options above in
+an OPTIONS pragma on its own line before the header. For agda_prelude
+pass the options on the command line. From the scratch directory run
+`agda --double-check --no-libraries -i ROOT ROOT/Accepted359.agda`.
+The options allow the importer to use modules that require them.
+Keep the library sources unchanged.
 
 ## Earlier run at 68cc7ec9
 

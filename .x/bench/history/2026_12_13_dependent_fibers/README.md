@@ -15,6 +15,10 @@ definition counts (18, 3, 16 and 8). Agda 2.8.0 checked the four
 imports in order as Checked353New with SHA-256
 `e155298d6e54a7aac2cadcac76548f4125ef475ac66c6bd1013d09194e932816`.
 The [524 paths](checked.txt) are a cumulative lower bound on f92da774.
+Agda 2.8.0 also accepted the whole list in one importer using the
+[standard procedure](../2026_12_13_reflected_set/README.md) with
+module Checked359New and SHA-256
+`eaa0bd23d5715f1c0c1705292a103f4eda43be7380beb78b88e7a8e9126ee185`.
 All four modes reproduced the pinned 171 Cubical and 103 agda2hs
 successes with identical definition counts.
 
