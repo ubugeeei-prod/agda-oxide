@@ -8,6 +8,48 @@ open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 
+-- The input pair is mentioned left to right. Its right component is
+-- fixed first by ev, before the left component is introduced by curry.
+module Inherited
+  (O : Set) (pair pow : O → O → O) (Hom : O → O → Set)
+  (ev : {b a : O} → Hom (pair (pow b a) a) b)
+  (curry : {c a b : O} → Hom (pair c a) b → Hom c (pow b a))
+  (ident : {a : O} → Hom a a)
+  (tensor : {a b c d : O} → Hom a b → Hom c d → Hom (pair a c) (pair b d))
+  (compose : {a b c : O} → Hom b c → Hom a b → Hom a c) where
+  data Rel {a b : O} (x y : Hom a b) : Set where
+    witness : Rel x y
+
+  variable
+    X Y : O
+    f : Hom X Y
+
+  proof : Rel (compose ev (tensor (curry f) ident)) f
+  proof = witness
+
+  ordered : (x y z : O) (g : Hom (pair x y) z) →
+            Rel (compose ev (tensor (curry g) ident)) g
+  ordered x y z g = proof {z} {y} {x} {g}
+
+  computes : (x y z : O) (g : Hom (pair x y) z) →
+             ordered x y z g ≡ witness
+  computes x y z g = refl
+
+-- The index of T must precede k. The independent u still follows k.
+module LaterIndex where
+  data T (m : ℕ) : Set where
+  data R (v : ℕ) {A : Set} {m : ℕ} (f : A → T m) (u : ℕ) : Set where
+    done : R v f u
+  variable
+    u v : ℕ
+    U V : Set
+    k : U → V
+  test : R v k u
+  test {v = v} {k = k} {u = u} = done
+
+  computes : (g : ℕ → T 3) → test {9} {ℕ} {3} {g} {11} ≡ done
+  computes g = refl
+
 module IndexedRelation where
   private
     variable

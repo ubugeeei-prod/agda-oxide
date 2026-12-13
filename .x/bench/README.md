@@ -398,6 +398,8 @@ The [datatype index comparison](history/2026_12_11_generalized_datatype_indices/
 checks hidden generalized indices and measures the cost on existing modules.
 The [generalization ordering comparison](history/2026_12_11_generalization_dependency_order/README.md)
 scales one signature from eight to 512 independently generalized types.
+The [inherited index comparison](history/2026_12_13_inherited_index_order/README.md)
+checks product indices and late dependencies on a shared control.
 The [universe maximum comparison](history/2026_12_11_level_maximum/README.md)
 measures sharing in the same signature and in the standard library.
 The [indexed termination comparison](history/2026_12_11_indexed_termination/README.md)

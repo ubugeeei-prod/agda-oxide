@@ -321,7 +321,7 @@ let rescope e (ctx : ctx) ~mark generalized term =
    the number of variables, and its operations need no additional storage. *)
 let[@zero_alloc] rec heap_push (heap @ local) slot (index : int) =
   let parent = (slot - 1) / 2 in
-  if slot > 0 && heap.(parent) > index then (
+  if slot > 0 && heap.(parent) < index then (
     heap.(slot) <- heap.(parent);
     heap_push heap parent index)
   else heap.(slot) <- index
@@ -332,9 +332,9 @@ let[@zero_alloc] rec heap_sink (heap @ local) size (last : int) slot =
   else
     let right = left + 1 in
     let child =
-      if right < size && heap.(right) < heap.(left) then right else left
+      if right < size && heap.(right) > heap.(left) then right else left
     in
-    if heap.(child) >= last then heap.(slot) <- last
+    if heap.(child) <= last then heap.(slot) <- last
     else (
       heap.(slot) <- heap.(child);
       heap_sink heap size last child)
@@ -346,9 +346,10 @@ let[@zero_alloc] heap_pop (heap @ local) size =
 
 (* Quote each variable's type once and collect its dependencies. Creation
    order is already valid unless a type mentions itself or a later variable.
-   In that case choose the earliest ready variable, preserving the binding
-   order that signatures expose to callers. *)
-let order_variables e ctx variables =
+   Otherwise build the telescope from the end. A late dependency moves
+   before its first user without moving an unrelated binder ahead of that
+   user. The last binder is the latest one with no remaining users. *)
+let order_variables e ctx token variables =
   match variables with
   | [] | [ _ ] -> variables
   | _ ->
@@ -358,8 +359,8 @@ let order_variables e ctx variables =
       Array.iteri
         (fun index (meta, _, _) -> Hashtbl.add positions meta index)
         entries;
-      let outgoing = Array.make count [] in
-      let incoming = Array.make count 0 in
+      let dependencies = Array.make count [] in
+      let users = Array.make count 0 in
       let seen = Array.make count (-1) in
       let already_ordered = ref true in
       let rec visit owner term =
@@ -369,8 +370,8 @@ let order_variables e ctx variables =
             match Hashtbl.find_opt positions meta with
             | Some dependency when seen.(dependency) <> owner ->
                 seen.(dependency) <- owner;
-                outgoing.(dependency) <- owner :: outgoing.(dependency);
-                incoming.(owner) <- incoming.(owner) + 1;
+                dependencies.(owner) <- dependency :: dependencies.(owner);
+                users.(dependency) <- users.(dependency) + 1;
                 if dependency >= owner then already_ordered := false
             | _ -> ())
         | App (left, right) | Pi (_, left, right) ->
@@ -397,29 +398,24 @@ let order_variables e ctx variables =
           heap_push ready !size index;
           incr size
         in
-        Array.iteri
-          (fun index dependencies -> if dependencies = 0 then push index)
-          incoming;
+        Array.iteri (fun index count -> if count = 0 then push index) users;
+        let remaining = ref count in
         let ordered = ref [] in
         while !size > 0 do
           Core.tick e.core;
           decr size;
           let index = heap_pop ready !size in
-          incoming.(index) <- -1;
+          decr remaining;
           ordered := entries.(index) :: !ordered;
           List.iter
-            (fun dependent ->
+            (fun dependency ->
               Core.tick e.core;
-              incoming.(dependent) <- incoming.(dependent) - 1;
-              if incoming.(dependent) = 0 then push dependent)
-            outgoing.(index)
+              users.(dependency) <- users.(dependency) - 1;
+              if users.(dependency) = 0 then push dependency)
+            dependencies.(index)
         done;
-        (* Preserve creation order among the entries left by a cycle. *)
-        Array.iteri
-          (fun index dependencies ->
-            if dependencies > 0 then ordered := entries.(index) :: !ordered)
-          incoming;
-        List.rev !ordered
+        if !remaining <> 0 then fail e token "cyclic generalization dependency";
+        !ordered
 
 (* The unsolved metavariables of [term], each once, in order. *)
 let open_metas e term =
@@ -506,7 +502,12 @@ let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
             take name 0 (open_metas e (quote e ctx type_));
             take parent (count + 1) rest)
   in
-  take parent 0 metas
+  (* A solved variable can reveal several indices in a different order
+     from the applications that introduced them. Generalize the inherited
+     indices by creation order before sorting their type dependencies. *)
+  match metas with
+  | [] | [ _ ] -> take parent 0 metas
+  | _ -> take parent 0 (List.sort Int.compare metas)
 
 let inherit_open_metas e (ctx : ctx) (g : generalization) =
   let applied meta =
@@ -562,7 +563,7 @@ let signature_scope e (ctx : ctx) (g : generalization) =
      variable's level. Resolve those before replacing metas by binders. *)
   settle e;
   inherit_open_metas e g.outer g;
-  let variables = order_variables e g.outer (open_variables e g) in
+  let variables = order_variables e g.outer g.token (open_variables e g) in
   let metas = List.map (fun (meta, _, _) -> meta) variables in
   let close_type type_ =
     close_above g.outer.level ctx type_
@@ -664,7 +665,7 @@ let generalize e (ctx : ctx) (g : generalization) term =
           held
       in
       List.iter (fun (meta, _, _) -> Core.freeze_meta e.core meta) held;
-      let variables = order_variables e ctx (variables @ held) in
+      let variables = order_variables e ctx g.token (variables @ held) in
       let metas = List.map (fun (meta, _, _) -> meta) variables in
       (* A relevant instance argument that waited for the variables is
          searched for now that they stand for bound ones, before the other
