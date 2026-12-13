@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Descent through a projected function](history/2026_12_13_projected_descent/README.md)
+brings upstream Cubical to 740 confirmed modules.
+
 [Type categories and sheafification](history/2026_12_13_type_category/README.md)
 bring upstream Cubical to 739 confirmed modules.
 
