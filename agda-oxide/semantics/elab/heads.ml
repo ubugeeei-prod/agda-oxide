@@ -1733,7 +1733,9 @@ let check_application ~check ~apply e ctx token term type_
         ({
            Operators.arg_visibility = Core.Explicit;
            Operators.arg_name = None;
-           Operators.arg_tree = Mixfix.Leaf { form = Parse.Ident; first; last };
+           Operators.arg_tree =
+             ( Mixfix.Leaf { form = Parse.Ident; _ }
+             | Mixfix.Apply (Mixfix.Leaf { form = Parse.Ident; _ }, _) ) as tree;
            Operators.arg_binders = [];
            Operators.arg_checker = None;
          } as argument)
@@ -1741,14 +1743,18 @@ let check_application ~check ~apply e ctx token term type_
       when binder.Core.visibility = Core.Explicit
            && (not binder.irrelevant)
            && (((not binder.erased) && supplies_relation operands domain)
-              || first = last
-                 && List.exists
-                      (function
-                        | Waiting _ as operand -> waits operand | _ -> false)
-                      operands
-                 && Context.lookup ctx (Session.text e first) >= 0) ->
-        (* The final name can determine the domains of earlier functions
-           even when the result type depends on its value. *)
+              ||
+              match tree with
+              | Mixfix.Leaf { first; last; _ } when first = last ->
+                  List.exists
+                    (function
+                      | Waiting _ as operand -> waits operand | _ -> false)
+                    operands
+                  && Context.lookup ctx (Session.text e first) >= 0
+              | _ -> false) ->
+        (* A named producer, including a partial application, can fix the
+           relation before a consumer's hidden binders specialize it.
+           Only a bare local can supply the unrelated waiting case. *)
         check_final term applied_family defer_functions operands argument domain
           closure
     | Core.VPi (binder, domain, closure), argument :: (_ :: _ as rest)

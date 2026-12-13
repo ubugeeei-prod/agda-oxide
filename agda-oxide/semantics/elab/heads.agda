@@ -101,6 +101,29 @@ module DependentOperand where
   right-law : inject (right (λ {n} _ → n)) (tag {4}) ≡ right 4
   right-law = refl
 
+module AppliedProducer where
+  _∘₂_ : ∀ {a b c d} {A : Set a} {D : A → Set d}
+      {B : (x : A) → D x → Set b}
+      {C : {x : A} {y : D x} → B x y → Set c} →
+      ({x : A} {y : D x} (z : B x y) → C z) →
+      (g : (x : A) (y : D x) → B x y) →
+      ((x : A) (y : D x) → C (g x y))
+  (f ∘₂ g) x y = f (g x y)
+
+  wrap : ∀ {ℓ} {A : Set ℓ} → (Bool → A) → Bool → A
+  wrap f b = f b
+
+  lift : (ℕ → ℕ → ℕ) → ℕ → ℕ → Bool → ℕ
+  lift f x y b = f x y
+
+  -- The two inputs of lift f determine the hidden indices. The level
+  -- and type of wrap are inferred separately at the produced value.
+  lifted : (ℕ → ℕ → ℕ) → ℕ → ℕ → Bool → ℕ
+  lifted f = wrap ∘₂ lift f
+
+  computes : (f : ℕ → ℕ → ℕ) (m n : ℕ) (b : Bool) → lifted f m n b ≡ f m n
+  computes f m n b = refl
+
 module RelationCarrier where
   Rel : Set → Set₁
   Rel A = A → A → Set

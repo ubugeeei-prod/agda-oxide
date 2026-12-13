@@ -979,6 +979,38 @@ bad = compose wrap incompatible
         (declarations
        ^ "bad : ∀ m n → R ((suc m) + n) (m + n)\nbad = compose wrap add\n")
         "!=<");
+  it "should infer a binary family before specializing a polymorphic consumer"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source output =
+        {|
+_∘₂_ : ∀ {a b c d} {A : Set a} {D : A → Set d}
+    {B : (x : A) → D x → Set b}
+    {C : {x : A} {y : D x} → B x y → Set c} →
+    ({x : A} {y : D x} (z : B x y) → C z) →
+    (g : (x : A) (y : D x) → B x y) →
+    ((x : A) (y : D x) → C (g x y))
+(f ∘₂ g) x y = f (g x y)
+
+wrap : ∀ {ℓ} {A : Set ℓ} → (Bool → A) → Bool → A
+wrap f b = f b
+
+lift : (ℕ → ℕ → ℕ) → ℕ → ℕ → Bool → ℕ
+lift f x y b = f x y
+
+first : ℕ → ℕ → ℕ
+first x y = x
+
+test : ℕ → |}
+        ^ output ^ "\ntest = wrap ∘₂ lift first\n"
+      in
+      let computes result =
+        source "ℕ → Bool → ℕ" ^ "β : test 3 5 true ≡ " ^ result ^ "\nβ = refl\n"
+      in
+      accepts ~options (computes "3");
+      rejects ~options (computes "5") "!=<";
+      rejects ~options (source "Bool → Bool → ℕ") "!=<";
+      rejects ~options (source "ℕ → Bool → Bool") "!=<");
   it "should type a pattern lambda inside a dependent composition" (fun () ->
       accepts
         {|
