@@ -2109,6 +2109,31 @@ and unify st (mode @ local) level left right =
           in
           restrict left_meta left_spine right_spine right;
           restrict right_meta right_spine left_spine left;
+          (* A generalized [f : (x : A) → P x] can be used where [A → B]
+             is required under binders Δ. In [?P Γ x = ?B Γ Δ] neither
+             spine contains the other. Restrict only the ordinary hole
+             to variables shared with the family before it freezes.
+             Retry the original equation to check the resulting solution. *)
+          let restrict_domain meta spine family family_spine =
+            if
+              st.metas.(family).Term.kept
+              && (not st.metas.(family).Term.frozen)
+              && (not st.metas.(meta).Term.kept)
+              && (not st.metas.(meta).Term.frozen)
+              && st.operand_capture = None
+              && not (Eval.rewriting_active st)
+            then
+              match
+                ( argument_heads st [] 0 true spine,
+                  argument_heads st [] 0 true family_spine )
+              with
+              | Variables (arity, xs, true), Variables (_, ys, true) ->
+                  narrow st meta arity xs (stack_ fun x -> contains st x ys)
+                  [@nontail]
+              | _ -> ()
+          in
+          restrict_domain left_meta left_spine right_meta right_spine;
+          restrict_domain right_meta right_spine left_meta left_spine;
           postpone st Solve level left right)
     (* A frozen generalized variable is rigid. Compare a record with
        it field by field, as for an ordinary variable, without solving

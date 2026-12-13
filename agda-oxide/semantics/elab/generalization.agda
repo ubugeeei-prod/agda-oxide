@@ -8,6 +8,21 @@ open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 
+module IndependentFamily where
+  variable
+    ℓ : Level
+    A B : Set ℓ
+    P : A → Set ℓ
+    x y : A
+    f : (x : A) → P x
+    xy : x ≡ y
+
+  cong : ∀ {a b} {A : Set a} {B : Set b} {x y : A}
+         (f : A → B) → x ≡ y → f x ≡ f y
+  cong f refl = refl
+  under-binder : (u : A) → cong f xy ≡ cong f xy
+  under-binder u = refl
+
 -- A variable with a solved length can still carry a fresh predecessor.
 -- The constructor target determines this predecessor before abstraction.
 module InheritedPredecessor (T : ℕ → Set) (lam : ∀ {n} → T (suc n) → T n) where

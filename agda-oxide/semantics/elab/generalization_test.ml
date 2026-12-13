@@ -3,6 +3,39 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "generalization" @@ fun it ->
+  it
+    "should restrict a congruence codomain to the scope of a generalized family"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical-compatible --safe #-}\n" in
+      let source ending =
+        {|
+open import Agda.Primitive using (Level)
+variable
+  ℓ : Level
+  A B : Set ℓ
+  P : A → Set ℓ
+  x y : A
+  f : (x : A) → P x
+  xy : x ≡ y
+cong : ∀ {a b} {A : Set a} {B : Set b} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
+cong f refl = refl
+test : |}
+        ^ ending
+      in
+      accepts ~options (source "(u : A) → cong f xy ≡ cong f xy\ntest u = refl");
+      accepts ~options
+        (source "(u v : A) → (t : B) → cong f xy ≡ cong f xy\ntest u v t = refl");
+      rejects ~options
+        (source "(u : A) → f x ≡ f y → f x ≡ f y\ntest u p = p")
+        "unsolved constraint";
+      rejects ~options
+        (source
+           "(B : Set) → cong {B = B} f xy ≡ cong {B = B} f xy\ntest u = refl")
+        "unsolved constraint";
+      rejects ~options
+        (source
+           "(b : Level) → cong {_} {b} f xy ≡ cong {_} {b} f xy\ntest u = refl")
+        "unsolved metavariable");
   it "should generalize a pruned codomain together with its universe level"
     (fun () ->
       let options = "{-# OPTIONS --without-K #-}\n" in
