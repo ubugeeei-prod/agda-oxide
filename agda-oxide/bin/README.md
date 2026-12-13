@@ -57,6 +57,12 @@ the [supported Bool and Nat subset](../jit/README.md). It prints `true`,
 `false`, or a decimal natural followed by a newline. Every successful value
 returns status 0. Use `ag2o run --arg false FILE` or `--arg true` to specialize a unary Boolean main, including supported Boolean-indexed result types. For a successor-indexed Nat vector projection, pass the nonempty input with `--vector 7,8,9`.
 
+`ag2o run --nat 1,2,3 FILE` compiles a checked, explicit `Nat → Nat`
+`main` once and prints one decimal result per input. Supply 1 to 4,096
+nonnegative decimal machine integers in at most 81,920 bytes. This mode
+excludes `--arg` and `--vector`. An overflow rejects the whole batch.
+See [supported expressions and fallback](../jit/README.md#compiling-a-natural-function-at-runtime).
+
 `ag2o check --eval-mode cached FILE` enables the Boolean type-family cache.
 The `native` mode also compiles hot selections and confirms the selected type
 in the evaluator. Use `--eval-mode projection` to specialize constructor splits

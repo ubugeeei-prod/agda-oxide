@@ -17,7 +17,7 @@ let dump_usage =
 let run_usage =
   "Usage: ag2o run [OPTIONS] FILE\n\n\
    Execute a checked main, optionally passing --arg false or --arg true, and \
-   print its result."
+   print its result. Use --nat N,... for one or more natural inputs."
 
 let object_usage =
   "Usage: ag2o build object [OPTIONS] FILE\n\n\
@@ -55,6 +55,7 @@ type command =
   | Lint of input_files
   | Prove of { files : input_files; max_search : int }
   | Run of string * bool option * Jit.vector option
+  | Run_naturals of string * int list
   | Build_object of string
   | Build of { file : string; output : string }
   | Dump of dump_request * string
@@ -597,6 +598,7 @@ type settings = {
   mutable eval_mode : Core.eval_mode;
   mutable argument : bool option;
   mutable vector : Jit.vector option;
+  mutable naturals : int list option;
   mutable check_format : bool;
   mutable max_search : int;
   mutable jobs : int option;
@@ -617,6 +619,7 @@ let default_settings () =
     eval_mode = Core.Reference;
     argument = None;
     vector = None;
+    naturals = None;
     check_format = false;
     max_search = 4096;
     jobs = None;
@@ -635,6 +638,22 @@ let vector_argument value =
   match Jit.nonempty_vector_of_string value with
   | Some xs -> xs
   | None -> raise (Arg.Bad "--vector expects comma-separated natural numbers")
+
+let natural_arguments text =
+  let invalid () =
+    raise (Arg.Bad "--nat expects 1 to 4096 comma-separated natural numbers")
+  in
+  if String.length text > 81_920 then invalid ();
+  let inputs = String.split_on_char ',' text in
+  if List.compare_length_with inputs 4096 > 0 then invalid ();
+  List.map
+    (fun token ->
+      if not (String.for_all (fun c -> c >= '0' && c <= '9') token) then
+        invalid ();
+      match int_of_string_opt token with
+      | Some n when n >= 0 -> n
+      | _ -> invalid ())
+    inputs
 
 let mode_options settings = function
   | Proving ->
@@ -698,6 +717,13 @@ let mode_options settings = function
                   raise (Arg.Bad "run expects at most one Boolean argument");
                 settings.argument <- Some (value = "true") ),
           "BOOL Pass a runtime Boolean argument to main" );
+        ( "--nat",
+          Arg.String
+            (fun text ->
+              if Option.is_some settings.naturals then
+                raise (Arg.Bad "run expects at most one --nat list");
+              settings.naturals <- Some (natural_arguments text)),
+          "N,... Compile a Nat → Nat main once and run it on each input" );
         ( "--vector",
           Arg.String
             (fun value ->
@@ -780,13 +806,17 @@ let mode_command mode settings files =
            "fmt writes one file to stdout; use --check for multiple files")
   | Linting -> Lint files
   | Proving -> Prove { files; max_search = settings.max_search }
-  | Running ->
-      if Option.is_some settings.vector && Option.is_none settings.argument then
-        raise (Arg.Bad "--vector requires --arg");
-      Run
-        ( single_file "run expects exactly one file",
-          settings.argument,
-          settings.vector )
+  | Running -> (
+      let file = single_file "run expects exactly one file" in
+      match settings.naturals with
+      | Some inputs ->
+          if Option.is_some settings.argument || Option.is_some settings.vector
+          then raise (Arg.Bad "--nat cannot be combined with --arg or --vector");
+          Run_naturals (file, inputs)
+      | None ->
+          if Option.is_some settings.vector && Option.is_none settings.argument
+          then raise (Arg.Bad "--vector requires --arg");
+          Run (file, settings.argument, settings.vector))
   | Building_object ->
       Build_object (single_file "build object expects exactly one file")
   | Building ->
@@ -946,6 +976,21 @@ let execute ~reader
         (prove_source ~files:reads ~max_bytes ~includes budget search)
         files
       |> finish
+  | Run_naturals (file, inputs) ->
+      let produce checked ~entry =
+        let* program = Nat_jit.prepare checked ~entry in
+        let buffer = Buffer.create 64 in
+        let rec run = function
+          | [] -> Ok (Buffer.contents buffer)
+          | input :: rest ->
+              let* result = Nat_jit.call program input in
+              Buffer.add_string buffer (string_of_int result);
+              Buffer.add_char buffer '\n';
+              run rest
+        in
+        run inputs
+      in
+      process_native ~produce ~publish:publish_stdout file
   | Run (file, argument, vector) ->
       let produce checked ~entry =
         match argument with

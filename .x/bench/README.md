@@ -395,6 +395,14 @@ source snapshots prepared before timing. Keep diagnostic and rejection cases in
 the correctness suite. Compare against upstream Agda once both tools complete
 the same workload.
 
+## Native execution
+
+[Direct natural calls](../decisions/1159_natural_calls.md) added 0.41% to
+median retired instructions for an unchanged polynomial object.
+[Unary JIT](history/2026_12_14_unary_jit/README.md) was 8.56× faster for
+repeated calls and 1.85× faster for batches of 4,096 including preparation.
+A cold single call took 132 µs compared with 0.97 µs for portable execution.
+
 ## Native build times
 
 [Linux x64 linker measurements](history/2026_12_12_linux_linkers/README.md)

@@ -20,7 +20,7 @@
 
 (install
  (section lib)
- (files jit.agda nonempty.agda))
+ (files jit.agda nonempty.agda nat_jit.agda))
 
 (install
  (section share)
@@ -30,3 +30,26 @@
  (name nonempty_test)
  (modules nonempty_test)
  (libraries agx-jit agx-semantics.check agx-text-source agx-test))
+
+(library
+ (name nat_jit)
+ (public_name agx-jit.natural)
+ (modules nat_jit)
+ (modes native)
+ (libraries
+  agx-cranelift
+  agx-semantics.scalar
+  agx-semantics.check
+  agx-semantics.core)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name nat_jit_test)
+ (modules nat_jit_test)
+ (libraries
+  agx-jit.natural
+  agx-semantics.scalar
+  agx-semantics.check
+  agx-text-source
+  agx-test))

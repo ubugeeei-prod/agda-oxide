@@ -76,8 +76,41 @@ index. A call selects one of those values, including when the two indices
 have different result types. Both `Jit.call` and `Jit.interpret` carry a
 compiler-checked zero-heap-allocation contract. [API](jit.mli)
 
-The current scalar paths interpret residuals or select stored results.
-They generate no native entry for the user program.
+The closed, Boolean and vector paths interpret residuals or select stored
+results. They generate no native entry for the user program.
+
+## Compiling a natural function at runtime
+
+Run `ag2o run --nat 0,2,7 sample.agda` on this module to print 0, 2 and
+47 on successive lines.
+
+```agda
+module sample where
+import Agda.Builtin.Nat as N
+
+square : N.Nat → N.Nat
+square x = N._*_ x x
+
+main : N.Nat → N.Nat
+main n = N._-_ (square n) 2
+```
+
+The [natural runtime](nat_jit.mli) lowers an explicit unary `Nat → Nat`
+entry once and passes each number as a runtime argument. It supports
+representable literals, zero, successor, addition, truncated subtraction,
+multiplication, closed definitions and earlier unary and binary helpers
+with straight-line bodies. The 256-visit limit includes helper bodies.
+Recursion, case splits and active rewrite rules on those heads are refused.
+Any overflowing intermediate rejects the batch before output.
+
+`Nat_jit.prepare` uses Cranelift on supported hosts. If executable mappings
+are unavailable, or the caller passes `~native:false`, the same operations
+run through a portable evaluator. `Nat_jit.code_size` reports the generated
+byte count, or zero on that fallback. Both paths take the same input and
+return the same scalar errors. The [failure model](nat_jit.agda) shows how
+one overflow flag represents the first failed bound check.
+See the [preparation and invocation measurements](../../.x/bench/history/2026_12_14_unary_jit/README.md)
+before choosing a backend for small inputs.
 
 ## Generating code during checking
 

@@ -149,6 +149,41 @@ type-result = 7
       refuse closed [ "build"; "object" ];
       refuse "main : Bool → Nat\nmain false = 0\nmain true = 7\n"
         [ "run"; "--arg"; "false" ]);
+  it "should compile a natural input batch and publish only a complete result"
+    (fun () ->
+      let input =
+        {|module test where
+import Agda.Builtin.Nat as N
+square : N.Nat → N.Nat
+square x = N._*_ x x
+main : N.Nat → N.Nat
+main n = N._-_ (square n) 2
+|}
+      in
+      let run code args =
+        run_with_exit ~input code (("run" :: args) @ [ "-" ])
+      in
+      equal_string ~expected:"0\n2\n47\n" (run 0 [ "--nat"; "0,2,7" ]).stdout;
+      let result = run 1 [ "--nat"; "2,4294967296" ] in
+      equal_string ~expected:"" result.stdout;
+      containing result.stderr "natural intermediate exceeds";
+      List.iter
+        (fun text ->
+          containing (run 2 [ "--nat"; text ]).stderr "--nat expects")
+        [
+          "";
+          "-1";
+          "0x2";
+          "1,2,";
+          "3,,4";
+          "9223372036854775808";
+          String.concat "," (List.init 4097 (fun _ -> "1"));
+        ];
+      containing (run 2 [ "--nat"; "1"; "--nat"; "2" ]).stderr "one --nat";
+      containing (run 2 [ "--arg"; "true"; "--nat"; "1" ]).stderr
+        "cannot be combined";
+      containing (run 2 [ "--nat"; "1"; "--vector"; "2" ]).stderr
+        "cannot be combined");
   it "should run a checked successor-indexed vector projection" (fun () ->
       let input =
         {|module test where
@@ -510,17 +545,30 @@ main = 7
          main : Bool\n\
          main = input\n"
         "expected a closed Boolean definition";
-      reject_both
-        {|open import Agda.Builtin.Nat
+      let copy argument =
+        {|open import Agda.Builtin.Nat using (Nat; zero; suc)
 
 copy : Nat → Nat
 copy zero = zero
 copy (suc n) = suc (copy n)
 
 main : Nat
-main = copy 3
-|}
-        "native: cannot lower main";
+main = copy |}
+        ^ argument ^ "\n"
+      in
+      let input = copy "3" in
+      containing (run_with_exit ~input 0 [ "dump"; "clif"; "-" ]).stdout
+        "call fn";
+      require
+        (String.length
+           (run_with_exit ~input 0 [ "build"; "object"; "-" ]).stdout
+        > 0)
+        "expected a native object for a decreasing call";
+      let limited =
+        run_with_exit ~input:(copy "1024") 3 [ "dump"; "clif"; "-" ]
+      in
+      equal_string ~expected:"" limited.stdout;
+      containing limited.stderr "native lowering visit budget exhausted";
       let overflow =
         Printf.sprintf
           "open import Agda.Builtin.Nat\nmain : Nat\nmain = %d + 1\n" max_int

@@ -1,0 +1,5 @@
+(executable
+ (name unary)
+ (modules unary)
+ (modes native)
+ (libraries agx-jit.natural agx-semantics.check agx-text-source))

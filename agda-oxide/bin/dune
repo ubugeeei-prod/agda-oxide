@@ -21,6 +21,7 @@
   agx-semantics.dump
   agx-aot.lower
   agx-jit
+  agx-jit.natural
   agx-semantics.scalar
   agx-aot.clif_dump
   agx-fmt
