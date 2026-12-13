@@ -131,6 +131,28 @@ module Family (X : Set) (x₀ : X) where
       in
       accepts ~bare:true (side "up (unit xs i)");
       rejects ~bare:true (side "up (up xs)") "at the endpoint i0");
+  it "should follow a reversed constructor line under the right point"
+    (fun () ->
+      accepts ~bare:true
+        (cubical
+       ^ {|  end : A → T A
+  wrap : T A → T A
+  line : (x : A) → point x ≡ end x
+  start : (x : A) → point x ≡ wrap (point x)
+  finish : (x : A) → point x ≡ wrap (end x)
+  square : (x : A) → PathP (λ i → point x ≡ wrap (line x (primINeg i))) (finish x) (start x)
+|}
+        ));
+  it "should distinguish an arbitrary path field from a constructor line"
+    (fun () ->
+      rejects ~bare:true
+        (cubical
+       ^ {|  end : T A
+  line : (x : A) → point x ≡ end
+  square : (x y : A) (p : x ≡ y) → PathP (λ i → point (p i) ≡ end) (line x) (line y)
+|}
+        )
+        "unsupported: higher inductive types");
   it "should keep two moving arguments outside the supported square fragment"
     (fun () ->
       rejects ~bare:true

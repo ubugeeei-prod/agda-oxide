@@ -38,6 +38,34 @@ Two dependent modules still fail. James.Inductive.Reduced uses
 a path between two moving sides at 56:5. James.Inductive.PushoutFormula
 needs further support for pattern matching at 52:17.
 
+## Recheck at 4f7f0921
+
+After integrating 09bbcfbd, all 89 entries passed again with the same
+769 distinct paths. All 1,187 standard library modules produced the
+same output and warnings as before. The four evaluators also agreed on
+all 139 project specifications. Repeating the complete Cubical v0.9
+run with five jobs reproduced the [previous outcomes](../2026_12_14_function_lines/cubical.json)
+byte for byte, including 172 successes, 919 rejections at the same
+corner and no incomplete checks.
+
+## Mutation checks
+
+Run `./x mutate agda-oxide/semantics/elab/datatypes.ml agda-oxide/semantics/elab/datatypes_test.ml`.
+At 4f7f0921 the 71 cases detected 223 of 375 changes. Removing the
+`Indices.line_side` check at 435:17 went unnoticed. A point applied to
+a path field `p i` then counted as a point applied to an earlier line
+constructor. The new control detects that change. A second control
+checks that a reversed constructor line on the **right** is supported.
+
+Agda 2.8.0 with `--safe --no-libraries --double-check` accepts both
+examples. All four Ag2O modes accept the reversed line and report the
+path field as unsupported. Extending the rule to handle a general path
+field remains open. Update this expectation when that case is supported.
+
+With 73 cases, 224 changes were detected and 148 survived. In each run
+three timed out and none were excluded. The only difference in the
+survivor lists was the removal of the mutation at 435:17.
+
 ## Equal-output comparison
 
 Use Wide.agda with the module Control0 and its body repeated
