@@ -460,6 +460,8 @@ the same workload.
 
 ## Native execution
 
+[Natural descent](history/2026_12_14_natural_descent/README.md) measures recursion with the decreasing argument after the accumulators.
+
 [Runtime natural cases](history/2026_12_14_natural_cases/README.md) compare native and portable execution with nested case support.
 
 [Runtime helpers with up to 64 arguments](../decisions/1174_runtime_helper_arguments.md)

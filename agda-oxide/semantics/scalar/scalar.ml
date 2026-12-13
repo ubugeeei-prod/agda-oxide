@@ -431,17 +431,44 @@ module Make (Code : Code) = struct
       term entry 0 body
 
     type value = { operand : natural_value }
-    type frame = { body : tree; parameters : value array; code : Code.t }
 
-    let decreasing previous next =
-      let rec loop i =
-        i < Array.length previous
-        &&
-        let a = previous.(i).operand.#magnitude in
-        let b = next.(i).operand.#magnitude in
-        b < a || (b = a && loop (i + 1))
+    external box : int64_u -> (int64[@local_opt]) @@ portable = "%box_int64"
+    external unbox : (int64[@local_opt]) -> int64_u @@ portable = "%unbox_int64"
+
+    type frame = {
+      body : tree;
+      parameters : value array;
+      code : Code.t;
+      descent : int64_u;
+    }
+
+    (* One measure must work for the entire chain. Bit zero tracks the
+       declared lexicographic order, which already covers a decreasing first
+       parameter. Each remaining bit tracks strict descent of that parameter
+       alone. Saturated calls have at most 64 parameters. *)
+    let[@zero_alloc] surviving_measures frame next =
+      if Array.length next <> Array.length frame.parameters then
+        unsupported "recursive natural call changed arity";
+      let rec scan i order smaller =
+        if i = Array.length next then
+          let measures =
+            if order < 0 then Int64.logor 1L (box smaller) else box smaller
+          in
+          unbox (Int64.logand (box frame.descent) measures)
+        else
+          let previous = frame.parameters.(i).operand.#magnitude in
+          let change = Int.compare next.(i).operand.#magnitude previous in
+          let smaller =
+            if change < 0 then
+              unbox (Int64.logor (box smaller) (Int64.shift_left 1L i))
+            else smaller
+          in
+          scan (i + 1) (if order = 0 then change else order) smaller
       in
-      Array.length previous = Array.length next && loop 0
+      let remaining = scan 0 0 #0L in
+      if box remaining = 0L then
+        unsupported "recursive natural arguments must decrease";
+      remaining
 
     (* The backend binds operand slots for one closed invocation. Each slot
      retains its input's checked magnitude throughout specialization. *)
@@ -468,13 +495,10 @@ module Make (Code : Code) = struct
               Array.of_list
                 (List.map (fun arg -> { operand = term frame env arg }) args)
             in
-            let body =
+            let #(body, descent) =
               match target with
-              | Earlier body -> body
-              | Self ->
-                  if not (decreasing frame.parameters inputs) then
-                    unsupported "recursive natural arguments must decrease";
-                  frame.body
+              | Earlier body -> #(body, unbox Int64.minus_one)
+              | Self -> #(frame.body, surviving_measures frame inputs)
             in
             let operands = Array.map (fun arg -> arg.operand.#code) inputs in
             call frame.code operands (fun code slots ->
@@ -484,7 +508,7 @@ module Make (Code : Code) = struct
                       { operand = #{ input.operand with code = slots.(i) } })
                     inputs
                 in
-                branch { body; parameters; code } [] 0 body)
+                branch { body; parameters; code; descent } [] 0 body)
       and branch frame env next tree : natural_value =
         charge remaining 1;
         match tree with
@@ -501,7 +525,14 @@ module Make (Code : Code) = struct
               in
               branch frame ({ operand } :: env) next suc
       in
-      (term { body = Return expression; parameters = [||]; code } [] expression)
+      (term
+         {
+           body = Return expression;
+           parameters = [||];
+           code;
+           descent = unbox Int64.minus_one;
+         }
+         [] expression)
         .#code
   end
 

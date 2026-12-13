@@ -93,6 +93,8 @@ overflow-call = discard (increment max-mul)
           ("accumulated", 45);
           ("both-orders", 9);
           ("saturated", 42);
+          ("leading-accumulator", 45);
+          ("tenth", 55);
         ]);
   it "should call private functions with machine parameters" (fun () ->
       let program = native (Lazy.force model) "lower_nat.affine" in

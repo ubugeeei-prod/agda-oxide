@@ -32,7 +32,10 @@ The [shared scalar traversal](../semantics/scalar/scalar.ml) checks both arms
 of each exhaustive zero/successor split for `ag2o run` and AOT.
 The [AOT lowering](lower_entry.ml) gives each call a private function specialized
 to its known inputs. Self calls must decrease the argument tuple in
-lexicographic order. Admission and specialization each permit 256 visits.
+lexicographic order or strictly decrease one fixed argument throughout
+each call chain. For example, `fib b (a + b) n` can replace
+`fib a b (suc n)` even though the accumulators grow.
+Admission and specialization each permit 256 visits.
 Every emitted natural intermediate must fit in the host's nonnegative OCaml
 `int` range. The exported entry still takes no arguments.
 

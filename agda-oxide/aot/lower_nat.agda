@@ -163,3 +163,30 @@ saturated = scale-offset 2 3 9 + scale-offset 8 6 6
 
 _ : saturated ≡ 42
 _ = refl
+
+-- Moving the accumulator to the front preserves the result. Only the
+-- second argument decreases when a positive summand is added.
+sum-into : Nat → Nat → Nat
+sum-into acc zero = acc
+sum-into acc (suc n) = sum-into (acc + suc n) n
+
+sum-into-triangle : (n acc : Nat) → sum-into acc n ≡ triangle n acc
+sum-into-triangle zero acc = refl
+sum-into-triangle (suc n) acc = sum-into-triangle n (acc + suc n)
+
+leading-accumulator : Nat
+leading-accumulator = sum-into 9 8
+
+_ : leading-accumulator ≡ 45
+_ = refl
+
+-- Two accumulators can grow while the third argument decreases.
+fib : Nat → Nat → Nat → Nat
+fib a b zero = a
+fib a b (suc n) = fib b (a + b) n
+
+tenth : Nat
+tenth = fib 0 1 10
+
+_ : tenth ≡ 55
+_ = refl

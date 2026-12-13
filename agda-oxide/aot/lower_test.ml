@@ -63,6 +63,52 @@ kind = Set
       match lower "kind" with
       | Error (Lower.Unsupported_entry _) -> ()
       | _ -> fail "expected an unsupported result type");
+  it "should retain a common descent measure across mixed recursive steps"
+    (fun () ->
+      let check main expected =
+        let source =
+          {|module chain where
+import Agda.Builtin.Nat as N
+
+flip : N.Nat → N.Nat → N.Nat
+flip acc N.zero = acc
+flip N.zero (N.suc n) = flip 1 n
+flip (N.suc acc) (N.suc n) = flip acc n
+
+rows : N.Nat → N.Nat → N.Nat
+rows N.zero N.zero = 7
+rows (N.suc m) N.zero = rows m 1
+rows m (N.suc n) = rows m n
+
+outer : N.Nat → N.Nat → N.Nat
+outer acc N.zero = acc
+outer acc (N.suc n) = outer (N._+_ acc (rows 1 1)) n
+
+main : N.Nat
+main = |}
+          ^ main ^ "\n"
+        in
+        let checked =
+          match Check.run ~path:"chain.agda" (Source.of_string source) with
+          | Ok value -> value
+          | Error diagnostic -> fail diagnostic.message
+        in
+        let entry = Check.Hir.global_count checked - 1 in
+        assert_eq ~expected:(Ok (Jit.Nat expected)) (Jit.run checked ~entry);
+        let program = Result.get_ok (Lower.lower checked ~entry) in
+        let bytes =
+          Result.get_ok (Lower.object_code ~max_bytes:65536 program)
+        in
+        assert_eq ~expected:(Int64.of_int expected)
+          (Object_runner_test.run bytes)
+      in
+      (* The first operand alternately grows and shrinks. *)
+      check "flip 0 5" 1;
+      (* The tuple decreases lexicographically even when no individual
+         parameter decreases on every edge. *)
+      check "rows 2 1" 7;
+      (* The nested helper has a different measure from its caller. *)
+      check "outer 0 2" 14);
   it "should return the same failures before publishing either backend's output"
     (fun () ->
       let check source =
@@ -75,6 +121,26 @@ kind = Set
       in
       let boolean = "open import Agda.Builtin.Bool\n" in
       let natural = "open import Agda.Builtin.Nat\n" in
+      let alternates start =
+        natural
+        ^ {|{-# NON_TERMINATING #-}
+swap : Nat → Nat → Nat
+swap zero zero = zero
+swap zero (suc n) = swap (suc n) zero
+swap (suc n) m = swap m (suc n)
+main : Nat
+main = swap |}
+        ^ start ^ "\n"
+      in
+      let accumulate start =
+        natural
+        ^ {|sum : Nat → Nat → Nat
+sum a zero = a
+sum a (suc n) = sum (a + suc n) n
+main : Nat
+main = sum |}
+        ^ start ^ "\n"
+      in
       List.iter
         (fun (source, expected) ->
           let checked = check source in
@@ -90,6 +156,14 @@ kind = Set
           assert_eq ~expected:(Error expected)
             (outcome (Jit.run checked ~entry)))
         [
+          ( alternates "0 1",
+            Scalar.Unsupported_entry "recursive natural arguments must decrease"
+          );
+          ( alternates "1 0",
+            Scalar.Unsupported_entry "recursive natural arguments must decrease"
+          );
+          (accumulate "0 1000000", Scalar.visit_limit);
+          (accumulate (Printf.sprintf "%d 1" max_int), Scalar.out_of_range);
           ( natural ^ Printf.sprintf "main : Nat\nmain = (%d + 1) * 0\n" max_int,
             Scalar.out_of_range );
           ( natural
