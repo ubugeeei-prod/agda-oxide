@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Presheaf maps and sheaves](history/2026_12_13_presheaf_maps/README.md)
+bring upstream Cubical to 737 confirmed modules.
+
 [Inferring edges of function squares](history/2026_12_13_function_lines/README.md)
 brings upstream Cubical to 734 confirmed modules.
 
