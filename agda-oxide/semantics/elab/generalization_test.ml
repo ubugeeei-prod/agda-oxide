@@ -84,6 +84,29 @@ sample = mk {A = ℕ} 7 1
       rejects
         (header ^ "  mk : ∀ n → D {lsuc ℓ} (Set ℓ) n\n")
         "declared parameters");
+  it "should constrain an index inherited through a solved dependency"
+    (fun () ->
+      let header =
+        {|
+data T (n : ℕ) : Set where
+  lam : T (suc n) → T n
+variable
+  k : ℕ
+  t : T k
+data W {n : ℕ} : T n → Set where
+|}
+      in
+      accepts
+        (header
+       ^ {|
+  c : W (lam t)
+use : ∀ {n} (p : T (suc n)) → W (lam p)
+use p = c {t = p}
+|}
+        );
+      accepts (header ^ "  c : W (lam (lam t))\n");
+      rejects (header ^ "  c : W {k} (lam t)\n") "declared parameters";
+      rejects (header ^ "  c : W {suc n} (lam t)\n") "declared parameters");
   it "should preserve an index after solving its implicit parameter" (fun () ->
       let header =
         {|

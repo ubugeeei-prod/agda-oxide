@@ -600,8 +600,7 @@ let capture_signature e ctx g body =
 (* Make hidden arguments of the metavariables for generalizable variables
    that the signature left unsolved, in the order they were made: a variable
    after the variables its type mentions. *)
-let generalize e (ctx : ctx) (g : generalization) term =
-  inherit_open_metas e ctx g;
+let generalize_variables e (ctx : ctx) (g : generalization) term =
   let variables = open_variables e g in
   (* A variable written in the signature can be solved to the instance
      made for another variable's type, as [K] to [q.K] when [q : K ⇨ K′]
@@ -696,6 +695,10 @@ let generalize e (ctx : ctx) (g : generalization) term =
               waiting));
       let term = rescope e ctx ~mark:g.mark metas term in
       (telescope e ctx g variables metas term, List.length variables)
+
+let generalize e ctx g term =
+  inherit_open_metas e ctx g;
+  generalize_variables e ctx g term
 
 let variable_parameters e (g : generalization) mark name term =
   (* A level that the type leaves open, as in [Whatever : Set _], is
@@ -914,9 +917,11 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
         else obligation)
       e.instance_obligations;
   e.generalizing <- enclosing;
-  (match constructor with
-  | Some id -> constrain_constructor e ctx g id term
-  | None -> ());
   Option.iter (fun name -> variable_parameters e g first name term) variable;
-  let term, count = generalize e ctx g term in
+  (* A solved dependency can expose a fresh index. In [W (lam t)] the
+     type of [t] fixes its length to [suc ?n]. Inherit [?n] before the
+     constructor target fixes it to the parameter of [W]. *)
+  inherit_open_metas e ctx g;
+  Option.iter (fun id -> constrain_constructor e ctx g id term) constructor;
+  let term, count = generalize_variables e ctx g term in
   (term, sort, count)

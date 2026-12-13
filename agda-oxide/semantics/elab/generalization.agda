@@ -8,6 +8,22 @@ open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 
+-- A variable with a solved length can still carry a fresh predecessor.
+-- The constructor target determines this predecessor before abstraction.
+module InheritedPredecessor (T : ℕ → Set) (lam : ∀ {n} → T (suc n) → T n) where
+  variable
+    k : ℕ
+    t : T k
+
+  data Head {n : ℕ} : T n → Set where
+    intro : Head (lam t)
+
+  at-length : ∀ {n} (body : T (suc n)) → Head (lam body)
+  at-length body = intro {t = body}
+
+  determines-length : ∀ {m n : ℕ} → suc m ≡ suc n → m ≡ n
+  determines-length refl = refl
+
 -- The input pair is mentioned left to right. Its right component is
 -- fixed first by ev, before the left component is introduced by curry.
 module Inherited
