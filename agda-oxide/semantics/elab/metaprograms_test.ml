@@ -1635,6 +1635,36 @@ macro
       rejects
         (helper (define "(def name [])") solve ^ use)
         "termination checking failed");
+  it "should retry level bounds from nested catchTC and roll back conflicts"
+    (fun () ->
+      let source first second result =
+        header
+        ^ {|
+open import Agda.Primitive using (Level; _⊔_; lsuc; lzero)
+first : Term → Term → TC ⊤
+first x y = catchTC (unify (def (quote _⊔_) (vArg x ∷ vArg y ∷ [])) x) (typeError [])
+macro
+  solve : Term → TC ⊤
+  solve h =
+    catchTC
+      (bindTC (checkType unknown (def (quote Level) [])) λ x →
+       bindTC (checkType unknown (def (quote Level) [])) λ y →
+       bindTC (first x y) λ _ →
+       bindTC (unify x |}
+        ^ first ^ {|) λ _ →
+       bindTC (unify y |} ^ second
+        ^ {|) λ _ →
+       unify h (lit (nat 1)))
+      (unify h (lit (nat 2)))
+test : solve ≡ |}
+        ^ result ^ "\ntest = refl\n"
+      in
+      let zero = "(def (quote lzero) [])" in
+      let one = "(def (quote lsuc) (vArg " ^ zero ^ " ∷ []))" in
+      accepts (source zero zero "1");
+      accepts (source zero one "2");
+      rejects (source zero one "1") "!=<";
+      rejects (source one "unknown" "1") "unsolved");
   it "should roll back a constant candidate for a variable family" (fun () ->
       accepts
         (header

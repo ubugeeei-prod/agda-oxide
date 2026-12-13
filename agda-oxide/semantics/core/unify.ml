@@ -3630,31 +3630,62 @@ and absorb_level_maximum st level left right =
         Some (m, VLevel (0, [ atom ]))
     | _ -> None
   in
+  (* Two different atoms equal to the same three-way maximum must
+     coincide. Keep the third atom in the delayed equation. *)
+  let triple single a b c =
+    let rec find remaining = function
+      | _ when remaining = 0 -> false
+      | [] -> false
+      | (eq : postponed) :: rest ->
+          tick st;
+          let candidate other = function
+            | VLevel (0, [ (x, 0); (y, 0); (z, 0) ])
+              when same x a && same y b && same z c
+                   && (same other a || same other b || same other c)
+                   && (not (same single other))
+                   && supported single other ->
+                unify st Solve level single other;
+                true
+            | _ -> false
+          in
+          (not eq.guarded)
+          && (candidate eq.left eq.right || candidate eq.right eq.left)
+          || find (remaining - 1) rest
+    in
+    find 32 st.postponed
+  in
   let meet single maximum =
-    match bounds maximum with
-    | Some (a, b) when supported a b && (same single a || same single b) ->
-        let bound = if same single a then b else a in
-        let opposite other maximum =
-          match bounds maximum with
-          | Some (x, y) ->
-              same other bound
-              && ((same x a && same y b) || (same x b && same y a))
-          | None -> false
-        in
-        let rec pending remaining = function
-          | _ when remaining = 0 -> false
-          | [] -> false
-          | equation :: rest ->
-              tick st;
-              (not equation.guarded)
-              && (opposite equation.left equation.right
-                 || opposite equation.right equation.left)
-              || pending (remaining - 1) rest
-        in
-        if pending 32 st.postponed then unify st Solve level single bound
-        else postpone st Solve level left right;
+    match maximum with
+    | VLevel
+        (0, [ ((VFlex _ as a), 0); ((VFlex _ as b), 0); ((VFlex _ as c), 0) ])
+      when same single a || same single b || same single c ->
+        if not (triple single a b c) then postpone st Solve level left right;
         true
-    | _ -> false
+    | _ -> (
+        match bounds maximum with
+        | Some (a, b) when supported a b && (same single a || same single b) ->
+            let bound = if same single a then b else a in
+            let opposite other maximum =
+              match bounds maximum with
+              | Some (x, y) ->
+                  same other bound
+                  && ((same x a && same y b) || (same x b && same y a))
+              | None -> false
+            in
+            let rec pending remaining = function
+              | _ when remaining = 0 -> false
+              | [] -> false
+              | equation :: rest ->
+                  tick st;
+                  (not equation.guarded)
+                  && (opposite equation.left equation.right
+                     || opposite equation.right equation.left)
+                  || pending (remaining - 1) rest
+            in
+            if pending 32 st.postponed then unify st Solve level single bound
+            else postpone st Solve level left right;
+            true
+        | _ -> false)
   in
   match (left, right) with
   | (VFlex _ | VRigid (_, []) | VLevel (0, [ (VRigid (_, []), 1) ])), _ ->

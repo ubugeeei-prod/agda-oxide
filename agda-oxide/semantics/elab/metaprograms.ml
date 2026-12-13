@@ -1516,11 +1516,12 @@ and settle_new r earlier constructors =
     (fun () -> ignore (Metas.settle_constructors e))
 
 (* [catchTC first handler]: the effects of a failed [first] are undone, as
-   Agda restores its state. A computation that leaves constraints behind is
-   refused, since whether it fails is not settled. *)
+   Agda restores its state. Unguarded level equations can follow the
+   computation. Other unresolved constraints still prevent a commit. *)
 and catch r ctx first handler =
   let e = r.e in
   let result = ref None in
+  let pending = ref [] in
   (* Nested alternatives can wake their parents' equations. Keep unrelated
      equations from the enclosing declaration outside the outermost trial. *)
   let outer = e.core.postponed in
@@ -1552,8 +1553,7 @@ and catch r ctx first handler =
         try
           result := Some (run r ctx first Done);
           settle_new r obligations constructor_obligations;
-          (* Retry only the equations introduced by this branch. A branch
-             must settle them all before the trial can commit. *)
+          (* Retry only the equations introduced by this branch. *)
           let rec recent acc pending =
             if pending == saved then List.rev acc
             else
@@ -1568,12 +1568,30 @@ and catch r ctx first handler =
           e.core.postponed <- recent [] e.core.postponed;
           match Core.retry e.core with
           | Some _ -> raise Mismatch
-          | None -> if e.core.postponed = [] then e.core.postponed <- outer
+          | None ->
+              (* A bound such as [a = a ⊔ b] can be settled by a later
+                 [unify]. Preserve the exact queue tail required by the
+                 trial, then return the bounds to its caller on success. *)
+              let level_bound (p : Core.postponed) =
+                Core.tick e.core;
+                (not p.guarded)
+                &&
+                match (Core.force e.core p.left, Core.force e.core p.right) with
+                | VLevel _, (VFlex _ | VRigid _ | VLevel _)
+                | (VFlex _ | VRigid _), VLevel _ ->
+                    true
+                | _ -> false
+              in
+              if List.for_all level_bound e.core.postponed then (
+                pending := e.core.postponed;
+                e.core.postponed <- outer)
         with
         | Failed _ -> raise Mismatch
         | Error diagnostic when recoverable diagnostic -> raise Mismatch)
   with
-  | Fits -> Option.get !result
+  | Fits ->
+      e.core.postponed <- !pending @ e.core.postponed;
+      Option.get !result
   | Different ->
       restore ();
       run r ctx handler Done

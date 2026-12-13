@@ -4663,6 +4663,29 @@ let () =
       (* Its own successor is still a contradiction. *)
       let impossible = Eval.level_maximum st (Eval.level_successor st a) b in
       assert_eq ~expected:Unify.Different (Unify.probe_equate st 1 a impossible));
+  it "should identify only atoms equal to the same three-way maximum" (fun () ->
+      let check ~guarded ~different =
+        let st = create () in
+        let applied () = VFlex (fresh_meta st, [ EApp (variable 0) ]) in
+        let a = applied () and b = applied () and c = applied () in
+        let join third = VLevel (0, [ (a, 0); (b, 0); (third, 0) ]) in
+        if guarded then Unify.postpone_guarded st 1 a (join c)
+        else Unify.equate st 1 a (join c);
+        equal_int ~expected:0 (solved_count st);
+        Unify.equate st 1 (join (if different then applied () else c)) b;
+        equal_int
+          ~expected:(if guarded || different then 0 else 1)
+          (solved_count st);
+        if not (guarded || different) then (
+          Unify.equate st 1 c zero_level;
+          Unify.equate st 1 a (variable 0);
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:[] (postponed st);
+          assert_eq ~expected:(variable 0) (Eval.force st b))
+      in
+      check ~guarded:false ~different:false;
+      check ~guarded:true ~different:false;
+      check ~guarded:false ~different:true);
   it "should share applied levels after both bounds and respect rollback"
     (fun () ->
       let st = create () in
