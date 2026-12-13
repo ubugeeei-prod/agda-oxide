@@ -6,7 +6,7 @@ and Cubical.Data.Equality (a re-export) at f92da774. The former
 had stopped at line 88. Its private tests cover the constant loop,
 one turn, two turns and three inverse turns.
 
-The [cumulative list](checked.txt) adds 22 files to the
+The [cumulative list](checked.txt) adds 29 files to the
 [previous 527](../2026_12_13_truncated_types/README.md).
 Run agx check on Cubical/Data/Equality/S1.agda,
 Cubical/Data/Equality.agda and Cubical/Categories/Category/Base.agda
@@ -52,6 +52,16 @@ also succeeded on all 1,187 files in reference mode. The two batches
 of 1,024 and 163 paths used three jobs. The success and warning streams
 matched the [previous run](../2026_12_13_truncated_types/projects.md#reproduction)
 byte for byte.
+
+## Category imports at d4f9f8c4
+
+The [second batch](second.txt) passed in one reference invocation
+with four jobs and empty stderr. The definition counts in list order
+were 13, 66, 26, 75, 8, 77 and 0. Agda 2.8.0 accepted the same
+seven imports in ordinary mode in Checked394 (SHA-256
+`c0722f80e39ff3f8320c58030c07585fa309a2f56d37cfa1753cb1bdf18fcaf5`).
+Use the same roots and options as above. The cumulative total is a
+lower bound across builds.
 
 ## Level inference
 

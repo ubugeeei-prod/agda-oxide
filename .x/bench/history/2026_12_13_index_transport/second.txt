@@ -1,0 +1,7 @@
+Cubical/WildCat/Instances/NonWild.agda
+Cubical/Categories/Functor/Properties.agda
+Cubical/Categories/Functor/Equality.agda
+Cubical/Categories/NaturalTransformation/Base.agda
+Cubical/WildCat/Instances/Categories.agda
+Cubical/Categories/NaturalTransformation/Properties.agda
+Cubical/Categories/NaturalTransformation.agda

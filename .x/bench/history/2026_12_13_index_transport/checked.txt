@@ -59,6 +59,8 @@ Cubical/Categories/Category/Properties.agda
 Cubical/Categories/Dagger/Base.agda
 Cubical/Categories/Displayed/Base.agda
 Cubical/Categories/Functor/Base.agda
+Cubical/Categories/Functor/Equality.agda
+Cubical/Categories/Functor/Properties.agda
 Cubical/Categories/Functors/Constant.agda
 Cubical/Categories/Instances/AbGroups.agda
 Cubical/Categories/Instances/Cospan.agda
@@ -72,6 +74,9 @@ Cubical/Categories/Isomorphism.agda
 Cubical/Categories/Limits/BinCoproduct.agda
 Cubical/Categories/Limits/BinProduct.agda
 Cubical/Categories/Morphism.agda
+Cubical/Categories/NaturalTransformation.agda
+Cubical/Categories/NaturalTransformation/Base.agda
+Cubical/Categories/NaturalTransformation/Properties.agda
 Cubical/Codata/Conat.agda
 Cubical/Codata/Conat/Base.agda
 Cubical/Codata/Conat/Bounded.agda
@@ -540,6 +545,8 @@ Cubical/WildCat/Base.agda
 Cubical/WildCat/BraidedSymmetricMonoidal.agda
 Cubical/WildCat/Free.agda
 Cubical/WildCat/Functor.agda
+Cubical/WildCat/Instances/Categories.agda
+Cubical/WildCat/Instances/NonWild.agda
 Cubical/WildCat/Instances/Path.agda
 Cubical/WildCat/Instances/Pointed.agda
 Cubical/WildCat/Instances/Types.agda
