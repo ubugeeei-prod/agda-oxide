@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Pushout induction](history/2026_12_13_pushout_induction/README.md)
+checks six more roots, bringing the upstream total to 490.
+
 [Pushout flattening](history/2026_12_13_pushout_flattening/README.md)
 checks 484 upstream modules and measures the cost of face restrictions.
 

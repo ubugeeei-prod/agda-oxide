@@ -740,9 +740,41 @@ and check_lambda ?continuation ?(shared = None) e ctx token names body expected
               (if spelling = "_" then "" else spelling)
               binder (interval_type e name)
           in
+          let target = Core.apply e.core family (VRigid (ctx.level, [])) in
           let body =
-            check_lambda ?continuation ~shared e inner token rest body
-              (Core.apply e.core family (VRigid (ctx.level, [])))
+            match rest with
+            | [ (name, _, Explicit, None, false, false, None, None) ]
+              when Option.is_none continuation
+                   &&
+                   match Core.force e.core target with
+                   | VFlex _ -> true
+                   | _ -> false ->
+                (* Check [λ i j → t] like [λ i → λ j → t] after opening
+                   a path at i. Until another operand fixes the family,
+                   the last untyped binder could open a second path. *)
+                let binding : Parse.binding =
+                  {
+                    visibility = Explicit;
+                    names = [ name ];
+                    type_ = None;
+                    irrelevant = false;
+                    erasure = None;
+                    tactic = None;
+                    pattern = None;
+                    local = None;
+                  }
+                in
+                let tail : Parse.expr =
+                  {
+                    first = name;
+                    last = body.last;
+                    form = Lambda ([ binding ], body);
+                  }
+                in
+                postpone_lambda e inner tail target
+            | _ ->
+                check_lambda ?continuation ~shared e inner token rest body
+                  target
           in
           path_boundary e ctx name family body x y;
           Lam (binder, body)

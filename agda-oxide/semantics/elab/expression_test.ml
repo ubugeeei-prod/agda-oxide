@@ -3,6 +3,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should let a later argument determine a binder inside a path lambda"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source carrier result =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+use : {A : Set} (H : (a : A) → a ≡ a) (a : A) → H a ≡ H a
+use H a i = H a
+asPath : zero ≡ zero → zero ≡ zero
+asPath q = q
+test : (p : |}
+        ^ carrier
+        ^ {|) → PathP (λ _ → p ≡ p) (λ _ → p) (λ _ → p)
+test p = use (λ q i j → |}
+        ^ result ^ ") p\n"
+      in
+      let path = source "zero ≡ zero" in
+      accepts ~bare:true ~options (path "asPath q j");
+      accepts ~bare:true ~options (source "Nat → Nat" "q j");
+      rejects ~bare:true ~options (path "suc (asPath q j)") "1 != 0";
+      rejects ~bare:true ~options (path "asPath q i0") "!=<");
   it "should check a delayed motive before applying its result to an interval"
     (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
