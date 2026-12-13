@@ -1,0 +1,13 @@
+newest_first,origin,level,guarded,left,right
+0,11452,11,false,blocked:Cubical.Induction.WellFounded.wfi:69147/10,blocked:Cubical.Induction.WellFounded.wfi:-1/10
+1,11452,12,false,meta:69147@11452/13,rigid:3/5
+2,11452,17,false,blocked:Agda.Primitive.Cubical.PathP.apply:69261/7,def:Agda.Primitive.Cubical.PathP.apply/7
+3,11452,19,false,def:Agda.Primitive.Cubical.PathP.apply/7,blocked:Agda.Primitive.Cubical.PathP.apply:69261/7
+4,11452,20,false,def:Agda.Primitive.Cubical.PathP.apply/6,blocked:Agda.Primitive.Cubical.PathP.apply:69261/6
+5,11452,20,false,def:Agda.Primitive.Cubical.PathP.apply/6,blocked:Agda.Primitive.Cubical.PathP.apply:69261/6
+6,11452,20,false,def:Agda.Primitive.Cubical.PathP.apply/6,blocked:Agda.Primitive.Cubical.PathP.apply:69261/6
+7,11452,20,false,def:Agda.Primitive.Cubical.PathP.apply/6,blocked:Agda.Primitive.Cubical.PathP.apply:69261/6
+8,11452,18,false,def:Agda.Primitive.Cubical.PathP.apply/7,blocked:Agda.Primitive.Cubical.PathP.apply:69261/7
+9,11452,18,false,def:Agda.Primitive.Cubical.PathP.apply/7,blocked:Agda.Primitive.Cubical.PathP.apply:69261/7
+10,11452,16,false,blocked:Agda.Primitive.Cubical.PathP.apply:69261/7,def:Agda.Primitive.Cubical.PathP.apply/7
+11,11452,16,false,blocked:Agda.Primitive.Cubical.PathP.apply:69147/6,def:Agda.Primitive.Cubical.PathP.apply/6

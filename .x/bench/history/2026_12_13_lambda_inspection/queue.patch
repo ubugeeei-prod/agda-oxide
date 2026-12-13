@@ -1,0 +1,50 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -4141,4 +4141,46 @@ let equate_retried st (equation : postponed) =
+   match equate st level equation.left equation.right with
+   | () -> ()
++  | exception (Resource_exhausted Steps as err) when st.origin = 11452 ->
++      observe_heap "unwound" st;
++      Printf.eprintf "pending %d\n%!" (List.length st.postponed);
++      (* This disposable process is already aborting. Drop only the new
++         work queue after unwinding the comparison, then stop. *)
++      let describe value =
++        let name i =
++          if i >= 0 && i < st.global_count then st.globals.(i).name
++          else string_of_int i
++        in
++        let sp tag xs = tag ^ "/" ^ string_of_int (List.length xs) in
++        match value with
++        | VDef (i, s) -> sp ("def:" ^ name i) s
++        | VBlocked (i, s, k) ->
++            sp ("blocked:" ^ name i ^ ":" ^ string_of_int k) s
++        | VFlex (m, s) ->
++            sp
++              ("meta:" ^ string_of_int m ^ "@"
++              ^ string_of_int st.metas.(m).origin)
++              s
++        | VRigid (i, s) -> sp ("rigid:" ^ string_of_int i) s
++        | VCon (i, xs) -> sp ("constructor:" ^ name i) xs
++        | VLam (_, c) -> sp "lambda" c.env
++        | VPi (_, _, c) -> sp "pi" c.env
++        | VSort _ -> "sort"
++        | VLevel _ -> "level"
++        | VLit _ -> "literal"
++      in
++      List.iteri
++        (fun i (p : postponed) ->
++          if i < 32 then
++            Printf.eprintf "queued %d %d %d %b %s %s\n%!" i p.origin p.level
++              p.guarded (describe p.left) (describe p.right))
++        st.postponed;
++      if List.length st.postponed = 12 then (
++        st.postponed <- List.drop 2 st.postponed;
++        observe_heap "oldest_ten" st;
++        st.postponed <- List.drop 9 st.postponed;
++        observe_heap "oldest" st);
++      st.postponed <- [];
++      observe_heap "cleared" st;
++      raise err
+   | exception Mismatch -> (
+       let depth = st.depth in

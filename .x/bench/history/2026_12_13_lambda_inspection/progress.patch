@@ -1,0 +1,30 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2762,2 +2762,3 @@ and compare_partial_spine st (mode @ local) level left right =
+   | Solve ->
++      let before = st.fuel in
+       let read =
+@@ -2769,2 +2770,8 @@ and compare_partial_spine st (mode @ local) level left right =
+       else (
++        if st.origin = 11452 && before - st.fuel >= 65536 then
++          Printf.eprintf "read %d %d %d %d %b\n%!" before (before - st.fuel)
++            level st.depth
++            (match read with
++            | Inspect { replay = false; _ } -> false
++            | _ -> true);
+         (match read with
+@@ -4053,4 +4060,12 @@ let equate_retried st (equation : postponed) =
+   let level = equation.level in
++  let entry = st.fuel in
++  let note op =
++    if st.origin = 11452 then
++      Printf.eprintf "eq %s %d %d %d %d %d %d %.0f %.4f\n%!" op entry
++        (entry - st.fuel) st.solved st.meta_count level
++        (List.length st.postponed) (Gc.allocated_bytes ()) (Sys.time ())
++  in
++  note "begin";
+   match equate st level equation.left equation.right with
+-  | () -> ()
++  | () -> note "ok"
+   | exception Mismatch -> (

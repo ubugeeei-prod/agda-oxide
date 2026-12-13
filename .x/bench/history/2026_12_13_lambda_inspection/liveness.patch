@@ -1,0 +1,16 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -4141,4 +4141,12 @@ let equate_retried st (equation : postponed) =
+   match equate st level equation.left equation.right with
+   | () -> ()
++  | exception (Resource_exhausted Steps as err) when st.origin = 11452 ->
++      observe_heap "unwound" st;
++      Printf.eprintf "pending %d\n%!" (List.length st.postponed);
++      (* This disposable process is already aborting. Drop only the new
++         work queue after unwinding the comparison, then stop. *)
++      st.postponed <- [];
++      observe_heap "cleared" st;
++      raise err
+   | exception Mismatch -> (
+       let depth = st.depth in

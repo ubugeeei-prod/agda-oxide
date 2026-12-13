@@ -1,0 +1,118 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1158,6 +1158,40 @@ let same_transport_line st level ~nested (l : closure) (r : closure) =
+    when the read later succeeds through another branch. *)
+ type comparison = Read | Solve | Inspect of { mutable replay : bool }
+
++let trace_name st id = if id < 0 then string_of_int id else (global st id).name
++
++let trace_value st x =
++  let n = string_of_int and name = trace_name st in
++  let rec show d x =
++    let next = show (d - 1) in
++    let list xs =
++      if d <= 0 then "/" ^ n (List.length xs)
++      else "[" ^ String.concat ";" (List.map next (List.rev xs)) ^ "]"
++    in
++    let sp xs =
++      if d <= 0 then "/" ^ n (List.length xs)
++      else
++        "("
++        ^ String.concat ";"
++            (List.map
++               (function EProj (i, _) -> "." ^ n i | EApp x -> next x)
++               (List.rev xs))
++        ^ ")"
++    in
++    match x with
++    | VDef (i, s) -> name i ^ sp s
++    | VBlocked (i, s, k) -> "B" ^ name i ^ ":" ^ n k ^ sp s
++    | VFlex (i, s) -> "?" ^ n i ^ sp s
++    | VRigid (i, s) -> "r" ^ n i ^ sp s
++    | VSort _ -> "sort"
++    | VLit _ -> "lit"
++    | VLevel (i, xs) -> "U" ^ n i ^ list (List.map fst xs)
++    | VCon (i, xs) -> "C" ^ name i ^ list xs
++    | VLam (_, c) -> "L" ^ n (Hashtbl.hash_param 32 64 c.body) ^ list c.env
++    | VPi (_, _, c) -> "P" ^ n (Hashtbl.hash_param 32 64 c.body) ^ list c.env
++  in
++  show 1 x
++
+ let[@inline] can_solve (mode @ local) =
+   match mode with
+   | Read -> false
+@@ -1708,7 +1742,7 @@ and unify st (mode @ local) level left right =
+           unify_on_faces st mode level left left_spine
+             (VDef (right, right_spine))
+         else if left <> erased && awaits_argument st left then
+-          if compare_partial_spine st mode level left_spine right_spine then ()
++          if trace_partial st mode level left left_spine right_spine then ()
+           else
+             (* Upstream compares terms of a function type by eta, so a
+                partial application unfolds once both sides are applied; its
+@@ -2756,6 +2790,64 @@ and general_below st level left right =
+ (* Nested partial applications share the outer inspection. A successful
+    read with no mode-dependent decisions discharges only the immediately
+    following walk, at the same depth and in the same solution state. *)
++and trace_partial st (mode @ local) level id left right =
++  let name = trace_name st id in
++  if
++    st.origin <> 11452
++    || name <> "Cubical.Foundations.Equiv.equivImplicitΠCod-fst"
++       && name <> "Cubical.Foundations.Equiv.isom-fun"
++  then compare_partial_spine st mode level left right
++  else
++    let key = st.fuel in
++    Printf.eprintf "head %d %s %d %d %d %s\n%!" key name st.solved st.depth
++      level
++      (match mode with Solve -> "S" | Read -> "R" | Inspect _ -> "I");
++    let rec args (m @ local) l r =
++      match (l, r) with
++      | [], [] -> 0
++      | EApp a :: rest, EApp b :: more ->
++          let i = args m rest more + 1 in
++          let f = st.fuel in
++          Printf.eprintf "arg %d %d %d %b %s %s\n%!" key i f (a == b)
++            (trace_value st a) (trace_value st b);
++          (match unify st m level a b with
++          | () -> Printf.eprintf "done %d %d %d ok\n%!" key i (f - st.fuel)
++          | exception e ->
++              Printf.eprintf "done %d %d %d %s\n%!" key i (f - st.fuel)
++                (match e with Mismatch -> "no" | _ -> "limit");
++              raise e);
++          i
++      | EProj (i, _) :: xs, EProj (j, _) :: ys when i = j -> args m xs ys
++      | _ -> raise Mismatch
++    in
++    let test (m @ local) =
++      let depth = st.depth in
++      try
++        ignore (args m left right);
++        true
++      with Mismatch ->
++        st.depth <- depth;
++        false
++    in
++    let result =
++      match mode with
++      | Read | Inspect _ -> test mode
++      | Solve ->
++          let m =
++            if st.operand_capture = None && not (rewriting_active st) then
++              stack_ Inspect { replay = false }
++            else Read
++          in
++          if not (test m) then false
++          else (
++            (match m with
++            | Inspect { replay = false } -> ()
++            | _ -> ignore (args Solve left right));
++            true)
++    in
++    Printf.eprintf "end %d %b %d\n%!" key result (key - st.fuel);
++    result
++
+ and compare_partial_spine st (mode @ local) level left right =
+   match mode with
+   | Read | Inspect _ -> check_spine st mode level left right

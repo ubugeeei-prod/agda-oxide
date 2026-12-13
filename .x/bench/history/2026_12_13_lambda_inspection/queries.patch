@@ -1,0 +1,225 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1166,6 +1166,56 @@ let[@inline] can_solve (mode @ local) =
+       probe.replay <- true;
+       false
+
++let queries = Iarray.init 4200 (fun _ -> Atomic.make 0)
++
++let report_query st line (mode @ local) =
++  (match mode with
++  | Inspect _ when st.origin = 11452 -> Atomic.incr (Iarray.get queries line)
++  | _ -> ());
++  can_solve mode
++
++let () =
++  at_exit (fun () ->
++      Iarray.iteri
++        (fun i a ->
++          if Atomic.get a > 0 then
++            Printf.eprintf "query %d %d\n%!" i (Atomic.get a))
++        queries)
++
++let trace_name st id = if id < 0 then string_of_int id else (global st id).name
++
++let trace_value st x =
++  let n = string_of_int and name = trace_name st in
++  let rec show d x =
++    let next = show (d - 1) in
++    let list xs =
++      if d <= 0 then "/" ^ n (List.length xs)
++      else "[" ^ String.concat ";" (List.map next (List.rev xs)) ^ "]"
++    in
++    let sp xs =
++      if d <= 0 then "/" ^ n (List.length xs)
++      else
++        "("
++        ^ String.concat ";"
++            (List.map
++               (function EProj (i, _) -> "." ^ n i | EApp x -> next x)
++               (List.rev xs))
++        ^ ")"
++    in
++    match x with
++    | VDef (i, s) -> name i ^ sp s
++    | VBlocked (i, s, k) -> "B" ^ name i ^ ":" ^ n k ^ sp s
++    | VFlex (i, s) -> "?" ^ n i ^ sp s
++    | VRigid (i, s) -> "r" ^ n i ^ sp s
++    | VSort _ -> "sort"
++    | VLit _ -> "lit"
++    | VLevel (i, xs) -> "U" ^ n i ^ list (List.map fst xs)
++    | VCon (i, xs) -> "C" ^ name i ^ list xs
++    | VLam (_, c) -> "L" ^ n (Hashtbl.hash_param 32 64 c.body) ^ list c.env
++    | VPi (_, _, c) -> "P" ^ n (Hashtbl.hash_param 32 64 c.body) ^ list c.env
++  in
++  show 1 x
++
+ (* Identical lambda code can close over independently built copies of the
+    same value graph. Establish reflexivity on that graph before opening the
+    bodies. Never force a value, consult a solution or compare modulo erasure
+@@ -1480,7 +1530,7 @@ let rec same st level left right =
+     false
+
+ and postpone st (mode @ local) level left right =
+-  if can_solve mode then
++  if report_query st 1483 mode then
+     st.postponed <-
+       {
+         level;
+@@ -1572,7 +1622,7 @@ and unify st (mode @ local) level left right =
+             unify_spine st mode level left_spine right_spine
+           else if not (same_spine st level left_spine right_spine) then
+             postpone st mode level left right)
+-        else if not (can_solve mode) then raise Mismatch
++        else if not (report_query st 1575 mode) then raise Mismatch
+         else if
+           (* Either side may be the one whose scope contains the other; a
+              metavariable that is kept is tried last, and of two that are
+@@ -1592,18 +1642,20 @@ and unify st (mode @ local) level left right =
+        it field by field, as for an ordinary variable, without solving
+        the parameter or assigning through a projection. *)
+     | (VFlex (meta, _) as parameter), VCon (constructor, fields)
+-      when can_solve mode && st.metas.(meta).frozen && st.metas.(meta).kept
++      when report_query st 1595 mode && st.metas.(meta).frozen
++           && st.metas.(meta).kept
+            && eta_record st (constructor_info st constructor).datatype ->
+         unify_eta st mode level constructor fields parameter false
+     | VCon (constructor, fields), (VFlex (meta, _) as parameter)
+-      when can_solve mode && st.metas.(meta).frozen && st.metas.(meta).kept
++      when report_query st 1599 mode && st.metas.(meta).frozen
++           && st.metas.(meta).kept
+            && eta_record st (constructor_info st constructor).datatype ->
+         unify_eta st mode level constructor fields parameter true
+     | VFlex (meta, spine), other ->
+-        if not (can_solve mode) then raise Mismatch;
++        if not (report_query st 1603 mode) then raise Mismatch;
+         solve st level meta spine other left right
+     | other, VFlex (meta, spine) ->
+-        if not (can_solve mode) then raise Mismatch;
++        if not (report_query st 1606 mode) then raise Mismatch;
+         solve st level meta spine other left right
+     | left, right
+       when interval_expression st left || interval_expression st right ->
+@@ -1613,7 +1665,8 @@ and unify st (mode @ local) level left right =
+        On any failed trial retain the ordinary field comparison below. *)
+     | VBlocked (id, blocked, _), (VCon (constructor, _) as rhs)
+     | (VCon (constructor, _) as rhs), VBlocked (id, blocked, _)
+-      when st.faces.path >= 0 && path_application st id && can_solve mode
++      when st.faces.path >= 0 && path_application st id
++           && report_query st 1616 mode
+            && eta_record st (constructor_info st constructor).datatype
+            && assign_path st level blocked rhs ->
+         ()
+@@ -1626,13 +1679,13 @@ and unify st (mode @ local) level left right =
+     (* A path can be the constant line at a call stuck on a variable.
+        Keep both endpoint checks inside the ordinary assignment trial. *)
+     | VBlocked (id, blocked, _), VBlocked (_, _, blocker)
+-      when st.faces.path >= 0 && path_application st id && can_solve mode
+-           && blocker = rigid
++      when st.faces.path >= 0 && path_application st id
++           && report_query st 1629 mode && blocker = rigid
+            && assign_path st level blocked right ->
+         ()
+     | VBlocked (_, _, blocker), VBlocked (id, blocked, _)
+-      when st.faces.path >= 0 && path_application st id && can_solve mode
+-           && blocker = rigid
++      when st.faces.path >= 0 && path_application st id
++           && report_query st 1634 mode && blocker = rigid
+            && assign_path st level blocked left ->
+         ()
+     | ( VBlocked (left_id, left_spine, left_blocker),
+@@ -1651,7 +1704,7 @@ and unify st (mode @ local) level left right =
+           (* One side waits for a metavariable, the other is stuck for
+              good. Upstream [useInjectivity] compares the arguments when no
+              clause can return the same head, and otherwise inverts. *)
+-          can_solve mode
++          report_query st 1654 mode
+           &&
+           if right_fixed then
+             use_injectivity st level left_id left_spine left_blocker right
+@@ -1663,20 +1716,20 @@ and unify st (mode @ local) level left right =
+           postpone st mode level left right
+     | VBlocked (id, blocked, _), ((VDef _ | VRigid _ | VPi _) as rhs)
+     | ((VDef _ | VRigid _ | VPi _) as rhs), VBlocked (id, blocked, _)
+-      when path_application st id && can_solve mode
++      when path_application st id && report_query st 1666 mode
+            && assign_path st level blocked rhs ->
+         ()
+     | VBlocked (id, spine, blocker), other when settled st blocker <> rigid ->
+         if
+           not
+-            (can_solve mode
++            (report_query st 1672 mode
+             && (invert_successor_sum st level id spine other
+                || use_injectivity st level id spine blocker other))
+         then postpone st mode level left right
+     | other, VBlocked (id, spine, blocker) when settled st blocker <> rigid ->
+         if
+           not
+-            (can_solve mode
++            (report_query st 1679 mode
+             && (invert_successor_sum st level id spine other
+                || use_injectivity st level id spine blocker other))
+         then postpone st mode level left right
+@@ -1743,7 +1796,7 @@ and unify st (mode @ local) level left right =
+           | Primitive (Kan (Glue_type _, names)) ->
+               unify_glue st mode level names.endpoints left_spine right_spine
+           | _ -> unify_spine st mode level left_spine right_spine
+-        else if can_solve mode then
++        else if report_query st 1746 mode then
+           reuse_erased_evidence st level left_spine right_spine
+     | VDef (id, spine), (VCon _ as constructor)
+     | (VCon _ as constructor), VDef (id, spine)
+@@ -1993,7 +2046,7 @@ and unify_glue st (mode @ local) level names left right =
+       let flexible value =
+         match force st value with VFlex _ -> true | _ -> false
+       in
+-      let solving = can_solve mode in
++      let solving = report_query st 1996 mode in
+       let mode = if solving then Solve else Read in
+       match
+         if
+@@ -2052,7 +2105,7 @@ and glue_eta st (mode @ local) level id spine other =
+                      = Primitive (Kan (Transport, names))
+                      && (global st composition).definition
+                         = Primitive (Kan (Homogeneous_composition, names)) -> (
+-                  let commit = can_solve mode in
++                  let commit = report_query st 2055 mode in
+                   let mode = if commit then Solve else Read in
+                   match
+                     trial ~commit st (fun () ->
+@@ -2311,6 +2364,14 @@ and unify_partial_functions st (mode @ local) level left left_spine right
+    elaboration, a checked witness can solve an underscore whose scope admits
+    it. A failed assignment adds no equation. *)
+ and reuse_erased_evidence st level left right =
++  (if st.origin = 11452 then
++     match (left, right) with
++     | [ EApp x ], [ EApp y ] ->
++         Printf.eprintf "reuse %d %d %s %s\n%!" st.fuel level (trace_value st x)
++           (trace_value st y)
++     | _ ->
++         Printf.eprintf "empty %d %d %d\n%!" st.fuel (List.length left)
++           (List.length right));
+   let rec evidence value =
+     match force st value with
+     | VDef (id, [ EApp inner ]) when id = erased ->
+@@ -2824,7 +2885,8 @@ and unify_stuck_spines st (mode @ local) level id left right =
+              else
+                match (left, right) with
+                | VDef (left, left_spine), VDef (right, right_spine)
+-                 when left = erased && right = erased && can_solve mode ->
++                 when left = erased && right = erased
++                      && report_query st 2827 mode ->
+                    reuse_erased_evidence st level left_spine right_spine
+                | _ -> ());
+             position + 1
+@@ -2988,7 +3050,7 @@ and unify_level st (mode @ local) level left right =
+             (fun (atom, _) -> unify st Solve level atom zero_level)
+             atoms
+     in
+-    if not (can_solve mode) then raise Mismatch
++    if not (report_query st 2991 mode) then raise Mismatch
+     else if absorb_level_maximum st level left right then ()
+     else if assign left_view right_view then ()
+     else if assign right_view left_view then ()

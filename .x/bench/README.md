@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Lambda inspection](history/2026_12_13_lambda_inspection/README.md)
+measures partial application retries and the live heap of pending equations.
+
 [Wedge](history/2026_12_13_wedge/README.md) adds two modules, bringing
 the confirmed upstream total to 514.
 
