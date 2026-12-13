@@ -65,6 +65,9 @@ val unary_object : t -> entry:func -> string
 (** Emit a host object exporting [agx_entry_nat] with one I64 input and one I64
     result. Apply the same single-block limits as [unary]. *)
 
+val unary_dump : t -> entry:func -> string
+(** Return verified CLIF for the same unary module as [unary_object]. *)
+
 type unary : value mod contended portable
 
 val unary : t -> entry:func -> unary option

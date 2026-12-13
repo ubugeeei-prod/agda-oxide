@@ -37,6 +37,7 @@ is 0 through 2⁶² − 1. An invalid argument or overflow in a selected
 intermediate returns −1. The [JIT](../jit/README.md#compiling-a-natural-function-at-runtime)
 and unary AOT entry share the same lowering, including nested cases.
 Recursive functions currently require a closed entry.
+Use `ag2o dump clif --nat cases.agda` to inspect the verified unary function.
 
 [Batch measurements](../../.x/bench/history/2026_12_14_unary_object/README.md)
 

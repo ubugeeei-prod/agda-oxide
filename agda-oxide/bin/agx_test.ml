@@ -900,6 +900,32 @@ int main(void) { return agx_entry() == 42 ? 0 : 1; }
            [ "--max-steps"; "0"; "-" ])
         "resource";
       ignore (run_with_exit 2 [ "build"; "object"; "-"; "-" ]));
+  it "should dump the verified unary entry within the CLIF byte budget"
+    (fun () ->
+      let input =
+        {|module test where
+import Agda.Builtin.Nat as N
+main : N.Nat → N.Nat
+main N.zero = 7
+main (N.suc n) = N._*_ n n
+|}
+      in
+      let dump code args =
+        run_with_exit ~input code ([ "dump"; "clif"; "--nat" ] @ args @ [ "-" ])
+      in
+      let text = (dump 0 []).stdout in
+      containing text "(i64) -> i64";
+      containing text "umulhi";
+      let limit n = [ "--max-dump-bytes"; string_of_int n ] in
+      let length = String.length text in
+      equal_string ~expected:text (dump 0 (limit length)).stdout;
+      let over = dump 3 (limit (length - 1)) in
+      equal_string ~expected:"" over.stdout;
+      containing over.stderr "CLIF dump byte budget exhausted";
+      List.iter
+        (fun stage ->
+          ignore (run_with_exit ~input 2 [ "dump"; stage; "--nat"; "-" ]))
+        [ "hir"; "lossless" ]);
   it "should publish CLIF only within the exact output limit" (fun () ->
       let input = "open import Agda.Builtin.Nat\nmain : Nat\nmain = 42\n" in
       let complete = (run_with_exit ~input 0 [ "dump"; "clif"; "-" ]).stdout in

@@ -22,5 +22,14 @@ output budget. Files and the host linker stay at the CLI boundary.
 [Native tests](../../agda-oxide/bin/agx_test.ml) link a C consumer, probe
 both range boundaries and compare the two batch paths through 4,096
 inputs. The [measurements](../bench/history/2026_12_14_unary_object/README.md)
-separate building from running. Dynamic recursion and a unary CLIF dump
-remain open.
+separate building from running. Dynamic recursion remains open.
+
+## Inspecting the unary entry
+
+`dump clif --nat` routes the same guarded plan through the bounded
+Cranelift writer. Require the unary signature and leaf restrictions
+in this mode too. Keep the default dump signature check and refuse
+`--nat` for HIR and lossless syntax. The CLI regression compares an
+exact-size dump with a one-byte-short cap and checks that the latter
+publishes nothing. The example produced 976 bytes of CLIF on Apple
+Silicon and the 472-byte object remained byte-identical.

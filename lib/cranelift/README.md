@@ -8,7 +8,8 @@ returns host object bytes exporting `agx_entry`. [Builder interface](cranelift.m
 
 `Cranelift.unary_object` emits a host object exporting `agx_entry_nat` with
 one I64 input. It accepts the same bounded instruction sequence as the
-unary native compiler. No executable mapping is required for object output.
+unary native compiler. `Cranelift.unary_dump` renders the verified CLIF.
+Neither unary destination requires an executable mapping.
 
 `Cranelift.unary` materializes one verified straight-line I64 function
 with one argument on supported Unix x86-64 and AArch64 hosts. The handle

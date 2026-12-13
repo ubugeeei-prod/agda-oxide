@@ -98,6 +98,8 @@ It handles the closed Boolean and bounded Nat subsets described in the
 [native backend](../aot/README.md). Unsupported entry points produce a
 native diagnostic and status 1. The command writes official CLIF for the host
 calling convention after Cranelift verifies the lowered function.
+Use `ag2o dump clif --nat FILE` to inspect the unary entry emitted by
+`build object --nat`, including the argument range check.
 
 All dump commands accept one file or `-`. Resource exhaustion returns status
 3 with empty stdout. `--max-dump-bytes N` lowers the 1 MiB output cap.

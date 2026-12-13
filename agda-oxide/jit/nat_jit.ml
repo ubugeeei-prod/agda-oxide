@@ -239,12 +239,16 @@ let prepare ?(native = true) checked ~entry =
       | None -> Ok (Portable plan)
       | Some code -> Ok (Native code))
 
-let object_code ~max_bytes checked ~entry =
+let artifact finish message ~max_bytes checked ~entry =
   with_plan checked ~entry (fun plan ->
-      let bytes = emit ~check_input:true Cranelift.unary_object plan in
-      if String.length bytes > max_bytes then
-        Error (Scalar.Limit "native object byte budget exhausted")
+      let bytes = emit ~check_input:true finish plan in
+      if String.length bytes > max_bytes then Error (Scalar.Limit message)
       else Ok bytes)
+
+let object_code =
+  artifact Cranelift.unary_object "native object byte budget exhausted"
+
+let dump = artifact Cranelift.unary_dump "CLIF dump byte budget exhausted"
 
 let call program input =
   if input < 0 then

@@ -21,5 +21,9 @@ val object_code :
     mapping. [agx_entry_nat] takes one I64 and returns an I64. An invalid input
     or an overflowing intermediate on the selected path returns -1. *)
 
+val dump :
+  max_bytes:int -> Check.t -> entry:int -> (string, Scalar.error) result
+(** Verify and render the unary object computation, including its input guard. *)
+
 val code_size : t -> int
 (** Native body bytes, or zero for the portable evaluator. *)

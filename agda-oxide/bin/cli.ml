@@ -12,7 +12,7 @@ let usage =
 let dump_usage =
   "Usage: ag2o dump <lossless|hir|clif> [OPTIONS] FILE\n\n\
    Print a human-readable dump for inspection and snapshot review.\n\
-   CLIF lowers the checked module's top-level main."
+   CLIF lowers the checked module's main. Use clif --nat for a Nat → Nat entry."
 
 let run_usage =
   "Usage: ag2o run [OPTIONS] FILE\n\n\
@@ -30,7 +30,7 @@ let build_usage =
    main."
 
 type dump = Lossless | Hir | Clif
-type dump_request = { stage : dump; max_dump_bytes : int }
+type dump_request = { stage : dump; unary : bool; max_dump_bytes : int }
 
 type command_kind =
   | Checking
@@ -506,7 +506,8 @@ let dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source =
   with Lossless_dump.Resource_exhausted _ ->
     Error (resource_failure display "lossless dump budget exhausted")
 
-let dump_ir ~path ~display ~max_bytes ~check { stage; max_dump_bytes } source =
+let dump_ir ~path ~display ~max_bytes ~check { stage; unary; max_dump_bytes }
+    source =
   let dump_resource message = Error (resource_failure display message) in
   match stage with
   | Lossless -> dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source
@@ -517,7 +518,8 @@ let dump_ir ~path ~display ~max_bytes ~check { stage; max_dump_bytes } source =
       | Error error -> dump_resource (Hir_dump.error_message error))
   | Clif ->
       with_native_entry ~path ~display ~check source
-        (Clif_dump.render ~max_bytes:max_dump_bytes)
+        (if unary then Nat_jit.dump ~max_bytes:max_dump_bytes
+         else Clif_dump.render ~max_bytes:max_dump_bytes)
 
 (* Proof search steps and solved goals are shared by every file of one
    request. *)
@@ -658,6 +660,11 @@ let natural_arguments text =
       | _ -> invalid ())
     inputs
 
+let unary_option settings =
+  ( "--nat",
+    Arg.Unit (fun () -> settings.unary <- true),
+    " Use a Nat → Nat function with a runtime argument" )
+
 let mode_options settings = function
   | Proving ->
       [
@@ -695,11 +702,7 @@ let mode_options settings = function
           " Check formatting without writing output" );
       ]
   | (Building | Building_object) as mode ->
-      let natural =
-        ( "--nat",
-          Arg.Unit (fun () -> settings.unary <- true),
-          " Build a Nat → Nat function with a runtime argument" )
-      in
+      let natural = unary_option settings in
       if mode = Building_object then [ natural ]
       else
         [
@@ -708,16 +711,18 @@ let mode_options settings = function
             Arg.String (fun path -> settings.output <- Some path),
             "PATH New executable" );
         ]
-  | Dumping _ ->
-      [
-        ( "--max-dump-bytes",
-          Arg.Int
-            (fun value ->
-              if value < 1 || value > dump_byte_limit then
-                raise (Arg.Bad "--max-dump-bytes must be between 1 and 1048576");
-              settings.max_dump_bytes <- value),
-          "N Maximum dump bytes (up to 1 MiB)" );
-      ]
+  | Dumping stage ->
+      (if stage = Clif then [ unary_option settings ] else [])
+      @ [
+          ( "--max-dump-bytes",
+            Arg.Int
+              (fun value ->
+                if value < 1 || value > dump_byte_limit then
+                  raise
+                    (Arg.Bad "--max-dump-bytes must be between 1 and 1048576");
+                settings.max_dump_bytes <- value),
+            "N Maximum dump bytes (up to 1 MiB)" );
+        ]
   | Running ->
       [
         ( "--arg",
@@ -844,7 +849,11 @@ let mode_command mode settings files =
       Build { file; output; unary = settings.unary }
   | Dumping stage ->
       Dump
-        ( { stage; max_dump_bytes = settings.max_dump_bytes },
+        ( {
+            stage;
+            unary = settings.unary;
+            max_dump_bytes = settings.max_dump_bytes;
+          },
           single_file "dump expects exactly one file" )
 
 let parse_request mode arguments =

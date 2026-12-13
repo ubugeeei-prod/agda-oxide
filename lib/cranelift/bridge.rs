@@ -22,11 +22,12 @@ enum Mode {
     Dump,
     Unary,
     UnaryObject,
+    UnaryDump,
 }
 
 impl Mode {
     fn unary(self) -> bool {
-        matches!(self, Self::Unary | Self::UnaryObject)
+        matches!(self, Self::Unary | Self::UnaryObject | Self::UnaryDump)
     }
 }
 
@@ -430,7 +431,7 @@ fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
             build(&mut module, &program, define_function)?;
             module.finish().emit().map_err(|e| e.to_string())
         }
-        Mode::Dump => {
+        Mode::Dump | Mode::UnaryDump => {
             let mut module = object_module(isa)?;
             let mut dump = dump::Dump::default();
             build(&mut module, &program, |_, _, context| {
@@ -477,6 +478,7 @@ pub unsafe extern "C" fn agx_aot_build_v2(words: *const i64, length: usize, mode
             2 => Mode::Dump,
             3 => Mode::Unary,
             4 => Mode::UnaryObject,
+            5 => Mode::UnaryDump,
             _ => return Err("invalid Cranelift FFI arguments".into()),
         };
         compile(unsafe { std::slice::from_raw_parts(words, length) }, mode)
@@ -522,7 +524,7 @@ mod tests {
     #[test]
     fn foreign_abi_rejects_unknown_modes_and_null_inputs() {
         let words = constant();
-        for mode in [-1, 0, 5, i32::MAX] {
+        for mode in [-1, 0, 6, i32::MAX] {
             let output = unsafe { agx_aot_build_v2(words.as_ptr(), words.len(), mode) };
             assert_ne!(output.status, 0);
             unsafe {
@@ -557,6 +559,8 @@ mod tests {
         assert!(!compile(&words, Mode::Unary).unwrap().is_empty());
         assert!(!compile(&words, Mode::UnaryObject).unwrap().is_empty());
         assert!(compile(&constant(), Mode::UnaryObject).is_err());
+        assert!(!compile(&words, Mode::UnaryDump).unwrap().is_empty());
+        assert!(compile(&constant(), Mode::UnaryDump).is_err());
         assert!(compile(&words, Mode::Object).is_err());
         assert!(compile(&constant(), Mode::Unary).is_err());
         words.splice(11.., [9, 0, 1, 0]);

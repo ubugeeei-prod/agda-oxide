@@ -201,6 +201,7 @@ let invoke mode ~parameters owner entry =
 let object_code owner ~entry = invoke 1 ~parameters:0 owner entry
 let dump owner ~entry = invoke 2 ~parameters:0 owner entry
 let unary_object owner ~entry = invoke 4 ~parameters:1 owner entry
+let unary_dump owner ~entry = invoke 5 ~parameters:1 owner entry
 
 type unary : value mod contended portable
 
