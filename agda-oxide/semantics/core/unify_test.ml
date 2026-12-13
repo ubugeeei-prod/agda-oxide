@@ -94,6 +94,7 @@ let () =
       let empty st =
         let cache = st.Term.scope in
         equal_int ~expected:(-1) cache.Term.opening_at;
+        equal_int ~expected:(-1) cache.bounds_at;
         equal_int ~expected:0 cache.line_count;
         require
           (Array.for_all Option.is_none cache.lines)
@@ -182,10 +183,24 @@ let () =
             equal_int ~expected:21 (Eval.transport_bound st (family 20));
             let next = read 6 in
             empty (Term.fork st ~fuel:1000);
-            assert_eq ~expected:Unify.Fits
-              (Unify.trial ~commit:false st (fun () ->
-                   Unify.set_solution st meta (variable 31);
-                   ignore (read 32)));
+            let outer = st.scope.bounds in
+            let trial level fail =
+              Unify.trial ~commit:false st (fun () ->
+                  Unify.set_solution st meta (variable level);
+                  require (read (level + 1) > next) "used a stale bound";
+                  Eval.with_transport_bounds st (fun () ->
+                      assert_eq ~expected:false (Eval.can_reuse_opening st);
+                      empty st;
+                      equal_int ~expected:(level + 1)
+                        (Eval.transport_bound st (family 20));
+                      equal_int ~expected:1 (read (level + 1));
+                      if fail then raise Term.Mismatch);
+                  require (st.scope.bounds == outer) "lost the outer bounds")
+            in
+            assert_eq ~expected:Unify.Different (trial 31 true);
+            require (st.scope.bounds == outer) "retained a speculative bound";
+            equal_int ~expected:next (read 6);
+            assert_eq ~expected:Unify.Fits (trial 41 false);
             equal_int ~expected:next (read 6);
             next)
       in
@@ -2002,7 +2017,7 @@ let () =
       equal_int ~expected:0 st.depth);
   it "should share large constructor solutions only under the same binders"
     (fun () ->
-      let check eval_mode ~capture ~rewrite =
+      let check level eval_mode ~capture ~rewrite =
         let st = Term.create ~eval_mode () in
         let constructor, first, _ = pair st ~irrelevant:false in
         st.Term.faces <- { st.faces with Term.path = constructor };
@@ -2045,7 +2060,9 @@ let () =
         let expected = Rename.rename_full st (-1) 1 rhs in
         let meta = Term.fresh_meta st in
         let solve () =
-          Unify.equate st 1 (Term.VFlex (meta, [ Term.EApp (variable 0) ])) rhs
+          Unify.equate st level
+            (Term.VFlex (meta, [ Term.EApp (variable 0) ]))
+            rhs
         in
         if capture then
           Eval.with_operand_capture st ~quotation:Term.erased ~return:None solve
@@ -2066,11 +2083,16 @@ let () =
             require (first != inner) "reused a term under a different binder"
         | _ -> fail "expected a solution over one variable"
       in
+      (* The same one-parameter solution comes from an identity inverse
+         at level one and a sparse inverse under an extra variable. *)
       List.iter
-        (fun mode -> check mode ~capture:false ~rewrite:false)
-        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ];
-      check Term.Native ~capture:true ~rewrite:false;
-      check Term.Native ~capture:false ~rewrite:true);
+        (fun level ->
+          List.iter
+            (fun mode -> check level mode ~capture:false ~rewrite:false)
+            [ Term.Reference; Term.Projection; Term.Cached; Term.Native ];
+          check level Term.Native ~capture:true ~rewrite:false;
+          check level Term.Native ~capture:false ~rewrite:true)
+        [ 1; 2 ]);
   it
     "should preserve occurrence, projection and scope checks in constructor \
      solutions" (fun () ->

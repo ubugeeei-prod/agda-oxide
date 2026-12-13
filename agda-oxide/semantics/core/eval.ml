@@ -901,6 +901,32 @@ module Recent = struct
     table.levels.(slot) <- level;
     table.values.(slot) <- value;
     table.terms.(slot) <- term
+
+  (* The caller owns one read-only traversal and its budget. If the
+     first long branch starts the table, publish its ancestors too,
+     but only as each of them finishes. *)
+  let[@inline] read table level value ~(hit @ local) (visit @ local) =
+    match value with
+    | Term.VRigid (_, []) | Term.VLit _ | Term.VDef (_, []) | Term.VCon (_, [])
+      ->
+        visit ()
+    | _ when table.remaining > 0 ->
+        table.remaining <- table.remaining - 1;
+        let term = visit () in
+        if Array.length table.levels > 0 then
+          remember table (bucket level value) level value term;
+        term
+    | _ -> (
+        if Array.length table.levels = 0 then start table;
+        let slot = bucket level value in
+        match find table slot level value with
+        | This term ->
+            hit ();
+            term
+        | Null ->
+            let term = visit () in
+            remember table slot level value term;
+            term)
 end
 
 (* Only the entry solution state can publish or consume an opening.
@@ -914,10 +940,12 @@ let with_record_lines st (check @ local) =
     && not (rewriting_active st)
   then (
     cache.opening_at <- st.solved;
+    cache.bounds_at <- st.solved;
     (* Only large comparisons justify inspecting captured graphs. *)
     cache.capture_after <- st.fuel - 4096;
     let clear () =
       cache.opening_at <- -1;
+      cache.bounds_at <- -1;
       cache.capture_after <- -1;
       cache.flexible_scrutinee <- Null;
       cache.captures <- [||];
@@ -943,6 +971,29 @@ let[@inline] can_reuse_opening st =
   st.Term.scope.opening_at = st.solved
   && st.operand_capture = None
   && not (rewriting_active st)
+
+(* Renaming a single solution only reads the store. If an earlier solve
+   disabled the outer table, borrow a fresh one for that read. Leave
+   split observations, line openings and every other cache disabled. *)
+let with_transport_bounds st (read @ local) =
+  let scope = st.Term.scope in
+  let at = scope.bounds_at in
+  if at < 0 || at = st.solved then read ()
+  else
+    let saved = scope.bounds in
+    scope.bounds_at <- st.solved;
+    scope.bounds <- None;
+    let restore () =
+      scope.bounds_at <- at;
+      scope.bounds <- saved
+    in
+    match read () with
+    | result ->
+        restore ();
+        result
+    | exception error ->
+        restore ();
+        raise error
 
 (* The caller has supplied a record immediately after the parameters
    of a projection. Validate the field plan before evaluating any part
@@ -3530,7 +3581,7 @@ and variable_bound st live value =
      computed from zero, never the maximum of preceding siblings. *)
   let remaining = ref 256 and seen = ref [||] and levels = ref [||] in
   let cache = st.Term.scope in
-  (if live && cache.Term.opening_at = st.solved then
+  (if live && cache.Term.bounds_at = st.solved then
      match cache.bounds with
      | Some (keys, bounds) ->
          remaining := 0;
@@ -3538,7 +3589,7 @@ and variable_bound st live value =
          levels := bounds
      | None -> ());
   let start () =
-    if live && cache.opening_at = st.solved then (
+    if live && cache.bounds_at = st.solved then (
       let keys, bounds =
         match cache.bounds with
         | Some pair -> pair
@@ -5555,29 +5606,12 @@ and quote_line st level value =
 and quote_part st recent level value =
   Term.enter st;
   let term =
-    match (recent, value) with
-    | None, _
-    | ( _,
-        ( Term.VRigid (_, [])
-        | Term.VLit _
-        | Term.VDef (_, [])
-        | Term.VCon (_, []) ) ) ->
-        quote_node st recent level value
-    | Some table, _ when table.remaining > 0 ->
-        table.remaining <- table.remaining - 1;
-        let term = quote_node st recent level value in
-        if Array.length table.levels > 0 then
-          Recent.remember table (Recent.bucket level value) level value term;
-        term
-    | Some table, _ -> (
-        if Array.length table.levels = 0 then Recent.start table;
-        let bucket = Recent.bucket level value in
-        match Recent.find table bucket level value with
-        | This term -> term
-        | Null ->
-            let term = quote_node st recent level value in
-            Recent.remember table bucket level value term;
-            term)
+    match recent with
+    | None -> quote_node st recent level value
+    | Some table ->
+        Recent.read table level value
+          ~hit:(fun () -> ())
+          (fun () -> quote_node st recent level value)
   in
   st.Term.depth <- st.depth - 1;
   term

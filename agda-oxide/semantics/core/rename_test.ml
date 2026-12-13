@@ -490,6 +490,33 @@ let () =
         (Rename.rename st meta 2 4 map set_value
         = Term.Sort (Term.Universe (Term.Def Term.level_zero)))
         "a closed value changed");
+  it "should keep sparse reads private to their inverse and target" (fun () ->
+      let st = Term.create () in
+      st.faces <- { st.faces with Term.path = Term.erased };
+      let m = Term.fresh_meta st and n = Term.fresh_meta st in
+      let rec repeat depth leaf =
+        if depth = 0 then leaf
+        else
+          let child = repeat (depth - 1) leaf in
+          Term.VCon (Term.erased, [ child; child ])
+      in
+      let prefix = repeat 13 (variable 1) in
+      let value = Term.VCon (Term.erased, [ Term.VFlex (m, []); prefix ]) in
+      let read meta slot =
+        st.depth <- 0;
+        Rename.rename st meta 1 2 [ (slot, 0) ] value
+      in
+      let body = read n 1 in
+      escapes (fun () -> read n 0);
+      mismatch (fun () -> read m 1);
+      st.fuel <- 0;
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (read n 1));
+      st.fuel <- 100_000;
+      assert_eq ~expected:body (read n 1);
+      assert_eq ~expected:0 st.depth);
   it "should ensure that what a solution cannot say is refused" (fun () ->
       let st = Term.create () in
       let meta = Term.fresh_meta st in

@@ -1,0 +1,14 @@
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -314,4 +314,11 @@
+ (* Quote [value] from a context of [codomain] variables into the body of a
+    solution with [domain] parameters. [Exit] asks the caller to wait. *)
++let observed_renames = Atomic.make 0
++
+ let rec rename_with st meta domain codomain (inverse @ local) value =
++  if st.Term.origin = 11452 && st.solved > 64844 then (
++    let n = Atomic.fetch_and_add observed_renames 1 in
++    if n land 0x3ffff = 0 then
++      Printf.eprintf "rename %d %d %d %d %d %d %d %.0f\n%!" n st.fuel
++        domain codomain meta st.solved st.scope.opening_at (Gc.allocated_bytes ()));
+   Term.enter st;

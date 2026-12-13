@@ -220,7 +220,7 @@ let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
 
 type inverse =
   | Identity
-  | Sparse of (int * int) list
+  | Sparse of (int * int) list * Eval.Recent.t or_null @@ global
   | Dense of int array
   | Eta_pair of (int * int) list * int * int
 
@@ -229,7 +229,7 @@ let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
   match inverse with
   | Identity ->
       if variable >= 0 && variable < codomain then This variable else Null
-  | Sparse map | Eta_pair (map, _, _) -> position variable map
+  | Sparse (map, _) | Eta_pair (map, _, _) -> position variable map
   | Dense positions ->
       let level = Array.length positions in
       if variable < 0 || variable >= codomain then Null
@@ -240,7 +240,7 @@ let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
 
 let extend domain codomain (inverse @ local) @ local =
   match inverse with
-  | Sparse map -> exclave_ Sparse ((codomain, domain) :: map)
+  | Sparse (map, recent) -> exclave_ Sparse ((codomain, domain) :: map, recent)
   | Eta_pair (map, source, constructor) ->
       exclave_ Eta_pair ((codomain, domain) :: map, source, constructor)
   | Identity | Dense _ -> inverse
@@ -287,7 +287,7 @@ let parameter st domain (inverse @ local) at =
     let code = -at - 3 in
     let slot = code / field_limit and field = code mod field_limit in
     match inverse with
-    | Sparse map | Eta_pair (map, _, _) -> (
+    | Sparse (map, _) | Eta_pair (map, _, _) -> (
         match position (record_key slot) map with
         | This constructor ->
             let data = (Term.constructor_info st constructor).Term.datatype in
@@ -315,7 +315,7 @@ let rec reject_occurrence st = function
    solution with [domain] parameters. [Exit] asks the caller to wait. *)
 let rec rename_with st meta domain codomain (inverse @ local) value =
   Term.enter st;
-  let term =
+  let read () =
     match
       match value with
       | Term.VCall _ when st.Term.call_inference <> Term.Unique -> value
@@ -346,7 +346,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                   Term.App (Term.App (Term.Con constructor, field 0), field 1)
                 in
                 rename_spine st meta domain codomain inverse pair spine
-            | Sparse map | Eta_pair (map, _, _) -> (
+            | Sparse (map, _) | Eta_pair (map, _, _) -> (
                 let argument key rest =
                   match position key map with
                   | This position when position = repeated -> raise Exit
@@ -360,15 +360,15 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                 | Term.EProj (inner, _) :: Term.EProj (outer, _) :: rest
                   when inner < field_limit && outer < field_limit
                        && not (mapped (projected_key variable inner) map) ->
-                    argument (nested_key variable inner outer) rest
+                    argument (nested_key variable inner outer) rest [@nontail]
                 | Term.EProj (field, _) :: outer when field < field_limit ->
-                    argument (projected_key variable field) outer
+                    argument (projected_key variable field) outer [@nontail]
                 | _ -> raise Exit)))
     | Term.VFlex (other, spine) -> (
         if other = meta then reject_occurrence st spine;
         match
           match inverse with
-          | (Sparse map | Eta_pair (map, _, _))
+          | (Sparse (map, _) | Eta_pair (map, _, _))
             when st.metas.(other).Term.frozen ->
               position (frozen_key other) map
           | _ -> Null
@@ -449,6 +449,15 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         Eval.level_term constant
           (rename_atoms st meta domain codomain inverse atoms)
   in
+  let term =
+    match inverse with
+    | Sparse (_, This table) ->
+        (* One sparse inverse has a fixed target. Its only extensions add
+           matching fresh binders, so the source level determines every
+           new slot. Publish only after scope and occurrence checks. *)
+        Eval.Recent.read table codomain value ~hit:(fun () -> Term.tick st) read
+    | _ -> read ()
+  in
   st.depth <- st.depth - 1;
   term
 
@@ -526,7 +535,20 @@ and rename_atoms st meta domain codomain (inverse @ local) = function
       :: rename_atoms st meta domain codomain inverse rest
 
 let rename st meta domain codomain (map @ local) value =
-  rename_with st meta domain codomain (stack_ Sparse map) value [@nontail]
+  if
+    st.Term.faces.path >= 0 && st.operand_capture = None
+    && not (Eval.rewriting_active st)
+  then
+    Eval.with_transport_bounds st (fun () ->
+        let recent = Eval.Recent.create () in
+        rename_with st meta domain codomain
+          (stack_ Sparse (map, This recent))
+          value [@nontail])
+    [@nontail]
+  else
+    rename_with st meta domain codomain
+      (stack_ Sparse (map, Null))
+      value [@nontail]
 
 let rename_pair st meta domain codomain (map @ local) ~source ~constructor value
     =

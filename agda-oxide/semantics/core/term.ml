@@ -646,6 +646,7 @@ type family_cache = {
 (* Only active during a single conversion or operand evaluation. *)
 type evaluation_scope = {
   mutable opening_at : int;
+  mutable bounds_at : int;
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
   mutable captures : (value * value) list array;
@@ -690,6 +691,7 @@ let evaluation_cache = function
 let evaluation_scope () =
   {
     opening_at = -1;
+    bounds_at = -1;
     capture_after = -1;
     flexible_scrutinee = Null;
     captures = [||];

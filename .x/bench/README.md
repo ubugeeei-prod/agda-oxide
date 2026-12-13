@@ -277,6 +277,9 @@ measures retained wall captures, blocked retries and field projection costs.
 [Blocked call arguments](history/2026_12_14_blocked_reads/README.md)
 measures skipping a dependent prefix when a later argument prevents a read.
 
+[Sparse solutions](history/2026_12_14_sparse_solutions/README.md)
+separates repeated bound searches from rebuilding a shared solution.
+
 [Lambda inspection](history/2026_12_13_lambda_inspection/README.md)
 measures partial application retries and the live heap of pending equations.
 

@@ -24,6 +24,9 @@ val rename :
   (int * int) list @ local ->
   Term.value ->
   Term.term
+(** In Cubical, a large sparse read can share completed subterms under the same
+    binders. The table belongs to this inverse and target alone. No table or
+    borrowed mapping is retained by the solution. *)
 
 val rename_pair :
   Term.t ->

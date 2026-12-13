@@ -319,6 +319,24 @@ sparse-cell : ℕ → List Argument → Cell
 sparse-cell key [] = absent
 sparse-cell key (first ∷ rest) = visit key first (sparse-cell key rest)
 
+-- One traversal fixes the initial inverse, the target meta and the store.
+-- Its only new entries pair the next fresh variable with the next slot.
+-- Thus two paths to the same source level give the same inverse and
+-- target width, even if they pass through different binders.
+module SparseRead (source width : ℕ) (initial : List Argument) where
+  under : ℕ → List Argument
+  under zero = initial
+  under (suc n) = argument (source + n) (width + n) ∷ under n
+
+  reuse : ∀ {Value Body : Set}
+          (read : List Argument → ℕ → Value → Maybe Body)
+          (m n : ℕ) (v : Value) (body : Body) →
+          source + m ≡ source + n →
+          read (under m) (width + m) v ≡ just body →
+          read (under n) (width + n) v ≡ just body
+  reuse read m n v body same done with +-cancelˡ source m n same
+  ... | refl = done
+
 -- A functional view of the array after each write. For any in-bounds key,
 -- the write changes precisely the addressed cell.
 Table : Set
