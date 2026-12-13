@@ -745,6 +745,48 @@ line i j .value = prim^glue {φ = ~ i ∨ i} {T = λ _ → Bool} {e = λ _ → e
       in
       accepts ~options (line "true");
       rejects ~options (line "false") "at the endpoint i0");
+  it "should compare Glue systems under the map field of a square" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let square image =
+        {|
+open import Agda.Primitive.Cubical renaming (primIMin to _∧_; primIMax to _∨_; primINeg to ~_; itIsOne to 1=1)
+open import Agda.Builtin.Cubical.Glue
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+open import Agda.Builtin.Sigma
+record R : Set₁ where
+  field
+    carrier : Set
+    map : carrier → carrier
+open R
+module _ (U : R) (p : (v : carrier U) → map U v ≡p map U v) where
+  A = carrier U
+  f = map U
+  eq : A ≃ A
+  fst eq n = n
+  fst (equiv-proof (snd eq) n) = n , (λ _ → n)
+  snd (equiv-proof (snd eq) n) (m , p) i = p (~ i) , (λ j → p (~ i ∨ j))
+  pair : (j : I) → Partial (~ j ∨ j) (Σ Set (λ T → T ≃ A))
+  pair j = λ { (j = i0) → A , eq ; (j = i1) → A , eq }
+  line : U ≡p U
+  carrier (line j) = primGlue A {φ = ~ j ∨ j} (λ o → fst (pair j o)) (λ o → snd (pair j o))
+  map (line j) x =
+    primHComp (λ k → λ { (j = i0) → f x ; (j = i1) → f x })
+      (prim^glue {φ = ~ j ∨ j} (λ { (j = i0) → f x ; (j = i1) → f x })
+        |}
+        ^ image
+        ^ {|)
+  square : line ≡p (λ _ → U)
+  carrier (square i j) = primGlue A {φ = i ∨ ~ j ∨ j} (λ _ → A) (λ _ → eq)
+  map (square i j) x =
+    primHComp (λ k → λ { (i = i1) → f x ; (j = i0) → f x ; (j = i1) → f x })
+      (prim^glue {φ = j ∨ ~ j ∨ i} (λ { (j = i0) → f x ; (j = i1) → f x ; (i = i1) → f x })
+        (f (prim^unglue {φ = j ∨ ~ j ∨ i} x)))
+|}
+      in
+      accepts ~options (square "(f (prim^unglue {φ = ~ j ∨ j} x))");
+      rejects ~options
+        (square "(p (prim^unglue {φ = ~ j ∨ j} x) j)")
+        "at the endpoint i0");
   it "should check all four edges of a projected square" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let square body =

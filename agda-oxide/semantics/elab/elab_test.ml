@@ -1789,6 +1789,50 @@ G : I → Set
 G i = primGlue ℕ {φ = ~ i ∨ i} (λ _ → ℕ) (λ _ → eq)
 |}
   in
+  it "should compare the side families of glue and unglue on their faces"
+    (fun () ->
+      let program =
+        identity_glue
+        ^ {|
+module _ (j : I) where
+  φ = ~ j ∨ j
+  S : Partial φ (Σ Set (λ X → X ≃ ℕ))
+  S = λ { (j = i0) → ℕ , eq ; (j = i1) → ℕ , eq }
+  F : Set
+  F = primGlue ℕ {φ = φ} (λ o → fst (S o)) (λ o → snd (S o))
+  left : ℕ → G j
+  left x = prim^glue (λ { (j = i0) → x ; (j = i1) → x }) x
+  right : ℕ → F
+  right x = prim^glue (λ { (j = i0) → x ; (j = i1) → x }) x
+  unL : G j → ℕ
+  unL x = prim^unglue {φ = φ} x
+  unR : F → ℕ
+  unR x = prim^unglue {φ = φ} x
+|}
+      in
+      accepts ~options:cubical
+        (program
+       ^ {|
+  packed : (x : ℕ) → left x ≡p right x
+  packed x i = left x
+  unpacked : (x : G j) → unL x ≡p unR x
+  unpacked x i = unL x
+|}
+        );
+      rejects ~options:cubical
+        (program
+       ^ {|
+  bad : (x y : ℕ) → left x ≡p right y
+  bad x y i = left x
+|})
+        "at the endpoint i1";
+      rejects ~options:cubical
+        (program
+       ^ {|
+  bad : (x y : G j) → unL x ≡p unR y
+  bad x y i = unL x
+|})
+        "at the endpoint i1");
   it "should require the side of Glue to determine an omitted face" (fun () ->
       let pack side =
         identity_glue ^ "pack : (i : I) → ℕ → G i\npack i n = prim^glue " ^ side

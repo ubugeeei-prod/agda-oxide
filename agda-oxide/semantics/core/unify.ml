@@ -1847,6 +1847,42 @@ and unify st (mode @ local) level left right =
             when st.operand_capture = None && not (rewriting_active st) ->
               unify_composition st mode level names.endpoints left_spine
                 right_spine
+          | Primitive (Kan ((Glue _ | Unglue _), _))
+            when (match mode with Solve -> true | _ -> false)
+                 && trial ~commit:true st (fun () ->
+                        unify_spine st Solve level left_spine right_spine)
+                    = Fits ->
+              ()
+          | Primitive (Kan (Glue _, names)) -> (
+              (* The first six arguments are exactly the Glue type. Only
+                 the section lives on its face. Check the image everywhere. *)
+              match (left_spine, right_spine) with
+              | ( EApp image
+                  :: EApp side
+                  :: (EApp _ :: EApp _ :: EApp face :: [ _; _; _ ] as prefix),
+                  EApp other :: EApp side' :: ([ _; _; _; _; _; _ ] as prefix')
+                ) ->
+                  unify_glue st mode level names.endpoints prefix prefix';
+                  let flexible value =
+                    match force st value with VFlex _ -> true | _ -> false
+                  in
+                  let whole =
+                    can_solve mode && (flexible side || flexible side')
+                  in
+                  (match if whole then None else face_maps st face with
+                  | None -> unify st mode level side side'
+                  | Some maps ->
+                      compare_faces st names.endpoints level maps side side'
+                        (fun _ l r -> unify st mode level l r));
+                  unify st mode level image other
+              | _ -> unify_spine st mode level left_spine right_spine)
+          | Primitive (Kan (Unglue _, names)) -> (
+              match (left_spine, right_spine) with
+              | ( EApp x :: ([ _; _; _; _; _; _ ] as prefix),
+                  EApp y :: ([ _; _; _; _; _; _ ] as prefix') ) ->
+                  unify_glue st mode level names.endpoints prefix prefix';
+                  unify st mode level x y
+              | _ -> unify_spine st mode level left_spine right_spine)
           | Primitive (Kan (Glue_type _, names)) ->
               unify_glue st mode level names.endpoints left_spine right_spine
           | _ -> unify_spine st mode level left_spine right_spine
