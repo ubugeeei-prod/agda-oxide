@@ -613,6 +613,8 @@ type family_cache = {
 (* Only active during a single conversion or operand evaluation. *)
 type evaluation_scope = {
   mutable opening_at : int;
+  mutable capture_after : int;
+  mutable captures : (value * value) list array;
   lines : (value * int * value) option array;
   mutable line_count : int;
   mutable bounds : (value array * int array) option;
@@ -654,6 +656,8 @@ let evaluation_cache = function
 let evaluation_scope () =
   {
     opening_at = -1;
+    capture_after = -1;
+    captures = [||];
     lines = Array.make 4 None;
     line_count = 0;
     bounds = None;

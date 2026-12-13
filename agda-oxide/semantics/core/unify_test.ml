@@ -182,6 +182,74 @@ let () =
       Unify.set_solution st meta (variable 41);
       ignore (read 42));
 
+  it "should compare copies of shared captures only inside one conversion"
+    (fun () ->
+      List.iter
+        (fun eval_mode ->
+          let st = create ~eval_mode ~max_steps:200_000 () in
+          st.faces <- { st.faces with path = erased };
+          let binder = explicit "x" and body = Var 1 in
+          let rec copy n leaf =
+            if n = 0 then leaf
+            else
+              let child = copy (n - 1) leaf in
+              VRigid (0, [ EApp child; EApp child ])
+          in
+          let close v = VLam (binder, { body; env = [ v ] }) in
+          let make slot = close (copy 22 (variable slot)) in
+          let left = make 1 and right = make 1 in
+          let different = make 2 in
+          let empty st =
+            equal_int ~expected:0 (Array.length st.scope.captures);
+            equal_int ~expected:(-1) st.scope.capture_after
+          in
+          Eval.with_record_lines st (fun () ->
+              charge st 8192;
+              let start = st.fuel in
+              require
+                (Unify.convertible st 3 left right)
+                "equal copies differed";
+              require (start - st.fuel < 2048) "opened the repeated tree";
+              require (Array.length st.scope.captures > 0) "no shared subgraphs";
+              empty (fork st ~fuel:100);
+              require
+                (not (Unify.convertible st 3 left different))
+                "ignored a different leaf");
+          empty st;
+          mismatch (fun () ->
+              Eval.with_record_lines st (fun () ->
+                  charge st 8192;
+                  Unify.equate st 3 left right;
+                  Unify.equate st 3 left different));
+          empty st)
+        [ Reference; Cached; Native; Projection ]);
+  it "should preserve solving and exhaustion when inspecting captures"
+    (fun () ->
+      let st = create ~max_steps:40_000 () in
+      st.faces <- { st.faces with path = erased };
+      let binder = explicit "x" and body = Var 1 in
+      let close v = VLam (binder, { body; env = [ v ] }) in
+      let m = fresh_meta st in
+      let x = close (VFlex (m, [])) and y = close (variable 0) in
+      Eval.with_record_lines st (fun () ->
+          charge st 8192;
+          assert_eq ~expected:Unify.Fits
+            (Unify.trial ~commit:false st (fun () ->
+                 Unify.equate st 1 x (close (VLit (Nat 3)))));
+          assert_eq ~expected:None st.metas.(m).solution;
+          require (not (Unify.convertible st 1 x y)) "stale solution";
+          charge st 8192;
+          Unify.equate st 1 x (close (VLit (Nat 4)));
+          assert_eq ~expected:(Some (VLit (Nat 4))) st.metas.(m).solution);
+      raises ~expected:"step limit"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () ->
+          Eval.with_record_lines st (fun () ->
+              charge st (st.fuel - 1);
+              Unify.equate st 1 (close (variable 0)) (close (variable 0))));
+      equal_int ~expected:(-1) st.scope.capture_after;
+      equal_int ~expected:0 (Array.length st.scope.captures));
+
   (* A case function with one constructor case, [select chosen x = x]. *)
   let selection ?(result_type = fun _ -> set) st =
     let add name type_ definition =

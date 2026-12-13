@@ -834,8 +834,12 @@ let with_record_lines st (check @ local) =
     && not (rewriting_active st)
   then (
     cache.opening_at <- st.solved;
+    (* Only large comparisons justify inspecting captured graphs. *)
+    cache.capture_after <- st.fuel - 4096;
     let clear () =
       cache.opening_at <- -1;
+      cache.capture_after <- -1;
+      cache.captures <- [||];
       cache.bounds <- None;
       cache.nonvariant <- [||];
       if cache.line_count > 0 then

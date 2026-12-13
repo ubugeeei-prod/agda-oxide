@@ -1050,6 +1050,87 @@ let[@inline] can_solve (mode @ local) =
       probe.replay <- true;
       false
 
+(* Identical lambda code can close over independently built copies of the
+   same value graph. Establish reflexivity on that graph before opening the
+   bodies. Never force a value, consult a solution or compare modulo erasure
+   here. The table records only exact, completed pairs for this conversion.
+   A different capture or a local limit leaves ordinary unification in charge. *)
+let same_captures st (left : closure) (right : closure) =
+  let scope = st.scope in
+  let start = st.fuel in
+  let step () =
+    if start - st.fuel >= 65_536 then false
+    else (
+      tick st;
+      true)
+  in
+  let rec same depth a b =
+    a == b
+    || depth > 0 && step ()
+       &&
+       match (a, b) with
+       | VRigid (i, []), VRigid (j, []) | VDef (i, []), VDef (j, []) -> i = j
+       | VLit i, VLit j -> i == j
+       | _ when start - st.fuel < 96 && Array.length scope.captures = 0 ->
+           node (depth - 1) a b
+       | _ ->
+           if Array.length scope.captures = 0 then
+             scope.captures <- Array.make 2048 [];
+           let slot = Hashtbl.hash_param 128 128 a land 2047 in
+           let seen = scope.captures.(slot) in
+           List.exists (fun (x, y) -> a == x && b == y) seen
+           ||
+           let before = st.fuel in
+           let equal = node (depth - 1) a b in
+           (if equal && before - st.fuel >= 8 then
+              let pairs = scope.captures.(slot) in
+              if List.length pairs < 16 then
+                scope.captures.(slot) <- (a, b) :: pairs);
+           equal
+  and node depth a b =
+    match (a, b) with
+    | VRigid (i, s), VRigid (j, t)
+    | VDef (i, s), VDef (j, t)
+    | VFlex (i, s), VFlex (j, t) ->
+        i = j && spine depth s t
+    | VBlocked (i, s, k), VBlocked (j, t, l) ->
+        k = l && i = j && spine depth s t
+    | VCon (i, xs), VCon (j, ys) -> i = j && values depth xs ys
+    | VLam (p, c), VLam (q, d) -> p == q && closure depth c d
+    | VPi (p, x, c), VPi (q, y, d) ->
+        p == q && same depth x y && closure depth c d
+    | VSort (VUniverse x), VSort (VUniverse y) -> same depth x y
+    | VLevel (i, xs), VLevel (j, ys) -> i = j && levels depth xs ys
+    | _ -> false
+  and levels depth xs ys =
+    xs == ys
+    ||
+    match (xs, ys) with
+    | (x, i) :: xs, (y, j) :: ys ->
+        i = j && step () && same depth x y && levels depth xs ys
+    | _ -> false
+  and values depth xs ys =
+    xs == ys
+    ||
+    match (xs, ys) with
+    | x :: xs, y :: ys -> step () && same depth x y && values depth xs ys
+    | _ -> false
+  and spine depth xs ys =
+    xs == ys
+    ||
+    match (xs, ys) with
+    | EApp x :: xs, EApp y :: ys ->
+        step () && same depth x y && spine depth xs ys
+    | EProj (i, j) :: xs, EProj (k, l) :: ys ->
+        i = k && j = l && step () && spine depth xs ys
+    | _ -> false
+  and closure depth (c : closure) d =
+    c.body == d.body && values depth c.env d.env
+  in
+  let equal = closure (min 256 (st.max_depth - st.depth)) left right in
+  if not equal then scope.capture_after <- st.fuel - 256;
+  equal
+
 let rec same st level left right =
   let depth = st.depth in
   try
@@ -1078,6 +1159,11 @@ and unify st (mode @ local) level left right =
     tick st;
     enter st;
     (match (force_record st left, force_record st right) with
+    | VLam (a, l), VLam (b, r)
+      when a == b && l.body == r.body
+           && st.fuel <= st.scope.capture_after
+           && can_reuse_opening st && same_captures st l r ->
+        ()
     | VLam (a, left), VLam (b, right) ->
         let fresh =
           if a.irrelevant && b.irrelevant then VDef (erased, [])
