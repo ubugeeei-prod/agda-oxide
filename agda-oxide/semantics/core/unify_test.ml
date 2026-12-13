@@ -4970,6 +4970,78 @@ let () =
       let i = variable 0 and j = variable 1 in
       assert_eq ~expected:Unify.Waits
         (Unify.probe_equate st 2 (meet hole i) (meet i j)));
+  it "should preserve endpoint lookup order in an indexed face environment"
+    (fun () ->
+      let names = { zero = 7; one = 8; min = 9; max = 10 } in
+      let check level map =
+        let expected =
+          List.init level (fun i ->
+              let j = level - 1 - i in
+              match List.assoc_opt j map with
+              | Some true -> VDef (names.one, [])
+              | Some false -> VDef (names.zero, [])
+              | None -> variable j)
+        in
+        assert_eq ~expected (Unify.face_environment names level map)
+      in
+      let map = List.init 512 (fun i -> (i, i land 1 = 0)) in
+      check 0 map;
+      check 1024 map;
+      check 30 ((2, false) :: (-1, false) :: (4, false) :: map);
+      check 12 (List.take 7 map);
+      check 12 (List.take 8 map));
+  it "should restrict only direct captures of a single face variable" (fun () ->
+      let st = create ~max_steps:100_000 () in
+      let names = { zero = 7; one = 8; min = 9; max = 10 } in
+      let binder = explicit "o" in
+      let close env = VLam (binder, { env; body = Var 1 }) in
+      let i = variable 1 and j = variable 2 in
+      let restrict map v = Unify.restrict_face_lambda st names 3 map v in
+      let rec shared n =
+        if n = 0 then variable 0
+        else
+          let v = shared (n - 1) in
+          VRigid (0, [ EApp v; EApp v ])
+      in
+      let graph = shared 20 in
+      let before = remaining_steps st in
+      let term = close [ i; graph; j; i ] in
+      List.iter
+        (fun p ->
+          let map = [ (1, p) ] in
+          match restrict map term with
+          | Some (VLam (_, { env = [ a; x; y; b ]; _ }) as restricted) ->
+              let endpoint = VDef ((if p then names.one else names.zero), []) in
+              assert_eq ~expected:endpoint a;
+              assert_eq ~expected:endpoint b;
+              require (x == graph && y == j) "copied an independent capture";
+              assert_eq ~expected:endpoint (Eval.apply st restricted set_value)
+          | _ -> fail "lost the restricted closure")
+        [ true; false ];
+      require (before - remaining_steps st < 4096) "expanded a shared graph";
+      let meta = fresh_meta st in
+      List.iter
+        (fun nested ->
+          assert_eq ~expected:None (restrict [ (1, true) ] (close [ nested ])))
+        [
+          close [ i ];
+          VFlex (meta, [ EApp i ]);
+          VBlocked (42, [ EApp i ], meta);
+          VLevel (0, [ (i, 1) ]);
+          VSort (VUniverse i);
+          VPi (binder, i, { env = []; body = set });
+          VCon (9, [ i ]);
+          VRigid (1, [ EApp j ]);
+          shared 270;
+        ];
+      assert_eq ~expected:None (restrict [ (1, true); (2, false) ] term);
+      assert_eq ~expected:None
+        (restrict [ (1, true) ] (close (List.init 49 variable)));
+      assert_eq ~expected:None (restrict [ (3, true) ] term);
+      charge st (remaining_steps st);
+      raises ~expected:"step limit"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () -> ignore (restrict [ (1, true) ] term)));
   it "should specialize only a decisive endpoint of a saturated face operand"
     (fun () ->
       let st = create ~eval_mode:Native () in
@@ -4995,6 +5067,31 @@ let () =
       assert_eq ~expected:right (choose true point);
       assert_eq ~expected:right (choose false system);
       assert_eq ~expected:left (choose true system);
+      let neg = add "neg" (Interval_negation names) in
+      let inverted =
+        VDef
+          ( union,
+            spine_of
+              [ set_value; VDef (neg, [ EApp i ]); i; set_value; left; right ]
+          )
+      in
+      assert_eq ~expected:left (choose false inverted);
+      assert_eq ~expected:right (choose true inverted);
+      Eval.with_record_lines st (fun () ->
+          charge st 16_384;
+          List.iter
+            (fun v ->
+              let map = [ (0, v) ] in
+              let expected =
+                eval st
+                  (Unify.face_environment names 2 map)
+                  (Eval.quote st 2 inverted)
+              in
+              let result = Unify.substitute_faces st names 2 map inverted in
+              assert_eq
+                ~expected:(Eval.apply st expected set_value)
+                (Eval.apply st result set_value))
+            [ true; false ]);
       assert_eq ~expected:system
         (Unify.face_branch st names 2 [ (1, true) ] system);
       let extra = Eval.apply st point i in

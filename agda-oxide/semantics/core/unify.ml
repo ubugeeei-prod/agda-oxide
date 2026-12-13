@@ -829,13 +829,30 @@ let literal_predecessor st number argument =
       raise Mismatch
   | _ -> VLit (natural_pred number)
 
+(* In a long conjunction, looking up every level in the original
+   association list would scan the same assignments quadratically.
+   Keep the first assignment, just like [List.assoc_opt]. *)
 let face_environment names level map =
-  List.init level (fun index ->
-      let variable = level - 1 - index in
-      match List.assoc_opt variable map with
-      | Some true -> VDef (names.one, [])
-      | Some false -> VDef (names.zero, [])
-      | None -> VRigid (variable, []))
+  if level >= 0 && level <= 65_536 && List.compare_length_with map 8 >= 0 then (
+    let slots = Bytes.make level '\000' in
+    List.iter
+      (fun (i, b) ->
+        if i >= 0 && i < level && Bytes.get slots i = '\000' then
+          Bytes.set slots i (if b then '\002' else '\001'))
+      map;
+    List.init level (fun index ->
+        let variable = level - 1 - index in
+        match Bytes.get slots variable with
+        | '\002' -> VDef (names.one, [])
+        | '\001' -> VDef (names.zero, [])
+        | _ -> VRigid (variable, [])))
+  else
+    List.init level (fun index ->
+        let variable = level - 1 - index in
+        match List.assoc_opt variable map with
+        | Some true -> VDef (names.one, [])
+        | Some false -> VDef (names.zero, [])
+        | None -> VRigid (variable, []))
 
 (* A saturated path application or partial union can select its result
    before readback when the map directly fixes its deciding variable.
@@ -858,7 +875,7 @@ let face_branch st names level map value =
       | _ -> value
   in
   match value with
-  | VDef (id, spine) -> (
+  | VDef (id, spine) when id >= 0 && id < st.global_count -> (
       match (st.globals.(id).definition, spine) with
       | ( Primitive Path_apply,
           [
@@ -880,8 +897,100 @@ let face_branch st names level map value =
             EApp _;
           ] ) ->
           select variable right left
+      | ( Primitive (Partial_union _),
+          [
+            EApp right;
+            EApp left;
+            EApp _;
+            EApp _;
+            EApp (VDef (neg, [ EApp (VRigid (variable, [])) ]));
+            EApp _;
+          ] )
+        when neg >= 0 && neg < st.global_count
+             &&
+             match st.globals.(neg).definition with
+             | Primitive (Interval_negation ep) -> ep = names
+             | _ -> false ->
+          select variable left right
       | _ -> value)
   | _ -> value
+
+(* Restrict a lambda at a single endpoint without quoting its body.
+   Direct interval slots can be replaced in the environment. An occurrence
+   anywhere deeper needs the full substitution. Inspect the complete graph,
+   including every capture and every metavariable argument, without opening
+   a binder or consulting any solutions. *)
+let restrict_face_lambda st names level map value =
+  match (map, value) with
+  | [ (variable, point) ], VLam (binder, c)
+    when variable >= 0 && variable < level
+         && List.compare_length_with c.env 48 <= 0 -> (
+      let exception Full in
+      let start = st.fuel in
+      let step () =
+        if start - st.fuel >= 32_768 then raise Full;
+        tick st
+      in
+      let seen = ref [||] in
+      let rec independent depth value =
+        if depth <= 0 then raise Full;
+        step ();
+        match value with
+        | VRigid (i, _) when i = variable -> raise Full
+        | VRigid (_, []) | VDef (_, []) | VLit _ | VLevel (_, []) -> ()
+        | _ when start - st.fuel < 64 -> node (depth - 1) value
+        | _ ->
+            if Array.length !seen = 0 then seen := Array.make 512 [];
+            let i = Hashtbl.hash_param 64 64 value land 511 in
+            let bucket = !seen.(i) in
+            if not (List.memq value bucket) then (
+              let before = st.fuel in
+              node (depth - 1) value;
+              let bucket = !seen.(i) in
+              if before - st.fuel >= 4 && List.length bucket < 8 then
+                !seen.(i) <- value :: bucket)
+      and node depth = function
+        | VRigid (_, sp) | VFlex (_, sp) | VDef (_, sp) | VBlocked (_, sp, _) ->
+            List.iter
+              (function EApp x -> independent depth x | EProj _ -> step ())
+              sp
+        | VCon (_, args) | VLam (_, { env = args; _ }) ->
+            List.iter (independent depth) args
+        | VPi (_, v, c) ->
+            independent depth v;
+            List.iter (independent depth) c.env
+        | VSort (VUniverse v | VProposition v | VStrict v) ->
+            independent depth v
+        | VSort _ | VLit _ -> ()
+        | VLevel (_, atoms) ->
+            List.iter (fun (x, _) -> independent depth x) atoms
+      in
+      let rec substitute = function
+        | [] -> []
+        | x :: xs as all ->
+            let y =
+              match x with
+              | VRigid (i, []) when i = variable ->
+                  step ();
+                  VDef ((if point then names.one else names.zero), [])
+              | _ ->
+                  independent (min 256 (st.max_depth - st.depth)) x;
+                  x
+            in
+            let ys = substitute xs in
+            if x == y && xs == ys then all else y :: ys
+      in
+      match substitute c.env with
+      | env ->
+          Some (if c.env == env then value else VLam (binder, { c with env }))
+      | exception Full -> None)
+  | _ -> None
+
+(* In a short conversion, constructing the scope proof can cost more
+   than quoting the operand. Wait 8,192 further steps after the capture
+   threshold and retain the ordinary path outside conversion scopes. *)
+let expensive_face st =
+  st.scope.opening_at >= 0 && st.fuel <= st.scope.capture_after - 8192
 
 (* Share the full readback across sibling maps, still evaluating it
    separately in each environment. Between maps a successful solve
@@ -897,17 +1006,24 @@ let compare_faces st names level maps left right (compare @ local) =
       else if not (specialize ()) then eval st env (quote st level value)
       else
         let branch = face_branch st names level map value in
-        let body =
-          if (not multiple) || branch != value then quote st level branch
-          else
-            match !saved with
-            | Some (solved, body) when st.solved = solved -> body
-            | _ ->
-                let body = quote_faces st level value in
-                saved := Some (st.solved, body);
-                body
-        in
-        eval st env body
+        match
+          if branch != value && expensive_face st then
+            restrict_face_lambda st names level map branch
+          else None
+        with
+        | Some v -> v
+        | None ->
+            let body =
+              if (not multiple) || branch != value then quote st level branch
+              else
+                match !saved with
+                | Some (solved, body) when st.solved = solved -> body
+                | _ ->
+                    let body = quote_faces st level value in
+                    saved := Some (st.solved, body);
+                    body
+            in
+            eval st env body
   in
   let left = operand left and right = operand right in
   let proof = VDef (erased, []) in
@@ -1504,9 +1620,20 @@ and face_maps st value =
 and substitute_faces st names level map value =
   match map with
   | [] -> value
-  | _ ->
-      let env = face_environment names level map in
-      eval st env (quote st level value)
+  | _ -> (
+      let read value =
+        let env = face_environment names level map in
+        eval st env (quote st level value)
+      in
+      if
+        st.operand_capture <> None || rewriting_active st
+        || not (expensive_face st)
+      then read value
+      else
+        let branch = face_branch st names level map value in
+        match restrict_face_lambda st names level map branch with
+        | Some restricted -> restricted
+        | None -> read branch)
 
 (* A composition system supplies a partial element at every interval
    point. Compare its images on the common face after checking the
