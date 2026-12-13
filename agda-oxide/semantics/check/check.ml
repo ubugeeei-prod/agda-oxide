@@ -132,6 +132,8 @@ module Hir = struct
   let first_definition = Elab.first_definition
   let core result = Elab.core result.session
 
+  let rewrites result id = Core.rewrite_rules_for (core result) id <> []
+
   let rewrites_boolean result ~false_ ~true_ =
     let state = core result in
     state.rewriting.constructor_heads

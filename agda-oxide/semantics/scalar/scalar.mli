@@ -27,6 +27,21 @@ val boolean_layout : Check.t -> int -> boolean
 
 type arithmetic = Plus | Minus | Times
 
+val explicit : Core.binder -> bool
+
+val arithmetic : Check.t -> int -> int -> arithmetic
+(** The checked builtin for the given natural datatype and callee. *)
+
+val natural_function :
+  Check.t -> datatype:int -> arity:int -> int -> Core.tree @ shared
+(** A checked function with one to 64 explicit relevant arguments and a result
+    all of the given natural datatype. The caller validates the datatype with
+    [natural_layout] and admits the case tree separately. *)
+
+val natural_body : Check.t -> int -> int * Core.term @ shared
+(** A closed body with its result type id. The caller checks this id against the
+    admitted natural datatype. *)
+
 module type Code = sig @@ portable
   type t
   type value
@@ -53,4 +68,13 @@ module Make (Code : Code) : sig @@ portable
       can reuse a closed declaration with its full original visit cost. *)
 
   val natural : Code.t -> Check.t -> entry:int -> Code.value
+
+  type natural_value = #{ code : Code.value; magnitude : int }
+
+  val literal : Code.t -> int -> natural_value
+
+  val emit_binary :
+    Code.t -> arithmetic -> natural_value -> natural_value -> natural_value
+  (** Keep checked intermediate magnitudes alongside native operands. The caller
+      only constructs inputs from representable naturals. *)
 end

@@ -83,17 +83,19 @@ let boolean_layout checked datatype =
       | _ -> unsupported "Boolean constructor representation")
   | _ -> unsupported "entry must return the checked builtin Boolean type"
 
+let explicit (binder : Core.binder) =
+  binder.visibility = Core.Explicit && not (binder.irrelevant || binder.erased)
+
 let rec selector_type datatype arity = function
   | Core.Pi (binder, Core.Def domain, codomain)
-    when arity > 0 && domain = datatype
-         && binder.visibility = Core.Explicit
-         && not binder.irrelevant ->
+    when arity > 0 && domain = datatype && explicit binder ->
       selector_type datatype (arity - 1) codomain
   | Core.Def result -> arity = 0 && result = datatype
   | _ -> false
 
-let explicit (binder : Core.binder) =
-  binder.visibility = Core.Explicit && not binder.irrelevant
+let reject_rewrites checked id =
+  if Check.Hir.rewrites checked id then
+    unsupported "natural definition has active rewrite rules"
 
 let natural_layout checked datatype =
   let constructor id ordinal fields name =
@@ -122,6 +124,8 @@ let natural_layout checked datatype =
       | [| zero; suc |]
         when constructor zero 0 0 "Agda.Builtin.Nat.zero"
              && constructor suc 1 1 "Agda.Builtin.Nat.suc" ->
+          reject_rewrites checked zero;
+          reject_rewrites checked suc;
           { datatype; zero; suc }
       | _ -> unsupported "natural constructor representation")
   | _ -> unsupported "entry must return the checked builtin natural type"
@@ -135,12 +139,31 @@ let arithmetic checked datatype id =
       Core.Function { tree = Some _; constant = None; builtin = Some builtin } )
     when domain = datatype && argument = datatype && result = datatype
          && explicit left && explicit right -> (
+      reject_rewrites checked id;
       match builtin with
       | Core.Nat_plus -> Plus
       | Core.Nat_minus -> Minus
       | Core.Nat_times -> Times
       | _ -> unsupported "unsupported natural builtin")
   | _ -> unsupported "expected a checked natural arithmetic builtin"
+
+let natural_function checked ~datatype ~arity id =
+  match definition checked id with
+  | ( signature,
+      Core.Function { tree = Some tree; constant = None; builtin = None } )
+    when arity > 0 && arity <= 64 && selector_type datatype arity signature ->
+      reject_rewrites checked id;
+      tree
+  | _ -> unsupported "expected a saturated explicit natural function"
+
+let natural_body checked id =
+  match definition checked id with
+  | ( Core.Def datatype,
+      Core.Function
+        { tree = Some (Core.Body body); constant = None; builtin = None } ) ->
+      reject_rewrites checked id;
+      (datatype, body)
+  | _ -> unsupported "expected a closed natural definition"
 
 module Make (Code : Code) = struct
   type 'a traversal = {
