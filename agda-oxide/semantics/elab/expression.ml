@@ -713,20 +713,21 @@ let rec check e ctx (expr : Parse.expr) expected =
             ( binder,
               check e inner expr
                 (Core.instantiate e.core closure (VRigid (ctx.level, []))) )
-      | expected -> (
+      | reduced -> (
           match expr.form with
-          | Parse.Underscore -> typed_meta e ctx expr.first expected
+          | Parse.Underscore -> typed_meta e ctx expr.first reduced
           | Parse.Record_expr fields ->
-              record_expression e ctx expr fields [] expected
+              record_expression e ctx expr fields [] reduced
           | Parse.Record_from_modules (fields, modules) ->
-              record_expression e ctx expr fields modules expected
+              record_expression e ctx expr fields modules reduced
           | Parse.Record_update (original, fields) ->
-              check_record_update e ctx expr original fields expected
+              check_record_update e ctx expr original fields reduced
           | Parse.Ident | Parse.Raw_app _ ->
-              check_tree e ctx (tree_of e ctx expr) expected
+              check_tree e ctx (tree_of e ctx expr)
+                (comparison_family e expected reduced)
           | _ ->
               let term, inferred = infer e ctx expr in
-              check_implicit e ctx expr.first term inferred expected))
+              check_implicit e ctx expr.first term inferred reduced))
 
 (* Agda's [TacticAttributeNotAllowed]: only a function type's binders take
    a tactic. One on an explicit or instance binder is ignored first. *)
@@ -2811,9 +2812,14 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
                     (Core.instantiate e.core closure (VRigid (ctx.level, [])))
                 )
           | _ -> raise (Internal "not a section"))
-      | expected ->
+      | reduced ->
           let token = tree_token e tree in
           let head, arguments = head_of_tree e ctx tree in
+          let expected =
+            match head with
+            | Head_term _ -> comparison_family e expected reduced
+            | _ -> reduced
+          in
           check_application_head e ctx tree token head arguments expected)
 
 (* For [equivFun (f x y)] and [equivFun (g x)] the already checked

@@ -196,6 +196,85 @@ module M (C : Set) (G A : C → Set) where
       in
       accepts ~bare:true ~options (source "a");
       rejects ~bare:true ~options (source "g") "!=<");
+  it "should compare a blocked family at an inferred index in lossy mode"
+    (fun () ->
+      let source =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+P = Σ Set (λ A → A)
+F : P → Nat → Set
+F p zero = fst p
+F p (suc n) = Nat
+pt : {n : Nat} {p : P} → F p n
+pt {zero} {p} = snd p
+pt {suc n} = zero
+|}
+      in
+      let test = source ^ "test : (p : P) (n : Nat) → F p n\ntest p n = pt" in
+      let ends =
+        {|
+atZero : (p : P) → test p zero ≡ snd p
+atZero p = refl
+atSuc : (p : P) (n : Nat) → test p (suc n) ≡ zero
+atSuc p n = refl
+|}
+      in
+      accepts ~bare:true ~options:lossy (test ^ ends);
+      accepts ~bare:true ~options:lossy (test ^ " {n = n}" ^ ends);
+      accepts ~bare:true ~options:lossy
+        (source
+       ^ {|atZero : (p : P) → F p zero
+atZero p = pt
+atSuc : (p : P) (n : Nat) → F p (suc n)
+atSuc p n = pt
+|}
+        );
+      rejects ~bare:true ~options:"{-# OPTIONS --safe #-}\n" (test ^ "\n")
+        "unsolved metavariable";
+      rejects ~bare:true ~options:lossy (test ^ " {suc n} {p}\n")
+        "Nat !=< F p n";
+      rejects ~bare:true ~options:lossy
+        (source
+       ^ {|G : P → Nat → Set
+G p zero = Nat
+G p (suc n) = fst p
+test : (p : P) (n : Nat) → G p n
+test p n = pt {n} {p}
+|}
+        )
+        "F p n !=< G p n";
+      let projected =
+        source
+        ^ "test : (x y : Σ P (λ _ → Nat)) → F (fst x) (snd x)\ntest x y = pt"
+      in
+      accepts ~bare:true ~options:lossy (projected ^ "\n");
+      rejects ~bare:true ~options:lossy (projected ^ " {snd y} {fst x}\n") "!=<");
+  it "should retain a computed family under a constructor argument" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+P = Σ Set (λ A → A)
+data D (A : Set) : Set where
+  nd : D A
+data T (A : Set) : Set where
+  wrap : A → T A
+F : P → Nat → Set
+F p zero = fst p
+F p (suc n) = D (F p n)
+pt : {n : Nat} {p : P} → F p n
+pt {zero} {p} = snd p
+pt {suc n} = nd
+G : P → Nat → Set
+G p n = T (F p (suc n))
+test : {p : P} (n : Nat) → G p n
+test n = wrap pt
+|}
+      in
+      accepts ~bare:true ~options:lossy source;
+      rejects ~bare:true ~options:"{-# OPTIONS --safe #-}\n" source
+        "unsolved metavariable");
   it "should retry a pruned path argument during lossy comparison" (fun () ->
       let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
       let source carrier projection =

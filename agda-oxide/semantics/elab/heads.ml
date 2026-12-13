@@ -519,6 +519,17 @@ let settle_law e ctx token inferred expected =
       | _ -> ())
   | _ -> ()
 
+(* A type family can compute to a projection or stop on an unknown
+   index. In lossy mode keep the call on both sides of the comparison
+   so that the ordinary trial can check its arguments and its image.
+   Always expose function types for implicit insertion. *)
+let comparison_family e original reduced =
+  match (original, reduced) with
+  | VCall _, (VDef _ | VBlocked _ | VRigid _) when e.core.call_inference = Lossy
+    ->
+      original
+  | _ -> reduced
+
 let check_implicit e ctx token term type_ expected =
   let #(term, type_, pending) =
     insert_hidden ~delay_erased:true e ctx [] term type_
@@ -1695,7 +1706,7 @@ let check_application ~check ~apply e ctx token term type_
           e ctx token result expected;
         term
     | result, [] ->
-        Sizes.subtype e ctx token result expected;
+        Sizes.subtype e ctx token (comparison_family e type_ result) expected;
         build term operands
     | VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when (function_result || chain)
