@@ -56,7 +56,7 @@ type command =
   | Lint of input_files
   | Prove of { files : input_files; max_search : int }
   | Run of string * bool option * Jit.vector option
-  | Run_naturals of string * int list
+  | Run_naturals of string * int array
   | Build_object of { file : string; unary : bool }
   | Build of { file : string; output : string; unary : bool }
   | Dump of dump_request * string
@@ -601,7 +601,7 @@ type settings = {
   mutable eval_mode : Core.eval_mode;
   mutable argument : bool option;
   mutable vector : Jit.vector option;
-  mutable naturals : int list option;
+  mutable naturals : int array option;
   mutable unary : bool;
   mutable check_format : bool;
   mutable max_search : int;
@@ -648,17 +648,39 @@ let natural_arguments text =
   let invalid () =
     raise (Arg.Bad "--nat expects 1 to 4096 comma-separated natural numbers")
   in
-  if String.length text > 81_920 then invalid ();
-  let inputs = String.split_on_char ',' text in
-  if List.compare_length_with inputs 4096 > 0 then invalid ();
-  List.map
-    (fun token ->
-      if not (String.for_all (fun c -> c >= '0' && c <= '9') token) then
-        invalid ();
-      match int_of_string_opt token with
-      | Some n when n >= 0 -> n
-      | _ -> invalid ())
-    inputs
+  let length = String.length text in
+  if length = 0 || length > 81_920 then invalid ();
+  let rec count i n =
+    if n > 4096 then invalid ();
+    if i = length then n
+    else count (i + 1) (if text.[i] = ',' then n + 1 else n)
+  in
+  let inputs = Array.make (count 0 1) 0 in
+  let rec read slot start i n =
+    if i = length || text.[i] = ',' then (
+      if start = i then invalid ();
+      inputs.(slot) <- n;
+      if i < length then read (slot + 1) (i + 1) (i + 1) 0)
+    else
+      let digit = Char.code text.[i] - Char.code '0' in
+      if digit < 0 || digit > 9 || n > (max_int - digit) / 10 then invalid ();
+      read slot start (i + 1) ((n * 10) + digit)
+  in
+  read 0 0 0 0;
+  inputs
+
+let natural_lines outputs =
+  let buffer = Buffer.create (8 * Array.length outputs) in
+  let rec digits n =
+    if n >= 10 then digits (n / 10);
+    Buffer.add_char buffer (Char.chr (48 + (n mod 10)))
+  in
+  Array.iter
+    (fun n ->
+      digits n;
+      Buffer.add_char buffer '\n')
+    outputs;
+  Buffer.contents buffer
 
 let unary_option settings =
   ( "--nat",
@@ -1008,16 +1030,8 @@ let execute ~reader
   | Run_naturals (file, inputs) ->
       let produce checked ~entry =
         let* program = Nat_jit.prepare checked ~entry in
-        let buffer = Buffer.create 64 in
-        let rec run = function
-          | [] -> Ok (Buffer.contents buffer)
-          | input :: rest ->
-              let* result = Nat_jit.call program input in
-              Buffer.add_string buffer (string_of_int result);
-              Buffer.add_char buffer '\n';
-              run rest
-        in
-        run inputs
+        let+ outputs = Nat_jit.batch program inputs in
+        natural_lines outputs
       in
       process_native ~produce ~publish:publish_stdout file
   | Run (file, argument, vector) ->

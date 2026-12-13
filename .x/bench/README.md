@@ -468,6 +468,8 @@ the same workload.
 
 ## Native execution
 
+[Natural batches](history/2026_12_14_natural_cases/README.md#returning-an-array-of-results) reduce per-input allocations on both backends.
+
 [Unary host objects](history/2026_12_14_unary_object/README.md) separate the cost of building an executable from running a new batch.
 
 [Natural descent](history/2026_12_14_natural_descent/README.md) measures recursion with the decreasing argument after the accumulators.

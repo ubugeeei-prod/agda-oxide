@@ -15,6 +15,11 @@ val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path
     rejects the call, including overflow in a discarded argument. *)
 
+val batch : t -> int array -> (int array, Scalar.error) result
+(** Apply a prepared program to 1 to 4,096 natural inputs in order. Return fresh
+    storage on success. Failure publishes no partial results. Keep the inputs
+    unchanged during the call. *)
+
 val object_code :
   max_bytes:int -> Check.t -> entry:int -> (string, Scalar.error) result
 (** Emit the same computation as a host object without creating an executable

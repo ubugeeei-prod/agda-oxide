@@ -116,6 +116,10 @@ main N.zero = 7
 main (N.suc n) = square n
 ```
 
+Use `Nat_jit.batch` to get a fresh array of results for up to 4,096
+inputs from one prepared handle. The portable backend reuses its
+registers within a batch. A failed batch returns only the error.
+
 The [case measurements](../../.x/bench/history/2026_12_14_natural_cases/README.md)
 compare one batch with repeated use of a prepared function.
 

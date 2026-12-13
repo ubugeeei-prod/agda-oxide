@@ -184,6 +184,19 @@ main n = N._-_ (square n) 2
         "cannot be combined";
       containing (run 2 [ "--nat"; "1"; "--vector"; "2" ]).stderr
         "cannot be combined");
+  it "should parse and print both natural batch boundaries" (fun () ->
+      let input =
+        "import Agda.Builtin.Nat as N\nmain : N.Nat → N.Nat\nmain x = x\n"
+      in
+      let run code values =
+        run_with_exit ~input code [ "run"; "--nat"; values; "-" ]
+      in
+      equal_string ~expected:"0\n4611686018427387903\n"
+        (run 0 "000,4611686018427387903").stdout;
+      equal_string ~expected:"0\n" (run 0 (String.make 81920 '0')).stdout;
+      List.iter
+        (fun text -> containing (run 2 text).stderr "--nat expects")
+        [ String.make 81921 '0'; "4611686018427387904"; ",2"; "1,+2"; "1,2 " ]);
   it "should select a natural case at runtime without publishing partial output"
     (fun () ->
       let header = "module test where\nimport Agda.Builtin.Nat as N\n" in

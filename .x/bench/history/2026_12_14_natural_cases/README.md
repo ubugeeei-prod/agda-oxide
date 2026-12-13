@@ -56,3 +56,32 @@ binaries were measured sequentially, so differences include machine
 load variation. Portable reuse dropped from 168 to 80 OCaml bytes per
 call by traversing the instructions directly without allocating a
 recursive closure. Native reuse still costs 16 OCaml bytes per call.
+
+## Returning an array of results
+
+Use `dune exec .x/bench/history/2026_12_14_natural_cases/natural_cases.exe -- --batch`
+to reproduce the [five alternating pairs](batch.csv) on Apple Silicon.
+The [batch API](../../../decisions/1183_natural_batches.md) and repeated
+`Nat_jit.call` both consume an existing array of 4,096 inputs and produce
+a fresh array in order. Validate every array against the same expected
+values inside the timed loop. Compare medians from one binary. Include
+preparation in each of 64 iterations for fresh handles. Prepare once
+outside the timer for 128 iterations with a retained handle.
+
+| Backend and work | Scalar calls ms | Batch ms | Scalar calls OCaml bytes | Batch OCaml bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Native fresh | 13.461 | 12.083 | 7,070,288 | 2,874,960 |
+| Native retained | 8.974 | 6.950 | 12,588,112 | 4,197,456 |
+| Portable fresh | 16.466 | 10.885 | 23,203,408 | 2,234,960 |
+| Portable retained | 32.587 | 21.788 | 46,142,544 | 4,205,648 |
+
+The portable batch wins when preparing a fresh handle for this program.
+The native batch wins with reuse. These array timings include the output
+comparison, so they cannot be compared directly with the checksum loop.
+
+For an end-to-end check, repeat the [4,096-input CLI example](../2026_12_14_unary_object/README.md)
+on `67aa8840` and the batch change. One warmup followed by five pairs in
+alternating order gave identical output. Median retired instructions
+fell from 135,155,040 to 131,331,106, with median peak RSS falling from
+12,845,056 to 12,500,992 bytes. Both medians were 0.01 s at the resolution
+of `/usr/bin/time -lp`.

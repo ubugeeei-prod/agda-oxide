@@ -263,6 +263,34 @@ let call program input =
       if result < 0 then Error Scalar.out_of_range else Ok result
     with Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
 
+(* Keep the input array intact on failure. Portable instructions write
+   every register they read on the selected path before returning, so one
+   scratch array suffices for the entire batch. *)
+let batch program inputs =
+  let count = Array.length inputs in
+  if count = 0 || count > 4096 then
+    Error (Scalar.Limit "expected 1 to 4096 natural inputs")
+  else if Array.exists (fun n -> n < 0) inputs then
+    Error (Scalar.Unsupported_entry "expected a natural argument")
+  else
+    try
+      let output =
+        match program with
+        | Native code ->
+            Array.map
+              (fun n ->
+                let result = Cranelift.invoke_unary code n in
+                if result < 0 then
+                  raise_notrace (Core.Resource_exhausted Core.Literal);
+                result)
+              inputs
+        | Portable plan ->
+            let registers = Array.make plan.slots 0 in
+            Array.map (fun n -> evaluate registers n plan.body) inputs
+      in
+      Ok output
+    with Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
+
 let code_size = function
   | Native code -> Cranelift.code_size code
   | Portable _ -> 0

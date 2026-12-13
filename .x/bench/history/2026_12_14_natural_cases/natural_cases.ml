@@ -18,7 +18,7 @@ let check () =
   | Ok checked -> checked
   | Error d -> failwith d.message
 
-let () =
+let scalar () =
   let checked = check () in
   let entry = Check.Hir.global_count checked - 1 in
   let prepare native = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
@@ -68,3 +68,46 @@ let () =
     alternate "batch" 64 4096;
     alternate "reuse" 512 4096
   done
+
+let batches () =
+  print_endline "native,reuse,batch,seconds,ocaml_bytes";
+  let checked = check () in
+  let entry = Check.Hir.global_count checked - 1 in
+  let inputs = Array.init 4096 Fun.id in
+  let expected = Array.map expected inputs in
+  let prepare native = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
+  let run native reuse bulk =
+    let prepared = prepare native in
+    if native && Nat_jit.code_size prepared = 0 then failwith "no native code";
+    let rounds = if reuse then 128 else 64 in
+    Gc.full_major ();
+    let initial = Gc.allocated_bytes () in
+    let time = Sys.time () in
+    for _ = 1 to rounds do
+      let code = if reuse then prepared else prepare native in
+      let output =
+        if bulk then Result.get_ok (Nat_jit.batch code inputs)
+        else Array.map (fun i -> Result.get_ok (Nat_jit.call code i)) inputs
+      in
+      if output <> expected then failwith "wrong values"
+    done;
+    let elapsed = Sys.time () -. time in
+    Printf.printf "%b,%b,%b,%.6f,%.0f\n%!" native reuse bulk elapsed
+      (Gc.allocated_bytes () -. initial)
+  in
+  for i = 1 to 5 do
+    List.iter
+      (fun native ->
+        List.iter
+          (fun reuse ->
+            run native reuse (i mod 2 = 0);
+            run native reuse (i mod 2 = 1))
+          [ false; true ])
+      [ false; true ]
+  done
+
+let () =
+  match Array.to_list Sys.argv with
+  | [ _ ] -> scalar ()
+  | [ _; "--batch" ] -> batches ()
+  | _ -> invalid_arg "usage: natural_cases [--batch]"
