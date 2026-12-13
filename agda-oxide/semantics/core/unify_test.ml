@@ -223,6 +223,25 @@ let () =
                   Unify.equate st 3 left different));
           empty st)
         [ Reference; Cached; Native; Projection ]);
+  it "should compare both the call and its result in a captured environment"
+    (fun () ->
+      let st = create () in
+      st.call_inference <- Lossy;
+      let body = Var 1 in
+      let close f arg result =
+        { body; env = [ VCall (f, [ EApp (variable arg) ], variable result) ] }
+      in
+      Eval.with_record_lines st (fun () ->
+          let check expected v =
+            assert_eq ~expected (Unify.matching_captures st 128 (close 3 0 1) v)
+          in
+          check true (close 3 0 1);
+          check false (close 4 0 1);
+          check false (close 3 2 1);
+          check false (close 3 0 2);
+          assert_eq ~expected:false
+            (Unify.matching_captures st 1 (close 3 0 1)
+               (close (Sys.opaque_identity 3) 0 1))));
   it "should preserve solving and exhaustion when inspecting captures"
     (fun () ->
       let st = create ~max_steps:40_000 () in
@@ -2741,8 +2760,8 @@ let () =
   (* A partial call with a large prefix followed by two copies of a
      lambda pair. The sides have different code, and each copy has a
      newly constructed environment. *)
-  let inspect_lambdas st ?(path = true) ?(first = Fun.id) ?(wrap = Fun.id) build
-      =
+  let inspect_lambdas st ?(lossy = false) ?(path = true) ?(first = Fun.id)
+      ?(wrap = Fun.id) build =
     let rec tree n leaf =
       if n = 0 then leaf
       else
@@ -2769,13 +2788,35 @@ let () =
             add_global st ~name:"Path" ~type_:set ~type_value:set_value Axiom;
         };
     Eval.with_record_lines st (fun () ->
-        Unify.compare_partial_spine st Solve 3 ls rs)
+        if lossy then (
+          st.call_inference <- Lossy;
+          let id =
+            function_of st "observe"
+              (Pi (binder, set, set))
+              (Bind (Body (Var 0)))
+          in
+          let args = [ EApp (variable 0) ] in
+          let call sp = VCall (id, args, VRigid (0, sp)) in
+          Unify.lossy_compare st 3 (call ls) (call rs))
+        else Unify.compare_partial_spine st Solve 3 ls rs)
   in
   let copies tree =
     let fresh () = tree (variable (Sys.opaque_identity 1)) in
     let right = fresh () in
     (fresh (), right, right)
   in
+  it "should check both images in a lossy comparison without solving" (fun () ->
+      let check build expected =
+        let st = create ~max_steps:170_000 () in
+        assert_eq ~expected (inspect_lambdas st ~lossy:true build);
+        equal_int ~expected:0 (depth st)
+      in
+      check copies true;
+      let changed tree =
+        let x, y, _ = copies tree in
+        (x, y, tree (variable 2))
+      in
+      check changed false);
   it "should inspect repeated lambda pairs once at a stable depth" (fun () ->
       List.iter
         (fun eval_mode ->

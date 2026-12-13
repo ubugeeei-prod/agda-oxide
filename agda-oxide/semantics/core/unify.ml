@@ -1254,6 +1254,11 @@ type comparison =
       mutable lambdas : lambda_read option array;
     }
 
+let[@inline] inspect st @ local =
+  if st.operand_capture = None && not (rewriting_active st) then
+    exclave_ Inspect { replay = false; after = st.fuel - 65_536; lambdas = [||] }
+  else Read
+
 let[@inline] can_solve (mode @ local) =
   match mode with
   | Read -> false
@@ -1305,6 +1310,8 @@ let matching_captures st budget (left : closure) (right : closure) =
     | VDef (i, s), VDef (j, t)
     | VFlex (i, s), VFlex (j, t) ->
         i = j && spine depth s t
+    | VCall (i, s, x), VCall (j, t, y) ->
+        i = j && spine depth s t && same depth x y
     | VBlocked (i, s, k), VBlocked (j, t, l) ->
         k = l && i = j && spine depth s t
     | VCon (i, xs), VCon (j, ys) -> i = j && values depth xs ys
@@ -2064,7 +2071,9 @@ and lossy_compare st level left right =
            && not (may_be_projection_like st id) ->
         trial ~commit:true st (fun () ->
             unify_stuck_spines st Solve level id xs ys;
-            unify st Read level a b)
+            (* This check cannot solve. Keep completed lambda reads local to
+               the trial, including any mode-dependent comparison. *)
+            unify st (inspect st) level a b [@nontail])
         = Fits
     | VFlex (m, sp), (VCall _ as v) | (VCall _ as v), VFlex (m, sp) ->
         assign st level m sp v
@@ -3323,11 +3332,7 @@ and compare_partial_spine st (mode @ local) level left right =
   match mode with
   | Read | Inspect _ -> check_spine st mode level left right
   | Solve ->
-      let read =
-        if st.operand_capture = None && not (rewriting_active st) then stack_
-          Inspect { replay = false; after = st.fuel - 65_536; lambdas = [||] }
-        else Read
-      in
+      let read = inspect st in
       if not (check_spine st read level left right) then false
       else (
         (match read with
