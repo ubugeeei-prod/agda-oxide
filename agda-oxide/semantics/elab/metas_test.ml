@@ -675,6 +675,29 @@ module _ {S X : Set} where
   second {x} {y} refl = snd y
 |});
 
+  it "should preserve a rigid level among open codomain levels" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      (* Reduced from agda-unimath's universal-property-truncation. The
+         level of Pred h needs inference. A rigid occurrence of l in the
+         domain of C still makes the enclosing product live in Setω. *)
+      let source universe carrier =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; _⊔_; Setω)
+open import Agda.Builtin.Sigma
+Pred : {a b : Level} {A : Set a} {B : Set b} → (A → B) → Set (a ⊔ b)
+Pred {A = A} {B} f = A → B
+
+goal : %s
+goal = {l : Level} (C : %s) → Σ (ℕ → C) (λ h → Pred h)
+|}
+          universe carrier
+      in
+      accepts ~options (source "Setω" "Set l");
+      accepts ~options (source "Set₁" "Set");
+      rejects ~options (source "Set₁" "Set l") "!=<";
+      rejects ~options (source "Setω" "Set") "!=<");
+
   it "should fix the level of a function type once its codomain is known"
     (fun () ->
       (* The type [B → A] of [_≡_] is solved while the universe of [A] is

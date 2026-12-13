@@ -712,9 +712,23 @@ let used_function_sort e ctx domain codomain =
         false
   in
   if open_level codomain then settle e;
+  (* Agda's piSort' distinguishes rigid occurrences from those in a
+     metavariable's arguments. A maximum containing the bound level as
+     an atom cannot be strengthened, even if another atom is still open. *)
+  let rigid_summand level =
+    match Core.force core level with
+    | VLevel (_, atoms) ->
+        List.exists
+          (fun (atom, _) ->
+            Core.tick core;
+            match atom with VRigid (slot, []) -> slot = ctx.level | _ -> false)
+          atoms
+    | _ -> false
+  in
   let codomain =
     match codomain with
-    | (VUniverse level | VProposition level) when open_level codomain -> (
+    | (VUniverse level | VProposition level)
+      when open_level codomain && not (rigid_summand level) -> (
         let outer = fresh_universe_level e ctx in
         let depth = Core.depth core in
         match Core.equate core (ctx.level + 1) level outer with
