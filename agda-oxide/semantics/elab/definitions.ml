@@ -939,7 +939,9 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
             let nodes =
               build_nodes ~allow_named e ctx part.name part.clauses None
             in
-            let faces = Copatterns.with_boundary e face part nodes in
+            let faces =
+              Copatterns.clause_boundaries e ~outer:ctx.level face part nodes
+            in
             define_function ?field_modules ~defer_metas:defer ~boundaries:faces
               ~trailing:(if e.shadowing then Let_binding else As_written)
               e ctx part.auxiliary part.token nodes;

@@ -1423,6 +1423,38 @@ compute i = λ _ → done
       rejects ~bare:true ~options
         (path ("pass (" ^ recursive ^ ")") last)
         "termination checking failed");
+  it "should check split field clauses at both projected path endpoints"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let line last flag =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+record R : Set where
+  field
+    value : Bool → Bool
+    flag : Bool
+open R
+line : (r s : R) (p : r ≡ s) → r ≡ s
+value (line r s p i) false = value (p i) false
+|}
+        ^ last ^ "flag (line r s p i) = " ^ flag ^ "\n"
+      in
+      let branch rhs = "value (line r s p i) true = " ^ rhs ^ "\n" in
+      let correct = branch "value (p i) true" and sibling = "flag (p i)" in
+      accepts ~bare:true ~options (line correct sibling);
+      rejects ~bare:true ~options
+        (line (branch "value s true") sibling)
+        "at the endpoint i0";
+      rejects ~bare:true ~options
+        (line (branch "value r true") sibling)
+        "at the endpoint i1";
+      rejects ~bare:true ~options
+        (line (branch "value (p i) false") sibling)
+        "at the endpoint i0";
+      rejects ~bare:true ~options (line correct "flag r") "at the endpoint i1";
+      rejects ~bare:true ~options (line "" sibling)
+        "incomplete pattern matching");
   it "should still check adjacent fields after a projected with" (fun () ->
       let options = "{-# OPTIONS --cubical --safe --guardedness #-}\n" in
       let path rhs =

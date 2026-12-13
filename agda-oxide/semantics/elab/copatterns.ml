@@ -715,29 +715,53 @@ let plan ~path_field e (ctx : ctx) id name head
                 clauses = List.rev groups.(index);
               })) )
 
-(* Abstract projected endpoints together with the scrutinees. Comparing
-   the compiled helper at a neutral projection loses the branch refinement.
-   A single variable-only parent preserves the interval slot from the
-   record telescope. Other patterns still use the compiled boundary. *)
-let with_boundary e (face : Record_boundary.t) (part : part) = function
-  | [ (node : node) ]
-    when node.withs <> []
-         && List.for_all
-              (fun (arg : arg_pattern) ->
-                match arg.pattern with P_var _ | P_wild -> true | _ -> false)
-              node.patterns ->
-      let project value =
-        Core.project e.core value part.index face.info.projections.(part.index)
-      in
-      [
-        {
-          interval_slot = face.outer.level;
-          abstracted_at = None;
-          at_zero = project face.left;
-          at_one = project face.right;
-        };
-      ]
-  | _ -> []
+(* Abstract projected endpoints together with the scrutinees. A field
+   split on an argument after the interval needs the same refinement
+   in the endpoint, even when a neutral application would be stuck.
+   Keep the interval slot fixed by requiring a variable-only prefix. *)
+let clause_boundaries e ~outer (face : Record_boundary.t) (part : part) nodes =
+  let variable (arg : arg_pattern) =
+    match arg.pattern with P_var _ | P_wild -> true | _ -> false
+  in
+  let rec split remaining = function
+    | [] -> false
+    | arg :: rest when remaining > 0 ->
+        variable arg && arg.visibility = Explicit && split (remaining - 1) rest
+    | args ->
+        List.exists
+          (fun (arg : arg_pattern) ->
+            match arg.pattern with P_con _ -> true | _ -> false)
+          args
+  in
+  let by_clause =
+    match nodes with
+    | [ (node : node) ] when node.withs <> [] ->
+        List.for_all variable node.patterns
+    | _ :: _ :: _ when not (Ids.mem e.session.coinductive face.record) ->
+        let prefix = face.outer.level - outer in
+        List.for_all
+          (fun (binder : binder) -> binder.visibility = Explicit)
+          (take prefix face.outer.binders)
+        && List.for_all
+             (fun (node : node) ->
+               node.withs = [] && node.rewrites = []
+               && split (prefix + 1) node.patterns)
+             nodes
+    | _ -> false
+  in
+  if by_clause then
+    let project value =
+      Core.project e.core value part.index face.info.projections.(part.index)
+    in
+    [
+      {
+        interval_slot = face.outer.level;
+        abstracted_at = None;
+        at_zero = project face.left;
+        at_one = project face.right;
+      };
+    ]
+  else []
 
 (* A field of a path may have clauses matching its first argument. A
    neutral argument can leave both applications stuck. Replay the
