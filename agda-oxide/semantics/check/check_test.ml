@@ -1344,22 +1344,28 @@ proof f g = refl
           in
           Test.assert_eq ~expected:Check.Lexical error.kind)
         [ ""; "Only prose\n"; "```agda\n-- only a comment\n" ]);
-  it "should check every declaration through the end of Markdown" (fun () ->
-      let path = "End.lagda.md" in
-      let check tail =
-        Check.run ~path
-          (Source.of_string
-             ("Notes\n```agda\nmodule End where\n```\nmore\n```agda\n" ^ tail))
+  it "should check every declaration through the end of literate code"
+    (fun () ->
+      let check_blocks path start stop =
+        let prefix =
+          String.concat "\n"
+            [ "Notes"; start; "module End where"; stop; "more"; start; "" ]
+        in
+        let check tail = Check.run ~path (Source.of_string (prefix ^ tail)) in
+        let checked = Result.get_ok (check "A : Set₁\nA = Set") in
+        equal_int ~expected:1 (Check.declarations checked);
+        let error = Result.get_error (check "A : Set\nA = Set") in
+        Test.assert_eq ~expected:Check.Typing error.kind;
+        equal_int ~expected:8 error.line;
+        equal_int ~expected:5 error.column;
+        Test.assert_eq ~expected:Check.Lexical
+          (Result.get_error (check "{- never closed")).kind;
+        Test.assert_eq ~expected:Check.Syntax
+          (Result.get_error (check "A : (Set")).kind
       in
-      let checked = Result.get_ok (check "A : Set₁\nA = Set") in
-      equal_int ~expected:1 (Check.declarations checked);
-      let error = Result.get_error (check "A : Set\nA = Set") in
-      Test.assert_eq ~expected:Check.Typing error.kind;
-      equal_int ~expected:8 error.line;
-      Test.assert_eq ~expected:Check.Lexical
-        (Result.get_error (check "{- never closed")).kind;
-      Test.assert_eq ~expected:Check.Syntax
-        (Result.get_error (check "A : (Set")).kind);
+      check_blocks "End.lagda.md" "```agda" "```";
+      check_blocks "End.lagda" "\\begin{code}" "\\end{code}";
+      check_blocks "End.lagda.tex" "\\begin{code}" "\\end{code}");
   it "should infer a literate basename without either extension" (fun () ->
       let path = "Leaf.lagda.tex" in
       let source =

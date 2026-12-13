@@ -91,21 +91,25 @@ let () =
       equal_int ~expected:123 (Lex.natural tokens (find "123"));
       assert_eq ~expected:Lex.Newline (Lex.kind tokens (Lex.count tokens - 1));
       equal_int ~expected:13 (Lex.line tokens (Lex.count tokens)));
-  it "should scan a final Markdown code block through the last byte" (fun () ->
+  it "should scan a final Agda code block through the last byte" (fun () ->
       List.iter
-        (fun ending ->
-          let tokens =
-            literate "M.lagda.md"
-              ("```agda\nmodule M where\n```\nnotes\n```\nx = 12" ^ ending)
-          in
-          require (not (Lex.has_errors tokens)) "final Markdown block";
-          assert_eq
-            ~expected:[ "module"; "M"; "where"; "x"; "="; "12" ]
-            (significant tokens))
-        [ ""; "\n"; "\r\n" ];
-      let bad = literate "M.lagda.md" "```agda\nmodule M where\n{-" in
-      assert_eq ~expected:Lex.Unterminated_comment
-        (List.hd (Lex.diagnostics bad)).error);
+        (fun (path, prefix) ->
+          List.iter
+            (fun ending ->
+              let tokens = literate path (prefix ^ "x = 12" ^ ending) in
+              require (not (Lex.has_errors tokens)) path;
+              assert_eq
+                ~expected:[ "module"; "M"; "where"; "x"; "="; "12" ]
+                (significant tokens))
+            [ ""; "\n"; "\r\n" ];
+          let bad = literate path (prefix ^ "{-") in
+          assert_eq ~expected:Lex.Unterminated_comment
+            (List.hd (Lex.diagnostics bad)).error)
+        [
+          ("M.lagda.md", "```agda\nmodule M where\n```\nnotes\n```\n");
+          ("M.lagda", "\\begin{code}\nmodule M where\n");
+          ("M.lagda.tex", "\\end{code}\n\\begin{code}\nmodule M where\n");
+        ]);
   it "should honor TeX escapes, comments and code boundaries" (fun () ->
       List.iter
         (fun path ->
@@ -139,8 +143,8 @@ let () =
         [
           ("M.lagda", "");
           ("M.lagda.tex", "plain text");
-          ("M.lagda", "\\begin{code}\nx");
-          ("M.lagda", "\\end{code}\n\\begin{code}\nx");
+          ("M.lagda", "\\begin{code}\n-- comment");
+          ("M.lagda.tex", "\\begin{code}");
           ("M.lagda.md", "```agda\n-- comment\n```");
           ("M.lagda.md", "```agda\n-- comment");
           ("M.lagda.md", "```agda");

@@ -1100,7 +1100,7 @@ let latex bytes layer start stop =
       else Code
   | Foreign -> assert false
 
-let scan_layers tokens ~code_to_eof classify =
+let scan_layers tokens classify =
   let bytes = tokens.bytes in
   let length = String.length bytes in
   let rec line_end index =
@@ -1154,12 +1154,12 @@ let scan_layers tokens ~code_to_eof classify =
   let rec lines layer opened start =
     if start = length then
       match layer with
-      | Code when code_to_eof ->
+      | Code ->
           code length;
           if significant_count tokens = 0 then reject 0 length
       | Prose ->
           if significant_count tokens = 0 then reject 0 length else prose length
-      | Code | Foreign -> reject opened length
+      | Foreign -> reject opened length
     else
       match
         let stop = line_end start in
@@ -1188,15 +1188,15 @@ let scan_layers tokens ~code_to_eof classify =
 
 let scan_literate ~path ?max_bytes ?max_tokens ?max_depth ?max_diagnostics
     source =
-  let literate ?(code_to_eof = false) classify =
+  let literate classify =
     let tokens =
       create ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source
     in
-    scan_layers tokens ~code_to_eof classify;
+    scan_layers tokens classify;
     tokens
   in
   match source_suffix path with
-  | Some ".lagda.md" -> literate ~code_to_eof:true markdown
+  | Some ".lagda.md" -> literate markdown
   | Some (".lagda" | ".lagda.tex") -> literate latex
   | None when String.ends_with ~suffix:".lagda" (Filename.remove_extension path)
     ->

@@ -73,7 +73,7 @@ take zero xs = []
 take (suc n) [] = []
 take (suc n) (x ∷ xs) = x ∷ take n xs
 
-drop : ℕ → List ℕ → List ℕ
+drop : ∀ {A : Set} → ℕ → List A → List A
 drop zero xs = xs
 drop (suc n) [] = []
 drop (suc n) (x ∷ xs) = drop n xs
@@ -202,6 +202,30 @@ lossless : ∀ {S : Set} (begin : ℕ → S) (extend : S → ℕ → Maybe S) bs
   concat (spellings (Scan.lex begin extend bs) bs) ≡ bs
 lossless begin extend bs =
   concat-spellings (Scan.lex begin extend bs) bs (Scan.sum-lex begin extend bs)
+
+-- A literate prefix can contain both prose and earlier code. Skip its
+-- tokens in the spelling stream to recover exactly the final code region.
+drop-sum : ∀ m n (bs : List ℕ) → drop n (drop m bs) ≡ drop (m + n) bs
+drop-sum zero n bs = refl
+drop-sum (suc m) zero [] = refl
+drop-sum (suc m) (suc n) [] = refl
+drop-sum (suc m) n (b ∷ bs) = drop-sum m n bs
+
+remaining-spellings : ∀ ns ms bs →
+  drop (length ns) (spellings (ns ++ ms) bs) ≡ spellings ms (drop (sum ns) bs)
+remaining-spellings [] ms bs = refl
+remaining-spellings (n ∷ ns) ms bs =
+  trans (remaining-spellings ns ms (drop n bs))
+    (cong (spellings ms) (drop-sum n (sum ns) bs))
+
+final-code-lossless : ∀ {S : Set} (begin : ℕ → S) (extend : S → ℕ → Maybe S) ns (bs : List ℕ) →
+  let body = drop (sum ns) bs in
+  concat (drop (length ns) (spellings (ns ++ Scan.lex begin extend body) bs)) ≡ body
+final-code-lossless begin extend ns bs =
+  trans (cong concat (remaining-spellings ns (Scan.lex begin extend body) bs))
+    (lossless begin extend body)
+  where
+    body = drop (sum ns) bs
 
 ------------------------------------------------------------------------
 -- Recovery
