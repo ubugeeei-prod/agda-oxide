@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Groupoid quotients](history/2026_12_14_groupoid_quotients/README.md) bring upstream Cubical to 778 of 1,257 checked modules.
+
 [Repeated pattern variables](history/2026_12_14_repeated_pattern_variables/README.md) unlock [12 more files](history/2026_12_14_library_repeated_patterns/README.md) across abstract-binding-trees, agda-unimath and TypeTopology.
 
 [Reconstructing pairs](history/2026_12_14_retained_pair/README.md) unlocks [15 agda-unimath modules](history/2026_12_14_library_decompositions/README.md), including decompositions of function and pair types.
