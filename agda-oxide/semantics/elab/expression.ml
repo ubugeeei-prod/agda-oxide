@@ -301,10 +301,10 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
             _;
           };
         ],
-        {
-          form = Parse.Raw_app (({ form = Parse.Ident; _ } as head) :: args);
-          _;
-        } ) -> (
+        ({
+           form = Parse.Raw_app (({ form = Parse.Ident; _ } as head) :: args);
+           _;
+         } as body) ) -> (
       match Core.force e.core expected with
       | VPi ({ visibility = Explicit; _ }, domain, { body = Sort _; _ }) -> (
           match Core.force e.core domain with
@@ -321,7 +321,8 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
               List.exists (pending_interval_argument e ctx (text e name)) args
           | _ -> false)
       | type_ when Option.is_some (path_type e type_) ->
-          List.exists (pending_interval_argument e ctx (text e name)) args
+          let pending = pending_interval_argument e ctx (text e name) in
+          pending body || List.exists pending args
       | _ -> false)
   | _ -> false
 
@@ -645,6 +646,18 @@ let grouped_constructor e ctx (tree : Parse.expr Mixfix.tree) expected =
       | None -> tree)
   | _ -> tree
 
+(* An instance may compute the very first binder of a lambda. Inside
+   another lambda its search can wait for the outer domain to settle,
+   since that domain might expose instance fields. Keep the goal live
+   until checking the enclosing result has constrained those fields. *)
+let waits_for_instance e expected =
+  e.instance_obligations <> []
+  &&
+  match Core.force e.core expected with
+  | VBlocked (_, _, blocker) when blocker >= 0 ->
+      Instances.try_blocker e blocker = `Waiting
+  | _ -> false
+
 let rec check e ctx (expr : Parse.expr) expected =
   Core.tick e.core;
   Core.set_origin e.core expr.first;
@@ -674,6 +687,8 @@ let rec check e ctx (expr : Parse.expr) expected =
       (* An erased local operand can be quoted by a declaration whose
          signature is determined by its use. Splitting on a pair too
          early can tie the result family to the input projections. *)
+      postpone_lambda e ctx expr expected
+  | Parse.Lambda _ when waits_for_instance e expected ->
       postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, body) ->
       check_lambda e ctx expr.first (lambda_names e bindings) body expected
@@ -902,7 +917,20 @@ and check_lambda_tail ?continuation ~shared e inner token rest body target =
   | (name, _, Explicit, None, false, false, None, None) :: more
     when Options.cubical e.options <> `None
          && Option.is_none continuation
-         && (match Core.force e.core target with VFlex _ -> true | _ -> false)
+         && (match Core.force e.core target with
+            | VFlex _ -> true
+            | t when more = [] && Option.is_some (path_type e t) -> (
+                (* A grouped [λ p i → f (p i)] needs the same check as
+                   [λ p → λ i → f (p i)]. Its result is already a path,
+                   but a later operand can decide whether [p] is one too. *)
+                match body.form with
+                | Parse.Raw_app ({ form = Parse.Ident; _ } :: args) ->
+                    let pending =
+                      pending_interval_argument e inner (text e name)
+                    in
+                    pending body || List.exists pending args
+                | _ -> false)
+            | _ -> false)
          && List.for_all
               (fun binder ->
                 Core.tick e.core;
@@ -3360,6 +3388,9 @@ let rec resolve_lambda ~force e obligation =
             | Parse.Absurd_lambda visibility ->
                 waits_for_empty_domain e ctx (visibility_of visibility)
                   obligation.constructor_type
+            | Parse.Lambda _
+              when waits_for_instance e obligation.constructor_type ->
+                true
             | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
                 waits_for_telescope e ctx obligation.constructor_type
             | Parse.Lambda _ when Options.cubical e.options <> `None ->

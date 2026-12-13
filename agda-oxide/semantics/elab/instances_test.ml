@@ -193,6 +193,49 @@ test = use |}
       rejects ~bare:true (source numbers "0")
         "a lambda cannot have the type Nat";
       rejects ~bare:true (source "" "1") "No instance of type");
+  it "should wait for the outer domain before searching under a lambda"
+    (fun () ->
+      let source instances type_ result =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Bool using (Bool)
+
+data Code : Set₁ where
+  arr : (A : Set) → (A → Set) → Code
+|}
+        ^ instances
+        ^ {|
+El : Code → Set
+El (arr A B) = (x : A) → B x
+
+use : {{c : Code}} → El c → El c
+use f = f
+
+ex : |}
+        ^ type_ ^ "\nex = use (λ x → use (λ y → " ^ result ^ "))\n"
+      in
+      let arrow =
+        {|
+instance
+  arrow : {A : Set} {B : A → Set} → Code
+  arrow {A} {B} = arr A B
+|}
+      in
+      let both =
+        arrow ^ {|
+instance
+  extra : Code
+  extra = arr Nat (λ _ → Nat)
+|}
+      in
+      let ty = "Nat → Bool → Nat" in
+      accepts ~bare:true (source arrow ty "x");
+      accepts ~bare:true (source arrow "Nat → Bool → Bool" "y");
+      rejects ~bare:true (source arrow ty "y") "Bool !=< Nat";
+      rejects ~bare:true (source arrow "Nat → Nat" "x") "!=<";
+      rejects ~bare:true (source "" ty "x") "No instance of type Code";
+      rejects ~bare:true (source both ty "x") "Resolve instance argument");
   it "should resolve the instance that exposes a pattern lambda's next binder"
     (fun () ->
       let options = "{-# OPTIONS --safe #-}\n" in

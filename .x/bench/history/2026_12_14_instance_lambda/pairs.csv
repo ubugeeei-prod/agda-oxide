@@ -1,0 +1,17 @@
+workload,pair,build,wall_s,user_s,rss_bytes,instructions
+instance_lambda,1,try2,0.11,0.07,23478272,809510934
+instance_lambda,1,before,0.09,0.07,22511616,805782981
+instance_lambda,2,before,0.09,0.07,22937600,805839667
+instance_lambda,2,try2,0.08,0.06,22396928,804915608
+instance_lambda,3,try2,0.09,0.07,22380544,805108037
+instance_lambda,3,before,0.08,0.06,22888448,805741550
+instance_lambda,4,before,0.08,0.07,22528000,803936620
+instance_lambda,4,try2,0.09,0.07,22642688,801496162
+instance_lambda,5,try2,0.08,0.06,22773760,801240076
+instance_lambda,5,before,0.09,0.07,22675456,802286589
+instance_lambda,6,before,0.09,0.07,23101440,802605464
+instance_lambda,6,try2,0.09,0.07,22642688,801413623
+instance_lambda,7,try2,0.1,0.07,23166976,802161197
+instance_lambda,7,before,0.09,0.07,22986752,802293031
+instance_lambda,8,before,0.09,0.07,22462464,803083985
+instance_lambda,8,try2,0.08,0.07,22020096,800871946

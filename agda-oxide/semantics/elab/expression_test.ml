@@ -231,6 +231,34 @@ module _ (A : Set) (a b : A) where
       rejects ~bare:true (square "Tag b (λ i j → h j i)") "a != b of type A";
       rejects ~bare:true (ordinary "Tag a (λ i j → h j i)") "h i0 i != a";
       rejects ~bare:true (square "Family (λ i j → h i j ≡ i)") "I !=< A");
+  it "should wait for the domain of a grouped path lambda" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source ?(arg = "q") domain body =
+        {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+id : Nat → Nat
+id x = x
+choose : {A : Set} → (f : A → zero ≡ zero) → (f ≡ f) → A → zero ≡ zero
+choose f _ = f
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} _ = x
+test : (|}
+        ^ domain ^ ") → zero ≡ zero\ntest q = choose (λ p " ^ body ^ ") refl "
+        ^ arg ^ "\n"
+      in
+      let path = source "zero ≡ zero" in
+      let grouped = "i → id (p i)" in
+      let check = accepts ~bare:true ~options in
+      check (path grouped);
+      check (path "→ λ i → id (p i)");
+      check (path "i → p i");
+      let reject = rejects ~bare:true ~options in
+      reject (path "i → suc (p i)") "1 != 0";
+      reject (source "zero ≡ suc zero" grouped) "1 != 0";
+      reject (source "I → Nat" grouped) "p i0 != 0";
+      reject (source ~arg:"_" "zero ≡ zero" grouped) "p i0 != 0";
+      reject (path "(i : I) → id (p i)") "typed binder");
   it "should wait for the type of a local path used inside a path lambda"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

@@ -1033,17 +1033,23 @@ let resolve_obligation e ~final obligation =
    of an instance, for example an overloaded numeral used as an index.
    Search only for that blocker. Other operands can still constrain the
    remaining goals before the enclosing application finishes. *)
-let resolve_blocker e blocker =
+let try_blocker e blocker =
   match
     List.find_opt
-      (fun goal -> Metas.instance_meta goal = blocker)
+      (fun goal ->
+        Core.tick e.core;
+        Metas.instance_meta goal = blocker)
       e.instance_obligations
   with
-  | Some goal
-    when goal.instance_relevant && resolve_obligation e ~final:false goal ->
-      e.instance_obligations <- List.filter (( != ) goal) e.instance_obligations;
-      true
-  | _ -> false
+  | Some goal when goal.instance_relevant ->
+      if resolve_obligation e ~final:false goal then (
+        e.instance_obligations <-
+          List.filter (( != ) goal) e.instance_obligations;
+        `Resolved)
+      else `Waiting
+  | _ -> `Other
+
+let resolve_blocker e blocker = try_blocker e blocker = `Resolved
 
 (* The metavariable of an irrelevant instance argument, which stands under
    [Core.erased] in the application. Conversion can solve it from a checked
