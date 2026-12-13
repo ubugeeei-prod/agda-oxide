@@ -7,7 +7,8 @@
 
 [Dependent fibers](history/2026_12_13_dependent_fibers/README.md) tracks
 [library elaboration](history/2026_12_13_dependent_fibers/projects.md),
-parameterized squares and [family inversion](../decisions/1065_independent_family.md).
+parameterized squares, [family inversion](../decisions/1065_independent_family.md)
+and the [Circle.Induction timeout](../decisions/1066_circle_induction.md).
 
 ## Cubical evaluation
 

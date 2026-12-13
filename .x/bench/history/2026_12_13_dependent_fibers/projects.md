@@ -1,22 +1,21 @@
 # Additional project coverage
 
-At 68cc7ec9, 648 of 7,647 files passed (8.47%), 6,998 were rejected
-and one timed out. All 506 [previous successes](../2026_12_13_expanded_corpus/README.md)
-remained accepted. Matching paths added 101 in TypeTopology, 29 in
-agda-prelude, seven in agda-unimath, three in agda-stdlib-classes and
-two in categories. Each count includes imports and measures agx
-acceptance. Agda 2.8.0 smoke checks cover a subset.
+At 1e210ea7, **700 of 7,647 files passed (9.15%)**, 6,946 were
+rejected and one timed out. The 52 additions since 68cc7ec9 all
+come from agda-unimath after [inferring a constant family](../../../decisions/1065_independent_family.md).
+The paths, revisions and command arguments matched across runs.
+All 648 earlier successes were retained.
 
-| Project and revision | At 69d05041 | At 68cc7ec9 | Coverage |
+| Project and revision | At 68cc7ec9 | At 1e210ea7 | Coverage |
 | --- | ---: | ---: | ---: |
-| [agda_prelude](https://github.com/UlfNorell/agda-prelude/tree/4230566d3ae229b6a00258587651ac7bfd38d088) | 46 | 75 / 139 | 53.96% |
-| [standard_library_classes](https://github.com/agda/agda-stdlib-classes/tree/a21d7b5ed8326cbe2f10ac13bd3c6cbee12d2caf) | 41 | 44 / 98 | 44.90% |
+| [agda_prelude](https://github.com/UlfNorell/agda-prelude/tree/4230566d3ae229b6a00258587651ac7bfd38d088) | 75 | 75 / 139 | 53.96% |
+| [standard_library_classes](https://github.com/agda/agda-stdlib-classes/tree/a21d7b5ed8326cbe2f10ac13bd3c6cbee12d2caf) | 44 | 44 / 98 | 44.90% |
 | [standard_library_meta](https://github.com/agda/agda-stdlib-meta/tree/e0a5dd0fb46df9d056b1fe1296afec14e222a8ff) | 13 | 13 / 75 | 17.33% |
 | [agdarsec](https://github.com/gallais/agdarsec/tree/28c5233e905474f3b02cb97fe410beb60364ba80) | 10 | 10 / 27 | 37.04% |
 | [algebraic_graphs](https://github.com/algebraic-graphs/agda/tree/0fdb96c0233d9be83eba637f0434d0fd22aefb1d) | 6 | 6 / 12 | 50.00% |
 | [agda_core](https://github.com/jespercockx/agda-core/tree/0c2d2cf3a99c9687f6aae93ab0344f18e6a60dbc) | 0 | 0 / 25 | 0.00% |
-| [agda_unimath](https://github.com/UniMath/agda-unimath/tree/6ccc9c784201eb7c07f0cdc4eb646d20c5d36817) | 123 | 130 / 3071 | 4.23% |
-| [type_topology](https://github.com/martinescardo/TypeTopology/tree/db9692d2733ffa5dca6256b6ad35e61cc53ccce3) | 84 | 185 / 1035 | 17.87% |
+| [agda_unimath](https://github.com/UniMath/agda-unimath/tree/6ccc9c784201eb7c07f0cdc4eb646d20c5d36817) | 130 | 182 / 3071 | 5.93% |
+| [type_topology](https://github.com/martinescardo/TypeTopology/tree/db9692d2733ffa5dca6256b6ad35e61cc53ccce3) | 185 | 185 / 1035 | 17.87% |
 | [plfa](https://github.com/plfa/plfa.github.io/tree/e5cf3cfc81b95c09e3a648aee5012722ad80f116) | 16 | 16 / 26 | 61.54% |
 | [one_lab](https://github.com/the1lab/1lab/tree/d45acb1d16acb2472ade6f1cfbad4ba00867ad1c) | 0 | 0 / 763 | 0.00% |
 | [hott_agda](https://github.com/HoTT/HoTT-Agda/tree/1037d82edcf29b620677a311dcfd4fc2ade2faa6) | 0 | 0 / 341 | 0.00% |
@@ -34,7 +33,7 @@ acceptance. Agda 2.8.0 smoke checks cover a subset.
 | [generic_syntax](https://github.com/gallais/generic-syntax/tree/d8d217acee9d0573001c7ec3784151ced0219a6c) | 1 | 1 / 60 | 1.67% |
 | [system_f](https://github.com/sstucki/system-f-agda/tree/ea262cf7714cdb762643f10275c568596f57cd1d) | 0 | 0 / 9 | 0.00% |
 | [ps_lenses](https://github.com/kztk-m/ps-lenses-agda/tree/c528a6b831fea76ce684368b7e22eb4e81961a27) | 7 | 7 / 23 | 30.43% |
-| [categories](https://github.com/copumpkin/categories/tree/36f4181d751e2ecb54db219911d8c69afe8ba892) | 17 | 19 / 157 | 12.10% |
+| [categories](https://github.com/copumpkin/categories/tree/36f4181d751e2ecb54db219911d8c69afe8ba892) | 19 | 19 / 157 | 12.10% |
 | [cs410_17](https://github.com/pigworker/CS410-17/tree/ecf7c3bbe9b468eb72578d05c7dd4dfa913dce44) | 7 | 7 / 24 | 29.17% |
 | [hott_game](https://github.com/thehottgame/TheHoTTGame/tree/216c83ec24a9d17eb645f19716ede1bbdb7a0dc7) | 11 | 11 / 32 | 34.38% |
 | [books](https://github.com/ice1000/Books/tree/75f300599b1d2e50b6744ba03d0b78944ab93baf) | 1 | 1 / 1 | 100.00% |
@@ -50,7 +49,38 @@ acceptance. Agda 2.8.0 smoke checks cover a subset.
 | [x86_agda](https://github.com/UlfNorell/x86-agda/tree/f8fb86c255ef1e8f352bc398bf5ee08349fcc6c9) | 0 | 0 / 10 | 0.00% |
 | [ial](https://github.com/cedille/ial/tree/f3f0261904577e930bd7646934f756679a6cbba6) | 0 | 0 / 91 | 0.00% |
 
-## Reproduction
+## Reproduction at 1e210ea7
+
+Use the [same procedure](../2026_12_13_expanded_corpus/README.md#reproduction)
+for [23 projects with four workers](latest_23.json),
+[agda-unimath with eight](latest_unimath.json) and
+[16 projects with eight](latest_16.json). Each summary identifies
+the binary, manifest and per-file result hashes. Keep the
+[Circle.Induction timeout](../../../decisions/1066_circle_induction.md)
+in the total. Each source must pass with its imports.
+Only selected cases have an independent Agda 2.8.0 check.
+
+The same binary replayed all 1,187 [standard library paths](../2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155)
+in reference mode with four workers in batches of 1,024 and 163.
+Success lines and warnings matched 69d05041 byte for byte. All four
+modes reproduced the 171 pinned Cubical successes and 103 agda2hs
+successes. These results are separate from the table.
+
+The largest remaining clusters in agda-unimath are a missing
+copattern in `foundation-core/truncated-types.lagda.md:76` (1,237)
+and hidden applications in
+`foundation/dependent-products-propositions.lagda.md:65` (683)
+and `foundation/equality-dependent-function-types.lagda.md:50` (531).
+These counts group first diagnostics. Each file counts only once.
+
+## Earlier run at 68cc7ec9
+
+At 68cc7ec9, 648 of 7,647 files passed (8.47%), 6,998 were rejected
+and one timed out. All 506 [previous successes](../2026_12_13_expanded_corpus/README.md)
+remained accepted. Matching paths added 101 in TypeTopology, 29 in
+agda-prelude, seven in agda-unimath, three in agda-stdlib-classes and
+two in categories. Each count includes imports and measures agx
+acceptance. Agda 2.8.0 smoke checks cover a subset.
 
 Repeat the [original procedure](../2026_12_13_expanded_corpus/README.md#reproduction)
 for the [24 projects with five workers](projects_24.json) and
