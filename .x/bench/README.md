@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Undirected graphs and quotients](history/2026_12_14_library_graphs/README.md) add 74 agda-unimath files and one TypeTopology file, reaching 2,600 of 9,424.
+
 [Qualified sections](history/2026_12_14_qualified_sections/README.md) restore the correct record receiver in Cubical’s `Displayed.Weaken` and bring upstream coverage to 775 of 1,257 modules.
 
 [Dependent families and their importers](history/2026_12_14_library_families/README.md) add 79 files, bringing agda-unimath to 1,648 of 3,071 (53.66%).
