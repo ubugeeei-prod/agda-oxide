@@ -3051,17 +3051,25 @@ let () =
         equal_int ~expected:0 (depth st)
       in
       List.iter check [ Reference; Cached; Projection; Native ]);
-  it "should replay a transported function only when its result is forced"
+  it
+    "should replay a transported function when forcing or projecting its result"
     (fun () ->
-      let check eval_mode =
+      let check pair eval_mode =
         let st = create ~eval_mode () in
         let names, transp = transport_fixture st in
         let record = add st "R" set (datatype ~record:true ()) in
         let field = add st "run" set Axiom in
         complete st record [||] [| field |];
         let binder = explicit "i" in
+        let result = add st "Pair" set (datatype ~record:true ~eta:true ()) in
+        let fst = add st "fst" set Axiom and snd = add st "snd" set Axiom in
+        complete st result [||] [| fst; snd |];
+        let codomain = if pair then Def result else set in
         let domain =
-          Pi (binder, Def names.interval, Pi (binder, Def names.interval, set))
+          Pi
+            ( binder,
+              Def names.interval,
+              Pi (binder, Def names.interval, codomain) )
         in
         let plan = Function_field { level = Def level_zero; domain } in
         (match (global st record).definition with
@@ -3091,10 +3099,23 @@ let () =
           ~expected:(Eval.quote st 3 (VDef (transp, spine)))
           (Eval.quote st 3 applied);
         equal_int ~expected:3 (Eval.rigid_bound st applied);
-        assert_eq ~expected:(VRigid (0, suffix)) (Eval.force st applied);
+        let forced = Eval.force st applied in
+        if not pair then assert_eq ~expected:(VRigid (0, suffix)) forced
+        else
+          List.iteri
+            (fun index projection ->
+              let expected = Eval.project st forced index projection in
+              let observed = Eval.project st applied index projection in
+              assert_eq ~expected:(Eval.quote st 3 expected)
+                (Eval.quote st 3 observed))
+            [ fst; snd ];
         equal_int ~expected:0 (depth st)
       in
-      List.iter check [ Reference; Cached; Projection; Native ]);
+      List.iter
+        (fun mode ->
+          check false mode;
+          check true mode)
+        [ Reference; Cached; Projection; Native ]);
   it
     "should keep both projections if the field type or its level needs the \
      parent" (fun () ->

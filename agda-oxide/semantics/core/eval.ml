@@ -4400,8 +4400,10 @@ and arguments_of spine =
 
 and project st record field projection =
   match record with
+  (* A projection observes the result of the function. Replay its
+     applications first, so readback sees the computed record field. *)
   | VField_transport (id, spine) ->
-      VField_transport (id, EProj (field, projection) :: spine)
+      project st (force_field_transport st id spine) field projection
   | VCall (_, _, result) -> project st result field projection
   | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
   | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)
