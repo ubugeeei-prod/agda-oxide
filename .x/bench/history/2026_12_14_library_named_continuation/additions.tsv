@@ -1,0 +1,16 @@
+file	definitions
+.x/fixtures/git/agda_unimath/src/group-theory/category-of-group-actions.lagda.md	5
+.x/fixtures/git/agda_unimath/src/group-theory/category-of-orbits-groups.lagda.md	5
+.x/fixtures/git/agda_unimath/src/group-theory/isomorphisms-concrete-groups.lagda.md	1
+.x/fixtures/git/agda_unimath/src/group-theory/isomorphisms-group-actions.lagda.md	39
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Set/Interval.agda	863
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Set/Non-empty.agda	629
+.x/fixtures/git/standard_library_meta/Reflection/Utils/TCI.agda	62
+.x/fixtures/git/standard_library_meta/Reflection/Utils/TCM.agda	32
+.x/fixtures/git/standard_library_meta/Tactic/AnyOf.agda	5
+.x/fixtures/git/type_topology/source/DiscreteGraphicMonoids/AffineMonad.lagda	110
+.x/fixtures/git/type_topology/source/DiscreteGraphicMonoids/Free.lagda	96
+.x/fixtures/git/type_topology/source/DiscreteGraphicMonoids/Monad.lagda	80
+.x/fixtures/git/type_topology/source/DiscreteGraphicMonoids/index.lagda	0
+.x/fixtures/git/type_topology/source/RelativeMonadOnStructuredTypes/NELWR.lagda	76
+.x/fixtures/git/type_topology/source/RelativeMonadOnStructuredTypes/index.lagda	0

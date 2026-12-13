@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Fifteen additional files](history/2026_12_14_library_named_continuation/README.md) pass across four projects, including three reflection modules after [resolving named arguments](history/2026_12_14_named_continuation/README.md).
+
 [New Cubical checks](history/2026_12_14_poset_patterns/README.md) bring the upstream inventory to 790 of 1,257 files.
 
 [New Cubical checks](history/2026_12_14_binary_universe/README.md) bring the upstream inventory to 788 of 1,257 files.
