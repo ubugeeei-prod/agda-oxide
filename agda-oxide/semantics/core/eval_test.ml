@@ -2933,6 +2933,55 @@ let () =
         equal_int ~expected:0 (depth st)
       in
       List.iter check [ Reference; Projection; Cached; Native ]);
+  it "should leave a transported path under its eliminator until conversion"
+    (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let names, transp = transport_fixture st in
+        let path = add st "PathP" set Axiom in
+        let path_elim = add st "apply" set (Primitive Path_apply) in
+        let union =
+          add st "por" set (Primitive (Partial_union names.endpoints))
+        in
+        let hcomp =
+          add st "hcomp" set (Primitive (Kan (Homogeneous_composition, names)))
+        in
+        st.faces <-
+          {
+            st.faces with
+            path;
+            path_elim;
+            union;
+            hcomp;
+            endpoints = names.endpoints;
+          };
+        let level = VLevel (0, []) in
+        let constant v = VLam (explicit "i", { env = [ v ]; body = Var 1 }) in
+        let family = constant (VRigid (0, [])) in
+        let x = VRigid (1, []) and y = VRigid (2, []) in
+        let line =
+          constant (VDef (path, [ EApp y; EApp x; EApp family; EApp level ]))
+        in
+        let moved =
+          Eval.apply_global st transp
+            [
+              constant level;
+              line;
+              VDef (names.endpoints.zero, []);
+              VRigid (3, []);
+            ]
+        in
+        let at = VRigid (4, []) in
+        let args = [ level; family; x; y; moved; at ] in
+        let before = remaining_steps st in
+        let result = Eval.apply_global st path_elim args in
+        equal_int ~expected:1 (before - remaining_steps st);
+        assert_eq
+          ~expected:(VDef (path_elim, List.rev_map (fun v -> EApp v) args))
+          result;
+        equal_int ~expected:0 (depth st)
+      in
+      List.iter check [ Reference; Cached; Native; Projection ]);
   let path_fixture st =
     let names, _ = transport_fixture st in
     let id = add st "apply" set (Primitive Path_apply) in

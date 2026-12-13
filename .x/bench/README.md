@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Deferred transport](history/2026_12_13_path_demand/README.md) restores
+Codata.Everything under the default budget and explains the two Cubical totals.
+
 [Two-sphere](history/2026_12_13_two_sphere/README.md) checks dependent
 path transport and cube inference, bringing the upstream total to 512.
 
