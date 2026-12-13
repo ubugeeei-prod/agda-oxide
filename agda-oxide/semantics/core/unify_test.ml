@@ -5057,6 +5057,37 @@ let () =
           let invalidated = run mode true in
           equal_int ~expected:(invalidated + 2) (run mode false))
         [ Reference; Projection; Cached; Native ]);
+  it "should compare systems over applied carriers at ordinary spine cost"
+    (fun () ->
+      let st = create () in
+      let zero, one, _, join, negate = interval st in
+      let id = function VDef (id, []) -> id | _ -> fail "expected endpoint" in
+      let names = { zero = id zero; one = id one; min = -1; max = -1 } in
+      let family =
+        add_global st ~name:"F"
+          ~type_:(Pi (explicit "_", set, set))
+          ~type_value:(eval st [] (Pi (explicit "_", set, set)))
+          Axiom
+      in
+      let target = VDef (family, [ EApp (variable 0) ]) in
+      let extent = join (variable 1) (negate (variable 1)) in
+      let spine base =
+        let proof = { (explicit "o") with irrelevant = true } in
+        let sides =
+          VLam (explicit "i", { env = [ base ]; body = Lam (proof, Var 2) })
+        in
+        spine_of [ zero_level; target; extent; sides; base ]
+      in
+      let left = spine (variable 2) and right = spine (variable 2) in
+      let cost compare =
+        let before = remaining_steps st in
+        compare left right;
+        before - remaining_steps st
+      in
+      let compare a b = Unify.unify_composition st Read 3 names a b in
+      let expected = cost (fun a b -> Unify.unify_spine st Read 3 a b) in
+      equal_int ~expected (cost compare);
+      mismatch (fun () -> compare left (spine (variable 0))));
   it "should compare partial elements only where their face holds" (fun () ->
       let st = create () in
       let zero, one, _, join, negate = interval st in

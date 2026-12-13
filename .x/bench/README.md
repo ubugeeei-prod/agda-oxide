@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Composition comparison cost](history/2026_12_13_composition_cost/README.md)
+records the memory regression, the bounded rerun and 18 retained successes.
+
 [Recursive finite indices](history/2026_12_13_recursive_fin/README.md)
 checks 477 upstream roots including recursive finite indices.
 

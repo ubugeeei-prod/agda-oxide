@@ -1506,11 +1506,25 @@ and substitute_faces st names level map value =
 
 (* A composition system supplies a partial element at every interval
    point. Compare its images on the common face after checking the
-   carrier, extent and base. Leave a flexible system intact for solving. *)
+   carrier, extent and base. The mapped element rule produces closed
+   datatype targets. Keep ordinary spine comparison elsewhere. Opening
+   nested systems over parameterized carriers can duplicate the entire
+   surrounding environment at every face. *)
 and unify_composition st (mode @ local) level names left right =
   match (left, right) with
-  | ( EApp base :: EApp sides :: (EApp face :: [ _; _ ] as prefix),
-      EApp other :: EApp sides' :: (EApp _ :: [ _; _ ] as prefix') ) ->
+  | ( EApp base
+      :: EApp sides
+      :: (EApp face :: [ EApp (VDef (id, [])); _ ] as prefix),
+      EApp other
+      :: EApp sides'
+      :: (EApp _ :: [ EApp (VDef (id', [])); _ ] as prefix') )
+    when id = id'
+         &&
+         match (global st id).definition with
+         | Datatype info ->
+             info.defined && (not info.record) && info.parameters = 0
+             && info.indices = 0
+         | _ -> false ->
       unify_spine st mode level prefix prefix';
       let flexible value =
         match force st value with VFlex _ -> true | _ -> false
