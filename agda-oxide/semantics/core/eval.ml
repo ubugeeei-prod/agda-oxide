@@ -2427,11 +2427,9 @@ and path_body st path point =
   match path with
   | VLam (_, closure) -> This (instantiate st closure point)
   | VDef (head, _) when awaits_arguments st head -> This (apply st path point)
-  (* Keep transport under the path eliminator until conversion needs
-     its value. Unify.path_unfold applies it at the stored point. Opening
-     every transported path here also expands discarded endpoints. *)
-  | VDef (head, spine) when path_composition st head spine ->
-      This (apply st path point)
+  (* Keep Kan operations under the path eliminator until conversion needs
+     its value. The eliminator stores both endpoints and the interior
+     coordinate. [Unify.path_unfold] applies the operation at that point. *)
   | _ -> Null
 
 and awaits_arguments st id =

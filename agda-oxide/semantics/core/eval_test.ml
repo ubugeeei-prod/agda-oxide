@@ -3097,8 +3097,9 @@ let () =
         equal_int ~expected:0 (depth st)
       in
       List.iter check [ Reference; Projection; Cached; Native ]);
-  it "should leave a transported path under its eliminator until conversion"
-    (fun () ->
+  it
+    "should leave path transport and composition under the eliminator until \
+     conversion" (fun () ->
       let check eval_mode =
         let st = create ~eval_mode () in
         let names, transp = transport_fixture st in
@@ -3136,19 +3137,40 @@ let () =
             ]
         in
         let at = VRigid (4, []) in
-        let args = [ level; family; x; y; moved; at ] in
-        let before = remaining_steps st in
-        let result = Eval.apply_global st path_elim args in
-        equal_int ~expected:1 (before - remaining_steps st);
-        let spine = List.rev_map (fun v -> EApp v) args in
-        assert_eq ~expected:(VDef (path_elim, spine)) result;
         let field = add st "fst" set Axiom in
-        let before = remaining_steps st in
-        let projected = Eval.project st result 0 field in
-        equal_int ~expected:0 (before - remaining_steps st);
-        assert_eq
-          ~expected:(VDef (path_elim, EProj (0, field) :: spine))
-          projected;
+        let carrier = Eval.apply st line at in
+        let composed =
+          Eval.apply_global st hcomp
+            [ level; carrier; VRigid (5, []); VRigid (6, []); VRigid (7, []) ]
+        in
+        let observe path point =
+          Eval.apply_global st path_elim [ level; family; x; y; path; point ]
+        in
+        List.iter
+          (fun path ->
+            let before = remaining_steps st in
+            let result = observe path at in
+            equal_int ~expected:1 (before - remaining_steps st);
+            let spine = spine_of [ level; family; x; y; path; at ] in
+            assert_eq ~expected:(VDef (path_elim, spine)) result;
+            let before = remaining_steps st in
+            let projected = Eval.project st result 0 field in
+            equal_int ~expected:0 (before - remaining_steps st);
+            assert_eq
+              ~expected:(VDef (path_elim, EProj (0, field) :: spine))
+              projected;
+            assert_eq ~expected:x
+              (observe path (VDef (names.endpoints.zero, [])));
+            assert_eq ~expected:y
+              (observe path (VDef (names.endpoints.one, []))))
+          [ moved; composed ];
+        (* Demanding the interior still composes the walls and the base. *)
+        (match Eval.apply st composed at with
+        | VDef (op, [ EApp base; EApp (VLam _); _; EApp fibre; _ ]) ->
+            equal_int ~expected:hcomp op;
+            assert_eq ~expected:(VRigid (0, [])) fibre;
+            assert_eq ~expected:(observe (VRigid (7, [])) at) base
+        | _ -> fail "composition did not compute at the requested point");
         equal_int ~expected:0 (depth st)
       in
       List.iter check [ Reference; Cached; Native; Projection ]);
