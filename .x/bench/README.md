@@ -26,6 +26,9 @@ and the [Circle.Induction timeout](../decisions/1066_circle_induction.md).
 
 ## Cubical evaluation
 
+[Dependent pairs](history/2026_12_13_dependent_pairs/README.md) checks
+the cost of transporting the second projection.
+
 [Projected lines](history/2026_12_13_projected_lines/README.md) checks
 displayed functor associativity and non-eta endpoint changes.
 

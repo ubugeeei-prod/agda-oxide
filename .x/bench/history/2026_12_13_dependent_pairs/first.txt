@@ -1,0 +1,8 @@
+Cubical/Categories/Instances/Discrete.agda
+Cubical/Categories/Instances/Terminal.agda
+Cubical/Categories/Instances/DisplayOverTerminal.agda
+Cubical/Categories/Instances/TotalCategory/Base.agda
+Cubical/Categories/Displayed/Reasoning.agda
+Cubical/Categories/Displayed/Section/Base.agda
+Cubical/Categories/Displayed/HLevels.agda
+Cubical/Categories/Displayed/Section.agda
