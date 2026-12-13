@@ -625,14 +625,14 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
            Keep the same final conversion check after termination. *)
         let mixed (node : node) =
           match node.body with
-          | Some
-              {
-                form =
-                  Parse.Ext_lambda
-                    (_, { patterns = { form = Parse.Dot _; _ } :: _; _ } :: _);
-                _;
-              } ->
-              true
+          | Some { form = Parse.Ext_lambda (_, { patterns; _ } :: _); _ } ->
+              (* Mixed branches move trailing arguments of the receiver
+                 before the projection in the field clause. *)
+              List.exists
+                (fun (pattern : Parse.expr) ->
+                  Core.tick e.core;
+                  match pattern.form with Parse.Dot _ -> true | _ -> false)
+                patterns
           | _ -> false
         in
         if higher tree || List.exists mixed nodes then Some id else None

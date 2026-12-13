@@ -1450,12 +1450,30 @@ let check e group =
         else Ordinary
     | _ -> Ordinary
   in
+  let bind_count id =
+    let rec binds = function Bind rest -> 1 + binds rest | _ -> 0 in
+    List.fold_left
+      (fun found (other, _, _, tree) ->
+        if other = id then binds tree else found)
+      0 functions
+  in
+  (* Only a variable or a constructor applied to variables gives the selected
+     branch its original structural arguments without unfolding a call. *)
+  let variable = function Var _ -> true | _ -> false in
+  let direct term =
+    Core.tick core;
+    match Core.spine_view [] term with
+    | Var _, [] -> true
+    | Con _, fields -> List.for_all variable fields
+    | _ -> false
+  in
   (* Agda's [tryReduceNonRecursiveClause]: a call to a function of the
      caller's strongly connected component is replaced by the right side of
      the clause its arguments select, when that clause mentions no function
      of the component. The call then disappears, and the calls in an
      argument remain only where the right side uses that argument. *)
   let reduce_away ?field caller callee env arguments =
+    let inputs = arguments in
     match
       ( List.find_opt (fun (other, _, _, _) -> other = callee) functions,
         Hashtbl.find_opt component caller )
@@ -1490,24 +1508,39 @@ let check e group =
                   (count + 1) (None :: sources) ((count, term) :: bound)
                   arguments
           | Body term when Option.is_some field -> (
-              (* A mixed branch returns a copattern helper applied
-                 to its captured variables. Only a field whose own
-                 component has already passed termination is independent
-                 of the current cycle. The caller scans all arguments. *)
+              (* A mixed branch captures variables and may leave trailing
+                 arguments for the helper. Require a saturated receiver. *)
               match (field, Core.spine_view [] term) with
-              | Some (owner, index), (Def helper, args)
-                when arguments = []
-                     && List.for_all
-                          (function Var _ -> true | _ -> false)
-                          args -> (
+              | Some ((owner, index), parameters, size), (Def helper, args)
+                when List.for_all variable args -> (
                   match Hashtbl.find_opt copatterns helper with
-                  | Some (record, fields)
-                    when record = owner && index >= 0
-                         && index < Iarray.length fields -> (
-                      match
-                        Hashtbl.find_opt component (Iarray.get fields index)
-                      with
+                  | Some (data, fields)
+                    when data = owner && index >= 0
+                         && index < Iarray.length fields
+                         && bind_count helper
+                            = List.length args + List.length arguments -> (
+                      let target = Iarray.get fields index in
+                      match Hashtbl.find_opt component target with
                       | Some id when Hashtbl.mem confirmed id -> Some []
+                      | Some id
+                        when id = root && arguments <> [] && target <> caller
+                             && (not (Hashtbl.mem copatterns target))
+                             && List.for_all direct inputs
+                             && List.for_all
+                                  (fun (_, term) -> direct term)
+                                  bound ->
+                          (* Keep the edge inside the component. The caller
+                             still visits every argument, including endpoints. *)
+                          let captured = function
+                            | Var i -> Lazy.force (List.nth values i)
+                            | _ -> opaque
+                          in
+                          record
+                            ~corner:(corner ~guarded:false caller 0)
+                            caller (Lazy.force parameters) size target
+                            (List.map captured args
+                            @ List.map (shape env) arguments);
+                          Some []
                       | _ -> None)
                   | _ -> None)
               | _ -> None)
@@ -1742,12 +1775,30 @@ let check e group =
       match Ids.find_opt e.session.fields projection with
       | Some field when (not guarded_group) && Hashtbl.length copatterns > 0
         -> (
+          let selected callee args =
+            group_member callee functions
+            && Option.is_some
+                 (reduce_away ~field:(field, parameters, size) caller callee env
+                    args)
+          in
+          let visit = calls ~guarded:false caller parameters env size in
           match Core.spine_view [] receiver with
-          | Def callee, args
-            when group_member callee functions
-                 && Option.is_some (reduce_away ~field caller callee env args)
-            ->
-              List.iter (calls ~guarded:false caller parameters env size) args
+          | Def callee, args when selected callee args -> List.iter visit args
+          | Def id, [ level; family; left; right; path; point ]
+            when core.faces.path >= 0
+                 && (Core.global core id).definition = Primitive Path_apply -> (
+              (* The interval belongs to the receiver. Check its implicit
+                 arguments just as for an unprojected path application. *)
+              match Core.spine_view [] path with
+              | Def callee, args when selected callee (args @ [ point ]) ->
+                  let endpoint = boundary_calls caller parameters env size in
+                  visit level;
+                  visit family;
+                  endpoint left;
+                  endpoint right;
+                  List.iter visit args;
+                  visit point
+              | _ -> fallback ())
           | _ -> fallback ())
       | _ -> fallback ()
     in
@@ -2068,17 +2119,11 @@ let check e group =
   (* The columns of a function defined by the clauses of a field: those of
      the function the field belongs to come first, and the projection
      between them is coinductive or not. *)
-  let rec binds = function Bind rest -> 1 + binds rest | _ -> 0 in
   let rec segments id =
     match Hashtbl.find_opt parents id with
     | None -> [ (0, false) ]
     | Some (parent, record, _) ->
-        let before =
-          List.fold_left
-            (fun found (other, _, _, tree) ->
-              if other = parent then binds tree else found)
-            0 functions
-        in
+        let before = bind_count parent in
         let coinductive =
           Ids.mem e.session.coinductive record
           || builtin e "INFINITY" = Some record

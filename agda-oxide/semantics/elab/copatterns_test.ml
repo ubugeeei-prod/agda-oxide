@@ -334,6 +334,59 @@ f (test (suc m)) n = |}
       rejects ~bare:true ~options
         (source "n" "f (test (suc m)) (law (test (suc m)) n i)")
         "termination checking failed for test");
+  it "should check a sibling after trailing arguments in a mixed path branch"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source f law =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+record R : Set where
+  constructor mk
+  field
+    f : Nat
+    law : f ≡ f
+open R
+test : (m n : Nat) → mk n (λ _ → n) ≡ mk n (λ _ → n)
+test zero n j = mk n (λ _ → n)
+test (suc m) n j .f = |}
+        ^ f ^ "\ntest (suc m) n j .law i = " ^ law ^ "\n"
+      in
+      let first = "test (suc m) n j .f" in
+      accepts ~bare:true ~options (source "n" first);
+      accepts ~bare:true ~options (source "n" "f (test (suc m) n j)");
+      rejects ~bare:true ~options
+        (source "n" ("suc (" ^ first ^ ")"))
+        "at the endpoint i0";
+      rejects ~bare:true ~options (source first first)
+        "termination checking failed for test";
+      rejects ~bare:true ~options
+        (source "n" "test (suc m) n j .law i")
+        "termination checking failed for test");
+  it "should retain the recursive edge when a sibling computes by induction"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source argument =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+record R : Set where
+  constructor mk
+  field
+    f : Nat
+    law : f ≡ f
+open R
+test : Nat → Nat → R
+test zero n = mk n (λ _ → n)
+test (suc m) n .f = suc (test |}
+        ^ argument ^ {| n .f)
+test (suc m) n .law i = test (suc m) n .f
+|}
+      in
+      accepts ~bare:true ~options (source "m");
+      rejects ~bare:true ~options (source "(suc m)")
+        "termination checking failed for test");
   it "should distinguish a sibling projection from a mixed field cycle"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
