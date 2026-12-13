@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Nested eta pairs](history/2026_12_14_nested_pair/README.md) let the checker infer the missing levels in Cubical's Poset. The larger control stayed at 0.54 seconds.
+
 [Contextual module aliases](../decisions/1231_contextual_as.md) kept parser allocations flat. Median CPU time rose 3% on 4,000 declarations.
 
 [Recursive calls in case splits](history/2026_12_14_guarded_calls/README.md) spend fuel only in the selected arm. Reused native allocations stayed flat on the sequential control.

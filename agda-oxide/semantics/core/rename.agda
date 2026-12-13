@@ -439,3 +439,45 @@ module EmptyField (A B : Set) where
 
   computes : (p : Payload) → result p ≡ contents p
   computes p = refl
+
+-- The inverse of an argument with a pair in each field reads two
+-- projections. Check all four choices on arbitrary packed inputs.
+module NestedPair where
+  open import Agda.Builtin.Sigma using (Σ; _,_)
+
+  Pair : Set
+  Pair = Σ ℕ (λ _ → ℕ)
+
+  Box : Set
+  Box = Σ Pair (λ _ → Pair)
+
+  module Read (read : Box → ℕ)
+              (select : ℕ → ℕ → ℕ → ℕ → ℕ)
+              (compute : ∀ a b c d → read ((a , b) , (c , d)) ≡ select a b c d) where
+    result = read
+
+  open Read _ (λ a b c d → a) (λ a b c d → refl) using () renaming (result to aa)
+  open Read _ (λ a b c d → b) (λ a b c d → refl) using () renaming (result to ab)
+  open Read _ (λ a b c d → c) (λ a b c d → refl) using () renaming (result to ba)
+  open Read _ (λ a b c d → d) (λ a b c d → refl) using () renaming (result to bb)
+
+  restore : (p : Box) → ((aa p , ab p) , (ba p , bb p)) ≡ p
+  restore p = refl
+
+-- An inferred level can depend on explicit level parameters outside
+-- two nested input patterns.
+module NestedLevels where
+  open import Agda.Primitive using (Level; lsuc)
+  open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+
+  private variable a b : Level
+
+  Box : (a : Level) → Set (lsuc a)
+  Box a = Σ (Set a) (λ A → Σ A (λ _ → A))
+
+  Carrier : (X : Box a) (Y : Box b) → (fst X → fst Y) → Set _
+  Carrier (A , (x , y)) (B , (u , v)) f = A → B
+
+  computes : (X : Box a) (Y : Box b) (f : fst X → fst Y)
+           → Carrier X Y f ≡ (fst X → fst Y)
+  computes X Y f = refl

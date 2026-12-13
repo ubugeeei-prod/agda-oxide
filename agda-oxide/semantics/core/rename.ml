@@ -114,7 +114,7 @@ let rec invert_spine st spine = exclave_
                  && not
                       (Array.exists Fun.id
                          (Term.datatype_info st data).Term.irrelevant) -> (
-              match invert_fields st map domain fields with
+              match invert_fields st map domain constructor fields with
               | Some map ->
                   Some (domain + 1, (record_key domain, constructor) :: map)
               | None -> None)
@@ -132,7 +132,7 @@ let rec invert_spine st spine = exclave_
    field first: each a distinct variable, or a projection or a projection
    of a projection of one, that no other argument mentions. The unique
    constructor of a fieldless eta record contributes no variables. *)
-and invert_fields st (map @ local) domain fields = exclave_
+and invert_fields st (map @ local) domain constructor fields = exclave_
   let count = List.length fields in
   let rec go (map @ local) index fields = exclave_
     match fields with
@@ -142,6 +142,25 @@ and invert_fields st (map @ local) domain fields = exclave_
           go ((key, field_position domain index) :: map) (index - 1) rest
         in
         match Eval.force st field with
+        | Term.VCon (id, [ Term.VRigid (y, []); Term.VRigid (x, []) ])
+          when id = constructor && count = 2 && x <> y
+               && (not
+                     (mapped x map || projected x map || mapped y map
+                    || projected y map))
+               &&
+               let info = Term.constructor_info st id in
+               let record = Term.datatype_info st info.datatype in
+               record.defined && Array.length record.projections = 2 ->
+            (* For a binary eta record, slots 0 and 1 denote direct
+               projections. Reusing its constructor in a field permits
+               two more projections per field, numbered 2 through 5. *)
+            Term.tick st;
+            let first = 2 + (2 * index) in
+            go
+              ((x, field_position domain first)
+              :: (y, field_position domain (first + 1))
+              :: map)
+              (index - 1) rest
         | Term.VCon (id, [])
           when let info = Term.constructor_info st id in
                info.Term.fields = 0
@@ -189,7 +208,11 @@ and invert_fields st (map @ local) domain fields = exclave_
             go map (index - 1) rest
         | _ -> None)
   in
-  if count >= field_limit then None else go map (count - 1) fields
+  if
+    count >= field_limit
+    || count <> (Term.constructor_info st constructor).Term.fields
+  then None
+  else go map (count - 1) fields
 
 let invert st spine = exclave_ invert_spine st spine
 let absent = -2
@@ -291,10 +314,15 @@ let parameter st domain (inverse @ local) at =
         match position (record_key slot) map with
         | This constructor ->
             let data = (Term.constructor_info st constructor).Term.datatype in
-            Term.Proj
-              ( Term.Var (domain - slot - 1),
-                field,
-                (Term.datatype_info st data).Term.projections.(field) )
+            let projections = (Term.datatype_info st data).Term.projections in
+            let root = Term.Var (domain - slot - 1) in
+            if Array.length projections = 2 && field >= 2 then
+              let outer = (field - 2) / 2 and inner = field mod 2 in
+              Term.Proj
+                ( Term.Proj (root, outer, projections.(outer)),
+                  inner,
+                  projections.(inner) )
+            else Term.Proj (root, field, projections.(field))
         | Null ->
             raise (Term.Internal "record argument without its constructor"))
     | Identity | Dense _ ->

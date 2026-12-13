@@ -1384,6 +1384,40 @@ let () =
       check ~extra:[ Term.EApp a ] a false;
       check ~irrelevant:true a false;
       check ~frozen:true a false);
+  it "should invert both levels of a nested eta pair" (fun () ->
+      let st = Term.create () in
+      let constructor, _, _ = pair st ~irrelevant:false in
+      let pack a b = Term.VCon (constructor, [ b; a ]) in
+      let x, y, z, w = (variable 0, variable 1, variable 2, variable 3) in
+      let argument = pack (pack x y) (pack z w) in
+      let solve ?(frozen = false) arg value =
+        let meta = Term.fresh_meta st in
+        if frozen then Term.freeze_meta st meta;
+        let left = Term.VFlex (meta, [ Term.EApp arg ]) in
+        Unify.equate st 5 left value;
+        (Term.meta_solved st meta, Unify.convertible st 5 left value)
+      in
+      List.iter
+        (fun value -> assert_eq ~expected:(true, true) (solve argument value))
+        [ x; y; z; w ];
+      let blocked = assert_eq ~expected:(false, false) in
+      blocked (solve argument (variable 4));
+      blocked (solve ~frozen:true argument x);
+      blocked (solve (pack (pack x x) y) x);
+      blocked (solve (pack x (pack x y)) x);
+      blocked (solve (pack (pack x y) (pack z x)) x);
+      blocked (solve (pack x (pack y (pack z w))) w);
+      blocked (solve (Term.VCon (constructor, [ pack x y ])) x);
+      blocked (solve (Term.VCon (constructor, [ x; y; z ])) x);
+      let other, _, _ = pair st ~irrelevant:false in
+      blocked (solve (pack x (Term.VCon (other, [ z; y ]))) y);
+      let data = (Term.constructor_info st constructor).Term.datatype in
+      let info = Term.datatype_info st data in
+      info.Term.eta <- false;
+      blocked (solve argument x);
+      info.eta <- true;
+      info.irrelevant <- [| false; true |];
+      blocked (solve argument w));
   it "should invert an eta record constructor of variables in a family"
     (fun () ->
       (* Agda 2.8.0's [inverseSubst] maps the fields of [?F (x , y) z] to
