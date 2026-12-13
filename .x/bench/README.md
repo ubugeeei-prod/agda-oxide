@@ -2,6 +2,11 @@
 
 ## Project coverage
 
+[Function lines, operation laws and squares](history/2026_12_14_function_lines/README.md)
+bring upstream Cubical to 745 confirmed modules. The separate v0.9
+run now passes 172. Reusing identical lambda closures reduces the
+GroupPath prefix's peak RSS by 35% in the combined build.
+
 [The universal property of sheafification](history/2026_12_14_path_fields/README.md)
 brings upstream Cubical to 742 confirmed modules.
 

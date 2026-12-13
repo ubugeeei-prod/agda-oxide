@@ -61,24 +61,20 @@ and generalized predicates in pattern lambdas.
 [Internal checks on dependencies](../.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#source-checks-against-agda-280)
 and equivalence of elaborated terms remain open.
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_014ef8eb/cubical.json)
-accepted 171 of 1,091 modules with no incomplete checks. The
-[local face comparison change](../.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#cubical-gains)
-allows Foundations.HLevels.Extend to check. Of the 920
-rejections, 747 first reached `Equiv.Properties:195:74`, where
-[Agda's ordinary and internal checks disagree](../.x/decisions/0705_square_endpoint_oracle.md).
-The [corner model](../.x/decisions/0837_square_corner_conversion.md)
-distinguishes the two endpoints. Another 173 checks encounter
-`--lossy-unification`. Slice.Base now checks all 126 definitions.
-On the [corner-only copy](../.x/bench/history/2026_12_13_generated_swaps/README.md#direct-importers),
-all 21 checks that stopped at Functions.Embedding now advance. Two pass.
-The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_014ef8eb/README.md#upstream-cubical)
-accepted 373 of 1,257 modules, up from 323. Those 373 and 104 more
-passed the [follow-up check](../.x/bench/history/2026_12_13_recursive_fin/README.md).
-The full run still had 527 resource limits and ten timeouts.
-The [cumulative upstream list](../.x/bench/history/2026_12_13_lattices/README.md)
-includes lattices, finite sets, graphs and presheaf Kan extensions. See the
-[package table](../README.md#pinned-package-coverage) for the latest counts.
+### Cubical compatibility
+
+We track [upstream Cubical at f92da774](../.x/bench/history/2026_12_14_function_lines/README.md).
+The replay at ef587a0e checked 745 distinct modules with their imports.
+GroupPath and SmashProduct.Base still reach the work limit.
+See the [package table](../README.md#pinned-package-coverage) for current totals.
+
+The [v0.9 comparison](../.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09)
+checks the original release. All 919 remaining failures first reach
+`Equiv.Properties:195:74`. Agda 2.8.0 accepts the module in ordinary
+mode but its [internal check detects a corner mismatch](../.x/decisions/0705_square_endpoint_oracle.md).
+Upstream Cubical corrected that corner. The [corner model](../.x/decisions/0837_square_corner_conversion.md)
+distinguishes the endpoints.
+
 [Individual checks](../.x/bench/history/2026_12_13_abgroup_readback/README.md#independent-checks)
 of Algebra.AbGroup.Base, Instances.DirectProduct and Instances.Hom
 finished within 30 seconds each.
