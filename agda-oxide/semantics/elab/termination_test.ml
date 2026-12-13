@@ -820,6 +820,31 @@ ping n = pong n
 pong n = ping n
 |}
         "termination checking failed");
+  it "should preserve descent through a projected function field" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let program argument =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Sigma
+data Tree : Set where
+  leaf : Tree
+  node : Σ (Bool → Tree) (λ _ → Bool) → Tree
+choose : Σ (Bool → Tree) (λ _ → Bool) → Bool → Tree
+choose p b = node p
+walk : Tree → Bool
+walk leaf = true
+walk (node p) = walk (|}
+        ^ argument ^ ")\n"
+      in
+      accepts ~bare:true ~options (program "fst p false");
+      accepts ~bare:true ~options (program "p .fst false");
+      let reject argument =
+        rejects ~bare:true ~options (program argument)
+          "termination checking failed for walk"
+      in
+      reject "node p";
+      reject "choose p false";
+      reject "node (fst p , true)");
   it "should combine a record projection with descent through a datatype"
     (fun () ->
       accepts

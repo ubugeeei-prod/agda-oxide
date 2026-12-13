@@ -1026,7 +1026,7 @@ let check e group =
   in
   let rec receiver parameters arguments =
     match (parameters, arguments) with
-    | 0, [ record ] -> Some record
+    | 0, record :: rest -> Some (record, rest)
     | parameters, _ :: rest when parameters > 0 ->
         Core.tick core;
         receiver (parameters - 1) rest
@@ -1040,6 +1040,8 @@ let check e group =
         let head, arguments = Core.spine_view [] term in
         match head with
         | Var _ | Con _ -> apply_shapes env (shape env head) arguments
+        | Proj (record, field, projection) ->
+            projected env record field projection ~canonical:false arguments
         | Meta _ -> (
             match (Core.eval core [] head, arguments) with
             | VLam (_, closure), first :: rest ->
@@ -1074,12 +1076,13 @@ let check e group =
             match canonical_projection id with
             | Some (parameters, field) -> (
                 match receiver parameters arguments with
-                | Some record -> projected env record field id ~canonical:true
+                | Some (record, rest) ->
+                    projected env record field id ~canonical:true rest
                 | None -> opaque)
             | None -> opaque)
         | _ -> opaque)
     | Proj (record, field, projection) ->
-        projected env record field projection ~canonical:false
+        projected env record field projection ~canonical:false []
     | Def id when Ids.mem e.session.inline id -> look_through env term
     | Lam _ -> (
         match
@@ -1227,18 +1230,20 @@ let check e group =
   and look_through env term =
     let unfolded = unfold_inline e core ~kept:(fun _ _ -> false) 16 term in
     if unfolded == term then opaque else shape env unfolded
-  and projected env record field projection ~canonical =
+  and projected env record field projection ~canonical arguments =
     match Core.force core (shape env record) with
-    | VCon _ as value -> Core.project core value field projection
+    | VCon _ as value when arguments = [] ->
+        Core.project core value field projection
     | VRigid (_, []) as value
       when canonical
            ||
            match canonical_projection projection with
            | Some (_, index) -> index = field
            | None -> false ->
-        (* Retain the elimination, so a projection is at most its receiver
-           in a call matrix and cannot refine the receiver's slot as an alias. *)
-        Core.project core value field projection
+        (* Keep the projection and any applications on the rigid receiver.
+           They never supply a decrease of their own. Do not apply a field
+           selected from a constructor, which could compute an arbitrary call. *)
+        apply_shapes env (Core.project core value field projection) arguments
     | _ -> opaque
   in
   (* A path can equate a point constructor with one of its fields. A
