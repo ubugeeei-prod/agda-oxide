@@ -402,6 +402,43 @@ module _ (A : Set) (op : A → A → A) where
       rejects ~bare:true
         (copy "copy (comp a b i j)")
         "termination checking failed");
+  it "should infer the vertices of a square from its relation parameter"
+    (fun () ->
+      let cell field corner witness =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path using (PathP; _≡_)
+open import Agda.Primitive.Cubical using (I; i0; i1)
+data D (A : Set) {R : A → A → Set} (t : (a b c : A) → R a b → R b c → R a c) : Set where
+  pt : (a : A) → D A t
+  edge : {a b : A} → R a b → pt a ≡ pt b
+  fill : {a b c : A} (r : R a b) (s : R b c) %s→
+         PathP (λ j → pt %s ≡ edge %s j) (edge r) (edge (t a b c r s))
+|}
+          field corner witness
+      in
+      let moving point =
+        cell "" "a" "s"
+        ^ Printf.sprintf
+            {|module _ (A : Set) {R : A → A → Set} (t : (a b c : A) → R a b → R b c → R a c)
+         {a b c : A} (r : R a b) (s : R b c) where
+  moving : (i : I) → fill {t = t} r s i i1 ≡ edge s %s
+  moving i j = edge s %s
+|}
+            point point
+      in
+      accepts ~bare:true (moving "i");
+      accepts ~bare:true (cell "" "a" "{t = t} s");
+      rejects ~bare:true
+        (cell "(u : (a b c : A) → R a b → R b c → R a c) " "a" "{t = u} s")
+        "applied to the declared parameters";
+      rejects ~bare:true (moving "i0") "at the endpoint i0";
+      rejects ~bare:true (cell "" "b" "s") "!=<";
+      rejects ~bare:true (cell "" "a" "r") "!=<";
+      rejects ~bare:true
+        (cell "(f : D A t → A) " "a" "s")
+        "not strictly positive");
   let square_edge rhs =
     {|{-# OPTIONS --cubical --safe #-}
 module Demo where

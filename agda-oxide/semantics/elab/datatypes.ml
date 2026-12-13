@@ -718,7 +718,27 @@ let data e ctx token name params signature constructors =
                                 higher_inductive ();
                               (depth + 2, Core.instantiate e.core body arg)
                           | _ -> (
-                              match Session.path_type e target with
+                              let nested = Session.path_type e target in
+                              (* A relation parameter of the carrier can
+                                 determine hidden vertices of an earlier
+                                 line. Retry their equations before asking
+                                 whether the square uses only rigid fields. *)
+                              (match nested with
+                              | Some (_, edge, _, _)
+                                when depth = level && fields > 0
+                                     && info.parameters > 0 && info.indices = 0
+                                     && Core.postponed e.core <> [] -> (
+                                  let carrier =
+                                    Core.apply e.core edge
+                                      (Core.VRigid (depth + 1, []))
+                                  in
+                                  match Core.force e.core carrier with
+                                  | Core.VDef (data, _) when data = id ->
+                                      ignore (peel (depth + 2) fields carrier);
+                                      Metas.retry_equations e
+                                  | _ -> ())
+                              | _ -> ());
+                              match nested with
                               | None ->
                                   if
                                     not

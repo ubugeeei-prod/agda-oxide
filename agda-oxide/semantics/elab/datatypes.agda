@@ -359,3 +359,41 @@ module SquareEdges where
 
     cannot-freeze : (∀ i → R.reduce i (end lo) ≡ 0) → Example.Empty
     cannot-freeze eq = impossible (R.frozen checked eq (neutral 0))
+
+  -- The relation in the carrier is fixed before choosing the vertices.
+  -- A witness of R b c supplies the moving side, while composition
+  -- supplies the outer edge ending at c.
+  module RelationSquare {A B : Set} (R : A → A → Set)
+                        (vertex : A → B)
+                        (line : ∀ {x y} → R x y → Edge B)
+                        (ends : ∀ {x y} (r : R x y) j →
+                                point (line r) j ≡ choose (vertex x) (vertex y) j)
+                        (compose : ∀ {x y z} → R x y → R y z → R x z)
+                        {a b c : A} (r : R a b) (s : R b c)
+                        (inside : ℕ → ℕ → B) where
+    outer : End → Edge B
+    outer lo = line r
+    outer hi = line (compose r s)
+
+    side : I → End → B
+    side i lo = vertex a
+    side i hi = run (line s) i
+
+    at-end : ∀ {x y} (p : R x y) j →
+             run (line p) (end j) ≡ choose (vertex x) (vertex y) j
+    at-end p j = trans (computes (line p) j) (ends p j)
+
+    corners : ∀ i j → run (outer i) (end j) ≡ side (end i) j
+    corners lo lo = at-end r lo
+    corners lo hi = trans (at-end r hi) (sym (at-end s lo))
+    corners hi lo = at-end (compose r s) lo
+    corners hi hi = trans (at-end (compose r s) hi) (sym (at-end s hi))
+
+    fill : I → I → B
+    fill (end i) j = run (outer i) j
+    fill (neutral i) (end j) = side (neutral i) j
+    fill (neutral i) (neutral j) = inside i j
+
+    moving : ∀ i → fill i (end hi) ≡ run (line s) i
+    moving (end i) = corners i hi
+    moving (neutral i) = refl
