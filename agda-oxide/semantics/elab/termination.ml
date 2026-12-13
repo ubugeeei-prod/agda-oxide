@@ -1611,12 +1611,21 @@ let check e group =
             visit family;
             visit level)
           extra;
-        let corner = corner ~guarded caller 0 in
-        List.iter
-          (fun leaf ->
-            record ~corner caller (Lazy.force parameters) size leaf
-              (List.map (shape env) arguments))
-          (leaves callee);
+        (* An interval application can select a non-recursive clause,
+           just as an ordinary application does. Still inspect every
+           argument and both endpoints for recursive calls. *)
+        let discharged =
+          extra <> [] && rest = []
+          && Hashtbl.length copatterns = 0
+          && Option.is_some (reduce_away caller callee env arguments)
+        in
+        (if not discharged then
+           let corner = corner ~guarded caller 0 in
+           List.iter
+             (fun leaf ->
+               record ~corner caller (Lazy.force parameters) size leaf
+                 (List.map (shape env) arguments))
+             (leaves callee));
         List.iter (calls ~guarded:false caller parameters env size) arguments;
         List.iter
           (function

@@ -116,7 +116,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
   let furthest = ref 0 in
   let remaining = ref max_steps in
   let delimiter_collision = ref false in
-  let allow_nested_delimiters = ref false in
+  let nested_before = ref 0 in
   let fail position =
     if position > !furthest then furthest := position;
     raise No_parse
@@ -236,7 +236,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
                && notation.parts.(0) = spelling)
              candidates ->
         delimiter_collision := true;
-        not !allow_nested_delimiters
+        position >= !nested_before
     | _ -> true
   in
   let level (notation : notation) = notation.fixity.level in
@@ -557,6 +557,32 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
     if !arguments = [] then (head, !position)
     else (Apply (head, List.rev !arguments), !position)
   in
+  (* For a chain of one non-associative ternary notation with identical
+     parts, only the middle hole admits another occurrence. Pair the
+     delimiters from the outside in, ignoring application widths. The
+     second half must close holes. Keep the general retry for mixed input. *)
+  let closing_suffix () =
+    let rec inward name left right =
+      spend ();
+      if left > right then left
+      else
+        match (tokens.(left), tokens.(right)) with
+        | Atom _, _ -> inward name (left + 1) right
+        | _, Atom _ -> inward name left (right - 1)
+        | Part (_, a, [ op ]), Part (_, b, [ other ])
+          when left < right && op.leading && op.trailing
+               && op.fixity.associativity = Non
+               && Array.length op.parts = 2
+               && Array.length op.adjacent = 0
+               && a = op.parts.(0)
+               && a = op.parts.(1)
+               && b = a && other.name = op.name && other.fixity = op.fixity
+               && (name = "" || name = op.name) ->
+            inward op.name (left + 1) (right - 1)
+        | _ -> count
+    in
+    inward "" 0 (count - 1)
+  in
   let parse () =
     match expression ~stop:None neg_infinity 0 with
     | tree, position when position = count -> Ok tree
@@ -567,7 +593,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
   | Error _ when !delimiter_collision ->
       (* The first parse cut a hole short at a name part that can also
          continue it. Try that reading with the original step budget. *)
-      allow_nested_delimiters := true;
+      nested_before := closing_suffix ();
       Hashtbl.reset outcomes;
       parse ()
   | result -> result

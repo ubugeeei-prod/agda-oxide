@@ -578,10 +578,29 @@ let () =
     (fun () ->
       equal_string ~expected:"[_∙∙_∙∙_ a [_∙∙_∙∙_ b c d] e]"
         (resolve "a ∙∙ b ∙∙ c ∙∙ d ∙∙ e");
+      equal_string ~expected:"[_∙∙_∙∙_ a [_∙∙_∙∙_ b [_∙∙_∙∙_ c d e] f] g]"
+        (resolve "a ∙∙ b ∙∙ c ∙∙ d ∙∙ e ∙∙ f ∙∙ g");
+      equal_string
+        ~expected:"[_∙∙_∙∙_ a [_∙∙_∙∙_ (b x y) [_∙∙_∙∙_ c d e] f] (g z)]"
+        (resolve "a ∙∙ b x y ∙∙ c ∙∙ d ∙∙ e ∙∙ f ∙∙ g z");
+      require
+        (String.starts_with ~prefix:"error"
+           (resolve "a ∙∙ b ∙∙ c ∙∙ d ∙∙ e ∙∙ f"))
+        "an unpaired delimiter closed a ternary chain";
       require
         (Result.is_error
            (Mixfix.resolve (tokens [ "a"; "∙∙"; "b"; "∙∙"; "c"; "∙∙"; "d" ])))
         "an incomplete ternary chain parsed");
+  it "should charge the retry for a nested chain to the original budget"
+    (fun () ->
+      let chain =
+        tokens (List.init 401 (fun i -> if i mod 2 = 0 then "a" else "∙∙"))
+      in
+      raises ~expected:"Mixfix.Resource_exhausted"
+        ~matches:(function Mixfix.Resource_exhausted -> true | _ -> false)
+        (fun () -> ignore (Mixfix.resolve ~max_steps:100 chain));
+      require (Result.is_ok (Mixfix.resolve ~max_steps:10_000 chain))
+        "a chain of 100 nested ternary operators did not parse");
   it "should ensure that backtracking is bounded" (fun () ->
       let words =
         List.init 200 (fun index -> if index mod 2 = 0 then "a" else "+")

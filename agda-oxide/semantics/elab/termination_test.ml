@@ -1191,6 +1191,22 @@ instance
   two {{twoList}} [] = false
   two {{twoList}} (x ∷ xs) = one (x ∷ xs)
 |});
+  it "should reduce a path call selecting a non-recursive clause" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source tag =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data Z : Set where
+  pos neg : Nat → Z
+p : Z → zero ≡ zero
+p (pos n) i = zero
+p (neg n) i = p (|}
+        ^ tag ^ " (suc n)) i\n"
+      in
+      accepts ~bare:true ~options (source "pos");
+      rejects ~bare:true ~options (source "neg")
+        "termination checking failed for p");
   it "should reduce away a call that selects a non-recursive clause" (fun () ->
       (* Agda's [tryReduceNonRecursiveClause]. Pinned Agda 2.8.0 accepts each
          of these: the arguments select a clause that mentions no function

@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Integer paths](history/2026_12_13_integer_paths/README.md)
+checks 459 upstream roots including integer arithmetic and order instances.
+
 [Finite indices](history/2026_12_13_finite_indices/README.md)
 checks 423 upstream roots including Fin, Modulo and abelianization.
 
