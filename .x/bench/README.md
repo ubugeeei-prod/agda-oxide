@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Sequential colimit eliminators](history/2026_12_14_sequential_colimit/README.md)
+bring upstream Cubical to 761 confirmed modules.
+
 [Eilenberg–Mac Lane spaces](history/2026_12_14_blocked_calls/README.md)
 bring upstream Cubical to 759 confirmed modules.
 
