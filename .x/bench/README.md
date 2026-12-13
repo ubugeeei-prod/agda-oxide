@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[The universal property of sheafification](history/2026_12_14_path_fields/README.md)
+brings upstream Cubical to 742 confirmed modules.
+
 [Descent through a projected function](history/2026_12_13_projected_descent/README.md)
 brings upstream Cubical to 740 confirmed modules.
 
