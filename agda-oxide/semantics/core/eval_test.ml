@@ -3051,6 +3051,50 @@ let () =
         equal_int ~expected:0 (depth st)
       in
       List.iter check [ Reference; Cached; Projection; Native ]);
+  it "should replay a transported function only when its result is forced"
+    (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let names, transp = transport_fixture st in
+        let record = add st "R" set (datatype ~record:true ()) in
+        let field = add st "run" set Axiom in
+        complete st record [||] [| field |];
+        let binder = explicit "i" in
+        let domain =
+          Pi (binder, Def names.interval, Pi (binder, Def names.interval, set))
+        in
+        let plan = Function_field { level = Def level_zero; domain } in
+        (match (global st record).definition with
+        | Datatype info -> info.transport_parameters <- [| plan |]
+        | _ -> fail "missing record");
+        let constant term = Eval.eval st [] (Lam (binder, term)) in
+        let base = VRigid (0, [])
+        and i = VRigid (1, [])
+        and j = VRigid (2, []) in
+        let args =
+          [
+            constant (Def level_zero);
+            constant (Def record);
+            VDef (names.endpoints.zero, []);
+            base;
+          ]
+        in
+        let moved = Eval.apply_global st transp args in
+        let fn = Eval.project st moved 0 field in
+        let before = remaining_steps st in
+        let applied = Eval.apply st (Eval.apply st fn i) j in
+        equal_int ~expected:0 (before - remaining_steps st);
+        let suffix = [ EApp j; EApp i; EProj (0, field) ] in
+        let spine = suffix @ spine_of args in
+        assert_eq ~expected:(VField_transport (transp, spine)) applied;
+        assert_eq
+          ~expected:(Eval.quote st 3 (VDef (transp, spine)))
+          (Eval.quote st 3 applied);
+        equal_int ~expected:3 (Eval.rigid_bound st applied);
+        assert_eq ~expected:(VRigid (0, suffix)) (Eval.force st applied);
+        equal_int ~expected:0 (depth st)
+      in
+      List.iter check [ Reference; Cached; Projection; Native ]);
   it
     "should keep both projections if the field type or its level needs the \
      parent" (fun () ->

@@ -1060,7 +1060,11 @@ let restrict_face_lambda st names level map value =
                 !seen.(i) <- value :: bucket)
       and node depth = function
         | VCall (_, _, result) -> independent depth result
-        | VRigid (_, sp) | VFlex (_, sp) | VDef (_, sp) | VBlocked (_, sp, _) ->
+        | VRigid (_, sp)
+        | VFlex (_, sp)
+        | VDef (_, sp)
+        | VField_transport (_, sp)
+        | VBlocked (_, sp, _) ->
             List.iter
               (function EApp x -> independent depth x | EProj _ -> step ())
               sp
@@ -1338,6 +1342,7 @@ let matching_captures st budget (left : closure) (right : closure) =
     match (a, b) with
     | VRigid (i, s), VRigid (j, t)
     | VDef (i, s), VDef (j, t)
+    | VField_transport (i, s), VField_transport (j, t)
     | VFlex (i, s), VFlex (j, t) ->
         i = j && spine depth s t
     | VCall (i, s, x), VCall (j, t, y) ->
@@ -1687,9 +1692,24 @@ and postpone st (mode @ local) level left right =
       :: st.postponed
   else raise Mismatch
 
+(* Congruence is sufficient even if transporting the function would
+   expand a large dependent type. Never solve its inputs by inversion.
+   When the read fails, ordinary forcing exposes the pointwise rule. *)
+and same_field_transport st level left right =
+  match (left, right) with
+  | VField_transport (i, xs), VField_transport (j, ys)
+    when i = j && st.operand_capture = None && not (rewriting_active st) ->
+      tick st;
+      enter st;
+      let equal = same_spine st level xs ys in
+      st.depth <- st.depth - 1;
+      equal
+  | _ -> false
+
 and unify st (mode @ local) level left right =
   if
     left != right
+    && (not (same_field_transport st level left right))
     && not
          (st.call_inference <> Unique
          && mode = Solve
@@ -3120,7 +3140,7 @@ and invert_successor_sum st level id spine result =
    head yet. *)
 and value_head st value =
   match force st value with
-  | VCall _ -> assert false
+  | VCall _ | VField_transport _ -> assert false
   | VBlocked (id, _, blocker) when settled st blocker = rigid ->
       Some (Head_constant id)
   | VDef (id, _) when id <> erased -> Some (Head_constant id)
@@ -4215,7 +4235,7 @@ and rigid_outside st level mentioned value =
     enter st;
     let found =
       match force st value with
-      | VCall _ -> assert false
+      | VCall _ | VField_transport _ -> assert false
       | VRigid (head, spine) ->
           (head < level && not (contains st head mentioned))
           || forbidden_spine scope spine
@@ -4974,6 +4994,33 @@ let equate_retried st (equation : postponed) =
         st.depth <- depth;
         raise Mismatch)
 
+(* An unsolved blocker keeps this PathP application stuck. Opposite a
+   neutral application of the same primitive, only [assign_path] could
+   make progress. It needs exactly six arguments, and every argument of
+   the path meta must force to a bare variable. A projection on a rigid
+   variable can never disappear. Limit the search for such a witness.
+   Recheck the solution on every pass, including after a rollback. *)
+let waits_on_path st (equation : postponed) =
+  let rec projected n = function
+    | _ when n = 0 -> false
+    | EProj _ :: _ | EApp (VRigid (_, _ :: _)) :: _ -> true
+    | EApp _ :: rest -> projected (n - 1) rest
+    | [] -> false
+  in
+  match (equation.left, equation.right) with
+  | VBlocked (op, spine, m), VDef (other, _)
+  | VDef (other, _), VBlocked (op, spine, m)
+    when op = other && op >= 0 && m >= 0
+         && st.metas.(m).solution = None
+         && path_application st op && st.operand_capture = None
+         && not (rewriting_active st) -> (
+      match spine with
+      | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ -> true
+      | [ EApp (VRigid (_, [])); EApp (VFlex (p, args)); _; _; _; _ ] ->
+          p = m && projected 8 args
+      | _ -> false)
+  | _ -> false
+
 (* Upstream's [solveAwakeConstraints], run where a trial has just solved
    metavariables: a postponed equation that is now definitely false makes
    the trial fail. [awake] selects the equations that the solved
@@ -4984,7 +5031,10 @@ let wake ?(awake = fun _ -> true) st =
   List.iter
     (fun (equation : postponed) ->
       tick st;
-      if awake equation && not (waits_on_guard st equation) then
+      if
+        awake equation
+        && not (waits_on_guard st equation || waits_on_path st equation)
+      then
         match
           trial ~commit:true st (fun () ->
               resume st equation (fun () -> equate_retried st equation))
@@ -5006,6 +5056,9 @@ let retry st =
       (fun (equation : postponed) ->
         if waits_on_guard st equation then
           st.postponed <- equation :: st.postponed
+        else if !failed = None && waits_on_path st equation then (
+          tick st;
+          st.postponed <- equation :: st.postponed)
         else if !failed = None then (
           let origin = st.origin in
           st.origin <- equation.origin;

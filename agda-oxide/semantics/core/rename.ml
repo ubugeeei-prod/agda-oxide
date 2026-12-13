@@ -383,7 +383,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         (* A checked definition waiting for an interval can discard
            arguments when eta comparison supplies the point. *)
         flexible st meta domain codomain inverse (Def id) spine
-    | VDef (id, spine) ->
+    | VDef (id, spine) | VField_transport (id, spine) ->
         rename_spine st meta domain codomain inverse (Def id) spine
     | VCon (constructor, fields) ->
         rename_fields st meta domain codomain inverse constructor fields

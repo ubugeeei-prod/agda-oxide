@@ -5189,6 +5189,65 @@ let () =
       (fun left right -> call max [ left; right ]),
       fun operand -> call negation [ operand ] )
   in
+  it "should sleep only while a projected path cannot be assigned" (fun () ->
+      let check trailing =
+        let st = create () in
+        let add name definition =
+          add_global st ~name ~type_:set ~type_value:set_value definition
+        in
+        let zero = add "i0" (Primitive Interval_zero)
+        and one = add "i1" (Primitive Interval_one)
+        and op = add "apply" (Primitive Path_apply)
+        and field = add "fst" Axiom in
+        let endpoints = { zero; one; min = -1; max = -1 } in
+        st.faces <-
+          { st.faces with endpoints; path_elim = op; path = add "PathP" Axiom };
+        let wrong = add "wrong" Axiom in
+        let m = fresh_meta st in
+        let p =
+          if trailing then variable 0 else VRigid (0, [ EProj (0, field) ])
+        in
+        let at path =
+          let v =
+            Eval.apply_global st op
+              [
+                zero_level; set_value; variable 1; variable 2; path; variable 3;
+              ]
+          in
+          if trailing then Eval.project st v 0 field else v
+        in
+        let blocked = at (VFlex (m, [ EApp p ])) and neutral = at p in
+        if trailing then Unify.equate st 4 blocked neutral
+        else Unify.equate st 4 neutral blocked;
+        let original = List.hd (postponed st) in
+        assert_eq ~expected:true (Unify.waits_on_path st original);
+        (if not trailing then
+           (* An argument that could become a bare variable must be
+             reconsidered even when the path itself remains unsolved. *)
+           let arg = VFlex (fresh_meta st, []) in
+           let open_path = at (VFlex (m, [ EApp arg ])) in
+           assert_eq ~expected:false
+             (Unify.waits_on_path st { original with right = open_path }));
+        let solve body =
+          Unify.equate st 0
+            (VFlex (m, []))
+            (eval st [] (Lam (explicit "p", body)))
+        in
+        assert_eq ~expected:Unify.Different
+          (Unify.trial ~commit:false st (fun () ->
+               solve (Def wrong);
+               Unify.wake st));
+        assert_eq ~expected:false (meta_solved st m);
+        assert_eq ~expected:None (Unify.retry st);
+        require
+          (List.hd (postponed st) == original)
+          "rebuilt a sleeping equation";
+        solve (Var 0);
+        assert_eq ~expected:false (Unify.waits_on_path st original);
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected:[] (postponed st)
+      in
+      List.iter check [ false; true ]);
   it "should roll back a reflected path if either endpoint disagrees" (fun () ->
       let st = create () in
       let add name definition =

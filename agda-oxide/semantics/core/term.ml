@@ -191,6 +191,10 @@ type value =
   | VSort of vsort
   | VLit of literal
   | VLevel of int * (value * int) list
+  (* A checked direct function projection of a transported record.
+     The spine holds the four transport arguments, the projection and
+     any subsequent eliminations, newest first. *)
+  | VField_transport of int * spine
 
 and vsort =
   | VUniverse of value

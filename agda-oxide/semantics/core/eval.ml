@@ -1906,7 +1906,7 @@ and apply_strict st id strict arguments =
       let input = force st input in
       let blocker =
         match input with
-        | VCall _ -> assert false
+        | VCall _ | VField_transport _ -> assert false
         | VFlex (meta, _) -> Some meta
         | VBlocked (_, _, blocker) -> Some blocker
         | VDef (head, _) -> (
@@ -3297,8 +3297,14 @@ and variable_bound st live value =
     st.depth <- st.depth - 1;
     bound
   and visit bound value =
-    match force st value with
+    (* The original transport and its eliminations bound every free
+       variable in the projected function. Keep the body suspended. *)
+    let value =
+      match value with VField_transport _ -> value | _ -> force st value
+    in
+    match value with
     | VCall _ -> assert false
+    | VField_transport (_, spine) -> spine_bound bound spine
     | VRigid (level, spine) -> spine_bound (Int.max bound (level + 1)) spine
     | VFlex (_, spine) | VDef (_, spine) | VBlocked (_, spine, _) ->
         spine_bound bound spine
@@ -4324,6 +4330,7 @@ and path_constructor st = function
 
 and apply st fn argument =
   match fn with
+  | VField_transport (id, spine) -> VField_transport (id, EApp argument :: spine)
   | VCall (id, spine, result) ->
       remember_call st id (EApp argument :: spine) (apply st result argument)
   | VLam (_, closure) -> instantiate st closure argument
@@ -4393,6 +4400,8 @@ and arguments_of spine =
 
 and project st record field projection =
   match record with
+  | VField_transport (id, spine) ->
+      VField_transport (id, EProj (field, projection) :: spine)
   | VCall (_, _, result) -> project st result field projection
   | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
   | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)
@@ -4405,7 +4414,8 @@ and project st record field projection =
          | _ -> false ->
       enter st;
       let result =
-        project_transport st id spine family face base field projection
+        project_transport st ~defer:true id spine family face base field
+          projection
       in
       st.depth <- st.depth - 1;
       result
@@ -4586,7 +4596,7 @@ and transport_second st id (names : kan_names) size face la a lb b first second
 (* A field type can be a parameter or a family applied to an earlier
    projection. When both the family and its universe ignore that
    projection, transport needs no filler for the earlier field. *)
-and project_transport st id spine family face base field projection =
+and project_transport st ~defer id spine family face base field projection =
   let parent =
     match spine with
     | EProj (index, name) :: _ -> Some (index, name)
@@ -4697,6 +4707,11 @@ and project_transport st id spine family face base field projection =
           | Type_parameter position ->
               follow None position st.globals.(head).type_value
                 (arguments_of parameters)
+          | Function_field _
+            when defer && parent = None && st.call_inference = Unique
+                 && st.operand_capture = None
+                 && not (rewriting_active st) ->
+              VField_transport (id, EProj (field, projection) :: spine)
           | Independent_field { level; domain }
           | Function_field { level; domain } ->
               charge st info.parameters;
@@ -4757,8 +4772,32 @@ and reapply st id spine =
   let arguments, rest = split [] (List.rev spine) in
   List.fold_left (apply_elim st) (apply_global st id arguments) rest
 
+(* Only an observation needs the transported function. Keep its checked
+   projection through application and readback. Replay the suffix in
+   source order and disable deferral of this particular projection. *)
+and force_field_transport st id spine =
+  let rec replay rest = function
+    | EProj (field, projection)
+      :: ([ EApp base; EApp face; EApp family; EApp _ ] as prefix) ->
+        enter st;
+        let fn =
+          project_transport st ~defer:false id prefix family face base field
+            projection
+        in
+        let result = List.fold_left (apply_elim st) fn rest in
+        st.depth <- st.depth - 1;
+        result
+    | elim :: tail ->
+        tick st;
+        replay (elim :: rest) tail
+    | [] -> raise (Internal "malformed transported field")
+  in
+  tick st;
+  replay [] spine
+
 and force st value =
   match value with
+  | VField_transport (id, spine) -> force st (force_field_transport st id spine)
   | VCall (_, _, result) -> force st result
   | VDef
       ( id,
@@ -4890,7 +4929,7 @@ and same_atom st left right =
 (* Read back an unevaluated literal prefix as the original application.
    Constructor consumers use [force] and expose one successor at a time. *)
 and force_for_quote st = function
-  | VDef _ as value -> value
+  | (VField_transport _ | VDef _) as value -> value
   | value -> force st value
 
 and quote st level value = quote_part st None level value
@@ -4926,7 +4965,8 @@ and readback_occurs st query visit level value =
         | Parent _ -> false
         | Calls _ -> true)
         || List.exists argument spine
-    | VDef (id, spine) | VBlocked (id, spine, _) ->
+    | VDef (id, spine) | VField_transport (id, spine) | VBlocked (id, spine, _)
+      ->
         (match query with Calls member -> member id | _ -> false)
         || List.exists argument spine
     | VCon (_, fields) -> List.exists occurs fields
@@ -4996,7 +5036,7 @@ and quote_node st recent level value =
   | VRigid (variable, spine) ->
       quote_spine st recent level (var (level - variable - 1)) spine
   | VFlex (meta, spine) -> quote_spine st recent level (Meta meta) spine
-  | VDef (id, spine) | VBlocked (id, spine, _) ->
+  | VDef (id, spine) | VField_transport (id, spine) | VBlocked (id, spine, _) ->
       quote_spine st recent level (Def id) spine
   | VCon (constructor, fields) ->
       List.fold_right
@@ -5282,7 +5322,8 @@ and read_back st quotation level value =
     | VRigid (variable, spine) ->
         quote_elims st quotation level (var (level - variable - 1)) spine
     | VFlex (meta, spine) -> quote_elims st quotation level (Meta meta) spine
-    | VDef (id, spine) | VBlocked (id, spine, _) ->
+    | VDef (id, spine) | VField_transport (id, spine) | VBlocked (id, spine, _)
+      ->
         quote_elims st quotation level (Def id) spine
     | VCon (constructor, fields) ->
         List.fold_right

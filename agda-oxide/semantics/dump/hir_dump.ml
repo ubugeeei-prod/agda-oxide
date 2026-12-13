@@ -277,7 +277,7 @@ let rec value out depth (node : Core.value) =
   | VFlex (id, spine) ->
       meta out id;
       eliminations out child spine
-  | VDef (id, spine) ->
+  | VDef (id, spine) | VField_transport (id, spine) ->
       def out id;
       eliminations out child spine
   | VBlocked (id, spine, blocker) ->

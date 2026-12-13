@@ -1974,7 +1974,7 @@ let rec type_of e ctx value =
             (VFlex (meta, List.rev (take arity own)))
             (drop arity own)
       | _ -> None)
-  | VCall _ -> assert false
+  | VCall _ | VField_transport _ -> assert false
   | VLam _ | VCon _ -> None
 
 and spine_type e type_ head = function
