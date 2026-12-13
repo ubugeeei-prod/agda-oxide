@@ -3477,7 +3477,7 @@ and assign st level meta spine value =
     try
       if full_context level spine then
         let body =
-          match quote_constructor_solution st meta level value with
+          match quote_full_solution st meta level value with
           | This body -> body
           | Null -> rename_full st meta level value
         in

@@ -1532,6 +1532,61 @@ let () =
       assert_eq ~expected:[] (postponed st);
       assert_eq ~expected:true (Unify.convertible st 1 hole variable);
       assert_eq ~expected:false (meta_solved st family));
+  it
+    "should keep applied definitions shared across full solutions and \
+     evaluation" (fun () ->
+      let run eval_mode =
+        let st = create ~eval_mode () in
+        let head =
+          add_global st ~name:"R" ~type_:set ~type_value:set_value Axiom
+        in
+        st.faces <- { st.faces with path = head };
+        let rec tower n v =
+          if n = 0 then v else tower (n - 1) (VDef (head, [ EApp v; EApp v ]))
+        in
+        let rhs = tower 18 (variable 0) in
+        let meta = fresh_meta st in
+        let before = Gc.allocated_bytes () in
+        Unify.equate st 1 (VFlex (meta, [ EApp (variable 0) ])) rhs;
+        let value =
+          Eval.apply st (Option.get st.metas.(meta).solution) (variable 2)
+        in
+        require
+          (Gc.allocated_bytes () -. before < 12_000_000.)
+          "expanded a shared application";
+        let rec check n = function
+          | VDef (id, [ EApp x; EApp y ]) when id = head && n > 0 ->
+              if n = 18 then
+                require (x == y) "evaluated the shared argument twice";
+              check (n - 1) x
+          | v ->
+              equal_int ~expected:0 n;
+              assert_eq ~expected:(variable 2) v
+        in
+        check 18 value;
+        equal_int ~expected:0 st.depth
+      in
+      List.iter run [ Reference; Projection; Cached; Native ]);
+  it "should leave invalid neutral solutions to the ordinary occurrence checks"
+    (fun () ->
+      let st = create () in
+      let head =
+        add_global st ~name:"R" ~type_:set ~type_value:set_value Axiom
+      in
+      st.faces <- { st.faces with path = head };
+      let meta = fresh_meta st and spine = [ EApp (variable 0) ] in
+      let test arg =
+        Unify.probe_equate st 1
+          (VFlex (meta, spine))
+          (VDef (head, [ EApp arg ]))
+      in
+      assert_eq ~expected:Unify.Different (test (VFlex (meta, spine)));
+      assert_eq ~expected:Unify.Waits (test (variable 1));
+      assert_eq ~expected:Unify.Waits (test (variable (-1)));
+      assert_eq ~expected:Unify.Fits (test (variable 0));
+      assert_eq ~expected:false (meta_solved st meta);
+      assert_eq ~expected:[] st.postponed;
+      equal_int ~expected:0 st.depth);
   it "should share large constructor solutions only under the same binders"
     (fun () ->
       let check eval_mode ~capture ~rewrite =

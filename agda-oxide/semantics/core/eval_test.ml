@@ -2468,6 +2468,72 @@ let () =
       raises ~expected:"depth budget"
         ~matches:(function Resource_exhausted Depth -> true | _ -> false)
         (fun () -> ignore (Eval.quote st 0 saved)));
+  it "should reuse a repeated binary operand only within its application"
+    (fun () ->
+      let st = create () in
+      let fn = add st "binary" set Axiom in
+      let arg = App (Def fn, Var 0) in
+      let check point arg' shared =
+        let result =
+          Eval.eval st [ VLit (Nat point) ] (App (App (Def fn, arg), arg'))
+        in
+        match result with
+        | VDef (id, [ EApp last; EApp first ]) ->
+            equal_int ~expected:fn id;
+            assert_eq ~expected:shared (first == last);
+            assert_eq ~expected:(VDef (fn, [ EApp (VLit (Nat point)) ])) first;
+            assert_eq ~expected:(Eval.eval st [ VLit (Nat point) ] arg') last
+        | _ -> fail "missing operands"
+      in
+      check 3 arg true;
+      check 7 arg true;
+      check 7 (App (Def fn, Lit (Nat 9))) false;
+      Eval.with_operand_capture st ~quotation:erased ~return:None (fun () ->
+          check 7 arg false);
+      let _, source, target = booleans st in
+      let rule =
+        add_rewrite_rule st
+          {
+            proof = erased;
+            head = source;
+            uninvertible = true;
+            patterns = [];
+            arity = 0;
+            variables = 0;
+            rhs = Con target;
+          }
+      in
+      activate_rewrite_rules st [ rule ];
+      check 7 arg false);
+  it "should finish colliding negative reads before visiting another branch"
+    (fun () ->
+      let st = create () in
+      let fn = add st "binary" set Axiom in
+      st.faces <- { st.faces with path = fn };
+      let rec grow n child =
+        if n = 0 then child
+        else grow (n - 1) (VDef (fn, [ EApp child; EApp child ]))
+      in
+      let shared = grow 18 (VRigid (0, [])) in
+      let count = ref 0 in
+      let member _ =
+        incr count;
+        false
+      in
+      assert_eq ~expected:false (Eval.readback_may_call st 1 member shared);
+      require (!count < 20000) "revisited colliding children";
+      let before = Gc.allocated_bytes () in
+      let body = Eval.quote st 1 shared in
+      require (Gc.allocated_bytes () -. before < 8_000_000.) "rebuilt the tree";
+      (match body with
+      | App (App (_, a), b) -> require (a == b) "lost the shared subtree"
+      | _ -> fail "missing applications");
+      let hole = fresh_meta st in
+      let both = VDef (fn, [ EApp shared; EApp (VFlex (hole, [])) ]) in
+      assert_eq ~expected:true (Eval.readback_has_meta st 1 (( = ) hole) both);
+      st.metas.(hole).solution <- Some (VLit (Nat 0));
+      assert_eq ~expected:false (Eval.readback_has_meta st 1 (( = ) hole) both);
+      equal_int ~expected:0 st.depth);
   it "should read a repeated value back once as a shared subterm" (fun () ->
       let st = create () in
       let pair = add st "pair" set Axiom in
@@ -2552,7 +2618,7 @@ let () =
         Array.init (max_probes + Eval.Recent.ways + 1) (fun i -> VRigid (i, []))
       in
       let fill faces =
-        let table = create ~faces () in
+        let table = create ~policy:(if faces then Faces else Primary) () in
         Array.iteri (fun i v -> add table ~hash:0 v 1 (Var i)) values;
         table
       in

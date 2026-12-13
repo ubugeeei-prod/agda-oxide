@@ -69,6 +69,40 @@ law : zero ≡ |}
       accepts ~bare:true ~options (source "zero" "i");
       rejects ~bare:true ~options (source "zero" "zero") "Nat !=< I";
       rejects ~bare:true ~options (source "suc zero" "i") "0 != 1");
+  it "should infer a shared type argument without expanding its solution"
+    (fun () ->
+      let source =
+        Source.of_string
+          {|{-# OPTIONS --cubical #-}
+module family where
+
+open import Agda.Builtin.Cubical.Equiv
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+
+data Pair (A B : Set) : Set where
+  both : A → B → Pair A B
+
+tower : Nat → Set → Set
+tower zero A = A
+tower (suc n) A = tower n (Pair A A)
+
+data Wrap (A : Set) : Set where
+  wrap : Wrap A
+
+postulate
+  input : (A : Set) → Wrap A
+  examine : {A : Set} → Wrap A → Bool
+
+run : Bool
+run = examine (input (tower 18 Bool))
+|}
+      in
+      let before = Gc.allocated_bytes () in
+      ignore (Result.get_ok (Check.run ~max_steps:100_000 source));
+      Test.require
+        (Gc.allocated_bytes () -. before < 24_000_000.)
+        "expanded the implicit type argument during readback or evaluation");
   it
     "should check an equivalence over a shared carrier without expanding its \
      tree" (fun () ->

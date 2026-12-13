@@ -895,6 +895,13 @@ let rec eval st env term =
       | None -> VFlex (id, []))
   | Lam (binder, body) -> VLam (binder, { env; body })
   | Pi (binder, domain, body) -> VPi (binder, eval st env domain, { env; body })
+  (* Readback can share both occurrences of a large argument. In this
+     binary call they are evaluated consecutively in the same environment.
+     Preserve both argument positions, even when the function is stuck. *)
+  | App (App ((Def _ as fn), (App _ as x)), y)
+    when x == y && st.operand_capture = None && not (rewriting_active st) ->
+      let arg = eval st env x in
+      eval_application_from st env env 0 fn arg [ arg ]
   | App (App (head, Var previous), Var index)
     when previous = index + 1 && st.operand_capture = None -> (
       let supplied = drop_variables env index in
@@ -3678,9 +3685,9 @@ and quote_spine st recent level head spine =
    target meta is already the solution body. On either failed check let
    ordinary renaming distinguish a rigid cycle, a flexible occurrence and
    optional transport levels. Only this read owns any completed subterms. *)
-let quote_constructor_solution st meta level value =
+let quote_full_solution st meta level value =
   match value with
-  | VCon _
+  | (VCon _ | VDef (_, _ :: _))
     when st.faces.path >= 0 && st.operand_capture = None
          && not (rewriting_active st) -> (
       let depth = st.depth in
@@ -3702,8 +3709,19 @@ let quote_constructor_solution st meta level value =
    only skips work, so a quotation never takes more steps than before.
    Decision 0466 records the measurements. *)
 module Quoted = struct
+  type policy = Primary | Siblings | Faces
+
+  type overflow =
+    | Discard
+    | Last of {
+        mutable level : int;
+        mutable value : value;
+        mutable term : term;
+      }
+    | Rotate of Recent.t
+
   type t = {
-    overflow : Recent.t option;
+    overflow : overflow;
     (* -1 marks an empty slot. *)
     mutable levels : int array;
     mutable values : value array;
@@ -3716,15 +3734,23 @@ module Quoted = struct
   let initial_capacity = 1024
   let max_capacity = 1 lsl 20
 
-  (* Keep the first reads even when many complex values hash alike.
-     For sibling faces only, rotate rejected insertions in a small
-     overflow table. Both tables belong to this one quotation. *)
+  (* Keep the first reads even when complex values hash alike. In a
+     shared graph, successive parents can have identical hash prefixes.
+     One rejected insertion keeps the just-finished child available to
+     its sibling. Face comparisons can also revisit more distant terms.
+     All entries belong to this one traversal. *)
   let max_probes = 8
   let overflow_buckets = 64
 
-  let create ?(faces = false) () =
+  let create ?(policy = Primary) () =
+    let overflow =
+      match policy with
+      | Primary -> Discard
+      | Siblings -> Last { level = -1; value = VLit (Nat 0); term = Var 0 }
+      | Faces -> Rotate (Recent.create ())
+    in
     {
-      overflow = (if faces then Some (Recent.create ()) else None);
+      overflow;
       levels = Array.make initial_capacity (-1);
       values = Array.make initial_capacity (VLit (Nat 0));
       terms = Array.make initial_capacity (Var 0);
@@ -3750,7 +3776,8 @@ module Quoted = struct
     | This _ as found -> found
     | Null -> (
         match table.overflow with
-        | Some recent when Array.length recent.levels > 0 ->
+        | Last x when x.level = level && x.value == value -> This x.term
+        | Rotate recent when Array.length recent.levels > 0 ->
             Recent.find recent (hash land (overflow_buckets - 1)) level value
         | _ -> Null)
 
@@ -3784,8 +3811,12 @@ module Quoted = struct
       in
       if not (probe (hash land mask) max_probes) then
         match table.overflow with
-        | None -> ()
-        | Some recent ->
+        | Discard -> ()
+        | Last x ->
+            x.level <- level;
+            x.value <- value;
+            x.term <- term
+        | Rotate recent ->
             if Array.length recent.levels = 0 then
               Recent.start ~buckets:overflow_buckets recent;
             Recent.remember recent
@@ -3793,7 +3824,7 @@ module Quoted = struct
               level value term
 end
 
-type quote_table = Ordinary | Sibling_faces | Sharing of Quoted.t
+type quote_table = Below_threshold of Quoted.policy | Sharing of Quoted.t
 type quotation = { mutable remaining : int; mutable table : quote_table }
 
 (* Both full readback and a predicate can share completed visits. The
@@ -3801,17 +3832,15 @@ type quotation = { mutable remaining : int; mutable table : quote_table }
 let[@inline always] share_read quotation level value (read @ local)
     (publish @ local) (hit @ local) =
   match quotation.table with
-  | (Ordinary | Sibling_faces) as kind ->
+  | Below_threshold policy ->
       if quotation.remaining > 0 then
         quotation.remaining <- quotation.remaining - 1
-      else
-        quotation.table <-
-          Sharing (Quoted.create ~faces:(kind = Sibling_faces) ());
+      else quotation.table <- Sharing (Quoted.create ~policy ());
       let result = read () in
       (* A child may have started the table. *)
       (match quotation.table with
       | Sharing table -> publish table (Quoted.hash_key value level) result
-      | Ordinary | Sibling_faces -> ());
+      | Below_threshold _ -> ());
       result
   | Sharing table -> (
       let hash = Quoted.hash_key value level in
@@ -3827,7 +3856,9 @@ let[@inline always] share_read quotation level value (read @ local)
    traversal. Until then membership of this private table records
    absence only, so no syntax for the observed value is retained. *)
 let readback_matches st level query value =
-  let quotation = { remaining = Quoted.threshold; table = Ordinary } in
+  let quotation =
+    { remaining = Quoted.threshold; table = Below_threshold Siblings }
+  in
   let rec visit level value =
     match value with
     | VDef (id, []) -> (
@@ -3941,11 +3972,18 @@ and quote_elims st quotation level head spine =
       Proj (quote_elims st quotation level head rest, field, projection)
 
 let quote st level value =
-  quote_shared st { remaining = Quoted.threshold; table = Ordinary } level value
+  let table =
+    if
+      st.faces.path >= 0 && st.operand_capture = None
+      && not (rewriting_active st)
+    then Below_threshold Siblings
+    else Below_threshold Primary
+  in
+  quote_shared st { remaining = Quoted.threshold; table } level value
 
 let quote_faces st level value =
   quote_shared st
-    { remaining = Quoted.threshold; table = Sibling_faces }
+    { remaining = Quoted.threshold; table = Below_threshold Faces }
     level value
 
 (* A named tactic is evaluated before it receives the reflected hole.
