@@ -460,6 +460,36 @@ same = refl
         "--without-K";
       rejects "primitive primEraseEquality : ℕ → ℕ\n"
         "does not have the type of the primitive");
+  it "should respect the equality erasure warning under --without-K" (fun () ->
+      let erase =
+        "primitive primEraseEquality : ∀ {a} {A : Set a} {x y : A} → x ≡ y → x \
+         ≡ y\n"
+      in
+      let options = "{-# OPTIONS --without-K #-}\n" in
+      accepts ~options erase;
+      rejects
+        ~options:
+          "{-# OPTIONS --without-K -Wignore -WWithoutKFlagPrimEraseEquality \
+           -Werror #-}\n"
+        erase "[WithoutKFlagPrimEraseEquality]";
+      rejects
+        ~options:
+          "{-# OPTIONS --safe --without-K -WnoWithoutKFlagPrimEraseEquality #-}\n"
+        erase "[SafeFlagWithoutKFlagPrimEraseEquality]";
+      let options =
+        "{-# OPTIONS --without-K -WnoWithoutKFlagPrimEraseEquality #-}\n"
+      in
+      accepts ~options
+        (erase
+       ^ "recover : (p : 1 + 1 ≡ 2) → primEraseEquality p ≡ refl\n\
+          recover p = refl\n");
+      rejects ~options
+        (erase
+       ^ "stays : (x y : ℕ) (p : x ≡ y) → primEraseEquality p ≡ p\n\
+          stays x y p = refl\n")
+        "!=<";
+      rejects ~options "primitive primEraseEquality : ℕ → ℕ\n"
+        "does not have the type of the primitive");
   it "should preserve the function eta distinction under data constructors"
     (fun () ->
       rejects

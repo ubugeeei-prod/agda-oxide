@@ -90,14 +90,14 @@ let trigger options (warning : Warnings.name) =
   | FixingRelevance -> Decided
   (* Raised while reading options, which agx does as Agda does. *)
   | OptionRenamed | WarningProblem -> Decided
-  (* Agda 2.8.0 raises no DeprecationWarning; agx reads no library file and
-     runs no backend; cubical and erasure primitives are refused; the
-     options that can conflict all enable settings that agx refuses. *)
+  (* [Pragmas.primitive] reports this when checking the declaration. *)
+  | WithoutKFlagPrimEraseEquality -> Decided
+  (* Agda 2.8.0 raises no DeprecationWarning. The options that can
+     conflict all enable settings that agx refuses. *)
   | DeprecationWarning | LibUnknownField | NoMain | UselessInline
   | CustomBackendWarning | InteractionMetaBoundaries
   | ConfluenceForCubicalNotSupported | FaceConstraintCannotBeHidden
-  | FaceConstraintCannotBeNamed | WithoutKFlagPrimEraseEquality
-  | ConflictingPragmaOptions ->
+  | FaceConstraintCannotBeNamed | ConflictingPragmaOptions ->
       Decided
   (* [Rewriting] reports an illegal rewrite rule as Agda does. It refuses
      the rules that it does not decide: those with a constructor, primitive,

@@ -623,8 +623,12 @@ let primitive e token name expected =
   | "primMetaToNatInjective" -> injective Meta_to_nat_injective
   | "primQNameToWord64sInjective" -> injective Name_to_words_injective
   | "primEraseEquality" ->
-      if Options.without_k e.options then
-        unsupported e token "primEraseEquality under --without-K";
+      if Options.without_k e.options then (
+        if Options.safe e.options then
+          fail_warning e token SafeFlagWithoutKFlagPrimEraseEquality
+            "Cannot use primEraseEquality with safe and without-K flags.";
+        warn e token WithoutKFlagPrimEraseEquality
+          "Using primEraseEquality with the without-K flag is inconsistent.");
       let equality, refl = primitive_identity e token name in
       let eq depth =
         List.fold_left
