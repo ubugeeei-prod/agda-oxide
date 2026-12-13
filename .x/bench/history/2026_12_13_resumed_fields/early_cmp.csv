@@ -1,0 +1,13 @@
+round,mode,module,variant,seconds,start_fuel,fuel_left,family_hits,native_hits,cpu_seconds,allocated_bytes
+1,reference,Cubical/Categories/Constructions/Slice/Base,early,0.424621,,98006513,0,0,0.419192,1225832528
+1,reference,Cubical/Categories/Constructions/Slice/Base,chain,0.416974,,97848756,0,0,0.412681,1222630640
+1,reference,Cubical/Foundations/Cubes,early,0.394317,,98468645,0,0,0.387342,901193160
+1,reference,Cubical/Foundations/Cubes,chain,0.376755,,98458593,0,0,0.372829,901043024
+1,reference,Cubical/Relation/Binary/Order/Woset/Simulation,early,2.577508,95407322,79867826,,,2.561737,8452843904
+1,reference,Cubical/Relation/Binary/Order/Woset/Simulation,chain,2.440388,95061068,79521562,,,2.433021,8450525760
+2,reference,Cubical/Relation/Binary/Order/Woset/Simulation,chain,2.425257,95061068,79521562,,,2.416780,8450525760
+2,reference,Cubical/Relation/Binary/Order/Woset/Simulation,early,2.513179,95407322,79867826,,,2.501523,8452843904
+2,reference,Cubical/Foundations/Cubes,chain,0.356489,,98458593,0,0,0.350898,901043024
+2,reference,Cubical/Foundations/Cubes,early,0.363284,,98468645,0,0,0.360678,901193160
+2,reference,Cubical/Categories/Constructions/Slice/Base,chain,0.399714,,97848756,0,0,0.396532,1222630640
+2,reference,Cubical/Categories/Constructions/Slice/Base,early,0.398933,,98006513,0,0,0.395812,1225832528

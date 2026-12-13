@@ -1,0 +1,9 @@
+round,mode,module,variant,seconds,start_fuel,fuel_left,family_hits,native_hits,cpu_seconds,allocated_bytes
+1,cached,Cubical/Foundations/Cubes,dead,0.368309,,98458593,28,0,0.362988,905236968
+1,cached,Cubical/Foundations/Cubes,fields,0.362715,,98458593,28,0,0.357945,905369376
+1,cached,Cubical/Relation/Binary/Order/Woset/Simulation,dead,2.655559,95061068,79521562,,,2.629975,8403627360
+1,cached,Cubical/Relation/Binary/Order/Woset/Simulation,fields,2.720173,95061068,79521562,,,2.685180,9054472240
+2,cached,Cubical/Relation/Binary/Order/Woset/Simulation,fields,2.784464,95061068,79521562,,,2.738723,9054472240
+2,cached,Cubical/Relation/Binary/Order/Woset/Simulation,dead,2.880815,95061068,79521562,,,2.826114,8403627360
+2,cached,Cubical/Foundations/Cubes,fields,0.381888,,98458593,28,0,0.367147,905369376
+2,cached,Cubical/Foundations/Cubes,dead,0.370531,,98458593,28,0,0.366996,905236968

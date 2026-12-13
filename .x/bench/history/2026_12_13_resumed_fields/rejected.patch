@@ -1,0 +1,81 @@
+diff --git a/rejected.ml b/rejected.ml
+new file mode 100644
+index 00000000..4cedc84d
+--- /dev/null
++++ b/rejected.ml
+@@ -0,0 +1,75 @@
++let root = ".x/fixtures/owned/features"
++
++let files directory =
++  let path = Filename.concat root directory in
++  Array.to_list (Sys.readdir path)
++  |> List.filter_map (fun name ->
++         let file = Filename.concat path name in
++         if
++           Filename.check_suffix file ".agda"
++           && In_channel.with_open_text file (fun channel ->
++                  In_channel.input_lines channel |> List.mem "-- expect: reject")
++         then Some file
++         else None)
++  |> List.sort String.compare
++
++let check output errors binary mode path =
++  let args =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      mode;
++      "--include";
++      root;
++      path;
++    |]
++  in
++  let open Unix in
++  let open_io f = openfile f [ O_TRUNC; O_WRONLY ] 0o600 in
++  let out = open_io output and err = open_io errors in
++  let pid = create_process binary args stdin out err in
++  close out;
++  close err;
++  let _, result = waitpid [] pid in
++  let lines = In_channel.with_open_text errors In_channel.input_lines in
++  match (result, List.rev lines) with
++  | WEXITED 1, counters :: (_ :: _ as diagnostic) when (stat output).st_size = 0
++    ->
++      (match String.split_on_char ',' counters with
++      | [ seconds; bytes ] ->
++          ignore (float_of_string seconds);
++          ignore (int_of_string bytes)
++      | _ -> failwith counters);
++      diagnostic
++  | _ -> failwith (String.concat "\n" (path :: lines))
++
++let () =
++  let paths =
++    List.concat_map files
++      [
++        "ch45_cubical";
++        "ch24_copatterns";
++        "ch09_recordtypes";
++        "ch05_implicit_arguments";
++      ]
++  in
++  let out = Filename.temp_file "diag" ".out"
++  and err = Filename.temp_file "diag" ".err" in
++  Fun.protect
++    ~finally:(fun () ->
++      Sys.remove out;
++      Sys.remove err)
++    (fun () ->
++      List.iter
++        (fun path ->
++          let expected = check out err Sys.argv.(1) "reference" path in
++          List.iter
++            (fun mode ->
++              if check out err Sys.argv.(2) mode path <> expected then
++                failwith (path ^ " " ^ mode))
++            [ "reference"; "projection"; "cached"; "native" ];
++          print_endline path)
++        paths)

@@ -1,0 +1,27 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 72cbca52..f03d28a5 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1014,6 +1014,22 @@ and eval_meta_slice st id supplied tail count =
+                 eval_application st [] head
+                   (slice_variable supplied count closure.env slot)
+                   []
++            | App
++                (App ((Def _ as head), Var left), App ((Def _ as fn), Var right))
++              ->
++                let value =
++                  eval_application st [] fn
++                    (slice_variable supplied count closure.env right)
++                    []
++                in
++                eval_application st [] head
++                  (slice_variable supplied count closure.env left)
++                  [ value ]
++            | App (App ((Def _ as head), Var left), Var right) ->
++                let value = slice_variable supplied count closure.env right in
++                eval_application st [] head
++                  (slice_variable supplied count closure.env left)
++                  [ value ]
+             | Sort (Universe (Var slot)) ->
+                 VSort
+                   (VUniverse (slice_variable supplied count closure.env slot))
