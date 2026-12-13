@@ -2025,11 +2025,38 @@ let check e group =
         | _ -> types)
     | _ -> types
   in
+  (* Only another Pi can supply a domain or introduce an eta argument.
+     An applied datatype stays a datatype under every branch refinement.
+     Look through at most one saturated alias with no splits, so a type
+     such as [GroupEquiv G H] need not evaluate its group arguments. *)
+  let datatype_result body =
+    let rec head alias count = function
+      | App (fn, _) when count < 32 -> head alias (count + 1) fn
+      | Def id when id >= 0 -> (
+          let entry = Core.global core id in
+          match entry.definition with
+          | Datatype _ -> true
+          | Function { tree = Some tree; builtin = None; _ }
+            when alias && not entry.sealed ->
+              peel count tree
+          | _ -> false)
+      | _ -> false
+    and peel count = function
+      | Bind tree when count > 0 -> peel (count - 1) tree
+      | Body result when count = 0 -> head false 0 result
+      | _ -> false
+    in
+    core.faces.path >= 0
+    && core.operand_capture = None
+    && (not (Core.rewriting_active core))
+    && head true 0 body
+  in
   let argument remaining types size =
     match Option.map (Core.force core) remaining with
     | Some (VPi (_, domain, closure)) ->
         let types = remember_type size domain types in
-        (Some (Core.instantiate core closure (VRigid (size, []))), types)
+        if datatype_result closure.body then (None, types)
+        else (Some (Core.instantiate core closure (VRigid (size, []))), types)
     | _ -> (None, types)
   in
   (* The types of the fields of [constructor] when it matches a variable of

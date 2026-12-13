@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Termination checking of group equivalences](history/2026_12_13_group_targets/README.md)
+compares 109 definitions of GroupPath at identical output.
+
 [Composition occurrences](../decisions/1119_composition_occurrences.md)
 cover the positivity check on the second definition of the torus.
 

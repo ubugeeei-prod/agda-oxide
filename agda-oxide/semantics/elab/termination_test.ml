@@ -1615,6 +1615,32 @@ turn (a & b) = turn (b & a)
          f (suc zero) y = f y (suc zero)\n\
          f (suc (suc x)) y = y\n"
         "termination checking failed for f");
+  it "should keep eta expansion for aliases that expose a function" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source result call =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat
+Result : Nat → Set
+Result n = %s
+mutual
+  f : (x : Nat) → Result x
+  f x = g x
+  g : (x : Nat) → Result x
+  %s
+|}
+          result call
+      in
+      let function_case y =
+        source "Nat → Nat" ("g x zero = zero\n  g x (suc y) = f x " ^ y)
+      in
+      accepts ~options ~bare:true (function_case "y");
+      let reject src =
+        rejects ~options ~bare:true src "termination checking failed"
+      in
+      reject (function_case "(suc y)");
+      accepts ~options ~bare:true
+        (source "Nat" "g zero = zero\n  g (suc n) = f n");
+      reject (source "Nat" "g x = f x"));
   it "should eta-expand a clause over the rest of its type" (fun () ->
       (* Agda's [etaExpandClause]: [f x = g x] is checked as
          [f x y = g x y], so the call from [g] decreases [f]'s second
