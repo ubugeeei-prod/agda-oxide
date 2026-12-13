@@ -280,6 +280,29 @@ let later_syntax e declarations =
     in
     collect (Session.Spellings.of_list []) [] declarations
 
+(* Agda's mkFunDef inserts an underscore signature for a bare definition.
+   A postponed pattern lambda must capture its own name before the enclosing
+   use supplies its telescope. Keep direct inference for ordinary names
+   absent from the body. Mixfix calls may use only parts of the name. *)
+let declare_local_lambda e ctx (clause : Parse.clause) =
+  match (clause.lhs, clause.rhs) with
+  | ( { form = Parse.Ident; first; last },
+      Some ({ form = Parse.Ext_lambda _; _ } as rhs) )
+    when first = last && clause.where_ = None && clause.withs = []
+         && clause.rewrites = [] && clause.using_ = []
+         && clause.with_patterns = [] && clause.catchall = None ->
+      let name = Session.text e first in
+      let rec mentions i =
+        i <= rhs.last
+        &&
+        (Core.tick e.core;
+         Lex.matches e.tokens i name || mentions (i + 1))
+      in
+      if String.contains name '_' || mentions rhs.first then
+        Definitions.declare_signature e ctx ~postulate:false first
+          { Parse.first; last; form = Parse.Underscore }
+  | _ -> ()
+
 (* Elaborate declarations in order. Return the context in which the names
    they define hide variables of the same name, and those names. *)
 let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
@@ -366,6 +389,13 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
            | Parse.Clause _ -> true
            | Parse.Pragma -> prefix = [ "CATCHALL" ]
            | _ -> false ->
+        (* A where helper sees preceding imports and opens. Declare it at
+           its own position so they can also expose name conflicts. *)
+        (match (before_retry, list, e.pending) with
+        | Some _, [ { decl = Parse.Clause clause; _ } ], []
+          when Session.Spellings.is_empty e.declared ->
+            declare_local_lambda e !ctx clause
+        | _ -> ());
         let rec run clauses pending = function
           | ({ decl = Parse.Pragma; token } : Parse.declaration) :: rest
             when Pragmas.is_catchall e token -> (
@@ -1550,29 +1580,6 @@ let named_where e ~public ~defer_export ~outer ctx
   else Imports.install_where e module_.module_token name contents ~public;
   result
 
-(* Agda's mkFunDef inserts an underscore signature for a bare definition.
-   A postponed pattern lambda must capture its own name before the enclosing
-   use supplies its telescope. Keep direct inference for ordinary names
-   absent from the body. Mixfix calls may use only parts of the name. *)
-let declare_local_lambda e ctx (clause : Parse.clause) =
-  match (clause.lhs, clause.rhs) with
-  | ( { form = Parse.Ident; first; last },
-      Some ({ form = Parse.Ext_lambda _; _ } as rhs) )
-    when first = last && clause.where_ = None && clause.withs = []
-         && clause.rewrites = [] && clause.using_ = []
-         && clause.with_patterns = [] && clause.catchall = None ->
-      let name = Session.text e first in
-      let rec mentions i =
-        i <= rhs.last
-        &&
-        (Core.tick e.core;
-         Lex.matches e.tokens i name || mentions (i + 1))
-      in
-      if String.contains name '_' || mentions rhs.first then
-        Definitions.declare_signature e ctx ~postulate:false first
-          { Parse.first; last; form = Parse.Underscore }
-  | _ -> ()
-
 (* Local definitions are lifted over the whole context and stay private. *)
 let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
     continue =
@@ -1594,10 +1601,6 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
   e.declared <- Session.Spellings.of_list [];
   e.private_ <- true;
   e.nesting <- e.nesting + 1;
-  (match list with
-  | [ { decl = Parse.Clause clause; _ } ] when defer_types && not shadowing ->
-      declare_local_lambda e ctx clause
-  | _ -> ());
   (* A use of a local record can determine a projected function's
      arity. A use of a system can similarly determine a level before
      checking overlaps substitutes endpoints into its metavariable.

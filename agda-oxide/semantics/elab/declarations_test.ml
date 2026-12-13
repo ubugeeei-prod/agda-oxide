@@ -4,6 +4,37 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should resolve earlier local imports before declaring a recursive helper"
+    (fun () ->
+      let header = "copy : ℕ → ℕ\ncopy = go where\n" in
+      let opened =
+        "  open import Agda.Builtin.Nat using () renaming (suc to next)\n"
+      in
+      let separate =
+        "  import Agda.Builtin.Nat as X\n\
+        \  open X using () renaming (suc to next)\n"
+      in
+      let body rhs =
+        "  go = λ where\n    zero → zero\n    (suc n) → " ^ rhs ^ "\n"
+      in
+      let recursive = body "next (go n)" in
+      let reject = rejects ~options:without_k in
+      accepts ~options:without_k
+        (header ^ opened ^ recursive ^ "law : copy 2 ≡ 2\nlaw = refl\n");
+      accepts ~options:without_k (header ^ separate ^ recursive);
+      reject (header ^ recursive ^ opened) "not in scope: next";
+      reject
+        (header ^ separate ^ recursive ^ "bad : ℕ\nbad = next zero\n")
+        "not in scope: next";
+      reject (header ^ "  open go\n" ^ recursive) "no module go in scope";
+      reject
+        (header
+       ^ "  open import Agda.Builtin.Nat using () renaming (suc to go)\n"
+       ^ body "suc (go n)")
+        "duplicate definition of go";
+      reject
+        (header ^ opened ^ body "go (next n)")
+        "termination checking failed");
   it
     "should let an inferred where lambda refer to itself and its captured \
      argument" (fun () ->

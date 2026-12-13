@@ -63,6 +63,16 @@ module RecursiveWhere where
   step : ∀ k n → add k (suc n) ≡ suc (add k n)
   step k n = refl
 
+  twice : ℕ → ℕ
+  twice = go where
+    open import Agda.Builtin.Nat using () renaming (suc to next)
+    go = λ where
+      zero → zero
+      (suc n) → next (next (go n))
+
+  twice-step : ∀ n → twice (suc n) ≡ suc (suc (twice n))
+  twice-step n = refl
+
 module LocalApplication where
   apply : {A : Set} → (A → A) → A → A
   apply f x = f x
