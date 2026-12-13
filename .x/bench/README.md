@@ -23,6 +23,9 @@ and the [Circle.Induction timeout](../decisions/1066_circle_induction.md).
 
 ## Cubical evaluation
 
+[Index transport](history/2026_12_13_index_transport/README.md) checks
+winding numbers, the category base module and reciprocal universe bounds.
+
 [Literate imports](history/2026_12_13_literate/README.md) measures the cost
 of checking for ambiguous source filenames.
 
