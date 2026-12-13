@@ -1748,8 +1748,7 @@ and unify st (mode @ local) level left right =
           | Primitive (Kan (Glue_type _, names)) ->
               unify_glue st mode level names.endpoints left_spine right_spine
           | _ -> unify_spine st mode level left_spine right_spine
-        else if can_solve mode then
-          reuse_erased_evidence st level left_spine right_spine
+        else reuse_erased_evidence st mode level left_spine right_spine
     | VDef (id, spine), (VCon _ as constructor)
     | (VCon _ as constructor), VDef (id, spine)
       when st.faces.path >= 0 && awaits_argument st id ->
@@ -2039,34 +2038,39 @@ and unify_glue st (mode @ local) level names left right =
       EApp equiv' :: EApp side' :: (EApp _ :: [ _; _; _ ] as prefix') ) -> (
       unify_spine st mode level prefix prefix';
       (* A missing partial argument can be inferred as a whole. Applying
-         it to an erased proof first would lose that pattern solution. *)
+         it to an erased proof first would lose that pattern solution.
+         Four lambdas are already rigid here. Keep inspecting their
+         images in the original mode so a nested effect still requests
+         replay, even on the last face. *)
       let flexible value =
         match force st value with VFlex _ -> true | _ -> false
       in
-      let solving = can_solve mode in
-      let mode = if solving then Solve else Read in
-      match
-        if
-          solving
-          && (flexible side || flexible side' || flexible equiv
-            || flexible equiv')
-        then None
-        else face_maps st face
-      with
+      let whole =
+        match (side, side', equiv, equiv') with
+        | VLam _, VLam _, VLam _, VLam _ -> false
+        | _ ->
+            can_solve mode
+            && (flexible side || flexible side' || flexible equiv
+              || flexible equiv')
+      in
+      match if whole then None else face_maps st face with
       | None ->
           unify st mode level side side';
           unify st mode level equiv equiv'
       | Some maps ->
-          List.iter
-            (fun map ->
-              let at value =
-                apply st
-                  (substitute_faces st names level map value)
-                  (VDef (erased, []))
-              in
-              unify st mode level (at side) (at side');
-              unify st mode level (at equiv) (at equiv'))
-            maps)
+          let rec walk = function
+            | [] -> ()
+            | map :: rest ->
+                let at value =
+                  apply st
+                    (substitute_faces st names level map value)
+                    (VDef (erased, []))
+                in
+                unify st mode level (at side) (at side');
+                unify st mode level (at equiv) (at equiv');
+                walk rest
+          in
+          walk maps [@nontail])
   | _ -> unify_spine st mode level left right
 
 (* Reconstructing a Glue element from its image is eta only when
@@ -2400,8 +2404,9 @@ and unify_partial_functions st (mode @ local) level left left_spine right
 
 (* The erased applications agree regardless of their witnesses. During
    elaboration, a checked witness can solve an underscore whose scope admits
-   it. A failed assignment adds no equation. *)
-and reuse_erased_evidence st level left right =
+   it. A failed assignment adds no equation. Bare proof tokens have no
+   witnesses, so they cannot require the enclosing inspection to replay. *)
+and reuse_erased_evidence st (mode @ local) level left right =
   let rec evidence value =
     match force st value with
     | VDef (id, [ EApp inner ]) when id = erased ->
@@ -2410,7 +2415,7 @@ and reuse_erased_evidence st level left right =
     | other -> other
   in
   match (left, right) with
-  | [ EApp left ], [ EApp right ] ->
+  | [ EApp left ], [ EApp right ] when can_solve mode ->
       let left = evidence left and right = evidence right in
       let reuse proof = function
         | VFlex (meta, spine) when st.metas.(meta).irrelevant_goal -> (
@@ -2915,8 +2920,8 @@ and unify_stuck_spines st (mode @ local) level id left right =
              else
                match (left, right) with
                | VDef (left, left_spine), VDef (right, right_spine)
-                 when left = erased && right = erased && can_solve mode ->
-                   reuse_erased_evidence st level left_spine right_spine
+                 when left = erased && right = erased ->
+                   reuse_erased_evidence st mode level left_spine right_spine
                | _ -> ());
             position + 1
         | EProj (left, _) :: left_rest, EProj (right, _) :: right_rest ->

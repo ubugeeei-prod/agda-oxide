@@ -2586,6 +2586,26 @@ let () =
           once mode false;
           once mode true)
         [ Reference; Projection; Cached; Native ]);
+  it "should inspect empty erased tokens once through nested partial calls"
+    (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode ~max_steps:33 () in
+        let binder = explicit "_" in
+        let arrow = Pi (binder, set, set) in
+        let wrap =
+          function_of st "wrap"
+            (Pi (binder, arrow, arrow))
+            (Bind (Bind (Body (App (Var 1, Var 0)))))
+        in
+        let rec nest n =
+          if n = 0 then VDef (Sys.opaque_identity erased, [])
+          else VDef (wrap, [ EApp (nest (n - 1)) ])
+        in
+        Unify.equate st 0 (nest 32) (nest 32);
+        equal_int ~expected:0 (remaining_steps st);
+        equal_int ~expected:0 (depth st)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
   it "should retain replay during operand capture and active rewriting"
     (fun () ->
       let st = create ~eval_mode:Native () in
@@ -5400,6 +5420,57 @@ let () =
       let expected = cost (fun a b -> Unify.unify_spine st Read 3 a b) in
       equal_int ~expected (cost compare);
       mismatch (fun () -> compare left (spine (variable 0))));
+  it "should inspect Glue lambdas once and still replay evidence on a face"
+    (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let zero, one, _, _, _ = interval st in
+        let names =
+          { interval = -1; endpoints = st.faces.endpoints; negation = -1 }
+        in
+        let kit = { equiv_fun = -1; fst = -1; snd = -1; proof = -1 } in
+        let glue =
+          add_global st ~name:"Glue" ~type_:set ~type_value:set_value
+            (Primitive (Kan (Glue_type kit, names)))
+        in
+        let proof = { (explicit "o") with irrelevant = true } in
+        let constant value = VLam (proof, { body = Var 1; env = [ value ] }) in
+        let argument face side equiv =
+          let args = [ zero_level; zero_level; set_value; face; side; equiv ] in
+          [ EApp (VDef (glue, spine_of args)) ]
+        in
+        let inspect mode l r =
+          let before = remaining_steps st in
+          require (Unify.compare_partial_spine st mode 1 l r) "Glue comparison";
+          before - remaining_steps st
+        in
+        let on_face value =
+          argument one (constant set_value) (constant value)
+        in
+        let token () = on_face (VDef (Sys.opaque_identity erased, [])) in
+        let left = token () and right = token () in
+        let once = inspect Read left right in
+        equal_int ~expected:once (inspect Solve left right);
+        let meta = fresh_meta st in
+        mark_irrelevant_goal st meta;
+        let x = variable 0 in
+        let hole = VFlex (meta, [ EApp x ]) in
+        let witness value = on_face (VDef (erased, [ EApp value ])) in
+        ignore (inspect Read (witness hole) (witness x));
+        assert_eq ~expected:false (meta_solved st meta);
+        ignore (inspect Solve (witness hole) (witness x));
+        assert_eq ~expected:x (Eval.force st hole);
+        (* An empty face cannot determine the body of a missing function.
+           Compare that argument whole in solving mode. *)
+        let missing = fresh_meta st in
+        let side = VFlex (missing, []) in
+        let constant_side = VLam (proof, { env = []; body = set }) in
+        let empty side = argument zero side constant_side in
+        ignore (inspect Solve (empty side) (empty constant_side));
+        assert_eq ~expected:true (meta_solved st missing);
+        assert_eq ~expected:[] (postponed st)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
   it "should compare partial elements only where their face holds" (fun () ->
       let st = create () in
       let zero, one, _, join, negate = interval st in
