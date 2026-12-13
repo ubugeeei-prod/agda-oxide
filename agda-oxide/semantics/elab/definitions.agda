@@ -6,6 +6,32 @@ open import Agda.Builtin.Nat using (zero; suc; _+_) renaming (Nat to ℕ)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
+module LaterClause where
+  open import Agda.Builtin.Maybe using (Maybe; just)
+  open import Agda.Builtin.Sigma using (_,_)
+
+  case_of_ : {A B : Set} → A → (A → B) → B
+  case x of f = f x
+
+  extract : ℕ → Maybe ℕ
+  extract zero = just 0
+  extract (suc n) = just n
+
+  detect : ℕ → ℕ → ℕ
+  detect (suc _) o = 2
+  detect z o = case (extract z , extract o) of λ where
+    (just 0 , just 1) → 1
+    _ → 0
+
+  first : ∀ n m → detect (suc n) m ≡ 2
+  first n m = refl
+
+  second : detect 0 2 ≡ 1
+  second = refl
+
+  fallback : detect 0 0 ≡ 0
+  fallback = refl
+
 -- A definition made inside a context is published as a closed function of
 -- that context: its type is prefixed by one binder per slot. Inside the
 -- context it is used applied to those slots again.

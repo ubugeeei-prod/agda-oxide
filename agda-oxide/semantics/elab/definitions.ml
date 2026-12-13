@@ -257,11 +257,33 @@ let check_unreachable_clauses ~postpone e (p : Session.problem) =
     checked
 
 (* A later rewrite can capture a variable that the decision tree already
-   specialized for an earlier clause. Check the source clause in the
+   specialized for an earlier clause. The same specialization can change
+   a pattern lambda's inferred domain. Check the source clause in the
    context of its own patterns and invoke it from the selected branches. *)
 let clause_helpers e (p : Session.problem) (global : Core.global) =
   let rec rewrites (node : Session.node) =
     node.Session.rewrites <> [] || List.exists rewrites node.children
+  in
+  let needs_helper (node : Session.node) =
+    rewrites node
+    ||
+    match node.body with
+    | Some { form = Parse.Raw_app atoms; _ }
+      when p.boundaries = [] && node.where_ = None && node.withs = []
+           && node.using_ = [] ->
+        List.for_all
+          (fun (pat : Session.arg_pattern) ->
+            Core.tick e.Session.core;
+            match pat.pattern with
+            | Session.P_var _ | Session.P_wild -> true
+            | _ -> false)
+          node.patterns
+        && List.exists
+             (fun (atom : Parse.expr) ->
+               Core.tick e.core;
+               match atom.form with Parse.Ext_lambda _ -> true | _ -> false)
+             atoms
+    | _ -> false
   in
   let rec scan prior helpers = function
     | [] -> helpers
@@ -272,7 +294,7 @@ let clause_helpers e (p : Session.problem) (global : Core.global) =
         | _ ->
             let helpers =
               if
-                rewrites node
+                needs_helper node
                 && List.exists
                      (fun earlier ->
                        compare_arguments e.Session.core earlier node.patterns
@@ -318,15 +340,15 @@ let clause_helpers e (p : Session.problem) (global : Core.global) =
                 | None -> ());
                 Session.install e helper (wrap p.Session.ctx.level tree);
                 e.group <- (helper, node.token) :: e.group;
-                (node.token, helper) :: helpers)
+                (node, helper) :: helpers)
               else helpers
             in
             scan (node.patterns :: prior) helpers rest)
   in
   match p.rows with
   | [] | [ _ ] -> []
-  | rows ->
-      if List.exists (fun row -> rewrites row.Session.rhs.node) rows then
+  | _ :: later as rows ->
+      if List.exists (fun row -> needs_helper row.Session.rhs.node) later then
         scan [] [] rows
       else []
 

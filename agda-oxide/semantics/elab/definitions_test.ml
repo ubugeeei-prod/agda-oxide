@@ -3,6 +3,60 @@ let accepts, definitions, rejects = Source_cases.(accepts, definitions, rejects)
 
 let () =
   describe "definitions" @@ fun it ->
+  it "should infer a pair's second component before specializing a catch-all"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let detect input fallback =
+        {|
+open import Agda.Builtin.Maybe using (Maybe; just)
+open import Agda.Builtin.Sigma using (_,_)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+extract : ℕ → Maybe ℕ
+extract zero = just 0
+extract (suc n) = just n
+detect : ℕ → ℕ → ℕ
+detect (suc _) o = 2
+detect z o = case (extract |}
+        ^ input ^ " , extract o) of λ where\n  (just 0 , just 1) → 1\n"
+        ^ fallback
+      in
+      accepts ~options
+        (detect "z" "  _ → 0\n" ^ "law : detect 0 2 ≡ 1\nlaw = refl\n");
+      let reject = rejects ~options in
+      reject (detect "zero" "  _ → 0\n") "cannot match on a value of type";
+      reject (detect "z" "") "incomplete pattern matching";
+      reject (detect "z" "  _ → _\n") "unsolved metavariable";
+      reject (detect "z" "  _ → detect z o\n") "termination checking failed");
+  it "should reject a catch-all whose proof depends on a previous split"
+    (fun () ->
+      rejects
+        {|
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+Target : ℕ → Set
+Target zero = zero ≡ zero
+Target (suc n) = ℕ
+bad : ∀ n → Target n
+bad (suc n) = n
+bad z = case z of λ where
+  _ → refl
+|}
+        "!=< Target z");
+  it "should keep the distinct branches sharing a pattern lambda's token"
+    (fun () ->
+      let branch result =
+        {|
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+test : ℕ → ℕ
+test = λ where
+  zero → |}
+        ^ result ^ "\n  n → case n of λ where\n    _ → zero\n"
+      in
+      accepts (branch "1" ^ "good : test zero ≡ 1\ngood = refl\n");
+      rejects (branch "1" ^ "wrong : test zero ≡ 0\nwrong = refl\n") "!=<";
+      rejects (branch "true") "Bool !=< Nat");
   it
     "should wait for a local path's second binder before checking its endpoints"
     (fun () ->

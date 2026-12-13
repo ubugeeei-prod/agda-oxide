@@ -459,7 +459,9 @@ type clause_mode =
   (* The rest of an absurd clause of the owner, checked alone after the
      case tree closed it at its first absurd pattern. *)
   | Absurd_rest of int
-  | Uses_clause_functions of int * (int * int) list
+  (* Extended lambda clauses share a source token. The decision tree
+     keeps each original node when it specializes a row. *)
+  | Uses_clause_functions of int * (node * int) list
 
 type eta_policy = Fixed_eta | Infer_eta | Infer_eta_with_pattern
 

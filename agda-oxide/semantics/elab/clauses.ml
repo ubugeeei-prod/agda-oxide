@@ -1882,7 +1882,7 @@ and finish_clause e p (row : Session.row) =
     match e.clause_mode with
     | Session.Uses_clause_functions (owner, helpers)
       when owner = p.Session.owner ->
-        List.assoc_opt row.rhs.node.token helpers
+        List.assq_opt row.rhs.node helpers
     | _ -> None
   in
   match helper with
