@@ -1,0 +1,27 @@
+agda-oxide/semantics/elab/options.ml: 199 sites, 0 left out, 199 mutants: 173 killed, 0 timed out, 26 survived
+  agda-oxide/semantics/elab/options.ml:71:37  false flipped
+  agda-oxide/semantics/elab/options.ml:72:41  false flipped
+  agda-oxide/semantics/elab/options.ml:73:65  false flipped
+  agda-oxide/semantics/elab/options.ml:96:51  false flipped
+  agda-oxide/semantics/elab/options.ml:106:69  true flipped
+  agda-oxide/semantics/elab/options.ml:108:55  true flipped
+  agda-oxide/semantics/elab/options.ml:109:51  true flipped
+  agda-oxide/semantics/elab/options.ml:113:19  true flipped
+  agda-oxide/semantics/elab/options.ml:114:25  true flipped
+  agda-oxide/semantics/elab/options.ml:116:33  false flipped
+  agda-oxide/semantics/elab/options.ml:117:55  true flipped
+  agda-oxide/semantics/elab/options.ml:135:33  false flipped
+  agda-oxide/semantics/elab/options.ml:185:32  true flipped
+  agda-oxide/semantics/elab/options.ml:228:6  right operand of && dropped
+  agda-oxide/semantics/elab/options.ml:229:9  not removed
+  agda-oxide/semantics/elab/options.ml:254:2  = -> <>
+  agda-oxide/semantics/elab/options.ml:254:47  true flipped
+  agda-oxide/semantics/elab/options.ml:393:24  >= -> >
+  agda-oxide/semantics/elab/options.ml:393:33  0 -> 1
+  agda-oxide/semantics/elab/options.ml:399:24  >= -> >
+  agda-oxide/semantics/elab/options.ml:399:33  1 -> 2
+  agda-oxide/semantics/elab/options.ml:409:9  >= -> >
+  agda-oxide/semantics/elab/options.ml:409:31  2 -> 3
+  agda-oxide/semantics/elab/options.ml:409:42  0 -> 1
+  agda-oxide/semantics/elab/options.ml:608:11  right operand of || dropped
+  agda-oxide/semantics/elab/options.ml:608:39  right operand of || dropped

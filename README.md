@@ -26,6 +26,7 @@ Each module must pass `agx check` with its imports. ≥ marks a lower bound.
 | [Cubical v0.9](.x/bench/history/2026_12_13_remainder/README.md#pinned-packages) | 171 / 1,091 | 15.67% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_13_category_indices/README.md#deadline-retries) | ≥453 / 502 | 90.24% |
+| [40 additional projects](.x/bench/history/2026_12_13_expanded_corpus/README.md) | 506 / 7,647 | 6.62% |
 
 Cubical upstream fixes a [square endpoint](.x/decisions/0705_square_endpoint_oracle.md)
 in a dependency shared by 919 of the 920 failing v0.9 modules.
