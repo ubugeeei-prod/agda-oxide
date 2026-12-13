@@ -45,6 +45,13 @@ stage records its own result; missing stages fail the completion gate.
   checked HIR into one verified, loop-free Cranelift function.
 - [x] Run supported Bool and Nat entries through `ag2o run`, or link them into
   standalone host executables with `ag2o build -o OUTPUT FILE`.
+- [x] Compile [unary natural functions](aot/README.md#runtime-natural-inputs)
+  with nested zero and successor cases for JIT batches and reusable host
+  executables. Inspect the host object computation with `ag2o dump clif --nat`.
+- [x] Specialize [decreasing recursive calls](../.x/decisions/1179_natural_descent.md)
+  from a closed natural entry, including functions with leading accumulators.
+- [ ] Support bounded recursion on inputs supplied at runtime. Preserve
+  selected-path overflow behavior and the execution budget on both backends.
 - [ ] Lower general checked terms and case trees, define runtime representation and
   erasure, and enforce execution budgets before exposing user programs to JIT.
 - [ ] Complete `ag2o build` and `ag2o run` for general programs, with upstream
@@ -66,7 +73,9 @@ and equivalence of elaborated terms remain open.
 We track upstream Cubical at f92da774. The checker now accepts
 [SmashProduct.Base](../.x/bench/history/2026_12_14_smash_product/README.md)
 including its associativity cube. [Connected and four dependent modules](../.x/bench/history/2026_12_14_connected/README.md)
-also pass. GroupPath and BlakersMassey still reach the work limit.
+also pass. [Ordinal.Base](../.x/bench/history/2026_12_14_ordinal_base/README.md)
+checks its well-ordering construction. GroupPath and BlakersMassey still
+reach the work limit.
 See the [package table](../README.md#pinned-package-coverage) for current totals.
 
 The [v0.9 comparison](../.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09)

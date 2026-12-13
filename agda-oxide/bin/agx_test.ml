@@ -837,6 +837,33 @@ main (N.suc n) = N._*_ n n
               [ String.make 81921 '0' ];
               [ String.concat "," (List.init 4097 (fun _ -> "0")) ];
             ]));
+  it "should discard overflow in an unselected nested natural case" (fun () ->
+      let input =
+        {|{-# OPTIONS --safe --without-K #-}
+module nested where
+
+import Agda.Builtin.Nat as N
+
+branch : N.Nat → N.Nat → N.Nat
+branch n N.zero = N._*_ n n
+branch n (N.suc N.zero) = N.suc n
+branch n (N.suc (N.suc k)) = N._-_ k 1
+
+main : N.Nat → N.Nat
+main n = branch n (N._-_ n 1000)
+|}
+      in
+      let values = "0,1000,1001,1002,1003,1004,4611686018427387903" in
+      let expected = "0\n1000000\n1002\n0\n0\n1\n4611686018427386900\n" in
+      let jit = run_with_exit ~input 0 [ "run"; "--nat"; values; "-" ] in
+      equal_string ~expected jit.stdout;
+      Exec.with_directory (fun directory ->
+          let program = Filename.concat directory "nested" in
+          ignore
+            (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+          let result = Exec.run [ program; values ] in
+          require (result.status = Exec.Exited 0) result.stderr;
+          equal_string ~expected result.stdout));
   it "should export a checked unary object with an independent ABI" (fun () ->
       let input =
         {|module test where
