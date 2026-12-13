@@ -982,7 +982,7 @@ let diagonal_leaf st id body =
 
 (* Recognize just the checked trees whose output constructor is known
    without reading a branch payload. Bound each telescope and clause. *)
-module Index_tag = struct
+module Constructor_tag = struct
   exception Unknown
 
   let require cond = if not cond then raise Unknown
@@ -1048,7 +1048,49 @@ module Index_tag = struct
         (k, data, branches)
     | _ -> raise Unknown
 
-  let select st d branches c extra result =
+  (* An overloaded constructor can be a solved meta applied to its
+     context. Only accept a constant solution or its exact eta expansion. *)
+  let constructor st fn =
+    let rec constant count = function
+      | Lam (_, body) when count > 0 ->
+          tick st;
+          constant (count - 1) body
+      | Con c when count = 0 -> c
+      | Lam (_, App (Con c, Var 0)) when count = 0 -> c
+      | _ -> raise Unknown
+    in
+    let rec parameters n = function
+      | App (head, Var _) when n < 32 ->
+          tick st;
+          parameters (n + 1) head
+      | Con c when n = 0 -> c
+      | Meta m when n > 0 -> (
+          match st.metas.(m).solution with
+          | Some (VLam (_, { body; _ })) -> constant (n - 1) body
+          | _ -> raise Unknown)
+      | _ -> raise Unknown
+    in
+    parameters 0 fn
+
+  (* A checked application combinator can wrap a constructor. Only
+     accept an exact, saturated call with the function and argument
+     in the last two slots and no intervening case split. *)
+  let applies st prefix =
+    let rec exact n = function
+      | Bind t when n > 0 -> exact (n - 1) t
+      | Body (App (Var 1, Var 0)) -> n = 0
+      | _ -> false
+    in
+    let rec call n = function
+      | App (fn, _) when n < 16 ->
+          tick st;
+          call (n + 1) fn
+      | Def id -> exact (n + 2) (root st id)
+      | _ -> false
+    in
+    call 0 prefix
+
+  let select ?(through_apply = false) st d branches c extra result =
     let ci = constructor_info st c in
     require (ci.datatype = d && not (global st c).sealed);
     let rec leaf n extra t =
@@ -1059,6 +1101,9 @@ module Index_tag = struct
       | Bind t when extra > 0 -> leaf (n - 1) (extra - 1) t
       | Body body when extra = 0 ->
           let rec head n = function
+            | App (App (prefix, fn), _)
+              when through_apply && n = 0 && applies st prefix ->
+                head 1 (Con (constructor st fn))
             | App (t, _) when n < 64 ->
                 tick st;
                 head (n + 1) t
@@ -3265,9 +3310,105 @@ and builtin_nat st id builtin arguments =
       | _ -> Null)
   | _ -> Null
 
+(* When a with-function only observes a constructor, computing each
+   discarded field can normalize a proof proportional to a large literal.
+   Trace checked binary calls to a point, then read the selected branch.
+   No partial constructor or placeholder field escapes this traversal. *)
+and observe_binary_call st observer producer x y =
+  let open Constructor_tag in
+  (* The third argument is the result of the with-expression. Prefix
+     bindings can reconstruct patterns but cannot select a branch. *)
+  let observe fn =
+    let rec skip n = function
+      | Bound ((Var _ | App (Con _, Var _)), t) when n > 0 ->
+          tick st;
+          skip (n - 1) t
+      | Split { slot = 2; data; branches; _ } ->
+          ignore (ordinary st data);
+          (data, branches)
+      | _ -> raise Unknown
+    in
+    match root st fn with
+    | Bind (Bind (Bind t)) -> skip 16 t
+    | _ -> raise Unknown
+  in
+  let rec walk depth result env size args t =
+    if depth = 0 then raise Unknown;
+    tick st;
+    let next = walk (depth - 1) result in
+    match (t, args) with
+    | Bind t, a :: rest -> next (a :: env) (size + 1) rest t
+    | Bound (Var i, t), _ -> next (lookup env i :: env) (size + 1) args t
+    | Split { slot; data; branches; _ }, _ -> (
+        match force st (lookup env (size - 1 - slot)) with
+        | VCon (c, fields)
+          when (constructor_info st c).datatype = data
+               && (not (global st data).sealed)
+               && not (global st c).sealed -> (
+            match Iarray.get branches (constructor_info st c).ordinal with
+            | Some (n, t)
+              when n = (constructor_info st c).fields
+                   && n <= 8
+                   && List.compare_length_with fields n = 0 ->
+                next (fields @ env) (size + n) args t
+            | _ -> raise Unknown)
+        | _ -> raise Unknown)
+    | Body (App (Con c, _)), []
+      when (constructor_info st c).datatype = result
+           && (constructor_info st c).fields = 1
+           && not (global st c).sealed ->
+        c
+    (* A nested observer can change the tag while wrapping the proof. *)
+    | ( Body
+          (App
+            (App (App (Def map, Var _), Var _), App (App (Def fn, Var a), Var b))),
+        [] ) ->
+        let data, branches = observe map in
+        let c =
+          walk (depth - 1) data [] 0 [ lookup env a; lookup env b ] (root st fn)
+        in
+        select ~through_apply:true st data branches c 0 result
+    (* Preserve the evaluation order of two explicit decisions. Both
+       are real values. A blocked decision leaves normal reduction in charge. *)
+    | ( Body
+          (App
+            ( App
+                ( App (App (Def fn, Var a), Var b),
+                  (App (App (Def _, Var _), Var _) as l) ),
+              (App (App (Def _, Var _), Var _) as r) )),
+        [] ) ->
+        let right = eval st env r in
+        let left = eval st env l in
+        next [] 0 [ lookup env a; lookup env b; left; right ] (root st fn)
+    | _ -> raise Unknown
+  in
+  try
+    let data, branches = observe observer in
+    match target st 3 (global st observer).type_ with
+    | Def d ->
+        let output = ordinary st d in
+        require (output.parameters = 0 && output.indices = 0);
+        let c = walk 48 data [] 0 [ x; y ] (root st producer) in
+        let result = select st data branches c 0 d in
+        require ((constructor_info st result).fields = 0);
+        This (eval st [] (Con result))
+    | _ -> Null
+  with Unknown -> Null
+
 and case_body st body env arguments =
   tick st;
   match (body, arguments) with
+  | ( App
+        ( App (App (Def observer, Var 1), Var 0),
+          App (App (Def producer, Var 1), Var 0) ),
+      [] )
+    when st.operand_capture = None && st.call_inference = Unique
+         && not (rewriting_active st) -> (
+      match
+        observe_binary_call st observer producer (lookup env 1) (lookup env 0)
+      with
+      | This v -> v
+      | Null -> eval st env body)
   | App (prefix, _), record :: rest
     when st.operand_capture = None && not (rewriting_active st) -> (
       match pending_field st 1 prefix with
@@ -3638,7 +3779,7 @@ and identity_index st names data con endpoint proof =
    by Agda's index transport clauses. Follow just that ordinal through
    constructor-producing splits. Never construct intermediate values. *)
 and observed_tag st id data slot scrutinee =
-  let open Index_tag in
+  let open Constructor_tag in
   (* Check the head on neutral inputs. A result family computing
      by case analysis on the transported value is not sufficient. *)
   let rec codomain i n result value =
@@ -3936,7 +4077,7 @@ and run st id tree env size arguments all =
              && size = slot + 1
              && arguments = [] && st.operand_capture = None
              && (not (rewriting_active st))
-             && Index_tag.candidate st data v -> (
+             && Constructor_tag.candidate st data v -> (
           match observed_tag st id data slot v with
           | This result -> result
           | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))

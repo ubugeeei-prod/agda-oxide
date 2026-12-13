@@ -1439,6 +1439,77 @@ module _ (A : I → Set) (x y : (i : I) → A i) (p q : x i0 ≡ y i0) where
       in
       Source_cases.accepts ~options ~bare:true (source "p");
       Source_cases.rejects ~options ~bare:true (source "q") "!=<");
+  it "should read binary comparison tags without forcing unused proofs"
+    (fun () ->
+      let source apply =
+        {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+data Flag : Set where
+  yes no : Nat → Flag
+data Box : Set where
+  box : Nat → Box
+slow : Nat → Nat
+slow zero = zero
+slow (suc n) = suc (slow n)
+choose : Nat → Nat → Flag
+choose m n with m < n | n < m
+... | true | _ = yes (slow m)
+... | false | true = yes (slow n)
+... | false | false = no (slow m)
+|}
+        ^ apply
+        ^ {|
+relay : Box → Box → Flag
+relay (box m) (box n) with choose m n
+... | yes x = no (suc x)
+... | no x = yes $ suc x
+same : Box → Box → Bool
+same m n with relay m n
+... | yes _ = true
+... | no _ = false
+|}
+      in
+      let common = source {|_$_ : {A B : Set} → (A → B) → A → B
+f $ a = f a|} in
+      let accept goal = Source_cases.accepts ~bare:true (common ^ goal) in
+      let reject goal = Source_cases.rejects ~bare:true (common ^ goal) "!=<" in
+      accept
+        {|test : same (box 80000) (box 80000) ≡ true
+test = refl
+other : same (box 80000) (box 80001) ≡ false
+other = refl
+|};
+      reject {|test : same (box 80000) (box 80000) ≡ false
+test = refl
+|};
+      reject {|test : (m n : Box) → same m n ≡ true
+test m n = refl
+|};
+      let get =
+        {|get : Box → Box → Nat
+get m n with relay m n
+... | yes k = k
+... | no k = k
+|}
+      in
+      accept (get ^ {|test : get (box 50) (box 50) ≡ 51
+test = refl
+|});
+      reject (get ^ {|test : get (box 50) (box 50) ≡ 50
+test = refl
+|});
+      let ignore_argument =
+        source {|_$_ : (Nat → Flag) → Nat → Flag
+f $ a = no zero|}
+      in
+      Source_cases.rejects ~bare:true
+        (ignore_argument ^ {|test : same (box 50) (box 50) ≡ true
+test = refl
+|})
+        "!=<");
   it "should observe constructor tags through indexed transport" (fun () ->
       let source =
         {|{-# OPTIONS --cubical --safe #-}

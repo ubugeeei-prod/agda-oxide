@@ -3529,6 +3529,44 @@ module CompletedReadback {V T : Set} (read : ℕ → V → T) where
     lam (result entry) ≡ lam (read (suc n) v)
   binder-read lam entry rewrite correct entry = refl
 
+-- A branch can replace the constructor while transforming evidence
+-- indexed by that constructor. The observer reads only the final tag.
+module ConstructorObservation (Tag : Set) (Field : Tag → Set) where
+  data Value : Set where
+    pack : (t : Tag) → Field t → Value
+
+  data Tree : Set where
+    leaf : (t : Tag) → Field t → Tree
+    decide : Bool → Tree → Tree → Tree
+    relay : (f : Tag → Tag) → ((t : Tag) → Field t → Field (f t)) → Tree → Tree
+
+  wrap : (f : Tag → Tag) → ((t : Tag) → Field t → Field (f t)) → Value → Value
+  wrap f g (pack t x) = pack (f t) (g t x)
+
+  full : Tree → Value
+  full (leaf t x) = pack t x
+  full (decide true l r) = full l
+  full (decide false l r) = full r
+  full (relay f g sub) = wrap f g (full sub)
+
+  observe : Tree → Tag
+  observe (leaf t _) = t
+  observe (decide true l r) = observe l
+  observe (decide false l r) = observe r
+  observe (relay f _ sub) = f (observe sub)
+
+  tag : Value → Tag
+  tag (pack t _) = t
+
+  mapped : ∀ f g v → tag (wrap f g v) ≡ f (tag v)
+  mapped f g (pack t x) = refl
+
+  agrees : ∀ tree → tag (full tree) ≡ observe tree
+  agrees (leaf t x) = refl
+  agrees (decide true l r) = agrees l
+  agrees (decide false l r) = agrees r
+  agrees (relay f g sub) rewrite mapped f g (full sub) | agrees sub = refl
+
 module ConstructorReadback where
   -- A nullary constructor can take another rewrite step without arguments.
   -- Exhausting the bound has a separate result from reaching a normal form.
