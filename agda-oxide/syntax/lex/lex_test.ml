@@ -101,6 +101,7 @@ let () =
                \\% \\begin{code}[hide]\n\
                module M where\n\
               \  \\end{code} text\n\
+               \\end{code} prose\n\
                \\begin{code}\n\
                {- multi\n\
                line -} x = 0\n\
@@ -124,7 +125,7 @@ let () =
           ("M.lagda", "");
           ("M.lagda.tex", "plain text");
           ("M.lagda", "\\begin{code}\nx");
-          ("M.lagda", "\\end{code}\n\\begin{code}\nx\n\\end{code}");
+          ("M.lagda", "\\end{code}\n\\begin{code}\nx");
           ("M.lagda.md", "```agda\n-- comment\n```");
           ("M.lagda.md", "```agda\nx\n```\n```agda\nbad");
           ("M.lagda.md", "```other\nx\n```");

@@ -37,3 +37,8 @@ With the integrated checker, the pinned TeX fixtures `Literate`, `Issue97`,
 was rejected. Two upstream successes deliberately receive a diagnostic
 here. `Issue2355` comments out the entire block with percent signs and
 `MdOneLine` has no complete block. Neither supplies a code region to check.
+
+Outside a code environment TeX only looks for an opener. The second
+closing marker at UF.Base line 904 in TypeTopology is therefore prose.
+The positive test includes this sequence. An unclosed opening marker
+still fails even if a closing marker occurred in earlier prose.

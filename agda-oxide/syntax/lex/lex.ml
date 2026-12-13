@@ -1080,8 +1080,6 @@ let latex bytes layer start stop =
       match bytes.[index] with
       | '%' -> Prose
       | '\\' when literal_name bytes stop index "\\begin{code}" -> Code
-      | '\\' when literal_name bytes stop index "\\end{code}" ->
-          raise Malformed_literate
       | '\\' -> prose (index + 2)
       | _ -> prose (index + 1)
   in
