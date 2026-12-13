@@ -10,7 +10,7 @@ for individual components. End-to-end verification is still open.
 The [AOT compiler](agda-oxide/aot/README.md) uses [Cranelift](lib/cranelift/README.md)
 to build closed programs with natural recursion and standalone `Nat → Nat`
 functions with `ag2o build --nat -o app file.agda`. The [JIT](agda-oxide/jit/README.md)
-handles Boolean type families, pattern matching and [bounded tail recursion](agda-oxide/jit/README.md#runtime-tail-calls).
+handles Boolean type families, pattern matching and [bounded natural recursion](agda-oxide/jit/README.md#primitive-recursion).
 Run one compiled batch with `ag2o run --nat 0,2,7 file.agda`.
 
 [Documentation](https://ag2o.dev/docs/) · [Playground](https://ag2o.dev/playground/) · [CLI](agda-oxide/bin/README.md) · [Roadmap](agda-oxide/roadmap.md) · [Benchmarks](.x/bench/README.md)

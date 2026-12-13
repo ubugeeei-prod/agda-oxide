@@ -165,6 +165,36 @@ computing the next arguments takes precedence over exhaustion.
 
 [Loop checks and measurements](../../.x/bench/history/2026_12_14_tail_calls/README.md)
 
+### Primitive recursion
+
+Save this module as `factorial.agda`.
+
+```agda
+{-# OPTIONS --safe --without-K #-}
+module factorial where
+import Agda.Builtin.Nat as N
+
+main : N.Nat → N.Nat
+main N.zero = 1
+main (N.suc k) = N._*_ (N.suc k) (main k)
+```
+
+```sh
+ag2o run --nat 0,5,20 factorial.agda
+ag2o build --nat -o factorial factorial.agda
+./factorial 0,5,20
+```
+
+Both runs print 1, 120 and 2432902008176640000 on separate lines.
+Adding 21 to the batch causes overflow and leaves standard output empty.
+
+The successor clause may use the result at the immediate predecessor
+inside a larger expression. The compiler computes each result once,
+starting at zero. This works for a unary entry or a unary helper that
+the entry calls directly. The same 4,096-step limit applies per input.
+
+[Loop invariant](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_primitive_recursion/README.md)
+
 ## Generating code during checking
 
 `ag2o check --eval-mode reference|cached|native|projection FILE` selects an

@@ -61,7 +61,9 @@ returns status 0. Use `ag2o run --arg false FILE` or `--arg true` to specialize 
 `main` once and prints one decimal result per input. Supply 1 to 4,096
 nonnegative decimal machine integers in at most 81,920 bytes. This mode
 excludes `--arg` and `--vector`. An overflow rejects the whole batch.
-Each input can take up to 4,096 [tail calls](../jit/README.md#runtime-tail-calls).
+Each input allows up to 4,096 recursive steps for both
+[tail calls](../jit/README.md#runtime-tail-calls) and
+[primitive recursion](../jit/README.md#primitive-recursion).
 Exceeding that budget returns status 3 without partial output.
 See [supported expressions and fallback](../jit/README.md#compiling-a-natural-function-at-runtime).
 

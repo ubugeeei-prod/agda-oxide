@@ -29,7 +29,7 @@ ag2o build --nat -o cases cases.agda
 The executable prints 7, 1 and 36 on separate lines. Each invocation
 accepts one comma-separated list of 1 to 4,096 decimal naturals in at
 most 81,920 bytes. Invalid input exits with status 2. Overflow exits
-with status 1. Exceeding 4,096 tail calls on any input exits with
+with status 1. Exceeding 4,096 recursive steps on any input exits with
 status 3. All three errors leave standard output empty.
 
 `ag2o build object --nat cases.agda > cases.o` emits a host object with
@@ -37,8 +37,9 @@ the C signature `int64_t agx_entry_nat(int64_t n)`. The accepted range
 is 0 through 2⁶² − 1. An invalid argument or overflow in a selected
 intermediate returns −1. The [JIT](../jit/README.md#compiling-a-natural-function-at-runtime)
 and unary AOT entry share the same lowering, including nested cases.
-A tail call beyond the per-input limit returns −2. See the
-[runtime Fibonacci example](../jit/README.md#runtime-tail-calls).
+Exceeding the per-input recursion limit returns −2. See the
+[Fibonacci](../jit/README.md#runtime-tail-calls) and
+[factorial](../jit/README.md#primitive-recursion) examples.
 Use `ag2o dump clif --nat cases.agda` to inspect the verified unary function.
 
 [Batch measurements](../../.x/bench/history/2026_12_14_unary_object/README.md)
