@@ -18,7 +18,7 @@ are forbidden. An unavailable mapping returns
 `None`. Builder and verification errors raise `Cranelift.Error`.
 
 All three unary targets accept a single block ending in return or up to
-eight sequential [four-block loops](../../.x/decisions/1190_bounded_unary_loops.md).
+eight sequential or nested [loops](../../.x/decisions/1190_bounded_unary_loops.md).
 The first start passes a constant fuel in 1 to 4,096 as the first header
 argument. The header branches on `keep & (fuel != 0)` with the body
 as the true target and the exit as the false target. The body passes
@@ -28,10 +28,16 @@ their own comparison, decrement and respective constants.
 An exit returns a caller-chosen value or branches to [two parameterless
 blocks](../../.x/decisions/1215_loop_result.md). The first must return,
 so callers can stop on exhaustion or arithmetic failure. The second either
-returns or starts the next loop. Its jump must pass the preceding header's
-remaining fuel unchanged. The verifier checks the producer of each required
-operand and rejects all other control flow. The entire chain shares one
-budget of at most 4,096 backedges per input.
+returns, starts the next loop or tests an enclosing loop's backedge.
+
+A [nested loop](../../.x/decisions/1243_nested_loops.md) splits its
+parent's header from its guard. The header jumps to the first child
+with its current fuel. Each child passes its remaining fuel unchanged
+to the next one. The last child's success block tests the parent's
+backedge with the final remaining fuel. The parent must decrement
+that same value before jumping back. The verifier checks these operands
+and edges across the entire function. All loops together can take at
+most 4,096 backedges per input.
 
 The builder records a bounded command buffer. The C stub copies the buffer
 before releasing the domain lock. The Rust bridge builds and verifies each

@@ -47,7 +47,7 @@ Calls share one budget of 4,096 steps per input. In a
 [case split](../jit/README.md#choosing-a-recursive-call) only the
 selected arm can consume steps or report overflow.
 A recursive helper can also [compute the initial value](../jit/README.md#computing-a-recursive-initial-value)
-of a primitive recursion.
+of a primitive recursion or [run on each iteration](../jit/README.md#calling-a-helper-on-each-iteration).
 Use `ag2o dump clif --nat cases.agda` to inspect the verified unary function.
 
 [Batch measurements](../../.x/bench/history/2026_12_14_unary_object/README.md)

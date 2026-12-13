@@ -1045,6 +1045,48 @@ int main(void) {
          agx_entry_nat(INT64_MAX) != -1 || agx_entry_nat(INT64_MAX / 2) != -1;
 }
 |});
+  it "should share fuel between a recurrence and each sum in its step"
+    (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat
+sum N.zero = 0
+sum (N.suc k) = N._+_ (N.suc k) (sum k)
+
+main : N.Nat → N.Nat
+main N.zero = 0
+main (N.suc n) = N._+_ (sum n) (N.suc (main n))
+|}
+      in
+      Exec.with_directory (fun directory ->
+          let program = Filename.concat directory "nested" in
+          ignore
+            (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+          let check code args expected =
+            let jit = run_with_exit ~input code [ "run"; "--nat"; args; "-" ] in
+            let aot = Exec.run [ program; args ] in
+            require (aot.status = Exec.Exited code) aot.stderr;
+            equal_string ~expected jit.stdout;
+            equal_string ~expected aot.stdout;
+            if code = 3 then (
+              containing jit.stderr "recursion budget exhausted";
+              containing aot.stderr "recursion budget exhausted")
+          in
+          (* The two loops need n(n+1)/2 steps, 4095 at 90 and 4186 at 91. *)
+          check 0 "0,1,10,90,2,90" "0\n1\n175\n121575\n3\n121575\n";
+          check 3 "90,91" "");
+      let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
+      check_object obj.stdout
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 90; ++n)
+    if (agx_entry_nat(n) != n + (n - 1) * n * (n + 1) / 6) return 1;
+  return agx_entry_nat(91) != -2 || agx_entry_nat(90) != 121575;
+}
+|});
   it "should preserve loop results and failures through scalar continuations"
     (fun () ->
       let check ?(exhausted = 4097) body successes overflow =

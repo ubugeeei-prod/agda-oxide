@@ -692,6 +692,87 @@ main (N.suc (N.suc n)) = N._*_ n n
         ~expected:
           (Error (Scalar.Limit "expected at most 8 recursive helper calls"))
         (prepare true (source 8)));
+  let exhausted = Error (Scalar.Limit "natural recursion budget exhausted") in
+  it "should pass each previous answer to a fresh helper" (fun () ->
+      both
+        (count
+       ^ {|outer : N.Nat → N.Nat
+outer N.zero = 1
+outer (N.suc n) = count (outer n)
+|}
+       ^ main "outer x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 1; 1; 1 |])
+            (Nat_jit.batch code [| 2048; 0; 2048 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 2049)));
+  it "should carry the final inner budget to the next outer call" (fun () ->
+      both
+        (count
+       ^ {|acc : N.Nat → N.Nat → N.Nat
+acc a N.zero = count a
+acc a (N.suc k) = acc (N._+_ a (count 1)) k
+outer : N.Nat → N.Nat
+outer N.zero = 0
+outer (N.suc n) = N._+_ (acc 0 2) (outer n)
+|}
+        ^ main "N._+_ (outer x) (count 1)")
+        (fun code ->
+          (* Two tail calls, two inner increments, two final count
+             steps and one outer step per iteration, then one more. *)
+          assert_eq
+            ~expected:(Ok [| 1; 1171; 5 |])
+            (Nat_jit.batch code [| 0; 585; 2 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 586)));
+  it "should skip calls in an inactive outer loop and its last iteration"
+    (fun () ->
+      both
+        (count
+       ^ {|outer : N.Nat → N.Nat
+outer N.zero = 3
+outer (N.suc n) = N._+_ (count 4095) (outer n)
+main : N.Nat → N.Nat
+main N.zero = 17
+main (N.suc n) = outer n
+|}
+        ) (fun code ->
+          assert_eq
+            ~expected:(Ok [| 17; 3; 4098; 17 |])
+            (Nat_jit.batch code [| 0; 1; 2; 0 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 3)));
+  it "should leave the full budget for the selected arm after a skipped fold"
+    (fun () ->
+      let source =
+        count
+        ^ {|fold : N.Nat → N.Nat
+fold N.zero = 0
+fold (N.suc k) = N._+_ (count 1) (fold k)
+main : N.Nat → N.Nat
+main N.zero = fold 2048
+main (N.suc k) = count k
+|}
+      in
+      both source (fun code ->
+          assert_eq
+            ~expected:(Ok [| 4096; 2048; 0; 4096 |])
+            (Nat_jit.batch code [| 4097; 0; 1; 4097 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4098)));
+  it "should stop at the first failed call inside a successor" (fun () ->
+      let body first second =
+        count
+        ^ "main : N.Nat → N.Nat\n\
+           main N.zero = 9\n\
+           main (N.suc n) = N._+_ (main n) (N._+_ (" ^ first ^ ") (" ^ second
+        ^ "))\n"
+      in
+      let overflow = "count (N.suc " ^ string_of_int max_int ^ ")" in
+      let long = "count 4097" in
+      both (body long overflow) (fun code ->
+          assert_eq ~expected:(Ok 9) (Nat_jit.call code 0);
+          assert_eq ~expected:exhausted (Nat_jit.call code 1));
+      both (body overflow long) (fun code ->
+          assert_eq ~expected:(Ok 9) (Nat_jit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1)));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -699,10 +780,6 @@ main (N.suc (N.suc n)) = N._*_ n n
           | Error (Scalar.Unsupported_entry _) -> ()
           | _ -> Test.fail ("unexpected runtime entry in " ^ body))
         [
-          count
-          ^ "outer : N.Nat → N.Nat\n\
-             outer N.zero = 1\n\
-             outer (N.suc n) = count (outer n)\n" ^ main "outer x";
           "move : N.Nat → N.Nat → N.Nat\n\
            move a N.zero = a\n\
            move a (N.suc k) = N.suc (move (N.suc a) k)\n" ^ main "move 0 x";

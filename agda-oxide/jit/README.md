@@ -317,9 +317,34 @@ ag2o build --nat -o seed seed.agda
 Both runs print 6, 11 and 4099. The initial sum uses three steps once
 per input. The remaining 4,093 steps suffice for the last input.
 At 4094 the batch exits with status 3 and prints no results.
-A loop cannot start another recursive helper on each iteration.
-
 [Initial value checks and measurements](../../.x/bench/history/2026_12_14_recursive_seeds/README.md)
+
+### Calling a helper on each iteration
+
+Keep `sum` from `seed.agda` and change the two clauses of `main`.
+
+```agda
+main N.zero = 0
+main (N.suc n) = N._+_ (sum n) (N.suc (main n))
+```
+
+Each step calls `sum` on the current predecessor. The inner loop
+spends `n` steps and the outer loop spends one more. For input 90
+the loops take 4,095 steps in total and return 121575.
+
+```sh
+ag2o run --nat 0,1,10,90 seed.agda
+ag2o build --nat -o nested seed.agda
+./nested 0,1,10,90
+```
+
+Both runs print 0, 1, 175 and 121575. Input 91 needs 4,186 steps.
+The batch exits with status 3 and prints no results. The same limit
+applies to a recursive call in the arguments of a tail call.
+The eight-call limit counts sites in the expanded program, so
+running the same inner loop on every iteration costs one site.
+
+[Nested loop checks and measurements](../../.x/bench/history/2026_12_14_nested_loops/README.md)
 
 [Branch measurements](../../.x/bench/history/2026_12_14_guarded_calls/README.md)
 

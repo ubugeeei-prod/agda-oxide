@@ -24,6 +24,7 @@ let () =
           [ "--wrapped"; "--check" ];
           [ "--chain"; "--check" ];
           [ "--recursive-seed"; "--check" ];
+          [ "--nested"; "--check" ];
           [ "--guarded"; "--check" ];
           [ "--primitive"; "--check" ];
           [ "--fixed"; "--check" ];

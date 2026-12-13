@@ -763,3 +763,111 @@ module Seeded (helper : Stage) (step : Step) (n fuel x : N.Nat) where
             | spent-together seed (guarded B.true fold) z ok
             | fold-cost step (remaining seed) n N.zero (pair B.false z) y success
       = E.refl
+
+-- Each successor runs its helper at the current predecessor index and
+-- accumulator. Only a successful return requests the outer backedge.
+module Nested (helper : N.Nat → Stage) where
+  reenter : Stage → Stage
+  reenter _ N.zero _ = end exhausted
+  reenter next (N.suc fuel) a = paid (next fuel a)
+
+  run : N.Nat → N.Nat → Stage
+  run N.zero _ _ a = end (stopped (represented a))
+  run (N.suc left) k fuel a =
+    follow (helper k fuel a) (reenter (run left (N.suc k)))
+
+  module _ (left k fuel a : N.Nat) where
+    inner : Run fuel
+    inner = helper k fuel a
+
+    next : Stage
+    next = run left (N.suc k)
+
+    -- A failed helper retains every charge and wins even at zero fuel.
+    first-error : {fault : LoopOutcome} → Failure fault →
+      E._≡_ (outcome inner) fault → E._≡_ (run (N.suc left) k fuel a) inner
+    first-error too-large = stop-overflow inner (reenter next)
+    first-error out-of-fuel = stop-exhausted inner (reenter next)
+
+    module _ (b : N.Nat)
+             (ok : E._≡_ (outcome inner) (stopped (represented b))) where
+      no-reentry : E._≡_ (remaining inner) N.zero →
+        E._≡_ (outcome (run (N.suc left) k fuel a)) exhausted
+      no-reentry last rewrite handoff inner (reenter next) b ok | last = E.refl
+
+      resume-at : (m : N.Nat) → E._≡_ (remaining inner) (N.suc m) →
+        E._≡_ (outcome (run (N.suc left) k fuel a)) (outcome (next m b))
+      resume-at m left-over
+        rewrite handoff inner (reenter next) b ok | left-over = E.refl
+
+      charges : (m : N.Nat) → E._≡_ (remaining inner) (N.suc m) →
+        E._≡_ (spent (run (N.suc left) k fuel a))
+               (N._+_ (spent inner) (N.suc (spent (next m b))))
+      charges m left-over
+        rewrite spent-together inner (reenter next) b ok | left-over = E.refl
+
+  -- Count actual backedges separately, including on a failing run. Each
+  -- paid step inside the helper belongs to it. Only a successful return
+  -- with fuel left contributes an outer step.
+  data Edge : Set where
+    helper-edge outer-edge : Edge
+
+  tally : Edge → (N.Nat → N.Nat → N.Nat) → {fuel : N.Nat} → Run fuel → N.Nat
+  tally helper-edge later (paid r) = N.suc (tally helper-edge later r)
+  tally outer-edge later (paid r) = tally outer-edge later r
+  tally _ _ (end exhausted) = N.zero
+  tally _ _ (end (stopped overflow)) = N.zero
+  tally _ _ {N.zero} (end (stopped (represented _))) = N.zero
+  tally helper-edge later {N.suc m} (end (stopped (represented b))) = later m b
+  tally outer-edge later {N.suc m} (end (stopped (represented b))) =
+    N.suc (later m b)
+
+  ticks : Edge → N.Nat → N.Nat → N.Nat → N.Nat → N.Nat
+  ticks _ N.zero _ _ _ = N.zero
+  ticks edge (N.suc left) k fuel a =
+    tally edge (ticks edge left (N.suc k)) (helper k fuel a)
+
+  cost : (left k fuel a : N.Nat) →
+    E._≡_ (spent (run left k fuel a))
+           (N._+_ (ticks helper-edge left k fuel a)
+                   (ticks outer-edge left k fuel a))
+  cost N.zero _ _ _ = E.refl
+  cost (N.suc left) k fuel a = count (helper k fuel a)
+    where
+      count : {f : N.Nat} (r : Run f) →
+        E._≡_ (spent (follow r (reenter (run left (N.suc k)))))
+               (N._+_ (tally helper-edge (ticks helper-edge left (N.suc k)) r)
+                       (tally outer-edge (ticks outer-edge left (N.suc k)) r))
+      count (paid r) rewrite count r = E.refl
+      count (end exhausted) = E.refl
+      count (end (stopped overflow)) = E.refl
+      count {N.zero} (end (stopped (represented _))) = E.refl
+      count {N.suc f} (end (stopped (represented b)))
+        rewrite cost left (N.suc k) f b
+              | shift (ticks helper-edge left (N.suc k) f b)
+                      (ticks outer-edge left (N.suc k) f b) = E.refl
+
+  shared : (left k fuel a : N.Nat) →
+    E._≡_ (N._+_ (N._+_ (ticks helper-edge left k fuel a)
+                        (ticks outer-edge left k fuel a))
+                  (remaining (run left k fuel a))) fuel
+  shared left k fuel a with accounted (run left k fuel a)
+  ... | balance rewrite cost left k fuel a = balance
+
+  complete : (left k fuel a y : N.Nat) →
+    E._≡_ (outcome (run left k fuel a)) (stopped (represented y)) →
+    E._≡_ (ticks outer-edge left k fuel a) left
+  complete N.zero _ _ _ _ _ = E.refl
+  complete (N.suc left) k fuel a y ok = advance-count (helper k fuel a) ok
+    where
+      advance-count : {f : N.Nat} (r : Run f) →
+        E._≡_ (outcome (follow r (reenter (run left (N.suc k)))))
+               (stopped (represented y)) →
+        E._≡_ (tally outer-edge (ticks outer-edge left (N.suc k)) r)
+               (N.suc left)
+      advance-count (paid r) good = advance-count r good
+      advance-count (end exhausted) ()
+      advance-count (end (stopped overflow)) ()
+      advance-count {N.zero} (end (stopped (represented _))) ()
+      advance-count {N.suc f} (end (stopped (represented b))) good
+        rewrite complete left (N.suc k) f b y good = E.refl

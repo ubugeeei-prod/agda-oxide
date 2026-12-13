@@ -21,7 +21,7 @@ type code =
       setup : block;
       base : int;
       initial : operand array;
-      body : block;
+      body : code;
       resume : (int * code) option;
     }
 
@@ -35,7 +35,7 @@ exception Too_many_loops
 let reentries = 4096
 let exhausted = Scalar.Limit "natural recursion budget exhausted"
 
-(* An entry arm can suspend at a recursive call. Its prefix runs once,
+(* An arm can suspend at a recursive call. Its prefix runs once,
    before the first suspension, even if the arm itself is not selected. *)
 type arm = { test : operand; on_zero : bool; mutable prefix : instruction list }
 
@@ -47,8 +47,6 @@ type suspension = {
   active : operand;
   prior : suspension option;
 }
-
-type call_site = Nested | Entry of suspension option
 
 exception Recursive of int
 
@@ -102,33 +100,25 @@ let build checked entry targets =
   in
   (* Each branch reads the preceding registers and writes its own slots.
      Both share the admission budget, even if the test is a literal. *)
-  let site = ref Nested in
-  let block build =
-    let previous = !instructions and parent = !site in
-    site := Nested;
-    instructions := [];
-    let output = build () in
-    let steps = Array.of_list (List.rev !instructions) in
-    instructions := previous;
-    site := parent;
-    { steps; output }
+  let pending = ref None in
+  let take_calls () =
+    let calls = !pending in
+    pending := None;
+    calls
   in
   let path = ref [] in
   let finish output =
     { steps = Array.of_list (List.rev !instructions); output }
   in
   let branch test on_zero build =
-    match !site with
-    | Nested -> block build
-    | Entry _ ->
-        let parent = !path in
-        let arm = { test; on_zero; prefix = !instructions } in
-        path := arm :: parent;
-        instructions := [];
-        let body = finish (build ()) in
-        instructions := arm.prefix;
-        path := parent;
-        body
+    let parent = !path in
+    let arm = { test; on_zero; prefix = !instructions } in
+    path := arm :: parent;
+    instructions := [];
+    let body = finish (build ()) in
+    instructions := arm.prefix;
+    path := parent;
+    body
   in
   let under test on_zero body =
     let skip = { steps = [||]; output = Literal 0 } in
@@ -179,30 +169,24 @@ let build checked entry targets =
   let calls = ref 0 in
   let rec call id args =
     if not (List.mem id targets) then invoke id args
-    else
-      match !site with
-      | Nested ->
-          Scalar.unsupported
-            "cannot start another loop inside a recursive definition"
-      | Entry prior ->
-          if !calls = max_loops then raise_notrace Too_many_loops;
-          incr calls;
-          let active = suspend () in
-          let slot = !count in
-          incr count;
-          site :=
-            Entry
-              (Some
-                 {
-                   fn = id;
-                   args = Array.of_list args;
-                   slot;
-                   setup = !instructions;
-                   active;
-                   prior;
-                 });
-          instructions := [];
-          Register slot
+    else (
+      if !calls = max_loops then raise_notrace Too_many_loops;
+      incr calls;
+      let active = suspend () in
+      let slot = !count in
+      incr count;
+      pending :=
+        Some
+          {
+            fn = id;
+            args = Array.of_list args;
+            slot;
+            setup = !instructions;
+            active;
+            prior = !pending;
+          };
+      instructions := [];
+      Register slot)
   and invoke ?loop id arguments =
     let arity = List.length arguments in
     let rec bind env size pending tree =
@@ -358,35 +342,40 @@ let build checked entry targets =
     in
     bind env bound tree
   in
-  let loop active resume initial compile =
+  let rec loop active resume initial compile =
     let base = !count in
     let setup = finish active in
     instructions := [];
     (* Reserve disjoint current and next state. *)
     count := base + (2 * Array.length initial);
-    let body = block (fun () -> compile base) in
+    (* A suspended iteration keeps the outer registers live. Guard every
+       prefix lifted from the body, even inside a skipped outer call. *)
+    (path :=
+       match active with
+       | Literal 1 -> []
+       | _ -> [ { test = active; on_zero = false; prefix = [] } ]);
+    let suffix = Straight (finish (compile base)) in
+    path := [];
+    let body = prepend (take_calls ()) suffix in
     Loop { setup; base; initial; body; resume }
-  in
-  let rec compile_loop active id initial resume =
+  and compile_loop active id initial resume =
     let arity = Array.length initial in
     if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";
     match split id arity 0 (natural_tree checked ~datatype ~arity id) with
-    | Some (bound, slot, z, s) -> (
+    | Some (bound, slot, z, s) ->
         for _ = 1 to bound + 1 do
           visit ()
         done;
         (* The base clause runs once, before the loop, and can itself
            suspend. Keep its own calls between the caller's prefix and
            this header. Inactive arms must skip the entire seed chain. *)
-        site := Entry None;
         let initialize () = clause id initial bound slot (Literal 0) None z in
         let seed =
           match active with
           | Literal 1 -> initialize ()
           | _ -> under active false (branch active false initialize)
         in
-        let seeds = !site in
-        site := Nested;
+        let seeds = take_calls () in
         (* At the header the answer is f(index), with index + remaining
              equal to the initial argument. Only a checked occurrence of
              f(index) may reuse it. No runtime call stack is needed. *)
@@ -399,7 +388,7 @@ let build checked entry targets =
               and answer = Register (base + 2) in
               let zero = { steps = [||]; output = answer } in
               let successor =
-                block (fun () ->
+                branch test false (fun () ->
                     let rest = emit Scalar.Minus test (Literal 1) in
                     let next = emit Scalar.Plus index (Literal 1) in
                     let expected = Array.copy initial in
@@ -414,14 +403,16 @@ let build checked entry targets =
               in
               assign (fun dst -> Split { dst; test; zero; successor }))
         in
-        match seeds with
-        | Entry (Some last) -> assemble (Some (last.slot, code)) last
-        | Entry None | Nested -> code)
+        prepend seeds code
     | None ->
         loop active resume initial (fun base ->
             let formals = List.init arity (fun i -> Register (base + i)) in
             let state = (base, ref [], Array.make arity true) in
             invoke ~loop:state id formals)
+  and prepend pending suffix =
+    match pending with
+    | None -> suffix
+    | Some last -> assemble (Some (last.slot, suffix)) last
   (* Read calls in evaluation order and assemble from the last call
      backwards. A seed's inner calls use the same counter and slots. *)
   and assemble resume call =
@@ -432,26 +423,21 @@ let build checked entry targets =
     | Some prior -> assemble (Some (prior.slot, code)) prior
   in
   let code =
-    match targets with
-    | [] -> Straight (block (fun () -> invoke entry [ Input ]))
-    | _ when List.mem entry targets ->
-        calls := 1;
-        compile_loop (Literal 1) entry [| Input |] None
-    | _ -> (
-        site := Entry None;
-        let output = invoke entry [ Input ] in
-        match !site with
-        | Nested | Entry None ->
-            Scalar.unsupported "expected a recursive call from main"
-        | Entry (Some ({ slot; _ } as calls)) ->
-            site := Nested;
-            let resume =
-              if !instructions = [] && output = Register slot then (
-                decr count;
-                None)
-              else Some (slot, Straight (finish output))
-            in
-            assemble resume calls)
+    if List.mem entry targets then (
+      calls := 1;
+      compile_loop (Literal 1) entry [| Input |] None)
+    else
+      let output = invoke entry [ Input ] in
+      match take_calls () with
+      | None -> Straight (finish output)
+      | Some ({ slot; _ } as calls) ->
+          let resume =
+            if !instructions = [] && output = Register slot then (
+              decr count;
+              None)
+            else Some (slot, Straight (finish output))
+          in
+          assemble resume calls
   in
   { slots = !count; code }
 
@@ -496,8 +482,12 @@ let rec evaluate registers input body =
   get body.output
 
 let rec iterate registers input body base width remaining =
-  let result = evaluate registers input body in
-  if result >= 0 then #(result, remaining)
+  let #(result, remaining) =
+    match body with
+    | Straight step -> #(evaluate registers input step, remaining)
+    | Loop _ -> execute registers input remaining body
+  in
+  if result <> -1 then #(result, remaining)
   else if remaining = 0 then #(-2, 0)
   else (
     (* The short tuples used for folds and accumulators fit a few
@@ -509,8 +499,8 @@ let rec iterate registers input body base width remaining =
     else Array.blit registers (base + width) registers base width;
     iterate registers input body base width (remaining - 1))
 
-let rec execute registers input fuel = function
-  | Straight body -> evaluate registers input body
+and execute registers input fuel = function
+  | Straight body -> #(evaluate registers input body, fuel)
   | Loop { setup; base; initial; body; resume } -> (
       let #(result, left) =
         if evaluate registers input setup = 0 then #(0, fuel)
@@ -525,10 +515,11 @@ let rec execute registers input fuel = function
       | Some (slot, suffix) when result >= 0 ->
           registers.(slot) <- result;
           execute registers input left suffix
-      | _ -> result)
+      | _ -> #(result, left))
 
 let[@inline always] interpret registers plan input =
-  execute registers input reentries plan.code
+  let #(result, _) = execute registers input reentries plan.code in
+  result
 
 let emit ~check_input finish plan =
   let builder = Cranelift.create ~max_words:16_384 () in
@@ -625,16 +616,14 @@ let emit ~check_input finish plan =
     in
     Cranelift.return block (Cranelift.binary block Cranelift.Or result mask)
   in
+  (* Emit the entire prefix up to its final block. When nested, this
+     block decides whether to take the enclosing loop's backedge. *)
   let rec emit_code block incoming fuel = function
-    | Straight body ->
-        let result, failed, _, _ = compile block incoming body in
-        finish_result block result failed
+    | Straight body -> Some (block, incoming, fuel, body)
     | Loop { setup; base; initial; body; resume } -> (
         let active, invalid, _, get = compile block incoming setup in
         let width = Array.length initial in
         let header, state = Cranelift.block entry ~parameters:(width + 1) in
-        let again, _ = Cranelift.block entry ~parameters:0 in
-        let done_block, _ = Cranelift.block entry ~parameters:0 in
         let with_fuel fuel args =
           Array.init (width + 1) (fun i -> if i = 0 then fuel else args.(i - 1))
         in
@@ -645,6 +634,19 @@ let emit ~check_input finish plan =
         in
         Cranelift.jump block header (with_fuel fuel (Array.map get initial));
         Array.blit state 1 registers base width;
+        let start = header in
+        let header, invalid, left, body =
+          match body with
+          | Straight step -> (header, invalid, state.(0), step)
+          | Loop _ -> (
+              match emit_code header invalid (Some state.(0)) body with
+              | Some (guard, flag, Some left, step) -> (guard, flag, left, step)
+              | _ ->
+                  Scalar.unsupported
+                    "expected a continuation after a nested loop")
+        in
+        let again, _ = Cranelift.block entry ~parameters:0 in
+        let done_block, _ = Cranelift.block entry ~parameters:0 in
         let zero = Cranelift.iconst header 0 in
         (* Only the selected arm may repeat or report an arithmetic error.
            Prefix errors and invalid object arguments always survive. *)
@@ -698,20 +700,19 @@ let emit ~check_input finish plan =
         let valid = Cranelift.compare header Cranelift.Equal failed zero in
         let keep = Cranelift.binary header Cranelift.And repeat valid in
         let available =
-          Cranelift.compare header Cranelift.Not_equal state.(0) zero
+          Cranelift.compare header Cranelift.Not_equal left zero
         in
         let more = Cranelift.binary header Cranelift.And keep available in
         Cranelift.branch header more ~yes:again ~no:done_block;
         let fuel =
-          Cranelift.binary again Cranelift.Sub state.(0)
-            (Cranelift.iconst again 1)
+          Cranelift.binary again Cranelift.Sub left (Cranelift.iconst again 1)
         in
         let next =
           match next with
           | Some values -> values
           | None -> Scalar.unsupported "expected a natural tail call"
         in
-        Cranelift.jump again header (with_fuel fuel next);
+        Cranelift.jump again start (with_fuel fuel next);
         (* A request for one more step at zero fuel maps -1 to -2.
          Invalid inputs and arithmetic failures always take priority. *)
         let stop block =
@@ -720,7 +721,9 @@ let emit ~check_input finish plan =
             failed
         in
         match resume with
-        | None -> stop done_block
+        | None ->
+            stop done_block;
+            None
         | Some (slot, suffix) ->
             (* The loop can exit on failure, exhaustion or a value. Only a
              value can enter the suffix, even if it ignores its input. *)
@@ -736,9 +739,13 @@ let emit ~check_input finish plan =
                  Cranelift.binary success Cranelift.And result
                    (Cranelift.binary success Cranelift.Sub zero active)
                else result);
-            emit_code success zero (Some state.(0)) suffix)
+            emit_code success zero (Some left) suffix)
   in
-  emit_code block initial_failure None plan.code;
+  (match emit_code block initial_failure None plan.code with
+  | None -> ()
+  | Some (block, incoming, _, body) ->
+      let result, failed, _, _ = compile block incoming body in
+      finish_result block result failed);
   finish builder ~entry
 
 let with_plan checked ~entry use =

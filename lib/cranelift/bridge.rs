@@ -112,75 +112,100 @@ impl Function {
         if let [only] = self.blocks.as_slice() {
             return matches!(only.instructions.last(), Some(Return(_)));
         }
-        let mut incoming = None;
-        for stage in 0..MAX_UNARY_LOOPS {
-            // The success arm doubles as the next start. The error arm
-            // always returns, so no path can retry an earlier loop.
-            let first = 5 * stage;
-            let [start, header, body, exit, tail @ ..] = &self.blocks[first..] else {
-                return false;
-            };
-            let Some(fuel) = Self::loop_fuel(first + 1, start, header, body, incoming) else {
-                return false;
-            };
-            if !exit.parameters.is_empty() {
-                return false;
-            }
-            match (exit.instructions.last(), tail) {
-                (Some(Return(_)), []) => return true,
-                (Some(Branch(_, error_id, success_id)), [error, success, rest @ ..])
-                    if *error_id == first + 4
-                        && *success_id == first + 5
-                        && error.parameters.is_empty()
-                        && matches!(error.instructions.last(), Some(Return(_)))
-                        && success.parameters.is_empty() =>
-                {
-                    if rest.is_empty() {
-                        return matches!(success.instructions.last(), Some(Return(_)));
-                    }
-                    incoming = Some(fuel);
-                }
-                _ => return false,
-            }
-        }
-        false
+        let mut remaining = MAX_UNARY_LOOPS;
+        let Some((last, _)) = self.stages(0, None, &mut remaining) else {
+            return false;
+        };
+        last + 1 == self.blocks.len()
+            && matches!(self.blocks[last].instructions.last(), Some(Return(_)))
     }
 
-    // A loop can pass only its header's remaining fuel to the next one.
-    // The first loop alone may initialize fuel from a local constant.
-    fn loop_fuel(
+    // Read a sequence from its first jump up to the caller's guard or a
+    // final return. Every nested stage consumes one of the same eight slots.
+    // Only the outermost entry can introduce a fresh fuel constant.
+    fn stages(
+        &self,
+        mut start: usize,
+        mut incoming: Option<usize>,
+        remaining: &mut usize,
+    ) -> Option<(usize, usize)> {
+        use Instruction::*;
+        let blocks = &self.blocks;
+        loop {
+            *remaining = remaining.checked_sub(1)?;
+            let id = start + 1;
+            let header = blocks.get(id)?;
+            let Jump(entry, initial) = blocks[start].instructions.last()? else {
+                return None;
+            };
+            let fuel = *header.parameters.first()?;
+            let arity = header.parameters.len();
+            if *entry != id || initial.len() != arity {
+                return None;
+            }
+            match incoming {
+                None if matches!(
+                    blocks[start].producer(initial[0]),
+                    Some(Constant(_, 1..=4096))
+                ) => {}
+                Some(previous) if initial[0] == previous => {}
+                _ => return None,
+            }
+            // A child's success block doubles as the parent's guard.
+            // Use the child's final fuel there and on the parent backedge.
+            let (guard, left) = if matches!(header.instructions.last(), Some(Jump(..))) {
+                self.stages(id, Some(fuel), remaining)?
+            } else {
+                (id, fuel)
+            };
+            let exit = guard + 2;
+            let done = blocks.get(exit)?;
+            if !done.parameters.is_empty() {
+                return None;
+            }
+            Self::backedge(id, arity, guard, &blocks[guard], &blocks[guard + 1], left)?;
+            match done.instructions.last()? {
+                Return(_) => return Some((exit, left)),
+                Branch(_, error, success)
+                    if *error == exit + 1
+                        && *success == exit + 2
+                        && blocks.get(*error)?.parameters.is_empty()
+                        && matches!(blocks[*error].instructions.last(), Some(Return(_)))
+                        && blocks.get(*success)?.parameters.is_empty() =>
+                {
+                    start = *success;
+                    if !matches!(blocks[start].instructions.last(), Some(Jump(..))) {
+                        return Some((start, left));
+                    }
+                    incoming = Some(left);
+                }
+                _ => return None,
+            }
+        }
+    }
+
+    fn backedge(
         id: usize,
-        start: &Block,
+        arity: usize,
+        guard: usize,
         header: &Block,
         body: &Block,
-        incoming: Option<usize>,
-    ) -> Option<usize> {
+        fuel: usize,
+    ) -> Option<()> {
         use Instruction::*;
-        let Jump(entry, initial) = start.instructions.last()? else {
-            return None;
-        };
         let Branch(test, repeat, exit) = header.instructions.last()? else {
             return None;
         };
         let Jump(back, next) = body.instructions.last()? else {
             return None;
         };
-        let fuel = *header.parameters.first()?;
-        let arity = header.parameters.len();
-        if *entry != id
-            || *back != id
-            || *repeat != id + 1
-            || *exit != id + 2
-            || initial.len() != arity
+        if *back != id
+            || *repeat != guard + 1
+            || *exit != guard + 2
             || next.len() != arity
             || !body.parameters.is_empty()
         {
             return None;
-        }
-        match incoming {
-            None if matches!(start.producer(initial[0]), Some(Constant(_, 1..=4096))) => {}
-            Some(previous) if initial[0] == previous => {}
-            _ => return None,
         }
         // Only keep & (fuel != 0) can reach the backedge. No other
         // argument controls fuel, and the decrement cannot wrap.
@@ -197,7 +222,7 @@ impl Function {
             && *old == fuel
             && matches!(header.producer(*zero), Some(Constant(_, 0)))
             && matches!(body.producer(*one), Some(Constant(_, 1))))
-        .then_some(fuel)
+        .then_some(())
     }
 }
 
@@ -792,6 +817,62 @@ mod tests {
         for mode in UNARY {
             assert!(Program::read(&words, mode).is_err(), "accepted {after:?}");
         }
+    }
+
+    fn nested_countdown() -> Vec<i64> {
+        let mut words = vec![1, 1, 0, 0, 1, 20, 9, 0];
+        // The outer header passes its fuel v2 and countdown v3 to the child.
+        words.extend([1, 2, 0, 0, 1, 4096, 9, 1, 2, 1, 0]);
+        words.extend([2, 1, 2, 3, 9, 2, 2, 2, 3]);
+        // The child spends one unit of v4 per step of v5.
+        words.extend([2, 5, 4, 5, 0, 6, 0]);
+        words.extend([7, 7, 1, 5, 6, 7, 8, 1, 4, 6]);
+        words.extend([AND, 9, 7, 8, 10, 9, 3, 4]);
+        words.extend([0, 4, 0, 10, 1, SUB, 11, 4, 10, SUB, 12, 5, 10]);
+        words.extend([9, 2, 2, 11, 12]);
+        // A nonzero child countdown at exit means the budget ran out.
+        words.extend([0, 1, 10, 7, 5, 6]);
+        words.extend([0, 1, 11, 5]);
+        // Both the outer guard and its decrement must use the remaining v4.
+        words.extend([0, 5, 0, 13, 0]);
+        words.extend([7, 14, 1, 3, 13, 7, 15, 1, 4, 13]);
+        words.extend([AND, 16, 14, 15, 10, 16, 7, 8]);
+        words.extend([0, 4, 0, 17, 1, SUB, 18, 4, 17, SUB, 19, 3, 17]);
+        words.extend([9, 1, 2, 18, 19]);
+        words.extend([0, 1, 11, 4]);
+        words[3] = words.len() as i64;
+        words
+    }
+
+    #[test]
+    fn nested_loops_hand_remaining_fuel_back_to_the_parent() {
+        let words = nested_countdown();
+        for mode in UNARY {
+            assert!(!compile(&words, mode).unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn nested_loops_reject_stale_fuel_and_misdirected_edges() {
+        let reject = |before: &[i64], after: &[i64]| {
+            reject_edit(nested_countdown(), before, after);
+        };
+        // Reject refills, using the countdown as fuel and reusing old fuel.
+        reject(&[9, 2, 2, 2, 3], &[9, 2, 2, 1, 3]);
+        reject(&[9, 2, 2, 2, 3], &[9, 2, 2, 3, 2]);
+        reject(&[7, 8, 1, 4, 6], &[7, 8, 1, 2, 6]);
+        reject(&[SUB, 11, 4, 10], &[SUB, 11, 2, 10]);
+        reject(&[7, 15, 1, 4, 13], &[7, 15, 1, 2, 13]);
+        reject(&[SUB, 18, 4, 17], &[SUB, 18, 2, 17]);
+        reject(&[9, 1, 2, 18, 19], &[9, 1, 2, 4, 19]);
+        // Neither backedge may jump to the other header or bypass a guard.
+        reject(&[9, 2, 2, 2, 3], &[9, 1, 2, 2, 3]);
+        reject(&[10, 9, 3, 4], &[10, 9, 7, 4]);
+        reject(&[9, 2, 2, 11, 12], &[9, 1, 2, 11, 12]);
+        reject(&[10, 7, 5, 6], &[10, 7, 5, 7]);
+        reject(&[0, 1, 11, 5], &[0, 1, 9, 1, 2, 4, 3]);
+        reject(&[10, 16, 7, 8], &[10, 16, 3, 8]);
+        reject(&[9, 1, 2, 18, 19], &[9, 2, 2, 18, 19]);
     }
 
     #[test]
