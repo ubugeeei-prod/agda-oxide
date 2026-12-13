@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Large precategories and finite types](history/2026_12_14_library_large_functors/README.md) added 97 checked files, bringing the 47-project total to 2,005 of 9,424.
+
 [Large precategories and pushouts](history/2026_12_14_library_pushouts/README.md)
 bring the 47 additional libraries to 1,908 confirmed files.
 
