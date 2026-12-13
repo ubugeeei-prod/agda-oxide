@@ -1415,8 +1415,25 @@ and split e p (row : row) variable absurd token =
                   | None -> p.boundaries
                 in
                 let branch =
-                  Some
-                    (fields, compile e { p with ctx; target; rows; boundaries })
+                  let problem = { p with ctx; target; rows; boundaries } in
+                  if
+                    boundaries != p.boundaries && (not indexed)
+                    && direct_argument p variable
+                    && p.ctx.level = p.flexible + List.length p.exposed
+                  then (
+                    let previous = e.point_split in
+                    e.point_split <-
+                      Some
+                        {
+                          owner_id = p.owner;
+                          data_id = data;
+                          arity = p.ctx.level;
+                          points;
+                        };
+                    Fun.protect
+                      ~finally:(fun () -> e.point_split <- previous)
+                      (fun () -> Some (fields, compile e problem)))
+                  else Some (fields, compile e problem)
                 in
                 if Array.length points > 0 then points.(ordinal) <- branch;
                 branch)

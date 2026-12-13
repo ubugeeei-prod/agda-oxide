@@ -529,7 +529,10 @@ type elimination = Apply of term | Project of int * int
 
 (* How a call that projects is compared: through the function of a field,
    or as any other term. *)
-type field_call = Field of int * term list * elimination list | Ordinary
+type field_call =
+  | Field of
+      int * term list * (term * term * term * term) list * elimination list
+  | Ordinary
 
 let rec copattern_of = function
   | Bind rest -> copattern_of rest
@@ -1360,7 +1363,7 @@ let check e group =
         let head, prefix = view path in
         path_call head
           (prefix @ (Apply point :: rest))
-          (Apply level :: Apply family :: Apply left :: Apply right :: extra)
+          ((level, family, left, right) :: extra)
     | _ -> (head, eliminations, extra)
   in
   let projected_call head eliminations =
@@ -1370,7 +1373,7 @@ let check e group =
         if
           (target <> callee || (extra <> [] && rest = []))
           && group_member target functions
-        then Field (target, arguments, List.rev_append extra rest)
+        then Field (target, arguments, List.rev extra, rest)
         else Ordinary
     | _ -> Ordinary
   in
@@ -1531,11 +1534,63 @@ let check e group =
         select tree [] 0 [] [] arguments
     | _ -> None
   in
+  (* For an implicit path endpoint, follow a single constructor split
+     directly to its generated with-function. Keep the arguments of the
+     original call visible to the ordinary walk. Only variables passed
+     unchanged to the helper can witness structural descent. *)
+  let forward caller parameters env size term =
+    let follow callee bindings count body =
+      match Core.spine_view [] body with
+      | Def helper, arguments
+        when Hashtbl.find_opt component helper
+             = Hashtbl.find_opt component caller
+             && not (List.exists (recursive callee count) arguments) ->
+          let argument = function
+            | Var index -> shape env (List.nth bindings index)
+            | _ -> opaque
+          in
+          record
+            ~corner:(corner ~guarded:false caller 0)
+            caller (Lazy.force parameters) size helper
+            (List.map argument arguments);
+          true
+      | _ -> false
+    in
+    let rec select callee bindings count args tree =
+      Core.tick core;
+      match (tree, args) with
+      | Bind rest, arg :: args ->
+          select callee (arg :: bindings) (count + 1) args rest
+      | Split { slot; data; branches; index_refinements = None }, []
+        when slot = count - 1 && Ids.mem e.session.higher_inductive data -> (
+          match point_with e callee data (Iarray.get branches) bindings with
+          | Some (env, term) -> follow callee env (List.length env) term
+          | None -> false)
+      | _ -> false
+    in
+    match Core.spine_view [] term with
+    | Def callee, args
+      when Hashtbl.find_opt component callee = Hashtbl.find_opt component caller
+      -> (
+        match List.find_opt (fun (id, _, _, _) -> id = callee) functions with
+        | Some (_, _, _, tree) when select callee [] 0 args tree -> Some args
+        | _ -> None)
+    | _ -> None
+  in
   (* [parameters] are the caller's parameter patterns as values. [guarded]
      is false in an argument of a function or a variable. *)
   let rec calls ~guarded caller parameters env size term =
     match field_call term with
-    | Field (callee, arguments, rest) ->
+    | Field (callee, arguments, extra, rest) ->
+        let visit = calls ~guarded:false caller parameters env size in
+        let endpoint = boundary_calls caller parameters env size in
+        List.iter
+          (fun (level, family, left, right) ->
+            endpoint right;
+            endpoint left;
+            visit family;
+            visit level)
+          extra;
         let corner = corner ~guarded caller 0 in
         List.iter
           (fun leaf ->
@@ -1550,6 +1605,20 @@ let check e group =
             | Project _ -> ())
           rest
     | Ordinary -> ordinary_calls ~guarded caller parameters env size term
+  and boundary_calls caller parameters env size term =
+    Core.tick core;
+    let visit = calls ~guarded:false caller parameters env size in
+    match Core.spine_view [] term with
+    | Con _, args -> List.iter (boundary_calls caller parameters env size) args
+    | Meta _, _ ->
+        let expanded = Core.quote core size (Core.eval core env term) in
+        if meta_free expanded then
+          boundary_calls caller parameters (identity size) size expanded
+        else visit term
+    | _ -> (
+        match forward caller parameters env size term with
+        | Some args -> List.iter visit args
+        | None -> visit term)
   and ordinary_calls ~guarded caller parameters env size term =
     (* Inlining a congruence can drop its motive, which itself
        contains recursive calls. Inspect those calls under any missing
@@ -1584,11 +1653,13 @@ let check e group =
           match path_call head eliminations [] with
           | (Def callee as path), spine, (_ :: _ as extra)
             when Hashtbl.mem copatterns callee ->
+              let visit = calls ~guarded:false caller parameters env size in
               List.iter
-                (function
-                  | Apply argument ->
-                      calls ~guarded:false caller parameters env size argument
-                  | Project _ -> ())
+                (fun (level, family, left, right) ->
+                  visit level;
+                  visit family;
+                  visit left;
+                  visit right)
                 extra;
               (path, spine)
           | _ -> (head, eliminations)
@@ -1670,8 +1741,25 @@ let check e group =
                    which is a term over the variables in scope. *)
             let expanded = Core.quote core size (Core.eval core env term) in
             if meta_free expanded then
-              calls ~guarded caller parameters (identity size) size expanded
+              (* Composition can infer a constructor around the endpoint
+                 of a local path in a with-clause. Its readback has
+                 already reduced the interval application. *)
+              if
+                core.faces.path >= 0
+                && Ids.mem e.with_parents caller
+                &&
+                match Core.spine_view [] expanded with
+                | Con _, _ -> true
+                | _ -> false
+              then
+                boundary_calls caller parameters (identity size) size expanded
+              else
+                calls ~guarded caller parameters (identity size) size expanded
         | Def id ->
+            let path =
+              core.faces.path >= 0
+              && (Core.global core id).definition = Primitive Path_apply
+            in
             let receiver =
               match canonical_projection id with
               | Some (parameters, _) -> parameters
@@ -1679,9 +1767,12 @@ let check e group =
             in
             List.iteri
               (fun index argument ->
-                calls
-                  ~guarded:(guarded && index = receiver)
-                  caller parameters env size argument)
+                if path && (index = 2 || index = 3) then
+                  boundary_calls caller parameters env size argument
+                else
+                  calls
+                    ~guarded:(guarded && index = receiver)
+                    caller parameters env size argument)
               arguments
         | Con _ ->
             List.iter (calls ~guarded caller parameters env size) arguments

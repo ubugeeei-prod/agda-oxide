@@ -5,6 +5,9 @@
 [Shared evaluation across checking modes](history/2026_12_13_common_evaluation/README.md)
 compares the default evaluator on 171 Cubical roots and two standard library controls.
 
+[Finite multisets](history/2026_12_13_finite_multiset/README.md)
+checks 389 upstream sources and tests termination through local paths.
+
 [Remainder and binary search](history/2026_12_13_remainder/README.md)
 checks 384 upstream sources and measures an ordering and a quotient proof.
 

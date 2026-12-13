@@ -195,7 +195,29 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
   List.iter
     (fun level -> types.(level) <- quote_here (slot_type ctx level))
     bound;
-  let target = ref (quote_here p.target) in
+  let target = quote_here p.target in
+  let target =
+    match (e.point_split, Core.spine_view [] target) with
+    | ( Some { owner_id = owner; data_id = data; arity = count; points },
+        (Def path, [ level; family; x; y ]) )
+      when builtin e "PATHP" = Some path ->
+        let endpoint term =
+          match Core.spine_view [] term with
+          | Def id, args when id = owner && List.length args = count -> (
+              match
+                point_with e owner data (Array.get points) (List.rev args)
+              with
+              | Some (env, body) -> Quotation.substitute core env body
+              | None -> term)
+          | _ -> term
+        in
+        List.fold_left
+          (fun f arg -> App (f, arg))
+          (Def path)
+          [ level; family; endpoint x; endpoint y ]
+    | _ -> target
+  in
+  let target = ref target in
   let needles = Array.map (fun item -> quote_here item.item_value) items in
   let item_types = Array.map (fun item -> quote_here item.item_type) items in
   let equality = lazy (equality_type e token) in
@@ -405,6 +427,7 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
       e.auxiliaries
   in
   let auxiliary = add_function e outer name auxiliary_type in
+  Ids.replace e.with_parents auxiliary p.owner;
   (* The clause body: the auxiliary function applied to the abstracted values. *)
   let variable level = Var (size - 1 - level) in
   let call = ref (Def auxiliary) in

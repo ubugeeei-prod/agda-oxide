@@ -637,6 +637,15 @@ type generated =
   | Generated_term of (ctx -> value -> term)
   | Generated_pattern of pattern
 
+(* Completed branches visible while compiling a direct path clause.
+   The owner still has no installed case tree. *)
+type point_split = {
+  owner_id : int;
+  data_id : int;
+  arity : int;
+  points : (int * tree) option array;
+}
+
 type state = {
   session : session;
   hooks : hooks;
@@ -684,6 +693,8 @@ type state = {
   fixed_constructors : (int, scoped_constructor list) Hashtbl.t;
   mutable nesting : int;
   mutable auxiliaries : int;
+  with_parents : int Ids.t;
+  mutable point_split : point_split option;
   mutable obligations : obligation list;
   (* Size comparisons that wait for metavariables. Copies of the state share
      them, as Agda's constraint store is shared. *)
@@ -1526,6 +1537,35 @@ let interval_type e token =
   match builtin e "INTERVAL" with
   | Some id -> VDef (id, [])
   | None -> fail e token "this needs the INTERVAL builtin"
+
+(* A checked point clause can expose the scrutinee of a generated
+   with-function while its parent is still under construction. Only
+   substitute fields and aliases. Never unfold a recursive body here. *)
+let point_with e owner data branch args =
+  let rec leaf env = function
+    | Bound (Var i, rest) ->
+        Core.tick e.core;
+        leaf (List.nth env i :: env) rest
+    | Body term -> (
+        match Core.spine_view [] term with
+        | Def helper, _ when Ids.find_opt e.with_parents helper = Some owner ->
+            Some (env, term)
+        | _ -> None)
+    | _ -> None
+  in
+  match args with
+  | value :: _ -> (
+      match Core.spine_view [] value with
+      | Con id, fields -> (
+          let info = Core.constructor_info e.core id in
+          if info.datatype <> data then None
+          else
+            match branch info.ordinal with
+            | Some (n, tree) when n = info.fields && List.length fields = n ->
+                leaf (List.rev_append fields args) tree
+            | _ -> None)
+      | _ -> None)
+  | _ -> None
 
 (* [PathP A x y] as its arguments [(ℓ, A, x, y)]. *)
 let path_type e value =

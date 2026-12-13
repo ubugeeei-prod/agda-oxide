@@ -470,6 +470,8 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
       fixed_constructors = Hashtbl.create 8;
       nesting = 0;
       auxiliaries = 0;
+      with_parents = Ids.create 8;
+      point_split = None;
       obligations = [];
       size_constraints = ref [];
       size_domain_checks = ref [];

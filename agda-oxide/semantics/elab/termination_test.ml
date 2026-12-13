@@ -40,6 +40,60 @@ module _ {A : Set} where
       rejects ~bare:true ~options
         (source "f (suc zero)" step)
         "at the endpoint i0");
+  it "should refine a local path by the with-split of an earlier point"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source pragma body =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+data D : Set where
+  nil : D
+  c : D → D
+  d : (xs : D) → c xs ≡ c xs
+sym : {x y : D} → x ≡ y → y ≡ x
+sym p i = p (primINeg i)
+|}
+        ^ pragma
+        ^ {|
+module _ (f : D → Bool) where
+  go : D → D
+  go nil = nil
+  go (c xs) with f xs
+  ... | true = xs
+  ... | false = c (go xs)
+  go (d xs i) = |}
+        ^ body
+      in
+      let proof =
+        {|
+    where
+      p : go (c xs) ≡ go (c xs)
+      p with f xs
+      ... | true = λ _ → xs
+      ... | false = λ _ → c (go xs)
+|}
+      in
+      accepts ~bare:true ~options (source "" ("p i" ^ proof));
+      accepts ~bare:true ~options
+        (source "{-# INLINE sym #-}" ("sym p i" ^ proof));
+      rejects ~bare:true ~options
+        (source "" ("sym p i" ^ proof))
+        "termination checking failed";
+      let explicit call =
+        source ""
+          ({|p i
+    where
+      p : go (c xs) ≡ go (c xs)
+      p j = |} ^ call
+         ^ "\n")
+      in
+      List.iter
+        (fun call ->
+          rejects ~bare:true ~options (explicit call)
+            "termination checking failed")
+        [ "go (c xs)"; "go (d xs j)" ]);
   it "should place a constructor one step above its fields" (fun () ->
       (* Upstream's compareTerm': [n , n] is at most [suc n], so the field
          taken from the with-pattern is below it. *)
