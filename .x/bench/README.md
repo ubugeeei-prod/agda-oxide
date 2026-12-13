@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Localization recursor](history/2026_12_13_localization/README.md)
+checks 382 upstream sources and measures the base modules.
+
 [Paths to applied fields](history/2026_12_13_applied_fields/README.md)
 checks 380 upstream sources including nullification and localization.
 

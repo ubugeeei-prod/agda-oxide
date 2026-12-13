@@ -563,21 +563,8 @@ let data e ctx token name params signature constructors =
                                    | _ -> next (List.rev_append fields pending)
                                    )
                             | VRigid (slot, [ EApp arg ]) ->
-                                (* A field can take another field, or a
-                                   parameter applied only to fields. Exclude
-                                   definitions, new intervals and projections. *)
-                                slot >= inner.level && slot < level
-                                && (match arg with
-                                   | VRigid (param, (_ :: _ as args))
-                                     when corner && param < inner.level ->
-                                       List.for_all
-                                         (function
-                                           | EApp v ->
-                                               Core.tick e.core;
-                                               field_endpoint v
-                                           | EProj _ -> false)
-                                         args
-                                   | _ -> field_endpoint arg)
+                                Indices.applied_field e ~corner
+                                  ~first:inner.level ~limit:level slot arg
                                 && next pending
                             | value -> field_endpoint value && next pending
                           and next = function

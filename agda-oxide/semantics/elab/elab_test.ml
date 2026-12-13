@@ -1339,21 +1339,48 @@ data T (A : Set) : Set where
       rejects ~options:cubical
         (data ^ "  wrong : ∀ (x y : A) → x ≡p y\n")
         "higher inductive types");
-  it "should check both corners at a mapped field in a square" (fun () ->
-      let square side =
-        interval
-        ^ {|
+  let mapped_square =
+    interval
+    ^ {|
 open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
 data T (A : Set) (F : A → A) : Set where
   point : A → T A F
   lift : (g h : A → T A F) (p : (s : A) → g (F s) ≡p h (F s)) (a : A) → g a ≡p h a
   face : (g h : A → T A F) (p : (s : A) → g (F s) ≡p h (F s)) (a : A) → lift g h p (F a) ≡p p a
-test : (A : Set) (F : A → A) (g h : A → T A F) (p : (s : A) → g (F s) ≡p h (F s)) (a : A) (i : I)
+|}
+  in
+  it "should check both corners at a mapped field in a square" (fun () ->
+      let square side =
+        mapped_square
+        ^ {|test : (A : Set) (F : A → A) (g h : A → T A F) (p : (s : A) → g (F s) ≡p h (F s)) (a : A) (i : I)
      → face g h p a i |}
         ^ side ^ " ≡p h (F a)\ntest A F g h p a i j = h (F a)\n"
       in
       accepts ~options:cubical (square "i1");
       rejects ~options:cubical (square "i0") "at the endpoint i0");
+  it "should descend through applied path fields of the same split" (fun () ->
+      let copy lift =
+        mapped_square
+        ^ {|copy : ∀ {A F} → T A F → T A F
+copy (point a) = point a
+copy (lift g h p a i) = |}
+        ^ lift
+        ^ {|
+copy (face g h p a i j) = face (λ x → copy (g x)) (λ x → copy (h x)) (λ s k → copy (p s k)) a i j
+|}
+      in
+      accepts ~options:cubical
+        (copy
+           "lift (λ x → copy (g x)) (λ x → copy (h x)) (λ s j → copy (p s j)) \
+            a i");
+      rejects ~options:cubical
+        (copy "copy (lift g h p a i)")
+        "termination checking failed";
+      rejects ~options:cubical
+        (copy
+           "lift (λ x → copy (g x)) (λ x → copy (h x)) (λ s j → copy (p s i)) \
+            a i")
+        "!=");
   it "should check recursive path constructors and their boundaries" (fun () ->
       let data =
         interval

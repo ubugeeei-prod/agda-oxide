@@ -974,6 +974,27 @@ let compatible_boundaries e (p : problem) variable =
            p.exposed
   | _ -> false
 
+(* Check the same rigid boundary at declaration time and on a
+   direct split. Coordinates start at [limit] and are never fields.
+   A corner can map its argument through an earlier parameter. *)
+let applied_field e ~corner ~first ~limit slot arg =
+  let field = function
+    | VRigid (k, []) -> first <= k && k < limit
+    | _ -> false
+  in
+  first <= slot && slot < limit
+  &&
+  match arg with
+  | VRigid (param, (_ :: _ as args)) when corner && param < first ->
+      List.for_all
+        (function
+          | EApp v ->
+              Core.tick e.core;
+              field v
+          | EProj _ -> false)
+        args
+  | _ -> field arg
+
 (* Split the newest argument or a field of its refined constructor.
    Keep the path application so that restricting an interval computes
    its face. Index unification and emptiness never use this split. *)
@@ -1010,8 +1031,11 @@ let recursive_path_cases e (p : problem) variable token =
                earlier constructors at declaration time. *)
             let closed = direct && fields = 0 && parameters = [] in
             let face value = closed || fresh value in
-            let endpoint = function
+            let endpoint ~corner = function
               | VCon (id, _) -> direct && (constructor_of e id).datatype = data
+              | VRigid (slot, [ EApp arg ]) when direct ->
+                  applied_field e ~corner ~first:p.ctx.level ~limit:ctx.level
+                    slot arg
               | value -> face value
             in
             let refuse () =
@@ -1043,10 +1067,15 @@ let recursive_path_cases e (p : problem) variable token =
             in
             match path_type e target with
             | None ->
-                if not (endpoint x && endpoint y) then refuse ();
+                if not (endpoint ~corner:false x && endpoint ~corner:false y)
+                then refuse ();
                 finish inner value target
             | Some (level, family, a, b) -> (
-                if not (direct && endpoint a && endpoint b) then refuse ();
+                if
+                  not
+                    (direct && endpoint ~corner:true a
+                   && endpoint ~corner:true b)
+                then refuse ();
                 let inner, value, target =
                   open_path inner value level family a b
                 in

@@ -1046,7 +1046,7 @@ let check e group =
                && (Core.global core id).definition = Primitive Path_apply -> (
             match arguments with
             | [ _; _; x; y; path; _ ] ->
-                path_field env (shape env x) (shape env y) (shape env path)
+                path_field env path (shape env x) (shape env y) (shape env path)
             | _ -> opaque)
         | Def id when Ids.mem e.session.inline id -> look_through env term
         | Def id -> (
@@ -1067,11 +1067,10 @@ let check e group =
         | Lam _ -> opaque
         | contracted -> shape env contracted)
     | Def _ | Pi _ | Sort _ -> opaque
-  (* A path field remains smaller at its endpoints when both endpoints
-     are fields of the same split. An n-dimensional constructor has
-     faces of dimension at most n - 1. Retain each application so the
-     bound also holds when a face is itself a higher path. *)
-  and path_field env x y path =
+  (* The path and both possible endpoints must descend through one
+     real split. Distinguish an ordinary argument of a path-valued
+     field from a previously applied interval. *)
+  and path_field env syntax x y path =
     match (x, y, path) with
     | VRigid (a, []), VRigid (b, []), VRigid (p, spine)
       when List.for_all
@@ -1079,41 +1078,59 @@ let check e group =
                Core.tick core;
                match elimination with EApp _ -> true | EProj _ -> false)
              spine ->
-        let member slot fields =
-          List.exists
-            (fun field ->
-              Core.tick core;
-              match field with VRigid (k, []) -> k = slot | _ -> false)
-            fields
-        in
-        let contains_fields value =
-          Core.tick core;
-          match value with
-          | VCon (ctor, _ :: _ :: rest) ->
-              let info = Core.constructor_info core ctor in
-              Ids.mem e.session.higher_inductive info.datatype
-              &&
-              let length = List.length rest in
-              Core.charge core length;
-              let extra = length - info.fields in
-              extra >= 0
-              && List.compare_length_with spine extra <= 0
-              &&
-              let fields = Context.drop extra rest in
-              member p fields && member a fields && member b fields
-          | _ -> false
-        in
-        (* Quoting an inferred argument already applied the split. Its
-           calls run under an identity environment to avoid applying that
-           substitution twice. Rigid levels still name the same fields
-           in this leaf, including under the solution's lambdas. *)
-        let leaf, _, _, _ = !current in
-        if
-          List.exists contains_fields env
-          || (leaf != env && List.exists contains_fields leaf)
-        then VRigid (p, EApp opaque :: spine)
-        else opaque
+        smaller_face env ~applied:false a b p spine
+    | ( VRigid (a, [ EApp _ ]),
+        VRigid (b, [ EApp _ ]),
+        VRigid (p, ([ EApp _ ] as spine)) ) -> (
+        (* In [p s i], [p s] must be a direct application of the
+           original field. Calls in [s] are still scanned separately. *)
+        match syntax with
+        | App (Var index, _) -> (
+            match List.nth env index with
+            | VRigid (k, []) when k = p ->
+                smaller_face env ~applied:true a b p spine
+            | _ -> opaque)
+        | _ -> opaque)
     | _ -> opaque
+  and smaller_face env ~applied a b p spine =
+    let member slot fields =
+      List.exists
+        (fun field ->
+          Core.tick core;
+          match field with VRigid (k, []) -> k = slot | _ -> false)
+        fields
+    in
+    let contains_fields value =
+      Core.tick core;
+      match value with
+      | VCon (ctor, args) ->
+          let info = Core.constructor_info core ctor in
+          Ids.mem e.session.higher_inductive info.datatype
+          &&
+          let length = List.length args in
+          Core.charge core length;
+          let dimensions = length - info.fields in
+          (* An ordinary application consumes no dimension. For
+             iterated paths keep the original bound of n - 1. *)
+          (if applied then dimensions = 1 || dimensions = 2
+           else
+             dimensions >= 2
+             && List.compare_length_with spine (dimensions - 2) <= 0)
+          &&
+          let fields = Context.drop dimensions args in
+          member p fields && member a fields && member b fields
+      | _ -> false
+    in
+    (* Quoting an inferred argument already applied the split. Its
+       calls run under an identity environment to avoid applying that
+       substitution twice. Rigid levels still name the same fields
+       in this leaf, including under the solution's lambdas. *)
+    let leaf, _, _, _ = !current in
+    if
+      List.exists contains_fields env
+      || (leaf != env && List.exists contains_fields leaf)
+    then VRigid (p, EApp opaque :: spine)
+    else opaque
   and solution_shape env bound body arguments =
     Core.tick core;
     match (body, arguments) with
