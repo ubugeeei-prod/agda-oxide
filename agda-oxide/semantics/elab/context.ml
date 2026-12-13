@@ -128,14 +128,17 @@ let meta_term ?(fresh = false) ctx id =
           let variable = Core.var index in
           (* After refining an eta pair, the first projection can be
              the only free part of this slot. Passing the computed
-             second component would make the spine a non-pattern.
+             second component would make the spine a non-pattern. This
+             includes an application headed by a local function, such
+             as [f x] after matching a point-preservation proof on refl.
              Only choose arguments when creating a new meta. *)
           let argument =
             match value with
             | Core.VCon
                 ( _,
                   [
-                    (Core.VBlocked _ | Core.VLit _ | Core.VDef _);
+                    ( Core.VBlocked _ | Core.VLit _ | Core.VDef _
+                    | Core.VRigid (_, Core.EApp _ :: _) );
                     Core.VRigid (owner, [ Core.EProj (0, projection) ]);
                   ] )
               when fresh && owner = ctx.level - 1 - index ->

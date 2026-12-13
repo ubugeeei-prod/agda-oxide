@@ -105,6 +105,32 @@ let () =
             ( Core.App (Core.App (Core.Meta 7, Core.Var 3), Core.Var 2),
               Core.Var 1 ))
         "a definition became an argument of a metavariable");
+  it "should project the free field only for a fresh meta on the refined slot"
+    (fun () ->
+      let ctx = three (state ()) in
+      let pair owner second =
+        let first = Core.VRigid (owner, [ Core.EProj (0, 8) ]) in
+        { ctx with env = Core.VCon (9, [ second; first ]) :: List.tl ctx.env }
+      in
+      let application = Core.VRigid (1, [ Core.EApp (Core.VRigid (0, [])) ]) in
+      let args last =
+        Core.App
+          (Core.App (Core.App (Core.Meta 7, Core.Var 2), Core.Var 1), last)
+      in
+      let whole = args (Core.Var 0) in
+      let fresh ctx = Context.meta_term ~fresh:true ctx 7 in
+      require
+        (fresh (pair 2 application) = args (Core.Proj (Core.Var 0, 0, 8)))
+        "the computed field entered the fresh meta spine";
+      require
+        (Context.meta_term (pair 2 application) 7 = whole)
+        "an existing meta changed its argument";
+      require
+        (fresh (pair 0 application) = whole)
+        "the first field came from a different slot";
+      require
+        (fresh (pair 2 (Core.VRigid (1, []))) = whole)
+        "a bare variable was treated as an application");
   it "should ensure that refinement replaces a variable everywhere" (fun () ->
       let core = state () in
       let ctx = three core in

@@ -1086,6 +1086,54 @@ fixed : (F G : ℕ → ℕ → Set) →
 fixed F G refl = refl
 |}
         "cannot decide whether the constructor refl applies");
+  it "should infer the carrier after refining a point to a local application"
+    (fun () ->
+      let source ?(eta = "") ?(hidden = "T") clause =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+record P : Set₁ where
+  %s
+  constructor pt
+  field A : Set
+        a : A
+open P using (A; a)
+same : {%s : Set} (x : T) → x ≡ x
+same x = refl
+%s
+|}
+          eta hidden clause
+      in
+      let forward =
+        {|
+test : {X Y : P} (f : A X → A Y) → f (a X) ≡ a Y → a Y ≡ a Y
+test {X} f refl = same (f (a X))|}
+      in
+      accepts ~bare:true (source forward);
+      accepts ~bare:true
+        (source
+           {|
+test : {X Y : P} (f : A X → A Y) → a Y ≡ f (a X) → a Y ≡ a Y
+test {X} f refl = same (f (a X))|});
+      rejects ~bare:true
+        (source ~eta:"no-eta-equality" forward)
+        "cannot decide whether the constructor refl applies";
+      rejects ~bare:true
+        (source ~hidden:"Ghost T" forward)
+        "unsolved metavariable";
+      rejects ~bare:true
+        (source
+           {|
+test : {Y : P} (f : A Y → A Y) → f (a Y) ≡ a Y → a Y ≡ a Y
+test {Y} f refl = same (a Y)|})
+        "cannot decide whether the constructor refl applies";
+      rejects ~bare:true
+        (source
+           {|
+test : {X Y : P} (f : A X → A Y) (z : A Y) → f (a X) ≡ a Y → a Y ≡ a Y
+test f z refl = same z|})
+        "!=<");
   it "should refine one field of an eta record and keep its other fields"
     (fun () ->
       let options = "{-# OPTIONS --without-K #-}\n" in

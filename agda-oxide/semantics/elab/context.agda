@@ -466,6 +466,27 @@ arguments (definition ∷ Γ) = arguments Γ
 arrow-codomain-arguments : ∀ Γ → arguments (unnamed ∷ Γ) ≡ arguments Γ
 arrow-codomain-arguments Γ = refl
 
+-- A refined pair carries no independent value for its second field.
+-- With the local function and its argument in scope, the first projection
+-- suffices to rebuild the pair and infer the type of the computed point.
+module PointRefinement where
+  record Pointed : Set₁ where
+    constructor pack
+    field Carrier : Set
+          point : Carrier
+  open Pointed using (Carrier; point)
+
+  rebuild : {X Y : Pointed} (f : Carrier X → Carrier Y) →
+            f (point X) ≡ point Y → pack (Carrier Y) (f (point X)) ≡ Y
+  rebuild f refl = refl
+
+  at-point : {T : Set} (x : T) → x ≡ x
+  at-point x = refl
+
+  inferred : {X Y : Pointed} (f : Carrier X → Carrier Y) →
+             f (point X) ≡ point Y → point Y ≡ point Y
+  inferred {X} f refl = at-point (f (point X))
+
 -- Quantity soundness for `--erasure`. Each variable of the context is
 -- erased (@0) or runtime (@ω). Runtime code may use only runtime
 -- variables. Erased positions, such as a type annotation or the bound
