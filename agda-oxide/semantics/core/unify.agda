@@ -256,6 +256,15 @@ module WrappedPair where
   inferred-computes : (g : Pair → ℕ) → inferred g ≡ g (pair 2 3)
   inferred-computes g = refl
 
+  -- The trailing argument and the binder introduced by the function
+  -- type remain independent of the two fields in the inverse.
+  rebuild-family : (Pair → ℕ → ℕ → Set) → ℕ → ℕ → ℕ → Set
+  rebuild-family Q x y k = (n : ℕ) → Q (pair x y) k n
+
+  under-binder : (Q : Pair → ℕ → ℕ → Set) (r : Pair) (k : ℕ) →
+                 rebuild-family Q (fst r) (snd r) k ≡ ((n : ℕ) → Q r k n)
+  under-binder Q r k = refl
+
   -- Recover the pair itself, including through a projected call
   -- whose definition is still pending at the use site.
   rebuild : (F : ℕ → ℕ → Pair) → ((r : Pair) → F (fst r) (snd r) ≡ r) → Pair

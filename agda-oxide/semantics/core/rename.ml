@@ -393,6 +393,16 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                    || st.operand_capture <> None || Eval.rewriting_active st ->
                 false
             | Term.VRigid (_, [ Term.EApp _ ]) -> true
+            (* A pruned level can still occur in the parameters of calls
+               under a reconstructed pair. Retry a rigid result or that
+               pair's constructor under the same complete inverse. *)
+            | (Term.VRigid _ | Term.VDef _)
+              when match inverse with Eta_pair _ -> true | _ -> false ->
+                true
+            | Term.VCon (id, _) -> (
+                match inverse with
+                | Eta_pair (_, _, pair) -> id = pair
+                | _ -> false)
             | Term.VDef (head, Term.EApp _ :: _) when head >= 0 -> (
                 match (Term.global st head).definition with
                 | Term.Datatype data ->

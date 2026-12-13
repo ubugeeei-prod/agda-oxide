@@ -919,8 +919,9 @@ let () =
       check ~frozen:true [ 0; 1 ] false);
   it "should recover an eta pair inside a blocked projection" (fun () ->
       let check ?(swapped = false) ?(escape = false) ?(blocked = true)
-          ?(other = false) expected =
+          ?(other = false) ?(retained = false) expected =
         let st = Term.create ~max_steps:4096 () in
+        if retained then st.Term.call_inference <- Term.Lossy;
         let constructor, first, second = pair st ~irrelevant:false in
         let data = (Term.constructor_info st constructor).Term.datatype in
         let projection id =
@@ -929,7 +930,13 @@ let () =
           else None
         in
         let meta = Term.fresh_meta st in
-        let fst = Term.EApp (Term.VRigid (0, [ Term.EProj (0, first) ])) in
+        let field = Term.VRigid (0, [ Term.EProj (0, first) ]) in
+        let fst =
+          Term.EApp
+            (if retained then
+               Term.VCall (first, [ Term.EApp (variable 0) ], field)
+             else field)
+        in
         let snd =
           Term.EApp
             (Term.VRigid ((if other then 1 else 0), [ Term.EProj (1, second) ]))
@@ -954,8 +961,16 @@ let () =
                      Term.builtin = None;
                    })
             in
+            (* A retained call mentions a discarded parameter. Its computed
+               result must still fit the inverse. *)
+            let argument =
+              if retained then Term.VCall (f, [ Term.EApp (variable 1) ], source)
+              else source
+            in
             Term.VBlocked
-              (f, [ Term.EProj (0, first); Term.EApp source ], Term.undefined f)
+              ( f,
+                [ Term.EProj (0, first); Term.EApp argument ],
+                Term.undefined f )
         in
         st.Term.postponed <-
           [
@@ -980,6 +995,10 @@ let () =
       check ~blocked:false true;
       check ~swapped:true true;
       check ~other:true false;
+      check ~retained:true true;
+      check ~retained:true ~swapped:true true;
+      check ~retained:true ~other:true false;
+      check ~retained:true ~escape:true false;
       check ~escape:true false);
   it "should restrict arguments applied to a known relevant projection"
     (fun () ->

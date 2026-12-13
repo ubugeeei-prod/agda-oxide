@@ -946,6 +946,31 @@ goal Q =
     (build {C = λ n → zero ≡ n} ok (zero , refl) ok)
 |});
 
+  it "should reconstruct a pair under a function type with retained projections"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --without-K --lossy-unification #-}\n"
+      in
+      let source fields =
+        {|
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+Pair = Σ ℕ (λ _ → ℕ)
+data Tag (X : Set) : Set where
+  ok : Tag X
+build : {D : ℕ → ℕ → ℕ → Set} →
+  Tag (Σ Pair (λ s → Σ Pair (λ t → Σ ℕ (D |}
+        ^ fields
+        ^ {|))))
+build = ok
+goal : (Q : Pair → ℕ → ℕ → Set) →
+  Tag (Σ Pair (λ s → Σ Pair (λ t → Σ ℕ (λ k → (n : ℕ) → Q t k n))))
+goal Q = build
+|}
+      in
+      accepts ~options (source "(fst t) (snd t)");
+      accepts ~options (source "(snd t) (fst t)");
+      rejects ~options (source "(fst t) (fst t)") "unsolved metavariable";
+      rejects ~options (source "(fst t) (snd s)") "unsolved metavariable");
   it "should reconstruct a record from its only projection with eta" (fun () ->
       let use fields =
         "record R : Set where\n" ^ fields

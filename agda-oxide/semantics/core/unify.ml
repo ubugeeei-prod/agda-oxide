@@ -5982,16 +5982,23 @@ let try_stuck_family ?(projection = fun _ -> None) st =
   in
   (* Both projections can supply a pair under an applied head, as in
      [?D Γ (fst t) (snd t) k = Σ (C t) (Q t k)]. Include trailing
-     variables in the inverse, even when they follow the two projections. *)
+     variables in the inverse, even when they follow the two projections.
+     Lossy inference can retain a call around either projection. Read
+     the already computed field as [Rename.invert] does, while leaving
+     the full spine intact for the distinctness and scope checks. *)
   let rec reconstruct_pair level meta spine value = function
-    | Term.EApp (Term.VRigid (a, [ Term.EProj (i, p) ]))
-      :: Term.EApp (Term.VRigid (b, [ Term.EProj (j, q) ]))
+    | Term.EApp
+        ( Term.VRigid (a, [ Term.EProj (i, p) ])
+        | Term.VCall (_, _, Term.VRigid (a, [ Term.EProj (i, p) ])) )
+      :: Term.EApp
+           ( Term.VRigid (b, [ Term.EProj (j, q) ])
+           | Term.VCall (_, _, Term.VRigid (b, [ Term.EProj (j, q) ])) )
       :: _
       when a = b
            &&
            match value with
            | Term.VRigid (source, []) -> source = a
-           | Term.VRigid (_, Term.EApp _ :: _) -> true
+           | Term.VRigid (_, Term.EApp _ :: _) | Term.VPi _ -> true
            | Term.VCon (outer, [ Term.VRigid (source, []) ]) ->
                source = a && (Term.constructor_info st outer).Term.fields = 1
            | Term.VBlocked (_, Term.EProj _ :: _, _) -> true
@@ -6013,7 +6020,8 @@ let try_stuck_family ?(projection = fun _ -> None) st =
         if i = 1 && j = 0 then expand q p else i = 0 && j = 1 && expand p q
     | Term.EApp (Term.VRigid (_, [])) :: rest
       when match value with
-           | Term.VDef _ | Term.VRigid (_, Term.EApp _ :: _) -> true
+           | Term.VDef _ | Term.VRigid (_, Term.EApp _ :: _) | Term.VPi _ ->
+               true
            | _ -> false ->
         Term.tick st;
         reconstruct_pair level meta spine value rest
