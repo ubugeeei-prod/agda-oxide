@@ -151,6 +151,9 @@ module Hir : sig
   val global_count : t -> int
   val global_name : t -> int -> string
 
+  val rewriting_active : t -> bool
+  (** Whether the checked module has any active rewrite rules. *)
+
   val rewrites : t -> int -> bool
   (** Whether a checked head has active rewrite rules. *)
 

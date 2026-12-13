@@ -3,8 +3,9 @@
 type value = Bool of bool | Nat of int
 
 val run : Check.t -> entry:int -> (value, Scalar.error) result
-(** Return the exact scalar of a closed, checked entry. Both arms of a selector
-    must be admissible. *)
+(** Return the exact scalar of a closed, checked entry. Natural functions share
+    the AOT admission, decreasing-call and specialization limits. Both arms of
+    every selector must be admissible. *)
 
 type residual =
   | Constant of value

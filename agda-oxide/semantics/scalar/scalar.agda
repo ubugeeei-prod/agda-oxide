@@ -1,8 +1,7 @@
 {-# OPTIONS --safe --without-K #-}
 
--- Scalar admits a reference when it lies in the checked HIR and precedes
--- the definition that uses it. A definition therefore never expands itself,
--- and every admitted expansion moves to a strictly earlier definition.
+-- Expanding a definition requires an earlier checked declaration. Natural
+-- self calls are kept as edges and specialized only on a decreasing tuple.
 
 module scalar where
 
@@ -25,6 +24,12 @@ admit first count owner id = not (id < first) && ((id < count) && (id < owner))
 irreflexive : (n : Nat) → (n < n) ≡ false
 irreflexive zero = refl
 irreflexive (suc n) = irreflexive n
+
+-- A first differing argument must decrease. In particular, passing the
+-- predecessor exposed by a successor branch suffices at that position.
+predecessor-decreases : (n : Nat) → (n < suc n) ≡ true
+predecessor-decreases zero = refl
+predecessor-decreases (suc n) = predecessor-decreases n
 
 and-false : (b : Bool) → (b && false) ≡ false
 and-false true = refl

@@ -92,6 +92,23 @@ kind = Set
         [
           ( natural ^ Printf.sprintf "main : Nat\nmain = (%d + 1) * 0\n" max_int,
             Scalar.out_of_range );
+          ( natural
+            ^ {|copy : Nat → Nat
+copy zero = zero
+copy (suc n) = suc (copy n)
+main : Nat
+main = copy 1000000
+|},
+            Scalar.visit_limit );
+          ( natural
+            ^ {|{-# NON_TERMINATING #-}
+cycle : Nat → Nat
+cycle n = cycle n
+main : Nat
+main = cycle 0
+|},
+            Scalar.Unsupported_entry "recursive natural arguments must decrease"
+          );
           ( boolean
             ^ "postulate hidden : Bool\n\
                choose : Bool → Bool\n\

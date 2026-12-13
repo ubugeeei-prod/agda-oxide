@@ -71,10 +71,17 @@ module Make (Code : Code) : sig @@ portable
 
   type natural_value = #{ code : Code.value; magnitude : int }
 
-  val literal : Code.t -> int -> natural_value
-
-  val emit_binary :
-    Code.t -> arithmetic -> natural_value -> natural_value -> natural_value
-  (** Keep checked intermediate magnitudes alongside native operands. The caller
-      only constructs inputs from representable naturals. *)
+  val natural_with_calls :
+    call:
+      (Code.t ->
+      Code.value array ->
+      (Code.t -> Code.value array -> natural_value) ->
+      natural_value) ->
+    Code.t ->
+    Check.t ->
+    entry:int ->
+    Code.value
+  (** Admit a closed first-order natural program and specialize each call.
+      [call caller operands emit] invokes [emit] once with the callee state and
+      matching parameter slots, preserving the exact result magnitude. *)
 end

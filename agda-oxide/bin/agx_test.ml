@@ -564,6 +564,8 @@ main = copy |}
            (run_with_exit ~input 0 [ "build"; "object"; "-" ]).stdout
         > 0)
         "expected a native object for a decreasing call";
+      equal_string ~expected:"3\n"
+        (run_with_exit ~input 0 [ "run"; "-" ]).stdout;
       let limited =
         run_with_exit ~input:(copy "1024") 3 [ "dump"; "clif"; "-" ]
       in

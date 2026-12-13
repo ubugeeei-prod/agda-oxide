@@ -32,6 +32,85 @@ let () =
     | Error diagnostic -> Test.fail diagnostic.message
   in
   let last checked = Check.Hir.global_count checked - 1 in
+  it "should check active rewrite heads without rejecting unrelated rules"
+    (fun () ->
+      let run rule =
+        let source =
+          Source.of_string
+            ({|{-# OPTIONS --rewriting #-}
+module rewritten where
+import Agda.Builtin.Nat as N
+import Agda.Builtin.Equality as E
+import Agda.Builtin.Equality.Rewrite
+postulate f : N.Nat → N.Nat
+postulate peel : (n : N.Nat) → E._≡_ (|}
+           ^ rule
+           ^ {| n) n
+{-# REWRITE peel #-}
+value : N.Nat
+value = N.suc N.zero
+main : N.Nat
+main = value
+|}
+            )
+        in
+        match Check.run ~path:"rewritten.agda" source with
+        | Error d -> Test.fail d.message
+        | Ok checked ->
+            assert_eq ~expected:true (Check.Hir.rewriting_active checked);
+            Jit.run checked ~entry:(last checked)
+      in
+      assert_eq ~expected:(Ok (Jit.Nat 1)) (run "f");
+      assert_eq
+        ~expected:
+          (Error
+             (Scalar.Unsupported_entry
+                "natural definition has active rewrite rules"))
+        (run "N.suc"));
+  it "should specialize nested calls and decreasing natural recursion"
+    (fun () ->
+      let body =
+        {|copy : Nat → Nat
+copy zero = zero
+copy (suc n) = suc (copy n)
+sum : Nat → Nat → Nat
+sum zero acc = acc
+sum (suc n) acc = sum n (acc + suc n)
+|}
+      in
+      let run main =
+        let checked = check (body ^ "main : Nat\nmain = " ^ main ^ "\n") in
+        Jit.run checked ~entry:(last checked)
+      in
+      assert_eq ~expected:(Ok (Jit.Nat 3)) (run "copy 3");
+      assert_eq ~expected:(Ok (Jit.Nat 24)) (run "sum (copy 5) (copy 9)");
+      assert_eq ~expected:(Error Scalar.visit_limit) (run "copy 1000000"));
+  it "should guard hidden branches and discarded natural intermediates"
+    (fun () ->
+      let run body =
+        let checked = check body in
+        Jit.run checked ~entry:(last checked)
+      in
+      assert_eq
+        ~expected:
+          (Error
+             (Scalar.Unsupported_entry "expected a closed natural definition"))
+        (run
+           {|postulate unknown : Nat
+select : Nat → Nat
+select zero = 0
+select (suc n) = unknown
+main : Nat
+main = select 0
+|});
+      assert_eq ~expected:(Error Scalar.out_of_range)
+        (run
+           (Printf.sprintf
+              "discard : Nat → Nat\n\
+               discard n = 0\n\
+               main : Nat\n\
+               main = discard (%d + 1)\n"
+              max_int)));
   it "should specialize every unary Boolean truth table at either binding time"
     (fun () ->
       List.iter

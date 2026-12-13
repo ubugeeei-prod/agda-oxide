@@ -26,6 +26,19 @@ let decode kind result =
   | Scalar.Bool_result -> Bool (result = 1)
   | Nat_result -> Nat result
 
+let natural_calls checked ~entry =
+  Constants.natural_with_calls
+    ~call:(fun () args emit -> emit () args)
+    () checked ~entry
+
+(* A constant calculation has no mutable builder to roll back. Rewriting
+   needs the full pass to guard each reachable head, including aliases. *)
+let natural () checked ~entry =
+  if Check.Hir.rewriting_active checked then natural_calls checked ~entry
+  else
+    try Constants.natural () checked ~entry
+    with Scalar.Refused (Scalar.Unsupported _) -> natural_calls checked ~entry
+
 let run checked ~entry =
   match Scalar.kind checked ~entry with
   | Error _ as failure -> failure
@@ -34,7 +47,7 @@ let run checked ~entry =
           let reduce =
             match kind with
             | Scalar.Bool_result -> Constants.boolean
-            | Nat_result -> Constants.natural
+            | Nat_result -> natural
           in
           decode kind (reduce () checked ~entry))
 
