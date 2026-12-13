@@ -1486,7 +1486,7 @@ type comparison =
     }
 
 (* Direct Glue reductions shorten repeated inspections. Admit a completed
-   body after 256 steps, keeping the initial delay, table size and probe
+   body after 192 steps, keeping the initial delay, table size and probe
    backoff independent of the admission cost. *)
 let[@inline] inspect st @ local =
   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
@@ -1982,6 +1982,30 @@ let same_projected_relation st (l : Term.closure) (r : Term.closure) =
       | _ -> false)
   | _ -> false
 
+(* A datatype can take a projected relation as its final parameter.
+   Discharge the application together only for a short rigid prefix.
+   Comparing these variables and single projections cannot request
+   solving or change the answer for any later parameter. *)
+let rec same_rigid_parameters remaining left right =
+  match (left, right) with
+  | [], [] -> true
+  | Term.EApp (Term.VRigid (i, [])) :: xs, Term.EApp (Term.VRigid (j, [])) :: ys
+    when remaining > 0 && i = j ->
+      same_rigid_parameters (remaining - 1) xs ys
+  | ( Term.EApp (Term.VRigid (i, [ Term.EProj (a, p) ])) :: xs,
+      Term.EApp (Term.VRigid (j, [ Term.EProj (b, q) ])) :: ys )
+    when remaining > 0 && i = j && a = b && p = q ->
+      same_rigid_parameters (remaining - 1) xs ys
+  | _ -> false
+
+let projected_family st (mode @ local) left right =
+  match (mode, left, right) with
+  | ( Inspect _,
+      Term.EApp (Term.VLam (_, l)) :: xs,
+      Term.EApp (Term.VLam (_, r)) :: ys ) ->
+      same_projected_relation st l r && same_rigid_parameters 8 xs ys
+  | _ -> false
+
 let rec same st level left right =
   let depth = st.Term.depth in
   try
@@ -2057,7 +2081,7 @@ and unify st (mode @ local) level left right =
               let before = st.fuel in
               p.after <- before - (start - before);
               unify_lambdas st mode level a l b r;
-              if before - st.fuel >= 256 then (
+              if before - st.fuel >= 192 then (
                 if Array.length p.lambdas = 0 then
                   p.lambdas <- Array.make (lambda_buckets * lambda_ways) None;
                 save_lambda st p.lambdas level a l b r))
@@ -2404,6 +2428,9 @@ and unify st (mode @ local) level left right =
               (Eval.apply st (Term.VDef (right, right_spine)) fresh)
         else if left <> Term.erased then
           match (Term.global st left).Term.definition with
+          | Term.Datatype _ when projected_family st mode left_spine right_spine
+            ->
+              ()
           | Term.Primitive (Term.Kan (Term.Transport, _))
             when st.faces.path >= 0 && st.operand_capture = None
                  && not (Eval.rewriting_active st) ->

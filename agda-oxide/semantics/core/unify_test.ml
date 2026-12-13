@@ -3615,6 +3615,70 @@ let () =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  let inspect_family st data l r xs ys =
+    let args c prefix =
+      let spine = Term.EApp (Term.VLam (Term.explicit "x", c)) :: prefix in
+      [ Term.EApp (Term.VDef (data, spine)) ]
+    in
+    Eval.with_record_lines st (fun () ->
+        Unify.compare_partial_spine st Solve 3 (args l xs) (args r ys))
+  in
+  it
+    "should inspect a projected family with up to eight rigid parameters in \
+     one step" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_steps:2 () in
+        let direct, lifted, _, _ = relations st in
+        let mk, field, _ = pair st ~irrelevant:false in
+        let data = (Term.constructor_info st mk).Term.datatype in
+        let prefix n =
+          List.init n (fun i ->
+              Term.EApp
+                (if i mod 2 = 0 then variable 2
+                 else Term.VRigid (0, [ Term.EProj (0, field) ])))
+        in
+        let compare n =
+          inspect_family st data (direct ()) (lifted ()) (prefix n) (prefix n)
+        in
+        assert_eq ~expected:true (compare 8);
+        equal_int ~expected:1 (Term.remaining_steps st);
+        equal_int ~expected:0 (Term.depth st);
+        raises ~expected:"ordinary comparison of a longer prefix"
+          ~matches:(function
+            | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+          (fun () -> ignore (compare 9))
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it
+    "should check changed indices and replay evidence inside a projected family"
+    (fun () ->
+      let st = Term.create () in
+      let direct, lifted, _, _ = relations st in
+      let mk, field, other = pair st ~irrelevant:false in
+      let data = (Term.constructor_info st mk).Term.datatype in
+      let compare x y =
+        inspect_family st data (direct ()) (lifted ()) [ Term.EApp x ]
+          [ Term.EApp y ]
+      in
+      let at i k name = Term.VRigid (i, [ Term.EProj (k, name) ]) in
+      let x = at 0 0 field in
+      assert_eq ~expected:false (compare (variable 1) (variable 2));
+      assert_eq ~expected:false (compare x (at 1 0 field));
+      assert_eq ~expected:false (compare x (at 0 1 other));
+      assert_eq ~expected:false
+        (Unify.same_rigid_parameters 8 [ Term.EApp x ]
+           [ Term.EApp (at 0 0 other) ]);
+      let m = Term.fresh_meta st in
+      let hole = Term.VFlex (m, []) and value = Term.VLit (Term.Nat 4) in
+      assert_eq ~expected:false (compare hole value);
+      assert_eq ~expected:false (Term.meta_solved st m);
+      Term.mark_irrelevant_goal st m;
+      let erased v = Term.VDef (Term.erased, [ Term.EApp v ]) in
+      assert_eq ~expected:true (compare (erased hole) (erased value));
+      assert_eq ~expected:value (Eval.force st hole);
+      assert_eq ~expected:[] (Term.postponed st);
+      equal_int ~expected:0 (Term.depth st));
   it "should check the receiver, field and trailing argument of a relation"
     (fun () ->
       let st = Term.create () in
@@ -3681,7 +3745,7 @@ let () =
      lambda pair. The sides have different code, and each copy has a
      newly constructed environment. *)
   let inspect_lambdas st ?(lossy = false) ?(path = true) ?(first = Fun.id)
-      ?(wrap = Fun.id) ?(height = 13) build =
+      ?(wrap = Fun.id) ?(height = 13) ?(prefix_size = 9) build =
     let rec tree n leaf =
       if n = 0 then leaf
       else
@@ -3690,7 +3754,7 @@ let () =
     in
     let prefix () =
       let root = tree height (variable (Sys.opaque_identity 1)) in
-      List.init 9 (fun _ -> Term.EApp root)
+      List.init prefix_size (fun _ -> Term.EApp root)
     in
     let binder = Term.explicit "x" in
     let left v =
@@ -3761,13 +3825,15 @@ let () =
         let x = capture 1 in
         (x, capture 1, if last = 1 then x else capture last)
       in
-      let check height max_steps equal =
+      let check ?prefix_size height max_steps equal =
         let st = Term.create ~max_steps () in
-        assert_eq ~expected:true (inspect_lambdas st ~height equal);
+        assert_eq ~expected:true (inspect_lambdas st ~height ?prefix_size equal);
         equal_int ~expected:0 (Term.depth st);
         assert_eq ~expected:false
-          (inspect_lambdas (Term.create ()) ~height (build 2))
+          (inspect_lambdas (Term.create ()) ~height ?prefix_size (build 2))
       in
+      (* The prefix crosses the delay, each body has only 255 nodes. *)
+      check ~prefix_size:17 7 4_750 copies;
       check 8 5_400 copies;
       check 10 22_000 (build 1));
   it "should distinguish changed captures and preserve the depth limit"
