@@ -687,6 +687,31 @@ x m = Magma.Op m
       refused "  B : Set\n  B = A\n    where\n    C = A\n";
       refused "  B : {n : ℕ} → Set\n  B {zero} = A\n  B {suc n} = A\n";
       refused "  B : ⦃ n : ℕ ⦄ → Set\n  B ⦃ zero ⦄ = A\n");
+  it "should match a parenthesized postfix name between fields" (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source lhs =
+        {|
+open import Agda.Builtin.Nat
+record R : Set₁ where
+  field
+    P : Nat → Set
+  infix 40 _♭
+  _♭ : {n : Nat} → P n → P n
+  |}
+        ^ lhs
+        ^ {| = x
+  field
+    test : (n : Nat) → P n
+    keep : {n : Nat} → P n → Set
+    sample : (n : Nat) → keep {n} ((test n) ♭)
+|}
+      in
+      Source_cases.accepts ~bare:true ~options (source "(_♭) {_} x");
+      List.iter
+        (fun lhs ->
+          Source_cases.rejects ~bare:true ~options (source lhs)
+            "this declaration cannot stand before the last field of a record")
+        [ "(_♭) {zero} x"; "(_♯) {_} x" ]);
   it "should bind named and anonymous instance arguments between fields"
     (fun () ->
       accepts

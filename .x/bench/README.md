@@ -26,6 +26,9 @@ and the [Circle.Induction timeout](../decisions/1066_circle_induction.md).
 
 ## Cubical evaluation
 
+[Record operators](history/2026_12_13_record_operators/README.md) covers
+postfix definitions in adjunctions.
+
 [Dependent pairs](history/2026_12_13_dependent_pairs/README.md) checks
 the cost of transporting the second projection.
 

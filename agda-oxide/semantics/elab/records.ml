@@ -46,8 +46,14 @@ let rec before_field e (list : Parse.declaration list) =
     | Parse.Ident -> clause.lhs.first = clause.lhs.last
     | _ -> false
   in
-  let applies (clause : Parse.clause) =
+  let applies name (clause : Parse.clause) =
     match clause.lhs.form with
+    | Parse.Raw_app
+        ({ form = Parse.Paren ({ form = Parse.Ident; _ } as head); _ } :: args)
+      ->
+        head.first = head.last
+        && String.equal (text e head.first) (text e name)
+        && List.for_all variable args
     | Parse.Raw_app atoms -> List.for_all variable atoms
     | _ -> defines clause
   in
@@ -64,10 +70,10 @@ let rec before_field e (list : Parse.declaration list) =
   | { decl = Parse.Block (Parse.Private, inner); _ } :: rest ->
       before_field e inner;
       before_field e rest
-  | { decl = Parse.Signature { names = [ _ ]; _ }; _ }
+  | { decl = Parse.Signature { names = [ name ]; _ }; _ }
     :: { decl = Parse.Clause clause; _ }
     :: rest
-    when simple clause && applies clause ->
+    when simple clause && applies name clause ->
       before_field e rest
   | { decl = Parse.Clause clause; _ } :: rest
     when simple clause && defines clause ->
