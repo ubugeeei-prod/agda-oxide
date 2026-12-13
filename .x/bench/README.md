@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Twenty-seven more agda-unimath modules](history/2026_12_14_library_maybe/README.md)
+include equality erasure and optional values. The total reached 1,496.
+
 [Checks across 43 projects](history/2026_12_14_library_probes/README.md) bring the
 total to 1,469 files. [Empty record indices](history/2026_12_14_empty_record_indices/README.md)
 and [equality erasure](history/2026_12_14_equality_erasure/README.md)
@@ -405,6 +408,10 @@ the correctness suite. Compare against upstream Agda once both tools complete
 the same workload.
 
 ## Native execution
+
+[Shared natural calls](../decisions/1167_portable_natural_calls.md) let
+`ag2o run` execute decreasing calls. Median CPU time on existing multiplication
+and alias chains increased 4.6% and 1.6% respectively. Allocations were unchanged.
 
 [Direct natural calls](../decisions/1159_natural_calls.md) added 0.41% to
 median retired instructions for an unchanged polynomial object.
