@@ -2682,7 +2682,8 @@ let () =
   (* A partial call with a large prefix followed by two copies of a
      lambda pair. The sides have different code, and each copy has a
      newly constructed environment. *)
-  let inspect_lambdas st ?(first = Fun.id) ?(wrap = Fun.id) build =
+  let inspect_lambdas st ?(path = true) ?(first = Fun.id) ?(wrap = Fun.id) build
+      =
     let rec tree n leaf =
       if n = 0 then leaf
       else
@@ -2701,11 +2702,13 @@ let () =
       EApp (wrap (f b)) :: EApp (first (f a)) :: prefix ()
     in
     let ls = arguments left x x and rs = arguments right y z in
-    st.faces <-
-      {
-        st.faces with
-        path = add_global st ~name:"Path" ~type_:set ~type_value:set_value Axiom;
-      };
+    if path then
+      st.faces <-
+        {
+          st.faces with
+          path =
+            add_global st ~name:"Path" ~type_:set ~type_value:set_value Axiom;
+        };
     Eval.with_record_lines st (fun () ->
         Unify.compare_partial_spine st Solve 3 ls rs)
   in
@@ -2717,9 +2720,13 @@ let () =
   it "should inspect repeated lambda pairs once at a stable depth" (fun () ->
       List.iter
         (fun eval_mode ->
-          let st = create ~eval_mode ~max_steps:170_000 () in
-          assert_eq ~expected:true (inspect_lambdas st copies);
-          equal_int ~expected:0 (depth st))
+          List.iter
+            (fun path ->
+              let st = create ~eval_mode ~max_steps:170_000 () in
+              assert_eq ~expected:true (inspect_lambdas st ~path copies);
+              equal_int ~expected:0 (depth st);
+              equal_int ~expected:(-1) st.scope.opening_at)
+            [ true; false ])
         [ Reference; Cached; Projection; Native ]);
   it "should distinguish changed captures and preserve the depth limit"
     (fun () ->
@@ -2729,6 +2736,7 @@ let () =
         (x, y, tree (variable 2))
       in
       assert_eq ~expected:false (inspect_lambdas st changed);
+      assert_eq ~expected:false (inspect_lambdas st ~path:false changed);
       equal_int ~expected:0 (depth st);
       let st = create ~max_depth:15 () in
       let wrap arg = VRigid (0, [ EApp arg ]) in

@@ -839,7 +839,7 @@ end
 let with_record_lines st (check @ local) =
   let cache = st.scope in
   if
-    st.faces.path >= 0 && cache.opening_at < 0 && st.operand_capture = None
+    cache.opening_at < 0 && st.operand_capture = None
     && not (rewriting_active st)
   then (
     cache.opening_at <- st.solved;

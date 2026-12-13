@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Conversion without a path builtin](history/2026_12_13_non_cubical_conversion/README.md)
+measures the full truncations module at two work budgets.
+
 [Level sums and syntax binders](history/2026_12_13_level_sums/README.md)
 covers three shared dependencies and [1,185 checked files](history/2026_12_13_level_sums/projects.md).
 
