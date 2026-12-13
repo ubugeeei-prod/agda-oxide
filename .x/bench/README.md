@@ -2,6 +2,12 @@
 
 ## Project coverage
 
+[Large precategories and pushouts](history/2026_12_14_library_pushouts/README.md)
+bring the 47 additional libraries to 1,908 confirmed files.
+
+[Finite types and other dependencies](history/2026_12_14_library_finite_types/README.md)
+added 193 checks, bringing the total to 1,879.
+
 [Pruned arguments in pointwise equalities](history/2026_12_14_pruned_map_arguments/README.md)
 let the checker infer the type of a local pair in the universal
 property of pushouts.
