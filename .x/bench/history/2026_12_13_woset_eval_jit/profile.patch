@@ -1,0 +1,340 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 67536def..873fc55c 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -850,7 +850,78 @@ let with_record_lines st (check @ local) =
+
+ type readback_query = Parent of int | Pending of (int -> bool)
+
++let body_shape body =
++  let rec head n = function
++    | Def _ -> 0
++    | Var _ -> 1
++    | Meta _ -> 2
++    | App (f, _) when n > 0 -> head (n - 1) f
++    | _ -> 3
++  in
++  match body with App (f, _) -> head 31 f | _ -> 3
++
++let body_slot p term =
++  let start = Hashtbl.hash_param 24 48 term land 4095 * 16 in
++  let rec seek i =
++    if i = start + 16 then p.misses
++    else
++      match p.bodies.(i) with
++      | Some (t, row) -> if t == term then row else seek (i + 1)
++      | None ->
++          let row = Array.make 11 0 in
++          p.bodies.(i) <- Some (term, row);
++          row
++  in
++  seek start
++
++let add row i n = row.(i) <- row.(i) + n
++
++let observe_site st k =
++  match st.evaluation with
++  | Families { sample = Some p; _ } when st.fuel > 0 ->
++      add p.node k 1;
++      add p.row k 1
++  | _ -> ()
++
+ let rec eval st env term =
++  match st.evaluation with
++  | Families { sample = Some p; _ } -> (
++      let depth = p.depth_in_eval in
++      let node = p.node and row = p.row in
++      let current = body_slot p term in
++      let layer = p.rows.((2 * p.root) + if depth = 0 then 0 else 1) in
++      p.depth_in_eval <- depth + 1;
++      p.node <- current;
++      p.row <- layer;
++      let entry = st.fuel and children = p.accounted in
++      let leave () =
++        let incl = entry - st.fuel in
++        let self = incl - (p.accounted - children) in
++        p.accounted <- p.accounted + self;
++        let record a =
++          add a 0 1;
++          add a 1 incl;
++          add a 2 self;
++          if depth = 0 then (
++            add a 9 1;
++            add a 10 self)
++        in
++        record current;
++        record layer;
++        p.node <- node;
++        p.row <- row;
++        p.depth_in_eval <- depth
++      in
++      match eval_inner st env term with
++      | v ->
++          leave ();
++          v
++      | exception exn ->
++          leave ();
++          raise exn)
++  | _ -> eval_inner st env term
++
++and eval_inner st env term =
+   match term with
+   | Var index -> lookup env index
+   | Def id -> global_value st id
+@@ -1025,6 +1096,7 @@ and eval_application st env head first rest =
+    its type and endpoints. A neutral retains the original six arguments,
+    even when forcing the point or path changed its head. *)
+ and eval_path st env id level family left right path first rest =
++  observe_site st 5;
+   tick st;
+   let point = force st first in
+   match interval_endpoint st point with
+@@ -2006,6 +2078,7 @@ and sub_out st id inclusion face partial element rest arguments =
+    lambda, or a function defined by interval clauses, is applied. Any other
+    path is neutral, and the application keeps the endpoints for later. *)
+ and path_apply st id left right path point rest arguments =
++  observe_site st 5;
+   tick st;
+   let point = force st point in
+   match interval_endpoint st point with
+@@ -2061,6 +2134,7 @@ and partial_union st id left_face right_face left right rest arguments =
+    - A composition in Set on the same faces traverses its three edges.
+    Every other line keeps the application stuck. *)
+ and transport st id names level family face base rest arguments =
++  observe_site st 6;
+   tick st;
+   let face = force st face in
+   let stuck line = interval_stuck id arguments [ face; line ] in
+@@ -2621,6 +2695,7 @@ and variable_bound st live value =
+     | _ -> seen := Array.make 256 (VLit (Nat 0))
+   in
+   let rec go bound value =
++    observe_site st 3;
+     tick st;
+     enter st;
+     let bound =
+@@ -2807,6 +2882,7 @@ and builtin_nat st id builtin arguments =
+   | _ -> Null
+
+ and case_body st body env arguments =
++  observe_site st 4;
+   tick st;
+   let value = eval st env body in
+   apply_all st value arguments
+@@ -2916,6 +2992,7 @@ and apply_from st fn argument rest =
+    A variable body selects an existing value. Other bodies need the environment
+    extended with exactly the consumed prefix, including for partial application. *)
+ and apply_body st env body argument rest =
++  observe_site st 7;
+   enter st;
+   let #(value, surplus) =
+     match (body, rest) with
+@@ -3012,6 +3089,7 @@ and arguments_of spine =
+     spine
+
+ and project st record field projection =
++  observe_site st 8;
+   match record with
+   | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
+   | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 3607734b..11407db8 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -285,6 +285,20 @@ let rec reject_occurrence st = function
+       tick st;
+       reject_occurrence st rest
+
++let measured_open st (closure : closure) argument =
++  match st.evaluation with
++  | Families { sample = Some p; _ } -> (
++      let root = p.root in
++      if p.depth_in_eval = 0 then p.root <- body_shape closure.body;
++      match instantiate st closure argument with
++      | v ->
++          p.root <- root;
++          v
++      | exception e ->
++          p.root <- root;
++          raise e)
++  | _ -> instantiate st closure argument
++
+ (* Quote [value] from a context of [codomain] variables into the body of a
+    solution with [domain] parameters. [Exit] asks the caller to wait. *)
+ let rec rename_with st meta domain codomain (inverse @ local) value =
+@@ -358,14 +372,14 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
+           ( binder,
+             rename_with st meta (domain + 1) (codomain + 1)
+               (extend domain codomain inverse)
+-              (instantiate st closure (VRigid (codomain, []))) )
++              (measured_open st closure (VRigid (codomain, []))) )
+     | VPi (binder, type_, closure) ->
+         Pi
+           ( rename_binder st meta domain codomain inverse binder closure,
+             rename_with st meta domain codomain inverse type_,
+             rename_with st meta (domain + 1) (codomain + 1)
+               (extend domain codomain inverse)
+-              (instantiate st closure (VRigid (codomain, []))) )
++              (measured_open st closure (VRigid (codomain, []))) )
+     | VSort (VUniverse level) ->
+         Sort (Universe (rename_with st meta domain codomain inverse level))
+     | VSort (VProposition level) ->
+@@ -453,8 +467,124 @@ let rename_pair st meta domain codomain (map @ local) ~source ~constructor value
+     (stack_ Eta_pair (map, source, constructor))
+     value [@nontail]
+
++let sample_report st p =
++  let rec describe n t =
++    if n = 0 then ".."
++    else
++      match t with
++      | App (fn, x) ->
++          "(" ^ describe (n - 1) fn ^ " " ^ describe (min 2 (n - 1)) x ^ ")"
++      | Proj (x, i, _) -> describe (n - 1) x ^ "." ^ string_of_int i
++      | Def id ->
++          let name =
++            if id >= 0 && id < st.global_count then st.globals.(id).name
++            else "?"
++          in
++          "D" ^ string_of_int id ^ "_"
++          ^ String.sub name 0 (min 48 (String.length name))
++      | Con id -> "C" ^ string_of_int id
++      | Var i -> "v" ^ string_of_int i
++      | Meta i -> "m" ^ string_of_int i
++      | Lam _ -> "lam"
++      | Pi _ -> "pi"
++      | Sort _ -> "sort"
++      | Lit _ -> "lit"
++  in
++  let show label row =
++    Printf.eprintf "%s" label;
++    Array.iter (Printf.eprintf ",%d") row;
++    Printf.eprintf "\n%!"
++  in
++  let rec expr fuel = function
++    | App (fn, x) when !fuel > 0 ->
++        decr fuel;
++        let l = expr fuel fn in
++        "(" ^ l ^ " " ^ expr fuel x ^ ")"
++    | body -> describe 2 body
++  in
++  let rec dump n = function
++    | Bind t when n < 32 -> dump (n + 1) t
++    | Body t -> Printf.eprintf " bind=%d body=%s\n%!" n (expr (ref 48) t)
++    | _ -> Printf.eprintf " bind=%d other\n%!" n
++  in
++  List.iter
++    (fun i ->
++      if i < st.global_count then (
++        let g = st.globals.(i) in
++        Printf.eprintf "%d %s" i g.name;
++        match g.definition with
++        | Function { tree = Some tree; _ } -> dump 0 tree
++        | _ -> Printf.eprintf " none\n%!"))
++    [ 32; 597; 4891; 5686 ];
++  List.iter
++    (fun i ->
++      if i < st.meta_count then (
++        let rec lam n = function
++          | VLam (_, c) -> body n c.body
++          | _ -> Printf.eprintf "other\n%!"
++        and body n = function
++          | Lam (_, b) when n < 32 -> body (n + 1) b
++          | t -> Printf.eprintf "lam=%d body=%s\n%!" (n + 1) (expr (ref 48) t)
++        in
++        Printf.eprintf "meta %d " i;
++        match st.metas.(i).solution with
++        | Some v -> lam 0 v
++        | None -> Printf.eprintf "open\n%!"))
++    [ 7105; 7106; 7107; 7108; 67063; 67064 ];
++  Array.iteri (fun i -> show ("layer" ^ string_of_int i)) p.rows;
++  show "miss" p.misses;
++  let nodes = Array.to_list p.bodies |> List.filter_map Fun.id in
++  Printf.eprintf "distinct,%d\n" (List.length nodes);
++  let rank key =
++    List.sort (fun (_, a) (_, b) -> Int.compare b.(key) a.(key)) nodes
++    |> List.take 16
++    |> List.iter (fun (body, row) -> show (describe 12 body) row)
++  in
++  rank 0;
++  rank 2;
++  rank 9
++
+ let rename_full st meta level value =
+-  rename_with st meta level level Identity value
++  let fuel = st.fuel and origin = st.origin in
++  let row () = Array.make 11 0 in
++  let sample =
++    match st.evaluation with
++    | Families cache when origin = 11776 && cache.sample = None ->
++        let p =
++          {
++            bodies = Array.make 65536 None;
++            rows = Array.init 10 (fun _ -> row ());
++            root = 4;
++            depth_in_eval = 0;
++            accounted = 0;
++            misses = row ();
++            row = row ();
++            node = row ();
++          }
++        in
++        cache.sample <- Some p;
++        Some (cache, p)
++    | _ -> None
++  in
++  let finish () =
++    match sample with
++    | None -> ()
++    | Some (cache, p) ->
++        cache.sample <- None;
++        if fuel - st.fuel > 100000 then sample_report st p
++  in
++  match rename_with st meta level level Identity value with
++  | result ->
++      finish ();
++      result
++  | exception exn ->
++      (match exn with
++      | Resource_exhausted Steps ->
++          Printf.eprintf "cut,%d,%d,%d,%d,%d,%d,%d\n%!" origin meta level
++            st.solved fuel st.fuel st.depth
++      | _ -> ());
++      finish ();
++      raise exn
+
+ type solution = { arity : int; body : term @@ global }
+
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 535bf53f..27360a1f 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -603,8 +603,20 @@ type family_plan = {
+   mutable native : Word_select.t option;
+ }
+
++type body_sample = {
++  bodies : (term * int array) option array;
++  rows : int array array;
++  misses : int array;
++  mutable root : int;
++  mutable depth_in_eval : int;
++  mutable node : int array;
++  mutable row : int array;
++  mutable accounted : int;
++}
++
+ type family_cache = {
+   mode : eval_mode;
++  mutable sample : body_sample option;
+   slots : family_plan option array;
+   mutable hits : int;
+   mutable native_hits : int;
+@@ -649,6 +661,7 @@ let evaluation_cache = function
+       Families
+         {
+           mode;
++          sample = None;
+           slots = Array.make 16 None;
+           hits = 0;
+           native_hits = 0;

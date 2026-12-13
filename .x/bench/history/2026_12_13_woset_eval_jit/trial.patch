@@ -1,0 +1,615 @@
+diff --git a/agda-oxide/bin/dune b/agda-oxide/bin/dune
+index 639389de..84878400 100644
+--- a/agda-oxide/bin/dune
++++ b/agda-oxide/bin/dune
+@@ -36,6 +36,10 @@
+  (modes native)
+  (libraries
+   agx_cli
++  dynlink
++  threads.posix
++  agx-semantics.term
++  agx-semantics.eval
+   agx-text-build
+   agx-syntax.agda_lib
+   agx-text-source
+diff --git a/agda-oxide/bin/agx.ml b/agda-oxide/bin/agx.ml
+index 0efbc64a..9b7c9850 100644
+--- a/agda-oxide/bin/agx.ml
++++ b/agda-oxide/bin/agx.ml
+@@ -300,4 +300,100 @@ let () =
+           : Gc.alarm)
+   | None -> ()
+
+-let () = exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
++(* Disposable single-worker trial. Emit only kernel operations and
++   numeric indices from the recognized plan. *)
++let materialize (slot, program) =
++  let started = Unix.gettimeofday () in
++  let buffer = Buffer.create 2048 in
++  let emit fmt = Printf.bprintf buffer fmt in
++  emit "open Term\nlet run st env inputs =\n";
++  emit "let inner = [] in\nlet result = lookup env %d in\n" slot;
++  List.iter
++    (function
++      | Term.Capture i ->
++          emit "let inner = Eval.eval st env inputs.(%d) :: inner in\n" i
++      | Check_inner i -> emit "ignore (Eval.eval st inner inputs.(%d));\n" i
++      | Check_outer i -> emit "ignore (Eval.eval st env inputs.(%d));\n" i
++      | Select_field (f, id) ->
++          emit "let result = Eval.project st result (%d) (%d) in\n" f id
++      | Push_depth -> emit "enter st;\n"
++      | Pop_depth -> emit "st.depth <- st.depth - 1;\n"
++      | Spend -> emit "tick st;\n")
++    program;
++  emit
++    "result\n\
++     let () = Atomic.set Eval.Trial.published (Some { Eval.Trial.run = run })\n";
++  let dir = Filename.temp_dir ~perms:0o700 "eval_trial" "" in
++  let path = Filename.concat dir in
++  Fun.protect
++    ~finally:(fun () ->
++      Array.iter (fun f -> Sys.remove (path f)) (Sys.readdir dir);
++      Unix.rmdir dir)
++    (fun () ->
++      let source = path "body.ml" and artifact = path "body.cmxs" in
++      Out_channel.with_open_bin source (fun ch ->
++          output_string ch (Buffer.contents buffer));
++      let base =
++        Filename.concat
++          (Filename.dirname Sys.executable_name)
++          "_build/default/agda-oxide/semantics/core"
++      in
++      let inc name = Filename.concat base ("." ^ name ^ ".objs/byte") in
++      let compiler = "_opam/bin/ocamlopt" in
++      let args =
++        [|
++          compiler;
++          "-O3";
++          "-shared";
++          "-I";
++          Filename.concat base ".term.objs/native";
++          "-I";
++          Filename.concat base ".eval.objs/native";
++          "-I";
++          inc "term";
++          "-I";
++          inc "eval";
++          source;
++          "-o";
++          artifact;
++        |]
++      in
++      let pid =
++        Unix.create_process compiler args Unix.stdin Unix.stdout Unix.stderr
++      in
++      if snd (Unix.waitpid [] pid) <> Unix.WEXITED 0 then
++        failwith "trial compilation";
++      let linked = Unix.gettimeofday () in
++      (try Dynlink.loadfile_private artifact
++       with Dynlink.Error err -> failwith (Dynlink.error_message err));
++      let ready = Unix.gettimeofday () in
++      Printf.eprintf "build,%.6f,%.6f,%d,%d\n%!" (linked -. started)
++        (ready -. linked) (Unix.stat artifact).st_size (Buffer.length buffer))
++
++let () =
++  let open Eval.Trial in
++  let finish () =
++    Atomic.set done_ true;
++    Condition.broadcast changed
++  in
++  let worker =
++    Thread.create
++      (fun () ->
++        Mutex.protect mutex (fun () ->
++            while
++              Option.is_none (Atomic.get request) && not (Atomic.get done_)
++            do
++              Condition.wait changed mutex
++            done;
++            (try Option.iter materialize (Atomic.get request)
++             with e ->
++               Printf.eprintf "materialization failed: %s\n%!"
++                 (Printexc.to_string e));
++            finish ()))
++      ()
++  in
++  at_exit (fun () ->
++      Mutex.protect mutex finish;
++      Thread.join worker;
++      Printf.eprintf "%.6f,%.0f\n" (Sys.time ()) (Gc.allocated_bytes ()));
++  exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
+diff --git a/agda-oxide/bin/cli.ml b/agda-oxide/bin/cli.ml
+index db876143..9a6ee712 100644
+--- a/agda-oxide/bin/cli.ml
++++ b/agda-oxide/bin/cli.ml
+@@ -349,6 +349,8 @@ let check_source ?eval_mode ?cache ?(safe = false) ~files ~max_bytes ~includes
+ (* The warnings of a checked source, for standard error, and its summary. *)
+ let check_summary ~mode ~color budget display result =
+   budget.steps <- Check.remaining_steps result;
++  let cached, native = Check.eval_hits result in
++  Printf.eprintf "%d,%d,%d," budget.steps cached native;
+   ( String.concat ""
+       (List.map
+          (render_source_diagnostic ~severity:Warning ~mode ~color
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 67536def..6b293bb5 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -850,6 +850,156 @@ let with_record_lines st (check @ local) =
+
+ type readback_query = Parent of int | Pending of (int -> bool)
+
++(* Measurement-only evaluator for two projections through a partially
++   applied helper. Only integer slots enter generated source. *)
++module Trial = struct
++  type entry = { run : t -> value list -> term array -> value @@ portable }
++
++  let published = Atomic.make (None : entry option)
++  let ready = Atomic.make 0.
++  let mutex = Mutex.create ()
++  let changed = Condition.create ()
++  let request = Atomic.make (None : (int * operation list) option)
++  let done_ = Atomic.make false
++
++  let compile p =
++    Mutex.protect mutex (fun () ->
++        Atomic.set request (Some (p.slot, Array.to_list p.program));
++        Condition.broadcast changed;
++        while not (Atomic.get done_) do
++          Condition.wait changed mutex
++        done;
++        if Option.is_none (Atomic.get published) then raise Exit)
++
++  let shape st id =
++    let g = st.globals.(id) in
++    match g.definition with
++    | Function { tree = Some t; builtin = None; _ } when not g.sealed ->
++        (id, t, g.call_plan)
++    | _ -> raise Exit
++
++  let valid st p =
++    st.operand_capture = None
++    && (not (rewriting_active st))
++    && Array.for_all
++         (fun (id, tree, plan) ->
++           let g = st.globals.(id) in
++           (not g.sealed) && g.call_plan == plan
++           &&
++           match g.definition with
++           | Function { tree = Some t; builtin = None; _ } -> t == tree
++           | _ -> false)
++         p.dependencies
++
++  let projection count (_, tree, _) =
++    let rec go n = function
++      | Bind rest when n > 0 -> go (n - 1) rest
++      | Body (Proj (Var 0, f, id)) when n = 0 -> (f, id)
++      | _ -> raise Exit
++    in
++    go count tree
++
++  let lower st source =
++    match source with
++    | App
++        ( App (App (App (Def outer, a), b), c),
++          App (App (App (App (Def helper, d), e), f), Var slot) ) ->
++        let helper_key = shape st helper in
++        let _, helper_tree, _ = helper_key in
++        let head, g, h, i, j =
++          match helper_tree with
++          | Bind
++              (Bind (Bind (Body (App (App (App (App (Def id, g), h), i), j)))))
++            ->
++              (id, g, h, i, j)
++          | _ -> raise Exit
++        in
++        let outer_key = shape st outer and first_key = shape st head in
++        let u, v = projection 5 first_key and x, y = projection 4 outer_key in
++        let inputs = [| a; b; c; d; e; f; g; h; i; j |] in
++        let rec variables n = function
++          | App (fn, Var k) when n > 0 && k = 0 -> ascending 1 n fn
++          | _ -> false
++        and ascending k n = function
++          | Meta _ -> k = n
++          | App (fn, Var j) when k < n && k = j -> ascending (k + 1) n fn
++          | _ -> false
++        in
++        Array.iteri
++          (fun k a ->
++            if not (variables (if k < 6 then 4 else 3) a) then raise Exit)
++          inputs;
++        if slot < 0 || slot >= 4 then raise Exit;
++        {
++          dependencies = [| outer_key; helper_key; first_key |];
++          inputs;
++          slot;
++          first_projection = (u, v);
++          last_projection = (x, y);
++          program =
++            [|
++              Capture 5;
++              Capture 4;
++              Capture 3;
++              Push_depth;
++              Spend;
++              Check_inner 9;
++              Check_inner 8;
++              Check_inner 7;
++              Check_inner 6;
++              Push_depth;
++              Pop_depth;
++              Push_depth;
++              Spend;
++              Select_field (u, v);
++              Pop_depth;
++              Pop_depth;
++              Check_outer 2;
++              Check_outer 1;
++              Check_outer 0;
++              Push_depth;
++              Spend;
++              Select_field (x, y);
++              Pop_depth;
++            |];
++        }
++    | _ -> raise Exit
++
++  let prepare st trial =
++    try
++      let p = lower st trial.source_body in
++      if valid st p then (
++        (match trial.variant with
++        | "jit" | "verify" -> compile p
++        | "miss" ->
++            let id, _, plan = p.dependencies.(0) in
++            p.dependencies.(0) <- (id, Unreachable, plan)
++        | _ -> ());
++        trial.recipe <- Some p)
++    with Exit -> ()
++
++  let same a b =
++    let rec spine n a b =
++      a == b
++      || n > 0
++         &&
++         match (a, b) with
++         | EProj (f, p) :: a, EProj (g, q) :: b ->
++             f = g && p = q && spine (n - 1) a b
++         | EApp x :: a, EApp y :: b -> x == y && spine (n - 1) a b
++         | _ -> false
++    in
++    a == b
++    ||
++    match (a, b) with
++    | VRigid (i, a), VRigid (j, b)
++    | VDef (i, a), VDef (j, b)
++    | VFlex (i, a), VFlex (j, b) ->
++        i = j && spine 64 a b
++    | VBlocked (i, a, u), VBlocked (j, b, v) -> i = j && u = v && spine 64 a b
++    | _ -> false
++end
++
+ let rec eval st env term =
+   match term with
+   | Var index -> lookup env index
+@@ -2806,9 +2956,98 @@ and builtin_nat st id builtin arguments =
+       | _ -> Null)
+   | _ -> Null
+
++and interpret_trial st env p =
++  let result = ref (lookup env p.slot) and inner = ref [] in
++  Array.iter
++    (function
++      | Capture i -> inner := eval st env p.inputs.(i) :: !inner
++      | Check_inner i -> ignore (eval st !inner p.inputs.(i))
++      | Check_outer i -> ignore (eval st env p.inputs.(i))
++      | Push_depth -> enter st
++      | Pop_depth -> st.depth <- st.depth - 1
++      | Spend -> tick st
++      | Select_field (f, id) -> result := project st !result f id)
++    p.program;
++  !result
++
++and fixed_trial st env p =
++  let result = lookup env p.slot in
++  let a = eval st env p.inputs.(5) in
++  let b = eval st env p.inputs.(4) in
++  let c = eval st env p.inputs.(3) in
++  enter st;
++  tick st;
++  let inner = [ c; b; a ] in
++  for i = 9 downto 6 do
++    ignore (eval st inner p.inputs.(i))
++  done;
++  enter st;
++  st.depth <- st.depth - 1;
++  enter st;
++  tick st;
++  let f, id = p.first_projection in
++  let result = project st result f id in
++  st.depth <- st.depth - 2;
++  for i = 2 downto 0 do
++    ignore (eval st env p.inputs.(i))
++  done;
++  enter st;
++  tick st;
++  let f, id = p.last_projection in
++  let result = project st result f id in
++  st.depth <- st.depth - 1;
++  result
++
++and dispatch_trial st env t =
++  t.attempts <- t.attempts + 1;
++  if t.attempts = 8 then (
++    Trial.prepare st t;
++    Atomic.set Trial.ready (Sys.time ()));
++  match t.recipe with
++  | Some p when Trial.valid st p -> (
++      t.used <- t.used + 1;
++      match t.variant with
++      | "plan" -> interpret_trial st env p
++      | "fixed" -> fixed_trial st env p
++      | "jit" -> (Option.get (Atomic.get Trial.published)).run st env p.inputs
++      | "verify" | "verify_plan" | "verify_fixed" -> (
++          let fuel = st.fuel and depth = st.depth in
++          let capture f =
++            try Some (f ()) with Resource_exhausted Steps -> None
++          in
++          let result =
++            capture (fun () ->
++                match t.variant with
++                | "verify_plan" -> interpret_trial st env p
++                | "verify_fixed" -> fixed_trial st env p
++                | _ ->
++                    (Option.get (Atomic.get Trial.published)).run st env
++                      p.inputs)
++          in
++          let after = st.fuel and final_depth = st.depth in
++          st.fuel <- fuel;
++          st.depth <- depth;
++          let ordinary = capture (fun () -> eval st env t.source_body) in
++          if after <> st.fuel || final_depth <> st.depth then
++            failwith "budget differential";
++          t.checked <- t.checked + 1;
++          match (result, ordinary) with
++          | None, None -> raise (Resource_exhausted Steps)
++          | Some a, Some b when Trial.same a b -> b
++          | _ -> failwith "body differential")
++      | _ -> failwith "trial mode")
++  | _ ->
++      t.rejected <- t.rejected + 1;
++      eval st env t.source_body
++
+ and case_body st body env arguments =
+   tick st;
+-  let value = eval st env body in
++  let value =
++    match st.evaluation with
++    | Families { trial = Some t; _ } when body == t.source_body ->
++        dispatch_trial st env t
++    | _ -> eval st env body
++  in
+   apply_all st value arguments
+
+ and run st id tree env size arguments all =
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 3607734b..448866e3 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -454,7 +454,38 @@ let rename_pair st meta domain codomain (map @ local) ~source ~constructor value
+     value [@nontail]
+
+ let rename_full st meta level value =
+-  rename_with st meta level level Identity value
++  let go () = rename_with st meta level level Identity value in
++  match st.evaluation with
++  | Families cache when st.origin = 11776 && meta = 69116 -> (
++      let variant = Option.value ~default:"base" (Sys.getenv_opt "TRIAL") in
++      let source_body =
++        match st.globals.(5686).definition with
++        | Function { tree = Some (Bind (Bind (Bind (Bind (Body b))))); _ } -> b
++        | _ -> failwith "changed site"
++      in
++      let t =
++        {
++          variant;
++          source_body;
++          attempts = 0;
++          used = 0;
++          rejected = 0;
++          checked = 0;
++          recipe = None;
++        }
++      in
++      let fuel = st.fuel in
++      Atomic.set Trial.ready (Sys.time ());
++      if variant <> "base" then cache.trial <- Some t;
++      match go () with
++      | _ -> failwith "diagnostic only"
++      | exception (Resource_exhausted Steps as exn) ->
++          let warm_cpu = Sys.time () -. Atomic.get Trial.ready in
++          Printf.eprintf "cut,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.6f\n%!" meta fuel
++            st.fuel st.depth st.solved st.origin t.attempts t.used t.rejected
++            t.checked warm_cpu;
++          raise exn)
++  | _ -> go ()
+
+ type solution = { arity : int; body : term @@ global }
+
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 535bf53f..f81198d8 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -603,8 +603,37 @@ type family_plan = {
+   mutable native : Word_select.t option;
+ }
+
++type operation =
++  | Capture of int
++  | Check_inner of int
++  | Check_outer of int
++  | Push_depth
++  | Pop_depth
++  | Spend
++  | Select_field of int * int
++
++type recipe = {
++  dependencies : (int * tree * call_plan) array;
++  inputs : term array;
++  slot : int;
++  first_projection : int * int;
++  last_projection : int * int;
++  program : operation array;
++}
++
++type trial = {
++  source_body : term;
++  variant : string;
++  mutable attempts : int;
++  mutable used : int;
++  mutable rejected : int;
++  mutable checked : int;
++  mutable recipe : recipe option;
++}
++
+ type family_cache = {
+   mode : eval_mode;
++  mutable trial : trial option;
+   slots : family_plan option array;
+   mutable hits : int;
+   mutable native_hits : int;
+@@ -649,6 +678,7 @@ let evaluation_cache = function
+       Families
+         {
+           mode;
++          trial = None;
+           slots = Array.make 16 None;
+           hits = 0;
+           native_hits = 0;
+diff --git a/.tools/run.ml b/.tools/run.ml
+new file mode 100644
+index 00000000..b249f52e
+--- /dev/null
++++ b/.tools/run.ml
+@@ -0,0 +1,120 @@
++let exe = Sys.argv.(1)
++let root = Sys.argv.(2)
++let file = root ^ "/Cubical/Relation/Binary/Order/Woset/Simulation.agda"
++
++let measure round variant cap =
++  let argv =
++    [|
++      exe;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      "cached";
++      "--max-steps";
++      string_of_int cap;
++      "--include";
++      root;
++      file;
++    |]
++  in
++  Unix.putenv "TRIAL" variant;
++  let start = Unix.gettimeofday () in
++  let input, output = Unix.pipe ~cloexec:true () in
++  let pid = Unix.create_process exe argv Unix.stdin output output in
++  Unix.close output;
++  let ch = Unix.in_channel_of_descr input in
++  let lines =
++    Fun.protect
++      ~finally:(fun () -> close_in_noerr ch)
++      (fun () -> In_channel.input_lines ch)
++  in
++  let _, result = Unix.waitpid [] pid in
++  let wall = Unix.gettimeofday () -. start in
++  let extract prefix =
++    List.filter_map
++      (fun line ->
++        match String.split_on_char ',' line with
++        | name :: data when name = prefix -> Some data
++        | _ -> None)
++      lines
++  in
++  let fail () =
++    List.iter prerr_endline lines;
++    failwith "unexpected result"
++  in
++  if
++    result <> Unix.WEXITED 3
++    || not
++         (List.mem "error · resource: checking resource budget exhausted" lines)
++  then fail ();
++  let build =
++    match (variant, extract "build") with
++    | "jit", [ ([ _; _; _; _ ] as cols) ] -> cols
++    | "jit", _ -> fail ()
++    | _, [] -> [ "0"; "0"; "0"; "0" ]
++    | _ -> fail ()
++  in
++  let depth, uses =
++    match cap with
++    | 8000000 -> ("71", 243050)
++    | 20000000 -> ("79", 1199517)
++    | 40000000 -> ("71", 2792496)
++    | _ -> fail ()
++  in
++  let site =
++    match extract "cut" with
++    | [
++     [
++       "69116";
++       entry;
++       "0";
++       at;
++       "64730";
++       "11776";
++       attempts;
++       used;
++       rejected;
++       "0";
++       warm;
++     ];
++    ]
++      when cap - int_of_string entry = 4936989
++           && at = depth
++           &&
++           if variant = "base" then
++             [ attempts; used; rejected ] = [ "0"; "0"; "0" ]
++           else
++             int_of_string used = uses
++             && int_of_string attempts = uses + 7
++             && rejected = "7" ->
++        [ entry; at; attempts; used; rejected; warm ]
++    | _ -> fail ()
++  in
++  let cpu =
++    match List.rev lines with
++    | last :: _ -> (
++        match String.split_on_char ',' last with
++        | [ t; bytes ] -> [ t; bytes ]
++        | _ -> fail ())
++    | _ -> fail ()
++  in
++  if round > 0 then
++    Printf.printf "%d,%d,%s,%.6f,%s\n%!" round cap variant wall
++      (String.concat "," (build @ site @ cpu))
++
++let () =
++  print_endline
++    "round,limit,variant,wall,compile,load,artifact_bytes,source_bytes,entry_fuel,depth,attempts,used,fallback,warm_cpu,process_cpu,allocated_bytes";
++  let variants = [| "base"; "plan"; "fixed"; "jit" |] in
++  for round = 0 to int_of_string Sys.argv.(3) do
++    let limits =
++      if round mod 2 = 0 then [ 8000000; 40000000 ] else [ 40000000; 8000000 ]
++    in
++    List.iter
++      (fun cap ->
++        List.iter
++          (fun pos -> measure round variants.((round + pos) mod 4) cap)
++          [ 0; 1; 3; 2 ])
++      limits
++  done

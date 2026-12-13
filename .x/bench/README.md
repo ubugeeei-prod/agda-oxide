@@ -64,6 +64,9 @@ separate read-only argument tests from the solving walks that follow them.
 measures when a single argument traversal suffices in solving mode.
 [Checker and JIT costs](history/2026_12_13_jit_attribution/README.md)
 isolate the effect of native selection and trace repeated bodies in Woset.
+[Generating a Woset evaluator](history/2026_12_13_woset_eval_jit/README.md)
+compares a generated native entry with an interpreter and a fixed evaluator
+for the same pair of projections.
 
 ## Project metrics
 
