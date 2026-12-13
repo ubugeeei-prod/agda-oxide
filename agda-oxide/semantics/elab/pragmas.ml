@@ -1392,6 +1392,42 @@ let bind_builtin e token builtin name =
   let closed (info : Core.datatype) id =
     info.parameters = 0 && info.indices = 0 && has_type id set_zero
   in
+  (* Agda's inductiveCheck inspects the reduced head of a type
+     synonym. Keep the original name for INTEGER. Its representation
+     alone grants neither integer constructor a primitive role. *)
+  let integer_alias () =
+    match Scope.find e.scope name with
+    | Some { entity = Global { id; prefix = 0; parameters = 0; _ }; _ }
+      when (match Core.global core id with
+           | {
+            definition = Function { tree = Some _; builtin = None; _ };
+            sealed = false;
+            _;
+           } ->
+               true
+           | _ -> false)
+           && has_type id set_zero -> (
+        match Core.force core (Core.eval core [] (Def id)) with
+        | VDef (data, spine) when not (Core.global core data).sealed -> (
+            match datatype_of e data with
+            | Some
+                {
+                  defined = true;
+                  record = false;
+                  constructors = [| _; _ |];
+                  parameters;
+                  indices;
+                  _;
+                }
+              when List.compare_length_with spine (parameters + indices) = 0
+                   && List.for_all
+                        (function EApp _ -> true | EProj _ -> false)
+                        spine ->
+                Some id
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
   (* Agda.Primitive is preloaded even with --no-import-sorts. *)
   let preloaded previous =
     fail e token
@@ -1451,24 +1487,27 @@ let bind_builtin e token builtin name =
   | "NATLESS" -> function_ Nat_less
   | "NATDIVSUCAUX" -> function_ Nat_div_helper
   | "NATMODSUCAUX" -> function_ Nat_mod_helper
-  | "INTEGER" ->
-      let id, info = datatype () in
-      let nat =
-        match Session.builtin e "NATURAL" with
-        | Some nat -> nat
-        | None -> fail e token "INTEGER needs the NATURAL builtin"
-      in
-      if
-        info.parameters <> 0 || info.indices <> 0 || info.record
-        || Array.length info.constructors <> 2
-        || (not (has_type id set_zero))
-        || not
-             (Array.for_all
-                (fun constructor ->
-                  has_type constructor (arrow (Def nat) (Def id)))
-                info.constructors)
-      then fail e token "INTEGER needs two constructors from NATURAL";
-      bind builtin id
+  | "INTEGER" -> (
+      match integer_alias () with
+      | Some id -> bind builtin id
+      | None ->
+          let id, info = datatype () in
+          let nat =
+            match Session.builtin e "NATURAL" with
+            | Some nat -> nat
+            | None -> fail e token "INTEGER needs the NATURAL builtin"
+          in
+          if
+            info.parameters <> 0 || info.indices <> 0 || info.record
+            || Array.length info.constructors <> 2
+            || (not (has_type id set_zero))
+            || not
+                 (Array.for_all
+                    (fun constructor ->
+                      has_type constructor (arrow (Def nat) (Def id)))
+                    info.constructors)
+          then fail e token "INTEGER needs two constructors from NATURAL";
+          bind builtin id)
   | "INTEGERPOS" | "INTEGERNEGSUC" ->
       let id = constructor () in
       (match Session.builtin e "INTEGER" with
