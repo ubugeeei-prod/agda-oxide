@@ -359,17 +359,25 @@ let rec unreflect ?(infer = false) r ctx value expected =
       | None -> raise (Failed "a reflected variable is out of scope"))
   | VCon (id, [ defined; spine ]) when id = kit.def ->
       let id = name r defined in
-      (match (Core.global e.core id).definition with
-      | Constructor _ -> raise (Failed "def applied to a constructor")
-      | Primitive (Kan _) ->
-          (* Its side condition is checked only for written applications. *)
-          unsupported e r.token "a cubical Kan operation in a reflected term"
-      | _ -> ());
-      let term, type_ =
-        global_reference e ctx id
-          (Quotation.free_parameters e { kit with outer = ctx.level } id)
-      in
-      apply ~infer r ctx term type_ spine expected
+      if id = e.session.set_id then
+        let arguments = List.map (argument r) (items r spine) in
+        let term, type_ =
+          Heads.sort_application ~check:Expression.check_tree e ctx r.token
+            Set_name arguments
+        in
+        typed term type_
+      else (
+        (match (Core.global e.core id).definition with
+        | Constructor _ -> raise (Failed "def applied to a constructor")
+        | Primitive (Kan _) ->
+            (* Its side condition is checked only for written applications. *)
+            unsupported e r.token "a cubical Kan operation in a reflected term"
+        | _ -> ());
+        let term, type_ =
+          global_reference e ctx id
+            (Quotation.free_parameters e { kit with outer = ctx.level } id)
+        in
+        apply ~infer r ctx term type_ spine expected)
   | VCon (id, [ constructor; spine ]) when id = kit.con -> (
       let id = name r constructor in
       match (Core.global e.core id).definition with
@@ -1316,6 +1324,8 @@ and definition r ctx id =
           VCon (quantity, []);
         ]
   | Axiom -> constructor "AGDADEFINITIONPOSTULATE" []
+  | Function _ when id = e.session.set_id ->
+      constructor "AGDADEFINITIONPRIMITIVE" []
   | Primitive _ -> constructor "AGDADEFINITIONPRIMITIVE" []
   | Function _ -> constructor "AGDADEFINITIONFUNDEF" [ withheld_value r ]
 

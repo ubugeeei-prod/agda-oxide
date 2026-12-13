@@ -82,11 +82,13 @@ Agda and agx now check all nine selected modules. On a [larger, overlapping samp
 agx improved from 8 to 10 of 33.
 In a [separate copy without the option](.x/bench/history/2026_12_13_package_coverage_37d1d3c3/README.md#where-the-option-refusals-lead),
 172 of those 173 reached the same square endpoint.
-The [last full run](.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
-on upstream Cubical `f92da774` with that endpoint corrected accepted
-**323 / 1,257**. Agda 2.8.0 and [agx at `14b8bc83`](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
-both checked those 323 and 26 more in a follow-up. The follow-up excludes
-`Discrete`, which [exhausted its budget earlier](.x/bench/history/2026_12_13_package_coverage_32e84090/README.md#separate-upstream-cubical-checks).
+
+On **upstream Cubical `f92da774`**, which includes the endpoint fix,
+[agx and Agda 2.8.0 checked at least 373 / 1,257 modules (29.67%)](.x/bench/history/2026_12_13_reflected_set/README.md).
+That includes all [349 earlier successes](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
+and 24 more, among them `Structures.Maybe`, `Structures.Auto` and
+`Tactics.NatSolver.Examples`. This targeted follow-up retains the 323
+successes from the [last full run](.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction).
 The [Algebra.AbGroup.Base check](.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#separate-upstream-cubical-checks)
 exhausted its budget after resolving the qualified operator.
 These results stay outside the pinned total.

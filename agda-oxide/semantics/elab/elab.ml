@@ -40,12 +40,16 @@ type session = Session.session
 let add_sort name universe scope =
   Scope.add scope name (Scope.entry (Sort_name universe) Mixfix.default_fixity)
 
-let primitive_module () =
+let add_set set_id scope =
+  let set = Scope.entry (Sort_name Set_name) Mixfix.default_fixity in
+  Scope.add scope "Set" { set with quoted = [ Defined_name set_id ] }
+
+let primitive_module set_id =
   let add scope name entity fixity =
     Scope.add scope name (Scope.entry entity fixity)
   in
   let scope =
-    Scope.empty () |> add_sort "Set" Set_name
+    Scope.empty () |> add_set set_id
     |> add_sort "Setω" Omega_name
     |> add_sort "SSet" Strict_name
     |> add_sort "SSetω" Strict_omega_name
@@ -70,10 +74,21 @@ let primitive_module () =
     { Mixfix.associativity = Mixfix.Left; level = 6.0 }
 
 let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
+  let core = Core.create ?eval_mode ?max_steps ?max_depth () in
+  (* Agda's PrimitiveSort has a stable QName and a type even though
+     ordinary sort applications elaborate directly to Sort. *)
+  let set_id =
+    let type_ = Sort (Universe (App (Def level_suc, Def level_zero))) in
+    let set = VSort (VUniverse zero_level) in
+    Core.add_global core ~name:"Agda.Primitive.Set" ~type_
+      ~type_value:(VSort (VUniverse (Operators.closed_level 1)))
+      (Function { tree = None; constant = Some set; builtin = None })
+  in
   {
-    core = Core.create ?eval_mode ?max_steps ?max_depth ();
+    core;
+    set_id;
     default_options = (if safe then Options.safe_defaults else Options.default);
-    primitives = primitive_module ();
+    primitives = primitive_module set_id;
     modules = Hashtbl.create 64;
     loaded = Interface.view ();
     view = Interface.view ();
@@ -193,6 +208,7 @@ end = struct
       core = Core.fork state.core ~fuel;
       default_options = state.default_options;
       primitives = state.primitives;
+      set_id = state.set_id;
       modules = Hashtbl.copy state.modules;
       loaded = Interface.fork state.loaded;
       view = Interface.view ();
@@ -496,7 +512,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
   (if Options.import_sorts e.options then
      (* The implicit open gives access to the full qualified module and only
        opens [Set], under --prop [Prop], and under --two-level [SSet]. *)
-     let scope = add_sort "Set" Set_name e.scope in
+     let scope = add_set session.set_id e.scope in
      let scope =
        if Options.prop e.options then add_sort "Prop" Prop_name scope else scope
      in

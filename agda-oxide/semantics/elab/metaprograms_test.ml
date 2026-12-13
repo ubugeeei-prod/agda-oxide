@@ -275,6 +275,34 @@ u8-ok = refl
         (run "unify h (con (quote ℕ) [])")
         "con applied to a name that is no constructor";
       rejects (run "unify (lit (nat 1)) (lit (nat 2))") "1 != 2");
+  it "should unquote the primitive sort with a checked level" (fun () ->
+      accepts
+        (header
+       ^ {|
+open import Agda.Primitive renaming (Set to Universe)
+levelled : Set₂
+levelled = unquote (λ h → unify h (def (quote Universe) (vArg (def (quote lsuc) (vArg (def (quote lzero) []) ∷ [])) ∷ [])))
+computed : levelled ≡ Set₁
+computed = refl
+plain : Set₁
+plain = unquote (λ h → unify h (def (quote Set) []))
+computed₀ : plain ≡ Set
+computed₀ = refl
+checkPrimitive : Definition → Term → TC ⊤
+checkPrimitive prim-fun h = unify h (lit (nat 7))
+checkPrimitive _ _ = typeError []
+observed : ℕ
+observed = unquote (λ h → bindTC (getDefinition (quote Universe)) (λ d → checkPrimitive d h))
+|}
+        );
+      rejects
+        (header
+       ^ {|
+bad : Set₁
+bad = unquote (λ h → unify h (def (quote Set) (vArg (lit (nat 0)) ∷ [])))
+|}
+        )
+        "Level");
   it "should unquote each form of term" (fun () ->
       accepts
         (header

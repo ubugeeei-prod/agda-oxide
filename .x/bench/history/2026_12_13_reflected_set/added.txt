@@ -1,0 +1,11 @@
+Cubical/Data/Nat/Bijections/Product.agda
+Cubical/Data/Nat/Bijections/Sum.agda
+Cubical/Data/Nat/Bijections/Triangle.agda
+Cubical/Data/Nat/Triangular.agda
+Cubical/Structures/Auto.agda
+Cubical/Tactics/NatSolver.agda
+Cubical/Tactics/NatSolver/Examples.agda
+Cubical/Tactics/NatSolver/Reflection.agda
+Cubical/Tactics/Reflection.agda
+Cubical/Tactics/Reflection/Utilities.agda
+Cubical/Tactics/Reflection/Variables.agda

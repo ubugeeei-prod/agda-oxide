@@ -225,6 +225,7 @@ type session = {
   core : Core.t;
   default_options : Options.t;
   primitives : entity Scope.t;
+  set_id : int;
   modules : (string, module_state) Hashtbl.t;
   (* The builtins and instances of every module loaded so far, and those that
      the imports of the module being checked bring. *)

@@ -2112,14 +2112,19 @@ let sort_application ~check e ctx token universe arguments =
       require_prop e token;
       (Sort (Proposition_omega 0), VSort (VOmega 1))
   | ( (Set_name | Prop_name | Strict_name),
-      [ { arg_visibility = Explicit; arg_tree; _ } ] ) ->
+      [ { arg_visibility = Explicit; arg_tree; arg_checker; _ } ] ) ->
       if universe = Prop_name then require_prop e token;
       if universe = Strict_name then require_two_level e token;
       if not (Options.universe_polymorphism e.options) then
         fail e token
           "Universe polymorphism is disabled (use option \
            --universe-polymorphism to allow level arguments to sorts)";
-      let level = check e ctx arg_tree (VDef (Core.level_type, [])) in
+      let level_type = VDef (Core.level_type, []) in
+      let level =
+        match arg_checker with
+        | Some checker -> checker ctx level_type
+        | None -> check e ctx arg_tree level_type
+      in
       let successor = Core.level_successor e.core (eval e ctx level) in
       if universe = Strict_name then
         (Sort (Strict level), VSort (VStrict successor))

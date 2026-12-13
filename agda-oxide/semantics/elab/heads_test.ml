@@ -1657,9 +1657,16 @@ applied = refl
       rejects
         (reflection ^ "x : Name\nx = quote (suc zero)\n")
         "quote needs a defined name";
-      rejects
-        (reflection ^ "x : Name\nx = quote Set\n")
-        "quote needs a defined name";
+      accepts
+        (reflection ^ string
+       ^ {|
+open import Agda.Primitive renaming (Set to Universe)
+alias : quote Universe ≡ quote Set
+alias = refl
+shown : primShowQName (quote Agda.Primitive.Set) ≡ "Agda.Primitive.Set"
+shown = refl
+|}
+        );
       rejects
         (reflection
        ^ "data A : Set where\n\

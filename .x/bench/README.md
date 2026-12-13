@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Reflection on upstream Cubical](history/2026_12_13_reflected_set/README.md)
+checks 373 sources including the Nat solver examples.
+
 [Unary constructor transport](history/2026_12_13_unary_transport/README.md)
 checks the type parameter line and compares two accepted Cubical modules.
 
