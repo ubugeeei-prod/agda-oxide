@@ -1,0 +1,15 @@
+Cubical/Algebra/CommMonoid/Instances/FreeComMonoid.agda	1
+Cubical/Data/DescendingList.agda	1
+Cubical/Data/DescendingList/Properties.agda	1
+Cubical/Data/DescendingList/Strict/Properties.agda	1
+Cubical/Experiments/List.agda	0
+Cubical/HITs/AssocList.agda	1
+Cubical/HITs/AssocList/Properties.agda	1
+Cubical/HITs/FiniteMultiset.agda	1
+Cubical/HITs/FiniteMultiset/CountExtensionality.agda	1
+Cubical/HITs/FiniteMultiset/Properties.agda	1
+Cubical/HITs/FreeComMonoids.agda	1
+Cubical/HITs/FreeComMonoids/Properties.agda	1
+Cubical/Relation/ZigZag/Applications/MultiSet.agda	1
+Cubical/Structures/LeftAction.agda	0
+Cubical/Structures/MultiSet.agda	0

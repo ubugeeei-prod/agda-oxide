@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Large descriptors](history/2026_12_13_large_descriptors/README.md)
+checks reflected applications in Setω and their Cubical consumers.
+
 [Reflection on upstream Cubical](history/2026_12_13_reflected_set/README.md)
 checks 373 sources including the Nat solver examples.
 

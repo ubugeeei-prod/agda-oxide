@@ -172,6 +172,35 @@ partial = unquote λ h →
   bindTC (normalise t) λ t′ →
   bindTC (inspect t′) λ _ → unify h (lit (nat 0))
 |});
+  it "should check the sort and indices of a reflected large type" (fun () ->
+      let build index =
+        header
+        ^ {|
+open import Agda.Primitive using (Setω)
+data Large : ℕ → Setω where
+  point : Large 1
+
+built : Large 1
+built = unquote λ h →
+  bindTC (checkType unknown (def (quote Large) (vArg (lit (nat |}
+        ^ index
+        ^ {|)) ∷ []))) λ d →
+  bindTC (unify d (con (quote point) [])) λ _ →
+  unify h d
+|}
+      in
+      accepts (build "1");
+      rejects (build "2") "Large 1 !=< Large 2";
+      rejects
+        (header
+       ^ {|
+a : ℕ
+a = 1
+bad : ℕ
+bad = unquote λ h → bindTC (checkType unknown (def (quote a) [])) λ _ → unify h (lit (nat 1))
+|}
+        )
+        "is not a sort");
   it "should check reflected products over universe levels" (fun () ->
       accepts ~bare:true
         {|

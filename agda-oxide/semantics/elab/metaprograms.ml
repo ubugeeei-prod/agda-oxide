@@ -596,6 +596,19 @@ and type_of r ctx value =
           in
           (Pi (binder, domain, codomain), sort)
       | _ -> non_canonical r "function type")
+  | VCon (id, _) when id = kit.def -> (
+      (* A descriptor such as [Desc ℓ a b] lives in Setω. Check the
+         application before choosing its sort, as for a written type. *)
+      let expected = eval e ctx (fresh_meta e ctx) in
+      let term = unreflect r ctx value expected in
+      match Core.force e.core expected with
+      | VSort sort -> (term, sort)
+      | VFlex _ ->
+          let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
+          Session.unify e ctx r.token expected (VSort sort);
+          (term, sort)
+      | VBlocked _ -> unsupported e r.token "a blocked reflected sort"
+      | other -> raise (Failed (show e ctx other ^ " is not a sort")))
   | _ ->
       let level = Metas.typed_meta e ctx r.token (VDef (Core.level_type, [])) in
       let sort = VUniverse (eval e ctx level) in

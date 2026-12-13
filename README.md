@@ -84,9 +84,9 @@ In a [separate copy without the option](.x/bench/history/2026_12_13_package_cove
 172 of those 173 reached the same square endpoint.
 
 On **upstream Cubical `f92da774`**, which includes the endpoint fix,
-[agx and Agda 2.8.0 checked at least 373 / 1,257 modules (29.67%)](.x/bench/history/2026_12_13_reflected_set/README.md).
+[agx and Agda 2.8.0 checked at least 376 / 1,257 modules (29.91%)](.x/bench/history/2026_12_13_large_descriptors/README.md).
 That includes all [349 earlier successes](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
-and 24 more, among them `Structures.Maybe`, `Structures.Auto` and
+and 27 more, among them `Structures.MultiSet`, `Structures.Auto` and
 `Tactics.NatSolver.Examples`. This targeted follow-up retains the 323
 successes from the [last full run](.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction).
 The [Algebra.AbGroup.Base check](.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#separate-upstream-cubical-checks)
