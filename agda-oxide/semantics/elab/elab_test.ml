@@ -1480,6 +1480,71 @@ test A B p q r i k = primHComp {φ = i} (λ j o → p j) A
       reject (source "B r" "i" "loop j");
       reject (source "A p" "primINeg i" "loop j");
       reject (source "A p" "i" "base"));
+  it "should preserve the index fillers of transported identity proofs"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let setup =
+        {|open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Equality
+toEq : {A : Set} {x y : A} → x ≡p y → x ≡ y
+toEq {x = x} p = primTransp (λ i → x ≡ p i) i0 refl
+cast : {A : Set} (P : A → Set) {x y : A} → x ≡ y → P x → P y
+cast P refl a = a
+toPath : {A : Set} {x y : A} → x ≡ y → x ≡p y
+toPath {x = x} refl i = x
+join : {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
+join refl q = q
+invert : {A : Set} {x y : A} → x ≡ y → y ≡ x
+invert refl = refl
+data S : Set where
+  b : S
+  l m : b ≡p b
+e : b ≡ b
+e = toEq l
+index : b ≡p b → b ≡p b
+index q n = primHComp (λ j → λ { (n = i0) → b ; (n = i1) → q j }) b
+|}
+      in
+      let check source =
+        Source_cases.accepts ~options ~bare:true (setup ^ source)
+      in
+      let reject source =
+        Source_cases.rejects ~options ~bare:true (setup ^ source) "!=<"
+      in
+      let cast line =
+        Printf.sprintf
+          {|
+compute : (P : S → Set) (u : P b) →
+  cast P e u ≡ primTransp (λ i → P (%s i)) i0 (primTransp (λ _ → P b) i0 u)
+compute P u = refl
+|}
+          line
+      in
+      let path line =
+        Printf.sprintf
+          {|
+compute : (i : I) → toPath e i ≡ %s i
+compute i = refl
+|} line
+      in
+      let chain result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool
+compute : cast (λ _ → Bool) (join (join (invert e) e) e) true ≡ %s
+compute = refl
+|}
+          result
+      in
+      check (cast "index l");
+      reject (cast "index m");
+      reject (cast "l");
+      check (path "index (index l)");
+      reject (path "index (index m)");
+      reject (path "index l");
+      check (chain "true");
+      reject (chain "false"));
   it "should map higher inductive splits over composition on every face"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

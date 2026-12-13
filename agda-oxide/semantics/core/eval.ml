@@ -3128,6 +3128,310 @@ and split_composition st fn data comp face sides base rest slot env =
           | _ -> Null))
   | _ -> Null
 
+(* A homogeneous identity family has exactly one nullary constructor.
+   Check the universe telescope too. The level will be passed to Kan
+   operations, so the shape of the indices alone is insufficient. *)
+and identity_family st data con =
+  let relevant (b : binder) = not (b.erased || b.irrelevant) in
+  match ((global st data).type_, (global st con).type_) with
+  | ( Pi
+        ( a,
+          Def l,
+          Pi
+            ( b,
+              Sort (Universe (Var 0)),
+              Pi (c, Var 0, Pi (d, Var 1, Sort (Universe (Var 3)))) ) ),
+      Pi
+        ( e,
+          Def l',
+          Pi
+            ( f,
+              Sort (Universe (Var 0)),
+              Pi
+                ( g,
+                  Var 0,
+                  App (App (App (App (Def id, Var 2), Var 1), Var 0), Var 0) )
+            ) ) ) ->
+      id = data && l = level_type && l' = l
+      && List.for_all relevant [ a; b; c; d; e; f; g ]
+  | _ -> false
+
+(* Open the actual signature at fresh variables. Only the first split,
+   with plain binders through the proof argument, is eligible. *)
+and identity_split st data fn =
+  let rec walk i tree ty =
+    tick st;
+    match (tree, force st ty) with
+    | Bind next, VPi (b, domain, c) when not (b.irrelevant || b.erased) -> (
+        let result = instantiate st c (VRigid (i, [])) in
+        match (next, force st domain) with
+        | ( Split { slot; data = d; branches; _ },
+            VDef
+              ( id,
+                [
+                  EApp (VRigid (y, []));
+                  EApp (VRigid (x, []));
+                  EApp (VRigid (a, []));
+                  EApp l;
+                ] ) )
+          when i = slot && slot >= 3 && d = data && id = d
+               && x + 1 = y
+               && a < x
+               &&
+               match force st l with
+               | VRigid (v, []) -> v < a
+               | VLevel (_, []) -> true
+               | _ -> false -> (
+            match Iarray.get branches 0 with
+            | Some (0, body) -> Some (slot, x, a, c.body, force st result, body)
+            | _ -> None)
+        | _ -> walk (i + 1) next result)
+    | _ -> None
+  in
+  let root = global st fn in
+  match root.definition with
+  | Function { tree = Some tree; _ } when not root.sealed ->
+      walk 0 tree root.type_value
+  | _ -> None
+
+(* At extent zero the constructor clause of trD corrects the varying
+   index with two walls. Transport of an existing trX first slides its
+   index along the incoming line. Keep each resulting empty composition
+   in the count until the target of elimination is known. *)
+and identity_line st names level carrier base kind =
+  let open Build in
+  let b = create () in
+  let cap = capture b in
+  let l = cap level and a = cap carrier and x = cap base in
+  let side v = lambda ~irrelevant:true "o" (fun _ -> v) in
+  let neg v = global names.negation <@> v in
+  let bottom, walls =
+    match kind with
+    | `Correct y ->
+        let y = cap y in
+        ((fun _ -> x), fun j -> (x, y <@> j))
+    | `Reverse p ->
+        let p = cap p in
+        ((fun i -> p <@> neg i), fun _ -> (x, x))
+    | `Slide p ->
+        let p = cap p in
+        ((fun _ -> x), fun j -> (p <@> neg j, x))
+    | `Combine (p, y) ->
+        let p = cap p and y = cap y in
+        ((fun i -> p <@> i), fun j -> (x, y <@> j))
+  in
+  let body =
+    lambda "i"
+      (fun i ->
+        let face = applied (global names.endpoints.max) [ neg i; i ] in
+        let wall =
+          lambda "j" (fun j ->
+              let u, v = walls j in
+              applied (global st.faces.union)
+                [ l; neg i; i; side a; side u; side v ])
+        in
+        applied (global st.faces.hcomp) [ l; a; face; wall; bottom i ])
+      0
+  in
+  eval st (environment b) body
+
+(* Only admit closed point or type constants as endpoints. In particular,
+   avoid comparing unrelated arguments of an arbitrary stuck application
+   by record eta before inspecting its signature. *)
+and same_endpoint st u v =
+  match (force st u, force st v) with
+  | VCon (a, []), VCon (b, []) | VDef (a, []), VDef (b, []) -> a = b
+  | _ -> false
+
+and identity_index st names data con endpoint proof =
+  let same = same_endpoint st in
+  let eq a x y = function
+    | VDef
+        ( d,
+          [
+            EApp (VRigid (r, []));
+            EApp (VRigid (l, []));
+            EApp (VRigid (t, []));
+            _;
+          ] ) ->
+        d = data && a = t && l = x && r = y
+    | _ -> false
+  in
+  let rec view fuel v =
+    tick st;
+    if fuel = 0 then None
+    else
+      match force st v with
+      | VDef (head, [ EApp base; EApp face; EApp family; EApp _ ])
+        when head = st.faces.transport
+             && interval_endpoint st (force st face) = Some Interval_zero -> (
+          let #(size, line) = open_record_line st family in
+          match (line, force st base) with
+          | VDef (id, [ EApp y; EApp x; EApp carrier; EApp level ]), VCon (c, [])
+            when id = data && c = con
+                 && rigid_bound st level = 0
+                 && rigid_bound st x = 0
+                 && rigid_bound st carrier = 0
+                 && same x endpoint
+                 &&
+                 match transport_line st names size (force st carrier) with
+                 | `Base -> true
+                 | _ -> false ->
+              charge st size;
+              let make = identity_line st names level carrier x in
+              Some (make, make (`Correct (abstract_line st size y)), 0)
+          | _ -> None)
+      | VBlocked (fn, spine, blocker) when blocker = rigid && fn >= 0 -> (
+          match (identity_split st data fn, spine) with
+          | ( Some (n, x, a, _, result, Body (Con constructor)),
+              EApp p :: EApp r :: EApp l :: rest )
+            when n = x + 2
+                 && constructor = con
+                 && eq a (x + 1) x result
+                 && List.compare_length_with rest x = 0
+                 && same r endpoint && same l endpoint -> (
+              match view (fuel - 1) p with
+              | Some (make, k, 0) -> Some (make, make (`Reverse k), 0)
+              | _ -> None)
+          | ( Some (n, x, a, _, VPi (b, dom, c), Bind (Body (Var 0))),
+              EApp q :: EApp p :: EApp z :: EApp r :: EApp l :: rest )
+            when n = x + 3
+                 && (not (b.erased || b.irrelevant))
+                 && eq a (x + 1) (x + 2) (force st dom)
+                 && eq a x (x + 2)
+                      (force st (instantiate st c (VRigid (n + 1, []))))
+                 && List.compare_length_with rest x = 0
+                 && same z endpoint && same l endpoint && same r endpoint -> (
+              match (view (fuel - 1) p, view (fuel - 1) q) with
+              | Some (make, k, m), Some (_, h, n) when (3 * m) + n + 2 <= 16 ->
+                  let slide p = make (`Slide p) in
+                  let shift p = make (`Correct (slide p)) in
+                  let rec repeat n p =
+                    if n = 0 then p
+                    else (
+                      tick st;
+                      repeat (n - 1) (shift p))
+                  in
+                  (* Each outer composition transports the right proof in,
+                      transports the result out and composes once. The
+                      constructor clause itself adds two transports. *)
+                  let combined = make (`Combine (k, slide (repeat m h))) in
+                  Some (make, repeat (m + 1) combined, (3 * m) + n + 2)
+              | _ -> None)
+          | _ -> None)
+      | _ -> None
+  in
+  view 8 proof
+
+and split_index_transport st fn data slot env args =
+  let root = global st fn in
+  let info = datatype_info st data in
+  match ((global st st.faces.transport).definition, env, info.constructors) with
+  | Primitive (Kan (Transport, names)), proof :: y :: x :: _, [| con |]
+    when (not ((global st data).sealed || (global st con).sealed))
+         && (not (rewriting_active st))
+         && info.defined && (not info.record) && info.indices = 1
+         && info.parameters = 3
+         && identity_family st data con
+         && path_transport_ready st names -> (
+      match identity_split st data fn with
+      | Some (n, i, a, result, codomain, branch)
+        when n = slot && i = slot - 2 && same_endpoint st x y -> (
+          match identity_index st names data con x proof with
+          | Some (make, index, depth) ->
+              eliminate_index st root fn slot a env args branch result codomain
+                names make x index
+                (VCon (con, []))
+                depth
+          | None -> Null)
+      | _ -> Null)
+  | _ -> Null
+
+(* Empty compositions disappear on concrete point constructors whose
+   only fields are natural literals. Retain a neutral application for
+   other targets until full composition on datatypes is available. *)
+and closed_point st v =
+  match force st v with
+  | VCon (id, fields) ->
+      let info = constructor_info st id in
+      let ty = datatype_info st info.datatype in
+      (not ((global st id).sealed || (global st info.datatype).sealed))
+      && ty.defined && (not ty.record) && ty.indices = 0 && ty.parameters = 0
+      && List.compare_length_with fields info.fields = 0
+      && List.for_all
+           (fun f ->
+             match force st f with
+             | VLit (Nat _ | Wide_nat _) -> true
+             | _ -> false)
+           fields
+  | _ -> false
+
+and eliminate_index st root fn slot a env args branch result codomain names make
+    x index base depth =
+  match (result, branch, env, args) with
+  | ( Pi (_, App (Var 3, Var 2), App (Var 4, Var 2)),
+      Bind (Body (Var 0)),
+      _ :: _ :: _ :: motive :: prefix,
+      arg :: rest ) -> (
+      let rec target type_ = function
+        | [] -> (
+            match force st type_ with
+            | VPi (_, VPi (_, _, c), _) when not (free_in 0 c.body) -> (
+                match force st (instantiate st c x) with
+                | VSort (VUniverse l) -> This l
+                | _ -> Null)
+            | _ -> Null)
+        | a :: more -> (
+            tick st;
+            match force st type_ with
+            | VPi (_, _, c) -> target (instantiate st c a) more
+            | _ -> Null)
+      in
+      match target root.type_value (List.rev prefix) with
+      | Null -> Null
+      | This l ->
+          let zero = VDef (names.endpoints.zero, []) in
+          let const v = VLam (explicit "i", { env = [ v ]; body = Var 1 }) in
+          let line =
+            VLam
+              ( explicit "i",
+                {
+                  env = [ motive; index ];
+                  body = App (Var 1, App (Var 2, Var 0));
+                } )
+          in
+          let tr line v =
+            apply_global st st.faces.transport [ const l; line; zero; v ]
+          in
+          let value = tr line (tr (const (apply st motive x)) arg) in
+          (* Here P x and P y coincide. On a concrete ordinary
+              datatype transport in the fixed type is the identity, and
+              its empty composites compute field by field. *)
+          if depth = 0 || closed_point st value then
+            This (apply_all st value rest)
+          else Null)
+  | App (App (_, Var 2), Var 1), _, _ :: _ :: _ :: prefix, _
+    when depth = 0 && a = slot - 3 ->
+      let path =
+        match codomain with
+        | VDef (p, [ EApp (VRigid (r, [])); EApp (VRigid (l, [])); EApp fam; _ ])
+          when p = st.faces.path && l = slot - 2 && r = slot - 1 -> (
+            match force st (apply st fam (VRigid (slot + 1, []))) with
+            | VRigid (v, []) -> v = a
+            | _ -> false)
+        | _ -> false
+      in
+      if not path then Null
+      else
+        let start =
+          apply_global st fn (List.rev_append prefix [ x; x; base ])
+        in
+        let i = VRigid (max (rigid_bound st start) (rigid_bound st x), []) in
+        if same_endpoint st (apply st start i) x then
+          This (apply_all st (make (`Correct index)) args)
+        else Null
+  | _ -> Null
+
 and run st id tree env size arguments all =
   match tree with
   | Body body -> case_body st body env arguments
@@ -3189,6 +3493,19 @@ and run st id tree env size arguments all =
           branch 0 !fields
       | VFlex (meta, _) ->
           stuck_run st id all (VBlocked (id, spine_of all, meta))
+      | (VDef (head, _) | VBlocked (head, _, _))
+        when st.faces.transport >= 0
+             && size = slot + 1
+             && slot >= 3
+             && (head = st.faces.transport
+                ||
+                match scrutinee with
+                | VBlocked (_, _, k) -> k = rigid
+                | _ -> false)
+             && (datatype_info st data).indices = 1 -> (
+          match split_index_transport st id data slot env arguments with
+          | This result -> result
+          | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
       | VBlocked (_, _, blocker) ->
           stuck_run st id all (VBlocked (id, spine_of all, blocker))
       | VDef
