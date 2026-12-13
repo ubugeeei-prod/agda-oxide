@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Type categories and sheafification](history/2026_12_13_type_category/README.md)
+bring upstream Cubical to 739 confirmed modules.
+
 [Reflexivity of group paths](history/2026_12_13_capture_identity/README.md)
 fits the default budget in all four evaluators.
 
