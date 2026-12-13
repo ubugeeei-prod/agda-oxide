@@ -1704,7 +1704,8 @@ and unify st (mode @ local) level left right =
       when a == b && l.body == r.body
            && st.fuel <= st.scope.capture_after
            && st.scope.opening_at >= 0 && st.operand_capture = None
-           && not (rewriting_active st) && same_captures st l r ->
+           && (not (rewriting_active st))
+           && same_captures st l r ->
         ()
     | VLam (a, l), VLam (b, r) -> (
         match mode with
@@ -2712,7 +2713,12 @@ and assign_path st level blocked rhs =
                   match rhs with
                   | VCon _ -> true
                   | VRigid (k, ([] | [ EProj _ ])) -> k < x
-                  | VDef (op, spine) when op = st.faces.path_elim ->
+                  | (VDef (op, spine) | VRigid (_, EApp (VDef (op, spine)) :: _))
+                    when op = st.faces.path_elim ->
+                      (* A map applied to a path point, as in the fiber
+                         family [λ i → Σ A (λ a → f a ≡ g (q i))].
+                         The full candidate still passes scope checking,
+                         both endpoint checks and a read-only replay. *)
                       let rec at_point spine =
                         tick st;
                         match spine with
@@ -2720,12 +2726,14 @@ and assign_path st level blocked rhs =
                          EApp (VRigid (j, [])); EApp (VRigid (k, _)); _; _; _; _;
                         ] ->
                             j = x && k < x
-                        | EApp (VRigid (k, [])) :: rest when k < x ->
+                        | EApp (VRigid (k, ([] | [ EProj _ ]))) :: rest
+                          when k < x ->
                             at_point rest
                         | EProj _ :: rest -> at_point rest
                         | _ -> false
                       in
-                      at_point spine
+                      (match rhs with VRigid (k, _) -> k < x | _ -> true)
+                      && at_point spine
                   | _ -> false -> (
             let points = EApp point :: points in
             let faces = (path, left, right) :: faces in
@@ -2756,7 +2764,14 @@ and assign_path st level blocked rhs =
                            candidate)
                     then raise Mismatch;
                     List.iter check faces;
-                    if candidate != rhs then
+                    if
+                      candidate != rhs
+                      || x < next
+                         &&
+                         match rhs with
+                         | VRigid (_, EApp _ :: _) -> true
+                         | _ -> false
+                    then
                       unify st Read level (apply st (force st path) point) rhs)
                 = Fits
             | _ -> false)

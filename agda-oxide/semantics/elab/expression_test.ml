@@ -105,6 +105,41 @@ module M (A : Set) (x y : A) (s : Σ A (λ _ → A)) (P : (I → Set) → Set) w
       reject (applied "(z : A) → z ≡ q i z");
       reject
         (source "y" "(q : A → x ≡ y) → P (λ i → (z : A) → z ≡ q z i)" "use q"));
+  it "should infer a mapped path beneath a later binder" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source ?(domain = "(z : A) → z") endpoints target =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Sigma
+record R (A : Set) (x y : A) : Set where
+  field
+    map : A → A → A
+    line : (λ (_ : A) → x) ≡ (λ _ → y)
+module M (A : Set) (x y : A) (r : R A x y) (s : Σ A (λ _ → A)) (P : (I → Set) → Set) where
+  open R r renaming (map to g ; line to q)
+  D : A → Set
+  D a = |}
+        ^ domain ^ {| ≡ a
+  test : ({p : |} ^ endpoints
+        ^ "} → P (λ i → D (p i))) → P (λ i → " ^ target
+        ^ ")\n  test use = use\n"
+      in
+      let endpoints = "g x x ≡ g x y" and target = "D (g x (q i x))" in
+      accepts ~bare:true ~options (source endpoints target);
+      accepts ~bare:true ~options (source endpoints "D (g x (q i (fst s)))");
+      let reject boundary family =
+        rejects ~bare:true ~options (source boundary family)
+          "unsolved metavariable"
+      in
+      reject "g x x ≡ g x x" target;
+      reject "g x y ≡ g x y" target;
+      reject endpoints "(z : A) → z ≡ g z (q i x)";
+      reject endpoints "(z : A) → z ≡ g x (q i z)";
+      let domain = "(w : Σ A (λ _ → A)) → fst w" in
+      rejects ~bare:true ~options
+        (source ~domain endpoints (domain ^ " ≡ g x (q i (fst w))"))
+        "unsolved metavariable");
   it "should wait for both remaining dimensions of a cube" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let source body =
