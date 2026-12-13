@@ -1,0 +1,5 @@
+Cubical/Algebra/AbGroup/Properties.agda	1
+Cubical/Algebra/Group/GroupPath.agda	1
+Cubical/Algebra/Group/IsomorphismTheorems.agda	1
+Cubical/Algebra/Group/QuotientGroup.agda	0
+Cubical/Algebra/Group/ZAction.agda	1

@@ -738,14 +738,17 @@ let () =
   it "should prune an applied eta field only when its sibling suffices"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(whole = true)
-          ?(same = false) ?(capture = false) ~expected () =
+          ?(same = false) ?(capture = false) ?(nested = false) ~expected () =
         let st = create () in
         let constructor, first, second = pair st ~irrelevant in
         let data = (constructor_info st constructor).datatype in
         (datatype_info st data).eta <- eta;
         let projection id = if id = first then Some (data, 0) else None in
         let meta = fresh_meta st in
-        let argument = VRigid (0, [ EApp (variable 1); EProj (0, first) ]) in
+        let parent = if nested then [ EProj (0, first) ] else [] in
+        let argument =
+          VRigid (0, EApp (variable 1) :: EProj (0, first) :: parent)
+        in
         let inputs = if whole then [ EApp (variable 0) ] else [] in
         let left = VFlex (meta, EApp (variable 1) :: EApp argument :: inputs) in
         let field = if same then EProj (0, first) else EProj (1, second) in
@@ -759,7 +762,9 @@ let () =
             ]
           else []
         in
-        let right = VRigid (0, (EApp (variable 1) :: extra) @ [ field ]) in
+        let right =
+          VRigid (0, (EApp (variable 1) :: extra) @ (field :: parent))
+        in
         Unify.equate st 2 left right;
         assert_eq ~expected:false (meta_solved st meta);
         assert_eq ~expected (Unify.try_stuck_family ~projection st);
@@ -773,7 +778,11 @@ let () =
       check ~irrelevant:true ~expected:false ();
       check ~whole:false ~expected:false ();
       check ~same:true ~expected:false ();
-      check ~capture:true ~expected:false ());
+      check ~capture:true ~expected:false ();
+      check ~nested:true ~expected:true ();
+      check ~nested:true ~same:true ~expected:false ();
+      (* The lambda mentions the parent field, including both children. *)
+      check ~nested:true ~capture:true ~expected:false ());
   it "should separate a bare field from its sibling under a rigid function"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(frozen = false)

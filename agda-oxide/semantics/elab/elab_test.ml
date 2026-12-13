@@ -110,6 +110,26 @@ let () =
           (contains message fragment)
           (Printf.sprintf "expected %S in the message %S" fragment message)
   in
+  it "should distinguish nested sibling methods while inferring a section"
+    (fun () ->
+      let source lhs =
+        {|
+open import Agda.Builtin.Sigma
+record R (G : Set) : Set where
+  field
+    _·_ : G → G → G
+    inv : G → G
+module _ (g : Σ Set R) where
+  G = fst g
+  open R (snd g)
+  module _ (P : G → Set) (ax : (f : G → G) (x : G) → P (f (inv x))) where
+    f : (a b : G) → P ((|}
+        ^ lhs ^ {|) · inv b)
+    f a b = ax (_ ·_) b
+|}
+      in
+      accepts (source "a · a");
+      rejects (source "inv a") "unsolved metavariable");
   it "should ensure that implicit arguments and universe levels are inferred"
     (fun () ->
       accepts

@@ -3553,20 +3553,23 @@ let retry st =
 
 (* After eta-expanding a record variable, a use of a sibling field does
    not mention this field. A bare occurrence still uses the whole record. *)
-let rec uses_field index field = function
+let rec uses_field child index field = function
   | Var other -> index = other
+  | Proj (Proj (Var source, parent, _), other, _)
+    when source = index && parent = field -> (
+      match child with None -> true | Some nested -> nested = other)
   | Proj (Var source, other, _) when source = index -> field = other
   | Def _ | Con _ | Meta _ | Lit _ -> false
-  | Lam (_, body) -> uses_field (index + 1) field body
+  | Lam (_, body) -> uses_field child (index + 1) field body
   | Pi (binder, domain, body) ->
-      binder_uses (uses_field index field) binder
-      || uses_field index field domain
-      || uses_field (index + 1) field body
+      binder_uses (uses_field child index field) binder
+      || uses_field child index field domain
+      || uses_field child (index + 1) field body
   | App (fn, argument) ->
-      uses_field index field fn || uses_field index field argument
-  | Proj (record, _, _) -> uses_field index field record
+      uses_field child index field fn || uses_field child index field argument
+  | Proj (record, _, _) -> uses_field child index field record
   | Sort (Universe level | Proposition level | Strict level) ->
-      uses_field index field level
+      uses_field child index field level
   | Sort
       ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
       | Level_universe | Size_universe ) ->
@@ -3612,20 +3615,32 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           | _ -> #(source, false))
       | _ -> #(source, false)
     in
+    let relevant field id =
+      match projection id with
+      | Some (data, index) when index = field && eta_record st data ->
+          let info = datatype_info st data in
+          info.defined
+          && field < Array.length info.projections
+          && info.projections.(field) = id
+          && not (Array.exists Fun.id info.irrelevant)
+      | _ -> false
+    in
     let rec absent = function
-      | [ EProj (field, id) ] -> (
-          match projection id with
-          | Some (data, index) when index = field && eta_record st data ->
-              let info = datatype_info st data in
-              info.defined
-              && field < Array.length info.projections
-              && info.projections.(field) = id
-              && (not (Array.exists Fun.id info.irrelevant))
-              && not
-                   (uses_field
-                      (level - 1 - source)
-                      field (quote st level value))
-          | _ -> false)
+      | [ EProj (field, id) ] ->
+          relevant field id
+          && not
+               (uses_field None
+                  (level - 1 - source)
+                  field (quote st level value))
+      | [ EProj (child, nested); EProj (field, id) ]
+        when relevant field id && relevant child nested ->
+          (* In [?m g (g.snd.inv b) = g.snd.op a a], expanding the outer
+             pair alone leaves [snd] on both sides. Expand its record too.
+             A use of the whole [g.snd] still mentions [inv]. *)
+          not
+            (uses_field (Some child)
+               (level - 1 - source)
+               field (quote st level value))
       | _ :: rest ->
           tick st;
           absent rest

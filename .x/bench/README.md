@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Nested eta fields](history/2026_12_13_nested_eta_fields/README.md)
+checks 465 upstream roots including quotient groups.
+
 [Integer quotients](history/2026_12_13_integer_quotients/README.md)
 checks paths of functions and structural descent in two more integer models.
 
