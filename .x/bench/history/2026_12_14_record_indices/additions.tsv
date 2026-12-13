@@ -1,0 +1,15 @@
+file	definitions
+.x/fixtures/git/graded_type_theory/Configuration-types.agda	1632
+.x/fixtures/git/graded_type_theory/Configuration-types/Instance/Configuration.agda	125
+.x/fixtures/git/graded_type_theory/Configuration-types/Instance/Type-configuration.agda	67
+.x/fixtures/git/graded_type_theory/Configuration-types/Type-configuration.agda	890
+.x/fixtures/git/graded_type_theory/Definition/Typechecking/Decidable/Assumptions.agda	70
+.x/fixtures/git/graded_type_theory/Definition/Untyped.agda	219
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Inversion.agda	159
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Neutral.agda	297
+.x/fixtures/git/graded_type_theory/Definition/Untyped/No-box-cong-Quot.agda	124
+.x/fixtures/git/graded_type_theory/Graded/Derived/Unrestricted/Eta/Untyped.agda	138
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Bounded-distributive-lattice.agda	1184
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Bounded-distributive-lattice/Downward-closed.agda	636
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Bounded-distributive-lattice/No-division.agda	714
+.x/fixtures/git/graded_type_theory/Graded/Mode/Instances/Bounded-distributive-lattice.agda	1004

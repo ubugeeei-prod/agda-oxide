@@ -377,6 +377,29 @@ record _×_ (A B : Set) : Set where
 
 open _×_ using (fst; snd)
 
+-- The index determines k, m and ks through a list constructor and an
+-- eta pair. The head and tail remain independent payloads.
+module IndexedArgs (Kind : Set) (Term : Kind → ℕ → Set) where
+  open import Agda.Builtin.List using (List; []; _∷_)
+  open import Agda.Builtin.Nat using (_+_)
+
+  data Args : ℕ → List (Kind × ℕ) → Set where
+    nil : ∀ {n} → Args n []
+    cons : ∀ {n k m ks} → Term k (m + n) → Args n ks → Args n ((k , m) ∷ ks)
+
+  module _ {n k m ks} {t u : Term k (m + n)} {ts us : Args n ks} where
+    split : cons {m = m} t ts ≡ cons {m = m} u us → (t ≡ u) × (ts ≡ us)
+    split refl = refl , refl
+
+    join : (t ≡ u) × (ts ≡ us) → cons {m = m} t ts ≡ cons {m = m} u us
+    join (refl , refl) = refl
+
+    rebuild : (p : cons {m = m} t ts ≡ cons {m = m} u us) → join (split p) ≡ p
+    rebuild refl = refl
+
+    recover : (q : (t ≡ u) × (ts ≡ us)) → split (join q) ≡ q
+    recover (refl , refl) = refl
+
 empty-field₁ : ∀ {A B : Set} → ¬ A → ¬ (A × B)
 empty-field₁ ¬a p = ¬a (fst p)
 

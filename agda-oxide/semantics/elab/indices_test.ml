@@ -373,6 +373,36 @@ suc-injective refl = refl
 deep : ∀ {m n} → suc (suc m) ≡ suc (suc n) → m ≡ n
 deep refl = refl
 |});
+  it "should invert linear eta record indices beneath a list constructor"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let pair =
+        "record Pair : Set where\n  constructor pair\n  field fst snd : ℕ\n"
+      in
+      let family index =
+        "data D : List Pair → Set where\n  wrap : (x y z : ℕ) → D (" ^ index
+        ^ " ∷ [])\n"
+      in
+      let linear = family "pair x y" in
+      let injective =
+        "inj : ∀ x y u v → wrap x y u ≡ wrap x y v → u ≡ v\n\
+         inj x y u v refl = refl\n"
+      in
+      accepts ~options (pair ^ linear ^ injective);
+      accepts ~options (pair ^ family "pair y x" ^ injective);
+      rejects ~options (pair ^ family "pair x x" ^ injective) "without K";
+      rejects ~options
+        (pair ^ linear
+       ^ "bad : ∀ x y z (p : wrap x y z ≡ wrap x y z) → p ≡ refl\n\
+          bad x y z refl = refl\n")
+        "cannot eliminate the reflexive equation z = z without K";
+      rejects ~options
+        ("record Pair : Set where\n\
+         \  constructor pair\n\
+         \  field\n\
+         \    .fst : ℕ\n\
+         \    snd : ℕ\n" ^ linear ^ injective)
+        "without K");
   it "should omit only irrelevant fields from constructor equations" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let data = "data R : Set where\n  mk : ℕ → .ℕ → R\n" in

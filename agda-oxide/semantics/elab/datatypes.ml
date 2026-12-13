@@ -305,6 +305,22 @@ let existing_datatype e name =
       | _ -> None)
   | _ -> None
 
+(* A record in an index determines its arguments by projection. Only
+   use a completed eta record in Set with all its projections available.
+   Do not treat erased or irrelevant coordinates as evidence. *)
+let invertible_record_index e id data (info : Core.datatype) count =
+  info.defined && info.eta && info.indices = 0 && count > 0
+  && Array.length info.projections = count
+  && Array.length info.irrelevant = count
+  && (not (Core.global e.Session.core data).Core.sealed)
+  && (not (Session.Ids.mem e.session.coinductive data))
+  && (not (Session.Ids.mem e.session.erased id))
+  && (not (Array.exists Fun.id info.irrelevant))
+  && (not (Array.exists (Session.Ids.mem e.session.erased) info.projections))
+  && Indices.datatype_sort_is e data (function
+       | Core.VUniverse _ -> true
+       | _ -> false)
+
 (* A linear pattern made of fields and ordinary constructors can be
    inverted by the datatype indices. The arguments that an indexed
    constructor's own indices fix, as [n] in [_∷_ {n} x xs], are determined
@@ -340,8 +356,10 @@ let linear_index_fields e data (info : Core.datatype) fields type_ =
             | _ -> false
           in
           match Session.datatype_of e constructor.datatype with
-          | Some { Core.record = false; Core.indices; _ } ->
-              (indices = 0 || Option.is_some constructor.index_fields)
+          | Some ({ Core.record; Core.indices; _ } as info) ->
+              ((not record)
+              || invertible_record_index e id constructor.datatype info count)
+              && (indices = 0 || Option.is_some constructor.index_fields)
               && (not
                     (Session.Ids.mem e.session.higher_inductive
                        constructor.datatype))
