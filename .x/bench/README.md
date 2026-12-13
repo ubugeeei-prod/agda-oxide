@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Integer quotients](history/2026_12_13_integer_quotients/README.md)
+checks paths of functions and structural descent in two more integer models.
+
 [Integer paths](history/2026_12_13_integer_paths/README.md)
 checks 459 upstream roots including integer arithmetic and order instances.
 

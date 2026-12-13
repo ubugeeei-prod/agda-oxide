@@ -1068,8 +1068,11 @@ let check e group =
           when core.faces.path >= 0
                && (Core.global core id).definition = Primitive Path_apply -> (
             match arguments with
-            | [ _; _; x; y; path; _ ] ->
-                path_field env path (shape env x) (shape env y) (shape env path)
+            | [ _; _; x; y; path; point ] -> (
+                match shape env path with
+                | VCon (id, fields) -> line_shape env path point id fields
+                | value -> path_field env path (shape env x) (shape env y) value
+                )
             | _ -> opaque)
         | Def id when Ids.mem e.session.inline id -> look_through env term
         | Def id -> (
@@ -1090,6 +1093,35 @@ let check e group =
         | Lam _ -> opaque
         | contracted -> shape env contracted)
     | Def _ | Pi _ | Sort _ -> opaque
+  (* Agda compares the interval of an IApply with the corresponding
+     interval pattern, alongside the ordinary constructor arguments. Only
+     rebuild a direct line at the same rigid coordinate as a real split.
+     The coordinate contributes equality, never a decrease. *)
+  and line_shape env path point constructor fields =
+    match (Core.spine_view [] path, point) with
+    | (Con id, _), Var index when id = constructor -> (
+        match List.nth env index with
+        | VRigid (slot, []) as coordinate ->
+            let info = Core.constructor_info core id in
+            let same_line value =
+              Core.tick core;
+              match value with
+              | VCon (other, VRigid (i, []) :: args) when other = id && i = slot
+                ->
+                  Core.charge core info.fields;
+                  List.compare_length_with args info.fields = 0
+              | _ -> false
+            in
+            let leaf, _, _, _ = !current in
+            Core.charge core info.fields;
+            if
+              Ids.mem e.session.higher_inductive info.datatype
+              && List.compare_length_with fields info.fields = 0
+              && List.exists same_line leaf
+            then VCon (id, coordinate :: fields)
+            else opaque
+        | _ -> opaque)
+    | _ -> opaque
   (* The path and both possible endpoints must descend through one
      real split. Distinguish an ordinary argument of a path-valued
      field from a previously applied interval. *)

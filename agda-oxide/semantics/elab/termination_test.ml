@@ -18,6 +18,32 @@ length : {A : Set} → List A → ℕ
 length [] = 0
 length (_ ∷ xs) = suc (length xs)
 |});
+  it "should compare the fields of a line at its original coordinate" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source call =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+data D : Set where
+  pt : Nat → Nat → D
+  edge : (m n : Nat) → pt m n ≡ pt (suc m) (suc n)
+go : D → Nat
+go (pt m n) = zero
+go (edge m zero i) = zero
+go (edge zero (suc n) i) = zero
+go (edge (suc m) (suc n) i) = go (edge |}
+        ^ call ^ ")\n"
+      in
+      accepts ~bare:true ~options (source "m n i");
+      accepts ~bare:true ~options (source "(suc m) n i");
+      List.iter
+        (fun call ->
+          rejects ~bare:true ~options (source call)
+            "termination checking failed")
+        [
+          "(suc m) (suc n) i"; "n m i"; "m n (primINeg i)"; "m (suc (suc n)) i";
+        ]);
   it "should require structural descent after an interval pattern" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source base step =

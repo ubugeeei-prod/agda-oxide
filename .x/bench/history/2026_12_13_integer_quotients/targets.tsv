@@ -1,0 +1,8 @@
+Cubical/Data/Int/MoreInts/DeltaInt.agda	0
+Cubical/Data/Int/MoreInts/DeltaInt/Properties.agda	0
+Cubical/Data/Int/MoreInts/QuoInt.agda	0
+Cubical/Data/Int/MoreInts/QuoInt/Properties.agda	0
+Cubical/Data/Rationals/MoreRationals/QuoQ.agda	1
+Cubical/Data/Rationals/MoreRationals/QuoQ/Base.agda	0
+Cubical/Data/Rationals/MoreRationals/QuoQ/Extras.agda	1
+Cubical/Data/Rationals/MoreRationals/QuoQ/Properties.agda	1

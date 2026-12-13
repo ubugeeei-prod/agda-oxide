@@ -4,6 +4,24 @@ open Source_cases
 
 let () =
   describe "metas" @@ fun it ->
+  it "should infer a path of function types only when both endpoints agree"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source left right =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data F (A : I → Set) : Set where
+  wrap : F A
+pick : {X Y : Set} {P : X ≡ Y} → F (λ i → P i) → X ≡ Y
+pick {P = P} _ = P
+test : (X Y : Set) (p : X ≡ Y) → F (λ i → p i → p (primINeg i)) → |}
+        ^ left ^ " ≡ " ^ right ^ "\ntest X Y p a = pick a\n"
+      in
+      let x = "(X → Y)" and y = "(Y → X)" and wrong = "(X → X)" in
+      accepts ~bare:true ~options (source x y);
+      rejects ~bare:true ~options (source wrong y) "unsolved metavariable";
+      rejects ~bare:true ~options (source x wrong) "unsolved metavariable");
   it "should keep a hole open when a let or alias discards the argument"
     (fun () ->
       let definition body =

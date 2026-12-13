@@ -1236,8 +1236,8 @@ and unify st (mode @ local) level left right =
         then ()
         else if not (same_spine st level left_spine right_spine) then
           postpone st mode level left right
-    | VBlocked (id, blocked, _), ((VDef _ | VRigid _) as rhs)
-    | ((VDef _ | VRigid _) as rhs), VBlocked (id, blocked, _)
+    | VBlocked (id, blocked, _), ((VDef _ | VRigid _ | VPi _) as rhs)
+    | ((VDef _ | VRigid _ | VPi _) as rhs), VBlocked (id, blocked, _)
       when path_application st id && can_solve mode
            && assign_path st level blocked rhs ->
         ()
