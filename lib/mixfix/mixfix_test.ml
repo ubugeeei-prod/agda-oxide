@@ -599,7 +599,8 @@ let () =
       raises ~expected:"Mixfix.Resource_exhausted"
         ~matches:(function Mixfix.Resource_exhausted -> true | _ -> false)
         (fun () -> ignore (Mixfix.resolve ~max_steps:100 chain));
-      require (Result.is_ok (Mixfix.resolve ~max_steps:10_000 chain))
+      require
+        (Result.is_ok (Mixfix.resolve ~max_steps:10_000 chain))
         "a chain of 100 nested ternary operators did not parse");
   it "should ensure that backtracking is bounded" (fun () ->
       let words =
