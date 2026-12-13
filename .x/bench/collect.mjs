@@ -210,7 +210,7 @@ function collect(agx, performance, output) {
   }
   writeFileSync(join(directory, "metadata.json"), JSON.stringify(metadata, null, 2) + "\n");
   const sections = [
-    `## agx benchmarks for \`${revision.slice(0, 12)}\` (${os.arch()}, release)`,
+    `## Ag2O benchmarks for \`${revision.slice(0, 12)}\` (${os.arch()}, release)`,
   ];
   if (generalSuites.length > 0) {
     const cli = sampleCli(agx, fixtures);
@@ -235,7 +235,7 @@ function collect(agx, performance, output) {
 
 const args = process.argv.slice(2);
 try {
-  if (args.length !== 3) throw new Error("usage: node .x/bench/collect.mjs AGX PERFORMANCE OUTPUT");
+  if (args.length !== 3) throw new Error("usage: node .x/bench/collect.mjs AG2O PERFORMANCE OUTPUT");
   collect(...args.map((path) => resolve(path)));
 } catch (error) {
   console.error(`benchmark: ${error.message}`);

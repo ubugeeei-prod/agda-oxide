@@ -367,6 +367,9 @@ let () =
       let original = "title\n" ^ start ^ "old\n" ^ stop ^ "tail\n" in
       let updated = Result.get_ok (update original) in
       require (Test.contains updated "2 / 3 cases (66.67%)") updated;
+      require
+        (Test.contains updated "Ag2O accepts 1 of 2 positive cases")
+        updated;
       require (String.starts_with ~prefix:("title\n" ^ start) updated) updated;
       require (String.ends_with ~suffix:(stop ^ "tail\n") updated) updated;
       assert_eq ~expected:(Ok updated) (update updated);

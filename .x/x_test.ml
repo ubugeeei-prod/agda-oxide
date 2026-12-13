@@ -90,12 +90,20 @@ let () =
       require (result.status = Exec.Exited 0) result.stderr;
       require
         (contains result.stdout
-           {|"--profile" "release" "agda-oxide/bin/agx.exe" ".x/bench/bench.exe"|})
+           {|"--profile" "release" "agda-oxide/bin/ag2o.exe" ".x/bench/bench.exe"|})
         "the release server and benchmark are not built together";
       require
         (contains result.stdout
-           {|"bench-lsp" "_build/default/agda-oxide/bin/agx.exe" "stdio_4k" "--runs" "3"|})
+           {|"bench-lsp" "_build/default/agda-oxide/bin/ag2o.exe" "stdio_4k" "--runs" "3"|})
         "the benchmark did not receive the server and arguments");
+  it "should measure the primary CLI when collecting benchmark results"
+    (fun () ->
+      let result = invoke [ "--plan"; "benchmark"; "output" ] in
+      assert_eq ~expected:(Exec.Exited 0) result.status;
+      require
+        (contains result.stdout
+           {|".x/bench/collect.mjs" "_build/default/agda-oxide/bin/ag2o.exe"|})
+        "the collector did not receive the primary CLI");
   it "should ensure that mutation plans build and forward" (fun () ->
       let result = invoke [ "--plan"; "mutate"; "lib/size_change" ] in
       assert_eq ~expected:(Exec.Exited 0) result.status;
@@ -193,13 +201,13 @@ let () =
       assert_eq ~expected:(Exec.Exited 0) result.status;
       require
         (contains result.stdout
-           "\"--profile\" \"dev\" \"agda-oxide/bin/agx.exe\" \
+           "\"--profile\" \"dev\" \"agda-oxide/bin/ag2o.exe\" \
             \".x/bench/bench.exe\"")
-        "the corpus plan did not build agx and the runner together";
+        "the corpus plan did not build ag2o and the runner together";
       require
         (contains result.stdout
-           "\"corpus\" \"_build/default/agda-oxide/bin/agx.exe\" \"--fixture\" \
-            \"agda\" \"--jobs\" \"3\"")
+           "\"corpus\" \"_build/default/agda-oxide/bin/ag2o.exe\" \
+            \"--fixture\" \"agda\" \"--jobs\" \"3\"")
         "the corpus runner lost its executable or flags");
   it "should ensure that invalid tasks fail" (fun () ->
       List.iter

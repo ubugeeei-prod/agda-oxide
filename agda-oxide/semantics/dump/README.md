@@ -1,6 +1,6 @@
 # Checked HIR dump
 
-`agx dump hir` exposes a human-readable dump for debugging and snapshot review.
+`ag2o dump hir` exposes a human-readable dump for debugging and snapshot review.
 Programmatic consumers use the typed, in-memory checked representation. The
 dump version identifies the renderer and the text can evolve.
 

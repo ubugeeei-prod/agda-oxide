@@ -18,10 +18,11 @@ git fetch origin main
 
 For SSH, use `git@github.com:ubugeeei-prod/agda-oxide.git` as the URL.
 After updating your branch, change local build scripts to use
-`agda-oxide/bin/agx.exe` as the Dune target. The CLI is still `agx`.
+`agda-oxide/bin/ag2o.exe` as the Dune target. Run `ag2o check FILE` to
+check a source file. Existing scripts can keep using the `agx` alias.
 
-Update bookmarks for the [site](https://ubugeeei-prod.github.io/agda-oxide/)
-and [Playground](https://ubugeeei-prod.github.io/agda-oxide/playground/).
+Update bookmarks for the [site](https://ag2o.dev/)
+and [Playground](https://ag2o.dev/playground/).
 GitHub Pages does not redirect the previous project URLs.
 
 ## Verification
@@ -37,7 +38,7 @@ Full verification uses Dune's `--force` for test actions and reuses unchanged
 compilation artifacts in the local build directory. When adding a test that
 reads files, declare its inputs in Dune, including files reached through fixture
 imports. In the pinned development environment, `dune build @lint` runs the
-production I/O boundary audit and `dune build @@self` runs the agx checks of
+production I/O boundary audit and `dune build @@self` runs the Ag2O checks of
 colocated Agda specifications and their smoke fixtures.
 See the [incremental verification decision](.x/decisions/0343_run_development_checks_incrementally.md)
 for the implementation and measurements.

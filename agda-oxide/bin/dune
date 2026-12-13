@@ -30,9 +30,10 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (executable
- (name agx)
- (public_name agx)
- (modules agx)
+ (name ag2o)
+ (public_name ag2o)
+ (package agx)
+ (modules ag2o agx)
  (modes native)
  (libraries
   agx_cli
@@ -48,6 +49,18 @@
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
+; Existing scripts can keep using the old executable or installed command.
+
+(rule
+ (target agx.exe)
+ (action
+  (copy ag2o.exe %{target})))
+
+(install
+ (section bin)
+ (files
+  (agx.exe as agx)))
+
 (test
  (name cli_test)
  (modules cli_test)
@@ -59,6 +72,13 @@
  (modules cli_io_test)
  (modes native)
  (libraries agx_cli agx-test))
+
+(test
+ (name ag2o_test)
+ (modules ag2o_test)
+ (libraries agx-exec agx-test)
+ (action
+  (run %{test} ./%{exe:ag2o.exe} ./%{exe:agx.exe})))
 
 (test
  (name agx_test)
@@ -84,14 +104,14 @@
  (action
   (run
    %{test}
-   ./%{exe:agx.exe}
+   ./%{exe:ag2o.exe}
    %{dep:../../.x/fixtures/owned/identity.agda}
    %{dep:../../.x/fixtures/owned/nat.agda}
    %{dep:../../.x/fixtures/owned/recursive_nat.agda})))
 
 (install
  (section lib)
- (files agx.agda))
+ (files ag2o.agda agx.agda))
 
 (install
  (section share)

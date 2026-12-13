@@ -300,4 +300,4 @@ let () =
           : Gc.alarm)
   | None -> ()
 
-let () = exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
+let main () = exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)

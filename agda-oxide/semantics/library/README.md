@@ -1,11 +1,11 @@
 # Builtin modules
 
 Embed the sources of the builtin modules that Agda programs import, so a
-distributed agx needs no Agda installation. `Agda.Primitive` is provided by the
+distributed Ag2O needs no Agda installation. `Agda.Primitive` is provided by the
 kernel itself and is not listed here.
 
 The sources declare the public names, fixities, and `BUILTIN` bindings of
-Agda’s builtin library. agx checks them through its module pipeline.
+Agda’s builtin library. Ag2O checks them through its module pipeline.
 
 Embedded: `Agda.Builtin.Bool`, `Nat`, `List`, `Maybe`, `Equality`, `Unit`,
 `Sigma`, `Strict`, `Char` and `Char.Properties`, `String` and

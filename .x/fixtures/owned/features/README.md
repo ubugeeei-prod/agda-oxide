@@ -9,12 +9,12 @@ outcome snapshots in `.x/fixtures/.snap/feature_*.snap`, and
 `.x/fixtures/feature_known_wrong_acceptances.txt`. Do not edit it by hand.
 
 Agda's columns are pinned Agda 2.8.0's expected results, which `./x oracle`
-confirms. agx's columns are the recorded outcomes of `agx check`. Rejected
-correctly means that agx rejected a case that Agda rejects; wrong means that
-agx rejected with an ordinary diagnostic a case that Agda accepts. An
+confirms. Ag2O's columns are the recorded outcomes of `ag2o check`. Rejected
+correctly means that Ag2O rejected a case that Agda rejects; wrong means that
+Ag2O rejected with an ordinary diagnostic a case that Agda accepts. An
 unlisted wrong acceptance fails the parity gate, so it never appears here.
 
-| Chapter | Cases | Agda accepts | Agda rejects | agx accepted | agx rejected correctly | agx unsupported | agx exhausted | agx wrongly accepted (known) | agx wrong | not recorded |
+| Chapter | Cases | Agda accepts | Agda rejects | Ag2O accepted | Ag2O rejected correctly | Ag2O unsupported | Ag2O exhausted | Ag2O wrongly accepted (known) | Ag2O wrong | not recorded |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [`ch01_lexical_structure`](ch01_lexical_structure/README.md) — Lexical Structure | 26 | 13 | 13 | 13 | 13 |  |  |  |  |  |
 | [`ch02_core_language`](ch02_core_language/README.md) — Core language | 24 | 13 | 11 | 13 | 11 |  |  |  |  |  |
@@ -70,6 +70,6 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 
 ## Wrongly accepted (known)
 
-agx accepts these modules although pinned Agda rejects them. Each is a soundness or parity bug with a fix in progress, and none counts as a pass.
+Ag2O accepts these modules although pinned Agda rejects them. Each is a soundness or parity bug with a fix in progress, and none counts as a pass.
 
 None.

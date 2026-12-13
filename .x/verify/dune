@@ -144,12 +144,12 @@
   (ignore-stdout
    (chdir
     %{workspace_root}
-    (run %{exe:../../agda-oxide/bin/agx.exe} check %{examples})))))
+    (run %{exe:../../agda-oxide/bin/ag2o.exe} check %{examples})))))
 
 (rule
  (alias self)
  (deps
-  (:agx ../../agda-oxide/bin/agx.exe)
+  (:agx ../../agda-oxide/bin/ag2o.exe)
   (:fixture ../fixtures/owned/wrong_type.agda)
   .snap/wrong_type.snap
   (sandbox always))

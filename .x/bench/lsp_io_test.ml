@@ -10,7 +10,7 @@ let () =
   let executable, agx =
     match Array.to_list Sys.argv with
     | [ _; path; agx ] -> (absolute path, absolute agx)
-    | _ -> fail "lsp_io_test expects the benchmark and agx executables"
+    | _ -> fail "lsp_io_test expects the benchmark and ag2o executables"
   in
   (* Each exchange inside the benchmark has its own 10-second deadline, which
      reports a stalled server on stderr. This bound is for the whole run: seven

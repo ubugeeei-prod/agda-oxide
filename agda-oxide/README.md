@@ -1,12 +1,12 @@
 # Architecture
 
-This directory holds the Agda-specific implementation: the `agx` entrypoint
+This directory holds the Agda-specific implementation: the `ag2o` entrypoint
 and the syntax, semantics, and tooling libraries it shares. What is supported,
 refused, and still open is tracked in the [roadmap](roadmap.md).
 
 | Component | Responsibility |
 | --- | --- |
-| [`bin/`](bin/README.md) | The `agx` CLI and all production process I/O |
+| [`bin/`](bin/README.md) | The `ag2o` CLI and all production process I/O |
 | [`syntax/`](syntax/README.md) | [Lexing](syntax/lex/README.md), [layout-aware parsing](syntax/parse/README.md), and [lossless dumps](syntax/dump/README.md) |
 | [`semantics/`](semantics/README.md) | [Scope](semantics/scope/README.md), [elaboration](semantics/elab/README.md), [core terms and conversion](semantics/core/README.md), [source checking](semantics/check/README.md), [builtin modules](semantics/library/README.md), and [checked HIR dumps](semantics/dump/README.md) |
 | [`aot/`](aot/README.md) | Cranelift object and CLIF emission |
@@ -74,7 +74,7 @@ intermediate language belongs in this path. Runtime representation and erasure
 must be decided explicitly when lowering checked HIR. Cranelift alone does not
 provide an Agda runtime, garbage collector, or dependent type checker.
 
-Human-readable dumps support debugging and snapshot review. agx renders the
+Human-readable dumps support debugging and snapshot review. Ag2O renders the
 lossless tree and checked HIR with its own notation. The native backend uses
 Cranelift's official CLIF writer for verified functions. Dump text can change
 with the IR and its renderer. Compiler passes and tool integrations use typed,
@@ -89,7 +89,7 @@ needed primitives locally with colocated specifications and tests. Bundled
 standard-library modules such as Unix are permitted for developer orchestration.
 The Rust Cranelift dependency graph is an explicit, separate backend boundary.
 Developer tools such as Git, Dune, Agda, and manifest/notice utilities are not
-dependencies of a distributed agx compiler executable.
+dependencies of a distributed Ag2O compiler executable.
 
 Start with compact token arrays, immutable snapshots, arena-local identities,
 append-only semantic arenas, and bounded caches. Do not intern entire files in a
@@ -115,7 +115,7 @@ checked result. Cycles, cancellation, failed queries, and concurrent requests ne
 explicit states and tests.
 
 Read-only snapshots can be shared between domains. Mutable arenas and elaboration
-state belong to one owner until published. `agx check` checks the files of one
+state belong to one owner until published. `ag2o check` checks the files of one
 request on several domains and shares checked import closures between them; see
 [parallel map](../lib/parallel/README.md) and decision 0216. Each worker keeps
 its own elaboration state, and results are reported in input order. Further
@@ -147,6 +147,6 @@ cross-language comparisons provide additional evidence, not a replacement for
 refinement. Foreign code, the compiler, OS I/O, and hardware remain explicit trust
 boundaries until covered by an appropriate argument.
 
-Phase 2 checks the repository's Agda specifications using agx and independently
+Phase 2 checks the repository's Agda specifications using Ag2O and independently
 compares results with pinned upstream Agda. Circular self-acceptance is not evidence
 of soundness.

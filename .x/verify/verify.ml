@@ -620,7 +620,7 @@ let self_rule () =
     [ "reference"; "cached"; "native"; "projection" ]
     |> List.map (fun mode ->
            Printf.sprintf
-             "(run %%{exe:../agda-oxide/bin/agx.exe} check --safe --eval-mode \
+             "(run %%{exe:../agda-oxide/bin/ag2o.exe} check --safe --eval-mode \
               %s %%{sources})"
              mode)
     |> String.concat "\n   "
@@ -642,7 +642,7 @@ let check_oracle_fixture agda ~version (fixture : Manifest.fixture) =
       ignore
         (run
            ([ agda; "--no-libraries" ] @ fixture.flags @ includes @ [ target ]));
-      Printf.printf "oracle: %s accepted (not an agx compatibility result)\n%!"
+      Printf.printf "oracle: %s accepted (not an Ag2O compatibility result)\n%!"
         target)
     fixture.entrypoints
 
@@ -1044,7 +1044,7 @@ let upstream_rules ~arguments cases =
         \ (deps (sandbox always) %s)\n\
         \ (action\n\
         \  (run %%{exe:../check_outcome_test.exe} \
-         %%{exe:../../../agda-oxide/bin/agx.exe}\n\
+         %%{exe:../../../agda-oxide/bin/ag2o.exe}\n\
         \   %s\n\
         \   %s\n\
         \   %s%s)))\n\n"
@@ -1134,7 +1134,7 @@ let known_wrong cases =
   | Error message -> fail (known_wrong_acceptances ^ ": " ^ message));
   known
 
-(* Rules for .x/fixtures/features: one agx run per case, depending on the case
+(* Rules for .x/fixtures/features: one ag2o run per case, depending on the case
    and the siblings it imports, and one parity and snapshot check per chapter. *)
 let feature_rules () =
   let cases = feature_cases () in
@@ -1161,7 +1161,7 @@ let feature_rules () =
         \  (run\n\
         \   %%{exe:../feature_test.exe}\n\
         \   case\n\
-        \   %%{dep:../../../agda-oxide/bin/agx.exe}\n\
+        \   %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
         \   %s\n\
         \   %s\n\
         \   %%{targets})))\n\n"
@@ -1272,11 +1272,11 @@ let feature_matrix () =
          hand.\n\n\
          Agda's columns are pinned Agda 2.8.0's expected results, which `./x \
          oracle`\n\
-         confirms. agx's columns are the recorded outcomes of `agx check`. \
+         confirms. Ag2O's columns are the recorded outcomes of `ag2o check`. \
          Rejected\n\
-         correctly means that agx rejected a case that Agda rejects; wrong \
+         correctly means that Ag2O rejected a case that Agda rejects; wrong \
          means that\n\
-         agx rejected with an ordinary diagnostic a case that Agda accepts. An\n\
+         Ag2O rejected with an ordinary diagnostic a case that Agda accepts. An\n\
          unlisted wrong acceptance fails the parity gate, so it never appears \
          here.\n\n";
       output_string channel (Feature_case.matrix ~known chapters));
@@ -1890,7 +1890,7 @@ let verification () =
       print_logs ();
       0
   | "self" ->
-      audit ~announce:true progress "Check specifications with agx" (fun () ->
+      audit ~announce:true progress "Check specifications with ag2o" (fun () ->
           ignore (run [ "dune"; "build"; "@@self" ]));
       print_logs ();
       0

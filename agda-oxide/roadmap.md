@@ -24,13 +24,13 @@ wall time together with CPU, allocation, and peak RSS where available.
    the selected corpus. Unsupported features are diagnostics, never silent passes.
 4. Implement formatting and native lowering using shared infrastructure. Test
    formatting for idempotence, comments, layout, and preservation of meaning.
-5. Complete `agx check`, `build`, `run`, `fmt`, `test`, `bench`, and project/package
+5. Complete `ag2o check`, `build`, `run`, `fmt`, `test`, `bench`, and project/package
    workflows; provide standalone platform releases and installation integrity checks.
 6. Pass the full pinned corpus with matching upstream outcomes, run executable
    behavior comparisons, and measure cold/warm/edit performance and memory.
 
 An upstream-Agda pass establishes the oracle baseline only. Tokenization,
-formatting, or parsing a package does not mean agx supports that package. Each
+formatting, or parsing a package does not mean Ag2O supports that package. Each
 stage records its own result; missing stages fail the completion gate.
 
 ### Native compilation
@@ -43,11 +43,11 @@ stage records its own result; missing stages fail the completion gate.
   license grants, and automated comparisons with source notices.
 - [x] Lower bounded, closed Boolean definitions and single-split selectors from
   checked HIR into one verified, loop-free Cranelift function.
-- [x] Run supported Bool and Nat entries through `agx run`, or link them into
-  standalone host executables with `agx build -o OUTPUT FILE`.
+- [x] Run supported Bool and Nat entries through `ag2o run`, or link them into
+  standalone host executables with `ag2o build -o OUTPUT FILE`.
 - [ ] Lower general checked terms and case trees, define runtime representation and
   erasure, and enforce execution budgets before exposing user programs to JIT.
-- [ ] Complete `agx build` and `agx run` for general programs, with upstream
+- [ ] Complete `ag2o build` and `ag2o run` for general programs, with upstream
   behavior comparisons. Backend tests alone do not establish these.
 
 ### Where the standard library fixture stands
@@ -209,7 +209,7 @@ fixtures, including the seeded differential runner.
 
 - [x] Collect the initial CLI, checking-stage, same-revision, and single-edit
   benchmarks on owned inputs. See [performance measurements](../.x/bench/README.md).
-- [x] Compare agx with upstream Agda on the colocated specifications, with the
+- [x] Compare Ag2O with upstream Agda on the colocated specifications, with the
   same outcome on every file. See the
   [comparison](../.x/bench/history/2026_12_10_self_check/README.md); the inputs
   are small and it is not a package benchmark.
@@ -217,7 +217,7 @@ fixtures, including the seeded differential runner.
   request on several domains. See the measurements for the
   [lexer](../.x/bench/history/2026_12_10_lexer/README.md) and for
   [parallel checking](../.x/bench/history/2026_12_10_parallel_check/README.md).
-- [ ] Add selected pinned Agda packages after agx can check them. Record
+- [ ] Add selected pinned Agda packages after Ag2O can check them. Record
   equivalent upstream outcomes separately. Measure cold and warm project runs,
   retained workspace memory, and recomputation across document dependencies.
 - [ ] Design performance targets after measuring the baseline. Set budgets for
@@ -231,13 +231,13 @@ Check every colocated Agda specification with agx. Retain independent upstream
 checking, negative soundness cases, and implementation correspondence evidence.
 Do not bootstrap by allowing unresolved goals or trusting saved interfaces.
 
-- [x] `./x check` runs agx over every colocated specification and the owned
+- [x] `./x check` runs Ag2O over every colocated specification and the owned
   fixtures, in addition to upstream Agda. The negative fixture must be rejected
   for the reason the oracle reports.
 - [x] Owned negative cases cover typing, coverage, termination, positivity,
   universes, and `--without-K` reflexive equations.
 - [x] Run selected upstream failing tests and check their rejection reasons
-  with both agx and pinned Agda. See the
+  with both Ag2O and pinned Agda. See the
   [upstream rejection suite](../.x/fixtures/README.md).
 - [x] The upstream rejection suite runs selected cases with local supporting
   modules and the supported upstream `.flags` options.

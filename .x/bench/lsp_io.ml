@@ -385,7 +385,7 @@ let main executable arguments =
     name := Some selected
   in
   let usage =
-    "Usage: performance bench-lsp AGX [WORKLOAD] [--runs N] [--warmup N]"
+    "Usage: performance bench-lsp AG2O [WORKLOAD] [--runs N] [--warmup N]"
   in
   Arg.parse_argv ~current:(ref 0)
     (Array.of_list ("bench-lsp" :: arguments))

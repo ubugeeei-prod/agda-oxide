@@ -91,7 +91,7 @@ type outcome =
   | Exhausted  (** A resource limit stopped the check. *)
 
 val classify : exit:int -> diagnostics:string -> outcome option
-(** The outcome of [agx check] from its exit status and its first diagnostic
+(** The outcome of [ag2o check] from its exit status and its first diagnostic
     line. Usage, I/O, and unknown statuses are infrastructure failures: [None]. *)
 
 val sound : expectation -> outcome -> bool

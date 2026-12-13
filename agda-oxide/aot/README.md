@@ -1,8 +1,8 @@
 # Ahead-of-time compilation
 
-`agx build object` emits a host object exporting `agx_entry`, a zero-argument
-function that returns an I64. `agx build -o OUTPUT` links that object with the
-CLI's C wrapper. `agx dump clif` prints the verified Cranelift function.
+`ag2o build object` emits a host object exporting `agx_entry`, a zero-argument
+function that returns an I64. `ag2o build -o OUTPUT` links that object with the
+CLI's C wrapper. `ag2o dump clif` prints the verified Cranelift function.
 The [JIT](../jit/README.md) consumes the same checked entries.
 
 [Scalar](../semantics/scalar/scalar.mli) checks builtin identity, constructor

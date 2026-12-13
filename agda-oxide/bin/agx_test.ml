@@ -2,15 +2,15 @@ let describe, require, equal_int = Test.(describe, require, equal_int)
 let equal_string, fail, assert_eq = Test.(equal_string, fail, assert_eq)
 
 let () =
-  describe "agx" @@ fun it ->
+  describe "ag2o" @@ fun it ->
   let absolute path =
     if Filename.is_relative path then Filename.concat (Sys.getcwd ()) path
     else path
   in
   let executable, fixtures =
     match Array.to_list Sys.argv with
-    | [ _; agx; identity; naturals; recursion ] ->
-        (absolute agx, List.map absolute [ identity; naturals; recursion ])
+    | [ _; program; identity; naturals; recursion ] ->
+        (absolute program, List.map absolute [ identity; naturals; recursion ])
     | _ -> fail "agx_test expects the executable and three fixtures"
   in
   let run_with_exit ?environment ?input code arguments =
@@ -201,8 +201,8 @@ main true (cons x _) = x
       equal_string ~expected:"3\n" (run "false" "0007,0,19");
       equal_string ~expected:"7\n" (run "true" "0007,0,19"));
   it "should print help and version and check fixtures without PATH" (fun () ->
-      containing (run_with_exit 0 [ "--help" ]).stdout "Usage: agx";
-      containing (run_with_exit 0 [ "--version" ]).stdout "agx (development)";
+      containing (run_with_exit 0 [ "--help" ]).stdout "Usage: ag2o";
+      containing (run_with_exit 0 [ "--version" ]).stdout "ag2o (development)";
       List.iter2
         (fun fixture declarations ->
           containing
@@ -544,7 +544,7 @@ main = copy 3
       run (natural ^ "4 - 9\n") "0\n";
       run (natural ^ "(8 + 9) * 3 - 9\n") "42\n";
       run (natural ^ string_of_int max_int ^ "\n") (string_of_int max_int ^ "\n");
-      containing (run_with_exit 0 [ "run"; "--help" ]).stdout "Usage: agx run");
+      containing (run_with_exit 0 [ "run"; "--help" ]).stdout "Usage: ag2o run");
   it "should run random checked programs to the value the checker evaluates"
     (fun () ->
       (* Each program carries [main ≡ value] by [refl] for a value computed
@@ -1187,7 +1187,7 @@ int main(void) { return agx_entry() == 42 ? 0 : 1; }
             ~expected:(Printf.sprintf "checked %s (0 definitions)\n" good)
             parallel.stdout;
           equal_string ~expected:serial.stdout parallel.stdout;
-          containing serial.stderr "agx: io:";
+          containing serial.stderr "ag2o: io:";
           equal_string ~expected:serial.stderr parallel.stderr;
           List.iter
             (fun command ->
@@ -1228,7 +1228,7 @@ int main(void) { return agx_entry() == 42 ? 0 : 1; }
         run_with_exit ~input:"Content-Length: 2\r\n\r\n{" 2 [ "lsp" ]
       in
       equal_string ~expected:"" incomplete.stdout;
-      equal_string ~expected:"agx: protocol: truncated message body\n"
+      equal_string ~expected:"ag2o: protocol: truncated message body\n"
         incomplete.stderr;
       ignore (run_with_exit ~input:"" 1 [ "lsp" ]));
   it "should republish diagnostics when a range edits an open transitive import"
@@ -1499,7 +1499,7 @@ int main(void) { return agx_entry() == 42 ? 0 : 1; }
           [ "build"; "-o"; ""; "-" ];
         ];
       containing (run_with_exit 0 [ "build"; "--help" ]).stdout
-        "Usage: agx build";
+        "Usage: ag2o build";
       containing (run_with_exit 2 [ "lsp"; "--include"; "" ]).stderr
         "lsp expects up to 64 nonempty include directories";
       let many =

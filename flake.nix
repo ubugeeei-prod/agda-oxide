@@ -1,5 +1,5 @@
 {
-  description = "agx: an OxCaml toolchain for Agda";
+  description = "Ag2O, an OxCaml toolchain for Agda";
 
   inputs.oxcaml.url = "github:oxcaml/oxcaml/5b5f19c242ee617ba50e88a43d89fb45afb744bd";
   inputs.nixpkgs.follows = "oxcaml/nixpkgs";

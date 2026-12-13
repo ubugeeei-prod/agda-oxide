@@ -9,9 +9,9 @@ let usage =
    [OPTIONS]\n\
   \       performance jit-trial WORKLOAD ITERATIONS\n\
   \       performance dashboard VERIFICATION COMPATIBILITY SERIAL OUTPUT\n\
-  \       performance bench-lsp AGX [WORKLOAD] [OPTIONS]\n\
-  \       performance corpus AGX [OPTIONS]\n\
-  \       performance corpus AGX compare FIXTURE BEFORE AFTER"
+  \       performance bench-lsp AG2O [WORKLOAD] [OPTIONS]\n\
+  \       performance corpus AG2O [OPTIONS]\n\
+  \       performance corpus AG2O compare FIXTURE BEFORE AFTER"
 
 let dashboard verification compatibility serial output =
   let read path = In_channel.with_open_bin path In_channel.input_all in

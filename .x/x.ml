@@ -95,7 +95,8 @@ let run arguments =
 
 let opam arguments = run ([ "opam"; "exec"; "--switch=."; "--" ] @ arguments)
 let build targets = opam ([ "dune"; "build" ] @ targets)
-let agx = "_build/default/agda-oxide/bin/agx.exe"
+let cli_target = "agda-oxide/bin/ag2o.exe"
+let agx = "_build/default/" ^ cli_target
 let verifier = "_build/default/.x/verify/verify.exe"
 let benchmark = "_build/default/.x/bench/bench.exe"
 let mutator = "_build/default/.x/mutate/mutate_run.exe"
@@ -111,10 +112,9 @@ let verify action arguments =
   build (cache @ [ ".x/verify/verify.exe" ]);
   opam (verifier :: action :: arguments)
 
-(* Measurements of the server build the release agx with the benchmark runner. *)
+(* Measurements of the server build the release CLI with the benchmark runner. *)
 let build_release_server () =
-  build
-    [ "--profile"; "release"; "agda-oxide/bin/agx.exe"; ".x/bench/bench.exe" ]
+  build [ "--profile"; "release"; cli_target; ".x/bench/bench.exe" ]
 
 let dashboard output =
   build [ ".x/bench/bench.exe" ];
@@ -370,8 +370,7 @@ let dispatch = function
   | "oracle" :: arguments -> verify "oracle" arguments
   | [ "feature-matrix" ] -> verify "feature-matrix" []
   | "corpus" :: arguments ->
-      build
-        [ "--profile"; "dev"; "agda-oxide/bin/agx.exe"; ".x/bench/bench.exe" ];
+      build [ "--profile"; "dev"; cli_target; ".x/bench/bench.exe" ];
       opam (benchmark :: "corpus" :: agx :: arguments)
   | [ "dashboard" ] -> dashboard ".x/bench/dashboard.svg"
   | [ "dashboard"; "--output"; output ] -> dashboard output

@@ -1,6 +1,6 @@
 # Development workspace
 
-This directory owns agx development workflows, pinned fixtures, and benchmark
+This directory owns Ag2O development workflows, pinned fixtures, and benchmark
 workloads. Reusable test, measurement, mutation, and process libraries live
 under `lib/`. [Workspace libraries](../lib/README.md)
 
@@ -26,7 +26,7 @@ Run development tasks through the owned native entrypoint:
 Nix bootstraps the small standard-library-only executable without an existing
 opam switch. `setup` checks out the pinned fixtures and installs the pinned
 OxCaml, Dune, and OCamlFormat development tools. The same task source is built
-and tested with OxCaml in the workspace. Distributed agx executables do not use
+and tested with OxCaml in the workspace. Distributed Ag2O executables do not use
 this bootstrap or require these developer tools.
 
 Nix is optional. With OCaml and opam already installed, use the source entrypoint
@@ -68,10 +68,10 @@ build session.
 | `setup` | Initialize fixtures and the pinned development switch |
 | `build` | Compile all targets with development warnings |
 | `test` | Build targets and run native and integration tests in one parallel Dune graph |
-| `check` | Check formatting, dependency and production I/O boundaries, licenses, specifications (upstream Agda and agx), and tests |
+| `check` | Check formatting, dependency and production I/O boundaries, licenses, specifications (upstream Agda and Ag2O), and tests |
 | `fmt` / `fmt-check` | Apply / verify source formatting |
 | `oracle` | Check compatibility fixtures with pinned upstream Agda |
-| `corpus` | Collect per-file agx outcomes for the pinned compatibility fixtures |
+| `corpus` | Collect per-file Ag2O outcomes for the pinned compatibility fixtures |
 | `toolchain` | Print resolved developer tool versions |
 | `bench` / `bench-agda` | Measure primitives / production checking stages |
 | `bench-lsp` | Measure native LSP pipe round trips and disk versus editor import reads |
@@ -114,7 +114,7 @@ test reached; `.tools/coverage/report.txt` always has that list and
 
 `./x replay --seed N` writes 1,000 cases from seed N with each seeded
 differential generator in the elaboration tests, checks them with pinned
-Agda, and lists every case where agx's verdict differs. It fails when agx
+Agda, and lists every case where Ag2O's verdict differs. It fails when Ag2O
 accepts a case that Agda rejects. Name generators to replay fewer, pass
 `--seed` again for more seeds, and `--count`, `--jobs`, and `--timeout` to
 size the run. The cases, Agda's logs, and `report.txt` stay under

@@ -429,6 +429,8 @@ let () =
                 ];
               refuses "agda-oxide/syntax/lex/lex.mli"
                 "val read : in_channel -> unit" "in_channel";
+              refuses "agda-oxide/bin/ag2o.ml" "let p = Unix.getcwd ()"
+                "Unix.getcwd";
               refuses "agda-oxide/bin/cli_io.ml" "let p = Unix.getcwd ()"
                 "Unix.getcwd"));
       it "should keep framing at the root and callbacks out of retained state"
@@ -555,7 +557,8 @@ let () =
               List.iter
                 (fun mode ->
                   let check =
-                    "check --safe --eval-mode " ^ mode ^ " %{sources}"
+                    "%{exe:../agda-oxide/bin/ag2o.exe} check --safe \
+                     --eval-mode " ^ mode ^ " %{sources}"
                   in
                   require (contains rules check) ("missing " ^ check))
                 [ "reference"; "cached"; "native"; "projection" ]));

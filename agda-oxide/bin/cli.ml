@@ -2,30 +2,30 @@ let ( let* ) = Result.bind
 let ( let+ ) result f = Result.map f result
 
 let usage =
-  "Usage: agx <check|fmt|lint|prove> [OPTIONS] FILE...\n\
-  \       agx run [OPTIONS] FILE\n\
-  \       agx build object [OPTIONS] FILE\n\
-  \       agx build [OPTIONS] -o OUTPUT FILE\n\
-  \       agx dump <lossless|hir|clif> [OPTIONS] FILE\n\
-  \       agx lsp [--include DIR]..."
+  "Usage: ag2o <check|fmt|lint|prove> [OPTIONS] FILE...\n\
+  \       ag2o run [OPTIONS] FILE\n\
+  \       ag2o build object [OPTIONS] FILE\n\
+  \       ag2o build [OPTIONS] -o OUTPUT FILE\n\
+  \       ag2o dump <lossless|hir|clif> [OPTIONS] FILE\n\
+  \       ag2o lsp [--include DIR]..."
 
 let dump_usage =
-  "Usage: agx dump <lossless|hir|clif> [OPTIONS] FILE\n\n\
+  "Usage: ag2o dump <lossless|hir|clif> [OPTIONS] FILE\n\n\
    Print a human-readable dump for inspection and snapshot review.\n\
    CLIF lowers the checked module's top-level main."
 
 let run_usage =
-  "Usage: agx run [OPTIONS] FILE\n\n\
+  "Usage: ag2o run [OPTIONS] FILE\n\n\
    Execute a checked main, optionally passing --arg false or --arg true, and \
    print its result."
 
 let object_usage =
-  "Usage: agx build object [OPTIONS] FILE\n\n\
+  "Usage: ag2o build object [OPTIONS] FILE\n\n\
    Emit a host object for the checked module's top-level Bool or Nat main.\n\
    Write the object bytes to standard output."
 
 let build_usage =
-  "Usage: agx build [OPTIONS] -o OUTPUT FILE\n\
+  "Usage: ag2o build [OPTIONS] -o OUTPUT FILE\n\
    Link a standalone executable for a checked Bool or Nat main using host cc."
 
 type dump = Lossless | Hir | Clif
@@ -278,7 +278,7 @@ let render_diagnostic ~mode ~color display (diagnostic : Check.diagnostic) =
         Printf.sprintf "%s: resource: source byte budget exhausted\n"
           (one_line path) )
   | Check.Import_error (Import_read message) ->
-      (4, "agx: io: " ^ one_line message ^ "\n")
+      (4, "ag2o: io: " ^ one_line message ^ "\n")
 
 let with_parsed_source ~files ~max_bytes ~includes budget ~path ~display source
     run =
@@ -412,9 +412,9 @@ let format_failure ~mode ~color failure =
       report 1 (Printf.sprintf "%s: needs formatting\n" display)
   | Lint_findings -> report 1 ""
   | Usage message -> report 2 (message ^ "\n")
-  | Protocol message -> report 2 ("agx: protocol: " ^ one_line message ^ "\n")
+  | Protocol message -> report 2 ("ag2o: protocol: " ^ one_line message ^ "\n")
   | Internal message ->
-      report 70 ("agx: internal error: " ^ one_line message ^ "\n")
+      report 70 ("ag2o: internal error: " ^ one_line message ^ "\n")
 
 let write_failure { status; out; err } =
   if out <> "" then write_stdout out;
@@ -996,7 +996,7 @@ let parse_lsp_includes arguments =
         "DIR Resolve imported modules under DIR" );
     ]
     (fun _ -> raise (Arg.Bad "lsp expects options only"))
-    "Usage: agx lsp [--include DIR]...";
+    "Usage: ag2o lsp [--include DIR]...";
   List.rev !includes
 
 let main ~reader arguments =
@@ -1011,7 +1011,7 @@ let main ~reader arguments =
   in
   match Array.to_list arguments with
   | [ _; "--help" ] | [ _; "-h" ] -> print_line usage
-  | [ _; "--version" ] -> print_line "agx (development)"
+  | [ _; "--version" ] -> print_line "ag2o (development)"
   | _ :: "build" :: "object" :: _ ->
       Cli_io.use_binary_streams ();
       parse_request Building_object (after 2) |> execute ~reader
@@ -1090,7 +1090,7 @@ let run ~reader ~console arguments =
             Cli_io.write Cli_io.Stdout message;
             Ok 0
         | exception Arg.Bad message -> Error (Usage message)
-        | exception Sys_error message -> Error (Io_failure ("agx", message))
+        | exception Sys_error message -> Error (Io_failure ("ag2o", message))
         | exception Json_rpc.Framing_error message -> Error (Protocol message)
         | exception error -> Error (Internal (Printexc.to_string error))
       in

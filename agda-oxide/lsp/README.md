@@ -1,6 +1,6 @@
 # Language server
 
-Run `agx lsp [--include DIR]...` with a client's standard input/output
+Run `ag2o lsp [--include DIR]...` with a client's standard input/output
 transport. The serial session implements initialization, shutdown, incremental
 document synchronization, versioned check/lint diagnostics, document and range
 formatting, flat document symbols, and checked proof code actions for clients
@@ -64,7 +64,7 @@ literals and versioned `documentChanges`; otherwise this capability is omitted.
 Search and output limits apply even when no candidate is found.
 
 Only implemented capabilities are advertised. The server checks the same Agda
-subset as `agx check`; the [roadmap](../roadmap.md) tracks what is supported.
+subset as `ag2o check`; the [roadmap](../roadmap.md) tracks what is supported.
 Hover, completion, asynchronous scheduling, and preemptive cancellation are not
 implemented. The serial loop completes one bounded request before the next; it
 does not advertise or claim asynchronous cancellation.

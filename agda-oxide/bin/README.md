@@ -1,6 +1,8 @@
-# agx entrypoint
+# Ag2O command line
 
-Run `agx check FILE...` to check Agda modules in process. Use `-` for standard
+The installed command is `ag2o`. The `agx` alias runs the same executable.
+
+Run `ag2o check FILE...` to check Agda modules in process. Use `-` for standard
 input. Imported modules are read from the checked file's module root, from
 `--include DIR` directories, and from the builtin library embedded in the
 executable. Unsupported syntax, unknown names, and goals fail explicitly. See
@@ -23,7 +25,7 @@ Input uses a reusable byte buffer and the owned text buffer without a temporary
 string per read. Defaults bound each file to 16 MiB, aggregate source to
 64 MiB, file count to 1024, and shared checking work to one hundred million
 steps. Reading verifies EOF even at the exact byte limit. Source checking runs
-in the agx process.
+in the Ag2O process.
 
 Source diagnostics default to the owned rich renderer. Use
 `--diagnostics compact` for a single-line, low-token view or
@@ -34,53 +36,53 @@ re-reading it. Lint diagnostics include their proposed edits in the same model.
 See [diagnostic rendering](../../lib/diag/README.md) for bounds and the schema.
 
 ```sh
-agx check --diagnostics rich --color always Example.agda
-agx check --diagnostics compact Example.agda
-agx lint --diagnostics json Example.agda
+ag2o check --diagnostics rich --color always Example.agda
+ag2o check --diagnostics compact Example.agda
+ag2o lint --diagnostics json Example.agda
 ```
 
-`agx fmt FILE` writes the initial format's output to stdout. `agx fmt --check
-FILE...` checks without modifying input. `agx lint FILE...` reports style issues
+`ag2o fmt FILE` writes the initial format's output to stdout. `ag2o fmt --check
+FILE...` checks without modifying input. `ag2o lint FILE...` reports style issues
 and visible goals using the same token origins and formatting fixes. These are
 initial rule sets, not a complete pretty-printer or semantic lint.
 
-`agx prove FILE...` searches function-body goals using function introduction and
+`ag2o prove FILE...` searches function-body goals using function introduction and
 local assumptions. It prints complete candidate source only after the module
 checks with those candidates installed. It never modifies the input. Search and
 goal budgets are shared across files; `--max-search` controls search work. This
 is not yet general application, equality, or metavariable proof search.
 
-`agx run FILE` checks one file or `-` and executes the top-level `main` in
+`ag2o run FILE` checks one file or `-` and executes the top-level `main` in
 the [supported Bool and Nat subset](../jit/README.md). It prints `true`,
 `false`, or a decimal natural followed by a newline. Every successful value
-returns status 0. Use `agx run --arg false FILE` or `--arg true` to specialize a unary Boolean main, including supported Boolean-indexed result types. For a successor-indexed Nat vector projection, pass the nonempty input with `--vector 7,8,9`.
+returns status 0. Use `ag2o run --arg false FILE` or `--arg true` to specialize a unary Boolean main, including supported Boolean-indexed result types. For a successor-indexed Nat vector projection, pass the nonempty input with `--vector 7,8,9`.
 
-`agx check --eval-mode cached FILE` enables the Boolean type-family cache.
+`ag2o check --eval-mode cached FILE` enables the Boolean type-family cache.
 The `native` mode also compiles hot selections and confirms the selected type
 in the evaluator. Use `--eval-mode projection` to specialize constructor splits
 whose selected arm returns a function argument or constructor field. The
 default is `reference`.
 
-`agx build object FILE` writes the verified host object for the same entry
+`ag2o build object FILE` writes the verified host object for the same entry
 to standard output. The object exports `agx_entry`, a zero-argument function
 returning a signed 64-bit integer. A Boolean result is encoded as zero or one.
 
-`agx build -o OUTPUT FILE` links that object into a host executable with
-`cc` on `PATH`. The executable prints the same result as `agx run FILE`.
+`ag2o build -o OUTPUT FILE` links that object into a host executable with
+`cc` on `PATH`. The executable prints the same result as `ag2o run FILE`.
 Choose a new output path in an existing directory.
 
-`agx lsp [--include DIR]...` serves the language server over framed standard
+`ag2o lsp [--include DIR]...` serves the language server over framed standard
 input/output. Open import files are checked against their editor contents.
 It shares cached analysis across diagnostics, formatting, and document symbols.
 See [the LSP implementation](../lsp/README.md) for capabilities and bounds.
 
-`agx dump lossless FILE` writes the token tree and concrete syntax.
-`agx dump hir FILE` writes the checked semantic environment. Both write a
+`ag2o dump lossless FILE` writes the token tree and concrete syntax.
+`ag2o dump hir FILE` writes the checked semantic environment. Both write a
 versioned UTF-8 document to stdout. A rejected lossless parse still exposes its
 tokens on stdout and reports the diagnostic on stderr with exit status 1. HIR
 requires a successful check.
 
-`agx dump clif FILE` checks the entire source and lowers its top-level `main`.
+`ag2o dump clif FILE` checks the entire source and lowers its top-level `main`.
 It handles the closed Boolean and bounded Nat subsets described in the
 [native backend](../aot/README.md). Unsupported entry points produce a
 native diagnostic and status 1. The command writes official CLIF for the host

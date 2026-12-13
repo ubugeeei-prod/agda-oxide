@@ -697,7 +697,7 @@ let update_readme ~known chapters readme =
       "The [feature suite](.x/fixtures/owned/features/README.md) agrees with \
        Agda 2.8.0\n\
        on **%d / %d cases (%.2f%%)** across %d chapters.\n\
-       agx accepts %d of %d positive cases and rejects %d of %d negative cases.\n\
+       Ag2O accepts %d of %d positive cases and rejects %d of %d negative cases.\n\
        There are %d unsupported cases, %d exhausted, %d other mismatches,\n\
        %d known wrong acceptances and %d unrecorded cases."
       matched totals.cases percentage (List.length chapters) totals.accepted
@@ -733,9 +733,9 @@ let row name totals =
 let matrix ~known chapters =
   let buffer = Buffer.create 8192 in
   Buffer.add_string buffer
-    "| Chapter | Cases | Agda accepts | Agda rejects | agx accepted | agx \
-     rejected correctly | agx unsupported | agx exhausted | agx wrongly \
-     accepted (known) | agx wrong | not recorded |\n\
+    "| Chapter | Cases | Agda accepts | Agda rejects | Ag2O accepted | Ag2O \
+     rejected correctly | Ag2O unsupported | Ag2O exhausted | Ag2O wrongly \
+     accepted (known) | Ag2O wrong | not recorded |\n\
      | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | \
      ---: |\n";
   let totals =
@@ -757,7 +757,7 @@ let matrix ~known chapters =
   Buffer.add_string buffer
     "\n\
      ## Wrongly accepted (known)\n\n\
-     agx accepts these modules although pinned Agda rejects them. Each is a \
+     Ag2O accepts these modules although pinned Agda rejects them. Each is a \
      soundness or parity bug with a fix in progress, and none counts as a \
      pass.\n\n";
   if known = [] then Buffer.add_string buffer "None.\n"

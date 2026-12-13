@@ -109,7 +109,7 @@ jobs:
         with:
           node-version: '24.22.2'
           package-manager-cache: false
-      - name: Record agx benchmarks
+      - name: Record Ag2O benchmarks
         if: matrix.arch == 'x64' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           AGX_BENCH_RUNNER: ${{ matrix.runner }}

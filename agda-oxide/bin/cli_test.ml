@@ -62,7 +62,7 @@ let () =
         let status =
           Cli.run ~reader:{ read } ~console
             [|
-              "agx";
+              "ag2o";
               "check";
               "--jobs";
               jobs;
@@ -162,7 +162,7 @@ let () =
           let status =
             Cli.run ~reader:{ read } ~console
               (Array.of_list
-                 ([ "agx"; "check"; "--jobs"; jobs; "--include"; "include" ]
+                 ([ "ag2o"; "check"; "--jobs"; jobs; "--include"; "include" ]
                  @ List.map fst roots))
           in
           equal_string ~expected:"" (Buffer.contents err);
@@ -245,7 +245,7 @@ let () =
           let status =
             Cli.run ~reader:{ read } ~console
               (Array.of_list
-                 ([ "agx"; "check"; "--jobs"; jobs; "--include"; "include" ]
+                 ([ "ag2o"; "check"; "--jobs"; jobs; "--include"; "include" ]
                  @ List.map fst roots))
           in
           equal_string ~expected:"" (Buffer.contents err);
@@ -339,7 +339,12 @@ test = refl
           Cli.run ~reader:{ read } ~console
             (Array.of_list
                ([
-                  "agx"; "check"; "--diagnostics"; "compact"; "--color"; "never";
+                  "ag2o";
+                  "check";
+                  "--diagnostics";
+                  "compact";
+                  "--color";
+                  "never";
                 ]
                @ arguments))
         in
@@ -419,7 +424,7 @@ test = refl
         let status =
           Cli.run ~reader:{ read } ~console
             [|
-              "agx";
+              "ag2o";
               "check";
               "--diagnostics";
               "compact";
@@ -476,9 +481,9 @@ test = refl
             | Stdout -> raise (Sys_error "output closed")
             | Stderr -> Buffer.add_string err text)
       in
-      let status = Cli.run ~reader ~console [| "agx"; "--version" |] in
+      let status = Cli.run ~reader ~console [| "ag2o"; "--version" |] in
       equal_int ~expected:4 status;
-      equal_string ~expected:"agx: io: output closed\n" (Buffer.contents err));
+      equal_string ~expected:"ag2o: io: output closed\n" (Buffer.contents err));
   it "should preserve UTF-8 while bounding an I/O failure to one line"
     (fun () ->
       let visible = "read\n\127" ^ String.make 4089 'x' in
@@ -492,7 +497,7 @@ test = refl
             | Stdout -> fail "I/O failure produced output"
             | Stderr -> Buffer.add_string err text)
       in
-      let status = Cli.run ~reader ~console [| "agx"; "check"; "bad.agda" |] in
+      let status = Cli.run ~reader ~console [| "ag2o"; "check"; "bad.agda" |] in
       equal_int ~expected:4 status;
       equal_string
         ~expected:("bad.agda: io: read??" ^ String.make 4089 'x' ^ "\n")
@@ -501,7 +506,7 @@ test = refl
     (fun () ->
       let overhead ?runtime_parameters words =
         Cli.batch_space_overhead
-          (Array.of_list ("agx" :: words))
+          (Array.of_list ("ag2o" :: words))
           ~runtime_parameters
       in
       let widened = overhead [ "check"; "A.agda" ] in
@@ -542,7 +547,7 @@ test = refl
       assert_eq ~expected:None (lowered large);
       let widened =
         Cli.batch_space_overhead
-          [| "agx"; "check"; "A.agda" |]
+          [| "ag2o"; "check"; "A.agda" |]
           ~runtime_parameters:None
       in
       (match (lowered (large + 1), widened) with

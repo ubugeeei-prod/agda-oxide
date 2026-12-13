@@ -6,14 +6,14 @@ execution of checked entries.
 
 ## Running a checked entry
 
-`agx run FILE` checks the module and returns its closed builtin Bool or Nat
+`ag2o run FILE` checks the module and returns its closed builtin Bool or Nat
 `main` directly. The shared scalar traversal checks both arms, enforces the
 256-visit limit and rejects an out-of-range natural intermediate before
 returning a value. Both backends decline Boolean lowering if an active
 rewrite rule can change a builtin Boolean constructor. A closed result needs
 no executable mapping.
 
-`agx run --arg true FILE` supplies an explicit Boolean to a unary `main`.
+`ag2o run --arg true FILE` supplies an explicit Boolean to a unary `main`.
 The command specializes at that known input. A caller with an unknown Boolean
 can request `Jit.specialize ~argument:None` for a residual constant or a
 single Boolean selection. Nested Boolean cases compose as two-bit truth
@@ -47,7 +47,7 @@ main false _ = zero
 main true (cons x _) = x
 ```
 
-With `agx run --arg true --vector 7,8,9 FILE` the result is `7`. The input
+With `ag2o run --arg true --vector 7,8,9 FILE` the result is `7`. The input
 boundary validates every decimal Nat and retains the head and element count.
 The checked constructor indices identify the hidden `n` with the predecessor
 of that count. Each Boolean branch can return a literal, the head, `n` or
@@ -81,7 +81,7 @@ They generate no native entry for the user program.
 
 ## Generating code during checking
 
-`agx check --eval-mode reference|cached|native|projection FILE` selects an
+`ag2o check --eval-mode reference|cached|native|projection FILE` selects an
 experiment inside type checking. The default is `reference`. The cached
 and native modes share evaluator and unifier optimizations, including
 [partial argument comparison](../../.x/decisions/1010_partial_spine_replay.md).
