@@ -969,9 +969,27 @@ let check_application ~check ~apply e ctx token term type_
         | _ -> false)
     | _ -> false
   in
+  (* In a map such as [λ x → λ where .fst → x .field; …], the
+     projections of x need the domain of the outer lambda first. *)
+  let returns_clauses = function
+    | Mixfix.Leaf atom ->
+        let rec nested (expr : Parse.expr) =
+          match expr.form with
+          | Parse.Lambda (_, body) -> clause_lambda body
+          | Parse.Paren inner ->
+              Core.tick e.core;
+              nested inner
+          | _ -> false
+        in
+        nested atom
+    | _ -> false
+  in
   let rec operand_kind = function
     | Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _ ->
         `Section
+    | Mixfix.Leaf { Parse.form = Parse.Lambda (_, body); _ }
+      when clause_lambda body ->
+        `Clauses
     | Mixfix.Leaf { Parse.form = Parse.Ext_lambda _ | Parse.Absurd_lambda _; _ }
       ->
         `Clauses
@@ -1462,7 +1480,8 @@ let check_application ~check ~apply e ctx token term type_
         :: rest )
       when binder.visibility = Explicit
            && (not binder.irrelevant)
-           && (unknown_result ~through_explicit:false ctx.level domain
+           && ((returns_clauses arg_tree && unknown_domain ctx.level domain)
+              || unknown_result ~through_explicit:false ctx.level domain
               || List.exists has_lambda rest
                  && unknown_result ~through_explicit:true ctx.level domain) ->
         let overloaded = overloaded ~bare:(rest = []) arg_tree in
@@ -1586,6 +1605,17 @@ let check_application ~check ~apply e ctx token term type_
         let result = Core.instantiate e.core closure (eval e ctx argument) in
         plan term applied_family defer_functions result rest
           (Ready argument :: operands)
+    | ( VPi ({ visibility = Explicit; _ }, _, _),
+        ({ arg_visibility = Explicit; _ } as index)
+        :: ({ arg_visibility = Implicit; _ } as hidden)
+        :: (next :: _ as rest) )
+      when returns_clauses next.arg_tree ->
+        (* Consume the dependent index and written carrier before the
+           result determines the source of the following map. *)
+        let term, result =
+          apply e ctx token (build term operands) type_ [ index; hidden ]
+        in
+        plan term applied_family defer_functions result rest []
     | ( VPi ({ visibility = Implicit; _ }, _, _),
         ({ arg_visibility = Implicit; _ } as argument) :: (next :: _ as rest) )
     | ( VPi
@@ -1594,7 +1624,7 @@ let check_application ~check ~apply e ctx token term type_
             { body = Pi ({ visibility = Instance; _ }, _, _); _ } ),
         ({ arg_visibility = Explicit; arg_name = None; _ } as argument)
         :: (next :: _ as rest) )
-      when has_clauses next ->
+      when has_clauses next || returns_clauses next.arg_tree ->
         (* A written hidden argument can skip earlier binders by name.
            An explicit index can also determine a following instance.
            Consume it with the ordinary insertion rules, then let the

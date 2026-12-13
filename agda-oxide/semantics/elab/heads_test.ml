@@ -4,6 +4,38 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should infer a record parameter before checking a copattern lambda"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source parameter proof =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+module M (C : Set) (G : C → Set) where
+  record R (c hidden : C) : Set where
+    field
+      fun : G c
+      coh : fun ≡ fun
+  open R
+  postulate
+    P : Set → Set
+    retract : {A : Set} (c : C) {B : Set}
+              (f : A → B) (g : B → A) → ((x : A) → g (f x) ≡ x) → P B → P A
+    hyp : (c : C) → P (Σ (G c) λ x → x ≡ x)
+  test : (c : C) → P (R c |}
+        ^ parameter
+        ^ {|)
+  test c = retract c {B = Σ (G c) λ x → x ≡ x}
+      (λ x → λ where .fst → x .fun; .snd → x .|}
+        ^ proof
+        ^ {|)
+      (λ s → λ where .fun → s .fst; .coh → s .snd)
+      (λ x i → x) (hyp c)
+|}
+      in
+      accepts ~bare:true ~options (source "c" "coh");
+      rejects ~bare:true ~options (source "_" "coh") "unsolved metavariable";
+      rejects ~bare:true ~options (source "c" "fun") "!=<");
   it "should learn a hidden binder's instance fields from the final map"
     (fun () ->
       let options = "{-# OPTIONS --safe #-}\n" in
