@@ -1661,7 +1661,29 @@ and unify st (mode @ local) level left right =
              else
                assign st level left_meta left_spine (force st right)
                || assign st level right_meta right_spine (force st left))
-        then postpone st Solve level left right
+        then (
+          (* [?F Γ (f Γ z) = ?A Γ]. A clause call permanently stuck on z
+             cannot lose it. Prune the offending argument before later
+             instantiations replace z with matchable constructors. *)
+          let restrict meta spine prefix other =
+            match spine with
+            | EApp arg :: rest
+              when (not st.metas.(meta).kept) && not st.metas.(meta).frozen -> (
+                match force st arg with
+                | VBlocked (fn, EApp (VRigid (z, [])) :: args, blocker)
+                  when blocker = rigid && clause_neutral st fn
+                       && (not (rewriting_active st))
+                       && z < max_polarity_arguments && full_context z rest
+                       && nonvariant_arguments st fn land (1 lsl z) = 0
+                       && same_spine st level rest args
+                       && same_spine st level rest prefix ->
+                    prune_neutral_arguments st level meta spine other
+                | _ -> ())
+            | _ -> ()
+          in
+          restrict left_meta left_spine right_spine right;
+          restrict right_meta right_spine left_spine left;
+          postpone st Solve level left right)
     (* A frozen generalized variable is rigid. Compare a record with
        it field by field, as for an ordinary variable, without solving
        the parameter or assigning through a projection. *)
@@ -3309,6 +3331,9 @@ and absorb_level_maximum st level left right =
   let same a b =
     match (a, b) with
     | VRigid (x, []), VRigid (y, []) -> x = y
+    | VLevel (0, [ (VRigid (x, []), 1) ]), VLevel (0, [ (VRigid (y, []), 1) ])
+      ->
+        x = y
     | VFlex (x, xs), VFlex (y, ys) when x = y ->
         List.equal
           (fun x y ->
@@ -3357,7 +3382,10 @@ and absorb_level_maximum st level left right =
           | _ -> false
         in
         x <> y && aligned level xs ys
-    | VRigid (x, []), VFlex (_, args) | VFlex (_, args), VRigid (x, []) ->
+    | VRigid (x, []), VFlex (_, args)
+    | VFlex (_, args), VRigid (x, [])
+    | VLevel (0, [ (VRigid (x, []), 1) ]), VFlex (_, args)
+    | VFlex (_, args), VLevel (0, [ (VRigid (x, []), 1) ]) ->
         (* Generalization can append earlier slots after written binders.
            Keep the ordered walk cheap and check the whole permutation
            for duplicates only when it encounters an inversion. *)
@@ -3387,31 +3415,46 @@ and absorb_level_maximum st level left right =
         binds level false args
     | _ -> false
   in
+  (* Preserve the successor as part of the bound. Both equations must
+     contain the same maximum, including the offset on the same slot. *)
+  let bounds = function
+    | VLevel (0, [ (a, 0); (b, 0) ]) -> Some (a, b)
+    | VLevel (0, [ ((VFlex _ as m), 0); ((VRigid (_, []), 1) as atom) ])
+    | VLevel (0, [ ((VRigid (_, []), 1) as atom); ((VFlex _ as m), 0) ]) ->
+        Some (m, VLevel (0, [ atom ]))
+    | _ -> None
+  in
+  let meet single maximum =
+    match bounds maximum with
+    | Some (a, b) when supported a b && (same single a || same single b) ->
+        let bound = if same single a then b else a in
+        let opposite other maximum =
+          match bounds maximum with
+          | Some (x, y) ->
+              same other bound
+              && ((same x a && same y b) || (same x b && same y a))
+          | None -> false
+        in
+        let rec pending remaining = function
+          | _ when remaining = 0 -> false
+          | [] -> false
+          | equation :: rest ->
+              tick st;
+              (not equation.guarded)
+              && (opposite equation.left equation.right
+                 || opposite equation.right equation.left)
+              || pending (remaining - 1) rest
+        in
+        if pending 32 st.postponed then unify st Solve level single bound
+        else postpone st Solve level left right;
+        true
+    | _ -> false
+  in
   match (left, right) with
-  | ((VFlex _ | VRigid (_, [])) as single), VLevel (0, [ (a, 0); (b, 0) ])
-  | VLevel (0, [ (a, 0); (b, 0) ]), ((VFlex _ | VRigid (_, [])) as single)
-    when supported a b && (same single a || same single b) ->
-      let bound = if same single a then b else a in
-      let opposite other maximum =
-        match maximum with
-        | VLevel (0, [ (x, 0); (y, 0) ]) ->
-            same other bound
-            && ((same x a && same y b) || (same x b && same y a))
-        | _ -> false
-      in
-      let rec pending remaining = function
-        | _ when remaining = 0 -> false
-        | [] -> false
-        | equation :: rest ->
-            tick st;
-            (not equation.guarded)
-            && (opposite equation.left equation.right
-               || opposite equation.right equation.left)
-            || pending (remaining - 1) rest
-      in
-      if pending 32 st.postponed then unify st Solve level single bound
-      else postpone st Solve level left right;
-      true
+  | (VFlex _ | VRigid (_, []) | VLevel (0, [ (VRigid (_, []), 1) ])), _ ->
+      meet left right
+  | _, (VFlex _ | VRigid (_, []) | VLevel (0, [ (VRigid (_, []), 1) ])) ->
+      meet right left
   | _ -> false
 
 and solve st level meta spine value left right =

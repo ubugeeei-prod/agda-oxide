@@ -343,6 +343,8 @@ module GeneralizedLevels where
   computes x y = refl
 
 module ReciprocalLevels where
+  open import Agda.Primitive using (lsuc)
+
   same-result : ∀ {a b result : Level} → a ≡ result → b ≡ result → a ≡ b
   same-result refl refl = refl
 
@@ -358,6 +360,18 @@ module ReciprocalLevels where
 
   computes : ∀ a → inferred a ≡ a
   computes a = refl
+
+  -- A successor is part of the common bound even when its two
+  -- occurrences lie under different numbers of binders.
+  select-under : ∀ {a b : Level} → (a ⊔ b) ≡ a
+               → ((x : Level) → (b ⊔ a) ≡ b) → Level
+  select-under {b = b} _ _ = b
+
+  inferred-suc : Level → Level
+  inferred-suc a = select-under {lsuc a} refl (λ _ → refl)
+
+  computes-suc : ∀ a → inferred-suc a ≡ lsuc a
+  computes-suc a = refl
 
   -- The two unknown levels depend on c. Opposite bounds identify
   -- them before the maximum fixes their common value.

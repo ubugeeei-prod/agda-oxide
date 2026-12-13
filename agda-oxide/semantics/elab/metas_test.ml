@@ -675,6 +675,60 @@ module _ {S X : Set} where
   second {x} {y} refl = snd y
 |});
 
+  it "should prune a fresh variable trapped under a neutral case split"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let prelude =
+        {|open import Agda.Primitive
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+record U {a : Level} : Set a where
+  constructor tt
+data _⊕_ {a b : Level} (A : Set a) (B : Set b) : Set (a ⊔ b) where
+  l : A → A ⊕ B
+  r : B → A ⊕ B
+ap : ∀ {a b} {A : Set a} {B : Set b} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
+ap f refl = refl
+unit : ∀ {a} (x y : U {a}) → x ≡ y
+unit x y = refl
+open import Agda.Builtin.Bool
+|}
+      in
+      let source right =
+        prelude
+        ^ Printf.sprintf
+            {|test : (v : Level) → U {v} ⊕ U {v}
+test v = ψ true
+ where
+  φ : U ⊕ U → Bool
+  φ (l x) = true
+  φ (r x) = %s
+  ψ : (p : Bool) → U ⊕ U
+  ψ true = l tt
+  ψ false = r tt
+  ψφ : (z : U ⊕ U) → ψ (φ z) ≡ z
+  ψφ (l x) = ap l (unit tt x)
+  ψφ (r x) = ap r (unit tt x)
+|}
+            right
+      in
+      accepts ~bare:true ~options (source "false");
+      rejects ~bare:true ~options (source "true") "!=<";
+      rejects ~bare:true ~options
+        (prelude
+       ^ {|
+test : (v : Level) → U {v}
+test v = ψ true
+ where
+  φ : U → Bool
+  φ x = true
+  ψ : (p : Bool) → U
+  ψ p = tt
+  ψφ : (z : U) → ψ (φ z) ≡ z
+  ψφ x = ap (λ z → z) (unit tt x)
+|}
+        )
+        "unsolved metavariable");
   it "should preserve a rigid level among open codomain levels" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       (* Reduced from agda-unimath's universal-property-truncation. The

@@ -4455,6 +4455,42 @@ let () =
       assert_eq ~expected:None (Unify.retry st);
       assert_eq ~expected:[] (postponed st);
       assert_eq ~expected:true (Unify.convertible st 2 (at j i) j));
+  it "should meet both bounds on a successor across extra binders" (fun () ->
+      let st = create () in
+      let meta = fresh_meta st in
+      let at x y = VFlex (meta, [ EApp y; EApp x ]) in
+      let i = variable 0 and j = variable 1 in
+      let join = Eval.level_maximum st and suc = Eval.level_successor st in
+      let m = at i j and bound = suc i in
+      Unify.equate st 2 bound (join m bound);
+      assert_eq ~expected:false (meta_solved st meta);
+      assert_eq ~expected:Unify.Fits (Unify.probe_equate st 3 (join bound m) m);
+      assert_eq ~expected:false (meta_solved st meta);
+      Unify.equate st 3 (join bound m) m;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (postponed st);
+      assert (Unify.convertible st 2 (at j i) (suc j)));
+  it "should require the exact reciprocal successor bound" (fun () ->
+      let i = variable 0 and j = variable 1 in
+      let waits ?(guarded = false) upper lower xs ys =
+        let st = create () in
+        let meta = fresh_meta st in
+        let at args = VFlex (meta, List.map (fun x -> EApp x) args) in
+        let join = Eval.level_maximum st in
+        let upper = upper st and lower = lower st in
+        let first = join (at xs) upper in
+        if guarded then Unify.postpone_guarded st 2 first upper
+        else Unify.equate st 2 first upper;
+        Unify.equate st 3 (at ys) (join lower (at ys));
+        assert_eq ~expected:false (meta_solved st meta);
+        equal_int ~expected:2 (List.length (postponed st))
+      in
+      let suc st = Eval.level_successor st i in
+      waits suc (fun _ -> i) [ j; i ] [ j; i ];
+      waits suc suc [ j; i ] [ i; j ];
+      waits suc suc [ i; i ] [ i; i ];
+      waits suc suc [ j ] [ j ];
+      waits ~guarded:true suc suc [ j; i ] [ j; i ]);
   it "should respect the parameter position in permuted level bounds" (fun () ->
       let st = create () in
       let meta = fresh_meta st in
