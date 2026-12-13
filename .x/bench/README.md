@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Integer synonyms and library checks](history/2026_12_14_integer_alias/README.md) bring the 47 additional projects to 1,430 confirmed files.
+
 [Additional library checks](history/2026_12_14_library_frontier/README.md) bring the 47 smaller projects to 1,402 confirmed files.
 
 [Local path types](history/2026_12_14_local_path_types/README.md)

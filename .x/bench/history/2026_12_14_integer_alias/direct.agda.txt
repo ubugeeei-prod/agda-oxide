@@ -1,0 +1,13 @@
+module Direct where
+data N : Set where
+  z : N
+  s : N → N
+{-# BUILTIN NATURAL N #-}
+data Sum (A B : Set) : Set where
+  left : A → Sum A B
+  right : B → Sum A B
+data U : Set where
+  u : U
+data I : Set where
+  pos neg : N → I
+{-# BUILTIN INTEGER I #-}
