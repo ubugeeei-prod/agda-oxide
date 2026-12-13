@@ -2494,10 +2494,20 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
              (retry_equations e;
               Core.meta_solved e.core meta) ->
           apply_with_instances e ctx token uses pending term type_ arguments
-      | VFlex _ as flexible when argument.arg_visibility = Explicit -> (
+      | VFlex _ as flexible
+        when argument.arg_visibility = Explicit
+             || argument.arg_visibility = Implicit
+                && argument.arg_name = None && argument.arg_binders = []
+                && argument.arg_checker = None
+                && match term with Var _ -> true | _ -> false -> (
+          (* For [λ f → f {x}], keep the written visibility in the guarded
+             equation. Another constraint must still determine the type of
+             [f]. Named arguments need the actual telescope for lookup. *)
+          let binder =
+            { (Core.explicit "_") with visibility = argument.arg_visibility }
+          in
           match
-            refine_to_function ~guard:true e ctx argument_token
-              (Core.explicit "_") flexible
+            refine_to_function ~guard:true e ctx argument_token binder flexible
           with
           | Some type_ ->
               apply_with_instances e ctx token uses pending term type_ arguments

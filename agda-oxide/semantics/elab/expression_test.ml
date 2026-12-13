@@ -3,6 +3,53 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should check a local hidden application once its domain is known"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source argument result =
+        {|
+open import Agda.Builtin.Nat
+module M (A : Set) (B : A → Set) (C : (x : A) → B x → Set)
+         (f : {x : A} → B x) where
+  Domain : {X : Set} → (X → Set) → Set
+  Domain {X} D = X
+  test : Domain (λ g → (x : A) → C x (g |}
+        ^ argument ^ "))\n  test = " ^ result ^ "\n"
+      in
+      let value = "λ {x} → f {x}" in
+      accepts ~bare:true ~options (source "{x}" value);
+      let reject argument result =
+        rejects ~bare:true ~options (source argument result)
+      in
+      reject "{x}" "λ x → f {x}" "!=<";
+      reject "{zero}" value "!=<";
+      reject "{x}" "λ {x} → x" "!=<";
+      reject "{z = x}" value "is not a function type";
+      reject "{{x}}" value "is not a function type");
+  it "should not solve a function type from a hidden application alone"
+    (fun () ->
+      rejects ~bare:true ~options:"{-# OPTIONS --safe #-}\n"
+        {|
+module M (A : Set) (B : A → Set) (C : (x : A) → B x → Set) where
+  Domain : {X : Set} → (X → Set) → Set
+  Domain {X} D = X
+  test : Set
+  test = Domain (λ g → (x : A) → C x (g {x}))
+|}
+        "unsolved metavariable");
+  it "should infer a pair of maps that change the visibility of a binder"
+    (fun () ->
+      accepts ~bare:true ~options:"{-# OPTIONS --safe #-}\n"
+        {|
+open import Agda.Builtin.Sigma
+module M (A : Set) (B : A → Set) where
+  P : Set → Set
+  P X = X → X
+  helper : {X Y : Set} → Σ (X → Y) (λ _ → Y → X) → P Y → P X
+  helper (to , from) h x = from (h (to x))
+  test : P ({x : A} → B x)
+  test = helper ((λ f x → f {x}) , (λ g {x} → g x)) (λ h → h)
+|});
   it "should wait for both remaining dimensions of a cube" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let source body =
