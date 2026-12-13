@@ -2,6 +2,10 @@
 
 ## Project coverage
 
+[Hilton–Milnor](history/2026_12_14_lossy_path_pruning/README.md) and
+[James stability](history/2026_12_14_empty_eta_field/README.md) bring
+upstream Cubical to 753 confirmed modules.
+
 [Suspension of a product](history/2026_12_14_susp_product/README.md)
 brings upstream Cubical to 751 confirmed modules.
 
