@@ -1608,13 +1608,12 @@ and unify st (mode @ local) level left right =
     | left, right
       when interval_expression st left || interval_expression st right ->
         unify_interval st mode level left right
-    (* Keep the whole equation [?p @ i = (x , f i)] while assignment
-       can still see the path. Eta would leave only projected equations.
-       On any failed trial retain the ordinary field comparison below. *)
-    | VBlocked (id, blocked, _), (VCon (constructor, _) as rhs)
-    | (VCon (constructor, _) as rhs), VBlocked (id, blocked, _)
+    (* Solve a whole path before record eta splits its fields.
+       Point constructors also determine lines, including constant
+       edges of a cube. The trial must discharge both endpoints. *)
+    | VBlocked (id, blocked, _), (VCon _ as rhs)
+    | (VCon _ as rhs), VBlocked (id, blocked, _)
       when st.faces.path >= 0 && path_application st id && can_solve mode
-           && eta_record st (constructor_info st constructor).datatype
            && assign_path st level blocked rhs ->
         ()
     | VCon (constructor, fields), other
@@ -1681,8 +1680,8 @@ and unify st (mode @ local) level left right =
                || use_injectivity st level id spine blocker other))
         then postpone st mode level left right
     | ( VBlocked (fn, EApp arg :: prefix, blocker),
-        VDef (comp, (EApp (VDef (transport, _)) :: _ as result)) )
-    | ( VDef (comp, (EApp (VDef (transport, _)) :: _ as result)),
+        VDef (comp, (EApp base :: _ as result)) )
+    | ( VDef (comp, (EApp base :: _ as result)),
         VBlocked (fn, EApp arg :: prefix, blocker) )
       when blocker = rigid && st.faces.path >= 0
            && (match (global st comp).definition with
@@ -1690,6 +1689,12 @@ and unify st (mode @ local) level left right =
               | _ -> false)
            && st.operand_capture = None
            && not (rewriting_active st) ->
+        let transport =
+          match base with
+          | VDef (id, _) -> id
+          | VCon _ when st.faces.transport >= 0 -> st.faces.transport
+          | _ -> raise Mismatch
+        in
         compare_split_comp st mode level fn prefix arg comp transport result
     | VDef (id, spine), ((VRigid _ | VDef _) as other)
       when st.faces.path >= 0 && glue_eta st mode level id spine other ->
@@ -1885,9 +1890,9 @@ and substitute_faces st names level map value =
         | None -> read branch)
 
 (* For a constant motive Agda maps the split over the sides and
-   base using primComp. Handle eta records and a return to the same
-   datatype, possibly at different parameters. Reconstruct the clause
-   only against its expanded hcomp with a transported base. *)
+   base using primComp. For an eta record or a nonindexed datatype,
+   reconstruct that clause only against its expanded hcomp. The
+   transport of a point constructor can already have reduced. *)
 and compare_split_comp st (mode @ local) level fn prefix arg comp transport
     result =
   let entry = global st fn in
@@ -1934,7 +1939,13 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
   let universe =
     match target with
     | VDef (id, args)
-      when (id = source || eta_record st id) && not (global st id).sealed -> (
+      when (not (global st id).sealed)
+           && (eta_record st id
+              ||
+              match (global st id).definition with
+              | Datatype { defined = true; indices = 0; record = false; _ } ->
+                  true
+              | _ -> false) -> (
         match applied_type st (global st id) args with
         | VSort (VUniverse u) -> u
         | _ -> raise Mismatch)

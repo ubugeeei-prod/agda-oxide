@@ -318,6 +318,86 @@ let operator_fields e ctx name origin =
   | Some { entity; _ } -> fields_of_entity e (Some entity)
   | None -> []
 
+(* The function a tree would define as a clause head. *)
+let rec defined e (tree : Parse.expr Mixfix.tree) =
+  match tree with
+  | Mixfix.Operator (name, _, _) -> Some name
+  | Mixfix.Apply (head, _) -> defined e head
+  | Mixfix.Leaf ({ form = Parse.Ident; _ } as atom) when atom.first = atom.last
+    ->
+      Some (text e atom.first)
+  | _ -> None
+
+let awaited e name =
+  match Scope.find e.scope name with
+  | Some { entity = Global { id; _ }; _ } -> is_pending e id
+  | _ -> false
+
+(* A clause head defines a function whose signature is waiting. When a name
+   in it is also a part of an operator, the reading that does so is the one
+   meant: with a constructor [+] in scope, [a + b = …] still defines [_+_]. *)
+let lhs_tree e ctx (expr : Parse.expr) =
+  let pending tree =
+    match defined e tree with Some name -> awaited e name | None -> false
+  in
+  let pattern_tree () = tree_of ~sections:false ~constructors:true e ctx expr in
+  (* A part of an ordinary operator can bind a pattern variable in the
+     arguments of a prefix function awaiting its clauses. The pattern
+     grammar retains constructor operators. Reserve field names for
+     copatterns too, even if a projection lacks an operand. *)
+  let pending_prefix = function
+    | Mixfix.Apply (head, arguments) when pending head ->
+        let reserved atom (notation : Mixfix.notation) =
+          Core.tick e.core;
+          Scope.is_conflicting notation.fixity
+          || operator_fields e ctx notation.name atom <> []
+        in
+        List.for_all
+          (function
+            | Mixfix.Leaf ({ Parse.form = Parse.Ident; _ } as atom)
+              when atom.first = atom.last ->
+                not
+                  (List.exists (reserved atom)
+                     (Scope.notations e.scope (text e atom.first)))
+            | _ -> true)
+          arguments
+    | _ -> false
+  in
+  let tree =
+    (* A clause head can name the function it defines by an operator. When
+       no reading succeeds, a let can still bind a constructor pattern, where
+       a part of another operator such as [_↭_] is a variable:
+       [let ps , ↭ = …]. *)
+    try tree_of ~sections:false e ctx expr
+    with Error _ as error -> (
+      let constructor name =
+        match Scope.find e.scope name with
+        | Some { entity = Constructors _ | Synonym _; _ } -> true
+        | _ -> false
+      in
+      match pattern_tree () with
+      | tree when pending_prefix tree -> tree
+      | Mixfix.Operator (name, origin, _) as tree
+        when (not (qualified_operator origin)) && constructor name ->
+          tree
+      | _ | (exception Error _) -> raise error)
+  in
+  match (defined e tree, expr.form) with
+  | Some name, Parse.Raw_app atoms when not (awaited e name) -> (
+      match List.filter pending (readings ~sections:false e ctx atoms) with
+      | [ reading ] -> reading
+      | []
+        when match tree with
+             | Mixfix.Operator (_, origin, _) ->
+                 (not (qualified_operator origin))
+                 && operator_fields e ctx name origin = []
+             | _ -> false -> (
+          match pattern_tree () with
+          | reading when pending_prefix reading -> reading
+          | _ | (exception Error _) -> tree)
+      | _ -> tree)
+  | _ -> tree
+
 let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
   match tree with
   | Mixfix.Leaf { form = Parse.Ellipsis; _ } -> Lhs_ellipsis
@@ -327,7 +407,7 @@ let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
   | Mixfix.Leaf { form = Parse.Underscore; first; _ } ->
       Lhs_name ("_", first, [])
   | Mixfix.Leaf { form = Parse.Paren inner; _ } ->
-      lhs_of_tree e ctx (tree_of ~sections:false e ctx inner)
+      lhs_of_tree e ctx (lhs_tree e ctx inner)
   | Mixfix.Apply
       ( Mixfix.Leaf atom,
         (( Mixfix.Leaf { form = Parse.Paren _ | Parse.Ident; _ }
@@ -344,11 +424,7 @@ let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
     when projections_of e ctx atom <> [] ->
       let field = projections_of e ctx atom in
       applied e ctx
-        (Lhs_field
-           ( lhs_of_tree e ctx (tree_of ~sections:false e ctx record),
-             field,
-             atom,
-             [] ))
+        (Lhs_field (lhs_of_tree e ctx (lhs_tree e ctx record), field, atom, []))
         after
   | Mixfix.Apply (head, arguments) ->
       applied e ctx (lhs_of_tree e ctx head) arguments
@@ -381,90 +457,8 @@ and applied e ctx lhs arguments =
       applied e ctx (Lhs_field (lhs, field, inner, [])) rest
   | argument :: rest -> applied e ctx (extend_lhs e lhs argument) rest
 
-(* The function a tree would define as a clause head. *)
-let rec defined e (tree : Parse.expr Mixfix.tree) =
-  match tree with
-  | Mixfix.Operator (name, _, _) -> Some name
-  | Mixfix.Apply (head, _) -> defined e head
-  | Mixfix.Leaf ({ form = Parse.Ident; _ } as atom) when atom.first = atom.last
-    ->
-      Some (text e atom.first)
-  | _ -> None
-
-let awaited e name =
-  match Scope.find e.scope name with
-  | Some { entity = Global { id; _ }; _ } -> is_pending e id
-  | _ -> false
-
-(* A clause head defines a function whose signature is waiting. When a name
-   in it is also a part of an operator, the reading that does so is the one
-   meant: with a constructor [+] in scope, [a + b = …] still defines [_+_]. *)
 let lhs e ctx (clause : Parse.clause) =
-  let pending tree =
-    match defined e tree with Some name -> awaited e name | None -> false
-  in
-  let pattern_tree () =
-    tree_of ~sections:false ~constructors:true e ctx clause.lhs
-  in
-  (* A part of an ordinary operator can bind a pattern variable in the
-     arguments of a prefix function awaiting its clauses. The pattern
-     grammar retains constructor operators. Reserve field names for
-     copatterns too, even if a projection lacks an operand. *)
-  let pending_prefix = function
-    | Mixfix.Apply (head, arguments) when pending head ->
-        let reserved atom (notation : Mixfix.notation) =
-          Core.tick e.core;
-          Scope.is_conflicting notation.fixity
-          || operator_fields e ctx notation.name atom <> []
-        in
-        List.for_all
-          (function
-            | Mixfix.Leaf ({ Parse.form = Parse.Ident; _ } as atom)
-              when atom.first = atom.last ->
-                not
-                  (List.exists (reserved atom)
-                     (Scope.notations e.scope (text e atom.first)))
-            | _ -> true)
-          arguments
-    | _ -> false
-  in
-  let tree =
-    (* A clause head can name the function it defines by an operator. When
-       no reading succeeds, a let can still bind a constructor pattern, where
-       a part of another operator such as [_↭_] is a variable:
-       [let ps , ↭ = …]. *)
-    try tree_of ~sections:false e ctx clause.lhs
-    with Error _ as error -> (
-      let constructor name =
-        match Scope.find e.scope name with
-        | Some { entity = Constructors _ | Synonym _; _ } -> true
-        | _ -> false
-      in
-      match pattern_tree () with
-      | tree when pending_prefix tree -> tree
-      | Mixfix.Operator (name, origin, _) as tree
-        when (not (qualified_operator origin)) && constructor name ->
-          tree
-      | _ | (exception Error _) -> raise error)
-  in
-  let tree =
-    match (defined e tree, clause.lhs.form) with
-    | Some name, Parse.Raw_app atoms when not (awaited e name) -> (
-        match List.filter pending (readings ~sections:false e ctx atoms) with
-        | [ reading ] -> reading
-        | []
-          when match tree with
-               | Mixfix.Operator (_, origin, _) ->
-                   (not (qualified_operator origin))
-                   && operator_fields e ctx name origin = []
-               | _ -> false -> (
-            match pattern_tree () with
-            | reading when pending_prefix reading -> reading
-            | _ | (exception Error _) -> tree)
-        | _ -> tree)
-    | _ -> tree
-  in
-  lhs_of_tree e ctx tree
+  lhs_of_tree e ctx (lhs_tree e ctx clause.lhs)
 
 let with_argument (expr : Parse.expr) =
   let irrelevant, expr =

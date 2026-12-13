@@ -36,6 +36,24 @@ take {suc n} ∂ = ∂
 ok : take {2} 3 ≡ 3
 ok = refl
 |});
+  it "should bind an operator part inside a projected clause head" (fun () ->
+      let clauses =
+        {|record R : Set where
+  field
+    fun : ℕ
+    inv : ℕ
+open R
+select : ℕ → R
+fun (select is) = is
+inv (select is) = is
+|}
+      in
+      accepts ("postulate Reveal_·_is_ : ℕ → ℕ → ℕ → Set\n" ^ clauses);
+      let reject prefix =
+        rejects (prefix ^ clauses) "could not parse this operator application"
+      in
+      reject "data T : Set where\n  _is_ : ℕ → ℕ → T\n";
+      reject "record T : Set where\n  field _is_ : ℕ → ℕ\nopen T\n");
   it "should preserve projection and constructor patterns ahead of variables"
     (fun () ->
       let projection = {|record R : Set where

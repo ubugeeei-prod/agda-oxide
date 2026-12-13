@@ -1283,6 +1283,62 @@ test n i k = r n i
       reject (source "loop zero j" "loop n i" "n");
       reject (source "loop n j" "loop zero i" "n");
       reject (source "loop n j" "loop n i" "(suc n)"));
+  it "should infer a constant edge and check both vertices" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source vertices =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data D : Set where
+  north south : D
+select : {x y : D} {p : x ≡ y} → PathP (λ i → p i ≡ p i) (λ _ → x) (λ _ → y) → D
+select {x} _ = x
+test : D
+test = select |}
+        ^ vertices ^ {|(λ i j → north)
+ok : test ≡ north
+ok i = north
+|}
+      in
+      Source_cases.accepts ~options ~bare:true (source "");
+      List.iter
+        (fun vertices ->
+          Source_cases.rejects ~options ~bare:true (source vertices) "!= λ")
+        [ "{x = south} "; "{y = south} " ]);
+  it "should compare a mapped split after transport of its base reduces"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source side base argument =
+        {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Cubical.HCompU
+open import Agda.Builtin.Nat
+data D : Set where
+  pt : D
+  loop : pt ≡ pt
+data E (A : Set) : Set where
+  e : E A
+  edge : A → e ≡ e
+f : Nat → D → E Nat
+f n pt = e
+f n (loop i) = edge n i
+q : pt ≡ pt
+q i = primHComp (λ j → λ { (i = i0) → pt ; (i = i1) → loop j }) pt
+r : (n : Nat) → e {Nat} ≡ e
+r n i = primComp (λ _ → E Nat) (λ j → λ { (i = i0) → e ; (i = i1) → |}
+        ^ side ^ {| }) |} ^ base ^ {|
+test : (n : Nat) (i : I) → f |} ^ argument
+        ^ {| (q i) ≡ r n i
+test n i k = r n i
+|}
+      in
+      Source_cases.accepts ~options ~bare:true (source "edge n j" "e" "n");
+      let reject body =
+        Source_cases.rejects ~options ~bare:true body "at the endpoint i0"
+      in
+      reject (source "edge zero j" "e" "n");
+      reject (source "edge n j" "(edge n i)" "n");
+      reject (source "edge n j" "e" "(suc n)"));
   it "should map higher inductive splits over composition on every face"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

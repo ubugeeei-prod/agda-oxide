@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Suspension](history/2026_12_13_suspension/README.md) checks the suspension
+and join equivalences, bringing the upstream total to 510.
+
 [Join](history/2026_12_13_join/README.md) checks associativity and the
 Ganea isomorphism, bringing the upstream total to 508.
 

@@ -582,14 +582,14 @@ type operand_capture = {
   mutable next_operand : int;
 }
 
-(* The cubical builtins by which conversion compares partial elements only
-   where their face holds: [IsOne] and the interval's endpoints. Each is [-1]
-   until it is bound; only the endpoints of [endpoints] are used. *)
+(* Cubical operations used by conversion to restrict partial elements
+   and reconstruct compositions. Each identifier is [-1] until bound. *)
 type faces = {
   is_one : int;
   path : int;
   path_elim : int;
   union : int;
+  transport : int;
   endpoints : interval_names;
 }
 
@@ -598,6 +598,7 @@ let no_faces =
     is_one = -1;
     path_elim = -1;
     union = -1;
+    transport = -1;
     path = -1;
     endpoints = { zero = -1; one = -1; min = -1; max = -1 };
   }
