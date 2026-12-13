@@ -324,6 +324,63 @@ bad : ℕ → ℕ
 bad = Hidden._⊖ 2
 |}
         "not in scope: Hidden._⊖");
+  it "should select a qualified operator when its closing parts leave holes"
+    (fun () ->
+      let operators =
+        {|
+module Q where
+  Hom[_][_,_] : ℕ → ℕ → ℕ → ℕ
+  Hom[ a ][ b , c ] = a + b + c
+Hom[_][_,_] : ℕ → ℕ → ℕ → ℕ
+Hom[ a ][ b , c ] = a
+|}
+      in
+      let source result =
+        operators ^ {|
+sum : ℕ → ℕ → ℕ
+sum = Q.Hom[ 1 ][_,_]
+ok : sum 2 3 ≡ |}
+        ^ result ^ "\nok = refl\n"
+      in
+      accepts (source "6");
+      rejects (source "1") "!=<";
+      accepts
+        (operators
+       ^ {|
+one : ℕ → ℕ
+one = Q.Hom[ 1 ][ 2 ,_]
+ok : one 3 ≡ 6
+ok = refl
+|});
+      rejects (operators ^ "bad = Q.Hom[ 1 Q.][_,_]\n") "could not parse";
+      rejects
+        (operators ^ "open Q using (Hom[_][_,_])\nbad = Hom[ 1 ][_,_]\n")
+        "ambiguous name";
+      rejects
+        (operators
+       ^ {|
+module S where
+  foo : ℕ → ℕ → ℕ → ℕ
+  foo a b c = a + b + c
+  syntax foo a b c = Hom[ a ][ b , c ]
+bad : ℕ → ℕ → ℕ
+bad = S.Hom[ 1 ][_,_]
+|}
+        )
+        "a notation can only be used with all of its parts");
+  it "should keep the receiver supplied by a qualified record module" (fun () ->
+      accepts
+        {|
+record R : Set where
+  constructor pack
+  field Hom[_][_,_] : ℕ → ℕ → ℕ → ℕ
+open R using (Hom[_][_,_])
+module Q = R (pack (λ a b c → a + b + c))
+sum : ℕ → ℕ → ℕ
+sum = Q.Hom[ 1 ][_,_]
+ok : sum 2 3 ≡ 6
+ok = refl
+|});
   it "should ensure that operators of several parts have sections too"
     (fun () ->
       accepts

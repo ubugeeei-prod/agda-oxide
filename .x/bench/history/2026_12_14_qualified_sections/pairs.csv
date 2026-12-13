@@ -1,0 +1,17 @@
+workload,pair,build,wall_s,user_s,rss_bytes,instructions
+qualified_sections,1,after,0.06,0.05,22970368,607799670
+qualified_sections,1,before,0.06,0.05,22822912,607783564
+qualified_sections,2,before,0.06,0.05,23150592,607614117
+qualified_sections,2,after,0.06,0.05,22970368,607807243
+qualified_sections,3,after,0.06,0.05,23199744,607785809
+qualified_sections,3,before,0.07,0.05,23166976,607857640
+qualified_sections,4,before,0.07,0.06,23691264,608013626
+qualified_sections,4,after,0.06,0.05,23183360,607931855
+qualified_sections,5,after,0.06,0.05,23691264,608270794
+qualified_sections,5,before,0.06,0.05,23134208,607800215
+qualified_sections,6,before,0.07,0.05,23166976,609549901
+qualified_sections,6,after,0.07,0.05,23183360,608964887
+qualified_sections,7,after,0.06,0.05,22855680,608685580
+qualified_sections,7,before,0.06,0.05,23166976,609045472
+qualified_sections,8,before,0.06,0.05,23642112,609778291
+qualified_sections,8,after,0.06,0.05,22855680,609645597

@@ -90,6 +90,21 @@ qualified-left-section = refl
 qualified-right-section : (1 Alias.Right.⋄_) 2 ≡ 4
 qualified-right-section = refl
 
+-- The joined closing parts leave operands open without losing the
+-- receiver supplied by the module. No property of the operation is needed.
+record Ternary : Set where
+  field hom[_][_,_] : ℕ → ℕ → ℕ → ℕ
+
+module _ (r : Ternary) where
+  open Ternary using (hom[_][_,_])
+  module Bound = Ternary r
+
+  qualified-two-holes : ∀ x y z → (Bound.hom[ x ][_,_]) y z ≡ hom[_][_,_] r x y z
+  qualified-two-holes x y z = refl
+
+  qualified-one-hole : ∀ x y z → (Bound.hom[ x ][ y ,_]) z ≡ hom[_][_,_] r x y z
+  qualified-one-hole x y z = refl
+
 module _ (_⋄_ : ℕ → ℕ → ℕ) where
   qualified-left : (1 Alias.Left.⋄ 2 Alias.Left.⋄ 3) ≡ 11
   qualified-left = refl

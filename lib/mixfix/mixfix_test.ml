@@ -497,6 +497,53 @@ let () =
       (* Parts out of order are no token. *)
       equal_string ~expected:"(c ≈_⟦_⟧)" (resolve "c ≈_⟦_⟧");
       equal_string ~expected:"error at 2" (resolve "c ⟦_≈_⟧ ⟧"));
+  it "should retain a qualified head when a delimiter opens holes" (fun () ->
+      let resolve name tokens =
+        let op = Option.get (Mixfix.notation name (fixity Mixfix.Non 0.0)) in
+        Mixfix.resolve (tokens [ op ])
+      in
+      let hom tail =
+        resolve "Hom[_][_,_]" (fun ops ->
+            Array.append
+              [|
+                Mixfix.Qualified_part ("Q.Hom[", "Hom[", ops); Mixfix.Atom "x";
+              |]
+              (tail ops))
+      in
+      (match
+         hom (fun ops ->
+             [| Mixfix.Joined ("][_,_]", [ "]["; ","; "]" ], ops) |])
+       with
+      | Ok (Mixfix.Section_holes (_, "Q.Hom[", [ 1; 2 ], [ Mixfix.Leaf "x" ]))
+        ->
+          ()
+      | _ -> fail "two missing operands");
+      (match
+         hom (fun ops ->
+             [|
+               Mixfix.Part ("][", "][", ops);
+               Mixfix.Atom "y";
+               Mixfix.Joined (",_]", [ ","; "]" ], ops);
+             |])
+       with
+      | Ok
+          (Mixfix.Section
+            (Mixfix.Within 2, _, "Q.Hom[", [ Mixfix.Leaf "x"; Mixfix.Leaf "y" ]))
+        ->
+          ()
+      | _ -> fail "one missing operand");
+      match
+        resolve "pick_then_else_" (fun ops ->
+            [|
+              Mixfix.Qualified_part ("Q.pick", "pick", ops);
+              Mixfix.Atom "x";
+              Mixfix.Joined ("then_else_", [ "then"; "else"; "" ], ops);
+            |])
+      with
+      | Ok (Mixfix.Section_holes (_, "Q.pick", [ 1; 2 ], [ Mixfix.Leaf "x" ]))
+        ->
+          ()
+      | _ -> fail "inner and trailing missing operands");
   it "should keep joined holes open in a section with an open outer hole"
     (fun () ->
       let section name tokens =

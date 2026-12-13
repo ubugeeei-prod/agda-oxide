@@ -70,15 +70,15 @@ type 'atom tree =
       (** The operator's name, the atom of its first part, and one argument per
           hole in order. *)
   | Section of side * string * 'atom * 'atom tree list
-      (** An operator with one hole left open, the atom of the token that left
-          it open, and the arguments of the other holes in order. *)
+      (** An operator with one hole left open, the atom of its first part and
+          the arguments of the other holes in order. *)
   | Section_ends of string * 'atom * 'atom * 'atom tree list
       (** An operator with its first and last holes open, the atoms of both
           opening tokens in order, and the arguments of the middle holes. *)
   | Section_holes of string * 'atom * int list * 'atom tree list
-      (** An operator with two or more inner holes open, the atom of the token
-          that left them open, the indices of those holes in ascending order,
-          and the arguments of the other holes in order. *)
+      (** An operator with two or more holes open, the atom of its first part,
+          the indices of those holes in ascending order, and the arguments of
+          the other holes in order. *)
   | Section_operand of 'atom * int
       (** An inserted operand, with its origin and binder level. The resolver
           produces sections with open holes for the caller to fill. *)

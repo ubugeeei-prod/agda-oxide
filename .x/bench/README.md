@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Qualified sections](history/2026_12_14_qualified_sections/README.md) restore the correct record receiver in Cubical’s `Displayed.Weaken` and bring upstream coverage to 775 of 1,257 modules.
+
 [Dependent families and their importers](history/2026_12_14_library_families/README.md) add 79 files, bringing agda-unimath to 1,648 of 3,071 (53.66%).
 
 [Local definitions in mixed projection clauses](history/2026_12_14_mixed_locals/README.md) unlocked finite well-ordering and three importers.

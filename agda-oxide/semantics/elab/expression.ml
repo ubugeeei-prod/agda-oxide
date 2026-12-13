@@ -2433,6 +2433,15 @@ and head_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
          is the notation of that module. *)
       match Operators.notation_entry e ctx name origin with
       | Some { entity = Session.Notation notation; _ } ->
+          (* A plain delimiter may also belong to an operator with open
+             holes. A qualified syntax declaration still needs every operand. *)
+          if
+            List.exists
+              (function Mixfix.Section_operand _ -> true | _ -> false)
+              arguments
+          then
+            Session.fail e origin.first
+              "a notation can only be used with all of its parts";
           let holes = Array.of_list arguments in
           let binder index =
             match holes.(index) with

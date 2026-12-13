@@ -751,71 +751,40 @@ let resolve ?(max_steps = 1_000_000) (tokens : 'atom token array) =
     let rec close = function
       | (Leaf _ | Section_operand _) as leaf -> leaf
       | Apply (head, arguments) -> Apply (close head, List.map close arguments)
-      | Section (side, name, origin, arguments) ->
+      | Section (side, name, origin, arguments) -> (
           (* The plain resolver leaves only an outer hole open. *)
-          let before = side = Before in
-          reopen
-            (Section (side, name, origin, List.map close arguments))
-            name
-            (fun index -> if before then index + 1 else index)
-            [ (if before then 0 else List.length arguments) ]
-            arguments
-      | Section_ends (name, left, right, arguments) ->
-          reopen
-            (Section_ends (name, left, right, List.map close arguments))
-            name
-            (fun index -> index + 1)
-            [ 0; List.length arguments + 1 ]
-            arguments
+          let holes, others =
+            collect ~before:(side = Before) ~after:(side = After) arguments
+          in
+          match holes with
+          | [ _ ] -> Section (side, name, origin, others)
+          | _ -> Section_holes (name, origin, holes, others))
+      | Section_ends (name, left, right, arguments) -> (
+          let holes, others = collect ~before:true ~after:true arguments in
+          match holes with
+          | [ _; _ ] -> Section_ends (name, left, right, others)
+          | _ -> Section_holes (name, left, holes, others))
       | Section_holes (name, origin, holes, arguments) ->
           Section_holes (name, origin, holes, List.map close arguments)
       | Operator (name, origin, arguments) -> (
-          let open_holes =
-            List.concat
-              (List.mapi
-                 (fun index -> function
-                   | Leaf atom when marked atom -> [ (index, atom) ]
-                   | _ -> [])
-                 arguments)
-          in
-          let others =
-            List.filteri
-              (fun index _ ->
-                not
-                  (List.exists
-                     (fun (hole, _) -> Int.equal hole index)
-                     open_holes))
-              arguments
-            |> List.map close
-          in
-          match open_holes with
-          | [] -> Operator (name, origin, List.map close arguments)
-          | [ (index, atom) ] -> Section (Within index, name, atom, others)
-          | (_, atom) :: _ ->
-              Section_holes (name, atom, List.map fst open_holes, others))
-    (* A section with marked arguments as well: every open hole, in order. *)
-    and reopen section name hole outer arguments =
-      let marked_holes =
-        List.concat
-          (List.mapi
-             (fun index -> function
-               | Leaf atom when marked atom -> [ (hole index, atom) ]
-               | _ -> [])
-             arguments)
+          let holes, others = collect ~before:false ~after:false arguments in
+          match holes with
+          | [] -> Operator (name, origin, others)
+          | [ index ] -> Section (Within index, name, origin, others)
+          | _ -> Section_holes (name, origin, holes, others))
+    (* A joined delimiter marks positions only. Keep the first part for
+       qualified lookup and close each retained subtree exactly once. *)
+    and collect ~before ~after arguments =
+      let rec loop index holes others = function
+        | [] ->
+            ( List.rev_append holes (if after then [ index ] else []),
+              List.rev others )
+        | Leaf atom :: rest when marked atom ->
+            loop (index + 1) (index :: holes) others rest
+        | argument :: rest ->
+            loop (index + 1) holes (close argument :: others) rest
       in
-      match marked_holes with
-      | [] -> section
-      | (_, atom) :: _ ->
-          let others =
-            List.filter
-              (function Leaf atom -> not (marked atom) | _ -> true)
-              arguments
-          in
-          Section_holes
-            ( name,
-              atom,
-              List.sort Int.compare (outer @ List.map fst marked_holes),
-              List.map close others )
+      if before then loop 1 [ 0 ] [] arguments else loop 0 [] [] arguments
     in
     match resolve_plain ~max_steps (Array.of_list (List.rev !expanded)) with
     | Ok tree -> Ok (close tree)
