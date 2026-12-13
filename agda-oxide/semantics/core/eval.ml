@@ -1373,8 +1373,8 @@ and eval_application st env head first rest =
 
 (* The point is evaluated first. Once it selects an endpoint the other
    inputs are unnecessary. In the interior try the path before building
-   its type and endpoints. A neutral retains the original six arguments,
-   even when forcing the point or path changed its head. *)
+   its type and endpoints. Keep the original arguments except when
+   forcing the path exposes a constructor needed by a later split. *)
 and eval_path st env id level family left right path first rest =
   tick st;
   let point = force st first in
@@ -1391,8 +1391,9 @@ and eval_path st env id level family left right path first rest =
           let left = eval st env left in
           let family = eval st env family in
           let level = eval st env level in
+          let stored = match path with VCon _ -> path | _ -> original in
           interval_stuck id
-            (level :: family :: left :: right :: original :: first :: rest)
+            (level :: family :: left :: right :: stored :: first :: rest)
             [ point; path ])
 
 (* Reading a spine from right to left often visits the enclosing

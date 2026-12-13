@@ -3401,7 +3401,15 @@ let () =
         let endpoints =
           Eval.Line_faces (point, Eval.eval st [] zero, Eval.eval st [] one)
         in
-        assert_eq ~expected:(Some (line, [ point; payload ], endpoints)) actual;
+        let expected = Some (line, [ point; payload ], endpoints) in
+        assert_eq ~expected actual;
+        (* A retained application can expose the constructor immediately,
+           before the interval eliminator has ever blocked. *)
+        let result = VCon (line, [ payload ]) in
+        let wrapped = VCall (line, [ EApp payload ], result) in
+        let apply = call (Def level_zero) set zero one (Var 1) (Var 0) in
+        let interior = Eval.eval st [ point; wrapped ] apply in
+        assert_eq ~expected (Eval.path_constructor st interior);
         st.metas.(hole).solution <- None;
         assert_eq ~expected:term (Eval.quote st 1 blocked)
       in

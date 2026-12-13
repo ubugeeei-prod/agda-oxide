@@ -231,6 +231,34 @@ module _ (A : Set) (a b : A) where
       rejects ~bare:true (square "Tag b (λ i j → h j i)") "a != b of type A";
       rejects ~bare:true (ordinary "Tag a (λ i j → h j i)") "h i0 i != a";
       rejects ~bare:true (square "Family (λ i j → h i j ≡ i)") "I !=< A");
+  it "should split on a path constructor returned by a function" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let source target =
+        {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data S : Set where
+  base : S
+  edge : Nat → base ≡ base
+step : S → S
+step base = base
+step (edge n i) = edge n i
+alias : Nat → base ≡ base
+alias n = edge n
+go : base ≡ base → I → S
+go p i = step (p i)
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} _ = x
+goal : (n : Nat) (i : I) → go (alias n) i ≡ |}
+        ^ target ^ "\ngoal n i = refl\n"
+      in
+      accepts ~bare:true ~options (source "edge n i");
+      let reject target =
+        rejects ~bare:true ~options (source target) "!=< PathP"
+      in
+      reject "edge (suc n) i";
+      reject "base";
+      reject "edge n (primINeg i)");
   it "should wait for the domain of a grouped path lambda" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source ?(arg = "q") domain body =
