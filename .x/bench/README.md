@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Free groups](history/2026_12_13_free_groups/README.md)
+bring upstream Cubical to 710 confirmed modules.
+
 [Singletons in iterative sets](history/2026_12_13_singletons/README.md)
 bring upstream Cubical to 709 confirmed modules.
 
