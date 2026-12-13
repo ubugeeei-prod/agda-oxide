@@ -17,7 +17,10 @@ let () =
           require (result.status = Exec.Exited 0) result.stderr;
           assert_eq ~expected:(Buffer.contents expected) result.stdout)
         [
-          [ "--check" ]; [ "--primitive"; "--check" ]; [ "--fixed"; "--check" ];
+          [ "--check" ];
+          [ "--partial"; "--check" ];
+          [ "--primitive"; "--check" ];
+          [ "--fixed"; "--check" ];
         ]);
   let rows file =
     In_channel.with_open_bin file In_channel.input_lines

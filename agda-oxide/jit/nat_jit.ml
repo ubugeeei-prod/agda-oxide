@@ -34,6 +34,18 @@ let tail_arguments id term =
   in
   collect term [] 0
 
+(* A top-level unary body is closed before its first binder. Applying
+   that body to slot zero cannot capture an outer variable. Use the same
+   tree on the discovery pass and when reconstructing a loop call. *)
+let natural_tree checked ~datatype ~arity id =
+  match Scalar.natural_function checked ~datatype ~arity id with
+  | Core.Body (Core.Lam (binder, body)) when arity = 1 && Scalar.explicit binder
+    ->
+      Core.Bind (Core.Body body)
+  | Core.Body ((Core.Con _ | Core.Def _ | Core.App _) as head) when arity = 1 ->
+      Core.Bind (Core.Body (Core.App (head, Core.Var 0)))
+  | tree -> tree
+
 type t = Native of Cranelift.unary | Portable of plan
 
 let build checked entry target =
@@ -155,7 +167,7 @@ let build checked entry target =
           assign (fun dst -> Split { dst; test; zero; successor })
       | _ -> Scalar.unsupported "expected an exhaustive natural function"
     in
-    bind [] 0 arguments (Scalar.natural_function checked ~datatype ~arity id)
+    bind [] 0 arguments (natural_tree checked ~datatype ~arity id)
   and argument owner env term =
     visit ();
     read owner env term
@@ -273,7 +285,7 @@ let build checked entry target =
         if id = entry then [| Input |]
         else (
           Scalar.earlier ~owner:entry id;
-          match Scalar.natural_function checked ~datatype ~arity:1 entry with
+          match natural_tree checked ~datatype ~arity:1 entry with
           | Core.Bind (Core.Body term) -> (
               visit ();
               visit ();
@@ -286,9 +298,7 @@ let build checked entry target =
       in
       let arity = Array.length initial in
       if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";
-      match
-        split id arity 0 (Scalar.natural_function checked ~datatype ~arity id)
-      with
+      match split id arity 0 (natural_tree checked ~datatype ~arity id) with
       | Some (bound, slot, z, s) ->
           for _ = 1 to bound + 1 do
             visit ()

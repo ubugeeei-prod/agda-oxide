@@ -532,6 +532,8 @@ the same workload.
 
 ## Native execution
 
+[Unary definitions](history/2026_12_14_unary_bodies/README.md) compare explicit arguments, partial applications and lambdas in the JIT and AOT compiler.
+
 [Fixed parameters](history/2026_12_14_fixed_parameters/README.md) compare unary and three-argument recurrences over the same triangular sums.
 
 [Loop state](history/2026_12_14_loop_state/README.md) compares JIT, portable and linked triangular number programs before and after sharing the loop test.

@@ -937,6 +937,32 @@ int main(void) {
   return agx_entry_nat(16) != -1 || agx_entry_nat(-1) != -1;
 }
 |});
+  it "should compile an unsaturated power as a unary entry" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+pow : N.Nat → N.Nat → N.Nat
+pow b N.zero = 1
+pow b (N.suc k) = N._*_ b (pow b k)
+
+main : N.Nat → N.Nat
+main = pow 2
+|}
+      in
+      Exec.with_directory (fun directory ->
+          let program = Filename.concat directory "powers" in
+          ignore
+            (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+          let check code args expected =
+            let jit = run_with_exit ~input code [ "run"; "--nat"; args; "-" ] in
+            let aot = Exec.run [ program; args ] in
+            require (aot.status = Exec.Exited code) aot.stderr;
+            equal_string ~expected jit.stdout;
+            equal_string ~expected aot.stdout
+          in
+          check 0 "0,1,10,61" "1\n2\n1024\n2305843009213693952\n";
+          check 1 "1,62" ""));
   it "should link a bounded tail loop and report exhaustion before output"
     (fun () ->
       let input =

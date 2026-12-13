@@ -332,6 +332,31 @@ main (N.suc (N.suc n)) = N._*_ n n
           assert_eq ~expected:(Error Scalar.out_of_range)
             (Nat_jit.call code max_int);
           assert_eq ~expected:(Ok 1) (Nat_jit.call code 0)));
+  it "should supply the runtime input to a closed unary definition" (fun () ->
+      let entry term = "main : N.Nat → N.Nat\nmain = " ^ term ^ "\n" in
+      List.iter
+        (fun term ->
+          both
+            ("pow : N.Nat → N.Nat → N.Nat\n\
+              pow b N.zero = 1\n\
+              pow b (N.suc k) = N._*_ b (pow b k)\n" ^ entry term)
+            (fun code ->
+              assert_eq
+                ~expected:(Ok [| 1; 4; 1 lsl 61 |])
+                (Nat_jit.batch code [| 0; 2; 61 |]);
+              assert_eq ~expected:(Error Scalar.out_of_range)
+                (Nat_jit.batch code [| 1; 62 |])))
+        [ "pow 2"; "λ n → pow 2 n" ];
+      both
+        ("dec : N.Nat → N.Nat\ndec = N._-_ 7\n" ^ entry "dec")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 7; 4; 0 |])
+            (Nat_jit.batch code [| 0; 3; 8 |]));
+      both (entry "N.suc") (fun code ->
+          assert_eq ~expected:(Ok 43) (Nat_jit.call code 42);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code max_int)));
   it "should bind the predecessor before later fixed parameters" (fun () ->
       let scale =
         "scale : N.Nat → N.Nat → N.Nat → N.Nat\n\
@@ -372,6 +397,10 @@ main (N.suc (N.suc n)) = N._*_ n n
            swap a N.zero b = a\n\
            swap a (N.suc k) b = N.suc (swap b k a)\n" ^ main "swap 1 x 2";
           "postulate main : N.Nat → N.Nat\n";
+          "postulate op : N.Nat → N.Nat → N.Nat\n\
+           main : N.Nat → N.Nat\n\
+           main = op 5\n";
+          "{-# NON_TERMINATING #-}\nmain : N.Nat → N.Nat\nmain = main\n";
           "main : N.Nat\nmain = 0\n";
           "main : {x : N.Nat} → N.Nat\nmain {x} = x\n";
           "{-# NON_TERMINATING #-}\n\

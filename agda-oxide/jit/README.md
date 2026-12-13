@@ -224,6 +224,11 @@ The empty product is 1. The result for 16 exceeds the supported range.
 The decreasing argument may come before, between or after the fixed
 parameters. Every recursive call must use its immediate predecessor.
 
+For powers of two, replace the last clause with `main = pow 2`.
+Both backends supply the exponent at runtime. The same commands then
+print 1, 4, 8 and 32768. The forms `main n = pow 2 n` and
+`main = λ n → pow 2 n` produce [the same code](../../.x/bench/history/2026_12_14_unary_bodies/README.md).
+
 ## Generating code during checking
 
 `ag2o check --eval-mode reference|cached|native|projection FILE` selects an
