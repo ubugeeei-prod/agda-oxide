@@ -6,7 +6,7 @@ and Cubical.Data.Equality (a re-export) at f92da774. The former
 had stopped at line 88. Its private tests cover the constant loop,
 one turn, two turns and three inverse turns.
 
-The [cumulative list](checked.txt) adds three files to the
+The [cumulative list](checked.txt) adds 22 files to the
 [previous 527](../2026_12_13_truncated_types/README.md).
 Run agx check on Cubical/Data/Equality/S1.agda,
 Cubical/Data/Equality.agda and Cubical/Categories/Category/Base.agda
@@ -33,6 +33,25 @@ The importer SHA-256 is
 Run this check in ordinary mode. Adding --double-check to the reduced
 Boolean example failed with ShouldBePath in the library dependency
 Cubical.Foundations.Prelude at line 588.
+
+## Category imports at 3e4cc94b
+
+The [first batch](first.txt) includes the three checks above.
+All 22 files passed in one reference invocation with five jobs and
+empty stderr. The names and order also match the imports in Checked392
+(SHA-256 `1f68b38d2106db150e9957a0d9a18b5c16f57fe365307976355f4edcfd96d98c`).
+Agda 2.8.0 accepted that importer in ordinary mode. Run both checks
+with the same roots and options as above, in list order.
+Among the initial 25 candidates HoTT-UF failed at line 93, and two
+checks reached an unsolved argument in Instances.Discrete at line 53.
+
+In the same build, reference, native, cached and projection evaluators
+replayed the previously successful 171 Cubical v0.9 and 103 agda2hs
+source paths with two jobs and identical success lines. The standard library replay
+also succeeded on all 1,187 files in reference mode. The two batches
+of 1,024 and 163 paths used three jobs. The success and warning streams
+matched the [previous run](../2026_12_13_truncated_types/projects.md#reproduction)
+byte for byte.
 
 ## Level inference
 

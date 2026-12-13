@@ -73,3 +73,12 @@ with Accepted381 for agda-unimath. Its 519 imports passed --double-check
 with importer SHA-256
 `2eb96618b460b94de8e3049f0318ebd81de422060ee955f9698a255ffb755f39`.
 The 75 agda-prelude paths are unchanged.
+
+The 333 TypeTopology imports in Accepted381 also passed Agda 2.8.0
+in ordinary mode, with --no-libraries -i source and --rewriting in
+the importer. Its SHA-256 is
+`94a3324929de9f6a491c0cfbc1db1d9581af17e0d52d0a4b3197ee8c600e1747`.
+With --double-check, Agda reported a generalization failure
+(UnequalSorts) at Naturals/Order.lagda line 59. This is an
+ordinary source check for those imports. The extra internal check
+remains open.
