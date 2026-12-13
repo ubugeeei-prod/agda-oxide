@@ -8,7 +8,13 @@ Checked346Em, SHA-256
 `55230bf9fcdbfcb3bdb8935a8c8987cdc9c5a89cdadeafe605cd0f898585cbb6`.
 Reference, native, cached and projection gave identical output for
 the new module (26 definitions) and the previous five additions.
-The [520 paths](checked.txt) are a cumulative lower bound on f92da774.
+A further search at 68cc7ec9 found Homotopy.Prespectrum,
+Homotopy.Serre.PointedHITs, Homotopy.Spectrum and
+Homotopy.Spectrum.Truncation. All four evaluators agreed on the
+definition counts (18, 3, 16 and 8). Agda 2.8.0 checked the four
+imports in order as Checked353New with SHA-256
+`e155298d6e54a7aac2cadcac76548f4125ef475ac66c6bd1013d09194e932816`.
+The [524 paths](checked.txt) are a cumulative lower bound on f92da774.
 All four modes reproduced the pinned 171 Cubical and 103 agda2hs
 successes with identical definition counts.
 
