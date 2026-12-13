@@ -1,9 +1,20 @@
-(* A straight-line assignment is emitted exactly once per arithmetic node.
+(* An assignment is emitted exactly once per arithmetic or split node.
    Helpers refer to their argument registers, so neither duplication nor
    discarding an argument changes its admission or overflow checks. *)
 type operand = Input | Literal of int | Register of int
-type instruction = { op : Scalar.arithmetic; left : operand; right : operand }
-type plan = { steps : instruction array; output : operand }
+
+type instruction =
+  | Binary of {
+      dst : int;
+      op : Scalar.arithmetic;
+      left : operand;
+      right : operand;
+    }
+  | Split of { dst : int; test : operand; zero : block; successor : block }
+
+and block = { steps : instruction array; output : operand }
+
+type plan = { slots : int; body : block }
 type t = Native of Cranelift.unary | Portable of plan
 
 let lower checked entry =
@@ -20,22 +31,56 @@ let lower checked entry =
     if !remaining = 0 then raise_notrace (Scalar.Refused Scalar.Resource_limit);
     decr remaining
   in
-  let emit op left right =
-    let result = Register !count in
+  let assign step =
+    let dst = !count in
     incr count;
-    instructions := { op; left; right } :: !instructions;
-    result
+    instructions := step dst :: !instructions;
+    Register dst
+  in
+  let emit op left right =
+    assign (fun dst -> Binary { dst; op; left; right })
+  in
+  (* Each branch reads the preceding registers and writes its own slots.
+     Both share the admission budget, even if the test is a literal. *)
+  let block build =
+    let previous = !instructions in
+    instructions := [];
+    let output = build () in
+    let steps = Array.of_list (List.rev !instructions) in
+    instructions := previous;
+    { steps; output }
   in
   let rec invoke id arguments =
     let arity = List.length arguments in
-    let rec bind n tree =
+    let rec bind env size pending tree =
       visit ();
-      match tree with
-      | Core.Bind body when n > 0 -> bind (n - 1) body
-      | Core.Body body when n = 0 -> read id arguments body
-      | _ -> Scalar.unsupported "expected a straight-line natural function"
+      match (tree, pending) with
+      | Core.Bind body, arg :: rest -> bind (arg :: env) (size + 1) rest body
+      | Core.Body body, [] -> read id env body
+      | Core.Bound (Core.Var i, body), _ when i >= 0 && i < size ->
+          bind (List.nth env i :: env) (size + 1) pending body
+      | ( Core.Split
+            {
+              slot;
+              data;
+              branches = [: Some (0, z); Some (1, s) :];
+              index_refinements = None;
+            },
+          _ )
+        when data = datatype && slot >= 0 && slot < size ->
+          (* Case slots count from the oldest binding. The predecessor
+             goes above all current bindings, before any later parameters. *)
+          let test = List.nth env (size - slot - 1) in
+          let zero = block (fun () -> bind env size pending z) in
+          let successor =
+            block (fun () ->
+                let pred = emit Scalar.Minus test (Literal 1) in
+                bind (pred :: env) (size + 1) pending s)
+          in
+          assign (fun dst -> Split { dst; test; zero; successor })
+      | _ -> Scalar.unsupported "expected an exhaustive natural function"
     in
-    bind arity (Scalar.natural_function checked ~datatype ~arity id)
+    bind [] 0 arguments (Scalar.natural_function checked ~datatype ~arity id)
   and read owner env term =
     visit ();
     match term with
@@ -63,7 +108,7 @@ let lower checked entry =
         match Scalar.definition checked id with
         | _, Core.Function { builtin = Some _; _ } ->
             emit (Scalar.arithmetic checked datatype id) left right
-        | _ -> invoke id [ right; left ])
+        | _ -> invoke id [ left; right ])
     | Core.App (head, last) ->
         (* The unary and binary cases avoid building an argument spine.
            For longer calls, evaluate from the first argument to the last
@@ -75,7 +120,7 @@ let lower checked entry =
               collect fn (arg :: args) (arity + 1)
           | Core.Def id ->
               Scalar.earlier ~owner id;
-              invoke id (List.rev_map (read owner env) args)
+              invoke id (List.map (read owner env) args)
           | _ ->
               Scalar.unsupported
                 "expected a first-order natural call with at most 64 arguments"
@@ -83,26 +128,31 @@ let lower checked entry =
         collect head [ last ] 1
     | _ -> Scalar.unsupported "unsupported runtime natural expression"
   in
-  let output = invoke entry [ Input ] in
-  { steps = Array.of_list (List.rev !instructions); output }
+  let body = block (fun () -> invoke entry [ Input ]) in
+  { slots = !count; body }
 
-let interpret plan input =
-  let registers = Array.make (Array.length plan.steps) 0 in
+let rec evaluate registers input body =
   let get = function
     | Input -> input
     | Literal n -> n
     | Register i -> registers.(i)
   in
-  Array.iteri
-    (fun i { op; left; right } ->
-      let x = get left and y = get right in
-      registers.(i) <-
-        (match op with
-        | Scalar.Plus -> Core.checked_add x y
-        | Scalar.Minus -> max 0 (x - y)
-        | Scalar.Times -> Core.checked_mul x y))
-    plan.steps;
-  get plan.output
+  for i = 0 to Array.length body.steps - 1 do
+    match body.steps.(i) with
+    | Split { dst; test; zero; successor } ->
+        let arm = if get test = 0 then zero else successor in
+        registers.(dst) <- evaluate registers input arm
+    | Binary { dst; op; left; right } ->
+        let x = get left and y = get right in
+        registers.(dst) <-
+          (match op with
+          | Scalar.Plus -> Core.checked_add x y
+          | Scalar.Minus -> max 0 (x - y)
+          | Scalar.Times -> Core.checked_mul x y)
+  done;
+  get body.output
+
+let interpret plan input = evaluate (Array.make plan.slots 0) input plan.body
 
 let compile plan =
   let builder = Cranelift.create ~max_words:16_384 () in
@@ -112,7 +162,7 @@ let compile plan =
   let binary = Cranelift.binary block in
   let compare = Cranelift.compare block in
   let zero = literal 0 and one = literal 1 and limit = literal max_int in
-  let registers = Array.make (Array.length plan.steps) zero in
+  let registers = Array.make plan.slots zero in
   let get = function
     | Input -> args.(0)
     | Literal n -> literal n
@@ -127,23 +177,44 @@ let compile plan =
     guard (compare Cranelift.Unsigned_less limit n);
     n
   in
-  Array.iteri
-    (fun i { op; left; right } ->
-      let x = get left and y = get right in
-      registers.(i) <-
-        (match op with
-        | Scalar.Plus -> bounded (binary Cranelift.Add x y)
-        | Scalar.Times ->
-            let high = binary Cranelift.Unsigned_mul_high x y in
-            guard (compare Cranelift.Not_equal high zero);
-            bounded (binary Cranelift.Mul x y)
-        | Scalar.Minus ->
-            let borrow = compare Cranelift.Unsigned_less x y in
-            binary Cranelift.And (binary Cranelift.Sub x y)
-              (binary Cranelift.Sub borrow one)))
-    plan.steps;
+  let rec run body =
+    Array.iter step body.steps;
+    get body.output
+  and step = function
+    | Split { dst; test; zero = base; successor } ->
+        (* The single-block bridge admits only total arithmetic. Execute
+           both arms from the same incoming failure flag. Only the selected
+           value and flag can reach the continuation. *)
+        let is_zero = compare Cranelift.Equal (get test) zero in
+        let mask = binary Cranelift.Sub zero is_zero in
+        let select x y =
+          binary Cranelift.Xor y
+            (binary Cranelift.And mask (binary Cranelift.Xor x y))
+        in
+        let incoming = !failed in
+        let x = run base in
+        let base_failed = !failed in
+        failed := incoming;
+        let y = run successor in
+        failed := select base_failed !failed;
+        registers.(dst) <- select x y
+    | Binary { dst; op; left; right } ->
+        let x = get left and y = get right in
+        registers.(dst) <-
+          (match op with
+          | Scalar.Plus -> bounded (binary Cranelift.Add x y)
+          | Scalar.Times ->
+              let high = binary Cranelift.Unsigned_mul_high x y in
+              guard (compare Cranelift.Not_equal high zero);
+              bounded (binary Cranelift.Mul x y)
+          | Scalar.Minus ->
+              let borrow = compare Cranelift.Unsigned_less x y in
+              binary Cranelift.And (binary Cranelift.Sub x y)
+                (binary Cranelift.Sub borrow one))
+  in
+  let result = run plan.body in
   Cranelift.return block
-    (binary Cranelift.Or (get plan.output) (binary Cranelift.Sub zero !failed));
+    (binary Cranelift.Or result (binary Cranelift.Sub zero !failed));
   Cranelift.unary builder ~entry
 
 let prepare ?(native = true) checked ~entry =

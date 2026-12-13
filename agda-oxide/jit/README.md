@@ -101,10 +101,23 @@ main n = N._-_ (square n) 2
 The [natural runtime](nat_jit.mli) lowers an explicit unary `Nat → Nat`
 entry once and passes each number as a runtime argument. It supports
 representable literals, zero, successor, addition, truncated subtraction,
-multiplication, closed definitions and earlier straight-line helpers
-with up to 64 explicit natural arguments. The 256-visit limit includes helper bodies.
-Recursion, case splits and active rewrite rules on those heads are refused.
-Any overflowing intermediate rejects the batch before output.
+multiplication, closed definitions and earlier helpers with up to 64
+explicit natural arguments. Functions can split on zero and successor,
+including nested patterns. Both arms and helper bodies share a budget of
+256 visits. Recursion and active rewrite rules on those heads are refused.
+Overflow on the selected path rejects the batch before output.
+
+For example, replace `main` above with the following clauses.
+The inputs `0,2,7` now give `7,1,36`.
+
+```agda
+main : N.Nat → N.Nat
+main N.zero = 7
+main (N.suc n) = square n
+```
+
+The [case measurements](../../.x/bench/history/2026_12_14_natural_cases/README.md)
+compare one batch with repeated use of a prepared function.
 
 `Nat_jit.prepare` uses Cranelift on supported hosts. If executable mappings
 are unavailable, or the caller passes `~native:false`, the same operations

@@ -460,6 +460,8 @@ the same workload.
 
 ## Native execution
 
+[Runtime natural cases](history/2026_12_14_natural_cases/README.md) compare native and portable execution with nested case support.
+
 [Runtime helpers with up to 64 arguments](../decisions/1174_runtime_helper_arguments.md)
 kept the existing 4,096-input batch at a median of 0.02 s.
 

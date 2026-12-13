@@ -184,6 +184,29 @@ main n = N._-_ (square n) 2
         "cannot be combined";
       containing (run 2 [ "--nat"; "1"; "--vector"; "2" ]).stderr
         "cannot be combined");
+  it "should select a natural case at runtime without publishing partial output"
+    (fun () ->
+      let header = "module test where\nimport Agda.Builtin.Nat as N\n" in
+      let run input code values =
+        run_with_exit ~input:(header ^ input) code
+          [ "run"; "--nat"; values; "-" ]
+      in
+      let cases =
+        "main : N.Nat → N.Nat\nmain N.zero = 7\nmain (N.suc n) = N._*_ n n\n"
+      in
+      equal_string ~expected:"7\n0\n1\n25\n7\n" (run cases 0 "0,1,2,6,0").stdout;
+      let over = run cases 1 "0,4294967297" in
+      equal_string ~expected:"" over.stdout;
+      containing over.stderr "natural intermediate exceeds";
+      let unknown =
+        "postulate x : N.Nat\n\
+         main : N.Nat → N.Nat\n\
+         main N.zero = 7\n\
+         main (N.suc _) = x\n"
+      in
+      let refused = run unknown 1 "0" in
+      equal_string ~expected:"" refused.stdout;
+      containing refused.stderr "cannot lower main");
   it "should run a checked successor-indexed vector projection" (fun () ->
       let input =
         {|module test where

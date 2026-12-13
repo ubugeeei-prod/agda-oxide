@@ -94,6 +94,70 @@ let () =
           assert_eq ~expected:(Ok 42) (Nat_jit.call code 0);
           assert_eq ~expected:(Error Scalar.out_of_range)
             (Nat_jit.call code max_int)));
+  it "should distinguish zero and successive predecessors in one entry"
+    (fun () ->
+      both
+        "main : N.Nat → N.Nat\n\
+         main N.zero = 7\n\
+         main (N.suc N.zero) = 11\n\
+         main (N.suc (N.suc n)) = n\n" (fun code ->
+          List.iter
+            (fun (input, expected) ->
+              assert_eq ~expected:(Ok expected) (Nat_jit.call code input))
+            [ (0, 7); (1, 11); (2, 0); (42, 40); (max_int, max_int - 2) ]));
+  it
+    "should bind predecessors before later parameters and select computed cases"
+    (fun () ->
+      let body =
+        "choose : N.Nat → N.Nat → N.Nat\n\
+         choose N.zero n = N._*_ n 1000\n\
+         choose (N.suc k) N.zero = k\n\
+         choose (N.suc k) (N.suc m) = N._+_ (N._*_ k 3) m\n"
+        ^ main "N.suc (choose (N._-_ x 5) (N._-_ x 10))"
+      in
+      both body (fun code ->
+          for x = 0 to 4095 do
+            let expected =
+              if x <= 5 then 1
+              else if x <= 10 then x - 5
+              else 1 + (3 * (x - 6)) + (x - 11)
+            in
+            assert_eq ~expected:(Ok expected) (Nat_jit.call code x)
+          done));
+  it
+    "should select the failure flag with the value and preserve earlier \
+     failures" (fun () ->
+      let choose no yes arg =
+        "choose : N.Nat → N.Nat → N.Nat\nchoose n N.zero = " ^ no
+        ^ "\nchoose n (N.suc k) = " ^ yes ^ "\n"
+        ^ main ("choose " ^ arg ^ " x")
+      in
+      both
+        (choose "N.suc n" "k" (string_of_int max_int))
+        (fun code ->
+          assert_eq ~expected:(Ok 0) (Nat_jit.call code 1);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 0);
+          assert_eq ~expected:(Ok 5) (Nat_jit.call code 6));
+      both (choose "n" "N._*_ n n" "4294967296") (fun code ->
+          assert_eq ~expected:(Ok (1 lsl 32)) (Nat_jit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1));
+      both (choose "0" "k" "(N.suc x)") (fun code ->
+          assert_eq ~expected:(Ok 0) (Nat_jit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code max_int)));
+  it "should count even the untaken arm against the same visit limit" (fun () ->
+      let program n =
+        "a0 : N.Nat\na0 = 0\n"
+        ^ String.concat ""
+            (List.init n (fun i ->
+                 Printf.sprintf "a%d : N.Nat\na%d = a%d\n" (i + 1) (i + 1) i))
+        ^ "main : N.Nat → N.Nat\nmain N.zero = 7\nmain (N.suc _) = a"
+        ^ string_of_int n ^ "\n"
+      in
+      both (program 248) (fun code ->
+          assert_eq ~expected:(Ok 7) (Nat_jit.call code 0));
+      assert_eq ~expected:(Error Scalar.visit_limit)
+        (prepare true (program 249)));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -104,7 +168,11 @@ let () =
           "postulate main : N.Nat → N.Nat\n";
           "main : N.Nat\nmain = 0\n";
           "main : {x : N.Nat} → N.Nat\nmain {x} = x\n";
-          "main : N.Nat → N.Nat\nmain N.zero = 0\nmain (N.suc x) = x\n";
+          "main : N.Nat → N.Nat\nmain N.zero = 0\nmain (N.suc x) = main x\n";
+          "postulate unknown : N.Nat\n\
+           main : N.Nat → N.Nat\n\
+           main N.zero = 0\n\
+           main (N.suc _) = unknown\n";
           "postulate unknown : N.Nat\n" ^ main "N._+_ x unknown";
         ]);
   it "should bound expansion even when a helper discards its input" (fun () ->

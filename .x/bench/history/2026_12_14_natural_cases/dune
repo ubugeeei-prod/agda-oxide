@@ -1,0 +1,11 @@
+(executable
+ (name natural_cases)
+ (modules natural_cases)
+ (modes native)
+ (libraries agx-jit.natural agx-semantics.check agx-text-source))
+
+(test
+ (name natural_cases_test)
+ (modules natural_cases_test)
+ (deps cases.csv baseline.csv control.csv)
+ (libraries agx-test))
