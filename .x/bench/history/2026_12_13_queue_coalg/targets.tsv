@@ -1,0 +1,14 @@
+Cubical/Codata/M/Coalg.agda	0
+Cubical/Codata/M/Coalg/Base.agda	0
+Cubical/Codata/M/M.agda	1
+Cubical/Codata/M/M/Base.agda	1
+Cubical/Codata/M/M/Properties.agda	1
+Cubical/Codata/M/itree.agda	1
+Cubical/Codata/M/stream.agda	1
+Cubical/Data/Queue.agda	1
+Cubical/Data/Queue/1List.agda	0
+Cubical/Data/Queue/Base.agda	1
+Cubical/Data/Queue/Finite.agda	0
+Cubical/Data/Queue/Truncated2List.agda	0
+Cubical/Data/Queue/Untruncated2List.agda	1
+Cubical/Structures/Queue.agda	0

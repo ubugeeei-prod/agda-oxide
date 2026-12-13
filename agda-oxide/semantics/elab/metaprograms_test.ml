@@ -142,6 +142,28 @@ macro
       accepts (check "3 7");
       rejects (check "3 6") "expected seven";
       rejects (check "5 7") "!=<");
+  it "should detect an escaping variable under a sealed head in catchTC"
+    (fun () ->
+      accepts
+        (header
+       ^ {|
+abstract
+  F : Set → Set
+  F X = X
+constant : Set → Set → Set
+constant A _ = A
+macro
+  test : Term → Term → TC ⊤
+  test t hole = catchTC
+    (bindTC (checkType unknown (agda-sort (lit 0))) λ A →
+     bindTC (unify t (def (quote constant) (vArg A ∷ []))) λ _ → unify hole (lit (nat 0)))
+    (unify hole (lit (nat 1)))
+answer : test (λ (X : Set) → F X) ≡ 1
+answer = refl
+constantAnswer : test (λ (X : Set) → F ℕ) ≡ 0
+constantAnswer = refl
+|}
+        ));
   it "should preserve hidden record parameters through inferType and normalise"
     (fun () ->
       accepts ~bare:true
@@ -201,6 +223,28 @@ bad = unquote λ h → bindTC (checkType unknown (def (quote a) [])) λ _ → un
 |}
         )
         "is not a sort");
+  it "should check a reflected hole type against a supplied sort" (fun () ->
+      let source index =
+        header
+        ^ {|
+open import Agda.Primitive using (Setω)
+data Large : ℕ → Setω where
+  point : Large 1
+macro
+  build : Term → TC ⊤
+  build h =
+    bindTC (inferType h) λ goal →
+    bindTC (unify (def (quote Large) (vArg (lit (nat |}
+        ^ index
+        ^ {|)) ∷ [])) goal) λ _ →
+    unify h (con (quote point) [])
+built = build
+check : Large 1
+check = built
+|}
+      in
+      accepts (source "1");
+      rejects (source "2") "Large 1 !=< Large 2");
   it "should check reflected products over universe levels" (fun () ->
       accepts ~bare:true
         {|

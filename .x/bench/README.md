@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Queues and coalgebras](history/2026_12_13_queue_coalg/README.md)
+checks 403 upstream sources including six new roots.
+
 [Abelian groups](history/2026_12_13_abgroup_readback/README.md)
 checks 397 upstream roots and measures three individual abelian group modules.
 

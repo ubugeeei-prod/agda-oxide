@@ -38,6 +38,7 @@ type generation = {
    variables by Agda's index, found by name in the context [base] long where
    the term starts. *)
 type clause_scope = { slots : int option array; base : int; outer : ctx }
+type quotation_origin = Other_context | Original_context | Inferred_hole
 
 type run = {
   e : state;
@@ -52,9 +53,8 @@ type run = {
   (* Whether the computation was given a value that agx withholds, such as
      a type from [getContext]. *)
   withheld : bool ref;
-  (* The withheld terms, by key: term, type, context size, and whether
-     the quotation was taken in the original environment. *)
-  stand_ins : (int, term * term Lazy.t * int * bool) Hashtbl.t;
+  (* The withheld terms, by key: term, type, context size and origin. *)
+  stand_ins : (int, term * term Lazy.t * int * quotation_origin) Hashtbl.t;
   (* [withNormalisation]'s setting for operations that process their result. *)
   normalising : bool ref;
   (* The context the computation started in: [inContext] extends it. *)
@@ -76,14 +76,16 @@ type run = {
    would build from the unreduced term it holds and agx cannot. It is an
    application of the erased stand-in to a key, which no computation can
    take apart. Unquoted, it is the value it stands for. *)
-let withhold r (ctx : ctx) value type_ =
+let withhold ?(inferred_hole = false) r (ctx : ctx) value type_ =
   let key = Hashtbl.length r.stand_ins in
   let core = r.e.core in
   Hashtbl.replace r.stand_ins key
     ( Core.quote core ctx.level value,
       lazy (Core.quote core ctx.level (Lazy.force type_)),
       ctx.level,
-      ctx.env == r.origin.env );
+      if ctx.env != r.origin.env then Other_context
+      else if inferred_hole then Inferred_hole
+      else Original_context );
   r.withheld := true;
   VDef (Core.erased, [ EApp (VLit (Metavariable key)) ])
 
@@ -308,7 +310,8 @@ let rec unreflect ?(infer = false) r ctx value expected =
             unsupported e r.token "a withheld term in a generated clause"
           in
           match (r.clause, Hashtbl.find_opt r.stand_ins key) with
-          | Some { slots = [||]; _ }, Some (term, type_, _, true)
+          | ( Some { slots = [||]; _ },
+              Some (term, type_, _, (Original_context | Inferred_hole)) )
             when ctx.env == r.origin.env -> (
               let type_ = lazy (eval e ctx (Lazy.force type_)) in
               let reflect () =
@@ -332,10 +335,10 @@ let rec unreflect ?(infer = false) r ctx value expected =
                   unreflect r ctx (eval e ctx reflected) expected
               | None -> refuse ())
           | _ -> refuse ())
-      | VLit (Metavariable key) when Hashtbl.mem r.stand_ins key ->
+      | VLit (Metavariable key) when Hashtbl.mem r.stand_ins key -> (
           (* Like a reflected term, it is read by de Bruijn index in the
              context where it is unquoted. *)
-          let term, type_, level, _ = Hashtbl.find r.stand_ins key in
+          let term, type_, level, origin = Hashtbl.find r.stand_ins key in
           let at term =
             if
               level > ctx.level
@@ -349,7 +352,20 @@ let rec unreflect ?(infer = false) r ctx value expected =
             in
             Core.eval e.core env term
           in
-          typed (quote e ctx (at term)) (at (Lazy.force type_))
+          let value = at term in
+          match (origin, Core.force e.core expected) with
+          | Inferred_hole, (VSort _ as sort)
+            when ctx.env == r.origin.env
+                 &&
+                 match Core.force e.core value with
+                 | VFlex _ -> true
+                 | _ -> false ->
+              (* An inferred macro result need not have a known sort yet.
+                 Use the sort checked on the other side, including Setω,
+                 and check the solution just like a typed hole. *)
+              Metas.expect_meta_type e ctx r.token value sort;
+              quote e ctx value
+          | _ -> typed (quote e ctx value) (at (Lazy.force type_)))
       | value -> non_canonical r ~value "term")
   | VCon (id, [ index; spine ]) when id = kit.var -> (
       match variable r ctx (natural r index) with
@@ -1026,7 +1042,18 @@ let wake_branch e =
     | VFlex (_, spine) ->
         let rec collect slots = function
           | [] ->
-              Core.rigid_outside e.core level slots (Core.force e.core value)
+              (* A sealed function is a neutral head here. Its own
+                 clauses cannot become available to this trial. Preserve
+                 genuine missing clauses and indirect blockers. *)
+              let head =
+                match Core.force e.core value with
+                | VBlocked (id, spine, blocker)
+                  when blocker = Core.undefined id
+                       && (Core.global e.core id).sealed ->
+                    VDef (id, spine)
+                | value -> value
+              in
+              Core.rigid_outside e.core level slots head
           | EApp (VRigid (slot, [])) :: rest ->
               Core.tick e.core;
               collect (slot :: slots) rest
@@ -1070,9 +1097,15 @@ let rec run r ctx computation continuations =
       | Some "AGDATCMINFERTYPE", [ term ] ->
           let normalising = !(r.normalising) && can_reflect r term in
           let type_ = inferred r ctx term in
-          proceed r ctx
-            (quote_value r ctx ~normalising type_ (lazy (sort_of r ctx type_)))
-            continuations
+          let sort = lazy (sort_of r ctx type_) in
+          let result =
+            match view r term with
+            | VCon (id, _) when id = r.kit.meta && not normalising ->
+                (* [inferred] has checked that this is a hole from this run. *)
+                withhold ~inferred_hole:true r ctx type_ sort
+            | _ -> quote_value r ctx ~normalising type_ sort
+          in
+          proceed r ctx result continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ]
         when match (view r term, view r type_) with
              | VCon (t, []), VCon (ty, []) ->

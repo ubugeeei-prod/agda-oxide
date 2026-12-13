@@ -3,6 +3,50 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should infer a chain index through an eta record pattern" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source argument =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+Container : Set₁
+Container = Σ Set (λ A → A → Set)
+pair : (A : Set) (B : A → Set) → Set
+pair = Σ
+P : Container → Set → Set
+P (A , B) X = pair A (λ a → B a → X)
+W : Container → Nat → Set
+W S zero = Nat
+W S (suc n) = P S (W S n)
+foo : (S : Container) (n : Nat) (p : {k : Nat} → W S (suc k) → W S k)
+      (u : W S (suc n)) → W S n
+foo S n p u = |}
+        ^ argument ^ "\n"
+      in
+      accepts ~bare:true ~options (source "p u");
+      rejects ~bare:true ~options (source "p {zero} u") "!=<");
+  it "should leave an index hidden by a non-eta record split unsolved"
+    (fun () ->
+      rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n"
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+record Container : Set₁ where
+  no-eta-equality
+  pattern
+  constructor _,,_
+  field A : Set
+        B : A → Set
+P : Container → Set → Set
+P (A ,, B) X = Σ A (λ a → B a → X)
+W : Container → Nat → Set
+W S zero = Nat
+W S (suc n) = P S (W S n)
+foo : (S : Container) (n : Nat) (p : {k : Nat} → W S (suc k) → W S k)
+      (u : W S (suc n)) → W S n
+foo S n p u = p u
+|}
+        "this implicit argument cannot be inferred");
   it "should exclude arrow domains from copattern captures under with"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

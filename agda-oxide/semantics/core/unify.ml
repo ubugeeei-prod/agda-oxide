@@ -480,6 +480,53 @@ let literal_head st = function
       Head_constant (if natural_zero number then st.nat_zero else st.nat_suc)
   | _ -> Head_unknown
 
+(* An eta record pattern exposes fields even for a neutral argument.
+   Follow a single such split only for a saturated call whose body has
+   a fixed datatype head. Field aliases do not consume arguments. *)
+let eta_result_head st id tree arguments =
+  (* Notation such as [pair = Σ] can introduce a plain alias. Only a
+     fixed datatype head survives, never a variable or another split. *)
+  let datatype_head term =
+    match application_head term with
+    | Def head when head <> erased -> (
+        match (global st head).definition with
+        | Datatype _ -> Head_constant head
+        | _ -> Head_unknown)
+    | _ -> Head_unknown
+  in
+  let rec walk split arity tree =
+    tick st;
+    match tree with
+    | Bind rest -> walk split (arity + 1) rest
+    | Split { slot; data; branches; index_refinements = None }
+      when (not split) && slot < arity && eta_record st data
+           && Iarray.length branches = 1 -> (
+        match Iarray.get branches 0 with
+        | Some (_, rest) -> walk true arity rest
+        | None -> Head_unknown)
+    | Bound (Var _, rest) when split -> walk true arity rest
+    | Body term when split && List.compare_length_with arguments arity = 0 -> (
+        match spine_view [] term with
+        | Def head, args when head <> erased -> (
+            match global st head with
+            | { definition = Datatype _; _ } -> Head_constant head
+            | {
+             sealed = false;
+             definition = Function { tree = Some alias; builtin = None; _ };
+             _;
+            } -> (
+                match alias_body 0 alias with
+                | Some (count, body)
+                  when List.compare_length_with args count >= 0 ->
+                    datatype_head body
+                | _ -> Head_unknown)
+            | _ -> Head_unknown)
+        | _ -> Head_unknown)
+    | _ -> Head_unknown
+  in
+  if (global st id).sealed || rewriting_active st then Head_unknown
+  else walk false 0 tree
+
 (* Upstream [headSymbol] of a clause body, with the clause's patterns in
    place of its variables. *)
 let rec cell_head st cell =
@@ -537,7 +584,8 @@ and body_head st slots term arguments =
               (* A point-free alias may forward the remaining arguments
                  to another alias. Its bound variables are not clause slots. *)
               | _ -> body_head st [] body surplus)
-          | _ -> Head_unknown)
+          | None -> eta_result_head st id tree arguments
+          | Some _ -> Head_unknown)
       | _ -> Head_unknown)
   | Pi _ -> Head_pi
   | Sort _ -> Head_sort
