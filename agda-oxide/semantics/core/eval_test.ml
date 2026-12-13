@@ -2887,6 +2887,50 @@ let () =
     let transp = add st "transp" set (Primitive (Kan (Transport, names))) in
     (names, transp)
   in
+  it "should share transported domains and codomains at their own binder levels"
+    (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let names, _ = transport_fixture st in
+        (* Keep the transport neutral so both abstracted lines are observable. *)
+        let observe = add st "observe" set Axiom in
+        let rec graph n =
+          if n = 0 then VRigid (0, [])
+          else
+            let child = graph (n - 1) in
+            VDef (observe, [ EApp child; EApp child; EApp (VLit (Nat n)) ])
+        in
+        let value = graph 14 in
+        let codomain = { env = [ value ]; body = Var 1 } in
+        let identity = Eval.eval st [] (Lam (explicit "f", Var 0)) in
+        let face = VDef (names.endpoints.zero, []) in
+        let read st =
+          Eval.transport_function st observe names 0 zero_level Unknown_levels
+            face identity (`Fibrant value) codomain face
+        in
+        let line shared level = function
+          | App (App (_, l), r) as body ->
+              assert_eq ~expected:shared (l == r);
+              assert_eq ~expected:(Eval.quote st level value) body
+          | _ -> fail "missing repeated argument"
+        in
+        let check_lines shared = function
+          | VDef (_, [ _; _; EApp (VLam (_, family)); _ ]) -> (
+              match (family.env, family.body) with
+              | ( [ VLam (_, { env = [ VLam (_, domain); _; _; _ ]; _ }) ],
+                  App (Lam (_, body), _) ) ->
+                  line shared 1 domain.body;
+                  line shared 2 body
+              | _ -> fail "missing transport filler")
+          | _ -> fail "lost the transport"
+        in
+        check_lines true (read st);
+        check_lines false
+          (Eval.with_operand_capture st ~quotation:erased ~return:None
+             (fun () -> read st));
+        equal_int ~expected:0 (depth st)
+      in
+      List.iter check [ Reference; Cached; Projection; Native ]);
   it
     "should keep both projections if the field type or its level needs the \
      parent" (fun () ->

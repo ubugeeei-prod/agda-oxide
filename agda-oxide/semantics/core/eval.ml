@@ -2839,7 +2839,8 @@ and transport_function st id names size level levels face base domain codomain
     | `Interval -> None
     | `Fibrant domain ->
         let line =
-          VLam (binder "i", { env = outer; body = quote st (size + 1) domain })
+          VLam
+            (binder "i", { env = outer; body = quote_line st (size + 1) domain })
         in
         (* [i ∨ ~ j] under [λ i] and [λ j]. *)
         let point =
@@ -2861,10 +2862,14 @@ and transport_function st id names size level levels face base domain codomain
                      ];
                } ))
   in
+  (* Domain and codomain can contain many copies of the same graph.
+     Share completed reads as for field lines. The codomain is under
+     the interval point and the function argument. *)
   let codomain =
     Lam
       ( binder "x",
-        quote st (size + 2) (instantiate st codomain (VRigid (size + 1, []))) )
+        quote_line st (size + 2)
+          (instantiate st codomain (VRigid (size + 1, []))) )
   in
   let line, start =
     match filler with
