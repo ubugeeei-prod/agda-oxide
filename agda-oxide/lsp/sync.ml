@@ -159,7 +159,7 @@ let watched_paths sync value =
         let paths =
           match Document_imports.file_path uri with
           | Some path
-            when Filename.check_suffix path ".agda"
+            when Option.is_some (Lex.source_suffix path)
                  && not (Files.mem path sync.open_files) ->
               Paths.add path paths
           | _ -> paths

@@ -101,6 +101,7 @@ let with_tokens tokens action =
    formatting, linting, proof search, and positions. *)
 let create_document workspace symbol ~version source =
   let engine = workspace.engine in
+  let uri = Intern.spelling workspace.uris symbol in
   let max_bytes = workspace.max_source_bytes in
   let max_steps = workspace.max_steps in
   let input =
@@ -111,7 +112,7 @@ let create_document workspace symbol ~version source =
   let derive compute = Incremental.derive engine ~equal:( == ) compute in
   let tokens =
     derive (fun reader ->
-        Check.scan ~max_bytes
+        Check.scan ~path:uri ~max_bytes
           (Incremental.read reader (Incremental.source input)))
   in
   let syntax =
@@ -145,7 +146,7 @@ let create_document workspace symbol ~version source =
   {
     owner = workspace.owner;
     engine;
-    uri = Intern.spelling workspace.uris symbol;
+    uri;
     identity = Intern.index workspace.uris symbol;
     version;
     open_ = true;

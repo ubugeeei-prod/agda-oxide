@@ -22,6 +22,24 @@ val scan :
     diagnostics past their bound are only counted. Sources of 2 GiB or more are
     refused. A negative limit raises [Invalid_argument]. *)
 
+val source_suffixes : string list
+
+val source_suffix : string -> string option
+(** The supported source extension including the leading dot. *)
+
+val scan_literate :
+  path:string ->
+  ?max_bytes:int ->
+  ?max_tokens:int ->
+  ?max_depth:int ->
+  ?max_diagnostics:int ->
+  Source.t ->
+  t
+(** Use [scan] for ordinary sources. Keep prose and delimiters as comment trivia
+    in [.lagda.md], [.lagda] and [.lagda.tex]. Missing code, unsupported
+    literate formats and malformed blocks are errors. Limits cover the entire
+    original source, including prose. *)
+
 type kind =
   | Name
   | Keyword
@@ -66,6 +84,7 @@ type token = private #{
 }
 
 type error =
+  | Invalid_literate
   | Invalid_utf8
   | Control_character
   | Invalid_name

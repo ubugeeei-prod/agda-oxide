@@ -54,8 +54,25 @@ let () =
       in
       assert_eq ~expected:[] messages;
       assert_eq
-        ~expected:[ "/project files/Lib.agda"; "/include/Lib.agda" ]
+        ~expected:
+          [
+            "/project files/Lib.agda";
+            "/include/Lib.agda";
+            "/include/Lib.lagda";
+            "/include/Lib.lagda.md";
+            "/include/Lib.lagda.tex";
+          ]
         (List.rev !paths));
+  it "should read literate modules from the document's include roots" (fun () ->
+      let read path ~limit:_ =
+        if path = "/include/Lib.lagda.md" then
+          Ok
+            (Some
+               (Source.of_string
+                  "Notes\n```agda\nmodule Lib where\nU : Set₁\nU = Set\n```\n"))
+        else Ok None
+      in
+      assert_eq ~expected:[] (diagnose ~read "file:///project/Main.agda"));
   it "should stop searching when the reader refuses an import" (fun () ->
       let read path ~limit:_ =
         equal_string ~expected:"/project/Lib.agda" path;
@@ -241,7 +258,7 @@ let () =
       assert_eq
         ~expected:
           (Json.parse
-             {|{"jsonrpc":"2.0","id":"agx-watch-imports","method":"client/registerCapability","params":{"registrations":[{"id":"agx-watch-imports","method":"workspace/didChangeWatchedFiles","registerOptions":{"watchers":[{"globPattern":"**/*.agda"}]}}]}}|})
+             {|{"jsonrpc":"2.0","id":"agx-watch-imports","method":"client/registerCapability","params":{"registrations":[{"id":"agx-watch-imports","method":"workspace/didChangeWatchedFiles","registerOptions":{"watchers":[{"globPattern":"**/*.agda"},{"globPattern":"**/*.lagda"},{"globPattern":"**/*.lagda.md"},{"globPattern":"**/*.lagda.tex"}]}}]}}|})
         register;
       assert_eq ~expected:[]
         (List.filter (fun value -> Json.member value "error" <> None) output);

@@ -42,6 +42,119 @@ let () =
            not (Lex.is_trivia (Lex.token tokens index).#kind))
     |> List.map (fun index -> Lex.text tokens index)
   in
+  let literate path text =
+    let tokens = Lex.scan_literate ~path (Source.of_string text) in
+    let store = Tree.create_store ~capacity:0 in
+    equal_string ~expected:text (Tree.to_string (Lex.tree store tokens));
+    tokens
+  in
+  it "should select the supported suffix and preserve ordinary scanning"
+    (fun () ->
+      List.iter
+        (fun suffix ->
+          assert_eq ~expected:(Some suffix)
+            (Lex.source_suffix ("Demo" ^ suffix)))
+        Lex.source_suffixes;
+      assert_eq ~expected:None (Lex.source_suffix "Demo.lagda.org");
+      let text = "-- test\nmodule M where" in
+      assert_eq
+        ~expected:(significant (scan text))
+        (significant (literate "Demo.agda" text)));
+  it "should keep Markdown positions across prose and other languages"
+    (fun () ->
+      let tokens =
+        literate "Demo.lagda.md"
+          "α\r\n\
+           ```text-1\r\n\
+           ```agda\r\n\
+           bad\r\n\
+           ```\r\n\
+           <!-- ```agda \r\n\
+          \  module M where\r\n\
+           \t```\r\n\
+           more\r\n\
+           ```\r\n\
+           x = 123\r\n\
+           ```\r\n"
+      in
+      require (not (Lex.has_errors tokens)) "valid Markdown";
+      assert_eq
+        ~expected:[ "module"; "M"; "where"; "x"; "="; "123" ]
+        (significant tokens);
+      let find word =
+        List.init (Lex.count tokens) Fun.id
+        |> List.find (fun i -> Lex.matches tokens i word)
+      in
+      equal_int ~expected:7 (Lex.line tokens (find "module"));
+      equal_int ~expected:3 (Lex.column tokens (find "module"));
+      equal_int ~expected:11 (Lex.line tokens (find "x"));
+      equal_int ~expected:123 (Lex.natural tokens (find "123"));
+      assert_eq ~expected:Lex.Newline (Lex.kind tokens (Lex.count tokens - 1));
+      equal_int ~expected:13 (Lex.line tokens (Lex.count tokens)));
+  it "should honor TeX escapes, comments and code boundaries" (fun () ->
+      List.iter
+        (fun path ->
+          let tokens =
+            literate path
+              "% \\begin{code}\n\
+               \\\\begin{code}\n\
+               \\% \\begin{code}[hide]\n\
+               module M where\n\
+              \  \\end{code} text\n\
+               \\begin{code}\n\
+               {- multi\n\
+               line -} x = 0\n\
+               \\end{code}"
+          in
+          require (not (Lex.has_errors tokens)) "valid TeX";
+          assert_eq
+            ~expected:[ "module"; "M"; "where"; "x"; "="; "0" ]
+            (significant tokens))
+        [ "M.lagda"; "M.lagda.tex" ]);
+  it "should reject missing code and malformed or unsupported layers" (fun () ->
+      List.iter
+        (fun (path, text) ->
+          let tokens = literate path text in
+          require
+            (List.exists
+               (fun (d : Lex.diagnostic) -> d.error = Lex.Invalid_literate)
+               (Lex.diagnostics tokens))
+            "expected a literate diagnostic")
+        [
+          ("M.lagda", "");
+          ("M.lagda.tex", "plain text");
+          ("M.lagda", "\\begin{code}\nx");
+          ("M.lagda", "\\end{code}\n\\begin{code}\nx\n\\end{code}");
+          ("M.lagda.md", "```agda\n-- comment\n```");
+          ("M.lagda.md", "```agda\nx\n```\n```agda\nbad");
+          ("M.lagda.md", "```other\nx\n```");
+          ("M.lagda.md", "```\nx\n```\n```other");
+          ("M.lagda.md", "```\nx\n```\n``` agda\nbad\n```");
+          ("M.lagda.md", "```\nx\n```\n\012");
+          ("M.lagda.md", "```\nx\n```\n\xe2\x80\xa8");
+          ("M.lagda.md", "```\nx\n{-\n```\n-}\n");
+          ("M.lagda.org", "module M where");
+        ];
+      let tokens = literate "M.lagda.md" "\xff\n```\nx\n```" in
+      assert_eq ~expected:Lex.Invalid_utf8
+        (List.hd (Lex.diagnostics tokens)).error);
+  it
+    "should apply byte, token, nesting and diagnostic limits to literate inputs"
+    (fun () ->
+      let source = Source.of_string "prose\n```\n{- -} x\n```" in
+      let check = Lex.scan_literate ~path:"M.lagda.md" in
+      let exhausted expected run =
+        raises ~expected:"lex resource exhaustion"
+          ~matches:(function
+            | Lex.Resource_exhausted actual -> actual = expected | _ -> false)
+          run
+      in
+      exhausted Lex.Source_bytes (fun () -> ignore (check ~max_bytes:10 source));
+      exhausted Lex.Tokens (fun () -> ignore (check ~max_tokens:1 source));
+      exhausted Lex.Nesting (fun () -> ignore (check ~max_depth:0 source));
+      let empty = check ~max_diagnostics:0 (Source.of_string "") in
+      require (Lex.has_errors empty) "invalid despite suppressed diagnostic";
+      equal_int ~expected:1 (Lex.omitted_diagnostics empty));
   let preserves_every_byte text =
     let tokens = scan text in
     let position = ref 0 in

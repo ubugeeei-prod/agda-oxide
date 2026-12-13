@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Literate imports](history/2026_12_13_literate/README.md) measures the cost
+of checking for ambiguous source filenames.
+
 [Lambda inspection](history/2026_12_13_lambda_inspection/README.md)
 measures partial application retries and the live heap of pending equations.
 

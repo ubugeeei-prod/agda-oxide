@@ -42,6 +42,7 @@ type token = #{
 }
 
 type error =
+  | Invalid_literate
   | Invalid_utf8
   | Control_character
   | Invalid_name
@@ -986,7 +987,7 @@ let scan_one tokens =
   in
   emit tokens kind start line column
 
-let scan ?(max_bytes = 16 * 1024 * 1024) ?(max_tokens = 1_000_000)
+let create ?(max_bytes = 16 * 1024 * 1024) ?(max_tokens = 1_000_000)
     ?(max_depth = 256) ?(max_diagnostics = 64) source =
   if max_bytes < 0 || max_tokens < 0 || max_depth < 0 || max_diagnostics < 0
   then invalid_arg "Lex.scan: negative limit";
@@ -999,28 +1000,196 @@ let scan ?(max_bytes = 16 * 1024 * 1024) ?(max_tokens = 1_000_000)
     min max_tokens (min length (Sys.max_string_length / field_bytes))
   in
   let capacity = min 64 token_limit in
+  {
+    source;
+    bytes = Source.bytes source;
+    token_limit;
+    max_depth;
+    max_diagnostics;
+    kinds = Bytes.create capacity;
+    fields = Bytes.create (capacity * field_bytes);
+    capacity;
+    count = 0;
+    position = 0;
+    line = 1;
+    column = 1;
+    errors = [];
+    error_count = 0;
+  }
+
+let scan ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source =
   let tokens =
-    {
-      source;
-      bytes = Source.bytes source;
-      token_limit;
-      max_depth;
-      max_diagnostics;
-      kinds = Bytes.create capacity;
-      fields = Bytes.create (capacity * field_bytes);
-      capacity;
-      count = 0;
-      position = 0;
-      line = 1;
-      column = 1;
-      errors = [];
-      error_count = 0;
-    }
+    create ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source
   in
   while not (at_end tokens) do
     scan_one tokens
   done;
   tokens
+
+let source_suffixes = [ ".agda"; ".lagda"; ".lagda.md"; ".lagda.tex" ]
+
+let source_suffix path =
+  List.find_opt (fun suffix -> String.ends_with ~suffix path) source_suffixes
+
+type layer = Prose | Code | Foreign
+
+exception Malformed_literate
+
+let rec skip_blanks bytes index stop =
+  if index < stop && (bytes.[index] = ' ' || bytes.[index] = '\t') then
+    skip_blanks bytes (index + 1) stop
+  else index
+
+(* Agda accepts a Markdown opener at the end of a prose line. The closing
+   delimiter, including the one for a non-Agda block, must stand alone. *)
+let markdown bytes layer start stop =
+  let rec trim stop =
+    if stop > start && (bytes.[stop - 1] = ' ' || bytes.[stop - 1] = '\t') then
+      trim (stop - 1)
+    else stop
+  in
+  let stop = trim stop in
+  let first = skip_blanks bytes start stop in
+  let begins marker = literal_name bytes stop first marker in
+  let ends marker =
+    let index = stop - String.length marker in
+    index >= first && literal_name bytes stop index marker
+  in
+  let rec language index =
+    index = stop
+    ||
+    match bytes.[index] with
+    | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '-' -> language (index + 1)
+    | _ -> false
+  in
+  match layer with
+  | Code | Foreign -> if stop - first = 3 && begins "```" then Prose else layer
+  | Prose ->
+      if begins "````" || begins "~~~" then raise Malformed_literate
+      else if ends "```" || ends "```agda" then Code
+      else if begins "```" then
+        if language (first + 3) then Foreign else raise Malformed_literate
+      else Prose
+
+(* Ignore an unescaped percent and the rest of its line. A backslash
+   consumes the next character unless it opens the code environment. *)
+let latex bytes layer start stop =
+  let rec prose index =
+    if index >= stop then Prose
+    else
+      match bytes.[index] with
+      | '%' -> Prose
+      | '\\' when literal_name bytes stop index "\\begin{code}" -> Code
+      | '\\' when literal_name bytes stop index "\\end{code}" ->
+          raise Malformed_literate
+      | '\\' -> prose (index + 2)
+      | _ -> prose (index + 1)
+  in
+  match layer with
+  | Prose -> prose start
+  | Code ->
+      let first = skip_blanks bytes start stop in
+      if literal_name bytes stop first "\\end{code}" then Prose
+      else if literal_name bytes stop first "\\begin{code}" then
+        raise Malformed_literate
+      else Code
+  | Foreign -> assert false
+
+let scan_layers tokens classify =
+  let bytes = tokens.bytes in
+  let length = String.length bytes in
+  let rec line_end index =
+    if index = length then index
+    else
+      match bytes.[index] with
+      | '\r' | '\n' -> index
+      (* Reject uncommon whitespace and additional line separators that
+         could hide a delimiter from the ordinary scanner. *)
+      | '\012' | '\011' -> raise Malformed_literate
+      | '\xc2' when literal_name bytes length index "\xc2\x85" ->
+          raise Malformed_literate
+      | '\xe2'
+        when literal_name bytes length index "\xe2\x80\xa8"
+             || literal_name bytes length index "\xe2\x80\xa9" ->
+          raise Malformed_literate
+      | _ -> line_end (index + 1)
+  in
+  let consume kind stop =
+    let start = tokens.position
+    and line = tokens.line
+    and column = tokens.column in
+    if start < stop then (
+      while tokens.position < stop do
+        advance tokens
+      done;
+      emit tokens kind start line column)
+  in
+  let reject start stop =
+    report tokens Invalid_literate start (stop - start);
+    consume Invalid length
+  in
+  let prose stop =
+    (* The formatter recognizes a final newline by its token kind. *)
+    let newline =
+      if stop >= 2 && literal_name bytes stop (stop - 2) "\r\n" then stop - 2
+      else if stop > 0 && (bytes.[stop - 1] = '\n' || bytes.[stop - 1] = '\r')
+      then stop - 1
+      else stop
+    in
+    consume Block_comment newline;
+    consume Newline stop
+  in
+  (* Inspect complete lines first. Run the ordinary scanner once per code
+     region, retaining its original byte offsets and multiline tokens. *)
+  let rec lines layer opened start =
+    if start = length then
+      if layer <> Prose then reject opened length
+      else if significant_count tokens = 0 then reject 0 length
+      else prose length
+    else
+      match
+        let stop = line_end start in
+        let next =
+          if stop = length then stop
+          else if literal_name bytes length stop "\r\n" then stop + 2
+          else stop + 1
+        in
+        #(classify bytes layer start stop, next)
+      with
+      | exception Malformed_literate -> reject start length
+      | #(next_layer, next) -> (
+          match (layer, next_layer) with
+          | Prose, Code ->
+              prose next;
+              lines Code start next
+          | Code, Prose ->
+              while tokens.position < start do
+                scan_one tokens
+              done;
+              if tokens.position > start then reject start next
+              else lines Prose start next
+          | Prose, Foreign -> lines Foreign start next
+          | _ -> lines next_layer opened next)
+  in
+  let start = if starts_with tokens "\xef\xbb\xbf" then 3 else 0 in
+  lines Prose 0 start
+
+let scan_literate ~path ?max_bytes ?max_tokens ?max_depth ?max_diagnostics
+    source =
+  let literate classify =
+    let tokens =
+      create ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source
+    in
+    scan_layers tokens classify;
+    tokens
+  in
+  match source_suffix path with
+  | Some ".lagda.md" -> literate markdown
+  | Some (".lagda" | ".lagda.tex") -> literate latex
+  | None when String.ends_with ~suffix:".lagda" (Filename.remove_extension path)
+    ->
+      literate (fun _ _ _ _ -> raise Malformed_literate)
+  | _ -> scan ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source
 
 let tree store tokens =
   let children =

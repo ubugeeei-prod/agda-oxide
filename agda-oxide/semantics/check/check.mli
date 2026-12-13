@@ -18,6 +18,7 @@ type library = Elab.library =
 type import = Elab.import =
   | Missing
   | Loaded of string * Source.t * library
+  | Conflicting_sources of string * string
   | Refused of import_error
 
 type loader = string -> import
@@ -32,8 +33,10 @@ val import_roots : path:string -> includes:string list -> Parse.t -> string list
 (** Search the checked module's root before the explicit include directories. *)
 
 val resolve_import : roots:string list -> read:loader -> loader
-(** Resolve a module name within the roots, continuing only on [Missing]. [read]
-    receives a candidate file path. *)
+(** Search the roots for [.agda] first, then [.lagda], [.lagda.md] and
+    [.lagda.tex]. Probe the other formats in the chosen root for ambiguous
+    sources. [read] receives each candidate file path and a refused read stops
+    the lookup. *)
 
 type kind =
   | Lexical
@@ -159,7 +162,11 @@ module Hir : sig
   (** Origin token, frozen flag, kept flag, and current solution. *)
 end
 
-val scan : ?max_bytes:int -> Source.t -> (Lex.t, diagnostic) result
+val scan :
+  ?path:string -> ?max_bytes:int -> Source.t -> (Lex.t, diagnostic) result
+(** Use the source format indicated by [path]. The byte limit covers the entire
+    input, including prose. *)
+
 val parse : Lex.t -> (Parse.t, diagnostic) result
 val lexical_diagnostic : Lex.t -> diagnostic option
 

@@ -1012,6 +1012,86 @@ int main(void) { return agx_entry() == 42 ? 0 : 1; }
             ~expected:(String.concat "" (List.map summary preceding))
             limited.stdout;
           containing limited.stderr "Fourth.agda:1:1: resource:"));
+  it "should check ordinary and literate modules in one import chain" (fun () ->
+      Exec.with_directory (fun directory ->
+          let path name = Filename.concat directory name in
+          write (path "Leaf.lagda.tex")
+            "\\section{Leaf}\n\
+             \\begin{code}\n\
+             {-# OPTIONS --safe #-}\n\
+             module _ where\n\
+             U : Set₁\n\
+             U = Set\n\
+             \\end{code}\n";
+          write (path "Root.lagda.md")
+            "Introduction\n\
+             ```agda\n\
+             {-# OPTIONS --safe #-}\n\
+             module Root where\n\
+             open import Leaf\n\
+             ```\n\
+             The result uses the imported type.\n\
+             ```agda\n\
+             T : Set₁\n\
+             T = U\n\
+             ```\n";
+          write (path "RootTex.lagda")
+            "\\begin{code}\n\
+             module RootTex where\n\
+             open import Root\n\
+             T′ : Set₁\n\
+             T′ = T\n\
+             \\end{code}\n";
+          write (path "Plain.agda")
+            "module Plain where\nopen import RootTex\nZ : Set₁\nZ = T′\n";
+          let inputs =
+            List.map path
+              [
+                "Plain.agda"; "RootTex.lagda"; "Root.lagda.md"; "Leaf.lagda.tex";
+              ]
+          in
+          let expected =
+            String.concat ""
+              (List.map
+                 (fun file -> "checked " ^ file ^ " (1 definitions)\n")
+                 inputs)
+          in
+          List.iter
+            (fun jobs ->
+              equal_string ~expected
+                (run_with_exit 0
+                   ([ "check"; "--safe"; "--jobs"; jobs ] @ inputs))
+                  .stdout)
+            [ "1"; "2" ];
+          write (path "Leaf.lagda.tex")
+            "\\begin{code}\n\
+             module Leaf where\n\
+             postulate U : Set₁\n\
+             \\end{code}\n";
+          containing
+            (run_with_exit 1 [ "check"; "--safe"; path "Plain.agda" ]).stderr
+            "postulates are not allowed with --safe";
+          write (path "Leaf.lagda.tex") "Only prose\n";
+          containing (run_with_exit 1 [ "check"; path "Plain.agda" ]).stderr
+            "invalid or missing literate Agda code block"));
+  it "should charge alternate formats and reject conflicting imports" (fun () ->
+      Exec.with_directory (fun directory ->
+          let path name = Filename.concat directory name in
+          let root = path "Main.agda" in
+          let alternate = path "Leaf.lagda.md" in
+          write root "module Main where\nimport Leaf\n";
+          write (path "Leaf.agda") "module Leaf where\n";
+          write alternate "```agda\nmodule Leaf where\n```\n";
+          let conflict = run_with_exit 1 [ "check"; root ] in
+          containing conflict.stderr "[AmbiguousTopLevelModuleName]";
+          containing conflict.stderr "Leaf.agda";
+          containing conflict.stderr "Leaf.lagda.md";
+          write alternate (String.make 100 'x');
+          let exhausted =
+            run_with_exit 3 [ "check"; "--max-bytes"; "64"; root ]
+          in
+          containing exhausted.stderr
+            "Leaf.lagda.md: resource: source byte budget exhausted"));
   it "should resolve imports from a parsed qualified module header" (fun () ->
       Exec.with_directory (fun directory ->
           let nested = Filename.concat directory "Nested" in

@@ -230,7 +230,9 @@ let loader ~libraries ~max_bytes ~includes budget path syntax =
     match resolve name with
     | Check.Loaded (path, text, _) ->
         Check.Loaded (path, text, fst (library libraries ~module_name:name path))
-    | (Check.Missing | Check.Refused _) as reply -> reply
+    | (Check.Missing | Check.Conflicting_sources _ | Check.Refused _) as reply
+      ->
+        reply
 
 let render_source_diagnostic ?(severity = Diag.Error) ~mode ~color ~kind display
     (diagnostic : Check.diagnostic) =
@@ -281,7 +283,7 @@ let render_diagnostic ~mode ~color display (diagnostic : Check.diagnostic) =
 let with_parsed_source ~files ~max_bytes ~includes budget ~path ~display source
     run =
   let* syntax =
-    Result.bind (Check.scan ~max_bytes source) Check.parse
+    Result.bind (Check.scan ~path ~max_bytes source) Check.parse
     |> Result.map_error (diagnostic_failure display)
   in
   let libraries = libraries files in
@@ -488,8 +490,8 @@ let native_value_text = function
 
 (* A rejected parse still dumps its tokens, unless parsing ran out of
    resources. *)
-let dump_lossless ~display ~max_bytes ~max_dump_bytes source =
-  let tokens = Lex.scan ~max_bytes source in
+let dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source =
+  let tokens = Lex.scan_literate ~path ~max_bytes source in
   try
     match Check.parse tokens with
     | Ok parsed -> Ok (Lossless_dump.render ~max_bytes:max_dump_bytes parsed)
@@ -505,7 +507,7 @@ let dump_lossless ~display ~max_bytes ~max_dump_bytes source =
 let dump_ir ~path ~display ~max_bytes ~check { stage; max_dump_bytes } source =
   let dump_resource message = Error (resource_failure display message) in
   match stage with
-  | Lossless -> dump_lossless ~display ~max_bytes ~max_dump_bytes source
+  | Lossless -> dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source
   | Hir -> (
       let* checked = check source in
       match Hir_dump.render ~max_bytes:max_dump_bytes checked with
@@ -826,16 +828,16 @@ let styled = function
   | Never -> false
 
 (* Formatting and linting need only lexically valid tokens. *)
-let scan_lexically ~max_bytes ~display source =
-  let tokens = Lex.scan ~max_bytes source in
+let scan_lexically ~path ~max_bytes ~display source =
+  let tokens = Lex.scan_literate ~path ~max_bytes source in
   match Check.lexical_diagnostic tokens with
   | None -> Ok tokens
   | Some diagnostic -> Error (diagnostic_failure display diagnostic)
 
 (* Write the formatted source, or with [check] only report whether it
    differs. *)
-let format_source ~max_bytes ~check ~display source =
-  let* tokens = scan_lexically ~max_bytes ~display source in
+let format_source ~path ~max_bytes ~check ~display source =
+  let* tokens = scan_lexically ~path ~max_bytes ~display source in
   if check then
     if Fmt.plan tokens = [] then Ok () else Error (Needs_formatting display)
   else (
@@ -878,8 +880,8 @@ let execute ~reader
     let* () = process first in
     process_files process rest
   in
-  let format ~check ~path:_ ~display source =
-    format_source ~max_bytes ~check ~display source
+  let format ~check ~path ~display source =
+    format_source ~path ~max_bytes ~check ~display source
   in
   let finish result =
     match result with
@@ -933,8 +935,8 @@ let execute ~reader
   | Check_format files -> process_inputs (format ~check:true) files |> finish
   | Lint files ->
       process_inputs
-        (fun ~path:_ ~display source ->
-          let* tokens = scan_lexically ~max_bytes ~display source in
+        (fun ~path ~display source ->
+          let* tokens = scan_lexically ~path ~max_bytes ~display source in
           lint_source ~mode:diagnostic_mode ~color ~display ~source tokens)
         files
       |> finish

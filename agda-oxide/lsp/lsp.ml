@@ -94,13 +94,18 @@ let register_watcher session =
   | Inactive | Awaiting_response -> []
   | On_initialized ->
       session.watch_registration <- Awaiting_response;
-      let watcher = object_ [ ("globPattern", Json.string "**/*.agda") ] in
+      let watchers =
+        List.map
+          (fun suffix ->
+            object_ [ ("globPattern", Json.string ("**/*" ^ suffix)) ])
+          Lex.source_suffixes
+      in
       let registration =
         object_
           [
             ("id", watch_id);
             ("method", Json.string watch_method);
-            ("registerOptions", object_ [ ("watchers", Json.array [ watcher ]) ]);
+            ("registerOptions", object_ [ ("watchers", Json.array watchers) ]);
           ]
       in
       [

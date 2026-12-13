@@ -16,6 +16,7 @@ type library = Elab.library =
 type import = Elab.import =
   | Missing
   | Loaded of string * Source.t * library
+  | Conflicting_sources of string * string
   | Refused of import_error
 
 type loader = Elab.loader
@@ -46,15 +47,31 @@ let resolve_import ~roots ~read name =
       components
   then Missing
   else
-    let relative = String.concat Filename.dir_sep components ^ ".agda" in
-    let rec search = function
+    (* Preserve the search order for ordinary sources. After a hit, the
+       earlier formats have already missed in every root. Probe only
+       the remaining formats of this module in the selected root, using
+       the same reader and limits as the first hit. *)
+    let stem = String.concat Filename.dir_sep components in
+    let rec unique root first found = function
+      | [] -> found
+      | suffix :: rest -> (
+          match read (Filename.concat root (stem ^ suffix)) with
+          | Missing -> unique root first found rest
+          | Loaded (other, _, _) -> Conflicting_sources (first, other)
+          | (Refused _ | Conflicting_sources _) as failure -> failure)
+    in
+    let rec formats = function
       | [] -> Missing
+      | suffix :: rest -> search (stem ^ suffix) rest roots
+    and search relative remaining = function
+      | [] -> formats remaining
       | root :: rest -> (
           match read (Filename.concat root relative) with
-          | Missing -> search rest
-          | reply -> reply)
+          | Missing -> search relative remaining rest
+          | Loaded (path, _, _) as reply -> unique root path reply remaining
+          | (Refused _ | Conflicting_sources _) as failure -> failure)
     in
-    search roots
+    formats Lex.source_suffixes
 
 type kind =
   | Lexical
@@ -176,6 +193,7 @@ let at_token tokens kind index message =
 
 let lexical_message = function
   | Lex.Invalid_utf8 -> "invalid UTF-8 byte sequence"
+  | Lex.Invalid_literate -> "invalid or missing literate Agda code block"
   | Lex.Control_character -> "unexpected control character"
   | Lex.Invalid_name -> "invalid Agda name"
   | Lex.Unterminated_comment -> "unterminated block comment"
@@ -233,7 +251,8 @@ let guard action =
   | Core.Resource_exhausted _ | Stack_overflow | Out_of_memory ->
       exhausted "checking resource budget exhausted"
 
-let scan ?max_bytes source = guard (fun () -> Ok (Lex.scan ?max_bytes source))
+let scan ?(path = "<source>") ?max_bytes source =
+  guard (fun () -> Ok (Lex.scan_literate ~path ?max_bytes source))
 
 let parse tokens =
   guard (fun () ->
@@ -254,7 +273,7 @@ let embedded name =
 let with_embedded load name =
   match load name with
   | Missing -> embedded name
-  | (Loaded _ | Refused _) as reply -> reply
+  | (Loaded _ | Conflicting_sources _ | Refused _) as reply -> reply
 
 let check_syntax ?library ~session ~load ?solve ?observe ~path syntax =
   let tokens = Parse.tokens syntax in
@@ -433,7 +452,7 @@ let reuse_import ?library ~session ~max_steps ~path ~load ~speculate ~fits
           String.equal path input.path
           && String.equal (Source.bytes source) (Source.bytes input.source)
           && library = input.library
-      | Missing | Refused _ -> false
+      | Missing | Conflicting_sources _ | Refused _ -> false
     in
     let retry () =
       check_syntax ?library ~session
@@ -467,7 +486,7 @@ let record_import ?library ~session ~max_steps ~path ~load ~name ~demand
           inputs := [];
           publish (Finished None))
         else inputs := { name; path; source; library } :: !inputs
-    | Loaded _ | Missing | Refused _ -> ());
+    | Loaded _ | Missing | Conflicting_sources _ | Refused _ -> ());
     reply
   in
   let observe observed checked =
@@ -592,7 +611,7 @@ let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
           | Some (Saved None) -> fresh ()))
 
 let run ?eval_mode ?library ?max_bytes ?max_steps ?solve ?path ?load source =
-  Result.bind (scan ?max_bytes source) (fun tokens ->
+  Result.bind (scan ?path ?max_bytes source) (fun tokens ->
       Result.bind (parse tokens)
         (from_syntax ?eval_mode ?library ?max_steps ?solve ?path ?load))
 

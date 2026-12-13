@@ -218,6 +218,7 @@ type library =
 type import =
   | Missing
   | Loaded of string * Source.t * library
+  | Conflicting_sources of string * string
   | Refused of import_error
 
 type loader = string -> import

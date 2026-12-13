@@ -26,6 +26,7 @@ type library = Session.library =
 type import = Session.import =
   | Missing
   | Loaded of string * Source.t * library
+  | Conflicting_sources of string * string
   | Refused of import_error
 
 type loader = Session.loader
@@ -382,7 +383,10 @@ let written_module_name file =
   | Some (name, _) -> Some name
 
 let inferred_module_name path =
-  Filename.remove_extension (Filename.basename path)
+  let file = Filename.basename path in
+  match Lex.source_suffix file with
+  | Some suffix -> Filename.chop_suffix file suffix
+  | None -> Filename.remove_extension file
 
 let root_name ~path file =
   match written_module_name file with
@@ -682,13 +686,24 @@ and load_module ~load ~solve ~observe e token ~warning_token name =
       else
         match load name with
         | Missing -> fail e token ("module not found: " ^ name)
+        | Conflicting_sources (first, other) ->
+            fail e token
+              (Printf.sprintf
+                 "[AmbiguousTopLevelModuleName] ambiguous module name %s: %s \
+                  and %s"
+                 name first other)
         | Refused error -> raise (Import_failed error)
         | Loaded (path, source, library) ->
             Hashtbl.replace session.modules name Checking;
-            let tokens = Lex.scan source in
-            if Lex.has_errors tokens then
-              raise
-                (source_error path tokens 0 "source contains lexical errors");
+            let tokens = Lex.scan_literate ~path source in
+            (if Lex.has_errors tokens then
+               let message =
+                 match Lex.diagnostics tokens with
+                 | { error = Lex.Invalid_literate; _ } :: _ ->
+                     "invalid or missing literate Agda code block"
+                 | _ -> "source contains lexical errors"
+               in
+               raise (source_error path tokens 0 message));
             let file =
               try Parse.parse tokens
               with Parse.Error { token; message } ->
@@ -701,7 +716,7 @@ and load_module ~load ~solve ~observe e token ~warning_token name =
                   fail e token
                     (Printf.sprintf "%s declares the module %s instead of %s"
                        path declared name)
-            | None when Filename.check_suffix path ".agda" ->
+            | None when Option.is_some (Lex.source_suffix path) ->
                 let inferred = inferred_module_name path in
                 check_inferred_module_name path tokens inferred;
                 if not (String.equal inferred name) then
@@ -763,9 +778,8 @@ let leading_import file =
       if String.equal name "Agda.Primitive" then None else Some name
   | _ -> None
 
-(* The module A.B.C belongs in a file whose path ends in A/B/C.agda. Only an
-   Agda file path is compared: standard input and in-memory documents have no
-   file name to match. *)
+(* The module A.B.C belongs in a file with stem A/B/C. Standard input
+   and in-memory documents have no source suffix to match. *)
 let matches_file_name ~path name =
   let rec matches path = function
     | [] -> true
@@ -773,10 +787,12 @@ let matches_file_name ~path name =
         String.equal (Filename.basename path) component
         && matches (Filename.dirname path) rest
   in
-  (not (Filename.check_suffix path ".agda"))
-  || matches
-       (Filename.chop_suffix path ".agda")
-       (List.rev (String.split_on_char '.' name))
+  match Lex.source_suffix path with
+  | None -> true
+  | Some suffix ->
+      matches
+        (Filename.chop_suffix path suffix)
+        (List.rev (String.split_on_char '.' name))
 
 let check session ~load ?solve ?observe ?(library = No_library) ~path
     (file : Parse.t) =
@@ -788,7 +804,7 @@ let check session ~load ?solve ?observe ?(library = No_library) ~path
         (source_error path tokens header.first
            (Printf.sprintf "the module name %s does not match the file name %s"
               name path))
-  | None when Filename.check_suffix path ".agda" ->
+  | None when Option.is_some (Lex.source_suffix path) ->
       check_inferred_module_name path tokens name
   | Some _ | None -> ());
   Hashtbl.replace session.modules name Checking;

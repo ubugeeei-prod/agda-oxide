@@ -131,6 +131,7 @@ let lossless output =
 let diagnostics output =
   let name = function
     | Lex.Invalid_utf8 -> "invalid_utf8"
+    | Lex.Invalid_literate -> "invalid_literate"
     | Lex.Control_character -> "control_character"
     | Lex.Invalid_name -> "invalid_name"
     | Lex.Unterminated_comment -> "unterminated_comment"

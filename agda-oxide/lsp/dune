@@ -16,6 +16,7 @@
  (modules sync document_imports)
  (libraries
   agx-json
+  agx-syntax.lex
   agx-text-source
   agx-text-utf8
   agx-text-index
@@ -65,6 +66,7 @@
  (modules lsp)
  (libraries
   agx-json
+  agx-syntax.lex
   agx-text-source
   agx-semantics.check
   agx-json-rpc
