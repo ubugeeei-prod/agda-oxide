@@ -1,0 +1,12 @@
+file	definitions
+.x/fixtures/git/agdarsec/src/Data/List/Sized.agda	16
+.x/fixtures/git/agdarsec/src/Data/List/Sized/Interface.agda	7
+.x/fixtures/git/agdarsec/src/Data/Text/Sized.agda	23
+.x/fixtures/git/agdarsec/src/Level/Bounded.agda	51
+.x/fixtures/git/agdarsec/src/Text/Parser/Monad/Result.agda	66
+.x/fixtures/git/agdarsec/src/Text/Parser/Success.agda	17
+.x/fixtures/git/agdarsec/src/Text/Parser/Types.agda	11
+.x/fixtures/git/agdarsec/src/Text/Parser/Types/Core.agda	12
+.x/fixtures/git/standard_library_classes/Class/Semigroup/Core.agda	152
+.x/fixtures/git/standard_library_classes/Class/Setoid/Core.agda	207
+.x/fixtures/git/standard_library_classes/Class/Setoid/Instances.agda	9

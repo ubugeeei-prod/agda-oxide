@@ -1,0 +1,17 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/agdarsec/src/Level/Bounded.agda	0	51	yes	-
+.x/fixtures/git/standard_library_classes/Class/Setoid/Core.agda	0	207	yes	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Types/Core.agda	0	12	no	-
+.x/fixtures/git/agdarsec/src/Data/List/Sized/Interface.agda	0	7	no	-
+.x/fixtures/git/standard_library_classes/Class/Setoid/Instances.agda	0	9	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Monad/Result.agda	0	66	no	-
+.x/fixtures/git/standard_library_classes/Class/Semigroup/Core.agda	0	152	no	-
+.x/fixtures/git/standard_library_classes/Class/Setoid/Dec.agda	1	-	no	.x/fixtures/git/standard_library_classes/Class/Setoid/Dec.agda:16:10: typing: Failed to solve the following constraints: Resolve instance argument of type Irrelevant lzero Empty ⁇; candidates Dec-⊥, Dec-T
+.x/fixtures/git/agdarsec/src/Text/Parser/Types.agda	0	11	no	-
+.x/fixtures/git/agdarsec/src/Data/Text/Sized.agda	0	23	no	-
+.x/fixtures/git/standard_library_classes/Class/Semigroup/Instances.agda	1	-	no	.x/fixtures/git/standard_library_classes/Class/Semigroup/Instances.agda:31:3: typing: unsupported: this declaration in an instance block
+.x/fixtures/git/agdarsec/src/Data/List/Sized.agda	0	16	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Monad.agda	1	-	no	.x/fixtures/git/agdarsec/src/Text/Parser/Monad.agda:125:13: typing: Setω !=< Set (_69266 l E Ann M 𝕄 𝕊)
+.x/fixtures/git/agdarsec/src/Text/Parser/Success.agda	0	17	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda	1	-	no	.x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda:129:36: typing: unsupported: an irrelevant record field in a lambda binder
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Debug.agda	1	-	yes	.x/fixtures/git/standard_library_classes/Class/Semigroup/Instances.agda:31:3: typing: unsupported: this declaration in an instance block

@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Dependent record fields](history/2026_12_14_record_sorts/README.md) unlock [11 modules](history/2026_12_14_library_record_levels/README.md) in agdarsec and standard-library-classes.
+
 [Normalization by evaluation in Miller](history/2026_12_14_library_miller/README.md) adds one file with 348 checked definitions.
 
 [Refining a pointed type](history/2026_12_14_point_refinement/README.md) lets Ag2O infer the carrier after a point equality. [Loop spaces and their importers](history/2026_12_14_library_loop_spaces/README.md) add 55 files and bring agda-unimath to 1,777 of 3,071.
