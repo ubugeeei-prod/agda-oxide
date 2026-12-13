@@ -1318,6 +1318,42 @@ open R
         (record
        ^ "use : {x y : R} (p : x ≡p y) (i : I) → Bool\n\
           use p i = fn (p i) true\n"));
+  it "should check a path from a hub to an applied field" (fun () ->
+      let data =
+        interval
+        ^ {|
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+data T (A : Set) : Set where
+  hub : (A → T A) → T A
+  spoke : (f : A → T A) (a : A) → hub f ≡p f a
+  path : ∀ {x y} (p : A → x ≡p y) → x ≡p y
+  face : ∀ {x y} (p : A → x ≡p y) (a : A) → path p ≡p p a
+|}
+      in
+      let endpoint side =
+        data ^ "test : (A : Set) (f : A → T A) (a : A) → spoke f a " ^ side
+        ^ " ≡p f a\ntest A f a i = f a\n"
+      in
+      accepts ~options:cubical (endpoint "i1");
+      rejects ~options:cubical (endpoint "i0") "at the endpoint i0";
+      rejects ~options:cubical
+        (data ^ "  wrong : ∀ (x y : A) → x ≡p y\n")
+        "higher inductive types");
+  it "should check both corners at a mapped field in a square" (fun () ->
+      let square side =
+        interval
+        ^ {|
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+data T (A : Set) (F : A → A) : Set where
+  point : A → T A F
+  lift : (g h : A → T A F) (p : (s : A) → g (F s) ≡p h (F s)) (a : A) → g a ≡p h a
+  face : (g h : A → T A F) (p : (s : A) → g (F s) ≡p h (F s)) (a : A) → lift g h p (F a) ≡p p a
+test : (A : Set) (F : A → A) (g h : A → T A F) (p : (s : A) → g (F s) ≡p h (F s)) (a : A) (i : I)
+     → face g h p a i |}
+        ^ side ^ " ≡p h (F a)\ntest A F g h p a i j = h (F a)\n"
+      in
+      accepts ~options:cubical (square "i1");
+      rejects ~options:cubical (square "i0") "at the endpoint i0");
   it "should check recursive path constructors and their boundaries" (fun () ->
       let data =
         interval

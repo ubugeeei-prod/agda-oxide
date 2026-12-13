@@ -843,9 +843,9 @@ let constrain_constructor e (ctx : ctx) (g : generalization) id term =
   if ctx.level > 0 && List.compare_lengths g.created g.instances > 0 then
     result ctx.level (eval e ctx term)
 
-(* An overloaded point in a path constructor can be waiting for the
-   carrier of the path. Use the declared parameters to constrain a fresh
-   carrier before retrying the endpoints. Datatypes still checks the full
+(* Overloaded points and untyped endpoint fields can both leave the
+   carrier of a path constructor open. Use the declared parameters to
+   constrain a fresh carrier. Datatypes still checks the full
    result, endpoints and positivity after generalization. *)
 let constrain_path_carrier e (ctx : ctx) g first id term =
   let rec result level value =
@@ -894,12 +894,12 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
     erased_position e compile_time (fun () -> Expression.check_type e ctx type_)
   in
   e.sorts_unused <- unused;
-  (if e.constructor_obligations == constructors then settle e
-   else
-     match constructor with
-     | Some id when Options.cubical e.options = `Full ->
-         constrain_path_carrier e ctx g first id term
-     | _ -> ());
+  if e.constructor_obligations == constructors then settle e;
+  (match constructor with
+  | Some id
+    when Core.meta_count e.core > first && Options.cubical e.options = `Full ->
+      constrain_path_carrier e ctx g first id term
+  | _ -> ());
   (* A later argument may have removed a dependency that made an earlier
      equation wait. Retry it while the generalized metas are still writable. *)
   if

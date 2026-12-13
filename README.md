@@ -85,10 +85,10 @@ In a [separate copy without the option](.x/bench/history/2026_12_13_package_cove
 172 of those 173 reached the same square endpoint.
 
 On **upstream Cubical `f92da774`**, which includes the endpoint fix,
-[agx and Agda 2.8.0 checked at least 378 / 1,257 modules (30.07%)](.x/bench/history/2026_12_13_path_with/README.md).
+[agx and Agda 2.8.0 checked at least 380 / 1,257 modules (30.23%)](.x/bench/history/2026_12_13_applied_fields/README.md).
 That includes all [349 earlier successes](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
-and 29 more, among them `Structures.MultiSet`, `Axiom.Omniscience` and
-`Tactics.NatSolver.Examples`. This targeted follow-up retains the 323
+and 31 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
+`HITs.Nullification.Base` and `HITs.Localization.Base`. This targeted follow-up retains the 323
 successes from the [last full run](.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction).
 With [native evaluation](.x/bench/history/2026_12_13_transport_lines/README.md),
 `Algebra.AbGroup.Base` now checks all 260 definitions in 73.70 s,

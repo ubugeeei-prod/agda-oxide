@@ -1,0 +1,13 @@
+Cubical/Experiments/ZCohomologyOld/Base.agda	3
+Cubical/Experiments/ZCohomologyOld/KcompPrelims.agda	3
+Cubical/HITs/Localization.agda	1
+Cubical/HITs/Localization/Base.agda	0
+Cubical/HITs/Localization/Properties.agda	1
+Cubical/HITs/Nullification.agda	1
+Cubical/HITs/Nullification/Base.agda	0
+Cubical/HITs/Nullification/Properties.agda	1
+Cubical/HITs/Nullification/Topological.agda	1
+Cubical/HITs/Truncation/FromNegTwo.agda	1
+Cubical/HITs/Truncation/FromNegTwo/Base.agda	1
+Cubical/Homotopy/Connected.agda	1
+Cubical/ZCohomology/Base.agda	3
