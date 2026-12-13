@@ -97,6 +97,72 @@ open import Agda.Builtin.Cubical.Equiv
 use : (e : ℕ ≃ ℕ) (x : ℕ) → ℕ
 use e x = equivFun {A = ℕ} {B = ℕ} e x
 |});
+  it
+    "should recover the middle object from the second projection of a checked \
+     pair" (fun () ->
+      let declarations =
+        {|{-# OPTIONS --cubical #-}
+module composition where
+open import Agda.Builtin.Cubical.Equiv
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+
+data Pair (A B : Set) : Set where
+  both : A → B → Pair A B
+
+tower : Nat → Set → Set
+tower zero A = A
+tower (suc n) A = tower n (Pair A A)
+
+data R (X Y : Set) : Set where
+  rel : R X Y
+
+D : Set → Set → Set
+D X Y = Σ Bool (λ b → R Y X)
+
+compose : {X Y Z : Set} → R X Y → R Y Z → R X Z
+compose rel rel = rel
+
+postulate
+  convert : (X Z : Set) → R X Z ≃ Bool
+  backward : ∀ {a} {A : Set a} {b} {B : Set b} → A ≃ B → B → A
+|}
+      in
+      let source =
+        Source.of_string
+          (declarations
+         ^ {|
+run : ((C : Set) → D C Bool ≃ D C Nat) → Bool
+run ex = equivFun (convert Nat Bool)
+           (compose (equivFun (ex (tower 18 Bool)) (true , rel) .snd) rel)
+|}
+          )
+      in
+      let before = Gc.allocated_bytes () in
+      ignore (Result.get_ok (Check.run ~max_steps:100_000 source));
+      Test.require
+        (Gc.allocated_bytes () -. before < 40_000_000.)
+        "rebuilt the expanded middle object";
+      let call ?(compose = "compose") ?(apply = "equivFun") x y z proof =
+        declarations
+        ^ {|
+run : ((C : Set) → D C Bool ≃ D C Nat) → R Bool Bool → Bool
+run ex p = equivFun (convert |}
+        ^ x ^ " " ^ z ^ ") (" ^ compose ^ " (" ^ apply ^ " (ex " ^ y
+        ^ ") (true , rel) .snd) " ^ proof ^ ")\n"
+      in
+      accepts ~bare:true (call "Nat" "Bool" "Bool" "p");
+      accepts ~bare:true (call ~apply:"backward" "Bool" "Bool" "Bool" "p");
+      rejects ~bare:true (call ~apply:"backward" "Nat" "Bool" "Bool" "p") "!=<";
+      rejects ~bare:true (call "Bool" "Bool" "Bool" "p") "!=<";
+      rejects ~bare:true (call "Nat" "Nat" "Bool" "p") "!=<";
+      rejects ~bare:true (call "Nat" "Bool" "Nat" "p") "!=<";
+      rejects ~bare:true
+        (call ~compose:"compose {Y = Nat}" "Nat" "Bool" "Bool" "p")
+        "!=<";
+      rejects ~bare:true (call "Nat" "_" "Bool" "rel") "unsolved metavariable";
+      rejects ~bare:true (call "Nat" "Bool" "Bool" "_") "unsolved metavariable");
   it "should restrict the interval bound by a path constructor" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source endpoint =

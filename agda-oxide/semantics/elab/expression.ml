@@ -285,54 +285,238 @@ let equivalence_result e type_ =
    variable. Refined, let-bound and inaccessible variables need the
    ordinary check. *)
 let rigid_substitution ctx env =
-  let rec collect remaining acc = function
+  (* The captured slots of an unrefined telescope are in descending level
+     order. Traverse all three context lists in lockstep, skipping newer
+     binders once. A reordered environment takes the ordinary path. *)
+  let rec collect level values binders bound acc = function
     | [] -> Some (List.rev acc)
-    | VRigid (slot, []) :: rest
-      when remaining > 0 && slot >= 0 && slot < ctx.level -> (
-        let index = ctx.level - 1 - slot in
-        let binder = slot_binder ctx slot in
-        match slot_value ctx slot with
-        | VRigid (i, [])
-          when i = slot && List.nth ctx.bound index
-               && not (binder.irrelevant || binder.erased) ->
-            collect (remaining - 1) (Var index :: acc) rest
+    | VRigid (slot, []) :: rest as pending when slot >= 0 && slot <= level -> (
+        match (values, binders, bound) with
+        | _ :: vs, _ :: bs, _ :: flags when slot < level ->
+            collect (level - 1) vs bs flags acc pending
+        | VRigid (i, []) :: vs, (binder : binder) :: bs, true :: flags
+          when i = slot && not (binder.irrelevant || binder.erased) ->
+            collect (level - 1) vs bs flags
+              (var (ctx.level - 1 - slot) :: acc)
+              rest
         | _ -> None)
     | _ -> None
   in
-  collect 32 [] env
+  collect (ctx.level - 1) ctx.env ctx.binders ctx.bound [] env
 
-(* Reuse the evaluated operands in this comparison. Only the corresponding
-   small syntax, with the caller's indices, escapes into the application. *)
-let supply_carriers e ctx term type_ raw env eq parameters =
-  let core = e.core in
-  let rec apply term ty family = function
-    | [] -> Some (term, ty)
-    | parameter :: rest -> (
-        match (Core.force core ty, Core.force core family) with
-        | ( VPi
-              ( {
-                  visibility = Implicit;
-                  irrelevant = false;
-                  erased = false;
-                  tactic = None;
-                  _;
-                },
-                wanted,
-                next ),
-            VPi (_, known, more) )
-          when Core.convertible core ctx.level known wanted ->
-            let value = Core.eval core env parameter in
-            let syntax =
-              Quotation.substitute ~lambda_annotations:true core raw parameter
-            in
-            apply
-              (App (term, syntax))
-              (Core.instantiate core next value)
-              (Core.instantiate core more value)
+(* Read the domains before substituting the next checked parameter. *)
+let parameter_domains e family arguments =
+  let rec collect ty acc = function
+    | [] -> Some (List.rev acc)
+    | (syntax, value) :: rest -> (
+        match Core.force e.core ty with
+        | VPi ({ irrelevant = false; erased = false; _ }, known, next) ->
+            collect
+              (Core.instantiate e.core next value)
+              ((syntax, value, known) :: acc)
               rest
         | _ -> None)
   in
-  apply term type_ (Core.global core eq).type_value parameters
+  collect (Core.global e.core family).type_value [] arguments
+
+let rec apply_parameters e ctx term ty = function
+  | [] -> Some (term, ty)
+  | (syntax, value, known) :: rest -> (
+      match Core.force e.core ty with
+      | VPi
+          ( {
+              visibility = Implicit;
+              irrelevant = false;
+              erased = false;
+              tactic = None;
+              _;
+            },
+            wanted,
+            next )
+        when Core.convertible e.core ctx.level known wanted ->
+          apply_parameters e ctx
+            (App (term, syntax))
+            (Core.instantiate e.core next value)
+            rest
+      | _ -> None)
+
+let ordinary_hidden (b : binder) =
+  b.visibility = Implicit && (not (b.irrelevant || b.erased)) && b.tactic = None
+
+let ordinary_visible (b : binder) =
+  b.visibility = Explicit && (not (b.irrelevant || b.erased)) && b.tactic = None
+
+(* Sections can abstract the two carriers in level, type, level, type
+   order. Test the equivalence domain with four fresh variables. *)
+let inverse_section e ctx ty =
+  match ty with
+  | VPi
+      ( f,
+        _,
+        {
+          env = [];
+          body =
+            Pi
+              ( a,
+                Sort (Universe (Var 0)),
+                Pi
+                  ( g,
+                    _,
+                    Pi
+                      ( b,
+                        Sort (Universe (Var 0)),
+                        Pi (w, _, Pi (y, Var 1, Var 4)) ) ) );
+        } )
+    when ordinary_hidden f && ordinary_hidden a && ordinary_hidden g
+         && ordinary_hidden b && ordinary_visible w && ordinary_visible y -> (
+      match builtin e "EQUIV" with
+      | None -> false
+      | Some eq ->
+          let v i = VRigid (ctx.level + i, []) in
+          let rec open_at t i =
+            match Core.force e.core t with
+            | VPi (_, domain, next) ->
+                if i = 4 then
+                  let expected =
+                    Core.eval e.core
+                      [ v 3; v 2; v 1; v 0 ]
+                      (App (App (App (App (Def eq, Var 3), Var 1), Var 2), Var 0))
+                  in
+                  Core.convertible e.core (ctx.level + 4) domain expected
+                else open_at (Core.instantiate e.core next (v i)) (i + 1)
+            | _ -> false
+          in
+          open_at ty 0)
+  | _ -> false
+
+let supply_carriers e ctx term type_ raw env eq inverse params =
+  let known p =
+    ( Quotation.substitute ~lambda_annotations:true e.core raw p,
+      Core.eval e.core env p )
+  in
+  match parameter_domains e eq (List.map known params) with
+  | Some [ l; r; a; b ] ->
+      apply_parameters e ctx term type_
+        (if inverse then [ l; a; r; b ] else [ l; r; a; b ])
+  | _ -> None
+
+(* A composition of R x y and R y z returning R x z, with zero or
+   more leading parameters for each object. *)
+let composition_signature relation width type_ =
+  let count = 3 * (width + 1) in
+  let edge n i j t =
+    let rec take k t =
+      if k < 0 then match t with Def h -> h = relation | _ -> false
+      else
+        match t with
+        | App (fn, Var index) ->
+            let pos =
+              if k = (2 * width) + 1 then count - 3 + j
+              else if k = 2 * width then count - 3 + i
+              else if k >= width then ((j - 1) * width) + k
+              else (i * width) + k
+            in
+            index = n - 1 - pos && take (k - 1) fn
+        | _ -> false
+    in
+    take ((2 * width) + 1) t
+  in
+  let rec check n = function
+    | Pi (binder, _, body) when n < count && ordinary_hidden binder ->
+        check (n + 1) body
+    | Pi (p, left, Pi (q, right, result))
+      when n = count && ordinary_visible p && ordinary_visible q ->
+        edge count 0 1 left
+        && edge (count + 1) 1 2 right
+        && edge (count + 2) 0 2 result
+    | _ -> false
+  in
+  check 0 type_
+
+(* The outer proof already gives R x z. Keep the checked argument syntax
+   before evaluation unfolds R into a dependent pair. *)
+let endpoints e = function
+  | App (App (App (App (Def f, _), _), (App (App (_, _), _) as a)), _)
+    when builtin e "EQUIVFUN" = Some f -> (
+      match Core.spine_view [] a with
+      | ( Def relation,
+          (([ _; _ ] | [ _; _; _; _ ] | [ _; _; _; _; _; _ ]) as args) ) ->
+          Some (relation, (List.length args - 2) / 2, args)
+      | _ -> None)
+  | _ -> None
+
+(* Reuse the first object's level syntax only when the actual levels
+   of the middle object agree. Compare under a fresh pair component so
+   that no projected variable can escape. *)
+let same_middle_levels e ctx env prefix levels =
+  let rec check prefix = function
+    | [] -> true
+    | (_, level, VDef (id, [])) :: rest when id = Core.level_type -> (
+        match prefix with
+        | App (fn, argument) ->
+            let actual =
+              Core.eval e.core (VRigid (ctx.level, []) :: env) argument
+            in
+            Core.convertible e.core (ctx.level + 1) actual level
+            && check fn rest
+        | _ -> false)
+    | _ -> false
+  in
+  check prefix (List.rev levels)
+
+let apply_objects e ctx term type_ relation width args (middle, env, prefix) =
+  let params = List.map (fun t -> (t, eval e ctx t)) args in
+  match parameter_domains e relation params with
+  | None -> None
+  | Some ps -> (
+      let left = take width ps in
+      let right = take width (drop width ps) in
+      match drop (width * 2) ps with
+      | [ x; z ] when same_middle_levels e ctx env prefix left ->
+          apply_parameters e ctx term type_
+            (left @ left @ right @ [ x; middle; z ])
+      | _ -> None)
+
+(* The second projection has declared type R (f y) x. Require the
+   very same checked x in the captured slot. The pair binder itself
+   cannot witness x. Do not invert a reduced application of R. *)
+let proof_middle e relation width ty ((_, value, _) as middle) =
+  let rec prefix n = function
+    | Def id -> n = 0 && id = relation
+    | App (fn, _) when n > 0 -> prefix (n - 1) fn
+    | _ -> false
+  in
+  match Core.force e.core ty with
+  | VDef (sigma, EApp (VLam (_, { body = App (App (rel, _), Var i); env })) :: _)
+    when builtin e "SIGMA" = Some sigma
+         && i > 0 && i <= 32
+         && prefix (2 * width) rel -> (
+      match List.nth_opt env (i - 1) with
+      | Some x when x == value -> Some (middle, env, rel)
+      | _ -> None)
+  | _ -> None
+
+let explicit_operand a =
+  a.arg_visibility = Explicit
+  && a.arg_name = None && a.arg_checker = None && a.arg_binders = []
+
+(* Only direct references to a closed signature. Leave notation,
+   aliases, macros and local shadowing to ordinary elaboration. *)
+let global_application e ctx expr =
+  match tree_of e ctx expr with
+  | Mixfix.Apply
+      ( Mixfix.Leaf ({ form = Parse.Ident; first; last } as atom),
+        (([ _; _ ] | [ _; _; _ ]) as args) )
+    when first = last
+         && lookup ctx (text e first) < 0
+         && Option.is_none (macro_entity e ctx atom) -> (
+      match find_entity e atom with
+      | Some (Global { id; prefix = 0; _ }) ->
+          let args = List.map (argument_of e) args in
+          if List.for_all explicit_operand args then Some (atom, id, args)
+          else None
+      | _ -> None)
+  | _ -> None
 
 let rec check e ctx (expr : Parse.expr) expected =
   Core.tick e.core;
@@ -2391,7 +2575,7 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
    Keep the operand check against the instantiated domain, including
    on a failed telescope comparison. No candidate enters the solver. *)
 and prepare_equivalence e ctx term type_ arguments =
-  let ordinary () = #(term, type_, arguments) in
+  let ordinary () = #(term, type_, arguments, None) in
   match (term, arguments) with
   | ( Def id,
       ({
@@ -2403,12 +2587,12 @@ and prepare_equivalence e ctx term type_ arguments =
        } as operand)
       :: rest )
     when Options.cubical e.options <> `None
-         && builtin e "EQUIVFUN" = Some id
          && (not
                (Options.erasure e.options || Sizes.active e
                || Core.rewriting_active e.core))
          && e.core.operand_capture = None
-         && e.generalizing = None -> (
+         && e.generalizing = None
+         && (builtin e "EQUIVFUN" = Some id || inverse_section e ctx type_) -> (
       let tree = tree_of e ctx expr in
       let prepare origin head ty prefix last captured =
         let fn, ty = apply_arguments e ctx origin head ty prefix in
@@ -2429,18 +2613,22 @@ and prepare_equivalence e ctx term type_ arguments =
               | Some vars -> arg :: vars
               | None -> List.rev (snd (Core.spine_view [] app))
             in
-            let term, type_ =
+            let term, type_, witness =
               match
                 supply_carriers e ctx term type_ raw (value :: closure.env) eq
+                  (builtin e "EQUIVFUN" <> Some id)
                   [ l; r; a; b ]
               with
-              | Some applied -> applied
-              | None -> (term, type_)
+              | Some (applied, ty) -> (applied, ty, Some (arg, value, domain))
+              | None -> (term, type_, None)
             in
             let check ctx expected =
               check_implicit e ctx origin app actual expected
             in
-            #(term, type_, { operand with arg_checker = Some check } :: rest)
+            #( term,
+               type_,
+               { operand with arg_checker = Some check } :: rest,
+               witness )
         | _ -> ordinary ()
       in
       match tree with
@@ -2449,14 +2637,7 @@ and prepare_equivalence e ctx term type_ arguments =
             (([ _ ] | [ _; _ ]) as args) )
         when first = last && Option.is_none (macro_entity e ctx atom) -> (
           let written = List.map (argument_of e) args in
-          if
-            not
-              (List.for_all
-                 (fun a ->
-                   a.arg_visibility = Explicit
-                   && a.arg_checker = None && a.arg_binders = [])
-                 written)
-          then ordinary ()
+          if not (List.for_all explicit_operand written) then ordinary ()
           else
             let index = lookup ctx (text e first) in
             match (index, written) with
@@ -2493,6 +2674,93 @@ and prepare_equivalence e ctx term type_ arguments =
             | _ -> ordinary ())
       | _ -> ordinary ())
   | _ -> ordinary ()
+
+(* Check a projected proof once. If the middle object is unavailable,
+   keep the proof and let ordinary implicit insertion handle the call. *)
+and prepare_first e ctx relation width first =
+  let miss () = (first, None) in
+  match first.arg_tree with
+  | Mixfix.Leaf { form = Parse.Paren expr; _ } -> (
+      match global_application e ctx expr with
+      | Some
+          ( atom,
+            id,
+            ([
+               _; _; { arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ }; _ };
+             ] as args) )
+        when (match (field_of e ctx field, builtin e "SIGMA") with
+             | Some (projection, _), Some sigma ->
+                 Ids.find_opt e.session.fields projection = Some (sigma, 1)
+             | _ -> false)
+             && (builtin e "EQUIVFUN" = Some id
+                || inverse_section e ctx (Core.global e.core id).type_value)
+        -> (
+          match head_of_atom e ctx atom with
+          | Some (Head_term ((Def found as head), ty)) when found = id -> (
+              let #(term, ty, args, witness) =
+                prepare_equivalence e ctx head ty args
+              in
+              match args with
+              | [ left; right; field ] ->
+                  let token = atom.first in
+                  let term, ty =
+                    apply_arguments e ctx token term ty [ left; right ]
+                  in
+                  let hint =
+                    Option.bind witness (proof_middle e relation width ty)
+                  in
+                  let term, ty =
+                    apply_arguments e ctx token term ty [ field ]
+                  in
+                  check_kan_application e ctx token term;
+                  let check ctx expected =
+                    check_implicit e ctx token term ty expected
+                  in
+                  ({ first with arg_checker = Some check }, hint)
+              | _ -> miss ())
+          | _ -> miss ())
+      | _ -> miss ())
+  | _ -> miss ()
+
+and with_composition e ctx term arguments =
+  match arguments with
+  | [
+   proof; ({ arg_tree = Mixfix.Leaf { form = Parse.Paren expr; _ }; _ } as arg);
+  ]
+    when explicit_operand arg -> (
+      match endpoints e term with
+      | None -> arguments
+      | Some (relation, width, params) -> (
+          match global_application e ctx expr with
+          | Some (atom, id, [ p; q ])
+            when composition_signature relation width
+                   (Core.global e.core id).type_ ->
+              let check actual expected =
+                let ordinary () =
+                  check_written_argument e actual arg expected
+                in
+                if actual != ctx then ordinary ()
+                else
+                  match head_of_atom e ctx atom with
+                  | Some (Head_term ((Def found as fn), ty)) when found = id ->
+                      let p, middle = prepare_first e ctx relation width p in
+                      let supplied =
+                        Option.bind middle
+                          (apply_objects e ctx fn ty relation width params)
+                      in
+                      let fn, ty = Option.value supplied ~default:(fn, ty) in
+                      let result =
+                        check_application ~check:check_argument
+                          ~apply:apply_arguments e ctx atom.first fn ty [ p; q ]
+                          expected
+                      in
+                      check_kan_application e ctx atom.first result;
+                      result
+                  | _ -> ordinary ()
+              in
+              [ proof; { arg with arg_checker = Some check } ]
+          | _ -> arguments))
+  | _ -> arguments
 
 and check_application_head e ctx tree token head arguments expected =
   match head with
@@ -2556,8 +2824,13 @@ and check_application_head e ctx tree token head arguments expected =
               (term, type_) [ level; carrier; face ]
         | _ -> (term, type_)
       in
-      let #(term, type_, arguments) =
+      let #(term, type_, arguments, prepared) =
         prepare_equivalence e ctx term type_ arguments
+      in
+      let arguments =
+        match prepared with
+        | None -> arguments
+        | Some _ -> with_composition e ctx term arguments
       in
       let term =
         check_application ~check:check_argument ~apply:apply_arguments e ctx
