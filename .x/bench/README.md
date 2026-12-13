@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Reading tags after transport](history/2026_12_13_index_tags/README.md)
+brings upstream Cubical to 722 confirmed modules.
+
 [Common descent](history/2026_12_13_common_descent/README.md)
 reduces instructions by 77% on the two-natural control.
 
