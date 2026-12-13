@@ -4,6 +4,45 @@ open Source_cases
 
 let () =
   describe "definitions" @@ fun it ->
+  it "should learn a projected path family before checking a nested helper"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source field body =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+record Cat : Set₁ where
+  field Hom : Set
+open Cat
+record Map (C : Cat) : Set where
+  field fun : Hom C
+open Map
+c : Cat
+c .Hom = Nat → Nat
+f : Map c
+f .fun n = n
+Pair : Nat → Set
+Pair n = Σ (|}
+        ^ field
+        ^ {|) (λ _ → Nat)
+pick : Σ Nat Pair → zero ≡ zero
+pick = aux where
+  aux : Σ Nat _ → zero ≡ zero
+  aux (n , pair) = result where
+    p = fst pair
+    result : zero ≡ zero
+    result = |}
+        ^ body ^ "\n"
+      in
+      let apply = "λ i → fun (p i) zero" in
+      accepts ~bare:true ~options (source "f ≡ f" apply);
+      rejects ~bare:true ~options (source "Nat → Map c" apply) "I !=< Nat";
+      rejects ~bare:true ~options
+        (source "f ≡ f" "λ i → fun (p i) (suc zero)")
+        "1 != 0";
+      rejects ~bare:true ~options (source "f ≡ f" "_") "unsolved metavariable");
   it "should learn a local record family before a nested constructor split"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

@@ -458,6 +458,17 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
     | VPi ({ visibility = Explicit; _ }, domain, body)
       when (match nodes with
            | { patterns = _ :: _ :: _; _ } :: _ -> true
+           | {
+               patterns = [ { visibility = Explicit; pattern = P_con _; _ } ];
+               where_ = Some (Parse.Local_where _);
+               _;
+             }
+             :: _ ->
+               (* A local helper can eliminate a path projected from the
+                  split argument even if no interval was bound on this
+                  left-hand side. Wait for the enclosing use to determine
+                  the family before checking the helper. *)
+               true
            | _ -> false)
            && pending_path_domain e ctx domain body ->
         (* A path clause may use a field of this argument to determine
