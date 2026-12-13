@@ -343,6 +343,26 @@ f (pos (suc m)) (pos (suc n)) (pos (suc o)) _ = 0
       rejects
         (family "⊥" ^ "f : (t : T) → Q t → ℕ\nf a _ = 0\n")
         "no clause covers (c) (_)");
+  it "should require explicit absurd cases when inference is disabled"
+    (fun () ->
+      let options = "{-# OPTIONS --no-infer-absurd-clauses #-}\n" in
+      let missing =
+        {|
+data D : Set where
+  yes : D
+  no : ⊥ → D
+
+f : D → Bool
+f yes = true
+|}
+      in
+      accepts missing;
+      rejects ~options missing "incomplete pattern matching";
+      accepts ~options (missing ^ "f (no ())\n");
+      accepts
+        ~options:
+          "{-# OPTIONS --no-infer-absurd-clauses --infer-absurd-clauses #-}\n"
+        missing);
   it "should report a missing case unless its telescope has an empty type"
     (fun () ->
       (* The case [false], [true] has an empty proof only once the

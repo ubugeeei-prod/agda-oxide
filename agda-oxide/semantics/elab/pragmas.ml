@@ -1918,6 +1918,7 @@ let pragma e (ctx : Context.t) token =
           match (Core.global e.core id).definition with
           | Function _ ->
               if word = "INLINE" then Ids.replace e.session.inline id ()
+              else Ids.remove e.session.inline id
           | _ ->
               warn e token UselessPragma
                 (word

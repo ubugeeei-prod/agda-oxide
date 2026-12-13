@@ -983,7 +983,7 @@ and instances e ctx token (inner : Parse.declaration list) =
   List.iter
     (fun (declaration : Parse.declaration) ->
       match declaration.decl with
-      | Parse.Signature _ | Parse.Clause _ | Parse.Open _ -> ()
+      | Parse.Signature _ | Parse.Clause _ | Parse.Open _ | Parse.Import _ -> ()
       | Parse.Block (Parse.Postulate, _) -> ()
       (* An overlap pragma may follow the instance it marks, as in Agda's
          Overlap1. *)

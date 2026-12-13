@@ -1074,6 +1074,35 @@ instance
         (source
        ^ "  offered : Box\n  offered = later\n  postulate later : Box\n")
         "not in scope: later");
+  it "should open a module without registering its values as instances"
+    (fun () ->
+      let modules = [ ("Choices", {|module Choices where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+plain : Nat
+plain = 2
+|}) ] in
+      let body =
+        {|instance
+  open import Choices
+  yes : Bool
+  yes = true
+
+get : {A : Set} → {{A}} → A
+get {{x}} = x
+
+answer : Bool
+answer = get
+
+example : ℕ
+example = plain
+|}
+      in
+      accepts ~modules body;
+      rejects ~modules (body ^ "bad : ℕ\nbad = get\n") "No instance of type";
+      rejects ~modules
+        "instance\n  v : ℕ\n  v = plain\n  open import Choices\n"
+        "not in scope: plain");
   it "should name the forms of an instance block that are not supported"
     (fun () ->
       (* Pinned Agda accepts an anonymous instance with a signature, as

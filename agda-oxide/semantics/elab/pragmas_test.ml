@@ -76,6 +76,23 @@ Action A = IO A
          which enables erasure, as --erasure does. *)
       accepts ~options:"{-# OPTIONS --without-K --with-K #-}\n" "";
       accepts ~options:"{-# OPTIONS --erasure #-}\n" "");
+  it "should keep unmarked functions out of first-order inference" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --no-require-unique-meta-solutions #-}\n"
+      in
+      let family = "F : ℕ → ℕ\nF zero = 0\nF (suc n) = 0\n" in
+      let use =
+        "use : {n : ℕ} → F n ≡ 0 → ℕ\n\
+         use x = 0\n\
+         test : F 1 ≡ 0 → ℕ\n\
+         test x = use "
+      in
+      accepts ~options (family ^ use ^ "{1} x\n");
+      rejects ~options (family ^ use ^ "x\n") "unsolved metavariable";
+      (* Agda 2.8.0 infers n = 1 with this pragma and the option together. *)
+      rejects ~options
+        (family ^ "{-# INJECTIVE_FOR_INFERENCE F #-}\n" ^ use ^ "x\n")
+        "unsupported: pragma INJECTIVE_FOR_INFERENCE");
   it "should erase equality proofs only when their endpoints normalize alike"
     (fun () ->
       let erase = "open import Agda.Builtin.Equality.Erase\n" in

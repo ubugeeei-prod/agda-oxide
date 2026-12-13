@@ -19,6 +19,13 @@ let constructor_pattern e token uses =
   Heads.remember_fixed_constructors e token uses;
   constructor_ids uses
 
+let matches_argument (binder : binder) visibility argument =
+  binder.visibility = visibility
+  &&
+  match argument with
+  | None -> true
+  | Some written -> String.equal binder.name written
+
 (* Count and elaborate hidden arguments through the same outer modifier.
    Only a modifier immediately outside the braces moves inside them. *)
 let[@inline] argument_form (atom : Parse.expr) =

@@ -216,6 +216,75 @@ let hidden_pattern (tree : Parse.expr Mixfix.tree) =
       | _ -> false)
   | _ -> false
 
+(* Match the written prefix against the function telescope only. Read
+   visibility and labels without elaborating constructor patterns twice.
+   As in [argument_pattern], only a bare name can be a hidden pun. *)
+let remaining_prefix e arity binders before =
+  let shape tree =
+    let hidden modifier visibility (inner : Parse.expr) =
+      let label =
+        match inner.form with
+        | Parse.Named (name, _) -> Some (text e name)
+        | Parse.Ident
+          when modifier = `Plain && inner.first = inner.last
+               && Options.hidden_argument_puns e.options ->
+            Some (text e inner.first)
+        | _ -> None
+      in
+      (visibility, label)
+    in
+    match tree with
+    | Mixfix.Leaf atom -> (
+        let #(modifier, form) = argument_form atom in
+        match form with
+        | Parse.Braces inner -> hidden modifier Implicit inner
+        | Parse.Double_braces inner -> hidden modifier Instance inner
+        | _ -> (Explicit, None))
+    | _ -> (Explicit, None)
+  in
+  let rec align count (binders : binder list) patterns =
+    match patterns with
+    | [] -> count
+    | tree :: rest ->
+        let visibility, argument = shape tree in
+        let origin = Operators.tree_token e tree in
+        let rec seek count (binders : binder list) =
+          Core.tick e.core;
+          match binders with
+          | binder :: tail when matches_argument binder visibility argument ->
+              align (count - 1) tail rest
+          | binder :: tail when binder.visibility <> Explicit ->
+              seek (count - 1) tail
+          | _ ->
+              fail e origin
+                "unexpected hidden argument pattern before projection"
+        in
+        seek count binders
+  in
+  align arity (List.rev (take arity binders)) before
+
+(* The field's first hidden pattern must not match a hidden argument
+   of the function, even when their labels coincide. The context lists
+   the function's final binders first. Prepend their wildcards in reverse
+   order, stopping before the enclosing module's parameters. *)
+let separate_hidden e token arity binders after =
+  let wildcard : Parse.expr =
+    { first = token; last = token; form = Parse.Underscore }
+  in
+  let rec insert remaining (binders : binder list) patterns =
+    match binders with
+    | binder :: rest when remaining > 0 && binder.visibility <> Explicit ->
+        Core.tick e.core;
+        let form =
+          if binder.visibility = Instance then Parse.Double_braces wildcard
+          else Parse.Braces wildcard
+        in
+        insert (remaining - 1) rest
+          (Mixfix.Leaf { wildcard with form } :: patterns)
+    | _ -> patterns
+  in
+  insert arity binders after
+
 (* Take the innermost projection off a clause head: [π (f p̄) q̄] becomes the
    head [g p̄ q̄] of a clause of the function [g] that defines the field [π]
    of [f]. Projections around it stay in place and are taken off when [g] is
@@ -227,7 +296,7 @@ let rec peel = function
           token.first,
           before,
           after,
-          fun name -> Lhs_name (name, head, before @ after) )
+          fun name suffix -> Lhs_name (name, head, before @ suffix) )
   | Lhs_field (inner, field, token, after) ->
       Option.map
         (fun (first, first_token, before, innermost, rebuild) ->
@@ -235,7 +304,8 @@ let rec peel = function
             first_token,
             before,
             innermost,
-            fun name -> Lhs_field (rebuild name, field, token, after) ))
+            fun name suffix ->
+              Lhs_field (rebuild name suffix, field, token, after) ))
         (peel inner)
   | Lhs_name _ | Lhs_ellipsis -> None
 
@@ -363,19 +433,23 @@ let plan ~path_field e (ctx : ctx) id name head
                      "the projection %s applies to %s after its %d explicit \
                       arguments, but %d are matched here"
                      (field_name index) name explicit given);
-              (match after with
-              | pattern :: _ when hidden_pattern pattern && ends_hidden ->
-                  unsupported e field_token
-                    "a hidden pattern after the projection of a function whose \
-                     last argument is hidden"
-              | _ -> ());
+              let after =
+                match after with
+                | pattern :: _ when hidden_pattern pattern && ends_hidden ->
+                    let remaining =
+                      if List.length before = explicit then arity
+                      else remaining_prefix e arity inner.binders before
+                    in
+                    separate_hidden e field_token remaining inner.binders after
+                | _ -> after
+              in
               if first.(index) < 0 then (
                 first.(index) <- position;
                 tokens.(index) <- field_token);
               last.(index) <- position;
               current := index;
               groups.(index) <-
-                (token, clause, rebuild (auxiliary_name index))
+                (token, clause, rebuild (auxiliary_name index) after)
                 :: groups.(index)))
     clauses;
   (* Agda lets a definition by copatterns omit the clauses of an instance
@@ -968,6 +1042,8 @@ let refute_missing e head missing =
       in
       match infer with
       | Some infer -> install e auxiliary (infer ())
+      | None when not (Options.infer_absurd_clauses e.options) ->
+          fail e head message
       | None -> (
           match open_ 0 (Core.global e.core auxiliary).type_value with
           | Some tree -> install e auxiliary tree

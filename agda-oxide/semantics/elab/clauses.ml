@@ -573,13 +573,6 @@ let aliases (p : problem) variable slot =
   | VRigid (other, []) -> other = variable
   | _ -> false
 
-let matches_argument visibility name (argument : arg_pattern) =
-  visibility = argument.visibility
-  &&
-  match argument.argument with
-  | None -> true
-  | Some written -> String.equal name written
-
 (* A decomposed irrelevant field can carry evidence for unification, but
    its erased alias is never a variable to split. *)
 let erased_field (p : problem) slot =
@@ -758,7 +751,11 @@ let rec compile e (p : problem) =
 (* Upstream reports a missing case unless a type in its telescope, the
    trailing arguments included, has no constructor (decision 0615). *)
 and cover_missing e p =
-  match empty_argument e p with
+  (* Coverage.coverageCheck gates only the final checkEmptyTel pass.
+     The split heuristic in precomputed_cover still checks emptiness. *)
+  match
+    if Options.infer_absurd_clauses e.options then empty_argument e p else None
+  with
   | Some tree -> tree
   | None -> (
       match Core.force e.core p.target with
@@ -1057,7 +1054,8 @@ and introduce e p (first : row) =
           (fun row ->
             match row.rest with
             | pattern :: rest
-              when matches_argument binder.visibility binder.name pattern ->
+              when matches_argument binder pattern.visibility pattern.argument
+              ->
                 absorb { row with rest } (pattern.pattern, slot)
             | _ when binder.visibility <> Explicit -> row
             | [] -> (

@@ -241,6 +241,7 @@ let cubical options =
 let without_k options = value options Without_k
 let prop options = value options Prop
 let guardedness options = value options Guardedness
+let auto_inline options = value options Auto_inline
 let level_universe options = value options Level_universe
 let universe_polymorphism options = value options Universe_polymorphism
 let import_sorts options = value options Import_sorts
@@ -256,6 +257,7 @@ let qualified_instances options = value options Qualified_instances
 let erasure options = value options Erasure
 let erased_matches options = value options Erased_matches
 let projection_like options = value options Projection_like
+let infer_absurd_clauses options = value options Infer_absurd_clauses
 let rewriting options = value options Rewriting
 
 let backtracking_instance_search options =
@@ -545,13 +547,20 @@ let unsafe options =
    the warning mode and remains unsafe. Unsolved goals and constraints
    always fail elaboration independently of warning settings. *)
 let honoured = function
+  | Auto_inline -> true
   | Safe | Allow_unsolved_metas | Without_k | Cubical_compatible | Sized_types
   | Guardedness | Level_universe | Universe_polymorphism | Import_sorts
   | Exact_split | Postfix_projections | Hidden_argument_puns | Show_implicit
   | Show_irrelevant | Show_identity_substitutions | Keep_pattern_variables
   | Print_pattern_synonyms | Caching | Main | Qualified_instances
   | Backtracking_instance_search | Prop | Erasure | Erased_matches
-  | Projection_like | Rewriting | Two_level | Irrelevant_projections ->
+  | Projection_like | Rewriting | Two_level | Irrelevant_projections
+  | Infer_absurd_clauses ->
+      true
+  | Require_unique_meta_solutions ->
+      (* In Agda 2.8.0, Conversion.compareAs consults this setting only for
+         functions marked by INJECTIVE_FOR_INFERENCE (Rules.Decl). We refuse
+         that pragma and the independent global --lossy-unification shortcut. *)
       true
   | _ -> false
 

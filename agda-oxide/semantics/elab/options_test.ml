@@ -186,8 +186,9 @@ let () =
       assert_eq ~expected:(Some "--erase-record-parameters")
         (unsupported [ "--erase-record-parameters" ]);
       assert_eq ~expected:(Some "--cohesion") (unsupported [ "--flat-split" ]);
-      assert_eq ~expected:(Some "--no-require-unique-meta-solutions")
-        (unsupported [ "--no-require-unique-meta-solutions" ]);
+      assert_eq ~expected:(Some "--lossy-unification")
+        (unsupported
+           [ "--no-require-unique-meta-solutions --lossy-unification" ]);
       assert_eq ~expected:None (unsupported [ "--instance-search-depth 10" ]);
       assert_eq ~expected:None (unsupported [ "--termination-depth=2" ]);
       assert_eq ~expected:(Some "--termination-depth")
@@ -221,7 +222,9 @@ let () =
           ("show-identity-substitutions", false);
           ("sized-types", false);
           ("guardedness", false);
+          ("auto-inline", false);
           ("level-universe", false);
+          ("require-unique-meta-solutions", true);
           ("prop", false);
           ("universe-polymorphism", true);
           ("import-sorts", true);
@@ -229,6 +232,7 @@ let () =
           ("irrelevant-projections", false);
           ("hidden-argument-puns", false);
           ("keep-pattern-variables", true);
+          ("infer-absurd-clauses", true);
           ("backtracking-instance-search", false);
           ("qualified-instances", true);
           ("main", true);
@@ -258,9 +262,7 @@ let () =
           ("forcing", true);
           ("guarded", false);
           ("lossy-unification", false);
-          ("infer-absurd-clauses", true);
           ("double-check", false);
-          ("auto-inline", false);
           ("fast-reduce", true);
           ("call-by-name", false);
           ("load-primitives", true);

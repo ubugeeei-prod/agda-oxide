@@ -4,6 +4,40 @@ open Source_cases
 
 let () =
   describe "definitions" @@ fun it ->
+  it "should auto-inline only linear bodies that drop a parameter" (fun () ->
+      let options = "{-# OPTIONS --safe --auto-inline #-}\n" in
+      let down =
+        "down : ℕ → ℕ\ndown zero = zero\ndown (suc n) = compose suc down n\n"
+      in
+      let compose = "compose : {A : Set} → (A → A) → (A → A) → A → A\n" in
+      let body = "compose f g = λ x → f (g x)\n" in
+      let ordinary = compose ^ body in
+      let fails source =
+        rejects ~options (source ^ down) "termination checking failed for down"
+      in
+      accepts ~options (ordinary ^ down);
+      rejects ~options:"{-# OPTIONS --auto-inline --no-auto-inline #-}\n"
+        (ordinary ^ down) "termination checking failed for down";
+      fails (ordinary ^ "{-# NOINLINE compose #-}\n");
+      fails (compose ^ "compose f g = λ x → f (f (g x))\n");
+      let monomorphic = "compose : (ℕ → ℕ) → (ℕ → ℕ) → ℕ → ℕ\n" ^ body in
+      fails monomorphic;
+      accepts ~options
+        ("module Helpers (spare : ℕ) where\n"
+        ^ String.concat "\n"
+            (List.map
+               (fun line -> "  " ^ line)
+               (String.split_on_char '\n' (monomorphic ^ down)))));
+  it "should still inspect discarded arguments and recursive bodies" (fun () ->
+      let options = "{-# OPTIONS --auto-inline #-}\n" in
+      rejects ~options
+        "keep : ℕ → ℕ → ℕ\n\
+         keep x y = x\n\
+         loop : ℕ → ℕ\n\
+         loop n = keep zero (loop n)\n"
+        "termination checking failed for loop";
+      rejects ~options "loop : ℕ → ℕ\nloop n = loop zero\n"
+        "termination checking failed for loop");
   it "should infer the carrier of a local path before applying its motive"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

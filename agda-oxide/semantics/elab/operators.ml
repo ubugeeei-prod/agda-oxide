@@ -520,8 +520,24 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
       then ambiguous ();
       tree
   | Error position -> (
+      (* A delimiter in a multipart name can also be a standalone name.
+         If the name-first reading left a multipart token stranded, try
+         the same bounded alternatives as for qualified delimiters.
+         Keep ordinary constructor patterns on the name-first grammar. *)
+      let multipart = function
+        | Mixfix.Part (_, _, candidates) ->
+            List.exists
+              (fun (notation : Mixfix.notation) ->
+                Core.tick e.core;
+                Array.length notation.parts > 1)
+              candidates
+        | _ -> false
+      in
       match
-        if Spellings.is_empty tails then []
+        if
+          Spellings.is_empty tails
+          && (constructors || not (Array.exists multipart tokens))
+        then []
         else readings ~tails ~constructors ~sections e ctx atoms
       with
       | [ tree ] -> tree

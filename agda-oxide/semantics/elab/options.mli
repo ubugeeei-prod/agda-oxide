@@ -50,6 +50,10 @@ val cubical : t -> [ `None | `Full | `Erased ]
 
 val without_k : t -> bool
 val guardedness : t -> bool
+
+val auto_inline : t -> bool
+(** Whether to inline nonduplicating single bodies with unused parameters. *)
+
 val level_universe : t -> bool
 val universe_polymorphism : t -> bool
 
@@ -84,6 +88,9 @@ val rewriting : t -> bool
 
 val qualified_instances : t -> bool
 (** Whether instances in scope only under a qualified name are candidates. *)
+
+val infer_absurd_clauses : t -> bool
+(** Whether coverage may discharge missing clauses with an empty telescope. *)
 
 val backtracking_instance_search : t -> bool
 (** Whether a candidate's instance arguments are searched for before it is

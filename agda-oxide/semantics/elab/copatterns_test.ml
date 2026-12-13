@@ -794,6 +794,9 @@ open R
 |}
       in
       accepts (record_ ^ "r : R\nr .A = Lift ⊥\n");
+      rejects ~options:"{-# OPTIONS --no-infer-absurd-clauses #-}\n"
+        (record_ ^ "r : R\nr .A = Lift ⊥\n")
+        "no clause defines the field f of r";
       (* The empty part can be a later field, and a later argument. *)
       accepts
         {|
@@ -884,6 +887,59 @@ c : fst (function 2) 3 ≡ 5
 c = refl
 |}
         ));
+  it "should keep hidden patterns on the field side of a projection" (fun () ->
+      accepts
+        {|record Smash (A : Set) : Set where
+  field smash : {x y : A} → x ≡ y
+open Smash {{...}}
+instance
+  law : {A : Set} {a b : A} → Smash (a ≡ b)
+  smash {{law}} {x = refl} {refl} = refl
+|};
+      let prefix =
+        {|record R : Set where
+  field pick : {x : ℕ} → ℕ
+open R
+r : {x : ℕ} → R
+|}
+      in
+      let result n =
+        prefix ^ "pick r {x = n} = n\nproof : pick (r {1}) {2} ≡ " ^ n
+        ^ "\nproof = refl\n"
+      in
+      accepts (result "2");
+      rejects (result "1") "!=<";
+      rejects (prefix ^ "pick r {n} {m} = n\n") "too many arguments";
+      rejects
+        {|record R : Set where
+  field pick : {y : ℕ} → ℕ
+open R
+r : {x : ℕ} → R
+pick r {x = n} = n
+|}
+        "unexpected hidden argument pattern");
+  it "should align labelled arguments before the hidden field patterns"
+    (fun () ->
+      let prefix =
+        {|record R : Set where
+  field pick : {n : ℕ} → ℕ
+open R
+r : {a x : ℕ} → {{b : Bool}} → {n : ℕ} → R
+|}
+      in
+      let clause patterns = prefix ^ "pick (r " ^ patterns ^ ") {n} = n\n" in
+      let result patterns expected =
+        clause patterns ^ "proof : pick (r {1} {2} {{true}} {3}) {4} ≡ "
+        ^ expected ^ "\nproof = refl\n"
+      in
+      accepts (result "{x = x}" "4");
+      accepts (result "{{b = b}}" "4");
+      rejects (result "{x = x}" "3") "!=<";
+      List.iter
+        (fun patterns ->
+          rejects (clause patterns)
+            "unexpected hidden argument pattern before projection")
+        [ "{x = x} {b = b}"; "{n = x} {n = y}"; "{{b = b}} {x = x}" ]);
   it "should ensure that hidden arguments stay in place" (fun () ->
       accepts
         (pair

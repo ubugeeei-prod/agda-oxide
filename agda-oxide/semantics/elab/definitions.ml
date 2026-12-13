@@ -142,6 +142,54 @@ let rec check_catchalls e id nodes =
 let rec wrap count tree =
   if count = 0 then tree else wrap (count - 1) (Bind tree)
 
+(* Agda.TypeChecking.Inlining checks the free variables of a single
+   compiled Done body. Count the module parameters too, but not variables
+   bound inside the body. A meta may acquire different uses later. *)
+let auto_inline core owner tree =
+  match Termination.inline_body 0 tree with
+  | None | Some (0, _) -> false
+  | Some (arity, body) ->
+      Core.charge core arity;
+      let seen = Bytes.make arity '\000' in
+      let rec linear depth term =
+        Core.tick core;
+        let saved = Core.depth core in
+        Core.enter core;
+        let accepted =
+          match term with
+          | Var index when index >= depth ->
+              let slot = index - depth in
+              if slot >= arity || Bytes.get seen slot <> '\000' then false
+              else (
+                Bytes.set seen slot '\001';
+                true)
+          | Lam (_, body) -> linear (depth + 1) body
+          | Pi (binder, domain, body) ->
+              binder.tactic = None && linear depth domain
+              && linear (depth + 1) body
+          | App (fn, argument) -> linear depth fn && linear depth argument
+          | Proj (record, _, _) -> linear depth record
+          | Sort (Universe level | Proposition level | Strict level) ->
+              linear depth level
+          (* A recursive cycle must not unfold while its termination
+             check is still pending. Only follow older definitions. *)
+          | Def id -> id < owner
+          | Meta _ -> false
+          | Var _ | Con _ | Lit _ | Sort _ -> true
+        in
+        Core.restore_depth core saved;
+        accepted
+      in
+      linear 0 body && Bytes.contains seen '\000'
+
+let install_function e id parameters tree =
+  let tree = wrap parameters tree in
+  install e id tree;
+  if
+    Options.auto_inline e.options
+    && (not e.shadowing) && auto_inline e.core id tree
+  then Ids.replace e.session.inline id ()
+
 let compile_with_mode ?postpone e mode problem =
   let outer = e.clause_mode in
   e.clause_mode <- mode;
@@ -544,7 +592,7 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
     | _ -> None
   in
   finish_declaration ?wait_for ?defer e mark ~also;
-  install e id (wrap ctx.level tree);
+  install_function e id ctx.level tree;
   (match tree with Body _ -> capture_let_value e id | _ -> ());
   (match field_modules with
   | Some modules -> modules := clause_modules
@@ -732,10 +780,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
       let id = add_function e ctx name (quote e ctx type_) in
       register_macro e token id;
       if e.compile_time > 0 then Ids.replace e.session.erased id ();
-      let rec wrap count tree =
-        if count = 0 then tree else wrap (count - 1) (Bind tree)
-      in
-      install e id (wrap ctx.level (Body term));
+      install_function e id ctx.level (Body term);
       capture_let_value e id;
       if e.shadowing && name <> "_" then register_let e id;
       if name <> "_" then declare e name (global_entity id ctx.level 0);

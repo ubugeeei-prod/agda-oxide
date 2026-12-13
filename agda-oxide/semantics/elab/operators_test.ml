@@ -66,6 +66,45 @@ not false = true
 a : ⟦ not false ⟧ + ⟦ true ⟧ ≡ 2
 a = refl
 |});
+  it "should recover a unique delimiter that is also a standalone name"
+    (fun () ->
+      let signature =
+        {|for : ℕ
+for = 2
+infix 10 from_for_
+from_for_ : ℕ → ℕ → ℕ
+|}
+      in
+      let prefix = signature ^ "from n for k = k\n" in
+      accepts
+        (prefix
+       ^ {|from_for_step_ : ℕ → ℕ → ℕ → ℕ
+from n for k step d = d
+one : from 1 for 2 ≡ 2
+one = refl
+two : from 1 for 2 step 3 ≡ 3
+two = refl
+three : from for for 3 ≡ 3
+three = refl
+|}
+        );
+      accepts
+        {|sum : ℕ
+sum = 2
+syntax choose x y = sum x via y
+choose : ℕ → ℕ → ℕ
+choose x y = x
+proof : sum 1 via 3 ≡ 1
+proof = refl
+|};
+      rejects (signature ^ "from n for k = true\n") "Bool !=< Nat";
+      rejects
+        (prefix ^ "bad : ℕ\nbad = from 1 for\n")
+        "could not parse this operator application";
+      rejects (prefix ^ "bad : ℕ\nbad = from 1 for 2 for 3\n") "ambiguous";
+      rejects
+        (prefix ^ "bad : ℕ\nbad = from for for for for for\n")
+        "too many names here are also parts of operators");
   it "should ensure that a variable can be an operator" (fun () ->
       accepts
         {|
