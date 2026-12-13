@@ -43,6 +43,39 @@ copy (line x y i) = |}
       rejects ~bare:true (good "line y x i") "!=<";
       rejects ~bare:true (good "end x y") "at the endpoint i0";
       rejects ~bare:true (good "point x y") "at the endpoint i1");
+  it "should refine a path indexed by a parameter applied to a fixed field"
+    (fun () ->
+      let header =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+module _ (f : Bool → Bool) where
+  data T : Bool → Set where
+    a : (x : Bool) → T (f x)
+    b : (x : Bool) → T (f x)
+|}
+      in
+      let copy body =
+        header
+        ^ {|    line : (x : Bool) → a x ≡ b x
+  copy : {x : Bool} → T x → T x
+  copy (a x) = a x
+  copy (b x) = b x
+  copy (line x i) = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true (copy "line x i");
+      rejects ~bare:true (copy "line true i") "!=<";
+      rejects ~bare:true (copy "a x") "at the endpoint i1";
+      rejects ~bare:true (copy "b x") "at the endpoint i0";
+      rejects ~bare:true
+        (header
+       ^ {|    line : (x y : Bool) (p : x ≡ y) → PathP (λ i → T (f (p i))) (a x) (b y)
+|}
+        )
+        "unsupported: higher inductive types");
   it "should leave paths with moving indices unsupported" (fun () ->
       rejects ~bare:true
         {|{-# OPTIONS --safe --cubical #-}

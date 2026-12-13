@@ -652,17 +652,24 @@ let data e ctx token name params signature constructors =
                         let level, target = open_path level family left right in
                         match Core.force e.core target with
                         | VDef (data, spine) when data = id ->
-                            (* Only fields introduced before the first interval
-                               may index the result. A moving index would need
-                               transport when refining the branch. *)
+                            (* A field bound before the first interval stays
+                               fixed, including under a parameter application.
+                               Keep the whole application for index unification.
+                               The parameter need not be injective. *)
                             (if info.indices > 0 then
                                let indices =
                                  drop info.parameters (arguments_of_spine spine)
                                in
+                               let fixed = function
+                                 | VRigid (slot, [ EApp field ])
+                                   when slot < inner.level ->
+                                     field_endpoint field
+                                 | value -> field_endpoint value
+                               in
                                if
                                  List.compare_length_with indices info.indices
                                  <> 0
-                                 || not (List.for_all field_endpoint indices)
+                                 || not (List.for_all fixed indices)
                                then higher_inductive ());
                             Ids.replace e.session.higher_inductive id ();
                             peel level fields target

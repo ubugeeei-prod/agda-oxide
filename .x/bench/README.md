@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Fixed parameter applications](../decisions/1128_fixed_parameter_indices.md#control)
+exercise indexed paths in the free functor.
+
 [Fast integer comparisons](history/2026_12_13_fast_comparisons/README.md)
 bring upstream Cubical to 730 confirmed modules.
 
