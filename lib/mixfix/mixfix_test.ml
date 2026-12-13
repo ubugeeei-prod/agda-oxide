@@ -484,29 +484,28 @@ let () =
             | Error position -> "error at " ^ string_of_int position)
         | None -> fail "not a notation"
       in
-      let open Mixfix in
       equal_string ~expected:"(<within 0,2 if_then_else_ a> c b)"
         (section "if_then_else_" (fun only ->
              [
-               Joined ("if_then", [ "if"; "then" ], only);
-               Atom "a";
-               Opening (After, "else_", "else", only);
-               Atom "c";
-               Atom "b";
+               Mixfix.Joined ("if_then", [ "if"; "then" ], only);
+               Mixfix.Atom "a";
+               Mixfix.Opening (Mixfix.After, "else_", "else", only);
+               Mixfix.Atom "c";
+               Mixfix.Atom "b";
              ]));
       equal_string ~expected:"<within 0,2 _⟦_≈_⟧ a>"
         (section "_⟦_≈_⟧" (fun only ->
              [
-               Opening (Before, "_⟦", "⟦", only);
-               Atom "a";
-               Joined ("≈_⟧", [ "≈"; "⟧" ], only);
+               Mixfix.Opening (Mixfix.Before, "_⟦", "⟦", only);
+               Mixfix.Atom "a";
+               Mixfix.Joined ("≈_⟧", [ "≈"; "⟧" ], only);
              ]));
       equal_string ~expected:"<within 0,2,3 _⟨_,_⟩_ a>"
         (section "_⟨_,_⟩_" (fun only ->
              [
-               Opening (Before, "_⟨", "⟨", only);
-               Atom "a";
-               Joined (",_⟩_", [ ","; "⟩"; "" ], only);
+               Mixfix.Opening (Mixfix.Before, "_⟨", "⟨", only);
+               Mixfix.Atom "a";
+               Mixfix.Joined (",_⟩_", [ ","; "⟩"; "" ], only);
              ]));
       (* A section without joined holes stays as the resolver left it. *)
       let notation name =
@@ -517,14 +516,14 @@ let () =
         (match
            Mixfix.resolve
              [|
-               Part ("if", "if", if_);
-               Atom "a";
-               Part ("then", "then", if_);
-               Atom "c";
-               Opening (After, "else_", "else", if_);
-               Joined ("⟨_,", [ "⟨"; "," ], pair);
-               Atom "b";
-               Part ("⟩", "⟩", pair);
+               Mixfix.Part ("if", "if", if_);
+               Mixfix.Atom "a";
+               Mixfix.Part ("then", "then", if_);
+               Mixfix.Atom "c";
+               Mixfix.Opening (Mixfix.After, "else_", "else", if_);
+               Mixfix.Joined ("⟨_,", [ "⟨"; "," ], pair);
+               Mixfix.Atom "b";
+               Mixfix.Part ("⟩", "⟩", pair);
              |]
          with
         | Ok tree -> show tree

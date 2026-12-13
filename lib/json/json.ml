@@ -121,10 +121,11 @@ external load64 : (string[@local_opt]) -> int -> (int64[@local_opt]) @@ portable
   = "%caml_string_get64u"
 
 let[@inline always] contains_byte (word @ local) (repeated @ local) =
-  let open Int64 in
-  let difference = logxor word repeated in
-  logand
-    (logand (sub difference 0x0101_0101_0101_0101L) (logxor difference (-1L)))
+  let difference = Int64.logxor word repeated in
+  Int64.logand
+    (Int64.logand
+       (Int64.sub difference 0x0101_0101_0101_0101L)
+       (Int64.logxor difference (-1L)))
     0x8080_8080_8080_8080L
   <> 0L
 
@@ -135,10 +136,11 @@ let[@zero_alloc strict] plain_end (text @ local) offset length =
   while
     position <= length - 8
     &&
-    let open Int64 in
     let word = load64 text position in
-    logand word 0x8080_8080_8080_8080L = 0L
-    && logand (logor word (shift_left word 1)) 0x4040_4040_4040_4040L
+    Int64.logand word 0x8080_8080_8080_8080L = 0L
+    && Int64.logand
+         (Int64.logor word (Int64.shift_left word 1))
+         0x4040_4040_4040_4040L
        = 0x4040_4040_4040_4040L
     && (not (contains_byte word 0x2222_2222_2222_2222L))
     && not (contains_byte word 0x5c5c_5c5c_5c5c_5c5cL)
@@ -358,12 +360,13 @@ let[@zero_alloc strict] unescaped_end (text @ local) offset length =
   while
     position <= length - 8
     &&
-    let open Int64 in
     let word = load64 text position in
     let printable =
-      logor word (logor (shift_left word 1) (shift_right_logical word 1))
+      Int64.logor word
+        (Int64.logor (Int64.shift_left word 1)
+           (Int64.shift_right_logical word 1))
     in
-    logand printable 0x4040_4040_4040_4040L = 0x4040_4040_4040_4040L
+    Int64.logand printable 0x4040_4040_4040_4040L = 0x4040_4040_4040_4040L
     && (not (contains_byte word 0x2222_2222_2222_2222L))
     && not (contains_byte word 0x5c5c_5c5c_5c5c_5c5cL)
   do

@@ -1,8 +1,6 @@
 (* The stages of checking one generated Agda fixture, and the same fixture
    as a document that is kept, resent unchanged, or edited. *)
 
-open Workloads
-
 let fixture_declarations = 128
 
 let agda_fixture ~edited =
@@ -24,7 +22,7 @@ let agda_fixture ~edited =
   Buffer.contents output
 
 let scan source =
-  let tokens = checked (Check.scan source) in
+  let tokens = Workloads.checked (Check.scan source) in
   if Lex.has_errors tokens then failwith "fixture has lexical errors";
   tokens
 
@@ -43,7 +41,7 @@ let workspace_workload name change source edited =
     Workspace.open_document workspace ~uri:"file:///dependent128.agda"
       ~version:0 source
   in
-  ignore (checked (Workspace.check document));
+  ignore (Workloads.checked (Workspace.check document));
   let same_bytes =
     Source.bytes source |> Bytes.of_string |> Bytes.to_string
     |> Source.of_string
@@ -61,7 +59,7 @@ let workspace_workload name change source edited =
       (match change with
       | Warm -> ()
       | Noop | Edit -> Workspace.change workspace document ~version requested);
-      let result = checked (Workspace.check document) in
+      let result = Workloads.checked (Workspace.check document) in
       (match change with
       | Warm | Noop -> ()
       | Edit ->
@@ -73,14 +71,14 @@ let workspace_workload name change source edited =
     sum_operations check iterations
   in
   {
-    name;
-    run;
-    results = Array.make variants fixture_declarations;
-    document_work =
+    Workloads.name;
+    Workloads.run;
+    Workloads.results = Array.make Workloads.variants fixture_declarations;
+    Workloads.document_work =
       Some
         {
-          statistics = (fun () -> Workspace.statistics document);
-          expect_reuse = change <> Edit;
+          Workloads.statistics = (fun () -> Workspace.statistics document);
+          Workloads.expect_reuse = change <> Edit;
         };
   }
 
@@ -88,7 +86,7 @@ let agda_workloads () =
   let source = Source.of_string (agda_fixture ~edited:false) in
   let edited = Source.of_string (agda_fixture ~edited:true) in
   let tokens = scan source in
-  let syntax = checked (Check.parse tokens) in
+  let syntax = Workloads.checked (Check.parse tokens) in
   let signatures syntax =
     List.fold_left
       (fun count (declaration : Parse.declaration) ->
@@ -99,18 +97,18 @@ let agda_workloads () =
       (Parse.declarations syntax)
   in
   let stage name count operation =
-    workload name
+    Workloads.workload name
       (sum_operations (fun _ -> operation ()))
-      (Array.make variants count)
+      (Array.make Workloads.variants count)
   in
   [
     stage "agda_lex" (Lex.count tokens) (fun () -> Lex.count (scan source));
     stage "agda_parse" fixture_declarations (fun () ->
-        signatures (checked (Check.parse tokens)));
+        signatures (Workloads.checked (Check.parse tokens)));
     stage "agda_typing" fixture_declarations (fun () ->
-        Check.declarations (checked (Check.from_syntax syntax)));
+        Check.declarations (Workloads.checked (Check.from_syntax syntax)));
     stage "agda_check" fixture_declarations (fun () ->
-        Check.declarations (checked (Check.run source)));
+        Check.declarations (Workloads.checked (Check.run source)));
     workspace_workload "agda_warm" Warm source edited;
     workspace_workload "agda_noop" Noop source edited;
     workspace_workload "agda_edit" Edit source edited;

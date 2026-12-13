@@ -1,5 +1,3 @@
-open Wire
-
 type phase = Created | Running | Shutdown | Exited of int
 type watch_registration = Inactive | On_initialized | Awaiting_response
 
@@ -32,19 +30,23 @@ let create ?workspace () =
   }
 
 let supports_proof_actions capabilities =
-  let workspace = object_path capabilities [ "workspace"; "workspaceEdit" ] in
+  let workspace =
+    Wire.object_path capabilities [ "workspace"; "workspaceEdit" ]
+  in
   let versioned =
     match Json.object_member workspace "documentChanges" with
     | None | Some (Json.Bool false) -> false
     | Some (Json.Bool true) -> true
-    | _ -> invalid "expected documentChanges boolean"
+    | _ -> Wire.invalid "expected documentChanges boolean"
   in
-  let actions = object_path capabilities [ "textDocument"; "codeAction" ] in
+  let actions =
+    Wire.object_path capabilities [ "textDocument"; "codeAction" ]
+  in
   let literals =
     match Json.object_member actions "codeActionLiteralSupport" with
     | None -> false
     | Some value ->
-        ignore (require_object value);
+        ignore (Wire.require_object value);
         true
   in
   versioned && literals
@@ -52,11 +54,12 @@ let supports_proof_actions capabilities =
 (* Advertise only implemented features. Synchronization accepts incremental
    changes (kind 2) in UTF-16 positions. *)
 let server_capabilities ~proof_actions =
-  object_
+  Wire.object_
     ([
        ("positionEncoding", Json.string "utf-16");
        ( "textDocumentSync",
-         object_ [ ("openClose", Json.bool true); ("change", Json.int 2) ] );
+         Wire.object_ [ ("openClose", Json.bool true); ("change", Json.int 2) ]
+       );
        ("documentFormattingProvider", Json.bool true);
        ("documentRangeFormattingProvider", Json.bool true);
        ("documentSymbolProvider", Json.bool true);
@@ -64,15 +67,15 @@ let server_capabilities ~proof_actions =
     @ if proof_actions then [ ("codeActionProvider", Json.bool true) ] else [])
 
 let server_info =
-  object_
+  Wire.object_
     [ ("name", Json.string "agx"); ("version", Json.string "development") ]
 
 let initialize session ~watch_files request =
-  let value = params request in
-  let capabilities = require_object (required value "capabilities") in
+  let value = Wire.params request in
+  let capabilities = Wire.require_object (Wire.required value "capabilities") in
   session.proof_actions <- supports_proof_actions capabilities;
   let watched_files =
-    object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
+    Wire.object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
   in
   if
     watch_files
@@ -80,7 +83,7 @@ let initialize session ~watch_files request =
        = Some (Json.bool true)
   then session.watch_registration <- On_initialized;
   session.phase <- Running;
-  object_
+  Wire.object_
     [
       ("capabilities", server_capabilities ~proof_actions:session.proof_actions);
       ("serverInfo", server_info);
@@ -97,20 +100,21 @@ let register_watcher session =
       let watchers =
         List.map
           (fun suffix ->
-            object_ [ ("globPattern", Json.string ("**/*" ^ suffix)) ])
+            Wire.object_ [ ("globPattern", Json.string ("**/*" ^ suffix)) ])
           Lex.source_suffixes
       in
       let registration =
-        object_
+        Wire.object_
           [
             ("id", watch_id);
             ("method", Json.string watch_method);
-            ("registerOptions", object_ [ ("watchers", Json.array watchers) ]);
+            ( "registerOptions",
+              Wire.object_ [ ("watchers", Json.array watchers) ] );
           ]
       in
       [
         Json_rpc.call ~id:watch_id ~method_:"client/registerCapability"
-          (object_ [ ("registrations", Json.array [ registration ]) ]);
+          (Wire.object_ [ ("registrations", Json.array [ registration ]) ]);
       ]
 
 let watch_response session value =
@@ -127,7 +131,7 @@ let watch_response session value =
     | _ -> false
   else false
 
-let open_document session value = snd (document session.workspace value)
+let open_document session value = snd (Wire.document session.workspace value)
 
 type method_kind =
   | Initialize
@@ -171,9 +175,9 @@ let is_notification = function
    handler failure. Unexpected exceptions propagate. *)
 let rec report ~reject = function
   | Sync.Rejected_update (error, messages) -> report ~reject error @ messages
-  | Request_error (code, message) -> reject code message
+  | Wire.Request_error (code, message) -> reject code message
   | Json.Duplicate_member name ->
-      reject (-32602) ("duplicate field: " ^ bounded_text name)
+      reject (-32602) ("duplicate field: " ^ Wire.bounded_text name)
   | Workspace.Stale_version -> reject (-32602) "stale document version ignored"
   | Workspace.Already_open -> reject (-32602) "document is already open"
   | Workspace.Closed_document -> reject (-32602) "document is closed"
@@ -181,7 +185,7 @@ let rec report ~reject = function
   | Json.Resource_exhausted ->
       reject (-32001)
         "request resource budget exhausted; reopen any rejected document update"
-  | Invalid_argument message -> reject (-32602) (bounded_text message)
+  | Invalid_argument message -> reject (-32602) (Wire.bounded_text message)
   | error -> raise error
 
 let valid_request_id = function
@@ -197,21 +201,23 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
     ~reject =
   let notification = request.id = None in
   if is_notification method_ && not notification then
-    raise (Request_error (-32600, "method requires a notification"));
+    raise (Wire.Request_error (-32600, "method requires a notification"));
   match method_ with
   | Initialized -> register_watcher session
   | Ignore -> []
-  | Open -> Sync.did_open session.sync files (Sync.parse_open (params request))
-  | Change -> Sync.did_change session.sync files (params request)
+  | Open ->
+      Sync.did_open session.sync files (Sync.parse_open (Wire.params request))
+  | Change -> Sync.did_change session.sync files (Wire.params request)
   | Close ->
-      Sync.did_close session.sync files (open_document session (params request))
+      Sync.did_close session.sync files
+        (open_document session (Wire.params request))
   | Watched_files ->
-      Sync.did_change_watched_files session.sync files (params request)
+      Sync.did_change_watched_files session.sync files (Wire.params request)
   | Shutdown_request when not notification ->
       session.phase <- Shutdown;
       reply Json.null
   | (Format | Range_format) when not notification ->
-      let value = params request in
+      let value = Wire.params request in
       let document =
         Edits.formatting_document (open_document session value) value
       in
@@ -219,9 +225,9 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
         (if method_ = Range_format then Edits.range_formatting document value
          else Edits.formatting document)
   | Symbols when not notification ->
-      reply (Outline.symbols (open_document session (params request)))
+      reply (Outline.symbols (open_document session (Wire.params request)))
   | Actions when (not notification) && session.proof_actions ->
-      let value = params request in
+      let value = Wire.params request in
       let document = open_document session value in
       reply
         (Edits.proof_actions
@@ -241,12 +247,12 @@ let dispatch session (files @ local) (request : Json_rpc.request) =
   in
   let reject code message =
     match request.id with
-    | None -> [ log message ]
+    | None -> [ Wire.log message ]
     | Some id -> [ Json_rpc.error ~id ~code message ]
   in
   try
     if not (valid_request_id request.id) then
-      raise (Request_error (-32600, "invalid LSP request ID"));
+      raise (Wire.Request_error (-32600, "invalid LSP request ID"));
     let method_ = method_kind request.method_ in
     if method_ = Exit && notification then (
       let code = if session.phase = Shutdown then 0 else 1 in
@@ -310,7 +316,7 @@ let encode message =
       match Json.member message "id" with
       | Some id ->
           Json_rpc.error ~id ~code:(-32001) "response resource budget exhausted"
-      | None -> log "notification resource budget exhausted"
+      | None -> Wire.log "notification resource budget exhausted"
     in
     Json.render fallback
 

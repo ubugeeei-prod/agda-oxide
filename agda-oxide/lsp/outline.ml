@@ -1,8 +1,6 @@
 (* The flat outline of a document: one symbol per declared name, in source
    order. *)
 
-open Wire
-
 (* Symbol kinds of the protocol. *)
 let module_kind = 2
 let field_kind = 8
@@ -12,21 +10,21 @@ let function_kind = 12
 
 (* One protocol symbol for a declared name, located at its token. *)
 let symbol document ~name ~kind ~start ~length =
-  object_
+  Wire.object_
     [
       ("name", Json.string name);
       ("kind", Json.int kind);
       ( "location",
-        object_
+        Wire.object_
           [
             ("uri", Json.string (Workspace.uri document));
-            ("range", range document start length);
+            ("range", Wire.range document start length);
           ] );
     ]
 
 let symbols document =
   match Workspace.syntax document with
-  | Error error when error.kind = Check.Resource -> resource ()
+  | Error error when error.kind = Check.Resource -> Wire.resource ()
   | Error _ -> Json.array []
   | Ok syntax ->
       let declarations = Parse.declarations syntax in
@@ -36,10 +34,10 @@ let symbols document =
       let count = ref 0 in
       let pending = ref [] in
       let emit name kind =
-        if !count = 1024 then resource ();
+        if !count = 1024 then Wire.resource ();
         incr count;
         let token = Lex.token tokens name in
-        if token.#length > !remaining then resource ();
+        if token.#length > !remaining then Wire.resource ();
         remaining := !remaining - token.#length;
         let name =
           Option.get

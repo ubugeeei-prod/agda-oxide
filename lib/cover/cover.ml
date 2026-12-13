@@ -1,5 +1,3 @@
-open Parsetree
-
 type span = { start : int; stop : int }
 type shape = Region | Absent_else | Left_false | Left_true
 
@@ -19,59 +17,68 @@ exception Syntax_error of string
 
 let marked attributes =
   List.exists
-    (fun (attribute : attribute) ->
-      String.equal attribute.attr_name.txt "no_coverage")
+    (fun (attribute : Parsetree.attribute) ->
+      String.equal attribute.Parsetree.attr_name.txt "no_coverage")
     attributes
 
 (* Control never arrives at [assert false] or at a refuted case. *)
-let excluded (expression : expression) =
-  marked expression.pexp_attributes
+let excluded (expression : Parsetree.expression) =
+  marked expression.Parsetree.pexp_attributes
   ||
-  match expression.pexp_desc with
-  | Pexp_unreachable
-  | Pexp_assert
-      { pexp_desc = Pexp_construct ({ txt = Lident "false"; _ }, None); _ } ->
+  match expression.Parsetree.pexp_desc with
+  | Parsetree.Pexp_unreachable
+  | Parsetree.Pexp_assert
+      {
+        Parsetree.pexp_desc =
+          Parsetree.Pexp_construct ({ txt = Lident "false"; _ }, None);
+        _;
+      } ->
       true
   | _ -> false
 
 (* An expression that builds a value without running code: it cannot raise,
    so what follows it runs whenever it does. *)
-let rec simple (expression : expression) =
+let rec simple (expression : Parsetree.expression) =
   let all = List.for_all simple in
   let fields entries base =
     all (List.map snd entries) && Option.fold ~none:true ~some:simple base
   in
-  match expression.pexp_desc with
-  | Pexp_ident _ | Pexp_constant _ | Pexp_function _ | Pexp_lazy _
-  | Pexp_unboxed_unit | Pexp_unboxed_bool _
-  | Pexp_construct (_, None)
-  | Pexp_variant (_, None) ->
+  match expression.Parsetree.pexp_desc with
+  | Parsetree.Pexp_ident _ | Parsetree.Pexp_constant _
+  | Parsetree.Pexp_function _ | Parsetree.Pexp_lazy _
+  | Parsetree.Pexp_unboxed_unit | Parsetree.Pexp_unboxed_bool _
+  | Parsetree.Pexp_construct (_, None)
+  | Parsetree.Pexp_variant (_, None) ->
       true
-  | Pexp_construct (_, Some inner)
-  | Pexp_variant (_, Some inner)
-  | Pexp_field (inner, _)
-  | Pexp_unboxed_field (inner, _)
-  | Pexp_constraint (inner, _, _)
-  | Pexp_coerce (inner, _, _)
-  | Pexp_stack inner
-  | Pexp_newtype (_, _, inner)
-  | Pexp_poly (inner, _) ->
+  | Parsetree.Pexp_construct (_, Some inner)
+  | Parsetree.Pexp_variant (_, Some inner)
+  | Parsetree.Pexp_field (inner, _)
+  | Parsetree.Pexp_unboxed_field (inner, _)
+  | Parsetree.Pexp_constraint (inner, _, _)
+  | Parsetree.Pexp_coerce (inner, _, _)
+  | Parsetree.Pexp_stack inner
+  | Parsetree.Pexp_newtype (_, _, inner)
+  | Parsetree.Pexp_poly (inner, _) ->
       simple inner
-  | Pexp_tuple parts | Pexp_unboxed_tuple parts -> all (List.map snd parts)
-  | Pexp_array (_, elements) -> all elements
-  | Pexp_record (entries, base) | Pexp_record_unboxed_product (entries, base) ->
+  | Parsetree.Pexp_tuple parts | Parsetree.Pexp_unboxed_tuple parts ->
+      all (List.map snd parts)
+  | Parsetree.Pexp_array (_, elements) -> all elements
+  | Parsetree.Pexp_record (entries, base)
+  | Parsetree.Pexp_record_unboxed_product (entries, base) ->
       fields entries base
   | _ -> false
 
 (* The location of an expression stops before the attributes written after
    it. A wrapper goes around both: [f x [@nontail]] must stay one call. *)
-let extent (expression : expression) =
+let extent (expression : Parsetree.expression) =
   List.fold_left
-    (fun (location : Location.t) (attribute : attribute) ->
-      if location.loc_end.pos_cnum < attribute.attr_loc.loc_end.pos_cnum then
-        { location with loc_end = attribute.attr_loc.loc_end }
+    (fun (location : Location.t) (attribute : Parsetree.attribute) ->
+      if
+        location.loc_end.pos_cnum
+        < attribute.Parsetree.attr_loc.loc_end.pos_cnum
+      then { location with loc_end = attribute.Parsetree.attr_loc.loc_end }
       else location)
-    expression.pexp_loc expression.pexp_attributes
+    expression.Parsetree.pexp_loc expression.Parsetree.pexp_attributes
 
 let parse source =
   let lexbuf = Lexing.from_string source in
@@ -125,20 +132,21 @@ let plan source =
   in
   (* A line belongs to the region of the first expression that starts on it,
      whatever order the tree is visited in. *)
-  let mark (expression : expression) =
+  let mark (expression : Parsetree.expression) =
     match !owner with
-    | Some id when located expression.pexp_loc -> (
-        let start = expression.pexp_loc.loc_start in
+    | Some id when located expression.Parsetree.pexp_loc -> (
+        let start = expression.Parsetree.pexp_loc.loc_start in
         match Hashtbl.find_opt lines start.pos_lnum with
         | Some (first, _) when first <= start.pos_cnum -> ()
         | _ -> Hashtbl.replace lines start.pos_lnum (start.pos_cnum, id))
     | _ -> ()
   in
-  let rec expr (iterator : Ast_iterator.iterator) (expression : expression) =
+  let rec expr (iterator : Ast_iterator.iterator)
+      (expression : Parsetree.expression) =
     if not (excluded expression) then (
       mark expression;
-      match expression.pexp_desc with
-      | Pexp_ifthenelse (condition, consequent, alternative) -> (
+      match expression.Parsetree.pexp_desc with
+      | Parsetree.Pexp_ifthenelse (condition, consequent, alternative) -> (
           iterator.expr iterator condition;
           region iterator (Some "then") consequent;
           match alternative with
@@ -148,68 +156,76 @@ let plan source =
           | None ->
               if located (extent consequent) then
                 ignore
-                  (add ~at:expression.pexp_loc (extent consequent) Absent_else
-                     (Some "else, not written")))
-      | Pexp_match (scrutinee, [ only ]) ->
+                  (add ~at:expression.Parsetree.pexp_loc (extent consequent)
+                     Absent_else (Some "else, not written")))
+      | Parsetree.Pexp_match (scrutinee, [ only ]) ->
           iterator.expr iterator scrutinee;
-          Option.iter (iterator.expr iterator) only.pc_guard;
-          if simple scrutinee then iterator.expr iterator only.pc_rhs
-          else region iterator None only.pc_rhs
-      | Pexp_match (scrutinee, arms) ->
+          Option.iter (iterator.expr iterator) only.Parsetree.pc_guard;
+          if simple scrutinee then iterator.expr iterator only.Parsetree.pc_rhs
+          else region iterator None only.Parsetree.pc_rhs
+      | Parsetree.Pexp_match (scrutinee, arms) ->
           iterator.expr iterator scrutinee;
           List.iter (case iterator (Some "case")) arms
-      | Pexp_try (body, handlers) ->
+      | Parsetree.Pexp_try (body, handlers) ->
           iterator.expr iterator body;
           List.iter (case iterator (Some "handler")) handlers
-      | Pexp_function (parameters, _, body) -> (
+      | Parsetree.Pexp_function (parameters, _, body) -> (
           List.iter
-            (fun (parameter : function_param) ->
-              match parameter.pparam_desc with
-              | Pparam_val (_, Some default, _) ->
+            (fun (parameter : Parsetree.function_param) ->
+              match parameter.Parsetree.pparam_desc with
+              | Parsetree.Pparam_val (_, Some default, _) ->
                   iterator.expr iterator default
-              | Pparam_val (_, None, _) | Pparam_newtype _ -> ())
+              | Parsetree.Pparam_val (_, None, _) | Parsetree.Pparam_newtype _
+                ->
+                  ())
             parameters;
           match body with
           (* A body that is a function is not wrapped: a sequence there would
              split one curried function into two. *)
-          | Pfunction_body ({ pexp_desc = Pexp_function _; _ } as inner) ->
+          | Parsetree.Pfunction_body
+              ({ Parsetree.pexp_desc = Parsetree.Pexp_function _; _ } as inner)
+            ->
               iterator.expr iterator inner
-          | Pfunction_body body -> region iterator None body
-          | Pfunction_cases ([ only ], _, _) -> case iterator None only
-          | Pfunction_cases (arms, _, _) ->
+          | Parsetree.Pfunction_body body -> region iterator None body
+          | Parsetree.Pfunction_cases ([ only ], _, _) ->
+              case iterator None only
+          | Parsetree.Pfunction_cases (arms, _, _) ->
               List.iter (case iterator (Some "case")) arms)
-      | Pexp_sequence (first, rest) ->
+      | Parsetree.Pexp_sequence (first, rest) ->
           iterator.expr iterator first;
           region iterator None rest
-      | Pexp_let (_, _, bindings, body) ->
+      | Parsetree.Pexp_let (_, _, bindings, body) ->
           List.iter (iterator.value_binding iterator) bindings;
           if
             List.for_all
-              (fun (binding : value_binding) -> simple binding.pvb_expr)
+              (fun (binding : Parsetree.value_binding) ->
+                simple binding.Parsetree.pvb_expr)
               bindings
           then iterator.expr iterator body
           else region iterator None body
-      | Pexp_letop { let_; ands; body } ->
+      | Parsetree.Pexp_letop { Parsetree.let_; Parsetree.ands; Parsetree.body }
+        ->
           List.iter
-            (fun (binding : binding_op) ->
-              iterator.expr iterator binding.pbop_exp)
+            (fun (binding : Parsetree.binding_op) ->
+              iterator.expr iterator binding.Parsetree.pbop_exp)
             (let_ :: ands);
           region iterator None body
-      | Pexp_while (condition, body) ->
+      | Parsetree.Pexp_while (condition, body) ->
           iterator.expr iterator condition;
           region iterator (Some "loop body") body
-      | Pexp_for (_, low, high, _, body) ->
+      | Parsetree.Pexp_for (_, low, high, _, body) ->
           iterator.expr iterator low;
           iterator.expr iterator high;
           region iterator (Some "loop body") body
-      | Pexp_lazy body -> region iterator None body
-      | Pexp_apply
+      | Parsetree.Pexp_lazy body -> region iterator None body
+      | Parsetree.Pexp_apply
           ( {
-              pexp_desc =
-                Pexp_ident { txt = Lident (("&&" | "||") as operator); _ };
+              Parsetree.pexp_desc =
+                Parsetree.Pexp_ident
+                  { txt = Lident (("&&" | "||") as operator); _ };
               _;
             },
-            [ (Nolabel, left); (Nolabel, right) ] ) ->
+            [ (Parsetree.Nolabel, left); (Parsetree.Nolabel, right) ] ) ->
           let shape, outcome =
             if String.equal operator "&&" then (Left_false, "&& left false")
             else (Left_true, "|| left true")
@@ -219,10 +235,10 @@ let plan source =
           iterator.expr iterator left;
           region iterator (Some (operator ^ " right")) right
       | _ -> Ast_iterator.default_iterator.expr iterator expression)
-  and case iterator outcome (case : case) =
-    Option.iter (iterator.expr iterator) case.pc_guard;
-    region iterator outcome case.pc_rhs
-  and region iterator outcome (expression : expression) =
+  and case iterator outcome (case : Parsetree.case) =
+    Option.iter (iterator.expr iterator) case.Parsetree.pc_guard;
+    region iterator outcome case.Parsetree.pc_rhs
+  and region iterator outcome (expression : Parsetree.expression) =
     if excluded expression then ()
     else if not (located (extent expression)) then
       iterator.expr iterator expression
@@ -233,26 +249,26 @@ let plan source =
       owner := outer
   in
   let value_binding (iterator : Ast_iterator.iterator) binding =
-    if not (marked binding.pvb_attributes) then
+    if not (marked binding.Parsetree.pvb_attributes) then
       Ast_iterator.default_iterator.value_binding iterator binding
   in
   (* A top-level value that is computed is a region; a function or a constant
      is not, and [let rec] accepts no sequence on its right. *)
   let structure_item (iterator : Ast_iterator.iterator) item =
-    let computation ~recursive (expression : expression) =
+    let computation ~recursive (expression : Parsetree.expression) =
       if recursive || simple expression then iterator.expr iterator expression
       else region iterator None expression
     in
-    match item.pstr_desc with
-    | Pstr_eval (expression, attributes) ->
+    match item.Parsetree.pstr_desc with
+    | Parsetree.Pstr_eval (expression, attributes) ->
         if not (marked attributes) then computation ~recursive:false expression
-    | Pstr_value (recursive, bindings) ->
+    | Parsetree.Pstr_value (recursive, bindings) ->
         List.iter
-          (fun (binding : value_binding) ->
-            if not (marked binding.pvb_attributes) then
+          (fun (binding : Parsetree.value_binding) ->
+            if not (marked binding.Parsetree.pvb_attributes) then
               computation
                 ~recursive:(recursive = Asttypes.Recursive)
-                binding.pvb_expr)
+                binding.Parsetree.pvb_expr)
           bindings
     | _ -> Ast_iterator.default_iterator.structure_item iterator item
   in

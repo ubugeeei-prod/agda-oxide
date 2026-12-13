@@ -2,7 +2,6 @@
    watched import files, with the diagnostics published for each new
    snapshot. *)
 
-open Wire
 module Files = Map.Make (String)
 module Paths = Document_imports.Paths
 
@@ -69,10 +68,10 @@ let prove sync (files @ local) document =
 let check_error document (error : Check.diagnostic) =
   match error.file with
   | None ->
-      diagnostic document ~severity:1 ~start:error.start ~length:error.length
-        error.message
+      Wire.diagnostic document ~severity:1 ~start:error.start
+        ~length:error.length error.message
   | Some path ->
-      unplaced_error
+      Wire.unplaced_error
         (Printf.sprintf "%s:%d:%d: %s" path error.line error.column
            error.message)
 
@@ -82,13 +81,13 @@ let lint_warnings document =
   | Ok report ->
       List.map
         (fun (warning : Lint.diagnostic) ->
-          diagnostic document ~severity:2 ~start:warning.start
+          Wire.diagnostic document ~severity:2 ~start:warning.start
             ~length:warning.length warning.message)
         report.diagnostics
 
 let check_warning document (warning : Check.diagnostic) =
-  diagnostic document ~severity:2 ~start:warning.start ~length:warning.length
-    warning.message
+  Wire.diagnostic document ~severity:2 ~start:warning.start
+    ~length:warning.length warning.message
 
 let diagnostics document (report : report) =
   let messages =
@@ -100,21 +99,21 @@ let diagnostics document (report : report) =
       in
       checked @ lint_warnings document
     with Index.Resource_exhausted ->
-      [ unplaced_error "position index resource budget exhausted" ]
+      [ Wire.unplaced_error "position index resource budget exhausted" ]
   in
-  publish ~uri:(Workspace.uri document)
+  Wire.publish ~uri:(Workspace.uri document)
     ~version:(Workspace.version document)
     messages
 
 type open_request = { uri : string; version : int; source : Source.t }
 
 let parse_open value =
-  let item = require_object (required value "textDocument") in
-  let uri = text (required item "uri") in
-  let version = integer (required item "version") in
-  if text (required item "languageId") <> "agda" then
-    invalid "expected Agda document";
-  let source = Source.of_string (text (required item "text")) in
+  let item = Wire.require_object (Wire.required value "textDocument") in
+  let uri = Wire.text (Wire.required item "uri") in
+  let version = Wire.integer (Wire.required item "version") in
+  if Wire.text (Wire.required item "languageId") <> "agda" then
+    Wire.invalid "expected Agda document";
+  let source = Source.of_string (Wire.text (Wire.required item "text")) in
   { uri; version; source }
 
 let standalone_diagnostics document =
@@ -142,20 +141,21 @@ let refresh_dependents sync (files @ local) changed =
    events naming at most 128 KiB of URIs. *)
 let watched_paths sync value =
   let events =
-    match required value "changes" with
+    match Wire.required value "changes" with
     | Json.Array events -> events
-    | _ -> invalid "expected watched file changes array"
+    | _ -> Wire.invalid "expected watched file changes array"
   in
   let rec collect paths remaining bytes = function
     | [] -> paths
     | event :: rest ->
-        if remaining = 0 then resource ();
-        let event = require_object event in
-        let kind = integer (required event "type") in
-        if kind < 1 || kind > 3 then invalid "invalid watched file change type";
-        let uri = text (required event "uri") in
+        if remaining = 0 then Wire.resource ();
+        let event = Wire.require_object event in
+        let kind = Wire.integer (Wire.required event "type") in
+        if kind < 1 || kind > 3 then
+          Wire.invalid "invalid watched file change type";
+        let uri = Wire.text (Wire.required event "uri") in
         let bytes = bytes - String.length uri in
-        if bytes < 0 then resource ();
+        if bytes < 0 then Wire.resource ();
         let paths =
           match Document_imports.file_path uri with
           | Some path
@@ -199,28 +199,28 @@ type range_edit = { first : position; last : position; inserted : string }
 type change = Whole of Source.t | Range of range_edit
 
 let parse_position value =
-  let fields = require_object value in
-  let line = integer (required fields "line") in
-  let character = integer (required fields "character") in
-  if line < 0 || character < 0 then invalid "negative edit position";
+  let fields = Wire.require_object value in
+  let line = Wire.integer (Wire.required fields "line") in
+  let character = Wire.integer (Wire.required fields "character") in
+  if line < 0 || character < 0 then Wire.invalid "negative edit position";
   { line; character }
 
 let parse_change value =
-  let fields = require_object value in
-  let inserted = text (required fields "text") in
+  let fields = Wire.require_object value in
+  let inserted = Wire.text (Wire.required fields "text") in
   match Json.object_member fields "range" with
   | None ->
       if Json.object_member fields "rangeLength" <> None then
-        invalid "rangeLength requires an edit range";
+        Wire.invalid "rangeLength requires an edit range";
       Whole (Source.of_string inserted)
   | Some value ->
-      let fields = require_object value in
-      let first = parse_position (required fields "start") in
-      let last = parse_position (required fields "end") in
+      let fields = Wire.require_object value in
+      let first = parse_position (Wire.required fields "start") in
+      let last = parse_position (Wire.required fields "end") in
       if
         first.line > last.line
         || (first.line = last.line && first.character > last.character)
-      then invalid "reversed edit range";
+      then Wire.invalid "reversed edit range";
       Range { first; last; inserted }
 
 let range_offsets document initial source index first last =
@@ -247,14 +247,14 @@ let range_offsets document initial source index first last =
               else Index.create source
             in
             indexed index)
-  with Invalid_argument _ -> invalid "invalid UTF-16 edit position"
+  with Invalid_argument _ -> Wire.invalid "invalid UTF-16 edit position"
 
 (* Apply one ranged edit to [source], charging its bytes to [work]. The
    position index survives only when the source is unchanged. *)
 let apply_range workspace document initial ~work source index
     { first; last; inserted } =
   let work = work - Source.length source in
-  if work < 0 then resource ();
+  if work < 0 then Wire.resource ();
   let start, stop, index =
     range_offsets document initial source index first last
   in
@@ -262,12 +262,12 @@ let apply_range workspace document initial ~work source index
   let retained = Source.length source - removed in
   let added = String.length inserted in
   let limit = min work (Workspace.source_byte_limit workspace document) in
-  if added > limit - retained then resource ();
+  if added > limit - retained then Wire.resource ();
   let next =
     match Source.replace source ~start ~removed ~inserted with
     | Ok next -> next
-    | Error Invalid_range -> invalid "invalid byte range for edit"
-    | Error Too_large -> resource ()
+    | Error Invalid_range -> Wire.invalid "invalid byte range for edit"
+    | Error Too_large -> Wire.resource ()
   in
   let index = if source == next then index else None in
   (next, index, work - retained - added)
@@ -275,14 +275,14 @@ let apply_range workspace document initial ~work source index
 (* Replay at most 4096 changes in order within 64 MiB of edit work. *)
 let latest_source workspace document initial value =
   let changes =
-    match required value "contentChanges" with
+    match Wire.required value "contentChanges" with
     | Json.Array changes -> changes
-    | _ -> invalid "expected contentChanges array"
+    | _ -> Wire.invalid "expected contentChanges array"
   in
   let rec latest remaining work source index = function
     | [] -> source
     | value :: rest -> (
-        if remaining = 0 then resource ();
+        if remaining = 0 then Wire.resource ();
         match parse_change value with
         | Whole next -> latest (remaining - 1) work next None rest
         | Range edit ->
@@ -297,7 +297,7 @@ let change_snapshot workspace identifier document value =
   (* A rejected new snapshot cannot leave the old one available as if it were
      synchronized. Stale older messages above leave the current snapshot alone. *)
   try
-    let version = integer (required identifier "version") in
+    let version = Wire.integer (Wire.required identifier "version") in
     if version <= Workspace.version document then raise Workspace.Stale_version;
     let before = Workspace.source document in
     let source = latest_source workspace document before value in
@@ -305,9 +305,9 @@ let change_snapshot workspace identifier document value =
     before != Workspace.source document
   with
   | Workspace.Stale_version -> raise Workspace.Stale_version
-  | Request_error (code, message) ->
+  | Wire.Request_error (code, message) ->
       Workspace.close workspace document;
-      raise (Request_error (code, message ^ "; reopen the document"))
+      raise (Wire.Request_error (code, message ^ "; reopen the document"))
   | error ->
       Workspace.close workspace document;
       raise error
@@ -340,7 +340,7 @@ let changed_diagnostics sync (files @ local) document ~changed =
   | _ -> [ standalone_diagnostics document ]
 
 let did_change sync (files @ local) value =
-  let identifier, document = document sync.workspace value in
+  let identifier, document = Wire.document sync.workspace value in
   let uri = Workspace.uri document in
   match change_snapshot sync.workspace identifier document value with
   | changed -> changed_diagnostics sync files document ~changed [@nontail]
@@ -353,4 +353,4 @@ let did_change sync (files @ local) value =
 let did_close sync (files @ local) document =
   let uri = Workspace.uri document in
   Workspace.close sync.workspace document;
-  publish ~uri [] :: close_file sync files uri
+  Wire.publish ~uri [] :: close_file sync files uri

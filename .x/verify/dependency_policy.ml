@@ -60,25 +60,24 @@ type library = {
 type t = library list
 
 let field key fields =
-  let open Sexp in
   List.find_map
     (function
-      | Group [ Atom label; Atom value ] when label = key -> Some value
+      | Sexp.Group [ Sexp.Atom label; Sexp.Atom value ] when label = key ->
+          Some value
       | _ -> None)
     fields
 
 let library_declarations ~read paths =
-  let open Sexp in
   let rec collect dune declarations = function
-    | Group (Atom "library" :: fields) -> (
+    | Sexp.Group (Sexp.Atom "library" :: fields) -> (
         let add ~public name = { dune; name; public; fields } :: declarations in
         match field "public_name" fields with
         | Some name -> add ~public:true name
         | None ->
             Option.fold ~none:declarations ~some:(add ~public:false)
               (field "name" fields))
-    | Group children -> List.fold_left (collect dune) declarations children
-    | Atom _ -> declarations
+    | Sexp.Group children -> List.fold_left (collect dune) declarations children
+    | Sexp.Atom _ -> declarations
   in
   List.fold_left
     (fun declarations path ->
@@ -105,14 +104,13 @@ let permitted declarations ~test directory name =
 
 (* Check the [libraries] field of every declared library. *)
 let check_declared_dependencies declarations =
-  let open Sexp in
   let check { dune; name; fields; _ } =
     let directory = Filename.dirname dune in
     let dependency = function
-      | Atom dependency
+      | Sexp.Atom dependency
         when permitted declarations ~test:false directory dependency ->
           ()
-      | Atom dependency ->
+      | Sexp.Atom dependency ->
           fail
             (Printf.sprintf "forbidden library direction: %s -> %s (%s)" name
                dependency dune)
@@ -120,7 +118,7 @@ let check_declared_dependencies declarations =
     in
     List.iter
       (function
-        | Group (Atom "libraries" :: dependencies) ->
+        | Sexp.Group (Sexp.Atom "libraries" :: dependencies) ->
             List.iter dependency dependencies
         | _ -> ())
       fields
@@ -136,43 +134,43 @@ let check_libraries ~read paths =
 (* Check every dependency of Dune's report, including those of tests and
    executables, and return the number of dependency declarations seen. *)
 let check_dependency_report declarations report =
-  let open Sexp in
   let seen = ref 0 in
   let rec inspect ~test ~directory = function
-    | Group [ Atom "tests"; body ] -> inspect ~test:true ~directory body
-    | Group [ Atom "external_deps"; Group dependencies ] ->
+    | Sexp.Group [ Sexp.Atom "tests"; body ] ->
+        inspect ~test:true ~directory body
+    | Sexp.Group [ Sexp.Atom "external_deps"; Sexp.Group dependencies ] ->
         incr seen;
         List.iter
           (function
-            | Group [ Atom name; Atom "required" ]
+            | Sexp.Group [ Sexp.Atom name; Sexp.Atom "required" ]
               when permitted declarations ~test directory name ->
                 ()
-            | Group (Atom name :: _) ->
+            | Sexp.Group (Sexp.Atom name :: _) ->
                 fail ("forbidden external OCaml dependency: " ^ name)
             | _ -> fail "invalid external dependency entry")
           dependencies
-    | Group (Atom "external_deps" :: _) ->
+    | Sexp.Group (Sexp.Atom "external_deps" :: _) ->
         fail "invalid external dependency report"
-    | Group [ Atom "internal_deps"; Group dependencies ] ->
+    | Sexp.Group [ Sexp.Atom "internal_deps"; Sexp.Group dependencies ] ->
         List.iter
           (function
-            | Group [ Atom name; Atom "required" ]
+            | Sexp.Group [ Sexp.Atom name; Sexp.Atom "required" ]
               when owned_library declarations ~test directory name ->
                 ()
-            | Group (Atom name :: _) ->
+            | Sexp.Group (Sexp.Atom name :: _) ->
                 fail
                   (Printf.sprintf "forbidden internal OCaml dependency: %s (%s)"
                      name directory)
             | _ -> fail "invalid internal dependency entry")
           dependencies
-    | Group (Atom "internal_deps" :: _) ->
+    | Sexp.Group (Sexp.Atom "internal_deps" :: _) ->
         fail "invalid internal dependency report"
-    | Group children ->
+    | Sexp.Group children ->
         let directory =
           Option.value (field "source_dir" children) ~default:directory
         in
         List.iter (inspect ~test ~directory) children
-    | Atom _ -> ()
+    | Sexp.Atom _ -> ()
   in
   inspect ~test:false ~directory:"." report;
   !seen

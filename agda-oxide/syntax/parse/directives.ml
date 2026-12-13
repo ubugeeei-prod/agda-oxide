@@ -1,42 +1,40 @@
-open Concrete
-open Cursor
-
 let rename_fixity cursor =
   let associativity =
-    if keyword cursor "infixl" then Some Left
-    else if keyword cursor "infixr" then Some Right
-    else if keyword cursor "infix" then Some Non
+    if Cursor.keyword cursor "infixl" then Some Concrete.Left
+    else if Cursor.keyword cursor "infixr" then Some Concrete.Right
+    else if Cursor.keyword cursor "infix" then Some Concrete.Non
     else None
   in
   match associativity with
   | None -> None
   | Some associativity ->
-      let token = take cursor in
-      let level = fixity_level cursor token in
-      Some { associativity; level; token }
+      let token = Cursor.take cursor in
+      let level = Cursor.fixity_level cursor token in
+      Some { Concrete.associativity; Concrete.level; Concrete.token }
 
 (* One name of a directive: [x], or [module M] for the module alone. *)
 let import_item cursor =
-  let module_ = accept_keyword cursor "module" in
-  { module_; name = name cursor }
+  let module_ = Cursor.accept_keyword cursor "module" in
+  { Concrete.module_; Concrete.name = Cursor.name cursor }
 
 (* A parenthesized list separated by semicolons: [(a; b; c)]. *)
 let parenthesized cursor item =
-  expect cursor Lex.Left_paren;
+  Cursor.expect cursor Lex.Left_paren;
   let items = ref [] in
-  while kind cursor <> Lex.Right_paren do
+  while Cursor.kind cursor <> Lex.Right_paren do
     items := item cursor :: !items;
-    if kind cursor <> Lex.Right_paren then expect cursor Lex.Semicolon
+    if Cursor.kind cursor <> Lex.Right_paren then
+      Cursor.expect cursor Lex.Semicolon
   done;
-  ignore (take cursor);
+  ignore (Cursor.take cursor);
   List.rev !items
 
 (* [x to y], optionally giving [y] a fixity: [x to infixl 6 y]. *)
 let rename cursor =
   let from = import_item cursor in
-  expect_word cursor "to";
+  Cursor.expect_word cursor "to";
   let fixity = rename_fixity cursor in
-  { from; to_ = name cursor; fixity }
+  { Concrete.from; Concrete.to_ = Cursor.name cursor; Concrete.fixity }
 
 (* The directives after the name of a module that is opened or imported:
    any number of [using], [hiding], [renaming], and [public], in any order.
@@ -48,21 +46,21 @@ let directive cursor =
   let public_keyword = ref None in
   let running = ref true in
   while !running do
-    if accept_keyword cursor "using" then
+    if Cursor.accept_keyword cursor "using" then
       let items = parenthesized cursor import_item in
       using := Some (Option.value !using ~default:[] @ items)
-    else if accept_keyword cursor "hiding" then
+    else if Cursor.accept_keyword cursor "hiding" then
       hiding := !hiding @ parenthesized cursor import_item
-    else if accept_keyword cursor "renaming" then
+    else if Cursor.accept_keyword cursor "renaming" then
       renaming := !renaming @ parenthesized cursor rename
-    else if keyword cursor "public" then (
-      let token = take cursor in
+    else if Cursor.keyword cursor "public" then (
+      let token = Cursor.take cursor in
       if !public_keyword = None then public_keyword := Some token)
     else running := false
   done;
   {
-    using = !using;
-    hiding = !hiding;
-    renaming = !renaming;
-    public_keyword = !public_keyword;
+    Concrete.using = !using;
+    Concrete.hiding = !hiding;
+    Concrete.renaming = !renaming;
+    Concrete.public_keyword = !public_keyword;
   }

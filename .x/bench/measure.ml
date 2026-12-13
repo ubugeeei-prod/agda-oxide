@@ -1,17 +1,15 @@
 (* Run workloads: verify checksums, time batches, count document work, and
    sample allocations. *)
 
-open Workloads
-
 let check_checksum workload iterations actual =
-  Bench.check_checksum ~name:workload.name ~iterations ~results:workload.results
-    actual
+  Bench.check_checksum ~name:workload.Workloads.name ~iterations
+    ~results:workload.results actual
 
 let read_work workload run =
-  match workload.document_work with
+  match workload.Workloads.document_work with
   | None -> (run (), None)
   | Some work ->
-      let before = work.statistics () in
+      let before = work.Workloads.statistics () in
       let result = run () in
       let after = work.statistics () in
       let scans = after.scans - before.scans in
@@ -23,7 +21,8 @@ let read_work workload run =
 
 let measure ~report_work iterations sample workload =
   let measured, counters =
-    read_work workload (fun () -> Bench.measure ~iterations workload.run)
+    read_work workload (fun () ->
+        Bench.measure ~iterations workload.Workloads.run)
   in
   check_checksum workload iterations measured.result;
   Printf.printf "%s,%d,%d,%Ld,%.0f,%.0f,%.6f,%d" workload.name sample iterations
@@ -41,7 +40,7 @@ let benchmark ~report_work ~iterations ~warmup ~runs selected =
   List.iter
     (fun workload ->
       for _ = 1 to warmup do
-        check_checksum workload iterations (workload.run iterations)
+        check_checksum workload iterations (workload.Workloads.run iterations)
       done)
     selected;
   Printf.printf
@@ -52,7 +51,7 @@ let benchmark ~report_work ~iterations ~warmup ~runs selected =
   done
 
 let profile ~iterations ~sampling_rate workload =
-  check_checksum workload iterations (workload.run iterations);
+  check_checksum workload iterations (workload.Workloads.run iterations);
   let checksum, stacks =
     Bench.sample_allocations ~sampling_rate ~iterations workload.run
   in

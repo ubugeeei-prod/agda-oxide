@@ -359,10 +359,12 @@ external load64 : (string[@local_opt]) -> int -> (int64[@local_opt]) @@ portable
   = "%caml_string_get64u"
 
 let[@inline always] contains_byte (word @ local) (repeated @ local) =
-  let open Int64 in
-  let difference = logxor word repeated in
-  let low = sub difference 0x0101_0101_0101_0101L in
-  logand (logand low (logxor difference (-1L))) 0x8080_8080_8080_8080L <> 0L
+  let difference = Int64.logxor word repeated in
+  let low = Int64.sub difference 0x0101_0101_0101_0101L in
+  Int64.logand
+    (Int64.logand low (Int64.logxor difference (-1L)))
+    0x8080_8080_8080_8080L
+  <> 0L
 
 (* Skip bytes that are plain and are neither [first] nor [second]. Each is
    one column wide, so the column moves with the position. *)
@@ -373,17 +375,22 @@ let[@zero_alloc strict] skip_plain tokens first second =
   let mutable position = start in
   let last_word = size - 8 in
   (if position <= last_word then
-     let open Int64 in
-     let first_word = mul (of_int (Char.code first)) 0x0101_0101_0101_0101L in
-     let second_word = mul (of_int (Char.code second)) 0x0101_0101_0101_0101L in
+     let first_word =
+       Int64.mul (Int64.of_int (Char.code first)) 0x0101_0101_0101_0101L
+     in
+     let second_word =
+       Int64.mul (Int64.of_int (Char.code second)) 0x0101_0101_0101_0101L
+     in
      while
        position <= last_word
        &&
        let word = load64 bytes position in
        (* A byte from 0x20 to 0x7f has bit 5 or 6 set and bit 7 clear.
          Control bytes and delimiter candidates take the scalar path. *)
-       logand word 0x8080_8080_8080_8080L = 0L
-       && logand (logor word (shift_left word 1)) 0x4040_4040_4040_4040L
+       Int64.logand word 0x8080_8080_8080_8080L = 0L
+       && Int64.logand
+            (Int64.logor word (Int64.shift_left word 1))
+            0x4040_4040_4040_4040L
           = 0x4040_4040_4040_4040L
        && (not (contains_byte word first_word))
        && (first = second || not (contains_byte word second_word))

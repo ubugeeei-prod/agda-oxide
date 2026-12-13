@@ -1,6 +1,3 @@
-open Agx_cli
-open Cli_io
-
 let describe, equal_int, equal_string = Test.(describe, equal_int, equal_string)
 let fail, require, assert_eq = Test.(fail, require, assert_eq)
 
@@ -9,12 +6,12 @@ let () =
   (* A plain, non-terminal console that only writes. *)
   let console write =
     {
-      write;
-      flush = (fun _ -> ());
-      stderr_is_terminal = (fun () -> false);
-      use_binary_streams = (fun () -> ());
-      serve_lsp = (fun _ -> fail "unexpected LSP session");
-      link = (fun ~output:_ _ -> fail "unexpected link");
+      Agx_cli.Cli_io.write;
+      Agx_cli.Cli_io.flush = (fun _ -> ());
+      Agx_cli.Cli_io.stderr_is_terminal = (fun () -> false);
+      Agx_cli.Cli_io.use_binary_streams = (fun () -> ());
+      Agx_cli.Cli_io.serve_lsp = (fun _ -> fail "unexpected LSP session");
+      Agx_cli.Cli_io.link = (fun ~output:_ _ -> fail "unexpected link");
     }
   in
   it
@@ -33,34 +30,40 @@ let () =
           (fallback, "module Dependency where\nbad :\n");
         ]
       in
-      let read : type a. a input -> limit:int -> (a, read_error) result =
+      let read : type a.
+          a Agx_cli.Cli_io.input ->
+          limit:int ->
+          (a, Agx_cli.Cli_io.read_error) result =
        fun input ~limit ->
         let source text =
-          if String.length text > limit then Error Input_limit
+          if String.length text > limit then Error Agx_cli.Cli_io.Input_limit
           else Ok (Source.of_string text)
         in
         match input with
-        | Stdin -> Error (Io_error "unexpected standard input")
-        | File path -> (
+        | Agx_cli.Cli_io.Stdin ->
+            Error (Agx_cli.Cli_io.Io_error "unexpected standard input")
+        | Agx_cli.Cli_io.File path -> (
             match List.assoc_opt path files with
             | Some text -> source text
-            | None -> Error (Io_error "missing in-memory file"))
-        | Import path -> (
+            | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
+        | Agx_cli.Cli_io.Import path -> (
             match List.assoc_opt path files with
             | Some text -> Result.map Option.some (source text)
             | None -> Ok None)
-        | Directory _ -> Ok None
+        | Agx_cli.Cli_io.Directory _ -> Ok None
       in
       let run jobs limit =
         let out = Buffer.create 128 and err = Buffer.create 128 in
         let console =
           console (fun stream text ->
               Buffer.add_string
-                (match stream with Stdout -> out | Stderr -> err)
+                (match stream with
+                | Agx_cli.Cli_io.Stdout -> out
+                | Agx_cli.Cli_io.Stderr -> err)
                 text)
         in
         let status =
-          Cli.run ~reader:{ read } ~console
+          Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
             [|
               "ag2o";
               "check";
@@ -138,17 +141,21 @@ let () =
         :: (Filename.concat "include" "Own.agda", own)
         :: roots
       in
-      let read : type a. a input -> limit:int -> (a, read_error) result =
+      let read : type a.
+          a Agx_cli.Cli_io.input ->
+          limit:int ->
+          (a, Agx_cli.Cli_io.read_error) result =
        fun input ~limit:_ ->
         match input with
-        | Stdin -> Error (Io_error "unexpected standard input")
-        | File path -> (
+        | Agx_cli.Cli_io.Stdin ->
+            Error (Agx_cli.Cli_io.Io_error "unexpected standard input")
+        | Agx_cli.Cli_io.File path -> (
             match List.assoc_opt path files with
             | Some text -> Ok (Source.of_string text)
-            | None -> Error (Io_error "missing in-memory file"))
-        | Import path ->
+            | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
+        | Agx_cli.Cli_io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
-        | Directory _ -> Ok None
+        | Agx_cli.Cli_io.Directory _ -> Ok None
       in
       List.iter
         (fun jobs ->
@@ -156,11 +163,13 @@ let () =
           let console =
             console (fun stream text ->
                 Buffer.add_string
-                  (match stream with Stdout -> out | Stderr -> err)
+                  (match stream with
+                  | Agx_cli.Cli_io.Stdout -> out
+                  | Agx_cli.Cli_io.Stderr -> err)
                   text)
           in
           let status =
-            Cli.run ~reader:{ read } ~console
+            Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
               (Array.of_list
                  ([ "ag2o"; "check"; "--jobs"; jobs; "--include"; "include" ]
                  @ List.map fst roots))
@@ -221,17 +230,21 @@ let () =
         List.init 4 (fun index -> root ("Pick" ^ string_of_int index))
       in
       let files = (Filename.concat "include" "Sealed.agda", sealed) :: roots in
-      let read : type a. a input -> limit:int -> (a, read_error) result =
+      let read : type a.
+          a Agx_cli.Cli_io.input ->
+          limit:int ->
+          (a, Agx_cli.Cli_io.read_error) result =
        fun input ~limit:_ ->
         match input with
-        | Stdin -> Error (Io_error "unexpected standard input")
-        | File path -> (
+        | Agx_cli.Cli_io.Stdin ->
+            Error (Agx_cli.Cli_io.Io_error "unexpected standard input")
+        | Agx_cli.Cli_io.File path -> (
             match List.assoc_opt path files with
             | Some text -> Ok (Source.of_string text)
-            | None -> Error (Io_error "missing in-memory file"))
-        | Import path ->
+            | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
+        | Agx_cli.Cli_io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
-        | Directory _ -> Ok None
+        | Agx_cli.Cli_io.Directory _ -> Ok None
       in
       List.iter
         (fun jobs ->
@@ -239,11 +252,13 @@ let () =
           let console =
             console (fun stream text ->
                 Buffer.add_string
-                  (match stream with Stdout -> out | Stderr -> err)
+                  (match stream with
+                  | Agx_cli.Cli_io.Stdout -> out
+                  | Agx_cli.Cli_io.Stderr -> err)
                   text)
           in
           let status =
-            Cli.run ~reader:{ read } ~console
+            Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
               (Array.of_list
                  ([ "ag2o"; "check"; "--jobs"; jobs; "--include"; "include" ]
                  @ List.map fst roots))
@@ -310,17 +325,21 @@ test = refl
           ("/w", (Some "/", [ "w.agda-lib" ]));
         ]
       in
-      let read : type a. a input -> limit:int -> (a, read_error) result =
+      let read : type a.
+          a Agx_cli.Cli_io.input ->
+          limit:int ->
+          (a, Agx_cli.Cli_io.read_error) result =
        fun input ~limit:_ ->
         match input with
-        | Stdin -> Error (Io_error "unexpected standard input")
-        | File path -> (
+        | Agx_cli.Cli_io.Stdin ->
+            Error (Agx_cli.Cli_io.Io_error "unexpected standard input")
+        | Agx_cli.Cli_io.File path -> (
             match List.assoc_opt path files with
             | Some text -> Ok (Source.of_string text)
-            | None -> Error (Io_error "missing in-memory file"))
-        | Import path ->
+            | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
+        | Agx_cli.Cli_io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
-        | Directory path ->
+        | Agx_cli.Cli_io.Directory path ->
             Ok
               (Option.map
                  (fun (parent, library_files) ->
@@ -332,11 +351,13 @@ test = refl
         let console =
           console (fun stream text ->
               Buffer.add_string
-                (match stream with Stdout -> out | Stderr -> err)
+                (match stream with
+                | Agx_cli.Cli_io.Stdout -> out
+                | Agx_cli.Cli_io.Stderr -> err)
                 text)
         in
         let status =
-          Cli.run ~reader:{ read } ~console
+          Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
             (Array.of_list
                ([
                   "ag2o";
@@ -402,17 +423,22 @@ test = refl
             ("/c/b", (Some "/c", [ "b.agda-lib" ]));
           ]
         in
-        let read : type a. a input -> limit:int -> (a, read_error) result =
+        let read : type a.
+            a Agx_cli.Cli_io.input ->
+            limit:int ->
+            (a, Agx_cli.Cli_io.read_error) result =
          fun input ~limit:_ ->
           match input with
-          | Stdin -> Error (Io_error "unexpected standard input")
-          | File path -> (
+          | Agx_cli.Cli_io.Stdin ->
+              Error (Agx_cli.Cli_io.Io_error "unexpected standard input")
+          | Agx_cli.Cli_io.File path -> (
               match List.assoc_opt path files with
               | Some text -> Ok (Source.of_string text)
-              | None -> Error (Io_error "missing in-memory file"))
-          | Import path ->
+              | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file")
+              )
+          | Agx_cli.Cli_io.Import path ->
               Ok (Option.map Source.of_string (List.assoc_opt path files))
-          | Directory path ->
+          | Agx_cli.Cli_io.Directory path ->
               Ok
                 (Option.map
                    (fun (parent, library_files) ->
@@ -422,7 +448,7 @@ test = refl
         let out = Buffer.create 128 in
         let console = console (fun _ text -> Buffer.add_string out text) in
         let status =
-          Cli.run ~reader:{ read } ~console
+          Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
             [|
               "ag2o";
               "check";
@@ -473,31 +499,39 @@ test = refl
         "[SafeFlagPragma] The --safe mode does not allow OPTIONS pragma \
          --allow-unsolved-metas");
   it "should report an output failure as an I/O error" (fun () ->
-      let reader = { read = (fun _ ~limit:_ -> failwith "unexpected read") } in
+      let reader =
+        { Agx_cli.Cli_io.read = (fun _ ~limit:_ -> failwith "unexpected read") }
+      in
       let err = Buffer.create 32 in
       let console =
         console (fun stream text ->
             match stream with
-            | Stdout -> raise (Sys_error "output closed")
-            | Stderr -> Buffer.add_string err text)
+            | Agx_cli.Cli_io.Stdout -> raise (Sys_error "output closed")
+            | Agx_cli.Cli_io.Stderr -> Buffer.add_string err text)
       in
-      let status = Cli.run ~reader ~console [| "ag2o"; "--version" |] in
+      let status = Agx_cli.Cli.run ~reader ~console [| "ag2o"; "--version" |] in
       equal_int ~expected:4 status;
       equal_string ~expected:"ag2o: io: output closed\n" (Buffer.contents err));
   it "should preserve UTF-8 while bounding an I/O failure to one line"
     (fun () ->
       let visible = "read\n\127" ^ String.make 4089 'x' in
       let reader =
-        { read = (fun _ ~limit:_ -> Error (Io_error (visible ^ "猫discarded"))) }
+        {
+          Agx_cli.Cli_io.read =
+            (fun _ ~limit:_ ->
+              Error (Agx_cli.Cli_io.Io_error (visible ^ "猫discarded")));
+        }
       in
       let err = Buffer.create 128 in
       let console =
         console (fun stream text ->
             match stream with
-            | Stdout -> fail "I/O failure produced output"
-            | Stderr -> Buffer.add_string err text)
+            | Agx_cli.Cli_io.Stdout -> fail "I/O failure produced output"
+            | Agx_cli.Cli_io.Stderr -> Buffer.add_string err text)
       in
-      let status = Cli.run ~reader ~console [| "ag2o"; "check"; "bad.agda" |] in
+      let status =
+        Agx_cli.Cli.run ~reader ~console [| "ag2o"; "check"; "bad.agda" |]
+      in
       equal_int ~expected:4 status;
       equal_string
         ~expected:("bad.agda: io: read??" ^ String.make 4089 'x' ^ "\n")
@@ -505,7 +539,7 @@ test = refl
   it "should widen the major heap only for one-shot checks without an override"
     (fun () ->
       let overhead ?runtime_parameters words =
-        Cli.batch_space_overhead
+        Agx_cli.Cli.batch_space_overhead
           (Array.of_list ("ag2o" :: words))
           ~runtime_parameters
       in
@@ -540,13 +574,15 @@ test = refl
             (overhead ~runtime_parameters [ "check"; "A.agda" ]))
         [ "o=80"; "s=256k,o=320"; "v=0x2000,o=90,b" ]);
   it "should lower the overhead once the major heap is large" (fun () ->
-      let watch = Cli.space_overhead_watch () in
-      let lowered heap_words = Cli.lowered_space_overhead watch ~heap_words in
+      let watch = Agx_cli.Cli.space_overhead_watch () in
+      let lowered heap_words =
+        Agx_cli.Cli.lowered_space_overhead watch ~heap_words
+      in
       let large = 8 * 1024 * 1024 in
       assert_eq ~expected:None (lowered 0);
       assert_eq ~expected:None (lowered large);
       let widened =
-        Cli.batch_space_overhead
+        Agx_cli.Cli.batch_space_overhead
           [| "ag2o"; "check"; "A.agda" |]
           ~runtime_parameters:None
       in

@@ -90,10 +90,11 @@ let[@zero_alloc strict] rec valid_from (text @ local) offset length =
     while
       offset <= length - 32
       &&
-      let open Int64 in
-      let lo = logor (load64 text offset) (load64 text (offset + 8)) in
-      let hi = logor (load64 text (offset + 16)) (load64 text (offset + 24)) in
-      logand (logor lo hi) 0x8080_8080_8080_8080L = 0L
+      let lo = Int64.logor (load64 text offset) (load64 text (offset + 8)) in
+      let hi =
+        Int64.logor (load64 text (offset + 16)) (load64 text (offset + 24))
+      in
+      Int64.logand (Int64.logor lo hi) 0x8080_8080_8080_8080L = 0L
     do
       offset <- offset + 32
     done;

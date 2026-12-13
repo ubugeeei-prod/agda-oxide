@@ -1,5 +1,3 @@
-open Parsetree
-
 type span = { start : int; stop : int }
 
 type kind =
@@ -41,8 +39,8 @@ let span_of (location : Location.t) =
 
 let marked attributes =
   List.exists
-    (fun (attribute : attribute) ->
-      String.equal attribute.attr_name.txt "no_mutation")
+    (fun (attribute : Parsetree.attribute) ->
+      String.equal attribute.Parsetree.attr_name.txt "no_mutation")
     attributes
 
 let rec last_name : Longident.t -> string = function
@@ -84,16 +82,20 @@ let numbered ~first found =
   |> List.mapi (fun index site -> { site with id = first + index })
 
 (* [assert false] has any type only while its argument is the literal. *)
-let assert_false (expression : expression) =
-  match expression.pexp_desc with
-  | Pexp_assert
-      { pexp_desc = Pexp_construct ({ txt = Lident "false"; _ }, None); _ } ->
+let assert_false (expression : Parsetree.expression) =
+  match expression.Parsetree.pexp_desc with
+  | Parsetree.Pexp_assert
+      {
+        Parsetree.pexp_desc =
+          Parsetree.Pexp_construct ({ txt = Lident "false"; _ }, None);
+        _;
+      } ->
       true
   | _ -> false
 
 (* A site at an expression, numbered later by [numbered]. *)
-let site (expression : expression) kind description =
-  let location = expression.pexp_loc in
+let site (expression : Parsetree.expression) kind description =
+  let location = expression.Parsetree.pexp_loc in
   {
     id = 0;
     span = span_of location;
@@ -107,55 +109,75 @@ let sites ~first source =
   let structure = parse source in
   let found = ref [] in
   let capacities = Hashtbl.create 16 in
-  let add (expression : expression) kind description =
-    if not expression.pexp_loc.loc_ghost then
+  let add (expression : Parsetree.expression) kind description =
+    if not expression.Parsetree.pexp_loc.loc_ghost then
       found := site expression kind description :: !found
   in
-  let operand (expression : expression) = span_of expression.pexp_loc in
-  let expr (iterator : Ast_iterator.iterator) (expression : expression) =
+  let operand (expression : Parsetree.expression) =
+    span_of expression.Parsetree.pexp_loc
+  in
+  let expr (iterator : Ast_iterator.iterator)
+      (expression : Parsetree.expression) =
     if
-      (not (assert_false expression)) && not (marked expression.pexp_attributes)
+      (not (assert_false expression))
+      && not (marked expression.Parsetree.pexp_attributes)
     then (
-      (match expression.pexp_desc with
-      | Pexp_constant { pconst_desc = Pconst_integer (text, None); _ } -> (
+      (match expression.Parsetree.pexp_desc with
+      | Parsetree.Pexp_constant
+          { Parsetree.pconst_desc = Parsetree.Pconst_integer (text, None); _ }
+        -> (
           match int_of_string_opt text with
           | Some value
-            when (not (Hashtbl.mem capacities expression.pexp_loc.loc_start))
+            when (not
+                    (Hashtbl.mem capacities
+                       expression.Parsetree.pexp_loc.loc_start))
                  && value < max_int ->
               let other = string_of_int (value + 1) in
               add expression (Literal other)
                 (Printf.sprintf "%s -> %s" text other)
           | _ -> ())
-      | Pexp_construct ({ txt = Lident (("true" | "false") as name); _ }, None)
-        ->
+      | Parsetree.Pexp_construct
+          ({ txt = Lident (("true" | "false") as name); _ }, None) ->
           add expression Flip (name ^ " flipped")
-      | Pexp_apply
-          ( { pexp_desc = Pexp_ident { txt = Lident "not"; _ }; _ },
-            [ (Nolabel, _) ] ) ->
+      | Parsetree.Pexp_apply
+          ( {
+              Parsetree.pexp_desc =
+                Parsetree.Pexp_ident { txt = Lident "not"; _ };
+              _;
+            },
+            [ (Parsetree.Nolabel, _) ] ) ->
           add expression Flip "not removed"
-      | Pexp_apply
-          ( { pexp_desc = Pexp_ident { txt = Lident operator; _ }; _ },
-            [ (Nolabel, left); (Nolabel, right) ] ) ->
+      | Parsetree.Pexp_apply
+          ( {
+              Parsetree.pexp_desc =
+                Parsetree.Pexp_ident { txt = Lident operator; _ };
+              _;
+            },
+            [ (Parsetree.Nolabel, left); (Parsetree.Nolabel, right) ] ) ->
           Option.iter
             (fun (kind, description) -> add expression kind description)
             (binary operator (operand left) (operand right))
-      | Pexp_apply ({ pexp_desc = Pexp_ident { txt = name; _ }; _ }, arguments)
+      | Parsetree.Pexp_apply
+          ( { Parsetree.pexp_desc = Parsetree.Pexp_ident { txt = name; _ }; _ },
+            arguments )
         when List.mem (last_name name) [ "create"; "make" ] ->
           List.iter
-            (fun (_, (argument : expression)) ->
-              Hashtbl.replace capacities argument.pexp_loc.loc_start ())
+            (fun (_, (argument : Parsetree.expression)) ->
+              Hashtbl.replace capacities argument.Parsetree.pexp_loc.loc_start
+                ())
             arguments
-      | Pexp_ifthenelse (condition, _, _)
-        when not (marked condition.pexp_attributes) ->
+      | Parsetree.Pexp_ifthenelse (condition, _, _)
+        when not (marked condition.Parsetree.pexp_attributes) ->
           add condition Flip "condition negated"
-      | Pexp_sequence (({ pexp_desc = Pexp_apply _; _ } as call), _)
-        when not (marked call.pexp_attributes) ->
+      | Parsetree.Pexp_sequence
+          (({ Parsetree.pexp_desc = Parsetree.Pexp_apply _; _ } as call), _)
+        when not (marked call.Parsetree.pexp_attributes) ->
           add call Skip_call "call skipped"
       | _ -> ());
       Ast_iterator.default_iterator.expr iterator expression)
   in
   let value_binding (iterator : Ast_iterator.iterator) binding =
-    if not (marked binding.pvb_attributes) then
+    if not (marked binding.Parsetree.pvb_attributes) then
       Ast_iterator.default_iterator.value_binding iterator binding
   in
   let iterator =
@@ -212,7 +234,7 @@ let instrument source sites =
          any code that may use it. Sites exist, so the source parses. *)
       let line_start =
         match Parse.implementation (Lexing.from_string source) with
-        | item :: _ -> item.pstr_loc.loc_start.pos_bol
+        | item :: _ -> item.Parsetree.pstr_loc.loc_start.pos_bol
         | [] -> 0
       in
       let output = Buffer.create (2 * String.length source) in

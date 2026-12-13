@@ -1,23 +1,21 @@
-open Test
-
 let built = function
   | Ok table -> table
-  | Error (Static_map.Duplicate key) -> failf "duplicate key %S" key
-  | Error Too_many_keys -> fail "too many keys"
-  | Error Key_too_long -> fail "key too long"
-  | Error Too_many_key_bytes -> fail "too many key bytes"
-  | Error Search_exhausted -> fail "placement search exhausted"
+  | Error (Static_map.Duplicate key) -> Test.failf "duplicate key %S" key
+  | Error Too_many_keys -> Test.fail "too many keys"
+  | Error Key_too_long -> Test.fail "key too long"
+  | Error Too_many_key_bytes -> Test.fail "too many key bytes"
+  | Error Search_exhausted -> Test.fail "placement search exhausted"
 
 let () =
-  describe "agx-static-map" @@ fun it ->
+  Test.describe "agx-static-map" @@ fun it ->
   it "should distinguish an empty table from a table with an empty key"
     (fun () ->
       let empty = Static_map.build [||] |> built in
       let singleton = Static_map.build [| ("", 9) |] |> built in
-      equal_int ~expected:0 (Static_map.length empty);
-      equal_int ~expected:1 (Static_map.length singleton);
-      assert_eq ~expected:None (Static_map.find empty "");
-      assert_eq ~expected:(Some 9)
+      Test.equal_int ~expected:0 (Static_map.length empty);
+      Test.equal_int ~expected:1 (Static_map.length singleton);
+      Test.assert_eq ~expected:None (Static_map.find empty "");
+      Test.assert_eq ~expected:(Some 9)
         (Static_map.find_slice singleton "data" ~start:4 ~length:0));
   it "should return mapped values from borrowed ranges of arbitrary bytes"
     (fun () ->
@@ -28,7 +26,7 @@ let () =
       Array.iter
         (fun (key, value) ->
           let source = "[[" ^ key ^ "]]" in
-          assert_eq ~expected:(Some value)
+          Test.assert_eq ~expected:(Some value)
             (Static_map.find_slice table source ~start:2
                ~length:(String.length key)))
         values);
@@ -36,25 +34,25 @@ let () =
     (fun () ->
       let key = String.make 19 'a' in
       let table = Static_map.build_set [| key |] |> built in
-      require (Static_map.mem table key) "the only key is missing";
+      Test.require (Static_map.mem table key) "the only key is missing";
       for offset = 0 to String.length key - 1 do
         let different =
           String.init (String.length key) (fun index ->
               if offset = index then 'b' else 'a')
         in
-        require
+        Test.require
           (not (Static_map.mem table different))
           (Printf.sprintf "mismatch at byte %d was accepted" offset)
       done;
-      require
+      Test.require
         (not (Static_map.mem table (String.sub key 0 18)))
         "prefix accepted";
-      require (not (Static_map.mem table (key ^ "a"))) "extension accepted");
+      Test.require (not (Static_map.mem table (key ^ "a"))) "extension accepted");
   it "should reject signed and overflowing byte ranges" (fun () ->
       let table = Static_map.build_set [| "a" |] |> built in
       List.iter
         (fun (start, length) ->
-          require
+          Test.require
             (not (Static_map.mem_slice table "a" ~start ~length))
             (Printf.sprintf "accepted range (%d, %d)" start length))
         [
@@ -73,13 +71,13 @@ let () =
               index ))
       in
       let table = Static_map.build entries |> built in
-      equal_int ~expected:8192 (Static_map.length table);
+      Test.equal_int ~expected:8192 (Static_map.length table);
       Array.iteri
         (fun index (key, value) ->
-          equal_int ~expected:index value;
-          assert_eq ~expected:(Some value) (Static_map.find table key))
+          Test.equal_int ~expected:index value;
+          Test.assert_eq ~expected:(Some value) (Static_map.find table key))
         entries;
-      require
+      Test.require
         (not (Static_map.mem table "Agda.Builtin.Example.Name-8192"))
         "false hit");
   it "should find every member of tables of each size up to 300" (fun () ->
@@ -93,9 +91,9 @@ let () =
         let table = Static_map.build entries |> built in
         Array.iter
           (fun (key, value) ->
-            assert_eq ~expected:(Some value) (Static_map.find table key))
+            Test.assert_eq ~expected:(Some value) (Static_map.find table key))
           entries;
-        require
+        Test.require
           (not (Static_map.mem table (Printf.sprintf "k%d" size)))
           "false hit"
       done);
@@ -107,10 +105,10 @@ let () =
         let table = Static_map.build entries |> built in
         Array.iter
           (fun (key, value) ->
-            assert_eq ~expected:(Some value) (Static_map.find table key))
+            Test.assert_eq ~expected:(Some value) (Static_map.find table key))
           entries;
-        assert_eq ~expected:None (Static_map.find table (key (-1)));
-        assert_eq ~expected:None (Static_map.find table (key count))
+        Test.assert_eq ~expected:None (Static_map.find table (key (-1)));
+        Test.assert_eq ~expected:None (Static_map.find table (key count))
       in
       (* On retry the same bucket gets new links, a singleton becomes empty,
          and seven previously occupied slots must be cleared, respectively. *)
@@ -132,8 +130,10 @@ let () =
           (fun word ->
             let bucket = word land (size - 1) in
             let slot = word lsr (Sys.int_size - width) in
-            require (0 <= bucket && bucket < size) "bucket outside the table";
-            require (0 <= slot && slot < size) "slot outside the table")
+            Test.require
+              (0 <= bucket && bucket < size)
+              "bucket outside the table";
+            Test.require (0 <= slot && slot < size) "slot outside the table")
           words
       done);
   it "should mix bucket fingerprints without losing bits" (fun () ->
@@ -149,55 +149,57 @@ let () =
         @ List.init 63 (fun shift -> 1 lsl shift)
         @ List.init 63 (fun shift -> -1 lsl shift)
       in
-      List.iter (fun word -> assert_eq ~expected:word (unmix (mix word))) words);
+      List.iter
+        (fun word -> Test.assert_eq ~expected:word (unmix (mix word)))
+        words);
   it "should reject duplicates independently of their values" (fun () ->
-      assert_eq ~expected:(Error (Static_map.Duplicate "same"))
+      Test.assert_eq ~expected:(Error (Static_map.Duplicate "same"))
         (Static_map.build [| ("z", 0); ("same", 1); ("same", 2) |]);
-      assert_eq ~expected:(Error (Static_map.Duplicate ""))
+      Test.assert_eq ~expected:(Error (Static_map.Duplicate ""))
         (Static_map.build_set [| ""; "z"; "" |]);
-      assert_eq ~expected:(Error (Static_map.Duplicate "z"))
+      Test.assert_eq ~expected:(Error (Static_map.Duplicate "z"))
         (Static_map.build_set ~max_probes:0 [| "z"; "a"; "z" |]));
   it "should accept both input limits together and reject one extra byte"
     (fun () ->
       (* 32,768 distinct 32-byte keys exactly fill the 1 MiB budget. *)
       let keys = Array.init 32_768 (Printf.sprintf "%032d") in
       let table = Static_map.build_set ~max_probes:1_048_576 keys |> built in
-      equal_int ~expected:32_768 (Static_map.length table);
+      Test.equal_int ~expected:32_768 (Static_map.length table);
       let last = Array.length keys - 1 in
       let original = keys.(last) in
       keys.(last) <- original ^ "x";
-      assert_eq ~expected:(Error Static_map.Too_many_key_bytes)
+      Test.assert_eq ~expected:(Error Static_map.Too_many_key_bytes)
         (Static_map.build_set keys);
-      require (Static_map.mem table original) "the published key changed";
-      require
+      Test.require (Static_map.mem table original) "the published key changed";
+      Test.require
         (not (Static_map.mem table keys.(last)))
         "the extra byte was ignored");
   it "should charge every placement probe in a two-key bucket" (fun () ->
       (* Both keys share the only bucket. A displacement must fit both. *)
-      assert_eq ~expected:(Error Static_map.Search_exhausted)
+      Test.assert_eq ~expected:(Error Static_map.Search_exhausted)
         (Static_map.build ~max_probes:1 [| ("one", 1); ("two", 2) |]));
   it "should enforce input and placement budgets" (fun () ->
       let longest = String.make 4096 'x' in
       let table = Static_map.build_set [| longest |] |> built in
-      require (Static_map.mem table longest) "maximum-size key was lost";
-      assert_eq ~expected:(Error Static_map.Key_too_long)
+      Test.require (Static_map.mem table longest) "maximum-size key was lost";
+      Test.assert_eq ~expected:(Error Static_map.Key_too_long)
         (Static_map.build_set [| longest ^ "y" |]);
-      assert_eq ~expected:(Error Static_map.Too_many_key_bytes)
+      Test.assert_eq ~expected:(Error Static_map.Too_many_key_bytes)
         (Static_map.build_set (Array.make 257 longest));
-      assert_eq ~expected:(Error Static_map.Too_many_keys)
+      Test.assert_eq ~expected:(Error Static_map.Too_many_keys)
         (Static_map.build_set (Array.make 32_769 "k"));
-      assert_eq ~expected:(Error Static_map.Search_exhausted)
+      Test.assert_eq ~expected:(Error Static_map.Search_exhausted)
         (Static_map.build_set ~max_probes:0 [| "one"; "two" |]);
-      require
+      Test.require
         (Static_map.mem
            (Static_map.build_set ~max_probes:0 [| "one" |] |> built)
            "one")
         "a singleton did not need a placement probe";
-      invalid_argument (fun () ->
+      Test.invalid_argument (fun () ->
           ignore (Static_map.build_set ~max_probes:(-1) [||]));
-      invalid_argument (fun () ->
+      Test.invalid_argument (fun () ->
           ignore (Static_map.build ~max_probes:(-1) [||]));
-      invalid_argument (fun () ->
+      Test.invalid_argument (fun () ->
           ignore (Static_map.build_set ~max_probes:1_048_577 [||])));
   it "should allocate no heap storage for repeated hits or misses" (fun () ->
       let table =
@@ -205,7 +207,7 @@ let () =
         |> built |> Sys.opaque_identity
       in
       let source = Sys.opaque_identity "prefixsecond-suffix" in
-      measure_allocation "PHF borrowed hit and miss" ~iterations:10_000
+      Test.measure_allocation "PHF borrowed hit and miss" ~iterations:10_000
         ~expected:20_000 (fun () ->
           let mutable checksum = 0 in
           for _ = 1 to 10_000 do
