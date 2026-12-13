@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Reflexivity of group paths](history/2026_12_13_capture_identity/README.md)
+fits the default budget in all four evaluators.
+
 [Presheaf maps and sheaves](history/2026_12_13_presheaf_maps/README.md)
 bring upstream Cubical to 737 confirmed modules.
 

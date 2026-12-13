@@ -199,10 +199,34 @@ let () =
           let make slot = close (copy 22 (variable slot)) in
           let left = make 1 and right = make 1 in
           let different = make 2 in
+          let meta = fresh_meta st in
+          let captured () = close (copy 22 (VFlex (meta, []))) in
           let empty st =
             equal_int ~expected:0 (Array.length st.scope.captures);
             equal_int ~expected:(-1) st.scope.capture_after
           in
+          Eval.with_record_lines st (fun () ->
+              charge st 8192;
+              let x = captured () and y = captured () in
+              let check_assignment slot other =
+                assert_eq ~expected:Unify.Fits
+                  (Unify.trial ~commit:false st (fun () ->
+                       Unify.set_solution st meta (variable slot);
+                       let before = st.fuel in
+                       Unify.equate st 3 x y;
+                       require
+                         (before - st.fuel < 2048)
+                         "opened identical captures";
+                       require
+                         (not (Unify.convertible st 3 x other))
+                         "reused a rolled-back solution"));
+                assert_eq ~expected:None st.metas.(meta).solution
+              in
+              check_assignment 1 different;
+              (* Each mismatch defers the next graph comparison. *)
+              charge st 256;
+              check_assignment 2 left);
+          empty st;
           Eval.with_record_lines st (fun () ->
               charge st 8192;
               let start = st.fuel in

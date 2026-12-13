@@ -1698,10 +1698,13 @@ and unify st (mode @ local) level left right =
     tick st;
     enter st;
     (match (force_record st left, force_record st right) with
+    (* Structural equality of the raw captures survives a solution change.
+       Keep evaluated openings and completed reads tied to their solutions. *)
     | VLam (a, l), VLam (b, r)
       when a == b && l.body == r.body
            && st.fuel <= st.scope.capture_after
-           && can_reuse_opening st && same_captures st l r ->
+           && st.scope.opening_at >= 0 && st.operand_capture = None
+           && not (rewriting_active st) && same_captures st l r ->
         ()
     | VLam (a, l), VLam (b, r) -> (
         match mode with
