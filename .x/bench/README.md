@@ -2,6 +2,11 @@
 
 ## Project coverage
 
+[Checks across 43 projects](history/2026_12_14_library_probes/README.md) bring the
+total to 1,469 files. [Empty record indices](history/2026_12_14_empty_record_indices/README.md)
+and [equality erasure](history/2026_12_14_equality_erasure/README.md)
+address two subsequent failures.
+
 [Library dependencies](history/2026_12_14_library_dependencies/README.md) include
 [deferred instance search](history/2026_12_14_instance_lambda/README.md)
 and bring the cumulative count to 1,450.
