@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Contextual module aliases](../decisions/1231_contextual_as.md) kept parser allocations flat. Median CPU time rose 3% on 4,000 declarations.
+
 [Recursive calls in case splits](history/2026_12_14_guarded_calls/README.md) spend fuel only in the selected arm. Reused native allocations stayed flat on the sequential control.
 
 [Sequential recursive calls](history/2026_12_14_shared_fuel/README.md) share a single counter. Native preparation grew by 120 OCaml bytes on the one-loop control.

@@ -1147,12 +1147,33 @@ and braced cursor =
     | _ -> Cursor.fail cursor "expected a named argument"
   else inner
 
-and module_arguments cursor =
+and module_arguments cursor = List.rev (reversed_module_arguments cursor)
+
+and reversed_module_arguments ?(import = false) cursor =
   let arguments = ref [] in
-  while starts_atom cursor && not (Cursor.word cursor "as") do
+  while starts_atom cursor && not (import && ends_with_alias cursor) do
     arguments := atom cursor :: !arguments
   done;
-  List.rev !arguments
+  !arguments
+
+(* Avoid building two transient expression nodes when a simple alias
+   ends the declaration. Other suffixes are classified after parsing. *)
+and ends_with_alias cursor =
+  Cursor.word cursor "as"
+  &&
+  let target = cursor.Cursor.position + 1 in
+  Cursor.visible cursor target
+  && (not (Cursor.visible cursor (target + 1)))
+  &&
+  match Cursor.raw_kind cursor target with
+  | Lex.Name ->
+      not
+        (Cursor.matches cursor target "⦇"
+        || Cursor.matches cursor target "⦈"
+        || Cursor.matches cursor target "⦇⦈"
+        || Cursor.matches cursor target "…")
+  | Lex.Underscore -> true
+  | _ -> false
 
 and parameters cursor =
   (* Declaration telescopes also allow bare and hidden untyped names. A

@@ -139,3 +139,15 @@ items-unique (l ∷ ls) (item l none ∷ (rest ∷ later)) same | refl | equal =
 items-unique (l ∷ ls) (item l′ (more rest) ∷ later) same
   with head-equal same | items-unique ls (item false rest ∷ later) (∷-injective same)
 ... | refl | equal = cong-join l equal
+
+-- A module argument named as remains in scope through a local open.
+module Contextual (T : Set) where
+  module Pick (A : Set) (x : A) where
+    chosen : A
+    chosen = x
+
+  select : T → T
+  select as = let open Pick _ as using (chosen) in chosen
+
+  unchanged : ∀ x → select x ≡ x
+  unchanged x = refl

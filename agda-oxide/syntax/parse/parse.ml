@@ -625,18 +625,28 @@ and import cursor first ~opened =
   cursor.Cursor.has_imports_or_pragmas <- true;
   let import_keyword = Cursor.take cursor in
   let name = module_name cursor in
-  let arguments = Grammar.module_arguments cursor in
-  let has_as = Cursor.word cursor "as" in
-  let alias =
-    if has_as then (
-      ignore (Cursor.take cursor);
-      match Cursor.kind cursor with
-      | Lex.Name -> Some (Cursor.take cursor)
-      | Lex.Underscore ->
-          ignore (Cursor.take cursor);
-          None
-      | _ -> Cursor.fail cursor "expected a module alias")
-    else None
+  (* Only imports interpret a final pair of atoms [as M] as an alias.
+     Earlier occurrences and a trailing [as] are ordinary arguments. *)
+  let arguments, has_as, alias =
+    match Grammar.reversed_module_arguments ~import:true cursor with
+    | args when Cursor.word cursor "as" ->
+        ignore (Cursor.take cursor);
+        let target = Cursor.take cursor in
+        let alias =
+          if Lex.kind cursor.tokens target = Lex.Underscore then None
+          else Some target
+        in
+        (List.rev args, true, alias)
+    | target :: { form = Ident; first; last } :: rest
+      when first = last && Lex.matches cursor.tokens first "as" ->
+        let alias =
+          match target.form with
+          | Ident when target.first = target.last -> Some target.first
+          | Underscore -> None
+          | _ -> Cursor.fail_at target.first "expected a module alias"
+        in
+        (List.rev rest, true, alias)
+    | args -> (List.rev args, false, None)
   in
   let directive = Directives.directive cursor in
   (* Agda desugars application to an import starting at [import]. The
