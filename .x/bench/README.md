@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Local imports before recursive definitions](history/2026_12_14_local_imports/README.md) unblock [three reflection modules](history/2026_12_14_library_monad_tc/README.md) in standard-library-meta.
+
 [Grouped module arguments](history/2026_12_14_module_arguments/README.md) bring [agdarsec to 27 of 27](history/2026_12_14_library_agdarsec/README.md) in a complete source replay.
 
 [Recursive local lambdas](history/2026_12_14_recursive_where/README.md) unlock [four files](history/2026_12_14_library_recursive_helpers/README.md) in standard-library-classes and standard-library-meta.

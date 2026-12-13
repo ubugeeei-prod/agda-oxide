@@ -1,0 +1,4 @@
+file	definitions
+.x/fixtures/git/standard_library_meta/Class/MonadTC.agda	188
+.x/fixtures/git/standard_library_meta/Class/MonadTC/Instances.agda	37
+.x/fixtures/git/standard_library_meta/Tactic/Defaults.agda	2

@@ -1,0 +1,5 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/standard_library_meta/Class/MonadTC.agda	0	188	yes	-
+.x/fixtures/git/standard_library_meta/Class/MonadTC/Instances.agda	0	37	no	-
+.x/fixtures/git/standard_library_meta/Tactic/Defaults.agda	0	2	no	-
+.x/fixtures/git/standard_library_meta/Reflection/TCI.agda	1	-	no	.x/fixtures/git/standard_library_meta/Reflection/TCI.agda:70:45: typing: Term → Term → TCEnv → TC lzero ⊤ !=< (x : Level) → (y : Set x) → TCEnv → TC x y
