@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Truncated types and dependent lists](history/2026_12_13_truncated_types/README.md)
+records the new Cubical imports and an equal-output control.
+
 [Forty more projects](history/2026_12_13_expanded_corpus/README.md) adds
 7,647 regular and literate sources to the compatibility inventory.
 
