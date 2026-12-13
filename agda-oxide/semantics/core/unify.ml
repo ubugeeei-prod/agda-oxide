@@ -1551,6 +1551,7 @@ and postpone st (mode @ local) level left right =
         right;
         origin = st.origin;
         inversion = st.inversion_depth;
+        arguments = st.argument_depth;
         guarded = false;
       }
       :: st.postponed
@@ -2678,7 +2679,10 @@ and use_injectivity st level id spine blocker other =
        equation such as [double ?x = suc (double ?y)] produces another one
        forever. Past the limit the equation waits, and a metavariable it
        would have solved is reported unsolved. *)
-    | Some _ when st.inversion_depth >= st.max_inversion_depth -> false
+    | Some _
+      when st.inversion_depth >= st.max_inversion_depth
+           || st.argument_depth >= st.max_inversion_depth ->
+        false
     | Some clauses -> (
         let rec arguments found = function
           | [] -> Some found
@@ -2701,7 +2705,7 @@ and use_injectivity st level id spine blocker other =
                       fields = 0 || not (datatype_info st datatype).record
                   | Function _ | Primitive _ -> false)
             in
-            let instantiate clause =
+            let instantiate_head clause =
               if clause.arity > count then raise_notrace Exit;
               let head =
                 match clause.result with
@@ -2725,7 +2729,7 @@ and use_injectivity st level id spine blocker other =
                   | _ -> false)
               | _ -> false
             in
-            match List.map instantiate clauses with
+            match List.map instantiate_head clauses with
             | exception Exit -> (
                 (* A dependent pair can carry a partially applied family.
                    Compare both copies at a fresh variable before inspecting
@@ -2739,15 +2743,30 @@ and use_injectivity st level id spine blocker other =
                        && List.for_all
                             (fun clause -> clause.arity > count)
                             clauses -> (
+                    (* Opening a function is an eta comparison, not another
+                       inversion. Stop as soon as a clause can be inspected. *)
+                    let arity =
+                      List.fold_left
+                        (fun n clause -> min n clause.arity)
+                        max_int clauses
+                    in
+                    let rec expand level supplied type_ left right =
+                      tick st;
+                      if supplied = arity then (
+                        unify st Solve level left right;
+                        true)
+                      else
+                        match force st type_ with
+                        | VPi (binder, _, closure)
+                          when not (binder.irrelevant || binder.erased) ->
+                            let fresh = VRigid (level, []) in
+                            expand (level + 1) (supplied + 1)
+                              (instantiate st closure fresh)
+                              (apply st left fresh) (apply st right fresh)
+                        | _ -> false
+                    in
                     match applied_type st (global st id) spine with
-                    | VPi (binder, _, _)
-                      when not (binder.irrelevant || binder.erased) ->
-                        let fresh = VRigid (level, []) in
-                        unify st Solve (level + 1)
-                          (apply st (VDef (id, spine)) fresh)
-                          (apply st other fresh);
-                        true
-                    | _ -> false
+                    | type_ -> expand level count type_ (VDef (id, spine)) other
                     | exception Mismatch -> false)
                 | _ -> false)
             | clauses when List.exists eta_result clauses -> false
@@ -3059,12 +3078,23 @@ and unify_values st (mode @ local) level left right =
       unify st mode level left right
   | _ -> raise Mismatch
 
+(* [compareElims] starts a new problem for each compared argument.
+   Siblings share the parent depth. Nested inversion has its own limit. *)
+and unify_argument st (mode @ local) level left right =
+  let depth = st.argument_depth in
+  st.argument_depth <- depth + 1;
+  match unify st mode level left right with
+  | () -> st.argument_depth <- depth
+  | exception error ->
+      st.argument_depth <- depth;
+      raise error
+
 and unify_spine st (mode @ local) level left right =
   match (left, right) with
   | [], [] -> ()
   | EApp left :: left_rest, EApp right :: right_rest ->
       unify_spine st mode level left_rest right_rest;
-      unify st mode level left right
+      unify_argument st mode level left right
   | EProj (left, _) :: left_rest, EProj (right, _) :: right_rest ->
       if left <> right then raise Mismatch;
       unify_spine st mode level left_rest right_rest
@@ -3088,7 +3118,7 @@ and unify_stuck_spines st (mode @ local) level id left right =
             (if
                position >= max_polarity_arguments
                || nonvariant land (1 lsl position) = 0
-             then unify st mode level left right
+             then unify_argument st mode level left right
              else
                match (left, right) with
                | VDef (left, left_spine), VDef (right, right_spine)
@@ -3942,6 +3972,7 @@ let postpone_guarded st level left right =
       right;
       origin = st.origin;
       inversion = st.inversion_depth;
+      arguments = st.argument_depth;
       guarded = true;
     }
     :: st.postponed
@@ -3982,14 +4013,17 @@ let undo_on_error st run =
 (* Run [retried] on a postponed equation at the inversion depth where it
    was postponed. *)
 let resume st (equation : postponed) (retried @ local) =
-  let depth = st.inversion_depth in
+  let depth = st.inversion_depth and arguments = st.argument_depth in
+  st.argument_depth <- equation.arguments;
   st.inversion_depth <- equation.inversion;
   match retried () with
   | result ->
       st.inversion_depth <- depth;
+      st.argument_depth <- arguments;
       result
   | exception error ->
       st.inversion_depth <- depth;
+      st.argument_depth <- arguments;
       raise error
 
 let try_equate_mode ~commit st level left right =

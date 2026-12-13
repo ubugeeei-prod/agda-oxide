@@ -559,6 +559,7 @@ type postponed = {
   right : value;
   origin : int;
   inversion : int;
+  arguments : int;
   guarded : bool;
 }
 
@@ -713,6 +714,9 @@ type t = {
   (* Upstream's [eInjectivityDepth] and [--inversion-max-depth]: how many
      inversions enclose the current comparison, and how many may. *)
   mutable inversion_depth : int;
+  (* Each ordinary elimination argument opens its own comparison problem
+     inside the original constraint. *)
+  mutable argument_depth : int;
   mutable max_inversion_depth : int;
 }
 
@@ -857,6 +861,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       rewrite_rule_count = 0;
       rewriting = no_rewriting;
       inversion_depth = 0;
+      argument_depth = 0;
       max_inversion_depth = default_max_inversion_depth;
     }
   in
@@ -957,6 +962,7 @@ let fork st ~fuel =
     rewrite_rule_count = st.rewrite_rule_count;
     rewriting = st.rewriting;
     inversion_depth = st.inversion_depth;
+    argument_depth = st.argument_depth;
     max_inversion_depth = st.max_inversion_depth;
   }
 

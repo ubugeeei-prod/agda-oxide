@@ -623,7 +623,15 @@ let () =
         let left = applied meta [ 0; 1 ] in
         let observe level guarded left right =
           let left, right = if reverse then (right, left) else (left, right) in
-          { level; left; right; origin = 0; inversion = 0; guarded }
+          {
+            level;
+            left;
+            right;
+            origin = 0;
+            inversion = 0;
+            arguments = 0;
+            guarded;
+          }
         in
         let one =
           observe 3 false
@@ -696,6 +704,7 @@ let () =
               right;
               origin = 0;
               inversion = 0;
+              arguments = 0;
               guarded = false;
             };
           ];
@@ -753,6 +762,7 @@ let () =
               right;
               origin = 0;
               inversion = 0;
+              arguments = 0;
               guarded = false;
             };
           ];
@@ -1836,6 +1846,7 @@ let () =
                right = set_value;
                origin = 17;
                inversion = 0;
+               arguments = 0;
                guarded = false;
              })
         (Unify.retry st);
@@ -4021,6 +4032,7 @@ let () =
               right;
               origin = 0;
               inversion = 0;
+              arguments = 0;
               guarded = false;
             };
           ]

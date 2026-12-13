@@ -49,6 +49,63 @@ bad : Set
 bad = carrier _
 |})
         "unsolved metavariable");
+  it "should bound inversion under a family missing two arguments" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Sigma
+F : ℕ → Set → Set → Set
+F zero A B = Σ A (λ _ → B)
+F (suc n) A B = (x y : A) → F n (x ≡ y) B
+data K (g : Set → Set → Set) : Set₁ where
+  box : K g
+get : {n : ℕ} → K (F n) → ℕ
+get {n} p = n
+use : (n : ℕ) (p : K (F n)) → ℕ
+use n p = get p
+|}
+      in
+      rejects
+        ~options:"{-# OPTIONS --safe --without-K --inversion-max-depth=1 #-}\n"
+        source "unsolved metavariable";
+      accepts
+        ~options:"{-# OPTIONS --safe --without-K --inversion-max-depth=2 #-}\n"
+        source);
+  it "should bound argument problems independently of nested inversions"
+    (fun () ->
+      let shallow =
+        "{-# OPTIONS --safe --without-K --inversion-max-depth=1 #-}\n"
+      in
+      let deeper =
+        "{-# OPTIONS --safe --without-K --inversion-max-depth=2 #-}\n"
+      in
+      let full =
+        {|
+F : ℕ → Set
+F zero = ℕ
+F (suc n) = F n → ℕ
+data K (g : Set) : Set₁ where
+  box : K g
+get : {n : ℕ} → K (F n) → ℕ
+get {n} p = n
+use : (n : ℕ) (p : K (F n)) → ℕ
+use n p = get p
+|}
+      in
+      rejects ~options:shallow full "unsolved metavariable";
+      accepts ~options:deeper full;
+      accepts ~options:deeper
+        {|
+open import Agda.Builtin.Sigma
+F : ℕ → Set → Set
+F zero A = Σ A (λ _ → A)
+F (suc n) A = (x y : A) → F n (x ≡ y)
+T : ℕ → Set₁
+T n = Σ Set (F n)
+carrier : {n : ℕ} → T n → Set
+carrier = fst
+get : (n : ℕ) → T (suc n) → Set
+get n p = carrier p
+|});
   it "should recover only fresh fields forced by a run-time constructor pattern"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
