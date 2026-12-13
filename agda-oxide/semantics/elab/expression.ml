@@ -948,22 +948,15 @@ and face_contexts e ctx token names face =
       settle e;
       ignore (settle_constructors e)
   | _ -> ());
+  let inspect atom =
+    match Core.force core atom with
+    | VFlex _ | VBlocked _ ->
+        unsupported e token
+          (text e token ^ ": a formula that waits for a metavariable")
+    | atom -> atom
+  in
   List.filter_map
-    (fun conjunction ->
-      List.fold_left
-        (fun map (atom, positive) ->
-          match (map, Core.force core atom) with
-          | None, _ -> None
-          | Some map, VRigid (slot, []) -> (
-              match List.assoc_opt slot map with
-              | Some other when other <> positive -> None
-              | Some _ -> Some map
-              | None -> Some ((slot, positive) :: map))
-          | Some _, (VFlex _ | VBlocked _) ->
-              unsupported e token
-                (text e token ^ ": a formula that waits for a metavariable")
-          | Some map, _ -> Some map)
-        (Some []) conjunction)
+    (fun clause -> Core.face_assignment core inspect clause)
     (Core.interval_form core formula)
   |> List.map
        (List.fold_left
