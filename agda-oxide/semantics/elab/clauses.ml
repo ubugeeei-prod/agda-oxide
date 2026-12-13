@@ -748,6 +748,27 @@ let public_owner e owner =
   | Some { entity = Global { id; _ }; _ } -> id = owner
   | _ -> false
 
+(* An interval in a missing branch must be a path argument of the
+   declaration itself. Refining an earlier constructor can expose a
+   path in just this branch, where no clause ever bound its interval. *)
+let declared_path_argument e (p : problem) =
+  let arity = p.flexible + List.length p.exposed in
+  let rec reach slot type_ =
+    Core.tick e.core;
+    if slot = arity then Option.is_some (path_type e type_)
+    else
+      let arg = VRigid (slot, []) in
+      match Core.force e.core type_ with
+      | VPi (_, _, closure) ->
+          reach (slot + 1) (Core.instantiate e.core closure arg)
+      | other -> (
+          match path_type e other with
+          | Some (_, family, _, _) ->
+              reach (slot + 1) (Core.apply e.core family arg)
+          | None -> false)
+  in
+  reach 0 (Core.global e.core p.owner).type_value
+
 let rec compile e (p : problem) =
   let normalized, bounds = normalize e p [] in
   let tree =
@@ -756,14 +777,18 @@ let rec compile e (p : problem) =
         match e.clause_mode with
         | (Partial owner | Absurd_rest owner) when owner = normalized.owner ->
             Unreachable
-        | _ -> cover_missing e normalized)
+        | _ ->
+            let patterns =
+              match p.rows with row :: _ -> row.rest | [] -> []
+            in
+            cover_missing e normalized patterns)
     | row :: _ -> compile_normal e normalized row
   in
   List.fold_right (fun term tree -> Bound (term, tree)) bounds tree
 
 (* Upstream reports a missing case unless a type in its telescope, the
    trailing arguments included, has no constructor (decision 0615). *)
-and cover_missing e p =
+and cover_missing e p (patterns : arg_pattern list) =
   (* Coverage.coverageCheck gates only the final checkEmptyTel pass.
      The split heuristic in precomputed_cover still checks emptiness. *)
   match
@@ -771,32 +796,68 @@ and cover_missing e p =
   with
   | Some tree -> tree
   | None -> (
+      let bind_missing binder domain target patterns =
+        let slot = p.ctx.level in
+        let ctx = bind e p.ctx "" binder domain in
+        let exposed =
+          {
+            exposed_slot = slot;
+            exposed_visibility = binder.visibility;
+            exposed_name = binder.name;
+          }
+        in
+        Bind
+          (cover_missing e
+             { p with ctx; target; exposed = exposed :: p.exposed }
+             patterns)
+      in
+      let missing () =
+        let arguments =
+          List.rev_map
+            (fun exposed ->
+              show e p.ctx (slot_value p.ctx exposed.exposed_slot))
+            p.exposed
+        in
+        fail e p.owner_token
+          ("incomplete pattern matching: no clause covers "
+          ^ String.concat " "
+              (List.map (fun text -> "(" ^ text ^ ")") arguments))
+      in
       match Core.force e.core p.target with
       | VPi (binder, domain, closure) ->
-          let slot = p.ctx.level in
-          let ctx = bind e p.ctx "" binder domain in
-          let target = Core.instantiate e.core closure (VRigid (slot, [])) in
-          let exposed =
-            {
-              exposed_slot = slot;
-              exposed_visibility = binder.visibility;
-              exposed_name = binder.name;
+          let rest =
+            match patterns with
+            | arg :: rest
+              when matches_argument binder arg.visibility arg.argument ->
+                rest
+            | _ when binder.visibility <> Explicit -> patterns
+            | _ -> []
+          in
+          let target =
+            Core.instantiate e.core closure (VRigid (p.ctx.level, []))
+          in
+          bind_missing binder domain target rest
+      | other -> (
+          (* Only a written interval pattern exposes the following
+             telescope. A lambda on the right does not add a pattern. *)
+          match patterns with
+          | {
+              visibility = Explicit;
+              argument = None;
+              pattern = P_var _ | P_wild;
+              origin;
             }
-          in
-          Bind
-            (cover_missing e
-               { p with ctx; target; exposed = exposed :: p.exposed })
-      | _ ->
-          let arguments =
-            List.rev_map
-              (fun exposed ->
-                show e p.ctx (slot_value p.ctx exposed.exposed_slot))
-              p.exposed
-          in
-          fail e p.owner_token
-            ("incomplete pattern matching: no clause covers "
-            ^ String.concat " "
-                (List.map (fun text -> "(" ^ text ^ ")") arguments)))
+            :: rest
+            when Options.infer_absurd_clauses e.options -> (
+              match path_type e other with
+              | Some (_, family, _, _) when declared_path_argument e p ->
+                  let target =
+                    Core.apply e.core family (VRigid (p.ctx.level, []))
+                  in
+                  bind_missing (Core.explicit "") (interval_type e origin)
+                    target rest
+              | _ -> missing ())
+          | _ -> missing ()))
 
 and compile_normal e p row =
   match row.active with

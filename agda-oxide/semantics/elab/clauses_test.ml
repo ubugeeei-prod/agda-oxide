@@ -4,6 +4,54 @@ open Source_cases
 
 let () =
   describe "clauses" @@ fun it ->
+  it "should infer an empty argument after a written path coordinate" (fun () ->
+      let source options body =
+        "{-# OPTIONS --safe --cubical " ^ options ^ " #-}\n"
+        ^ {|module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data Fin : Nat → Set where
+  here : ∀ {n} → Fin (suc n)
+  next : ∀ {n} → Fin n → Fin (suc n)
+stay : (n : Nat) → n ≡ n
+stay zero i = zero
+stay (suc n) i = suc n
+|}
+        ^ body
+      in
+      let signature =
+        {|test : (n : Nat) (f : Fin n → Nat) → PathP (λ i → Fin (stay n i) → Nat) f f
+|}
+      in
+      let clauses =
+        {|test (suc n) f i here = f here
+test (suc n) f i (next p) = f (next p)
+|}
+      in
+      let check body = accepts ~bare:true (source "" body) in
+      let missing body =
+        rejects ~bare:true (source "" body) "incomplete pattern matching"
+      in
+      let constant = "test : (n : Nat) (f : Fin n → Nat) → f ≡ f\n" in
+      let interval = "test (suc zero) f i = f\n" in
+      let whole = "test (suc (suc n)) f = λ i → f\n" in
+      check (signature ^ clauses);
+      check (constant ^ "test (suc n) f i = f\n");
+      check (constant ^ interval ^ whole);
+      missing (constant ^ whole ^ interval);
+      missing (signature ^ "test (suc n) f i here = f here\n");
+      missing ("test : (n : Nat) (f : Fin (suc n) → Nat) → f ≡ f\n" ^ clauses);
+      missing (constant ^ "test (suc n) f = λ i → f\n");
+      missing
+        {|T : (n : Nat) → (Fin n → Nat) → Set
+T zero f = f ≡ f
+T (suc n) f = Nat → Nat
+test : (n : Nat) (f : Fin n → Nat) → T n f
+test (suc n) f i = i
+|};
+      rejects ~bare:true
+        (source "--no-infer-absurd-clauses" (signature ^ clauses))
+        "incomplete pattern matching");
   it "should match on an erased argument only where Agda allows it" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let vec =
