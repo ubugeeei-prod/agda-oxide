@@ -63,6 +63,15 @@ overflow-child = (max-mul + 1) * zero
 
 ordinary-result : Nat
 ordinary-result = 4 - max-add
+
+discard : Nat → Nat
+discard x = 0
+
+increment : Nat → Nat
+increment x = suc x
+
+overflow-call : Nat
+overflow-call = discard (increment max-mul)
 |}
          (max_int - 1) max_int
          ((max_int / 2) + 1)
@@ -80,7 +89,18 @@ ordinary-result = 4 - max-add
           ("truncated", 0);
           ("from-zero", 2);
           ("zero-product", 0);
+          ("affine", 42);
+          ("accumulated", 45);
+          ("both-orders", 9);
+          ("saturated", 42);
         ]);
+  it "should call private functions with machine parameters" (fun () ->
+      let program = native (Lazy.force model) "lower_nat.affine" in
+      let dump = Result.get_ok (Lower_nat.dump program) in
+      List.iter
+        (fun opcode ->
+          require (Test.contains dump opcode) ("missing " ^ opcode))
+        [ " = call "; "(i64, i64, i64) -> i64"; " = imul "; " = isub " ]);
   it "should preserve addition, multiplication, and subtraction in CLIF"
     (fun () ->
       let checked = Lazy.force model in
@@ -108,7 +128,13 @@ ordinary-result = 4 - max-add
           match lower checked ("boundary." ^ name) with
           | Error Lower_nat.Out_of_range -> ()
           | _ -> fail ("expected representation refusal for " ^ name))
-        [ "overflow-add"; "overflow-mul"; "overflow-suc"; "overflow-child" ]);
+        [
+          "overflow-add";
+          "overflow-mul";
+          "overflow-suc";
+          "overflow-child";
+          "overflow-call";
+        ]);
   it "should link host objects for arithmetic, zero, and the exact bound"
     (fun () ->
       let model = Lazy.force model in
@@ -143,6 +169,7 @@ ordinary-result = 4 - max-add
         [
           (model, "lower_nat.polynomial", 42);
           (model, "lower_nat.truncated", 0);
+          (model, "lower_nat.accumulated", 45);
           (boundary, "boundary.max-add", max_int);
         ]);
   it "should reject unsupported checked terms and unrelated types" (fun () ->
@@ -162,8 +189,27 @@ after = 0
 wrapped : Nat → Nat → Nat
 wrapped a b = a + b
 
-wrapped-call : Nat
-wrapped-call = wrapped 1 2
+postulated-call : Nat
+postulated-call = wrapped 1 unknown
+
+partial : Nat → Nat
+partial zero = 1
+partial (suc n) = unknown
+
+unselected : Nat
+unselected = partial zero
+
+implicit : {x : Nat} → Nat
+implicit {x} = x
+
+implicit-call : Nat
+implicit-call = implicit {3}
+
+higher : (Nat → Nat) → Nat
+higher f = f 0
+
+higher-call : Nat
+higher-call = higher suc
 
 postulated-operand : Nat
 postulated-operand = unknown + 1
@@ -185,10 +231,91 @@ bool = true
           "unknown";
           "before";
           "wrapped";
-          "wrapped-call";
+          "postulated-call";
+          "unselected";
+          "implicit-call";
+          "higher-call";
           "postulated-operand";
           "bool";
         ]);
+  it
+    "should withhold code for rewrites, erased inputs and nondecreasing \
+     recursion" (fun () ->
+      let reject name source expected =
+        let checked = check ~path:(name ^ ".agda") source in
+        match lower checked (name ^ ".main") with
+        | Error (Lower_nat.Unsupported reason) ->
+            Test.equal_string ~expected reason
+        | _ -> fail ("expected refusal for " ^ name)
+      in
+      reject "rewritten"
+        {|{-# OPTIONS --rewriting #-}
+module rewritten where
+import Agda.Builtin.Nat as N
+import Agda.Builtin.Equality as E
+import Agda.Builtin.Equality.Rewrite
+postulate peel : (n : N.Nat) → E._≡_ (N.suc n) n
+{-# REWRITE peel #-}
+main : N.Nat
+main = N.suc N.zero
+|}
+        "natural definition has active rewrite rules";
+      reject "erased"
+        {|{-# OPTIONS --erasure #-}
+module erased where
+import Agda.Builtin.Nat as N
+constant : (@0 n : N.Nat) → N.Nat
+constant x = 1
+main : N.Nat
+main = constant 3
+|}
+        "expected a saturated explicit natural function";
+      reject "nonterminating"
+        {|module nonterminating where
+import Agda.Builtin.Nat as N
+{-# NON_TERMINATING #-}
+cycle : N.Nat → N.Nat
+cycle x = cycle x
+main : N.Nat
+main = cycle 3
+|}
+        "recursive natural arguments must decrease");
+  it "should pass all 64 native parameters and refuse a 65th" (fun () ->
+      let many count =
+        let names = List.init count (fun i -> Printf.sprintf "x%d" i) in
+        let arguments = List.init count string_of_int in
+        let source =
+          Printf.sprintf
+            "module many where\n\
+             import Agda.Builtin.Nat as N\n\
+             last : (%s : N.Nat) → N.Nat\n\
+             last %s = x%d\n\
+             value : N.Nat\n\
+             value = last %s\n"
+            (String.concat " " names) (String.concat " " names) (count - 1)
+            (String.concat " " arguments)
+        in
+        check ~path:"many.agda" source
+      in
+      assert_eq ~expected:(Ok 63) (run_object (native (many 64) "many.value"));
+      match lower (many 65) "many.value" with
+      | Error (Lower_nat.Unsupported _) -> ()
+      | _ -> fail "expected an arity refusal");
+  it "should charge specialized recursive calls to one entry budget" (fun () ->
+      let checked =
+        check ~path:"large.agda"
+          {|module large where
+import Agda.Builtin.Nat as N
+down : N.Nat → N.Nat
+down N.zero = 0
+down (N.suc n) = down n
+value : N.Nat
+value = down 1000000
+|}
+      in
+      match lower checked "large.value" with
+      | Error Lower_nat.Resource_limit -> ()
+      | _ -> fail "expected bounded recursive specialization");
   it "should refuse a reordered constructor representation" (fun () ->
       let load = function
         | "Agda.Builtin.Nat" ->

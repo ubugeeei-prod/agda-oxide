@@ -10,12 +10,12 @@ type error =
   | Backend_error of string
 
 val lower : Check.t -> entry:int -> (t, error) result
-(** Lower a checked, zero-argument definition of builtin Nat. Accepts literals,
-    zero, successor, earlier closed definitions, and saturated applications of
-    the checked natural addition, multiplication, and subtraction builtins.
-    Every intermediate value must fit in [0, max_int]. Subtraction truncates at
-    zero. Lowering visits at most 256 expressions and reserves at most 8,192
-    builder words. *)
+(** Lower a closed builtin Nat definition, including arithmetic and saturated
+    calls to earlier first-order Nat functions. Calls specialize exhaustive
+    zero/successor splits on known operands. Self calls require a strictly
+    decreasing tuple. Every emitted intermediate must fit in [0, max_int].
+    Admission and specialization each allow 256 visits. The builder holds at
+    most 8,192 words. *)
 
 val object_code : t -> (string, error) result
 (** Emit a verified host object exporting the zero-argument I64 [agx_entry]. *)

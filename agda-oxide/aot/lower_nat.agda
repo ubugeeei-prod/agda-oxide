@@ -78,9 +78,10 @@ overflowing-child :
   ≡ nothing
 overflowing-child = refl
 
--- The function, entry block, and return take 12 words. A visit can add at
--- most seven words, for the constant and I64 addition emitted by successor.
-_ : 12 + 7 * 256 + 6388 ≡ 8192
+-- The header, entry function, entry block, and return take 12 words.
+-- A call of arity k adds 12 + 2k words, charged to its k application
+-- visits. Other visits use at most seven words for successor/predecessor.
+_ : 12 + 14 * 256 + 4596 ≡ 8192
 _ = refl
 
 sum : Nat
@@ -114,4 +115,51 @@ _ : from-zero ≡ 2
 _ = refl
 
 _ : zero-product ≡ 0
+_ = refl
+
+-- Inputs are ordered at the call site, while variables address the
+-- function's environment from the most recently bound operand.
+scale-offset : Nat → Nat → Nat → Nat
+scale-offset a b c = a * b - c
+
+square : Nat → Nat
+square n = n * n
+
+affine : Nat
+affine = scale-offset (square 4) 3 6
+
+_ : affine ≡ 42
+_ = refl
+
+triangle : Nat → Nat → Nat
+triangle zero acc = acc
+triangle (suc n) acc = triangle n (acc + suc n)
+
+accumulated : Nat
+accumulated = triangle 8 (square 3)
+
+_ : accumulated ≡ 45
+_ = refl
+
+distance : Nat → Nat → Nat
+distance zero n = n
+distance (suc m) zero = suc m
+distance (suc m) (suc n) = distance m n
+
+-- Paired successor splits expose the two predecessor slots in order.
+distance-diagonal : (n : Nat) → distance n n ≡ 0
+distance-diagonal zero = refl
+distance-diagonal (suc n) = distance-diagonal n
+
+both-orders : Nat
+both-orders = distance 3 7 + distance 6 1
+
+_ : both-orders ≡ 9
+_ = refl
+
+-- Specialization makes distinct choices at two calls to the same body.
+saturated : Nat
+saturated = scale-offset 2 3 9 + scale-offset 8 6 6
+
+_ : saturated ≡ 42
 _ = refl
