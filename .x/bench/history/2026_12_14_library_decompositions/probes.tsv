@@ -1,0 +1,25 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/agda_unimath/src/foundation/pi-decompositions.lagda.md	0	89	yes	-
+.x/fixtures/git/agda_unimath/src/foundation/sigma-decompositions.lagda.md	0	202	yes	-
+.x/fixtures/git/agda_unimath/src/foundation/relaxed-sigma-decompositions.lagda.md	0	162	yes	-
+.x/fixtures/git/agda_unimath/src/foundation/sigma-decomposition-subuniverse.lagda.md	0	14	no	-
+.x/fixtures/git/agda_unimath/src/foundation/partitions.lagda.md	0	100	no	-
+.x/fixtures/git/agda_unimath/src/foundation/discrete-sigma-decompositions.lagda.md	0	17	no	-
+.x/fixtures/git/agda_unimath/src/foundation/trivial-relaxed-sigma-decompositions.lagda.md	0	16	no	-
+.x/fixtures/git/agda_unimath/src/foundation/discrete-relaxed-sigma-decompositions.lagda.md	0	17	no	-
+.x/fixtures/git/agda_unimath/src/foundation/trivial-sigma-decompositions.lagda.md	0	23	no	-
+.x/fixtures/git/agda_unimath/src/foundation/pi-decompositions-subuniverse.lagda.md	0	14	no	-
+.x/fixtures/git/agda_unimath/src/species/cauchy-composition-species-of-types.lagda.md	0	6	no	-
+.x/fixtures/git/agda_unimath/src/foundation/fundamental-theorem-of-equivalence-relations.lagda.md	3	-	no	.x/fixtures/git/agda_unimath/src/foundation/fundamental-theorem-of-equivalence-relations.lagda.md:1:1: resource: checking resource budget exhausted
+.x/fixtures/git/agda_unimath/src/species/cauchy-composition-species-of-types-in-subuniverses.lagda.md	0	17	no	-
+.x/fixtures/git/agda_unimath/src/species/composition-cauchy-series-species-of-types.lagda.md	0	12	no	-
+.x/fixtures/git/agda_unimath/src/species/small-cauchy-composition-species-of-types-in-subuniverses.lagda.md	0	13	no	-
+.x/fixtures/git/agda_unimath/src/species/composition-cauchy-series-species-of-types-in-subuniverses.lagda.md	0	3	no	-
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/classical-finite-types.lagda.md	1	-	yes	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/classical-finite-types.lagda.md:149:21: typing: unsolved metavariable: this implicit argument cannot be inferred
+.x/fixtures/git/agda_unimath/src/foundation/coproduct-decompositions.lagda.md	1	-	yes	.x/fixtures/git/agda_unimath/src/foundation/coproduct-decompositions.lagda.md:264:7: typing: unsolved metavariable: this implicit argument cannot be inferred
+.x/fixtures/git/agda_unimath/src/foundation/set-presented-types.lagda.md	1	-	yes	.x/fixtures/git/agda_unimath/src/foundation/set-presented-types.lagda.md:170:17: typing: unsolved metavariable: this implicit argument cannot be inferred
+.x/fixtures/git/agda_unimath/src/foundation/truncation-images-of-maps.lagda.md	1	-	yes	.x/fixtures/git/agda_unimath/src/foundation/truncation-images-of-maps.lagda.md:80:9: typing: unsolved metavariable: this implicit argument cannot be inferred
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/initial-segments-natural-numbers.lagda.md	1	-	yes	.x/fixtures/git/agda_unimath/src/elementary-number-theory/initial-segments-natural-numbers.lagda.md:48:23: typing: unsolved metavariable: this implicit argument cannot be inferred
+.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-equivalence-types-over-pushouts.lagda.md	1	-	yes	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-equivalence-types-over-pushouts.lagda.md:224:15: typing: unsolved metavariable: this implicit argument cannot be inferred
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/inequality-arithmetic-geometric-means-integers.lagda.md	1	-	yes	.x/fixtures/git/agda_unimath/src/elementary-number-theory/inequality-arithmetic-geometric-means-integers.lagda.md:82:31: typing: unsolved metavariable: this implicit argument cannot be inferred
+.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-function-types-over-pushouts.lagda.md	1	-	yes	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-function-types-over-pushouts.lagda.md:263:15: typing: unsolved metavariable: this implicit argument cannot be inferred

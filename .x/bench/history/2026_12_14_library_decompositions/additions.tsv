@@ -1,0 +1,16 @@
+file	definitions
+.x/fixtures/git/agda_unimath/src/foundation/discrete-relaxed-sigma-decompositions.lagda.md	17
+.x/fixtures/git/agda_unimath/src/foundation/discrete-sigma-decompositions.lagda.md	17
+.x/fixtures/git/agda_unimath/src/foundation/partitions.lagda.md	100
+.x/fixtures/git/agda_unimath/src/foundation/pi-decompositions-subuniverse.lagda.md	14
+.x/fixtures/git/agda_unimath/src/foundation/pi-decompositions.lagda.md	89
+.x/fixtures/git/agda_unimath/src/foundation/relaxed-sigma-decompositions.lagda.md	162
+.x/fixtures/git/agda_unimath/src/foundation/sigma-decomposition-subuniverse.lagda.md	14
+.x/fixtures/git/agda_unimath/src/foundation/sigma-decompositions.lagda.md	202
+.x/fixtures/git/agda_unimath/src/foundation/trivial-relaxed-sigma-decompositions.lagda.md	16
+.x/fixtures/git/agda_unimath/src/foundation/trivial-sigma-decompositions.lagda.md	23
+.x/fixtures/git/agda_unimath/src/species/cauchy-composition-species-of-types-in-subuniverses.lagda.md	17
+.x/fixtures/git/agda_unimath/src/species/cauchy-composition-species-of-types.lagda.md	6
+.x/fixtures/git/agda_unimath/src/species/composition-cauchy-series-species-of-types-in-subuniverses.lagda.md	3
+.x/fixtures/git/agda_unimath/src/species/composition-cauchy-series-species-of-types.lagda.md	12
+.x/fixtures/git/agda_unimath/src/species/small-cauchy-composition-species-of-types-in-subuniverses.lagda.md	13
