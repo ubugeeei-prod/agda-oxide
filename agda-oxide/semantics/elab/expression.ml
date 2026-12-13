@@ -1546,6 +1546,18 @@ and function_binder e depth count binder domain_sort codomain_sort =
                 match e.generalizing with
                 | Some g -> g.outer.level = 0 && id >= g.mark
                 | None -> false)
+            (* A level inferred from a hidden argument can be waiting
+               for its type obligation. Only copy its identity substitution
+               on this outer context, never an application to the Pi input. *)
+            | VFlex (id, (_ :: _ as spine))
+              when depth < e.core.max_depth
+                   && (not (Core.meta_frozen e.core id))
+                   &&
+                   match e.generalizing with
+                   | Some g -> id >= g.mark
+                   | None -> true ->
+                Core.charge e.core depth;
+                Core.full_context depth spine
             | _ -> false
           in
           let available = function

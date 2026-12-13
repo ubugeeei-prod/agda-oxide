@@ -436,10 +436,22 @@ and rename_binder st meta domain codomain (inverse @ local) binder closure =
   | Open_levels (d, c) ->
       let depth = st.depth in
       let transport_levels =
-        try Open_levels (rename d, rename c)
-        with Exit | Mismatch ->
-          st.depth <- depth;
-          Unknown_levels
+        try Open_levels (rename d, rename c) with
+        | Exit ->
+            st.depth <- depth;
+            (* A level meta can still shed the extra argument when its
+               enclosing application discharges its type obligations.
+               Retry before discarding the Pi's transport evidence. *)
+            let waiting term =
+              match force st (eval st closure.env term) with
+              | VFlex (id, _ :: _) -> id <> meta && not st.metas.(id).frozen
+              | _ -> false
+            in
+            if st.faces.path >= 0 && (waiting d || waiting c) then raise Exit;
+            Unknown_levels
+        | Mismatch ->
+            st.depth <- depth;
+            Unknown_levels
       in
       { binder with transport_levels }
   | _ -> binder

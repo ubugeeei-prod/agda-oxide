@@ -1061,7 +1061,7 @@ let check_application ~check ~apply e ctx token term type_
   (* In path induction the motive can return a function with hidden
      binders. Compare the result before inserting the base case's
      implicit arguments, so they can refer to those binders. *)
-  let delayed_base atom domain =
+  let delayed_base tree domain =
     let rec hidden_result = function
       | Pi (binder, _, body) ->
           Core.tick e.core;
@@ -1069,13 +1069,31 @@ let check_application ~check ~apply e ctx token term type_
           || (binder.visibility = Explicit && hidden_result body)
       | _ -> false
     in
-    match (domain, atom.Parse.form, expected) with
-    | VFlex _, Parse.Ident, VPi ({ visibility = Explicit; _ }, _, closure)
+    let rec base (atom : Parse.expr) =
+      match atom.form with
+      | Parse.Paren inner ->
+          Core.tick e.core;
+          base inner
+      | Parse.Raw_app (_ :: _ :: _) -> true
+      | Parse.Ident -> (
+          match operand_entity atom with
+          | Some (Global { id; _ }) -> (
+              match (Core.global e.core id).type_ with
+              | Pi ({ visibility = Implicit; _ }, _, _) -> true
+              | _ -> false)
+          | _ -> false)
+      | _ -> false
+    in
+    match (domain, expected) with
+    | VFlex _, VPi ({ visibility = Explicit; _ }, _, closure)
       when Options.cubical e.options <> `None && hidden_result closure.body -> (
-        match (Core.force e.core domain, operand_entity atom) with
-        | VFlex (_, _ :: _), Some (Global { id; _ }) -> (
-            match (Core.global e.core id).type_ with
-            | Pi ({ visibility = Implicit; _ }, _, _) -> true
+        match Core.force e.core domain with
+        | VFlex (_, _ :: _) -> (
+            (* A partially applied base can still take implicit arguments.
+               Nested eliminators need the outer motive for the same reason. *)
+            match tree with
+            | Mixfix.Leaf atom -> base atom
+            | Mixfix.Apply _ | Mixfix.Operator _ -> true
             | _ -> false)
         | _ -> false)
     | _ -> false
@@ -1100,10 +1118,13 @@ let check_application ~check ~apply e ctx token term type_
       when unknown_domain ctx.level domain && operand_kind tree = `Section ->
         true
     | Waiting
+        ({ arg_tree; arg_binders = []; arg_checker = None; _ }, domain, _, _)
+      when delayed_base arg_tree domain ->
+        true
+    | Waiting
         ({ arg_tree = Mixfix.Leaf atom; arg_checker = None; _ }, domain, _, _)
       ->
         (written_function atom && unknown_domain ctx.level domain)
-        || delayed_base atom domain
         || (match domain with
            | VPi _ | VFlex _ ->
                unknown_domain ctx.level domain && needs_operand_type atom

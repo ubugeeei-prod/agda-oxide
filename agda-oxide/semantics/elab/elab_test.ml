@@ -1206,6 +1206,28 @@ test : (i : I) {x y : Nat} (p q : x ≡ y) →
       Source_cases.rejects ~bare:true ~options:cubical
         (source "i1" comp "point i q")
         "!=<");
+  it "should keep transport levels inferred under the argument of a map"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source body =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+keep : ∀ {a b} {X : Set a} {Y : X → Set b} (u : (x : X) → Y x) (x : X) → Y x
+keep u x = u x
+box : ∀ {b} {Y : Set b} → Y → Y
+box y = primHComp {φ = i0} (λ _ → λ ()) y
+through : ∀ {a b} {X : Set a} {Y : Set b} (f : X → Y) (x : X) → box (f x) ≡ box (f x)
+through f x i = box (f x)
+test : ∀ {a b} {A : Set a} {P : A → Set b} (s : (x : A) → P x)
+     → (λ i → box s) ≡ through (λ (k : (x : A) → P x) → keep k) s
+test s i j = |}
+        ^ body ^ "\n"
+      in
+      Source_cases.accepts ~bare:true ~options (source "box s");
+      Source_cases.rejects ~bare:true ~options (source "s") "at the endpoint i0";
+      Source_cases.rejects ~bare:true ~options (source "_")
+        "unsolved metavariable");
   it "should apply a projected function after neutral composition" (fun () ->
       let source argument =
         interval
@@ -1221,6 +1243,28 @@ test i r _ = R.run (primHComp {φ = i} (λ _ _ → r) r) |}
       in
       accepts ~options:cubical (source "0");
       rejects ~options:cubical (source "1") "at the endpoint i0");
+  it "should retain scoped hidden levels in a transported arrow" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source argument =
+        {|
+open import Agda.Primitive
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+tr : ∀ {a} {A : Set a} → A → A
+tr {A = A} x = primTransp (λ _ → A) i0 x
+data W {a b} {A : Set a} {B : Set b} (f : A → B) : Set (a ⊔ b) where
+  box : A → W f
+test : ∀ {a b} (A : Set a) (B : Set b) (f : A → B) →
+      primTransp (λ _ → A → W f) i0 box ≡ (λ x → box (tr (tr x)))
+test A B f i x = box |}
+        ^ argument ^ "\n"
+      in
+      Source_cases.accepts ~bare:true ~options (source "(tr (tr x))");
+      List.iter
+        (fun argument ->
+          Source_cases.rejects ~bare:true ~options (source argument)
+            "at the endpoint i0")
+        [ "x"; "(tr x)" ]);
   let universe =
     {|module Universe where
 open import Agda.Builtin.Cubical.HCompU

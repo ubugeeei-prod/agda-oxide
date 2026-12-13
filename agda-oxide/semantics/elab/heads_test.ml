@@ -205,6 +205,26 @@ lemma : One → {a b : Nat} → Nat → a ≡ b → |}
       in
       accepts ~bare:true ~options (source "a ≡ b");
       rejects ~bare:true ~options (source "b ≡ a") "!=<");
+  it "should infer nested motives before specializing a partially applied base"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source result step =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+data One : Set where
+  point : One
+J>_ : {P : One → Set} → P point → (x : One) → P x
+(J> d) point = d
+infix 10 J>_
+base : Nat → {a b : Nat} → Nat → a ≡ b → a ≡ b
+base m n p = p
+lemma : One → One → {a b : Nat} → Nat → a ≡ b → |}
+        ^ result ^ "\nlemma = J> (J> base " ^ step ^ ")\n"
+      in
+      accepts ~bare:true ~options (source "a ≡ b" "0");
+      rejects ~bare:true ~options (source "b ≡ a" "0") "!=<";
+      rejects ~bare:true ~options (source "a ≡ b" "point") "!=<");
   it "should preserve applied steps across a universe join" (fun () ->
       accepts ~bare:true ~options:"{-# OPTIONS --safe --without-K #-}\n"
         {|open import Agda.Primitive
