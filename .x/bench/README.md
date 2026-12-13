@@ -2,6 +2,11 @@
 
 ## Project coverage
 
+[Coproducts and other dependencies](history/2026_12_14_library_coproducts/README.md)
+bring the additional projects to 1,518 files. The
+[GroupStructure reductions](history/2026_12_14_group_structure/README.md)
+advance Cubical checking without counting a partial result.
+
 [Twenty-seven more agda-unimath modules](history/2026_12_14_library_maybe/README.md)
 include equality erasure and optional values. The total reached 1,496.
 
