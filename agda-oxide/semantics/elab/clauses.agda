@@ -8,6 +8,22 @@ open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Unit using (⊤)
 
+module RepeatedAfterRefinement where
+  forced : ∀ m n → m ≡ zero → n ≡ zero → ℕ
+  forced x x refl refl = x
+
+  forced-β : forced zero zero refl refl ≡ zero
+  forced-β = refl
+
+  record One : Set where
+    constructor star
+
+  same : One → One → One
+  same x x = x
+
+  same-β : (x y : One) → same x y ≡ star
+  same-β x y = refl
+
 module AliasedEvidence where
   data Empty : Set where
 

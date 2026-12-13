@@ -188,6 +188,56 @@ law : value (at 3) (at 3) ≡ 3
 law = refl
 |};
       rejects "bad : ℕ → ℕ → ℕ\nbad k k = k\n" "repeated pattern variable");
+  it "should compare every occurrence after constructor refinement" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      accepts ~options
+        {|
+z : ℕ
+z = zero
+value : ∀ m n → m ≡ zero → n ≡ zero → ℕ
+value z z refl refl = z
+law : value zero zero refl refl ≡ zero
+law = refl
+|};
+      rejects ~options
+        "bad : ∀ m n → m ≡ zero → n ≡ suc zero → ℕ\nbad x x refl refl = x\n"
+        "repeated pattern variable";
+      rejects ~options
+        "bad : ∀ m n p → n ≡ zero → p ≡ zero → ℕ\nbad x x x refl refl = x\n"
+        "repeated pattern variable";
+      rejects ~options "bad : _ → _ → ℕ\nbad x x = zero\n"
+        "repeated pattern variable";
+      rejects ~options
+        "bad : (m n : ℕ) → m ≡ n → m ≡ m → ℕ\nbad x x refl refl = x\n"
+        "without K");
+  it "should require a common singleton type and keep termination checks"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let one = "record One : Set where\n  constructor star\n" in
+      accepts ~options
+        (one
+       ^ {|
+tt : One
+tt = star
+count : One → One → ℕ → ℕ
+count tt tt zero = zero
+count tt tt (suc n) = suc (count tt tt n)
+|}
+        );
+      rejects ~options
+        (one ^ "record Other : Set where\n  constructor unit\n"
+       ^ "bad : One → Other → ℕ\nbad x x = zero\n")
+        "repeated pattern variable";
+      rejects ~options
+        "record One : Set where\n\
+        \  no-eta-equality\n\
+        \  constructor star\n\
+         bad : One → One → ℕ\n\
+         bad x x = zero\n"
+        "repeated pattern variable";
+      rejects ~options
+        (one ^ "loop : One → One → ℕ\nloop x x = loop x x\n")
+        "termination checking failed");
   it "should ensure that a case with an empty argument needs no clause"
     (fun () ->
       accepts

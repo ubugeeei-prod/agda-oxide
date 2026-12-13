@@ -221,13 +221,33 @@ let rec normalize e (p : Session.problem) bounds =
       in
       normalize e { p with Session.ctx = !ctx; Session.rows } !bounds
 
-type binding_status = Visible | Shadowed | Repeated
-
 let[@zero_alloc strict] rec bare_rigid_at index (env @ local) =
   match env with
   | Core.VRigid (slot, []) :: _ when index = 0 -> slot
   | _ :: rest when index > 0 -> bare_rigid_at (index - 1) rest
   | _ -> -1
+
+(* Agda's checkPatternLinearity compares the types before the values in
+   the refined telescope. This check cannot solve a metavariable or add
+   an equation to make the pattern linear. *)
+let same_refinement e ctx left right =
+  let core = e.Session.core and level = ctx.Context.level in
+  let relevant slot =
+    let binder = Context.slot_binder ctx slot in
+    not (binder.Core.irrelevant || binder.erased)
+  in
+  let settled value =
+    not (Session.term_has_meta e (Core.quote core level value))
+  in
+  left <> right && relevant left && relevant right
+  &&
+  let a = Context.slot_type ctx left and b = Context.slot_type ctx right in
+  Core.convertible core level a b
+  && settled a && settled b
+  &&
+  let x = Context.slot_value ctx left and y = Context.slot_value ctx right in
+  (Core.convertible core level x y || Core.eta_unit_type core level a)
+  && settled x && settled y
 
 (* Ellipses retain the source tokens of the inherited patterns. Names
    written in the clause take precedence over those inherited from earlier
@@ -247,47 +267,50 @@ let name_slots e (p : Session.problem) (row : Session.row) =
         from_left >= 0
         && from_left = bare_rigid_at (ctx.level - 1 - right) ctx.env
       in
-      let rec binding_status (binding : Session.binding) = function
-        | [] -> Visible
-        | other :: rest
-          when other != binding
-               && String.equal binding.Session.name other.Session.name ->
-            let inherited = List.memq binding p.inherited in
-            let other_inherited = List.memq other p.inherited in
-            if inherited <> other_inherited then
-              if inherited then Shadowed else binding_status binding rest
-            else if
-              binding.token = other.token
-              || (not inherited) && binding.token >= clause
-                 && other.token >= clause
-            then
-              (* The constructor indices can force two slots to be the same
-                 variable before checking the clause body. *)
-              if same_forced_variable binding.slot other.slot then
-                binding_status binding rest
-              else Repeated
-            else if other.token > binding.token then Shadowed
-            else binding_status binding rest
-        | _ :: rest -> binding_status binding rest
-      in
-      let[@zero_alloc] rec record last = function
-        | [] -> #(last, Null)
-        | binding :: rest -> (
-            match binding_status binding bindings with
-            | Shadowed -> record last rest
-            | Repeated -> #(last, This binding)
-            | Visible ->
+      (* Return both list cursors when a repeated name needs conversion.
+         Resume just past that pair so later repeats are still checked. *)
+      let[@zero_alloc] rec record last pending candidates =
+        match pending with
+        | [] -> #(last, [], [])
+        | (binding : Session.binding) :: rest -> (
+            match candidates with
+            | [] ->
                 let index = ctx.level - 1 - binding.Session.slot in
                 written.(index) <- This binding.name;
-                record (max last index) rest)
+                record (max last index) rest bindings
+            | other :: tail
+              when other != binding
+                   && String.equal binding.Session.name other.Session.name ->
+                let inherited = List.memq binding p.inherited in
+                let other_inherited = List.memq other p.inherited in
+                if inherited <> other_inherited then
+                  if inherited then record last rest bindings
+                  else record last pending tail
+                else if
+                  binding.token = other.token
+                  || (not inherited) && binding.token >= clause
+                     && other.token >= clause
+                then
+                  if same_forced_variable binding.slot other.slot then
+                    record last pending tail
+                  else #(last, pending, candidates)
+                else if other.token > binding.token then
+                  record last rest bindings
+                else record last pending tail
+            | _ :: tail -> record last pending tail)
       in
-      let last =
-        match record (-1) bindings with
-        | #(last, Null) -> last
-        | #(_, This binding) ->
-            Session.fail e binding.Session.token
-              ("repeated pattern variable: " ^ binding.name)
+      let rec resume last pending candidates =
+        match record last pending candidates with
+        | #(last, _, []) -> last
+        | #(last, (binding :: _ as pending), other :: tail) ->
+            if same_refinement e ctx binding.slot other.slot then
+              resume last pending tail
+            else
+              Session.fail e binding.Session.token
+                ("repeated pattern variable: " ^ binding.name)
+        | #(_, [], _ :: _) -> assert false
       in
+      let last = resume (-1) bindings bindings in
       (* Only the written prefix needs new list cells. The same replacements
          update lookup names and binders without changing telescope identity. *)
       let[@tail_mod_cons] rec names index original =
