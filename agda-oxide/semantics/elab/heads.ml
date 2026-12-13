@@ -174,7 +174,13 @@ let rec head_of_entity ?last e ctx token = function
       if Session.Ids.mem e.Session.session.irrelevant id then
         if Session.Ids.mem e.session.field_names id then
           irrelevant_projection e token
-        else if e.erasing = 0 && not e.irrelevant_body then
+        else if
+          match Session.Ids.find_opt e.session.irrelevant_lambda id with
+          | None -> e.erasing = 0 && not e.irrelevant_body
+          (* An enclosing dotted argument cannot grant permission to use
+             a variable introduced inside it. A deeper dotted argument can. *)
+          | Some depth -> e.erasing <= depth && id >= e.captured_patterns
+        then
           Session.fail e token
             (Printf.sprintf
                "%s is declared irrelevant, so it cannot be used here"

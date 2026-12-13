@@ -241,6 +241,9 @@ record Wrap : Set where
         (boxes ^ "f : Wrap → ℕ\nf x = let wrap (box k) = x in 0\n")
         "cannot match on an irrelevant argument";
       rejects
+        (boxes ^ "f : Wrap → ℕ\nf = λ (wrap (box k)) → 0\n")
+        "cannot match on an irrelevant argument";
+      rejects
         (boxes ^ "f : ((wrap (box k)) : Wrap) → ℕ\nf x = 0\n")
         "cannot match on an irrelevant argument";
       rejects
@@ -262,6 +265,74 @@ example : f (visible (box 3)) ≡ 3
 example = refl
 |}
         ));
+  it "should preserve the relevance of fields named in lambda patterns"
+    (fun () ->
+      accepts
+        (boxes
+       ^ {|
+ignore : .Box → ℕ
+ignore _ = 42
+pass : Wrap → Wrap
+pass = λ (wrap p) → wrap p
+consume : Wrap → ℕ
+consume = λ (wrap p) → ignore p
+result : consume (pass (wrap (box 0))) ≡ 42
+result = refl
+|}
+        );
+      List.iter
+        (fun body -> rejects (boxes ^ body) "p is declared irrelevant")
+        [
+          "leak : Wrap → Box\nleak = λ (wrap p) → p\n";
+          ".leak : Wrap → Box\nleak = λ (wrap p) → p\n";
+          "leak : Wrap → Box\nleak = λ (wrap p) → let x = p in x\n";
+        ]);
+  it "should distinguish captured evidence from fresh lambda fields" (fun () ->
+      let source =
+        boxes
+        ^ {|
+discard : .(Wrap → Box) → ℕ
+discard _ = 42
+erase : .Box → Box
+erase _ = box 0
+|}
+      in
+      accepts
+        (source
+       ^ {|
+good : ℕ
+good = discard (λ (wrap p) → erase p)
+captured : Wrap → Box
+captured = λ (wrap p) →
+  let .copy : Box
+      copy = p
+  in erase copy
+|}
+        );
+      rejects
+        (source ^ "bad : ℕ\nbad = discard (λ (wrap p) → p)\n")
+        "p is declared irrelevant";
+      rejects
+        (source
+       ^ {|
+bad : Wrap → Box
+bad = λ (wrap p) →
+  let .copy : Box
+      copy = p
+  in p
+|}
+        )
+        "p is declared irrelevant";
+      rejects
+        (source
+       ^ {|
+bad : ℕ
+bad = let .copy : Wrap → Box
+          copy = λ (wrap p) → p
+      in 0
+|}
+        )
+        "p is declared irrelevant");
   it "should preserve the relevance of names bound by let patterns" (fun () ->
       accepts
         (boxes
@@ -378,9 +449,7 @@ k : f (has {d = 2} {{refl}} 3) ≡ 5
 k = refl
 |}
         );
-      rejects
-        (has ^ "f : Has → ℕ\nf = λ (has {{s}} y) → y\n")
-        "an irrelevant record field in a lambda binder");
+      accepts (has ^ "f : Has → ℕ\nf = λ (has {{s}} y) → y\n"));
   it "should make the instance fields of a lambda binder candidates" (fun () ->
       let records =
         {|
@@ -418,6 +487,9 @@ seven = refl
       (* An irrelevant field cannot give a relevant instance. *)
       rejects
         (records ^ "bad : Irr → ℕ\nbad = λ (irr {d} x) → needed {d}\n")
+        "No instance of type";
+      rejects
+        (records ^ "bad : Irr → ℕ\nbad = λ (irr {d} {{z}} x) → needed {d}\n")
         "No instance of type")
 
 (* Generated implicit-argument insertion and named arguments, compared with

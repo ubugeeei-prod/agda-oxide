@@ -35,16 +35,17 @@ let record_pattern_type e ctx token entity type_ =
    follows, whose value is the projection. The pattern is read as a clause
    pattern, so pattern synonyms, hidden fields, and fields given by name
    take part, and a hidden field that is not written is a wildcard. *)
-let rec visit_pattern ~irrelevant_error e ctx (tree : Parse.expr Mixfix.tree)
-    term type_ (variable @ local) =
-  visit ~binder:(Core.explicit "") ~irrelevant_error e ctx
+let rec visit_pattern ~irrelevant_error
+    ?(charge = Option.is_some irrelevant_error) e ctx
+    (tree : Parse.expr Mixfix.tree) term type_ (variable @ local) =
+  visit ~binder:(Core.explicit "") ~charge ~irrelevant_error e ctx
     (Patterns.pattern_of_tree e ctx tree)
     term type_ variable
 
 (* [binder] is the field the pattern stands for. *)
-and visit ~binder ~irrelevant_error e ctx pattern term type_ (variable @ local)
-    =
-  if Option.is_some irrelevant_error then Core.tick e.Session.core;
+and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
+    (variable @ local) =
+  if charge then Core.tick e.Session.core;
   match pattern with
   | Session.P_wild -> ()
   | Session.P_var (name, token) -> variable token name binder term type_
@@ -93,8 +94,8 @@ and visit ~binder ~irrelevant_error e ctx pattern term type_ (variable @ local)
                         | Some error when info.irrelevant.(field) ->
                             Session.unsupported e token error
                         | _ -> ());
-                        visit ~binder ~irrelevant_error e ctx pattern projection
-                          (field_type ()) variable);
+                        visit ~binder ~charge ~irrelevant_error e ctx pattern
+                          projection (field_type ()) variable);
                     fields (field + 1) binders rest variable
                 | _ -> ()
               in
@@ -113,14 +114,10 @@ and visit ~binder ~irrelevant_error e ctx pattern term type_ (variable @ local)
       Session.fail e expr.first "this is not a pattern for a binder"
 
 let bind_pattern ?(lambda = false) e ctx tree term type_ =
-  let irrelevant_error =
-    if lambda then Some "an irrelevant record field in a lambda binder"
-    else None
-  in
   (* Consecutive let patterns can shadow each other, but each pattern
      must bind each name at most once. *)
   let names = ref (Session.Spellings.of_list []) in
-  visit_pattern ~irrelevant_error e ctx tree term type_
+  visit_pattern ~charge:lambda ~irrelevant_error:None e ctx tree term type_
     (fun token spelling (binder : Core.binder) term type_ ->
       let define spelling =
         let id =
@@ -128,8 +125,12 @@ let bind_pattern ?(lambda = false) e ctx tree term type_ =
         in
         (* A local name has the same relevance as its projection. As with
            record projections, proofs in Prop remain usable as proofs. *)
-        if binder.Core.irrelevant && not (Session.proposition e ctx type_) then
+        if binder.Core.irrelevant && not (Session.proposition e ctx type_) then (
           Session.Ids.replace e.Session.session.irrelevant id ();
+          (* The local projection stands for a variable. An irrelevant
+             enclosing definition cannot make a lambda variable relevant. *)
+          if lambda then
+            Session.Ids.replace e.session.irrelevant_lambda id e.erasing);
         if binder.erased || Session.erased_reference e term then
           Session.Ids.replace e.session.erased id ();
         let rec wrap count tree =

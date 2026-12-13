@@ -1773,7 +1773,18 @@ record Secret : Set where
 bad : Secret → ℕ
 bad = λ (pack hidden) → hidden
 |}
-        "an irrelevant record field in a lambda binder";
+        "hidden is declared irrelevant";
+      rejects
+        {|
+record Secret : Set where
+  constructor pack
+  field
+    value : ℕ
+    .hidden : ℕ
+bad : ℕ
+bad = (λ .((pack n p) : Secret) → n) (pack 1 2)
+|}
+        "an irrelevant pattern in a lambda binder";
       rejects
         {|
 open import Agda.Builtin.Sigma

@@ -94,3 +94,21 @@ inferred = let extract = λ (bag n) → n + 1
 
 inferred-value : inferred ≡ 5
 inferred-value = refl
+
+-- A lambda pattern can pass irrelevant evidence into a new constructor.
+-- Its observable result depends only on the relevant payload.
+module LambdaEvidence where
+  record Item : Set where
+    constructor item
+    field
+      payload : ℕ
+      .evidence : ℕ
+
+  advance : Item → Item
+  advance = λ (item n proof) → item (n + 1) proof
+
+  advance-payload : (p : Item) → Item.payload (advance p) ≡ Item.payload p + 1
+  advance-payload p = refl
+
+  independent : (n p q : ℕ) → advance (item n p) ≡ advance (item n q)
+  independent n p q = refl

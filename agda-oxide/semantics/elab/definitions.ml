@@ -1209,14 +1209,16 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                   (match Scope.find e.let_outer name with
                   | Some entry -> Scope.add own name entry
                   | None -> Scope.remove own name);
-              let outer = e.irrelevant_body in
+              let outer = e.irrelevant_body
+              and captured = e.captured_patterns in
               let irrelevant = Session.Ids.mem e.session.irrelevant id in
               if irrelevant then e.irrelevant_body <- true;
               (* Agda checks a dotted let's value under the binding's
                  modality. Only variables already in scope become relevant.
                  The value's own binders keep their declared relevance. *)
               let body_ctx =
-                if e.shadowing && irrelevant then
+                if e.shadowing && irrelevant then (
+                  e.captured_patterns <- Core.global_count e.core;
                   let binders =
                     List.map
                       (fun (b : Core.binder) ->
@@ -1225,13 +1227,15 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                         else b)
                       ctx.Context.binders
                   in
-                  { ctx with Context.binders }
+                  { ctx with Context.binders })
                 else ctx
               in
               (* The clauses of an erased definition are checked in
                  compile-time mode. *)
               Fun.protect
-                ~finally:(fun () -> e.irrelevant_body <- outer)
+                ~finally:(fun () ->
+                  e.irrelevant_body <- outer;
+                  e.captured_patterns <- captured)
                 (fun () ->
                   Session.erased_position e
                     (Session.Ids.mem e.session.erased id) (fun () ->

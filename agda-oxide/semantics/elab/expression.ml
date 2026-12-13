@@ -2291,6 +2291,9 @@ and infer_lambda ?(shared = None) e ctx token names body =
         match pattern with
         | None -> infer_lambda ~shared e inner token rest body
         | Some pattern ->
+            if binder.irrelevant then
+              Session.unsupported e name
+                "an irrelevant pattern in a lambda binder";
             Binders.scoped_pattern ~lambda:true e inner pattern domain
               (fun inner -> infer_lambda ~shared e inner token rest body)
       in

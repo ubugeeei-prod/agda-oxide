@@ -243,6 +243,9 @@ type session = {
   mutable next_copied_name : int;
   literal_names : Spellings.t Ids.t;
   irrelevant : unit Ids.t;
+  (* Erasing depth at the introduction of each irrelevant lambda pattern
+     variable represented by a local definition. *)
+  irrelevant_lambda : int Ids.t;
   (* The functions of [macro] blocks: an application of one runs it on its
      arguments, quoted, and a hole. *)
   macros : unit Ids.t;
@@ -734,6 +737,8 @@ type state = {
   (* Within the clauses of an irrelevant definition, which can use other
      irrelevant definitions but not irrelevant variables. *)
   mutable irrelevant_body : bool;
+  (* A dotted let value can use previously bound pattern variables. *)
+  mutable captured_patterns : int;
   mutable deferred : (int * int * int) list;
   (* Definitions of the current declaration block that wait for their
      signatures; [None] where a definition cannot wait. *)

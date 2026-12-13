@@ -120,6 +120,7 @@ let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
     Session.section_count = 0;
     Session.next_copied_name = 0;
     Session.irrelevant = Session.Ids.create 16;
+    Session.irrelevant_lambda = Session.Ids.create 1;
     Session.macros = Session.Ids.create 4;
     Session.erased = Session.Ids.create 16;
     Session.generalized = Session.Ids.create 16;
@@ -243,6 +244,7 @@ end = struct
       Session.next_copied_name = state.next_copied_name;
       Session.literal_names = Session.Ids.copy state.literal_names;
       Session.irrelevant = Session.Ids.copy state.irrelevant;
+      Session.irrelevant_lambda = Session.Ids.copy state.irrelevant_lambda;
       Session.macros = Session.Ids.copy state.macros;
       Session.erased = Session.Ids.copy state.erased;
       Session.fields = Session.Ids.copy state.fields;
@@ -510,6 +512,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
       Session.erasing = 0;
       Session.compile_time = 0;
       Session.irrelevant_body = false;
+      Session.captured_patterns = 0;
       Session.deferred = [];
       Session.postponed_definitions = None;
       Session.clause_modules = [];
