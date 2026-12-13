@@ -2948,6 +2948,32 @@ module IntervalConversion where
     _ : both 1 (atom 0 ∨ ~ atom 0) i1 ≡ false
     _ = refl
 
+    -- In [?p x @ i = r x @ i], [x] is the newest binder, but [i] is
+    -- the last argument. In the interval fragment, exchanging these
+    -- slots must preserve the generic value as well as each face.
+    module PointBeforeArgument where
+      swap : ℕ → ℕ
+      swap zero = 1
+      swap (suc zero) = 0
+      swap (suc (suc k)) = suc (suc k)
+
+      exchange : I → I
+      exchange = replace (λ k → atom (swap k))
+
+      replay : ∀ e ρ → ⟦ exchange e ⟧ (λ k → ρ (swap k)) ≡ ⟦ e ⟧ ρ
+      replay e ρ = replace-sound (λ k → atom (swap k)) (λ k → ρ (swap k)) ρ twice e
+        where
+        twice : ∀ k → ρ (swap (swap k)) ≡ ρ k
+        twice zero = refl
+        twice (suc zero) = refl
+        twice (suc (suc k)) = refl
+
+      face : ∀ v e f → at 0 v (exchange e) (exchange f) ≡ true →
+             ∀ ρ → ⟦ v ⟧ (λ k → ρ (swap k)) ≡ ρ 1 → ⟦ e ⟧ ρ ≡ ⟦ f ⟧ ρ
+      face v e f ok ρ eq = trans (sym (replay e ρ))
+        (trans (at-sound 0 v (exchange e) (exchange f) ok (λ k → ρ (swap k)) eq)
+               (replay f ρ))
+
     -- The image of a glued section must still be compared generically.
     boundary-only : Σ (both 0 (atom 0 ∨ ~ atom 0) i1 ≡ true)
                       (λ _ → convertible (atom 0 ∨ ~ atom 0) i1 ≡ false)

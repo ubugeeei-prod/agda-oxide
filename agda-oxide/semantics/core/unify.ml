@@ -2729,6 +2729,30 @@ and assign_path st level blocked rhs =
             (apply st (apply st (force st path) point) arg)
             rhs)
       = Fits
+  | ( [ EApp (VRigid (i, []) as point); EApp path; EApp right; EApp left; _; _ ],
+      VDef
+        ( op,
+          [ EApp (VRigid (j, [])); EApp (VBlocked (_, _, blocker)); _; _; _; _ ]
+        ) )
+    when op = st.faces.path_elim && i = j && i = level - 2 && blocker = rigid
+    -> (
+      (* Extensionality can introduce the domain variable after the
+         interval variable: [?p Γ x @ i = q x @ i]. Abstract the two
+         variables in application order. The intact path eliminator
+         computes both endpoints when checking the candidate. *)
+      match force st path with
+      | VFlex (meta, (EApp (VRigid (x, [])) :: rest as args))
+        when x = level - 1
+             && List.for_all
+                  (function EApp (VRigid (k, [])) -> k < i | _ -> false)
+                  rest ->
+          trial ~commit:true st (fun () ->
+              if not (assign st level meta (EApp point :: args) rhs) then
+                raise Mismatch;
+              check (path, left, right);
+              unify st Read level (apply st (force st path) point) rhs)
+          = Fits
+      | _ -> false)
   | _ -> collect (level - 1) [] [] blocked
 
 (* A neutral path application against something else. Eta for paths

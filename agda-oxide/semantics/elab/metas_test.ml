@@ -47,6 +47,33 @@ test x = choose x _ refl refl
       accepts ~bare:true ~options (delayed "edge x");
       rejects ~bare:true ~options (delayed "other x") "!=<";
       rejects ~bare:true ~options (delayed "_") "unsolved metavariable");
+  it "should abstract a path point before the argument of a stuck call"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source ?(index = "x") endpoints =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+r : ∀ {a b : Nat} → a ≡ b → Nat → a ≡ b
+r p zero = p
+r p (suc n) = p
+data D : (Nat → I → Nat → Nat) → Set where
+  wrap : (f : Nat → I → Nat → Nat) → D f
+unwrap : {p : Nat → zero ≡ zero} → D (λ n i x → p x i) → Nat
+unwrap _ = zero
+test : (q : %s) → D (λ n i x → r q %s i) → Nat
+test q y = unwrap y
+|}
+          endpoints index
+      in
+      rejects ~bare:true ~options
+        (source ~index:"(x + n)" "zero ≡ zero")
+        "unsolved metavariable";
+      accepts ~bare:true ~options (source "zero ≡ zero");
+      rejects ~bare:true ~options (source "zero ≡ 1") "unsolved metavariable";
+      rejects ~bare:true ~options (source "1 ≡ zero") "unsolved metavariable");
   it "should infer a function-valued path under one fresh argument" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source extra binders args index =
