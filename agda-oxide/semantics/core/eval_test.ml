@@ -1177,6 +1177,29 @@ let () =
       st.metas.(hole).solution <- None;
       assert_eq ~expected:true (query solution);
       equal_int ~expected:0 (depth st));
+  it "should find possible calls before reading back a solved argument"
+    (fun () ->
+      let st = create () in
+      let f = add st "f" set Axiom and g = add st "g" set Axiom in
+      let hole = fresh_meta st in
+      let query = Eval.readback_may_call st 1 (fun id -> id = f) in
+      let call = VDef (f, []) and other = VDef (g, []) in
+      assert_eq ~expected:true (query call);
+      assert_eq ~expected:false (query other);
+      assert_eq ~expected:true (query (VBlocked (f, [], hole)));
+      assert_eq ~expected:true (query (VDef (g, [ EApp call ])));
+      assert_eq ~expected:false (query (VRigid (0, [ EProj (0, f) ])));
+      let b = { (explicit "x") with tactic = Some (Def f) } in
+      let under value = VLam (b, { env = [ value ]; body = Var 1 }) in
+      assert_eq ~expected:true (query (under call));
+      assert_eq ~expected:false (query (under other));
+      let pending = VFlex (hole, []) in
+      assert_eq ~expected:true (query pending);
+      st.metas.(hole).solution <- Some other;
+      assert_eq ~expected:false (query pending);
+      st.metas.(hole).solution <- Some call;
+      assert_eq ~expected:true (query pending);
+      equal_int ~expected:0 (depth st));
   it "should share completed negative meta queries within one traversal"
     (fun () ->
       let st = create ~eval_mode:Cached () in

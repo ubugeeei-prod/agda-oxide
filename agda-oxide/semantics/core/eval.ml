@@ -777,6 +777,9 @@ module Recent = struct
   let ways = 8
 
   type t = {
+    (* A full-context solution additionally checks scope and occurrences.
+       Ordinary readback has no forbidden meta. *)
+    solution : int;
     mutable remaining : int;
     mutable cursors : int array;
     mutable levels : int array;
@@ -784,8 +787,9 @@ module Recent = struct
     mutable terms : term array;
   }
 
-  let create () =
+  let create ?(solution = -1) () =
     {
+      solution;
       remaining = threshold;
       cursors = [||];
       levels = [||];
@@ -871,7 +875,10 @@ let rec pending_field st count = function
       | _ -> Ordinary_call)
   | _ -> Ordinary_call
 
-type readback_query = Parent of int | Pending of (int -> bool)
+type readback_query =
+  | Parent of int
+  | Pending of (int -> bool)
+  | Calls of (int -> bool)
 
 let rec eval st env term =
   match term with
@@ -3435,19 +3442,26 @@ and readback_occurs st query visit level value =
   let found =
     match force_for_quote st value with
     | VRigid (i, spine) ->
-        (match query with Parent parent -> i = parent | Pending _ -> false)
+        (match query with
+        | Parent parent -> i = parent
+        | Pending _ | Calls _ -> false)
         || List.exists argument spine
     | VFlex (id, spine) ->
-        (match query with Pending p -> p id | Parent _ -> false)
+        (match query with
+        | Pending p -> p id
+        | Parent _ -> false
+        | Calls _ -> true)
         || List.exists argument spine
-    | VDef (_, spine) | VBlocked (_, spine, _) -> List.exists argument spine
+    | VDef (id, spine) | VBlocked (id, spine, _) ->
+        (match query with Calls member -> member id | _ -> false)
+        || List.exists argument spine
     | VCon (_, fields) -> List.exists occurs fields
     | VLam (_, closure) -> body closure
     | VPi (binder, domain, closure) ->
         (match query with
         | Parent _ ->
             binder_uses (fun term -> occurs (eval st closure.env term)) binder
-        | Pending _ -> false)
+        | Pending _ | Calls _ -> false)
         || occurs domain || body closure
     | VSort (VUniverse v | VProposition v | VStrict v) -> occurs v
     | VLevel (_, atoms) -> List.exists (fun (atom, _) -> occurs atom) atoms
@@ -3492,6 +3506,18 @@ and quote_part st recent level value =
 
 and quote_node st recent level value =
   match force_for_quote st value with
+  | VRigid (variable, _)
+    when (variable < 0 || variable >= level)
+         &&
+         match recent with
+         | Some table -> table.Recent.solution >= 0
+         | None -> false ->
+      raise Exit
+  | VFlex (meta, _)
+    when match recent with
+         | Some table -> table.Recent.solution = meta
+         | None -> false ->
+      raise Exit
   | VRigid (variable, spine) ->
       quote_spine st recent level (var (level - variable - 1)) spine
   | VFlex (meta, spine) -> quote_spine st recent level (Meta meta) spine
@@ -3540,6 +3566,24 @@ and quote_spine st recent level head spine =
       App (fn, quote_part st recent level argument)
   | EProj (field, projection) :: rest ->
       Proj (quote_spine st recent level head rest, field, projection)
+
+(* For the identity substitution, a well-scoped readback without the
+   target meta is already the solution body. On either failed check let
+   ordinary renaming distinguish a rigid cycle, a flexible occurrence and
+   optional transport levels. Only this read owns any completed subterms. *)
+let quote_constructor_solution st meta level value =
+  match value with
+  | VCon _
+    when st.faces.path >= 0 && st.operand_capture = None
+         && not (rewriting_active st) -> (
+      let depth = st.depth in
+      try
+        This
+          (quote_part st (Some (Recent.create ~solution:meta ())) level value)
+      with Exit ->
+        st.depth <- depth;
+        Null)
+  | _ -> Null
 
 (* Quotation reads a value graph back as a term tree. Evaluation shares a
    value wherever an environment holds it, and the normal form of a copied
@@ -3671,16 +3715,17 @@ let[@inline always] share_read quotation level value (read @ local)
           publish table hash result;
           result)
 
-(* The pending-meta test ignores binder tactics. A match stops the
+(* Pending metas and potential calls ignore binder tactics, matching
+   their syntax walks. A match stops the
    traversal. Until then membership of this private table records
    absence only, so no syntax for the observed value is retained. *)
-let readback_has_meta st level pending value =
-  let query = Pending pending in
+let readback_matches st level query value =
   let quotation = { remaining = Quoted.threshold; table = Ordinary } in
   let rec visit level value =
     match value with
+    | VDef (id, []) -> (
+        match query with Calls member -> member id | _ -> false)
     | VRigid (_, [])
-    | VDef (_, [])
     | VCon (_, [])
     | VLit _
     | VSort
@@ -3695,6 +3740,12 @@ let readback_has_meta st level pending value =
           (fun _ -> false)
   in
   visit level value
+
+let readback_has_meta st level pending value =
+  readback_matches st level (Pending pending) value
+
+let readback_may_call st level member value =
+  readback_matches st level (Calls member) value
 
 (* Leaves need no forcing, evaluation, or depth: read them back directly. *)
 (* The binder of a [VPi] for a [Pi] over a context of [level] slots: its

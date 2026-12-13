@@ -2842,7 +2842,12 @@ and assign st level meta spine value =
     let depth = st.depth in
     try
       if full_context level spine then
-        install st meta level (rename_full st meta level value)
+        let body =
+          match quote_constructor_solution st meta level value with
+          | This body -> body
+          | Null -> rename_full st meta level value
+        in
+        install st meta level body
       else
         match rename_pattern st meta level spine value with
         | None -> project_kept_argument st meta spine value

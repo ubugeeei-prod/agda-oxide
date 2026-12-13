@@ -301,7 +301,7 @@ let rec unfold_inline ?(depth = 0) ?visit_unused e core ~kept fuel term =
       Array.iteri
         (fun index argument ->
           Core.tick core;
-          if kept depth argument && not (occurs count index body) then
+          if (not (occurs count index body)) && kept depth argument then
             match visit_unused with
             | None -> dropped := true
             | Some visit -> visit depth argument)
@@ -966,6 +966,26 @@ let check e group =
   let rec identity size =
     if size = 0 then [] else VRigid (size - 1, []) :: identity (size - 1)
   in
+  (* Only the group or a definition that can inline can introduce a call.
+     Read back the full syntax on any possible hit, including a flexible
+     head. A negative result is local to this inspection. *)
+  let first_member =
+    List.fold_left (fun first (id, _, _, _) -> min first id) max_int functions
+  in
+  let possible_call id =
+    id >= first_member
+    && (group_member id functions || Ids.mem e.session.inline id)
+  in
+  let expand_meta size env term =
+    let value = Core.eval core env term in
+    if
+      core.faces.path >= 0
+      && core.operand_capture = None
+      && (not (Core.rewriting_active core))
+      && not (Core.readback_may_call core size possible_call value)
+    then Null
+    else This (Core.quote core size value)
+  in
   let rec meta_free = function
     | Meta _ -> false
     | App (fn, argument) -> meta_free fn && meta_free argument
@@ -1610,11 +1630,12 @@ let check e group =
     let visit = calls ~guarded:false caller parameters env size in
     match Core.spine_view [] term with
     | Con _, args -> List.iter (boundary_calls caller parameters env size) args
-    | Meta _, _ ->
-        let expanded = Core.quote core size (Core.eval core env term) in
-        if meta_free expanded then
-          boundary_calls caller parameters (identity size) size expanded
-        else visit term
+    | Meta _, _ -> (
+        match expand_meta size env term with
+        | Null -> ()
+        | This expanded when meta_free expanded ->
+            boundary_calls caller parameters (identity size) size expanded
+        | This _ -> visit term)
     | _ -> (
         match forward caller parameters env size term with
         | Some args -> List.iter visit args
@@ -1698,10 +1719,12 @@ let check e group =
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments
-        | Meta _ ->
-            let expanded = Core.quote core size (Core.eval core env term) in
-            if meta_free expanded then
-              calls ~guarded caller parameters (identity size) size expanded
+        | Meta _ -> (
+            match expand_meta size env term with
+            | Null -> ()
+            | This expanded when not (meta_free expanded) -> ()
+            | This expanded ->
+                calls ~guarded caller parameters (identity size) size expanded)
         | Con _ ->
             List.iter (calls ~guarded caller parameters env size) arguments
         | Def _ | Var _ ->
@@ -1736,25 +1759,28 @@ let check e group =
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments
-        | Meta _ ->
+        | Meta _ -> (
             (* A solved metavariable may hide calls: inspect its value,
                    which is a term over the variables in scope. *)
-            let expanded = Core.quote core size (Core.eval core env term) in
-            if meta_free expanded then
-              (* Composition can infer a constructor around the endpoint
+            match expand_meta size env term with
+            | Null -> ()
+            | This expanded when not (meta_free expanded) -> ()
+            | This expanded ->
+                (* Composition can infer a constructor around the endpoint
                  of a local path in a with-clause. Its readback has
                  already reduced the interval application. *)
-              if
-                core.faces.path >= 0
-                && Ids.mem e.with_parents caller
-                &&
-                match Core.spine_view [] expanded with
-                | Con _, _ -> true
-                | _ -> false
-              then
-                boundary_calls caller parameters (identity size) size expanded
-              else
-                calls ~guarded caller parameters (identity size) size expanded
+                if
+                  core.faces.path >= 0
+                  && Ids.mem e.with_parents caller
+                  &&
+                  match Core.spine_view [] expanded with
+                  | Con _, _ -> true
+                  | _ -> false
+                then
+                  boundary_calls caller parameters (identity size) size expanded
+                else
+                  calls ~guarded caller parameters (identity size) size expanded
+            )
         | Def id ->
             let path =
               core.faces.path >= 0

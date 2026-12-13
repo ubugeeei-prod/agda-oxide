@@ -1455,6 +1455,153 @@ let () =
       assert_eq ~expected:[] (postponed st);
       assert_eq ~expected:true (Unify.convertible st 1 hole variable);
       assert_eq ~expected:false (meta_solved st family));
+  it "should share large constructor solutions only under the same binders"
+    (fun () ->
+      let check eval_mode ~capture ~rewrite =
+        let st = create ~eval_mode () in
+        let constructor, first, _ = pair st ~irrelevant:false in
+        st.faces <- { st.faces with path = constructor };
+        (if rewrite then
+           let rule =
+             add_rewrite_rule st
+               {
+                 proof = erased;
+                 head = first;
+                 uninvertible = true;
+                 patterns = [ Rewrite_variable 0 ];
+                 arity = 1;
+                 variables = 1;
+                 rhs = Var 0;
+               }
+           in
+           activate_rewrite_rules st [ rule ]);
+        let rec graph n =
+          if n = 0 then variable 0
+          else
+            let child = graph (n - 1) in
+            VDef (erased, [ EApp child; EApp child; EApp (VLit (Nat n)) ])
+        in
+        let shared = graph 14 in
+        let under = VLam (explicit "i", { env = [ shared ]; body = Var 1 }) in
+        let rhs =
+          VCon (constructor, [ under; VCon (constructor, [ shared; shared ]) ])
+        in
+        let expected = Rename.rename_full st (-1) 1 rhs in
+        let meta = fresh_meta st in
+        let solve () =
+          Unify.equate st 1 (VFlex (meta, [ EApp (variable 0) ])) rhs
+        in
+        if capture then
+          Eval.with_operand_capture st ~quotation:erased ~return:None solve
+        else solve ();
+        match st.metas.(meta).solution with
+        | Some
+            (VLam
+              ( _,
+                {
+                  body =
+                    App (App (_, App (App (_, first), second)), Lam (_, inner))
+                    as body;
+                  _;
+                } )) ->
+            assert_eq ~expected body;
+            assert_eq ~expected:(not (capture || rewrite)) (first == second);
+            require (first != inner) "reused a term under a different binder"
+        | _ -> fail "expected a solution over one variable"
+      in
+      List.iter
+        (fun mode -> check mode ~capture:false ~rewrite:false)
+        [ Reference; Projection; Cached; Native ];
+      check Native ~capture:true ~rewrite:false;
+      check Native ~capture:false ~rewrite:true);
+  it
+    "should preserve occurrence, projection and scope checks in constructor \
+     solutions" (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let constructor, first, _ = pair st ~irrelevant:false in
+        st.faces <- { st.faces with path = constructor };
+        let meta = fresh_meta st in
+        let spine = [ EApp (variable 0) ] in
+        let try_field field =
+          Unify.probe_equate st 1
+            (VFlex (meta, spine))
+            (VCon (constructor, [ field; variable 0 ]))
+        in
+        assert_eq ~expected:Unify.Different (try_field (VFlex (meta, spine)));
+        assert_eq ~expected:Unify.Waits
+          (try_field (VFlex (meta, EProj (0, first) :: spine)));
+        assert_eq ~expected:Unify.Waits (try_field (variable 1));
+        assert_eq ~expected:Unify.Waits (try_field (variable (-1)));
+        assert_eq ~expected:Unify.Fits (try_field (variable 0));
+        equal_int ~expected:0 st.depth;
+        assert_eq ~expected:[] st.postponed;
+        assert_eq ~expected:false (meta_solved st meta)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
+  it
+    "should discard an unrepresentable transport level without losing the \
+     constructor solution" (fun () ->
+      let st = create ~eval_mode:Native () in
+      let constructor, _, _ = pair st ~irrelevant:false in
+      st.faces <- { st.faces with path = constructor };
+      let meta = fresh_meta st in
+      let b =
+        {
+          (explicit "x") with
+          transport_levels = Open_levels (Meta meta, Def level_zero);
+        }
+      in
+      let family = VPi (b, set_value, { env = []; body = set }) in
+      Unify.equate st 0
+        (VFlex (meta, []))
+        (VCon (constructor, [ family; set_value ]));
+      match Eval.force st (VFlex (meta, [])) with
+      | VCon (_, VPi (binder, _, _) :: _) ->
+          assert_eq ~expected:Unknown_levels binder.transport_levels
+      | _ -> fail "missing function field");
+  it "should propagate depth exhaustion during a constructor assignment"
+    (fun () ->
+      let st = create ~eval_mode:Native ~max_depth:32 () in
+      let constructor, _, _ = pair st ~irrelevant:false in
+      st.faces <- { st.faces with path = constructor };
+      let meta = fresh_meta st in
+      let rec nest n =
+        if n = 0 then set_value
+        else VCon (constructor, [ nest (n - 1); set_value ])
+      in
+      let rhs = nest (st.max_depth + 1) in
+      raises ~expected:"depth budget"
+        ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+        (fun () -> Unify.equate st 0 (VFlex (meta, [])) rhs);
+      assert_eq ~expected:false (meta_solved st meta));
+  it "should leave a constructor assignment uninstalled on fuel exhaustion"
+    (fun () ->
+      let st = create ~eval_mode:Native () in
+      let constructor, _, _ = pair st ~irrelevant:false in
+      st.faces <- { st.faces with path = constructor };
+      let meta = fresh_meta st in
+      let b = explicit "x" in
+      let id =
+        add_global st ~name:"identity"
+          ~type_:(Pi (b, set, set))
+          ~type_value:(eval st [] (Pi (b, set, set)))
+          (Function
+             {
+               tree = Some (Bind (Body (Var 0)));
+               constant = None;
+               builtin = None;
+             })
+      in
+      let body = App (Def id, Var 0) in
+      let rhs =
+        VCon (constructor, [ VLam (b, { env = []; body }); set_value ])
+      in
+      st.fuel <- 1;
+      raises ~expected:"step budget"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () -> Unify.equate st 0 (VFlex (meta, [])) rhs);
+      assert_eq ~expected:false (meta_solved st meta));
   it "should ensure that solutions stay in scope and acyclic" (fun () ->
       let st = create () in
       let meta = fresh_meta st in
