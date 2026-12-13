@@ -209,12 +209,71 @@ let uses_numeral e (body : Parse.expr) =
   in
   literal_converter e Interface.From_nat >= 0 && search body.first
 
+(* A later use can decide whether [h] is a square or a function.
+   Look for [h i j] or [h j i] at the head of the body, or as a
+   parenthesised operand. In [g h i j] the arguments belong to g. *)
+let pending_square e ctx i j args =
+  let i = text e i and j = text e j in
+  let candidate (fn : Parse.expr) (x : Parse.expr) (y : Parse.expr) =
+    match (fn.form, x.form, y.form) with
+    | Parse.Ident, Parse.Ident, Parse.Ident
+      when fn.first = fn.last && x.first = x.last && y.first = y.last -> (
+        let a = text e x.first and b = text e y.first in
+        ((String.equal a i && String.equal b j)
+        || (String.equal a j && String.equal b i))
+        &&
+        let name = text e fn.first in
+        (not (String.equal name i || String.equal name j))
+        &&
+        let index = lookup ctx name in
+        index >= 0
+        &&
+        match Core.force e.core (List.nth ctx.types index) with
+        | VFlex _ -> true
+        | _ -> false)
+    | _ -> false
+  in
+  let operand (arg : Parse.expr) =
+    Core.tick e.core;
+    match arg.form with
+    | Parse.Paren { form = Parse.Raw_app [ fn; x; y ]; _ } -> candidate fn x y
+    | _ -> false
+  in
+  (not (String.equal i j || String.equal i "_" || String.equal j "_"))
+  && ((match args with fn :: x :: y :: _ -> candidate fn x y | _ -> false)
+     || List.exists operand args)
+
 (* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p
    determines whether [p i] computes at the endpoints. A later path
    argument can supply it. Do not delay ordinary record families whose
    result is needed to split the following arguments. *)
 let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
   match expr.form with
+  | Parse.Lambda
+      ( [
+          {
+            visibility = Explicit;
+            names = [ i ];
+            type_ = None;
+            pattern = None;
+            _;
+          };
+          {
+            visibility = Explicit;
+            names = [ j ];
+            type_ = None;
+            pattern = None;
+            _;
+          };
+        ],
+        { form = Parse.Raw_app args; _ } )
+    when pending_square e ctx i j args -> (
+      match Core.force e.core expected with
+      | VPi ({ visibility = Explicit; _ }, domain, _) -> (
+          match Core.force e.core domain with
+          | VDef (id, []) -> builtin e "INTERVAL" = Some id
+          | _ -> false)
+      | t -> Option.is_some (path_type e t))
   | Parse.Lambda
       ( [
           {

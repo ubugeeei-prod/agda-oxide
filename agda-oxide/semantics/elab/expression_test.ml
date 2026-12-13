@@ -161,6 +161,37 @@ t = ind (use (λ i j k → |}
       in
       accepts ~bare:true ~options (source "zero");
       rejects ~bare:true ~options (source "suc zero") "1 != 0");
+  it "should wait for a later type before applying a square to both coordinates"
+    (fun () ->
+      let source domain result value =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+module _ (A : Set) (a b : A) where
+  S : A → Set
+  S x = _≡_ {A = x ≡ x} (λ _ → x) (λ _ → x)
+  data Tag (x : A) : S x → Set where
+    wrap : (s : S x) → Tag x s
+  data Family : (I → I → Set) → Set₁ where
+    box : (F : I → I → Set) → Family F
+  data Fn : (I → I → A) → Set where
+    fn : (f : I → I → A) → Fn f
+  use : ∀ h → %s → %s h
+  use h _ = %s h
+|}
+          domain result value
+      in
+      let square domain = source domain "Tag a" "wrap" in
+      let ordinary domain = source domain "Fn" "fn" in
+      accepts ~bare:true (square "Tag a (λ i j → h j i)");
+      accepts ~bare:true (square "Family (λ i j → h i j ≡ a)");
+      accepts ~bare:true (square "Family (λ i j → a ≡ (h i j))");
+      accepts ~bare:true (ordinary "Fn (λ i j → h j i)");
+      rejects ~bare:true (square "Tag b (λ i j → h j i)") "a != b of type A";
+      rejects ~bare:true (ordinary "Tag a (λ i j → h j i)") "h i0 i != a";
+      rejects ~bare:true (square "Family (λ i j → h i j ≡ i)") "I !=< A");
   it "should wait for the type of a local path used inside a path lambda"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
