@@ -11,13 +11,13 @@ text{fill:currentColor}.muted{fill:#5b5149}.number{font-weight:600;letter-spacin
 <rect width="960" height="63" fill="#7c252b"/>
 <path class="rule" d="M28 174H932 M28 295H932 M326 86V154 M644 86V154"/>
 <text class="header number" x="28" y="41" font-size="26">Measured progress</text>
-<text class="header date" x="932" y="39" font-size="15">Verification · 2026-12-12</text>
+<text class="header date" x="932" y="39" font-size="15">Verification · 2026-12-13</text>
 <text class="number" x="28" y="116" font-size="34">138 / 138</text>
 <text class="muted" x="28" y="142" font-size="15">modules with safe specifications</text>
-<text class="number" x="350" y="116" font-size="34">4,755</text>
+<text class="number" x="350" y="116" font-size="34">4,756</text>
 <text class="muted" x="350" y="142" font-size="15">named behavior tests</text>
 <text class="number" x="672" y="116" font-size="34">1,461 / 2,381</text>
-<text class="muted" x="672" y="142" font-size="15">pinned modules accepted · b15d08d</text>
+<text class="muted" x="672" y="142" font-size="15">pinned modules accepted · 14b8bc8</text>
 <text class="muted" x="672" y="162" font-size="14">0 incomplete</text>
 <text class="" x="28" y="212" font-size="19">Serial checking</text>
 <text class="muted" x="28" y="237" font-size="14">32 roots importing Data.Nat.Properties</text>

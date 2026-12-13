@@ -52,7 +52,7 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `b15d08d6`](../.x/bench/history/2026_12_13_package_coverage_b15d08d6/standard_library.json)
+The [standard library run at `14b8bc83`](../.x/bench/history/2026_12_13_package_coverage_14b8bc83/standard_library.json)
 accepted all 1,187 modules with their imports.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
 also accepted every module. The [last four changes](../.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#standard-library-v24)
@@ -61,7 +61,7 @@ and generalized predicates in pattern lambdas.
 [Internal checks on dependencies](../.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#source-checks-against-agda-280)
 and equivalence of elaborated terms remain open.
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_b15d08d6/cubical.json)
+The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_14b8bc83/cubical.json)
 accepted 171 of 1,091 modules with no incomplete checks. The
 [local face comparison change](../.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#cubical-gains)
 allows Foundations.HLevels.Extend to check. Of the 920
@@ -70,9 +70,11 @@ rejections, 747 first reached `Equiv.Properties:195:74`, where
 The [corner model](../.x/decisions/0837_square_corner_conversion.md)
 distinguishes the two endpoints. Another 173 checks encounter
 `--lossy-unification`. Slice.Base now checks all 126 definitions.
+On the [corner-only copy](../.x/bench/history/2026_12_13_generated_swaps/README.md#direct-importers),
+all 21 checks that stopped at Functions.Embedding now advance. Two pass.
 The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
 accepted 323 of 1,257 modules. Those 323 and 26 more passed the
-[follow-up check](../.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#separate-upstream-cubical-checks).
+[follow-up check](../.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics).
 At the earlier revision, 527 roots first reached Algebra.AbGroup.Base
 line 128. [Qualified field operators](../.x/decisions/0950_qualified_operator_fields.md)
 now work there. [Sharing projected reads](../.x/decisions/0983_projected_reads.md)
