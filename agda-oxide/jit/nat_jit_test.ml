@@ -453,6 +453,74 @@ main (N.suc (N.suc n)) = N._*_ n n
         (fun code ->
           assert_eq ~expected:(Error Scalar.out_of_range)
             (Nat_jit.batch code [| 61; 62 |])));
+  it "should share the input budget across repeated and nested calls" (fun () ->
+      let limit = Error (Scalar.Limit "natural recursion budget exhausted") in
+      let twice =
+        count ^ "wrapped : N.Nat → N.Nat\nwrapped n = count n\n"
+        ^ main "N._+_ (wrapped x) (wrapped x)"
+      in
+      both twice (fun code ->
+          assert_eq
+            ~expected:(Ok [| 4096; 0; 4096 |])
+            (Nat_jit.batch code [| 2048; 0; 2048 |]);
+          assert_eq ~expected:limit (Nat_jit.call code 2049));
+      both
+        (count ^ main "count (count x)")
+        (fun code ->
+          assert_eq ~expected:(Ok 2048) (Nat_jit.call code 2048);
+          assert_eq ~expected:limit (Nat_jit.call code 2049));
+      both
+        (count ^ main "N._+_ (count x) (count 1)")
+        (fun code ->
+          assert_eq ~expected:(Ok 4096) (Nat_jit.call code 4095);
+          assert_eq ~expected:limit (Nat_jit.call code 4096)));
+  it
+    "should thread a result into another loop's seed and preserve earlier \
+     values" (fun () ->
+      let source =
+        count
+        ^ "add : N.Nat → N.Nat → N.Nat\n\
+           add a N.zero = N.suc a\n\
+           add a (N.suc n) = N.suc (add a n)\n"
+        ^ main "N._+_ (N._*_ x x) (add (N.suc (count x)) (count x))"
+      in
+      both source (fun code ->
+          assert_eq
+            ~expected:(Ok [| 2; 17; 1865957; 5 |])
+            (Nat_jit.batch code [| 0; 3; 1365; 1 |]);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 1366)));
+  it "should stop before later loops and preserve the first failure" (fun () ->
+      let huge = string_of_int max_int in
+      let overflow = "count (N.suc " ^ huge ^ ")" in
+      let source x y = count ^ main ("N._+_ (" ^ x ^ ") (" ^ y ^ ")") in
+      both (source "count x" overflow) (fun code ->
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code 4096);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 4097));
+      both (source overflow "count x") (fun code ->
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code 4097)));
+  it "should bound the number of loops separately from the runtime budget"
+    (fun () ->
+      let rec nest n = if n = 0 then "x" else "count (" ^ nest (n - 1) ^ ")" in
+      both
+        (count ^ main (nest 8))
+        (fun code ->
+          assert_eq ~expected:(Ok 512) (Nat_jit.call code 512);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 513));
+      assert_eq
+        ~expected:
+          (Error (Scalar.Limit "expected at most 8 recursive helper calls"))
+        (prepare true (count ^ main (nest 9))));
   it "should keep a conditional call separate from an unconditional one"
     (fun () ->
       let source arm =
@@ -479,10 +547,6 @@ main (N.suc (N.suc n)) = N._*_ n n
           | Error (Scalar.Unsupported_entry _) -> ()
           | _ -> Test.fail ("unexpected runtime entry in " ^ body))
         [
-          count ^ main "N._+_ (count x) (count 1)";
-          count ^ main "count (count x)";
-          count ^ "wrapped : N.Nat → N.Nat\nwrapped n = count n\n"
-          ^ main "N._+_ (wrapped x) (wrapped x)";
           count
           ^ "wrapped : N.Nat → N.Nat\n\
              wrapped n = count n\n\

@@ -530,3 +530,98 @@ skip-exhausted _ _ _ _ = E.refl
 increment-power : E._≡_ (retire (dispatch (λ x → result (N.suc x))
   (bottom-up Power.seed Power.update 3 3))) (stopped (represented 28))
 increment-power = E.refl
+
+-- One input owns the budget. Each paid reentry leaves one less unit in
+-- the rest of the run, including any later loops on that input.
+data Run : N.Nat → Set where
+  end : {fuel : N.Nat} → LoopOutcome → Run fuel
+  paid : {fuel : N.Nat} → Run fuel → Run (N.suc fuel)
+
+outcome : {fuel : N.Nat} → Run fuel → LoopOutcome
+outcome (end out) = out
+outcome (paid r) = outcome r
+
+remaining : {fuel : N.Nat} → Run fuel → N.Nat
+remaining {fuel} (end _) = fuel
+remaining (paid r) = remaining r
+
+spent : {fuel : N.Nat} → Run fuel → N.Nat
+spent (end _) = N.zero
+spent (paid r) = N.suc (spent r)
+
+accounted : {fuel : N.Nat} (r : Run fuel) →
+  E._≡_ (N._+_ (spent r) (remaining r)) fuel
+accounted (end _) = E.refl
+accounted (paid r) rewrite accounted r = E.refl
+
+-- Only taking a backedge costs fuel. Inspecting a final step is free.
+meter : (fuel : N.Nat) → (Args → Transfer) → Transfer → Run fuel
+meter _ _ failed-step = end (stopped overflow)
+meter _ _ (answer n) = end (stopped (represented n))
+meter N.zero _ (tail-call _) = end exhausted
+meter (N.suc fuel) step (tail-call next) = paid (meter fuel step (step next))
+
+meter-preserves : (fuel : N.Nat) (step : Args → Transfer) (t : Transfer) →
+  E._≡_ (outcome (meter fuel step t)) (resume fuel step t)
+meter-preserves _ _ failed-step = E.refl
+meter-preserves _ _ (answer _) = E.refl
+meter-preserves N.zero _ (tail-call _) = E.refl
+meter-preserves (N.suc fuel) step (tail-call next) =
+  meter-preserves fuel step (step next)
+
+Stage : Set
+Stage = (fuel : N.Nat) → N.Nat → Run fuel
+
+-- Preserve all earlier charges. Evaluate the next stage only on success.
+follow : {fuel : N.Nat} → Run fuel → Stage → Run fuel
+follow (paid r) next = paid (follow r next)
+follow (end exhausted) _ = end exhausted
+follow (end (stopped overflow)) _ = end (stopped overflow)
+follow {fuel} (end (stopped (represented n))) next = next fuel n
+
+handoff : {fuel : N.Nat} (r : Run fuel) (next : Stage) (n : N.Nat) →
+  E._≡_ (outcome r) (stopped (represented n)) →
+  E._≡_ (outcome (follow r next)) (outcome (next (remaining r) n))
+handoff (paid r) next n ok = handoff r next n ok
+handoff (end (stopped (represented n))) _ .n E.refl = E.refl
+
+spent-together : {fuel : N.Nat} (r : Run fuel) (next : Stage) (n : N.Nat) →
+  E._≡_ (outcome r) (stopped (represented n)) →
+  E._≡_ (spent (follow r next)) (N._+_ (spent r) (spent (next (remaining r) n)))
+spent-together (paid r) next n ok
+  rewrite spent-together r next n ok = E.refl
+spent-together (end (stopped (represented n))) _ .n E.refl = E.refl
+
+-- Failure retains the entire first run, including its unused budget.
+stop-overflow : {fuel : N.Nat} (r : Run fuel) (next : Stage) →
+  E._≡_ (outcome r) (stopped overflow) → E._≡_ (follow r next) r
+stop-overflow (paid r) next bad rewrite stop-overflow r next bad = E.refl
+stop-overflow (end _) _ E.refl = E.refl
+
+stop-exhausted : {fuel : N.Nat} (r : Run fuel) (next : Stage) →
+  E._≡_ (outcome r) exhausted → E._≡_ (follow r next) r
+stop-exhausted (paid r) next bad rewrite stop-exhausted r next bad = E.refl
+stop-exhausted (end _) _ E.refl = E.refl
+
+-- Stages compose without introducing a new entry budget.
+chain : Stage → Stage → Stage
+chain first next fuel n = follow (first fuel n) next
+
+bounded : {fuel : N.Nat} (r : Run fuel) → AtMost (spent r) fuel
+bounded (end _) = none
+bounded (paid r) = more (bounded r)
+
+entry-bound : (first next : Stage) (n : N.Nat) →
+  AtMost (spent (chain first next 4096 n)) 4096
+entry-bound first next n = bounded (chain first next 4096 n)
+
+-- With the last unit spent, a second loop may return but cannot reenter.
+zero-handoff : (first second : Args → Transfer) (n : N.Nat)
+               (t : N.Nat → Transfer) →
+  E._≡_ (chain (λ fuel x → meter fuel first (answer x))
+               (λ fuel x → meter fuel second (t x)) 0 n)
+         (end (resume 0 second (t n)))
+zero-handoff first second n t with t n
+... | failed-step = E.refl
+... | answer _ = E.refl
+... | tail-call _ = E.refl

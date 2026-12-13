@@ -22,6 +22,7 @@ let () =
           [ "--seed"; "--check" ];
           [ "--resume"; "--check" ];
           [ "--wrapped"; "--check" ];
+          [ "--chain"; "--check" ];
           [ "--primitive"; "--check" ];
           [ "--fixed"; "--check" ];
         ]);

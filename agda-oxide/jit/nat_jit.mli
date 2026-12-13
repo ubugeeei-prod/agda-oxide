@@ -9,18 +9,17 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     evaluator if executable mappings are unavailable or [native] is false.
     Closed unary definitions can supply a lambda or a partial application.
     Helpers accept up to 64 explicit natural arguments. Exhaustive zero and
-    successor cases share the visit limit across both arms. The entry or one
-    helper may tail-call itself on a structural predecessor. The entry may reach
-    one recursive helper application through unconditional calls. Its result can
-    feed further arithmetic or earlier functions. A zero/successor recurrence
-    may use its predecessor result in an expression when every other argument is
-    fixed across recursive calls. Loop state is limited to 63 arguments.
-    Compilation failures are errors. *)
+    successor cases share the visit limit across both arms. The entry may
+    recurse on a structural predecessor or reach up to eight recursive helper
+    applications through unconditional calls. Results can feed subsequent calls
+    and arithmetic. A zero/successor recurrence may use its predecessor result
+    in an expression when every other argument is fixed across recursive calls.
+    Loop state is limited to 63 arguments. Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path
     rejects the call, including overflow in a discarded argument. Exceeding
-    4,096 recursive steps per input returns [Scalar.Limit]. *)
+    4,096 recursive steps in total per input returns [Scalar.Limit]. *)
 
 val batch : t -> int array -> (int array, Scalar.error) result
 (** Apply a prepared program to 1 to 4,096 natural inputs in order. Return fresh

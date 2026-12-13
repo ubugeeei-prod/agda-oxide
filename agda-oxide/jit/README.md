@@ -155,11 +155,11 @@ ag2o build --nat -o fib fib.agda
 ```
 
 Both commands that run the program print 0, 1, 55 and 12586269025.
-The entry can call itself in tail position, or reach a single
-tail-recursive helper as above. Every recursive call must pass a
+The entry can call itself in tail position or reach tail-recursive
+helpers as above. Every recursive call must pass a
 predecessor obtained by matching the same argument position. The other
 arguments may change together. The loop carries up to 63 arguments
-and a separate counter allowing 4,096 tail calls for each input.
+and a counter shared by all loops, allowing 4,096 steps per input.
 A base case reached after the last call still runs. An overflow while
 computing the next arguments takes precedence over exhaustion.
 
@@ -231,7 +231,7 @@ print 1, 4, 8 and 32768. The forms `main n = pow 2 n` and
 
 ### Using a recursive result
 
-The entry can continue computing after one unconditional call to a
+The entry can continue computing after an unconditional call to a
 recursive helper. For example, replace the last clause of `power.agda` with
 
 ```agda
@@ -254,10 +254,31 @@ main n = N._+_ n (powerOfTwo n)
 This produces the same three results. The entry can use the original
 input, earlier arithmetic results and the helper's answer together.
 It can also call an earlier nonrecursive function with that answer.
-If the loop exhausts its budget or overflows,
-execution skips the remaining expression and rejects the batch. Two
-recursive calls in the entry and calls inside a helper's case split
-remain unsupported.
+If the loop exhausts its budget or overflows, execution skips the
+remaining expression and rejects the batch.
+
+### Combining recursive calls
+
+A single entry can use up to eight recursive helper applications.
+The helpers can differ, and one result can be an argument to the next.
+For example, keep `pow` and change the last clause to
+
+```agda
+main n = N._+_ (pow 2 n) (pow 3 n)
+```
+
+The same JIT and AOT commands on `0,2,10` now print 2, 13 and 60073.
+The two calls consume a total of `2 * n` steps when both powers fit.
+All loops together have 4,096 steps per input. At zero remaining steps,
+the next loop can return its base case. If it needs another step, both
+commands exit with status 3 and discard the batch.
+
+Only unconditional applications in the entry and its inlined helpers
+can start a loop. A call in a selected arm or inside another loop's
+body cannot start a separate loop. The ordinary 256-visit limit still
+applies to the complete expression.
+
+[Budget proof](nat_jit.agda) · [Two-loop measurements](../../.x/bench/history/2026_12_14_shared_fuel/README.md)
 
 [Exit model](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_loop_result/README.md) · [Calling through helpers](../../.x/bench/history/2026_12_14_loop_wrappers/README.md)
 

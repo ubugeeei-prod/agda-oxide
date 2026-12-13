@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Sequential recursive calls](history/2026_12_14_shared_fuel/README.md) share a single counter. Native preparation grew by 120 OCaml bytes on the one-loop control.
+
 A [recursive call through a helper](history/2026_12_14_loop_wrappers/README.md) retains the 228-byte native loop and costs 368 extra OCaml bytes to prepare.
 
 ## Project coverage

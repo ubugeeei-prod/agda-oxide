@@ -1047,7 +1047,7 @@ int main(void) {
 |});
   it "should preserve loop results and failures through scalar continuations"
     (fun () ->
-      let check body successes overflow =
+      let check ?(exhausted = 4097) body successes overflow =
         let input =
           {|module sample where
 import Agda.Builtin.Nat as N
@@ -1061,6 +1061,10 @@ finish x = N._+_ 4611686018427387900 x
 
 series : N.Nat → N.Nat
 series x = N._+_ x (sum 0 x)
+
+fromSeven : N.Nat → N.Nat
+fromSeven N.zero = 7
+fromSeven (N.suc n) = N.suc (fromSeven n)
 
 main : N.Nat → N.Nat
 main n = |}
@@ -1085,13 +1089,13 @@ main n = |}
               (String.concat ""
                  (List.map (fun (_, x) -> Printf.sprintf "%d\n" x) successes));
             batch 1 ("0," ^ string_of_int overflow) "";
-            batch 3 "0,4097" "");
+            batch 3 ("0," ^ string_of_int exhausted) "");
         let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
         let checks =
           List.map
             (fun (n, x) ->
               Printf.sprintf "  if (agx_entry_nat(%d) != %d) return 1;\n" n x)
-            ((4097, -2) :: (overflow, -1) :: successes)
+            ((exhausted, -2) :: (overflow, -1) :: successes)
         in
         check_object obj.stdout
           ("#include <stdint.h>\n\
@@ -1100,6 +1104,14 @@ main n = |}
       in
       check "N._+_ n (sum 0 n)"
         [ (0, 0); (1, 2); (4096, 8394752); (10, 65) ]
+        max_int;
+      (* Each input gets one budget shared by both calls. *)
+      check ~exhausted:2049 "N._+_ (sum 0 n) (fromSeven n)"
+        [ (0, 7); (2048, 2100231); (10, 72) ]
+        max_int;
+      (* With no fuel left the second base clause must still run. *)
+      check "N._+_ (sum 0 n) (fromSeven (N._-_ 4096 n))"
+        [ (0, 4103); (4096, 8390663) ]
         max_int;
       check "N.suc (series n)" [ (0, 1); (10, 66); (4096, 8394753) ] max_int;
       check "finish (sum 0 n)" [ (0, max_int - 3); (2, max_int) ] 3;
