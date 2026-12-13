@@ -73,6 +73,6 @@ implementation refinement open.
 At 91bc241d, repeat the [four-mode checks](../2026_12_13_package_coverage_14b8bc83/README.md#evaluator-batches)
 on the pinned successes in report order with three workers.
 All four modes reproduced both earlier stdout hashes exactly for
-171 Cubical and 103 agda2hs modules. The dashboard combines the
+171 Cubical and 103 agda2hs modules. The dashboard at 5338e92e combined the
 pinned package report with the [91bc241d CI verification](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49050711064)
 of 4,771 named cases and 138 modules.

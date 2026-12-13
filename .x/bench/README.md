@@ -275,6 +275,8 @@ and they leave native implementation refinement open. Named-case counts include
 the integration suites. These are distinct from language compatibility.
 
 The compatibility card reads the [combined package run at `014ef8eb`](history/2026_12_13_package_coverage_014ef8eb/README.md).
+The [911a0918 reruns](history/2026_12_13_remainder/README.md#pinned-packages)
+reproduced all three outcome files byte for byte.
 It includes the standard library, Cubical and agda2hs. The
 [five-package run at `c4bb382e`](history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 also measured agda-categories and Agda primitives, so its total has a
