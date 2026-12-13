@@ -1201,6 +1201,25 @@ applied = refl
   let identity =
     clause1 "(\"n\" , vArg natT) ∷ []" "vArg (var 0) ∷ []" "var 0 []"
   in
+  it "should preserve live solutions across a clean commit" (fun () ->
+      accepts
+        (run
+           "bindTC (unify h (lit (nat 8))) λ _ → bindTC commitTC λ _ → commitTC"
+        ^ "ok : x ≡ 8\nok = refl\n");
+      accepts
+        (run
+           "catchTC (bindTC (unify h (lit (nat 1))) λ _ → bindTC commitTC λ _ \
+            → typeError []) (unify h (lit (nat 2)))"
+        ^ "ok : x ≡ 2\nok = refl\n"));
+  it "should reject a commit after declaring or defining a function" (fun () ->
+      let error = "Cannot use commitTC after declaring new definitions" in
+      rejects
+        (generating ^ declared "out" ^ "catchTC commitTC (returnTC tt)\n")
+        error;
+      rejects
+        (generating ^ "out : ℕ → ℕ\nunquoteDef out = bindTC (defineFun out "
+       ^ identity ^ ") λ _ → commitTC\n")
+        error);
   let check_swap generator call =
     let options = "{-# OPTIONS --cubical #-}\n" in
     let swap inverse =

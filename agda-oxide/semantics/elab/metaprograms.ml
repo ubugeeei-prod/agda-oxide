@@ -12,6 +12,11 @@
    type error while checking an unquoted term. [catchTC] recovers from it. *)
 exception Failed of string
 
+(* An unquote error, outside the failures handled by catchTC. *)
+exception Commit_after_definition
+
+let commit_error = "Cannot use commitTC after declaring new definitions"
+
 (* Definitions owned by one invocation of the TC interpreter. *)
 type generation = {
   (* Names that [unquoteDecl] or [freshName] made and that are not declared
@@ -22,6 +27,8 @@ type generation = {
   definable : (int, unit) Hashtbl.t;
   (* The names the declaration must leave defined, newest first. *)
   mutable told : int list;
+  (* Reserving a name alone does not declare it. *)
+  mutable dirty : bool;
   (* The names the declaration brings into scope, with their tokens. *)
   mutable scoped : (int * int) list;
   mutable next_key : int;
@@ -723,6 +730,7 @@ let new_generation ~tactic =
     reserved = Hashtbl.create 4;
     definable = Hashtbl.create 4;
     told = [];
+    dirty = false;
     scoped = [];
     next_key = 0;
     tactic;
@@ -784,6 +792,7 @@ let declare_definition r ~postulate argument type_ =
       if ctx.Context.level > 0 then
         Session.Ids.replace e.session.module_parameters id ctx.level;
       if e.root then e.session.definitions <- e.session.definitions + 1;
+      generation.dirty <- true;
       Hashtbl.remove generation.reserved id;
       generation.told <- id :: generation.told;
       if not postulate then (
@@ -1001,6 +1010,7 @@ type continuation =
 let define_function r name_value clauses continuation =
   let e = r.e in
   let generation = generating r "defineFun" in
+  generation.dirty <- true;
   let id = declared_or_reserved r name_value in
   let spelling = spelling_of r id in
   if Hashtbl.mem generation.reserved id then
@@ -1352,6 +1362,13 @@ let rec run r ctx computation continuations =
             (Failed
                "Option --allow-exec needed to call external commands from \
                 macros")
+      | Some "AGDATCMCOMMIT", [] ->
+          (* Agda's checkpoint is read when resuming a blocked computation.
+             Blocking is still refused here. On a completed run the current
+             solutions stay live and catchTC keeps its own rollback point. *)
+          if Lazy.is_val r.generation && (Lazy.force r.generation).dirty then
+            raise Commit_after_definition;
+          proceed r ctx (Core.VCon (r.unit, [])) continuations
       | Some "AGDATCMDEBUGPRINT", [ key; level; parts ] ->
           debug_print r ctx key level parts;
           proceed r ctx (Core.VCon (r.unit, [])) continuations
@@ -1790,8 +1807,10 @@ let run_on_hole r ctx (tactic @ local) hole type_ =
   Fun.protect
     ~finally:(fun () -> e.generated <- generated)
     (fun () ->
-      try capture_operands e execute
-      with Failed message -> Session.fail e r.token message) [@nontail]
+      try capture_operands e execute with
+      | Failed message -> Session.fail e r.token message
+      | Commit_after_definition -> Session.fail e r.token commit_error)
+  [@nontail]
 
 (* The tactic of an omitted argument. *)
 let run_tactic e ctx token tactic hole type_ =
@@ -2031,7 +2050,9 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
       (try
          capture_operands e (fun () ->
              ignore (run r ctx (Session.eval e inner computation) continuation))
-       with Failed message -> Session.fail e token message);
+       with
+      | Failed message -> Session.fail e token message
+      | Commit_after_definition -> Session.fail e token commit_error);
       check_generated r generation);
   List.iter
     (fun (id, name_token) ->

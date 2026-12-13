@@ -704,3 +704,34 @@ module MacroGeneration where
 
   second-defined : audit 1 8 two-helpers ≡ true
   second-defined = refl
+
+-- In a computation that never blocks, a clean commit updates the restart
+-- point without changing the current solutions or the handler's entry.
+module Commit where
+  data Phase : Set where
+    clean dirty : Phase
+
+  data Result : Set where
+    saved : ℕ → ℕ → Result
+    after-definition : Result
+
+  checkpoint : Phase → ℕ → ℕ → Result
+  checkpoint clean current previous = saved current current
+  checkpoint dirty current previous = after-definition
+
+  overwrite : (x y old : ℕ) →
+    checkpoint clean y x ≡ checkpoint clean y old
+  overwrite x y old = refl
+
+  -- The restart point is not the rollback state of catchTC.
+  rollback : Result → ℕ → Result
+  rollback (saved _ _) outer = saved outer outer
+  rollback after-definition _ = after-definition
+
+  undo : (current old outer : ℕ) →
+    rollback (checkpoint clean current old) outer ≡ saved outer outer
+  undo current old outer = refl
+
+  cannot-catch : (current old outer : ℕ) →
+    rollback (checkpoint dirty current old) outer ≡ after-definition
+  cannot-catch current old outer = refl
