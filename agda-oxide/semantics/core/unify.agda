@@ -2810,6 +2810,105 @@ module IntervalConversion where
   _ : convertible (atom 0 ∨ (atom 0 ∧ atom 1)) (atom 0) ≡ true
   _ = refl
 
+  -- Compare interval-valued sections on the two faces of a path.
+  -- Only the selected dimension is fixed. The remaining coordinates,
+  -- including a fresh composition variable, stay arbitrary.
+  module PathBoundary where
+    replace : (ℕ → I) → I → I
+    replace σ i0 = i0
+    replace σ i1 = i1
+    replace σ (atom x) = σ x
+    replace σ (e ∧ f) = replace σ e ∧ replace σ f
+    replace σ (e ∨ f) = replace σ e ∨ replace σ f
+    replace σ (~ e) = ~ replace σ e
+
+    replace-sound : ∀ σ ρ τ → (∀ x → ⟦ σ x ⟧ ρ ≡ τ x) →
+                    ∀ e → ⟦ replace σ e ⟧ ρ ≡ ⟦ e ⟧ τ
+    replace-sound σ ρ τ ok i0 = refl
+    replace-sound σ ρ τ ok i1 = refl
+    replace-sound σ ρ τ ok (atom x) = ok x
+    replace-sound σ ρ τ ok (e ∧ f) =
+      cong₂ _⊓ᵐ_ (replace-sound σ ρ τ ok e) (replace-sound σ ρ τ ok f)
+    replace-sound σ ρ τ ok (e ∨ f) =
+      cong₂ _⊔ᵐ_ (replace-sound σ ρ τ ok e) (replace-sound σ ρ τ ok f)
+    replace-sound σ ρ τ ok (~ e) = cong ¬ᵐ (replace-sound σ ρ τ ok e)
+
+    fix : ℕ → I → ℕ → I
+    fix x v y with x == y
+    ... | true = v
+    ... | false = atom y
+
+    fixed : ∀ x v ρ → ⟦ v ⟧ ρ ≡ ρ x → ∀ y → ⟦ fix x v y ⟧ ρ ≡ ρ y
+    fixed x v ρ eq y with x == y in hit
+    ... | true = trans eq (cong ρ (==-sound x y hit))
+    ... | false = refl
+
+    at : ℕ → I → I → I → Bool
+    at x v e f = convertible (replace (fix x v) e) (replace (fix x v) f)
+
+    at-sound : ∀ x v e f → at x v e f ≡ true →
+               ∀ ρ → ⟦ v ⟧ ρ ≡ ρ x → ⟦ e ⟧ ρ ≡ ⟦ f ⟧ ρ
+    at-sound x v e f ok ρ eq =
+      trans (sym (replace-sound (fix x v) ρ ρ (fixed x v ρ eq) e))
+        (trans (convertible-sound (replace (fix x v) e) (replace (fix x v) f) ok ρ)
+          (replace-sound (fix x v) ρ ρ (fixed x v ρ eq) f))
+
+    On : M → Set
+    On i = (i ⊔ᵐ ¬ᵐ i) ≡ l
+
+    endpoint : ∀ {A : Set} i → On i → (o ≡ i → A) → (l ≡ i → A) → A
+    endpoint o _ lo hi = lo refl
+    endpoint a ()
+    endpoint b ()
+    endpoint l _ lo hi = hi refl
+
+    OnBoundary : ℕ → I → I → Set
+    OnBoundary x e f = ∀ ρ → On (ρ x) → ⟦ e ⟧ ρ ≡ ⟦ f ⟧ ρ
+
+    both : ℕ → I → I → Bool
+    both x e f = at x i0 e f && at x i1 e f
+
+    sound : ∀ x e f → both x e f ≡ true → OnBoundary x e f
+    sound x e f ok ρ on = endpoint (ρ x) on
+      (at-sound x i0 e f (&&-left ok) ρ)
+      (at-sound x i1 e f (&&-right {at x i0 e f} ok) ρ)
+
+    at-complete : ∀ x v e f → (∀ ρ → On (⟦ v ⟧ ρ)) → OnBoundary x e f → at x v e f ≡ true
+    at-complete x v e f on same = convertible-complete (replace σ e) (replace σ f) proof
+      where
+      σ = fix x v
+      τ : (ℕ → M) → ℕ → M
+      τ ρ y = ⟦ σ y ⟧ ρ
+
+      covered : ∀ ρ → On (τ ρ x)
+      covered ρ rewrite ==-refl x = on ρ
+
+      proof : ∀ ρ → ⟦ replace σ e ⟧ ρ ≡ ⟦ replace σ f ⟧ ρ
+      proof ρ = trans (replace-sound σ ρ (τ ρ) (λ _ → refl) e)
+        (trans (same (τ ρ) (covered ρ)) (sym (replace-sound σ ρ (τ ρ) (λ _ → refl) f)))
+
+    complete : ∀ x e f → OnBoundary x e f → both x e f ≡ true
+    complete x e f same rewrite at-complete x i0 e f (λ _ → refl) same
+                              | at-complete x i1 e f (λ _ → refl) same = refl
+
+    -- Both faces matter, and other coordinates must stay free.
+    _ : both 0 (atom 0) i0 ≡ false
+    _ = refl
+
+    _ : both 0 (atom 0) i1 ≡ false
+    _ = refl
+
+    _ : both 1 (atom 0 ∧ (atom 1 ∨ ~ atom 1)) (atom 0) ≡ true
+    _ = refl
+
+    _ : both 1 (atom 0 ∨ ~ atom 0) i1 ≡ false
+    _ = refl
+
+    -- The image of a glued section must still be compared generically.
+    boundary-only : Σ (both 0 (atom 0 ∨ ~ atom 0) i1 ≡ true)
+                      (λ _ → convertible (atom 0 ∨ ~ atom 0) i1 ≡ false)
+    boundary-only = refl , refl
+
 ------------------------------------------------------------------------
 -- Comparing a stuck application spine by spine
 
