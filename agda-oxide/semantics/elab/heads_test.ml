@@ -1577,6 +1577,37 @@ shadow f = apply f true
         (records
        ^ "bad : ∀ {s t : S} → s ≡ t → true ≡ false\nbad p = cong f p\n")
         "!=< true");
+  it "should infer a first projection without evaluating an entire path"
+    (fun () ->
+      let project ty operand =
+        {|{-# OPTIONS --cubical --safe #-}
+module Demo where
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+P = Σ Bool (λ b → b ≡ b)
+p : P
+p = true , (λ _ → true)
+walk : Nat → p ≡ p
+walk zero i = p
+walk (suc n) i = walk n i
+read : I → |}
+        ^ ty ^ "\nread i = walk " ^ operand ^ "\n"
+      in
+      (* Evaluating the principal at a fresh coordinate unfolds every
+         recursive call. The type of fst does not need that value. *)
+      let source = Source.of_string (project "Bool" "10000 i .fst") in
+      ignore (Result.get_ok (Check.run ~max_steps:10_000 source));
+      Test.assert_eq ~expected:Check.Resource
+        (Result.get_error (Check.run ~max_steps:100 source)).kind;
+      accepts ~bare:true
+        (project "Bool" "1 i .fst"
+       ^ "check : (i : I) → read i ≡ true\ncheck i j = true\n");
+      rejects ~bare:true (project "Bool" "true i .fst") "Bool !=< Nat";
+      accepts ~bare:true (project "true ≡ true" "1 i .snd");
+      rejects ~bare:true (project "false ≡ false" "1 i .snd") "!=<");
   it "should resolve an overloaded projection by its principal argument"
     (fun () ->
       let records =

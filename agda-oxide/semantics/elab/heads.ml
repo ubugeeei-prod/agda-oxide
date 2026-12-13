@@ -588,7 +588,7 @@ let postfix_projection e ctx token term type_ projection =
     | _ -> type_
   in
   match (Core.force e.core type_, Ids.find_opt e.session.fields projection) with
-  | VDef (data, spine), Some (record, index) when record = data ->
+  | VDef (data, spine), Some (record, index) when record = data -> (
       if Ids.mem e.session.irrelevant projection then
         irrelevant_projection e token;
       let info = Option.get (datatype_of e data) in
@@ -621,10 +621,25 @@ let postfix_projection e ctx token term type_ projection =
               | _ -> fallback ())
           | _ -> fallback ()
       in
-      ( field,
+      (* The field itself retains the checked principal. Its type often
+         needs only the record parameters, as in [p i .fst]. Computing
+         the entire path here can expand a transport before selection. *)
+      let principal =
         List.fold_left (instantiate_pi e)
-          (Core.global e.core projection).type_value
-          (parameters @ [ eval e ctx term ]) )
+          (Core.global e.core projection).type_value parameters
+      in
+      match Core.force e.core principal with
+      | VPi (_, _, closure) ->
+          let argument =
+            if
+              e.core.operand_capture = None
+              && (not (Core.rewriting_active e.core))
+              && Core.term_slots 0 closure.body land 1 = 0
+            then VDef (Core.erased, [])
+            else eval e ctx term
+          in
+          (field, Core.instantiate e.core closure argument)
+      | _ -> raise (Internal "expected a function type"))
   | other, _ ->
       fail e token
         (Printf.sprintf "%s is not a field of %s" name (show e ctx other))
