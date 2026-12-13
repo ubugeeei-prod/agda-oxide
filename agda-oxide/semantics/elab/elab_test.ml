@@ -1439,6 +1439,50 @@ module _ (A : I → Set) (x y : (i : I) → A i) (p q : x i0 ≡ y i0) where
       in
       Source_cases.accepts ~options ~bare:true (source "p");
       Source_cases.rejects ~options ~bare:true (source "q") "!=<");
+  it "should observe constructor tags through indexed transport" (fun () ->
+      let source =
+        {|{-# OPTIONS --cubical --safe #-}
+module Demo where
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+
+module _ (A : Set) where
+  data R : A → A → Set where
+    eq : {x y : A} → x ≡ y → R x y
+    lt : {x y : A} → R x y
+  wrap : {x y : A} → R x y → Bool → R x y
+  wrap (eq _) _ = lt
+  wrap lt _ = lt
+  tag : {x y : A} → R x y → Bool
+  tag (eq _) = false
+  tag lt = true
+  move : (x y : A) → x ≡ y → R x y → R y y
+  move x y p r = primTransp (λ i → R (p i) y) i0 r
+|}
+      in
+      let check goal = Source_cases.accepts ~bare:true (source ^ goal) in
+      let reject goal =
+        Source_cases.rejects ~bare:true (source ^ goal) "at the endpoint i0"
+      in
+      check
+        {|  direct : (x y : A) (p : x ≡ y) → tag (move x y p (eq p)) ≡ false
+  direct x y p i = false
+  test : (x y : A) (p : x ≡ y) → tag (wrap (move x y p (eq p)) true) ≡ true
+  test x y p i = true
+|};
+      reject
+        {|  test : (x y : A) (p : x ≡ y) → tag (wrap (move x y p (eq p)) true) ≡ false
+  test x y p i = false
+|};
+      reject
+        {|  test : (x y : A) (p : x ≡ y) → move x y p lt ≡ lt
+  test x y p i = lt
+|};
+      reject
+        {|  test : (x y : A) (p : x ≡ y) (r : R x y) → tag (wrap (move x y p r) true) ≡ true
+  test x y p r i = true
+|});
   it "should split on a point of a transported loop" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source base endpoint =

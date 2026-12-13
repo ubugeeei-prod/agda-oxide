@@ -980,6 +980,115 @@ let diagonal_leaf st id body =
         | Null -> false)
     | _ -> false
 
+(* Recognize just the checked trees whose output constructor is known
+   without reading a branch payload. Bound each telescope and clause. *)
+module Index_tag = struct
+  exception Unknown
+
+  let require cond = if not cond then raise Unknown
+
+  let ordinary st d =
+    let g = global st d in
+    match g.definition with
+    | Datatype info when info.defined && not (g.sealed || info.record) -> info
+    | _ -> raise Unknown
+
+  let rec target st count = function
+    | Pi (_, _, body) when count > 0 ->
+        tick st;
+        target st (count - 1) body
+    | ty when count = 0 -> ty
+    | _ -> raise Unknown
+
+  (* Every point must return the declared datatype. The indexed
+     case uses the first two fields in order, without any patterns.
+     Inspect the result of each telescope to exclude path constructors. *)
+  let points st d info =
+    let rec applied n = function
+      | Def h -> h = d && n = 0
+      | App (t, _) when n > 0 ->
+          tick st;
+          applied (n - 1) t
+      | _ -> false
+    in
+    require (Array.length info.constructors <= 32 && info.parameters <= 62);
+    (match target st (info.parameters + info.indices) (global st d).type_ with
+    | Sort (Universe _) -> ()
+    | _ -> raise Unknown);
+    Array.iter
+      (fun c ->
+        let meta = constructor_info st c in
+        let arity = meta.parameters + meta.fields in
+        require (arity <= 64 && not (global st c).sealed);
+        let result = target st arity (global st c).type_ in
+        match (info.indices, result) with
+        | 0, t -> require (applied meta.parameters t)
+        | 2, App (App (head, Var x), Var y)
+          when meta.fields >= 2 && x = meta.fields - 1 && y = meta.fields - 2 ->
+            require (applied meta.parameters head)
+        | _ -> raise Unknown)
+      info.constructors
+
+  let indexed st d =
+    let info = ordinary st d in
+    require (info.indices = 2);
+    points st d info
+
+  let root st f =
+    let g = global st f in
+    match g.definition with
+    | Function { tree = Some t; builtin = None; _ } when not g.sealed -> t
+    | _ -> raise Unknown
+
+  let rec split st k = function
+    | Bind t when k < 64 ->
+        tick st;
+        split st (k + 1) t
+    | Split { slot; data; branches; _ } when k > 0 && slot = k - 1 ->
+        (k, data, branches)
+    | _ -> raise Unknown
+
+  let select st d branches c extra result =
+    let ci = constructor_info st c in
+    require (ci.datatype = d && not (global st c).sealed);
+    let rec leaf n extra t =
+      if n = 0 then raise Unknown;
+      tick st;
+      match t with
+      | Bound (Var _, t) -> leaf (n - 1) extra t
+      | Bind t when extra > 0 -> leaf (n - 1) (extra - 1) t
+      | Body body when extra = 0 ->
+          let rec head n = function
+            | App (t, _) when n < 64 ->
+                tick st;
+                head (n + 1) t
+            | Con c
+              when (constructor_info st c).datatype = result
+                   && (constructor_info st c).fields = n
+                   && not (global st c).sealed ->
+                c
+            | _ -> raise Unknown
+          in
+          head 0 body
+      | _ -> raise Unknown
+    in
+    match Iarray.get branches ci.ordinal with
+    | Some (n, t) when n = ci.fields -> leaf 64 extra t
+    | _ -> raise Unknown
+
+  let candidate st data = function
+    | VBlocked (f, _, blocker) when blocker = rigid && f >= 0 -> (
+        let n = (datatype_info st data).indices in
+        (n = 0 || n = 2)
+        &&
+        match (global st f).definition with
+        | Function { tree = Some _; _ } -> true
+        | _ -> false)
+    | VDef (f, _) ->
+        f = st.faces.transport && (datatype_info st data).indices = 2
+    | _ -> false
+end
+
 type readback_query =
   | Parent of int
   | Pending of (int -> bool)
@@ -3524,6 +3633,91 @@ and identity_index st names data con endpoint proof =
   in
   view 8 proof
 
+(* Indexed transport does not expose its payload. A final case split
+   returning a closed point can still observe the constructor selected
+   by Agda's index transport clauses. Follow just that ordinal through
+   constructor-producing splits. Never construct intermediate values. *)
+and observed_tag st id data slot scrutinee =
+  let open Index_tag in
+  (* Check the head on neutral inputs. A result family computing
+     by case analysis on the transported value is not sufficient. *)
+  let rec codomain i n result value =
+    tick st;
+    match force st value with
+    | VPi (_, _, c) when n > 0 ->
+        codomain (i + 1) (n - 1) result (instantiate st c (VRigid (i, [])))
+    | VDef (d, _) when n = 0 && d = result -> ()
+    | _ -> raise Unknown
+  in
+  let rec tag depth moved d v =
+    if depth = 0 then raise Unknown;
+    tick st;
+    match force st v with
+    | VCon (c, xs)
+      when moved
+           && (constructor_info st c).datatype = d
+           && List.compare_length_with xs (constructor_info st c).fields = 0 ->
+        c
+    | VDef (f, [ EApp base; EApp face; EApp line; EApp _ ])
+      when f = st.faces.transport -> (
+        require (interval_endpoint st (force st face) = Some Interval_zero);
+        (* A neutral base has no observable tag. Look for the point
+           before opening any families or codomains along the way. *)
+        let c = tag (depth - 1) true d base in
+        indexed st d;
+        let size = transport_bound st line in
+        match force st (apply st line (VRigid (size, []))) with
+        | VDef (head, EApp _ :: EApp _ :: params) when head = d ->
+            require
+              (List.for_all
+                 (function
+                   | EApp v -> not (mentions_parent st size v) | _ -> false)
+                 params);
+            c
+        | _ -> raise Unknown)
+    | VBlocked (f, sp, k) when k = rigid && f >= 0 ->
+        let count, src, branches = split st 0 (root st f) in
+        require
+          ((ordinary st src).indices = 2
+          && List.compare_length_with sp 65 <= 0
+          && List.for_all (function EApp _ -> true | _ -> false) sp);
+        let n = List.length sp in
+        require (n = count || n = count + 1);
+        (* Spines store the latest argument first. *)
+        let arg =
+          match List.nth sp (n - count) with EApp v -> v | _ -> raise Unknown
+        in
+        let c = tag (depth - 1) moved src arg in
+        indexed st src;
+        codomain 0 n d (global st f).type_value;
+        select st src branches c (n - count) d
+    | _ -> raise Unknown
+  in
+  try
+    let n, src, branches = split st 0 (root st id) in
+    require (n = slot + 1 && src = data);
+    match target st n (global st id).type_ with
+    | Def d ->
+        let info = ordinary st d in
+        require
+          (info.parameters = 0 && info.indices = 0
+          && Array.length info.constructors <= 32
+          && Array.for_all
+               (fun c -> (constructor_info st c).fields = 0)
+               info.constructors
+          &&
+          match (global st d).type_value with
+          | VSort (VUniverse _) -> true
+          | _ -> false);
+        let c = tag 32 false data scrutinee in
+        points st d info;
+        let source = ordinary st data in
+        if source.indices = 0 then points st data source;
+        let out = select st data branches c 0 d in
+        This (eval st [] (Con out))
+    | _ -> Null
+  with Unknown -> Null
+
 and split_index_transport st fn data slot env args =
   let root = global st fn in
   let info = datatype_info st data in
@@ -3735,6 +3929,15 @@ and run st id tree env size arguments all =
                 | _ -> false)
              && (datatype_info st data).indices = 1 -> (
           match split_index_transport st id data slot env arguments with
+          | This result -> result
+          | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
+      | (VBlocked _ | VDef _) as v
+        when st.faces.transport >= 0 && id >= 0 && slot < 64
+             && size = slot + 1
+             && arguments = [] && st.operand_capture = None
+             && (not (rewriting_active st))
+             && Index_tag.candidate st data v -> (
+          match observed_tag st id data slot v with
           | This result -> result
           | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
       | VBlocked (_, _, blocker) ->
