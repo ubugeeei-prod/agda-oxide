@@ -3648,6 +3648,16 @@ let () =
       require (copy != held) "merged the independent capture";
       assert_eq ~expected:held copy;
       assert_eq ~expected:false (accepts [ copy ]);
+      let applied tail =
+        let path = Term.VDef (0, tail) in
+        lam [ path; dead ] (Term.Var 1)
+      in
+      let captured = applied [ Term.EApp held; Term.EApp copy ] in
+      assert_eq ~expected:true (Eval.glue_inputs captured 2 [ held ]);
+      assert_eq ~expected:false (Eval.glue_inputs captured 2 [ copy ]);
+      assert_eq ~expected:false (Eval.glue_inputs captured 2 [ dead ]);
+      let projected = applied [ Term.EProj (0, 0); Term.EApp held ] in
+      assert_eq ~expected:false (Eval.glue_inputs projected 2 [ held ]);
       let copies = List.init 8 (fun _ -> held) in
       assert_eq ~expected:true (accepts copies);
       assert_eq ~expected:false (accepts (held :: copies));

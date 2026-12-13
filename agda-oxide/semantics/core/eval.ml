@@ -1096,9 +1096,10 @@ let glue_image_field st id =
       binders 5 tree
   | _ -> Term.Ordinary_call
 
-(* [transport_bound] already covered live captures of the family, including
-   the fields of a captured pair. Look through one forwarding lambda.
-   A new or unrecognised input needs ordinary readback. *)
+(* [transport_bound] visits live captures, including constructor fields
+   and the arguments of a neutral definition. Check only a pair's fields
+   or the last argument, which is first in the reversed spine. Look
+   through one forwarding lambda. Other inputs need ordinary readback. *)
 let glue_inputs family size inputs =
   let source =
     match family with
@@ -1117,6 +1118,7 @@ let glue_inputs family size inputs =
                ||
                match x with
                | Term.VCon (_, [ a; b ]) -> value == a || value == b
+               | Term.VDef (_, Term.EApp last :: _) -> value == last
                | _ -> false)
             || captured value (mask asr 1) (limit - 1) xs
         | _ -> false
@@ -3819,22 +3821,43 @@ and variable_bound st live value =
         visit bound value)
       else (
         if Array.length !seen = 0 then start ();
-        let index = Hashtbl.hash value land 255 in
-        if Array.length !levels <> 0 then (
-          if !seen.(index) == value then Int.max bound !levels.(index)
-          else
-            let result = visit 0 value in
-            !seen.(index) <- value;
-            !levels.(index) <- result;
-            Int.max bound result)
-        else if !seen.(index) == value then bound
+        if Array.length !levels <> 0 then shared bound value
         else
-          let result = visit bound value in
-          !seen.(index) <- value;
-          result)
+          let index = Hashtbl.hash value land 255 in
+          if !seen.(index) == value then bound
+          else
+            let result = visit bound value in
+            !seen.(index) <- value;
+            result)
     in
     st.depth <- st.depth - 1;
     bound
+  (* Rebuilt families repeatedly collide in the bounded hash. Keep four
+     recent results per bucket, in the original 256 slots. A leaf cannot
+     save a step on the next visit. Only publish after the walk returns. *)
+  and shared bound value =
+    match value with
+    | Term.VRigid (_, []) | Term.VDef (_, []) | Term.VLit _ | Term.VCon (_, [])
+      ->
+        visit bound value
+    | _ ->
+        let keys = !seen and bounds = !levels in
+        let slot = Hashtbl.hash value land 63 * 4 in
+        let hit = find keys value slot (slot + 4) in
+        if hit >= 0 then Int.max bound bounds.(hit)
+        else
+          let before = st.fuel in
+          let result = visit 0 value in
+          if st.fuel < before then (
+            Array.blit keys slot keys (slot + 1) 3;
+            Array.blit bounds slot bounds (slot + 1) 3;
+            keys.(slot) <- value;
+            bounds.(slot) <- result);
+          Int.max bound result
+  and find keys value i stop =
+    if i = stop then -1
+    else if keys.(i) == value then i
+    else find keys value (i + 1) stop
   and visit bound value =
     (* The original transport and its eliminations bound every free
        variable in the projected function. Keep the body suspended. *)

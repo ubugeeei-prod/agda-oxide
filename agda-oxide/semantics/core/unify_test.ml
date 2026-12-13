@@ -215,6 +215,33 @@ let () =
       Unify.set_solution st meta (variable 41);
       ignore (read 42));
 
+  it "should keep four exact bounds for colliding transport subtrees" (fun () ->
+      let st = Term.create () in
+      let shared = List.init 32 (fun i -> Term.VLit (Term.Nat i)) in
+      let tree i = Term.VCon (Term.erased, shared @ [ variable i ]) in
+      let trees = Array.init 5 tree in
+      Array.iter
+        (fun t -> equal_int ~expected:(Hashtbl.hash trees.(0)) (Hashtbl.hash t))
+        trees;
+      let read i =
+        let before = Term.remaining_steps st in
+        equal_int ~expected:(i + 1) (Eval.transport_bound st trees.(i));
+        before - Term.remaining_steps st
+      in
+      Eval.with_record_lines st (fun () ->
+          let warm = Term.VCon (Term.erased, List.init 256 variable) in
+          equal_int ~expected:256 (Eval.transport_bound st warm);
+          for i = 0 to 3 do
+            require (read i > 1) "accepted a hash match without identity"
+          done;
+          for i = 0 to 3 do
+            equal_int ~expected:1 (read i)
+          done;
+          require (read 4 > 1) "reused a different subtree bound";
+          equal_int ~expected:1 (read 1);
+          require (read 0 > 1) "kept the oldest subtree beyond capacity");
+      require (read 4 > 1) "reused a bound outside its scope");
+
   it "should compare copies of shared captures only inside one conversion"
     (fun () ->
       List.iter
