@@ -29,7 +29,7 @@ let is_level e (ctx : ctx) index =
       | _ -> false)
   | _ -> false
 
-let rec bind_generalized e ctx bound index =
+let rec bind_generalized e ctx aliases bound index =
   if List.exists (fun (other, _) -> Int.equal other index) !bound then ctx
   else
     let variable = e.session.generalizables.(index) in
@@ -38,18 +38,15 @@ let rec bind_generalized e ctx bound index =
           let captured = captured_context origin variable ctx in
           List.rev (generalized origin captured [] variable.variable_type []))
     in
-    (* A level already bound by this telescope is shared. Otherwise a level
-       mentioned by a variable's type belongs to that variable: [A] and [B]
-       of type [Set a] each get one. *)
+    (* Even a level explicitly mentioned earlier in the telescope is
+       instantiated afresh when it occurs in a variable's type. *)
     let own, shared =
-      List.partition
-        (fun (index, _) ->
-          (not (List.mem_assoc index !bound)) && is_level e ctx index)
-        dependencies
+      List.partition (fun (index, _) -> is_level e ctx index) dependencies
     in
+    let spelling = variable_spelling aliases index variable in
     let ctx =
       List.fold_left
-        (fun ctx (index, _) -> bind_generalized e ctx bound index)
+        (fun ctx (index, _) -> bind_generalized e ctx aliases bound index)
         ctx shared
     in
     let first_own = ctx.level in
@@ -59,7 +56,7 @@ let rec bind_generalized e ctx bound index =
           let level = e.session.generalizables.(index) in
           bind e ctx ""
             {
-              name = variable.variable ^ "." ^ level.variable;
+              name = spelling ^ "." ^ level.variable;
               visibility = Implicit;
               irrelevant = false;
               erased = false;
@@ -107,7 +104,9 @@ let rec bind_generalized e ctx bound index =
     in
     let bind_variable ctx type_ =
       bound := (index, ctx.level) :: !bound;
-      bind e ctx variable.variable variable.variable_binder type_
+      bind e ctx spelling
+        { variable.variable_binder with name = spelling }
+        type_
     in
     match open_levels with
     | [] -> bind_variable ctx (eval e ctx type_)
@@ -158,6 +157,14 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
         | None -> found
       in
       List.rev found
+  in
+  (* Resolve renamings by declaration identity. Two imports may have
+     declared different variables with the same original spelling. *)
+  let aliases =
+    List.filter
+      (fun (index, spelling) ->
+        spelling <> e.session.generalizables.(index).variable)
+      found
   in
   let rec bind_group ctx shared = function
     | [] -> ctx
@@ -276,7 +283,9 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
       (* A parameter such as [Reflexive R] can equate the types of the
          arguments of [R] before they become module parameters. *)
       let mark = Core.meta_count e.core in
-      let scope = Generalization.new_scope ~share_levels:true ~mark ctx token in
+      let scope =
+        Generalization.new_scope ~telescope_aliases:aliases ~mark ctx token
+      in
       let previous = e.generalizing in
       e.generalizing <- Some scope;
       let inner = bind_group ctx None params in
@@ -316,7 +325,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
       let bound = ref [] in
       let outer =
         List.fold_left
-          (fun ctx (index, _) -> bind_generalized e ctx bound index)
+          (fun ctx (index, _) -> bind_generalized e ctx aliases bound index)
           ctx found
       in
       bind_group outer None params

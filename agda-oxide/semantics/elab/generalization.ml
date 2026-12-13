@@ -720,6 +720,9 @@ let variable_parameters e (g : generalization) mark name term =
   if Core.meta_count e.core > mark then
     inherit_dependencies e g.outer g name (open_metas e (zonk e g.outer term))
 
+let variable_spelling aliases index variable =
+  Option.value (List.assoc_opt index aliases) ~default:variable.variable
+
 (* The metavariable that stands for a generalizable variable in the
    signature being elaborated. The variables its type mentions are made for
    it alone, and named after it. *)
@@ -734,11 +737,12 @@ let instance e index =
       | None ->
           let variable = e.session.generalizables.(index) in
           let name =
-            if g.owner = "" then variable.variable
+            if g.owner = "" then
+              variable_spelling g.telescope_aliases index variable
             else g.owner ^ "." ^ variable.variable
           in
           let instances = g.instances and owner = g.owner in
-          g.instances <- Option.value g.telescope_levels ~default:[];
+          g.instances <- [];
           g.owner <- name;
           let mark = Core.meta_count e.core in
           (* Settle only what the variable's type leaves. An implicit
@@ -774,24 +778,16 @@ let instance e index =
               then
                 g.annotated_variables <- (id, binder) :: g.annotated_variables
           | _ -> raise (Internal "a generalizable variable's metavariable"));
-          let entry = (index, meta, type_) in
-          g.instances <- entry :: g.instances;
-          (match g.telescope_levels with
-          | Some levels when owner = "" -> (
-              match Core.force e.core type_ with
-              | VDef (id, []) when id = Core.level_type ->
-                  g.telescope_levels <- Some (entry :: levels)
-              | _ -> ())
-          | _ -> ());
+          g.instances <- (index, meta, type_) :: g.instances;
           (meta, type_))
 
-let new_scope ?(share_levels = false) ~mark outer token =
+let new_scope ?(telescope_aliases = []) ~mark outer token =
   {
     outer;
     token;
     mark;
     instances = [];
-    telescope_levels = (if share_levels then Some [] else None);
+    telescope_aliases;
     created = [];
     annotated_variables = [];
     owner = "";

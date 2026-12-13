@@ -52,7 +52,7 @@ bad = M.X ℕ
       rejects (local "x = x") "not in scope: x";
       rejects (local "x : ℕ; x = true") "Bool !=< Nat";
       rejects (local "x : ℕ") "missing definition of x");
-  it "should retain lexical parameters and share earlier telescope levels"
+  it "should retain lexical parameters and separate a variable's own level"
     (fun () ->
       accepts
         {|
@@ -81,9 +81,64 @@ module Shared (A : Set a) (x : Carrier) where
   value : Carrier
   value = x
 
-shared : Shared.value {lzero} {ℕ} ℕ 0 ≡ 0
+shared : Shared.value {lzero} {lzero} {ℕ} ℕ 0 ≡ 0
 shared = refl
-|});
+|};
+      rejects
+        (levels
+       ^ "module M (X : Set a) (x : A) where\n  bad : Set a\n  bad = A\n")
+        "!=<");
+  it "should bind renamed telescope variables by their first local spelling"
+    (fun () ->
+      let modules =
+        [
+          ( "Vars",
+            "module Vars where\n\
+             open import Agda.Primitive\n\
+             variable\n\
+            \  ℓ r : Level\n\
+            \  A : Set ℓ\n" );
+        ]
+      in
+      let header =
+        "open import Agda.Primitive\n\
+         open import Vars renaming (ℓ to a; r to b; A to T)\n"
+      in
+      let module_ =
+        header ^ "module M (F : Set a → Set b) where\n  level : Level\n"
+      in
+      let result = module_ ^ "  level = a\n" in
+      accepts ~modules
+        (result
+       ^ {|
+  record R : Set (lsuc a ⊔ b) where
+    field carrier : ∀ {A} → F A
+go : Level
+go = M.level {a = lzero} {b = lzero} (λ X → X)
+|}
+        );
+      rejects ~modules (module_ ^ "  level = ℓ\n") "not in scope: ℓ";
+      rejects ~modules
+        (result ^ "go : Level\ngo = M.level {ℓ = lzero} {r = lzero} (λ X → X)\n")
+        "unexpected hidden argument";
+      accepts ~modules
+        (header
+       ^ {|
+module Different (X : Set a) (x : T) where
+  value : T
+  value = x
+check : Level
+check = Different.value {lsuc lzero} {lzero} {Level} Set lzero
+record Carrier : Set (lsuc a) where
+  field Type : Set a
+spec : Set₁
+spec = Carrier {a = lzero}
+|}
+        );
+      rejects ~modules
+        (header
+       ^ "module M (X : Set a) (x : T) where\n  bad : Set a\n  bad = T\n")
+        "!=<");
   it "should ensure that module parameters are generalized" (fun () ->
       let variables =
         "open import Agda.Primitive using (Level)\n\

@@ -585,8 +585,9 @@ type generalization = {
   mark : int;
   (* The variables the signature, or the type now being elaborated, names. *)
   mutable instances : (int * value * value) list;
-  (* A module can reuse a level that an earlier written parameter mentions. *)
-  mutable telescope_levels : (int * value * value) list option;
+  (* A parameter telescope retains the first local spelling of a renamed
+     variable. The declaration's own environment still uses its old names. *)
+  telescope_aliases : (int * string) list;
   (* Every metavariable made, newest first: its name and type. *)
   mutable created : (int * string * value) list;
   (* Non-default binders, keyed by the variable's own metavariable. *)
