@@ -436,6 +436,7 @@ type definition =
    Native handles and promotion counters belong to a single evaluator. *)
 type call_plan =
   | Ordinary_call
+  | Pair_member of { owner : int; source : tree; sibling : tree }
   | Field_call of {
       after_first : tree;
       remaining_binders : int;

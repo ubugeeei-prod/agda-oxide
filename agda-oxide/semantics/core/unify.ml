@@ -309,6 +309,36 @@ let rec compute_nonvariant ~aliases st id =
 
 let nonvariant_slots = 64
 
+(* A shared parameter is unused only if neither field observes it.
+   Keep later arguments local to the selected field. Inspect one sibling
+   directly so the two helpers never ask each other for a joint mask. *)
+let field_nonvariant st id =
+  let mask = compute_nonvariant ~aliases:true st id in
+  let field = global st id in
+  match (field.call_plan, field.definition) with
+  | Pair_member member, Function { tree = Some tree; builtin = None; _ }
+    when mask <> 0 && tree == member.source && not field.sealed -> (
+      let owner = global st member.owner in
+      match (owner.call_plan, owner.definition) with
+      | Pair_call pair, Function { tree = Some source; builtin = None; _ }
+        when source == pair.source && (not owner.sealed)
+             && (id = pair.first || id = pair.second)
+             && not (global st pair.record).sealed -> (
+          let other = if id = pair.first then pair.second else pair.first in
+          let shared = (1 lsl min max_polarity_arguments pair.arity) - 1 in
+          match global st other with
+          | {
+           sealed = false;
+           definition = Function { tree = Some body; builtin = None; _ };
+           _;
+          }
+            when body == member.sibling && mask land shared <> 0 ->
+              mask
+              land (lnot shared lor compute_nonvariant ~aliases:true st other)
+          | _ -> mask)
+      | _ -> mask)
+  | _ -> mask
+
 (* A conversion fixes visible definitions, their types and aliases.
    Reuse only at the entry solutions. Alias recursion has different
    semantics and never consults or populates these slots. *)
@@ -331,14 +361,14 @@ let nonvariant_arguments st id =
           mask
       | _ ->
           let before = st.fuel in
-          let mask = compute_nonvariant ~aliases:true st id in
+          let mask = field_nonvariant st id in
           (* A hit costs one step. Skip cheaper or incomplete analyses. *)
           if before - st.fuel > 1 then (
             if Array.length cache.nonvariant = 0 then
               cache.nonvariant <- Array.make nonvariant_slots None;
             cache.nonvariant.(slot) <- Some (id, tree, mask));
           mask)
-  | _ -> compute_nonvariant ~aliases:true st id
+  | _ -> field_nonvariant st id
 
 (* A sealed function waits for clauses it is not shown here, which no
    equation can supply: its applications are stuck for good. *)

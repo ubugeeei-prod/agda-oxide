@@ -47,6 +47,37 @@ record Box : Set where
 open Box
 |}
   in
+  it "should compare shared arguments used by a sibling copattern" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source other argument endpoint =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+record Pack : Set where
+  field
+    run : Bool → Nat
+    other : Nat
+open Pack
+skip : Nat → Nat
+skip _ = zero
+build : Nat → Pack
+build n .run true = zero
+build n .run false = 1
+build n .other = %s
+refl : {x : Nat} → x ≡ x
+refl {x} i = x
+goal : (n : Nat) (x : Bool) → run (build n) x ≡ run (build %s) x
+goal n x = refl {run (build %s) x}
+|}
+          other endpoint argument
+      in
+      accepts ~options ~bare:true (source "n" "_" "n");
+      let reject program = rejects ~options ~bare:true program in
+      reject (source "n" "n" "1") "!=<";
+      reject (source "zero" "_" "n") "unsolved metavariable";
+      reject (source "skip n" "_" "n") "unsolved metavariable");
   it "should respect source order across interleaved field helpers" (fun () ->
       accepts ~options
         (box

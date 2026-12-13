@@ -1165,4 +1165,23 @@ let define e id (parts : part list) check =
           List.iter (fun ((fn : function_), tree) -> fn.tree <- tree) hidden)
         (fun () -> check part);
       defined := part :: !defined)
-    parts
+    parts;
+  (* A copattern definition shares its original parameters across
+     clauses. Link the checked helpers after both fields are visible. *)
+  match (Core.global e.core id).call_plan with
+  | Pair_call plan -> (
+      let first = Core.global e.core plan.first in
+      let second = Core.global e.core plan.second in
+      let link field source sibling =
+        match field.call_plan with
+        | Ordinary_call ->
+            field.call_plan <- Pair_member { owner = id; source; sibling }
+        | _ -> ()
+      in
+      match (first.definition, second.definition) with
+      | ( Function { tree = Some a; builtin = None; _ },
+          Function { tree = Some b; builtin = None; _ } ) ->
+          link first a b;
+          link second b a
+      | _ -> ())
+  | _ -> ()
