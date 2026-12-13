@@ -21,6 +21,7 @@ let () =
           [ "--partial"; "--check" ];
           [ "--seed"; "--check" ];
           [ "--resume"; "--check" ];
+          [ "--wrapped"; "--check" ];
           [ "--primitive"; "--check" ];
           [ "--fixed"; "--check" ];
         ]);

@@ -1059,6 +1059,9 @@ sum a (N.suc n) = sum (N._+_ a (N.suc n)) n
 finish : N.Nat → N.Nat
 finish x = N._+_ 4611686018427387900 x
 
+series : N.Nat → N.Nat
+series x = N._+_ x (sum 0 x)
+
 main : N.Nat → N.Nat
 main n = |}
           ^ body ^ "\n"
@@ -1098,6 +1101,7 @@ main n = |}
       check "N._+_ n (sum 0 n)"
         [ (0, 0); (1, 2); (4096, 8394752); (10, 65) ]
         max_int;
+      check "N.suc (series n)" [ (0, 1); (10, 66); (4096, 8394753) ] max_int;
       check "finish (sum 0 n)" [ (0, max_int - 3); (2, max_int) ] 3;
       check "N._*_ (sum 0 n) 0" [ (0, 0); (4096, 0) ] max_int);
   it "should discard overflow in an unselected nested natural case" (fun () ->

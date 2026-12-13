@@ -24,6 +24,22 @@ main : N.Nat → N.Nat
 main n = |}
    ^ call ^ "\n")
 
+let wrapped =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat → N.Nat
+sum a N.zero = a
+sum a (N.suc n) = sum (N._+_ a (N.suc n)) n
+
+series : N.Nat → N.Nat
+series k = sum 0 k
+
+main : N.Nat → N.Nat
+main n = N._+_ n (series (N._-_ n 1))
+|}
+
 let partial =
   Source.of_string
     {|module sample where
@@ -65,6 +81,7 @@ let () =
     match Array.to_list Sys.argv with
     | _ :: "--seed" :: args -> (offset "sum n (N._-_ n 1)", args)
     | _ :: "--resume" :: args -> (offset "N._+_ n (sum 0 (N._-_ n 1))", args)
+    | _ :: "--wrapped" :: args -> (wrapped, args)
     | _ :: "--partial" :: args -> (partial, args)
     | _ :: "--primitive" :: args -> (primitive, args)
     | _ :: "--fixed" :: args -> (fixed, args)
@@ -124,5 +141,5 @@ let () =
       done
   | _ ->
       invalid_arg
-        "usage: tail_calls [--primitive|--fixed|--partial|--seed|--resume] \
-         [--check]"
+        "usage: tail_calls \
+         [--primitive|--fixed|--partial|--seed|--resume|--wrapped] [--check]"

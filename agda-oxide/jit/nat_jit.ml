@@ -27,6 +27,13 @@ type plan = { slots : int; body : block; loop : loop option }
 let reentries = 4096
 let exhausted = Scalar.Limit "natural recursion budget exhausted"
 
+(* Only the unconditional instruction stream of the entry can be split
+   around a recursive call. Inlining a helper preserves its caller's site. *)
+type call_site =
+  | Nested
+  | Available
+  | Suspended of operand array * int * instruction list
+
 exception Recursive of int
 
 (* Only a saturated call at the root of a clause can replace the state.
@@ -79,12 +86,15 @@ let build checked entry target =
   in
   (* Each branch reads the preceding registers and writes its own slots.
      Both share the admission budget, even if the test is a literal. *)
+  let site = ref Nested in
   let block build =
-    let previous = !instructions in
+    let previous = !instructions and parent = !site in
+    site := Nested;
     instructions := [];
     let output = build () in
     let steps = Array.of_list (List.rev !instructions) in
     instructions := previous;
+    site := parent;
     { steps; output }
   in
   let earlier ~owner id =
@@ -116,20 +126,20 @@ let build checked entry target =
         if target = None then raise_notrace (Recursive id);
         Scalar.unsupported "expected recursion in the successor clause"
   in
-  (* Only a direct call in the single body of the entry can cut the
-     instruction stream here. Earlier helpers have their own owner and
-     may contain branches. Never lift a call out of a selected arm. *)
-  let suspended = ref None in
-  let rec call owner id args =
+  let rec call id args =
     match target with
-    | Some fn when owner = entry && fn = id ->
-        if Option.is_some !suspended then
-          Scalar.unsupported "expected a single recursive helper call";
-        let slot = !count in
-        incr count;
-        suspended := Some (Array.of_list args, slot, !instructions);
-        instructions := [];
-        Register slot
+    | Some fn when fn = id -> (
+        match !site with
+        | Nested ->
+            Scalar.unsupported "expected an unconditional recursive helper call"
+        | Suspended _ ->
+            Scalar.unsupported "expected a single recursive helper call"
+        | Available ->
+            let slot = !count in
+            incr count;
+            site := Suspended (Array.of_list args, slot, !instructions);
+            instructions := [];
+            Register slot)
     | _ -> invoke id args
   and invoke ?loop id arguments =
     let arity = List.length arguments in
@@ -211,7 +221,7 @@ let build checked entry target =
     | Core.App (Core.Def id, argument) ->
         earlier ~owner id;
         let arg = read owner env argument in
-        call owner id [ arg ]
+        call id [ arg ]
     | Core.App (Core.App (Core.Def id, x), y) when id = owner ->
         visit ();
         recurrence id env [ x; y ]
@@ -223,7 +233,7 @@ let build checked entry target =
         match Scalar.definition checked id with
         | _, Core.Function { builtin = Some _; _ } ->
             emit (Scalar.arithmetic checked datatype id) left right
-        | _ -> call owner id [ left; right ])
+        | _ -> call id [ left; right ])
     | Core.App (head, last) ->
         (* The unary and binary cases avoid building an argument spine.
            For longer calls, evaluate from the first argument to the last
@@ -236,7 +246,7 @@ let build checked entry target =
           | Core.Def id when id = owner -> recurrence id env args
           | Core.Def id ->
               earlier ~owner id;
-              call owner id (List.map (read owner env) args)
+              call id (List.map (read owner env) args)
           | _ ->
               Scalar.unsupported
                 "expected a first-order natural call with at most 64 arguments"
@@ -310,10 +320,13 @@ let build checked entry target =
           | Core.Bind (Core.Body term) -> (
               visit ();
               visit ();
+              site := Available;
               let output = read entry [ Input ] term in
-              match !suspended with
-              | None -> Scalar.unsupported "expected a direct call from main"
-              | Some (args, slot, setup) ->
+              match !site with
+              | Nested | Available ->
+                  Scalar.unsupported "expected a recursive call from main"
+              | Suspended (args, slot, setup) ->
+                  site := Nested;
                   let suffix = !instructions in
                   instructions := setup;
                   if suffix = [] && output = Register slot then (
@@ -324,7 +337,7 @@ let build checked entry target =
                   else
                     let steps = Array.of_list (List.rev suffix) in
                     (args, Some (slot, { steps; output })))
-          | _ -> Scalar.unsupported "expected a direct call from main")
+          | _ -> Scalar.unsupported "expected an unconditional call from main")
       in
       let arity = Array.length initial in
       if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";

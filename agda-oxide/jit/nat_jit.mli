@@ -10,12 +10,12 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     Closed unary definitions can supply a lambda or a partial application.
     Helpers accept up to 64 explicit natural arguments. Exhaustive zero and
     successor cases share the visit limit across both arms. The entry or one
-    directly invoked helper may tail-call itself on a structural predecessor. A
-    successful helper result can feed further arithmetic or earlier functions in
-    the entry body. Only one direct recursive helper application is allowed. A
-    zero/successor recurrence may use its predecessor result in an expression
-    when every other argument is fixed across recursive calls. Loop state is
-    limited to 63 arguments. Compilation failures are errors. *)
+    helper may tail-call itself on a structural predecessor. The entry may reach
+    one recursive helper application through unconditional calls. Its result can
+    feed further arithmetic or earlier functions. A zero/successor recurrence
+    may use its predecessor result in an expression when every other argument is
+    fixed across recursive calls. Loop state is limited to 63 arguments.
+    Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path

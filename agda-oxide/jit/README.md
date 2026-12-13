@@ -155,7 +155,7 @@ ag2o build --nat -o fib fib.agda
 ```
 
 Both commands that run the program print 0, 1, 55 and 12586269025.
-The entry can call itself in tail position, or directly call a single
+The entry can call itself in tail position, or reach a single
 tail-recursive helper as above. Every recursive call must pass a
 predecessor obtained by matching the same argument position. The other
 arguments may change together. The loop carries up to 63 arguments
@@ -231,8 +231,8 @@ print 1, 4, 8 and 32768. The forms `main n = pow 2 n` and
 
 ### Using a recursive result
 
-The entry can continue computing after one direct call to a recursive
-helper. For example, replace the last clause of `power.agda` with
+The entry can continue computing after one unconditional call to a
+recursive helper. For example, replace the last clause of `power.agda` with
 
 ```agda
 main n = N._+_ n (pow 2 n)
@@ -240,14 +240,26 @@ main n = N._+_ n (pow 2 n)
 
 Both `ag2o run --nat 0,2,10 power.agda` and the executable from
 `ag2o build --nat -o power power.agda` on `0,2,10` print 1, 6 and 1034.
-The entry can use the original input, earlier arithmetic results and
-the helper's answer together. It can also call an earlier nonrecursive
-function with that answer. If the loop exhausts its budget or overflows,
+The call can pass through other functions. For example, keep `pow`
+and replace the definition of `main`, including its signature, with
+
+```agda
+powerOfTwo : N.Nat → N.Nat
+powerOfTwo = pow 2
+
+main : N.Nat → N.Nat
+main n = N._+_ n (powerOfTwo n)
+```
+
+This produces the same three results. The entry can use the original
+input, earlier arithmetic results and the helper's answer together.
+It can also call an earlier nonrecursive function with that answer.
+If the loop exhausts its budget or overflows,
 execution skips the remaining expression and rejects the batch. Two
 recursive calls in the entry and calls inside a helper's case split
 remain unsupported.
 
-[Exit model](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_loop_result/README.md)
+[Exit model](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_loop_result/README.md) · [Calling through helpers](../../.x/bench/history/2026_12_14_loop_wrappers/README.md)
 
 ## Generating code during checking
 

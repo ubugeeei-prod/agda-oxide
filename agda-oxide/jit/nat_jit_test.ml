@@ -402,6 +402,27 @@ main (N.suc (N.suc n)) = N._*_ n n
             (Nat_jit.batch code [| 0; 3; 4096; 1; 0 |]);
           assert_eq ~expected:(Error Scalar.out_of_range)
             (Nat_jit.call code max_int)));
+  it "should resume through unconditional helper calls" (fun () ->
+      let wrappers =
+        count
+        ^ "offset : N.Nat → N.Nat → N.Nat\n\
+           offset a b = N._+_ a (count b)\n\
+           twice : N.Nat → N.Nat\n\
+           twice n = N._*_ 2 (offset (N.suc n) n)\n"
+      in
+      both
+        (wrappers ^ main "N._+_ (N._*_ x x) (twice x)")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 2; 23; 16793602; 7 |])
+            (Nat_jit.batch code [| 0; 3; 4096; 1 |]);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 4097));
+      both (wrappers ^ "main : N.Nat → N.Nat\nmain = offset 7\n") (fun code ->
+          assert_eq ~expected:(Ok 10) (Nat_jit.call code 3);
+          assert_eq ~expected:(Ok 7) (Nat_jit.call code 0)));
   it "should only resume a successful recurrence" (fun () ->
       let exhausted =
         Error (Scalar.Limit "natural recursion budget exhausted")
@@ -432,6 +453,25 @@ main (N.suc (N.suc n)) = N._*_ n n
         (fun code ->
           assert_eq ~expected:(Error Scalar.out_of_range)
             (Nat_jit.batch code [| 61; 62 |])));
+  it "should keep a conditional call separate from an unconditional one"
+    (fun () ->
+      let source arm =
+        count ^ "outer : N.Nat → N.Nat\nouter N.zero = " ^ arm
+        ^ "\nouter (N.suc n) = n\n"
+      in
+      List.iter
+        (fun expr ->
+          both
+            (source "7" ^ main expr)
+            (fun code ->
+              assert_eq
+                ~expected:(Ok [| 7; 5 |])
+                (Nat_jit.batch code [| 0; 3 |]));
+          let hidden = source "count 4097" ^ main expr in
+          match prepare false hidden with
+          | Error (Scalar.Unsupported_entry _) -> ()
+          | _ -> Test.fail ("accepted a conditional call in " ^ expr))
+        [ "N._+_ (outer x) (count x)"; "N._+_ (count x) (outer x)" ]);
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -441,6 +481,14 @@ main (N.suc (N.suc n)) = N._*_ n n
         [
           count ^ main "N._+_ (count x) (count 1)";
           count ^ main "count (count x)";
+          count ^ "wrapped : N.Nat → N.Nat\nwrapped n = count n\n"
+          ^ main "N._+_ (wrapped x) (wrapped x)";
+          count
+          ^ "wrapped : N.Nat → N.Nat\n\
+             wrapped n = count n\n\
+             outer : N.Nat → N.Nat\n\
+             outer N.zero = wrapped 4097\n\
+             outer (N.suc n) = n\n" ^ main "outer x";
           count
           ^ "outer : N.Nat → N.Nat\n\
              outer N.zero = 1\n\

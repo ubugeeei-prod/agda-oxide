@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+A [recursive call through a helper](history/2026_12_14_loop_wrappers/README.md) retains the 228-byte native loop and costs 368 extra OCaml bytes to prepare.
+
 ## Project coverage
 
 [Ring.Core and Derive.TestTypes](history/2026_12_14_library_ring_core/README.md) bring standard-library-meta to 43 of 75 files.
