@@ -2383,14 +2383,15 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
       _;
     }
     :: rest
-    when copied_field e ctx field ->
-      (* A field of a record from an applied module is a function that
-         takes the record value explicitly: [r .π] is [π r]. *)
+    when Option.is_some (copied_field e ctx field) ->
+      (* [r .π] supplies the record with the visibility of the copied
+         projection. In particular, [open R {{...}}] makes it [π {{r}}]. *)
+      let id, prefix = Option.get (copied_field e ctx field) in
       let term, type_ = insert_implicit e ctx term type_ in
       let projection, projection_type = infer e ctx field in
       let record =
         {
-          arg_visibility = Explicit;
+          arg_visibility = copied_field_visibility e id prefix;
           arg_name = None;
           arg_tree = Mixfix.Leaf field;
           arg_binders = [];

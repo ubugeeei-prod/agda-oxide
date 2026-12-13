@@ -1525,17 +1525,29 @@ let field_of e ctx (atom : Parse.expr) =
 let overloaded_field e ctx (atom : Parse.expr) =
   Option.bind (named_entity e ctx atom) (field_candidates e)
 
-(* A name for what applying a module made of a record field. It is an
-   ordinary function that takes the record value as its last argument. *)
-let copied_field e ctx (atom : Parse.expr) =
-  match atom.form with
-  | Parse.Ident
-    when atom.first <> atom.last || lookup ctx (text e atom.first) < 0 -> (
-      match Option.map alias_target (find_entity e atom) with
-      | Some (Global { id; _ }) ->
-          Ids.mem e.session.field_names id && not (Ids.mem e.session.fields id)
-      | _ -> false)
-  | _ -> false
+(* A name for what applying a module made of a record field. *)
+let copied_field e ctx atom =
+  match Option.map alias_target (named_entity e ctx atom) with
+  | Some (Global { id; prefix; _ })
+    when Ids.mem e.session.field_names id && not (Ids.mem e.session.fields id)
+    ->
+      Some (id, prefix)
+  | _ -> None
+
+(* The position includes the surrounding module's parameters. Read it
+   from the closed telescope, before the context supplies its prefix. *)
+let copied_field_visibility e id prefix =
+  let rec principal position = function
+    | Pi (binder, _, _) when position = 0 -> binder.visibility
+    | Pi (_, _, rest) ->
+        Core.tick e.core;
+        principal (position - 1) rest
+    | _ -> Explicit
+  in
+  match Ids.find_opt e.session.field_origins id with
+  | Some (_, position) when position >= prefix ->
+      principal position (Core.global e.core id).type_
+  | _ -> Explicit
 
 let builtin e name =
   Interface.builtin ~loaded:e.session.loaded e.session.view name

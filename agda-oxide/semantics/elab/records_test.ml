@@ -382,6 +382,38 @@ proof = refl
           wrong : Third\n\
           wrong = λ where .value → 1\n")
         "not a field of the record type Third");
+  it "should pass the written record to an instance projection after a dot"
+    (fun () ->
+      let source =
+        {|
+record Box (A : Set) : Set where
+  constructor mk
+  field value : A
+module M {A : Set} (x : Box A) where
+  open Box ⦃...⦄
+  instance
+    _ = x
+  get : Box A → A
+  get y = y .value
+|}
+      in
+      accepts (source ^ "ok : M.get (mk 1) (mk 2) ≡ 2\nok = refl\n");
+      rejects (source ^ "bad : M.get (mk 1) (mk 2) ≡ 1\nbad = refl\n") "!=<");
+  it "should check the record before applying an instance field's result"
+    (fun () ->
+      let source =
+        {|
+record Box : Set where
+  constructor mk
+  field value : ℕ → ℕ
+open Box ⦃...⦄
+instance
+  x : Box
+  x = mk suc
+|}
+      in
+      accepts (source ^ "ok : (mk suc) .value 3 ≡ 4\nok = refl\n");
+      rejects (source ^ "bad : ℕ\nbad = 1 .value\n") "Nat !=< Box");
   it "should project a qualified field at its applied module's type" (fun () ->
       let source =
         {|
