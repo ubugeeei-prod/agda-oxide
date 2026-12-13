@@ -63,9 +63,9 @@ and equivalence of elaborated terms remain open.
 
 ### Cubical compatibility
 
-We track [upstream Cubical at f92da774](../.x/bench/history/2026_12_14_function_lines/README.md).
-The replay at ef587a0e checked 745 distinct modules with their imports.
-GroupPath and SmashProduct.Base still reach the work limit.
+We track upstream Cubical at f92da774. The checker now accepts
+[SmashProduct.Base](../.x/bench/history/2026_12_14_smash_product/README.md)
+including its associativity cube. GroupPath still reaches the work limit.
 See the [package table](../README.md#pinned-package-coverage) for current totals.
 
 The [v0.9 comparison](../.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09)

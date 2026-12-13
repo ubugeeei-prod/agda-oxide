@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[SmashProduct.Base](history/2026_12_14_smash_product/README.md)
+brings upstream Cubical to 748 confirmed modules.
+
 [Constant path families](history/2026_12_14_constant_path/README.md)
 reduce peak memory on repeated congruence and let the smash product
 reach its higher constructors.
