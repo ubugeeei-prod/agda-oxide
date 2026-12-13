@@ -4805,6 +4805,55 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           st.solved <> solved
       | _ -> false
   in
+  let relevant field id =
+    match projection id with
+    | Some (data, index) when index = field && eta_record st data ->
+        let info = datatype_info st data in
+        info.defined
+        && field < Array.length info.projections
+        && info.projections.(field) = id
+        && not (Array.exists Fun.id info.irrelevant)
+    | _ -> false
+  in
+  (* A binary motive may receive [p.snd.snd] and [q.snd.snd] while the
+     result uses [p.fst], [q.fst] or [q.snd.fst]. Ordinary pruning can
+     already have removed one unused record and its projection. Check
+     both eta expansions, keeping the whole records in the pattern. *)
+  let prune_nested level meta argument rest value =
+    match force st argument with
+    | VRigid (source, [ EProj (child, nested); EProj (field, id) ])
+      when relevant field id && relevant child nested -> (
+        let drop other count rest =
+          match argument_heads st [] 0 true rest with
+          | Variables (arity, variables, true)
+            when contains st source variables && contains st other variables ->
+              let body = quote st level value in
+              let absent slot =
+                not (uses_field (Some child) (level - 1 - slot) field body)
+              in
+              if absent source && (count = 1 || absent other) then (
+                let solved = st.solved in
+                let rec keep n = exclave_
+                  if n > 0 then true :: keep (n - 1)
+                  else if count = 1 then [ false ]
+                  else [ false; false ]
+                in
+                narrow st meta (arity + count) (keep arity) (fun x -> x);
+                st.solved <> solved)
+              else false
+          | _ -> false
+        in
+        match rest with
+        | EApp arg :: tail -> (
+            match force st arg with
+            | VRigid (other, [ EProj (j, nested'); EProj (i, id') ])
+              when source <> other && field = i && child = j && nested = nested'
+                   && id = id' ->
+                drop other 2 tail
+            | _ -> drop source 1 rest)
+        | _ -> false)
+    | _ -> false
+  in
   (* Upstream expands projected variables before pruning. For a single
      field among variables, check its head after that expansion
      without constructing a new context or changing the result. *)
@@ -4818,16 +4867,6 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           | VRigid (record, [ EProj _ ]) -> #(record, true)
           | _ -> #(source, false))
       | _ -> #(source, false)
-    in
-    let relevant field id =
-      match projection id with
-      | Some (data, index) when index = field && eta_record st data ->
-          let info = datatype_info st data in
-          info.defined
-          && field < Array.length info.projections
-          && info.projections.(field) = id
-          && not (Array.exists Fun.id info.irrelevant)
-      | _ -> false
     in
     let rec absent = function
       | [ EProj (field, id) ] ->
@@ -5059,6 +5098,9 @@ let try_stuck_family ?(projection = fun _ -> None) st =
       | EProj (0, first) :: args, (VRigid (_, []) as x) ->
           complete_pair level meta args first x
       | _ when reconstruct_pair level meta spine value spine -> true
+      | EApp arg :: rest, (VDef _ | VCon _ | VBlocked _ | VRigid _)
+        when prune_nested level meta arg rest value ->
+          true
       | _, VRigid (source, (_ :: _ as elims)) -> (
           (match elims with
           | EApp _ :: _ ->

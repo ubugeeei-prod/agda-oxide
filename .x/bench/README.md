@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Sheaf diagrams and finite cardinality](history/2026_12_13_cardinality/README.md)
+bring upstream Cubical to 697 confirmed modules.
+
 [Finite set induction](history/2026_12_13_finite_induction/README.md)
 brings upstream Cubical to 695 confirmed modules.
 

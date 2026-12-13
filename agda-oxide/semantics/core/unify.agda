@@ -744,6 +744,12 @@ module AppliedFields where
                    slot₂ r + F (slot₁ r) ≡ slot₂ r + F (slot₁ r)
   under-function r F eq = cong (λ x → x + _) eq
 
+  record Nested : Set where
+    field
+      outer : ℕ
+      inner : Inputs
+  open Nested
+
   -- Both second fields are arguments of the unknown motive. Its
   -- first-field endpoints must still refer to the whole records.
   module SiblingInputs (R : ℕ → ℕ → Set) (choose : (n m : ℕ) → R n m) where
@@ -755,6 +761,15 @@ module AppliedFields where
 
     infer-β : (x y : Inputs) → infer x y ≡ choose (slot₁ x) (slot₁ y)
     infer-β x y = refl
+
+    -- The first index needs both records. The second needs only the
+    -- sibling of the last projected argument.
+    nested : (x y : Nested) → R (outer x + outer y) (suc (slot₁ (inner y)))
+    nested x y = apply (λ _ _ → choose _ _) (slot₂ (inner x)) (slot₂ (inner y))
+
+    nested-β : (x y : Nested) →
+      nested x y ≡ choose (outer x + outer y) (suc (slot₁ (inner y)))
+    nested-β x y = refl
 
 -- The result of the only reducing clause of trans is its second argument.
 -- With q and r rigid, neither result can be headed by trans. The expected

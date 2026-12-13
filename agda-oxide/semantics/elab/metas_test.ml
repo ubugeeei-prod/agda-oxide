@@ -2313,6 +2313,31 @@ module M (R : Nat → Nat → Set) (choose : (n m : Nat) → R n m) where
       rejects
         (source "    no-eta-equality" "fst x" "fst y")
         "unsolved metavariable");
+  it "should prune only unused nested fields from a binary motive" (fun () ->
+      let source eta left right =
+        {|
+open import Agda.Builtin.Nat
+record Pair (A B : Set) : Set where
+|}
+        ^ eta
+        ^ {|
+  field fst : A
+        snd : B
+open Pair
+module M (R : Nat → Nat → Set) (choose : (n m : Nat) → R n m) where
+  apply : {P : Nat → Nat → Set} → ((x y : Nat) → P x y) → (x y : Nat) → P x y
+  apply f x y = f x y
+  D = Pair Nat (Pair Nat Nat)
+  infer : (x y : D) → R (|}
+        ^ left ^ " + fst y) (suc (" ^ right
+        ^ {| (snd y)))
+  infer x y = apply (λ _ _ → choose _ _) (snd (snd x)) (snd (snd y))
+|}
+      in
+      accepts (source "" "fst x" "fst");
+      rejects (source "" "snd (snd x)" "fst") "unsolved metavariable";
+      rejects (source "" "fst x" "snd") "unsolved metavariable";
+      rejects (source "  no-eta-equality" "fst x" "fst") "unsolved metavariable");
   it "should expand a projected record metavariable" (fun () ->
       (* After [Product 1], the last clause sees [n] as a successor, so
          [Sets n _ls] unfolds to the projections [_ls .fst] and

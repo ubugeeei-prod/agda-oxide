@@ -23,7 +23,7 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155) | 1,187 / 1,187 | 100% |
-| [Cubical upstream `f92da774`](.x/bench/history/2026_12_13_finite_induction/README.md) | ≥695 / 1,257 | 55.29% |
+| [Cubical upstream `f92da774`](.x/bench/history/2026_12_13_cardinality/README.md) | ≥697 / 1,257 | 55.45% |
 | [Cubical v0.9](.x/bench/history/2026_12_13_remainder/README.md#pinned-packages) | 171 / 1,091 | 15.67% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_13_ag2o_replay/README.md#categories) | ≥457 / 502 | 91.04% |
