@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Abelian groups](history/2026_12_13_abgroup_readback/README.md)
+checks 397 upstream roots and measures three individual abelian group modules.
+
 [Square parameters](history/2026_12_13_assoc_list/README.md)
 checks 394 upstream sources including association lists and free commutative monoids.
 

@@ -1,0 +1,10 @@
+Cubical/Algebra/AbGroup/Base.agda	0
+Cubical/Algebra/AbGroup/Instances/DirectProduct.agda	0
+Cubical/Algebra/AbGroup/Instances/Hom.agda	0
+Cubical/Algebra/Group/Abelianization/AbelianizationAsCoeq.agda	1
+Cubical/Algebra/Group/Abelianization/Properties.agda	1
+Cubical/Data/Fin.agda	1
+Cubical/Data/Fin/LehmerCode.agda	1
+Cubical/Data/Fin/Properties.agda	1
+Cubical/Data/Int/Properties.agda	1
+Cubical/HITs/FreeAbGroup/Base.agda	1

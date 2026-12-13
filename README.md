@@ -85,20 +85,20 @@ In a [separate copy without the option](.x/bench/history/2026_12_13_package_cove
 172 of those 173 reached the same square endpoint.
 
 On **upstream Cubical `f92da774`**, which includes the endpoint fix,
-[agx and Agda 2.8.0 checked at least 394 / 1,257 modules (31.34%)](.x/bench/history/2026_12_13_assoc_list/README.md).
+[agx and Agda 2.8.0 checked at least 397 / 1,257 modules (31.58%)](.x/bench/history/2026_12_13_abgroup_readback/README.md).
 That includes all [349 earlier successes](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
-and 45 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
+and 48 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
 `HITs.Nullification.Base`, `HITs.Localization.Properties`, `Data.Nat.Mod`,
 `Data.Nat.BinarySearch`, `HITs.FiniteMultiset.Properties` and
 `HITs.FreeComMonoids.Properties`.
 The [last full run](.x/bench/history/2026_12_13_package_coverage_014ef8eb/README.md#upstream-cubical)
 improved from **323 to 373** with no lost successes. It recorded 347
 rejections, 527 resource limits and 10 timeouts. The later batch
-confirmed those 373 plus 21 additions.
-With [native evaluation](.x/bench/history/2026_12_13_transport_lines/README.md),
-`Algebra.AbGroup.Base` now checks all 260 definitions in 73.70 s,
-beyond the 30-second deadline. `Instances.DirectProduct` also passes.
-`Instances.Int` still exhausts the step budget.
+confirmed those 373 plus 24 additions.
+[Individual checks](.x/bench/history/2026_12_13_abgroup_readback/README.md#independent-checks)
+of `Algebra.AbGroup.Base`, `Instances.DirectProduct` and `Instances.Hom`
+finished in 28.25, 28.02 and 28.57 seconds respectively. Concurrent
+checks can still exceed the 30-second deadline.
 These results stay outside the pinned total.
 
 Cumulative gains use `c4bb382e` for the standard library and Cubical and

@@ -73,12 +73,12 @@ distinguishes the two endpoints. Another 173 checks encounter
 On the [corner-only copy](../.x/bench/history/2026_12_13_generated_swaps/README.md#direct-importers),
 all 21 checks that stopped at Functions.Embedding now advance. Two pass.
 The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_014ef8eb/README.md#upstream-cubical)
-accepted 373 of 1,257 modules, up from 323. Those 373 and 21 more
-passed the [follow-up check](../.x/bench/history/2026_12_13_assoc_list/README.md).
+accepted 373 of 1,257 modules, up from 323. Those 373 and 24 more
+passed the [follow-up check](../.x/bench/history/2026_12_13_abgroup_readback/README.md).
 The full run still had 527 resource limits and ten timeouts.
-[Native evaluation](../.x/bench/history/2026_12_13_transport_lines/README.md)
-now checks Algebra.AbGroup.Base within the step budget. Its
-73.70-second run exceeds the 30-second corpus deadline.
+[Individual checks](../.x/bench/history/2026_12_13_abgroup_readback/README.md#independent-checks)
+of Algebra.AbGroup.Base, Instances.DirectProduct and Instances.Hom
+finished within 30 seconds each.
 [Woset.Simulation](../.x/decisions/0939_woset_projection.md) is also open.
 
 - [x] Operator sections, notations from `syntax` declarations, instance
