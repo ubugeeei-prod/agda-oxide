@@ -7,6 +7,11 @@ path emits machine code. Before timing, require all 4,096 individual
 outputs to match an independent formula, require rejection at max_int,
 and require a nonempty native body. Compare each measured checksum too.
 
+The [Agda specification](unary.agda) proves the zero-input and repeated
+batch equations over natural numbers. The [test](unary_test.ml) computes
+the checksums of the recorded samples from successive differences and
+checks the paired run order. The driver checks the executable paths.
+
 Run `dune exec -j 2 .x/bench/history/2026_12_14_unary_jit/unary.exe`
 with the workspace compiler and Cargo setup. Measurements use Apple
 Silicon macOS, OxCaml 5.4.0+ox and Cranelift 0.134.0, based on d944ba1f

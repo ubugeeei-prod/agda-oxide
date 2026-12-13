@@ -3,3 +3,9 @@
  (modules unary)
  (modes native)
  (libraries agx-jit.natural agx-semantics.check agx-text-source))
+
+(test
+ (name unary_test)
+ (modules unary_test)
+ (deps results.csv)
+ (libraries agx-test))
