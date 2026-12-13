@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[The next 100 dependency checks](history/2026_12_14_library_more_dependencies/README.md) added 97 more files, reaching 2,102 of 9,424.
+
 [Large precategories and finite types](history/2026_12_14_library_large_functors/README.md) added 97 checked files, bringing the 47-project total to 2,005 of 9,424.
 
 [Large precategories and pushouts](history/2026_12_14_library_pushouts/README.md)
