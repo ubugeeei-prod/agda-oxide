@@ -3721,6 +3721,35 @@ and open_record_line st family =
     find (min (Array.length cache.lines) cache.line_count - 1)
   else open_line ()
 
+(* Transport the second component of a dependent pair at empty extent.
+   At i its type is B i (transp (λ j → A (i ∧ j)) (~ i) a).
+   Close the three open lines before capturing the base. Its free
+   variables need not be among those of the type family. *)
+and transport_second st id (names : kan_names) size face la a lb b first second
+    =
+  charge st size;
+  let env = List.init size (fun i -> VRigid (size - 1 - i, [])) in
+  let line value =
+    VLam (explicit "i", { env; body = quote_line st (size + 1) value })
+  in
+  let point = App (App (Def names.endpoints.min, Var 1), Var 0) in
+  let along index = Lam (explicit "j", App (Var index, point)) in
+  let filler =
+    List.fold_left
+      (fun f x -> App (f, x))
+      (Def id)
+      [ along 2; along 3; App (Def names.negation, Var 0); Var 4 ]
+  in
+  let family =
+    VLam
+      ( explicit "i",
+        {
+          env = [ line la; line a; line b; first ];
+          body = App (App (Var 3, Var 0), filler);
+        } )
+  in
+  apply_global st id [ line lb; family; face; second ]
+
 (* A field type can be a parameter or a family applied to an earlier
    projection. When both the family and its universe ignore that
    projection, transport needs no filler for the earlier field. *)
@@ -3744,22 +3773,39 @@ and project_transport st id spine family face base field projection =
           (project st base field projection)
     | _ -> stuck ()
   in
-  let rec follow remaining type_ args =
+  let dependent first a codomain arg =
+    match (first, st.globals.(id).definition) with
+    | Some (fst, level, args), Primitive (Kan (Transport, names))
+      when names.negation >= 0 && names.endpoints.min >= 0
+           && st.operand_capture = None
+           && (not (rewriting_active st))
+           && interval_endpoint st (force st face) = Some Interval_zero -> (
+        match force st (instantiate st codomain (VDef (erased, []))) with
+        | VSort (VUniverse lb) ->
+            charge st (List.length args);
+            let la = eval st (List.rev args) level in
+            transport_second st id names size face la a lb arg
+              (project st base 0 fst)
+              (project st base field projection)
+        | _ -> stuck ())
+    | _ -> stuck ()
+  in
+  let rec follow first remaining type_ args =
     tick st;
     match (force st type_, args) with
     | VPi (_, domain, _), arg :: _ when remaining = 0 -> (
         match force st domain with
-        | VPi (_, _, codomain) when not (free_in 0 codomain.body) -> (
+        | VPi (_, a, codomain) when not (free_in 0 codomain.body) -> (
             match force st arg with
             | VLam (_, body) when not (free_in 0 body.body) ->
                 let unused = VDef (erased, []) in
                 move
                   (instantiate st codomain unused)
                   (instantiate st body unused)
-            | _ -> stuck ())
+            | _ -> dependent first a codomain arg)
         | domain -> move domain arg)
     | VPi (_, _, closure), arg :: rest ->
-        follow (remaining - 1) (instantiate st closure arg) rest
+        follow first (remaining - 1) (instantiate st closure arg) rest
     | _ -> stuck ()
   in
   (* The second projection may discard the dependency of its parent.
@@ -3803,9 +3849,14 @@ and project_transport st id spine family face base field projection =
         -> (
           match info.transport_parameters.(field) with
           | Needs_filler -> stuck ()
-          | Type_parameter _ when parent <> None -> stuck ()
+          | (Family_parameter _ | Type_parameter _) when parent <> None ->
+              stuck ()
+          | Family_parameter { position; first_level } ->
+              let args = arguments_of parameters in
+              let first = Some (info.projections.(0), first_level, args) in
+              follow first position st.globals.(head).type_value args
           | Type_parameter position ->
-              follow position st.globals.(head).type_value
+              follow None position st.globals.(head).type_value
                 (arguments_of parameters)
           | Independent_field { level; domain } ->
               charge st info.parameters;

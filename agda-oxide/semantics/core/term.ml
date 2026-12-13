@@ -393,6 +393,7 @@ type function_ = {
 type field_transport =
   | Needs_filler
   | Type_parameter of int
+  | Family_parameter of { position : int; first_level : term }
   | Independent_field of { level : term; domain : term }
 
 type datatype = {

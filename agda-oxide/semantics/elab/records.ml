@@ -418,6 +418,18 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           let field_type = Core.eval e.core !projection_env term in
           let field_term = quote e with_record field_type in
           (match field_term with
+          | App (Var slot, Proj (Var 0, 0, first))
+            when index = 1
+                 && first = projections.(0)
+                 && slot > 0 && slot <= inner.level
+                 && Array.length transport_parameters > 0 -> (
+              let position = inner.level - slot in
+              match (transport_parameters.(0), field_sorts.(count - 1)) with
+              | Type_parameter _, (VUniverse level, _, _) ->
+                  transport_parameters.(index) <-
+                    Family_parameter
+                      { position; first_level = quote e inner level }
+              | _ -> transport_parameters.(index) <- Type_parameter position)
           | (Var slot | App (Var slot, Proj (Var 0, _, _)))
             when slot > 0 && slot <= inner.level
                  && Array.length transport_parameters > 0 ->

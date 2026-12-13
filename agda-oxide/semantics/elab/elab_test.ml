@@ -2400,6 +2400,29 @@ neutral A b = reflp
         )
         "!=<");
 
+  it "should fill the first field when transporting a dependent second field"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source second =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+
+refl : ∀ {ℓ} {A : Set ℓ} {x : A} → x ≡ x
+refl {x = x} i = x
+
+module _ {a b} (A : I → Set a) (B : (i : I) → A i → Set b)
+         (p : Σ (A i0) (B i0)) (q : B i0 (fst p)) where
+  fill : (i : I) → A i
+  fill i = primTransp (λ j → A (primIMin i j)) (primINeg i) (fst p)
+  law : snd (primTransp (λ i → Σ (A i) (B i)) i0 p)
+      ≡ primTransp (λ i → B i (fill i)) i0 |}
+        ^ second ^ "\n  law = refl\n"
+      in
+      Source_cases.accepts ~bare:true ~options (source "(snd p)");
+      Source_cases.rejects ~bare:true ~options (source "q") "!=<");
+
   it "should transport an applied field independent of the enclosing record"
     (fun () ->
       let accepts, rejects = Source_cases.(accepts, rejects) in
