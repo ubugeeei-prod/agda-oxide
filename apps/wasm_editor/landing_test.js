@@ -128,7 +128,7 @@ test("connects the development model to the people and discussion forum", async 
   );
 });
 
-test("shows the pinned results in the documentation without a client script", async ({
+test("separates Cubical progress from the release comparison without JavaScript", async ({
   browser,
 }) => {
   const page = await browser.newPage({
@@ -142,7 +142,13 @@ test("shows the pinned results in the documentation without a client script", as
   await expect(table.getByRole("row", { name: /Cubical upstream/ })).toContainText(
     /\d+(?:\.\d+)?%/,
   );
-  await expect(table.getByRole("row", { name: /Cubical v0\.9/ })).toBeVisible();
+  await expect(table.getByRole("row", { name: /Cubical/ })).toHaveCount(1);
+  const comparison = page.locator("#progress details");
+  const result = comparison.locator("strong");
+  await expect(result).toBeHidden();
+  await comparison.getByText("How does Cubical v0.9 compare?").click();
+  await expect(result).toBeVisible();
+  await expect(result).toHaveText(/[\d,]+ \/ [\d,]+ \([\d.]+%\)/);
   await expect(page.locator("pre").first()).toHaveCSS("border-left-width", "0px");
   await page.close();
 });

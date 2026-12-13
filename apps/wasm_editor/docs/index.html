@@ -160,13 +160,21 @@ nix run .#x -- check</code></pre>
               <!-- package-results -->
             </tbody>
           </table>
+          <details>
+            <summary>How does Cubical v0.9 compare?</summary>
+            <p>
+              Cubical v0.9 passed <strong><!-- cubical-release --></strong>. Every remaining check
+              stops at the same
+              <a
+                href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/decisions/0705_square_endpoint_oracle.md"
+                >square endpoint</a
+              >
+              in <code>Equiv.Properties</code>. We track progress on the upstream revision that
+              fixes it.
+            </p>
+          </details>
           <p>
-            Cubical is our next focus. The upstream revision fixes a
-            <a
-              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/decisions/0705_square_endpoint_oracle.md"
-              >square endpoint</a
-            >
-            shared by most failing modules in v0.9. We track the two versions separately. The
+            The
             <a href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/roadmap.md"
               >roadmap</a
             >

@@ -19,18 +19,18 @@ function buildCommit() {
   }
 }
 
-// Render the README's pinned results into static HTML for readers without JavaScript.
-function progressRows() {
-  const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
-  const table = readme
-    .replaceAll("\r\n", "\n")
-    .split("| Package | Checked | Coverage |")[1]
-    ?.trim()
-    .split("\n\n")[0];
+// Keep both the current results and the release comparison readable without JavaScript.
+function renderProgress(html: string) {
+  if (!html.includes("<!-- package-results -->")) return html;
+  const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8").replaceAll(
+    "\r\n",
+    "\n",
+  );
+  const table = readme.split("| Package | Checked | Coverage |")[1]?.trim().split("\n\n")[0];
   if (!table) throw new Error("Missing package coverage table in README.md");
   const rows = table.split("\n").slice(1);
   if (!rows.length) throw new Error("No package results in README.md");
-  return rows
+  const results = rows
     .map((row) => {
       const cells = /^\| \[([\w .`-]+)\]\([^)]+\) \| (≥?[\d,]+ \/ [\d,]+) \| ([\d.]+%) \|$/.exec(
         row,
@@ -40,6 +40,13 @@ function progressRows() {
       return `<tr><th scope="row">${name.replaceAll("`", "")}</th><td>${checked}</td><td>${coverage}</td></tr>`;
     })
     .join("\n");
+  const release = /\[Cubical v0\.9\]\([^)]+\) passed \*\*([\d,]+ \/ [\d,]+ \([\d.]+%\))\*\*/.exec(
+    readme,
+  );
+  if (!release) throw new Error("Missing Cubical v0.9 comparison in README.md");
+  return html
+    .replace("<!-- package-results -->", results)
+    .replace("<!-- cubical-release -->", release[1]);
 }
 
 // The design handoff ships its fonts with their licenses, and records the
@@ -77,7 +84,7 @@ export default defineConfig({
       transformIndexHtml: {
         order: "pre",
         handler(html) {
-          return html.replace("<!-- package-results -->", progressRows);
+          return renderProgress(html);
         },
       },
     },

@@ -134,6 +134,13 @@ td {
 tr {
   border-bottom: 1px solid #d8d2c6;
 }
+details {
+  margin-top: 1.25rem;
+}
+summary {
+  color: var(--red);
+  cursor: pointer;
+}
 dl {
   display: grid;
   grid-template-columns: max-content 1fr;
