@@ -1588,8 +1588,15 @@ let check_application ~check ~apply e ctx token term type_
           (Ready argument :: operands)
     | ( VPi ({ visibility = Implicit; _ }, _, _),
         ({ arg_visibility = Implicit; _ } as argument) :: (next :: _ as rest) )
+    | ( VPi
+          ( { visibility = Explicit; _ },
+            _,
+            { body = Pi ({ visibility = Instance; _ }, _, _); _ } ),
+        ({ arg_visibility = Explicit; arg_name = None; _ } as argument)
+        :: (next :: _ as rest) )
       when has_clauses next ->
         (* A written hidden argument can skip earlier binders by name.
+           An explicit index can also determine a following instance.
            Consume it with the ordinary insertion rules, then let the
            result determine the type matched by the following clauses. *)
         let term, result =

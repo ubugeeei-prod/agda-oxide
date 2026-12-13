@@ -193,6 +193,64 @@ test = use |}
       rejects ~bare:true (source numbers "0")
         "a lambda cannot have the type Nat";
       rejects ~bare:true (source "" "1") "No instance of type");
+  it "should resolve the instance that exposes a pattern lambda's next binder"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source instances clauses =
+        {|open import Agda.Builtin.Nat
+data Tag : Set where
+  point arrow : Tag
+Family : Tag → Set
+Family point = Nat
+Family arrow = Nat → Nat
+use : {{t : Tag}} → Family t → Nat
+use {{point}} x = x
+use {{arrow}} f = f zero
+|}
+        ^ instances ^ "\ntest : Nat\ntest = use (λ where " ^ clauses ^ ")\n"
+      in
+      let select tag =
+        "instance\n  selected : Tag\n  selected = " ^ tag ^ "\n"
+      in
+      let arrow = select "arrow" in
+      let clauses = "zero → zero ; (suc n) → n" in
+      let reject instances clauses reason =
+        rejects ~bare:true ~options (source instances clauses) reason
+      in
+      accepts ~bare:true ~options (source arrow clauses);
+      reject arrow "zero → zero" "incomplete pattern matching";
+      reject arrow "zero → zero ; (suc n) → suc" "Nat → Nat !=< Nat";
+      reject (select "point") clauses "the remaining type is Nat";
+      reject "" clauses "No instance of type Tag";
+      reject
+        (arrow ^ "  other : Tag\n  other = point\n")
+        clauses "too many arguments");
+  it "should infer instance parameters from the result before splitting"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source rhs =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+data Shape : Nat → Set₁ where
+  nullary : Set → Shape 0
+  unary : Set → Shape 1
+instance
+  selected : {A : Set} → Shape 1
+  selected {A} = unary A
+El : {n : Nat} → Shape n → Set
+El (nullary A) = A
+El (unary A) = A → A
+Rel : {n : Nat} → (s : Shape n) → El s → El s → Set
+Rel (nullary A) f g = f ≡ g
+Rel (unary A) f g = (x : A) → f x ≡ g x
+module M (ext : (n : Nat) {{s : Shape n}} {f g : El s} → Rel s f g → f ≡ g) where
+  test : suc ≡ |}
+        ^ rhs ^ {|
+  test = ext 1 (λ where zero → refl ; (suc n) → refl)
+|}
+      in
+      accepts ~bare:true ~options (source "suc");
+      rejects ~bare:true ~options (source "(λ x → x)") "!=<");
   it "should use the computed numeral for clause inversion" (fun () ->
       let source instance_ step result =
         indexed instance_

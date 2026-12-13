@@ -1119,6 +1119,14 @@ and introduce e p (first : row) =
     | target -> target
   in
   match target with
+  | VBlocked (_, _, blocker)
+    when blocker >= 0 && Instances.resolve_blocker e blocker ->
+      (* An instance can compute the next binder of a pattern lambda.
+         The expected result may determine the selected instance's fresh
+         parameters. Replay its equations before inspecting the pattern. *)
+      Core.tick e.core;
+      if Core.postponed e.core <> [] then Metas.retry_equations e;
+      introduce e p first
   | VPi (binder, domain, closure) ->
       let slot = p.ctx.level in
       let ctx = bind e p.ctx "" binder domain in
