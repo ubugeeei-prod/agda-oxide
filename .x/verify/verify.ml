@@ -1595,7 +1595,6 @@ let type_declarations structure =
 (* Reject a callback anywhere in the retained type [root] or in the types of
    the same file that it refers to. *)
 let check_retained_root path declarations root =
-  let open Parsetree in
   if not (Hashtbl.mem declarations root) then
     fail
       (Printf.sprintf "%s: retained state %s is missing from the I/O audit" path
@@ -1616,10 +1615,11 @@ let check_retained_root path declarations root =
       Ast_iterator.default_iterator with
       typ =
         (fun iterator typ ->
-          (match typ.ptyp_desc with
-          | Ptyp_arrow _ -> callback typ.ptyp_loc
-          | Ptyp_constr ({ txt = Lident name; _ }, _) -> visit iterator name
-          | Ptyp_constr
+          (match typ.Parsetree.ptyp_desc with
+          | Parsetree.Ptyp_arrow _ -> callback typ.ptyp_loc
+          | Parsetree.Ptyp_constr ({ txt = Lident name; _ }, _) ->
+              visit iterator name
+          | Parsetree.Ptyp_constr
               ( {
                   txt = Ldot (_, { txt = "loader" | "reader" | "console"; _ });
                   _;
@@ -1655,40 +1655,44 @@ let check_io_boundary path =
     if forbidden_reference ~path ~module_reference ~qualified names then
       reject id.loc (String.concat "." original)
   in
-  let open Parsetree in
   let default = Ast_iterator.default_iterator in
   let visitor =
     {
       default with
       expr =
         (fun iterator expr ->
-          (match expr.pexp_desc with
-          | Pexp_ident id -> reference id
-          | Pexp_apply
-              ({ pexp_desc = Pexp_ident { txt = Lident name; loc }; _ }, _)
+          (match expr.Parsetree.pexp_desc with
+          | Parsetree.Pexp_ident id -> reference id
+          | Parsetree.Pexp_apply
+              ( {
+                  Parsetree.pexp_desc =
+                    Parsetree.Pexp_ident { txt = Lident name; loc };
+                  _;
+                },
+                _ )
             when List.mem name call_names ->
               reject loc name
           | _ -> ());
           default.expr iterator expr);
       module_expr =
         (fun iterator expr ->
-          (match expr.pmod_desc with
-          | Pmod_ident id -> reference ~module_reference:true id
+          (match expr.Parsetree.pmod_desc with
+          | Parsetree.Pmod_ident id -> reference ~module_reference:true id
           | _ -> ());
           default.module_expr iterator expr);
       open_description =
         (fun iterator description ->
-          reference ~module_reference:true description.popen_expr;
+          reference ~module_reference:true description.Parsetree.popen_expr;
           default.open_description iterator description);
       typ =
         (fun iterator typ ->
-          (match typ.ptyp_desc with
-          | Ptyp_constr (id, _) -> reference id
+          (match typ.Parsetree.ptyp_desc with
+          | Parsetree.Ptyp_constr (id, _) -> reference id
           | _ -> ());
           default.typ iterator typ);
       type_extension =
         (fun iterator extension ->
-          reference extension.ptyext_path;
+          reference extension.Parsetree.ptyext_path;
           default.type_extension iterator extension);
       value_description =
         (fun iterator description ->
@@ -1698,12 +1702,18 @@ let check_io_boundary path =
                 not
                   (List.mem name compiler_primitives
                   || path = "lib/cranelift/cranelift.ml"
-                     && name = "agx_cranelift_compile"
+                     && List.mem name
+                          [
+                            "agx_cranelift_compile";
+                            "agx_cranelift_unary";
+                            "agx_cranelift_unary_call";
+                            "agx_cranelift_unary_size";
+                          ]
                   || path = "lib/word_select/word_select.ml"
                      && List.mem name
                           [ "agx_word_select_compile"; "agx_word_select_call" ]
                   )
-              then reject description.pval_loc ("external " ^ name))
+              then reject description.Parsetree.pval_loc ("external " ^ name))
             description.pval_prim;
           default.value_description iterator description);
     }
@@ -1718,7 +1728,79 @@ let check_io_boundary path =
 
 let check_io_boundaries paths = List.iter check_io_boundary paths
 
-let io_rules () =
+(* The compiler represents both [let open M in e] and [M.(e)] as
+   [Pexp_open]. Only the qualified form starts at the module path.
+   Parentheses around the entire expression can change [pexp_loc]. *)
+let check_ocaml_imports path =
+  let reject location =
+    fail_at path location "qualify names instead of opening a module"
+  in
+  let default = Ast_iterator.default_iterator in
+  let visitor =
+    {
+      default with
+      open_declaration =
+        (fun iterator opening ->
+          if
+            opening.popen_loc.loc_start <> opening.popen_expr.pmod_loc.loc_start
+          then reject opening.popen_loc;
+          default.open_declaration iterator opening);
+      open_description = (fun _ opening -> reject opening.popen_loc);
+    }
+  in
+  let lexbuf = Lexing.from_string (read_file path) in
+  Location.init lexbuf path;
+  if suffix ".mli" path then visitor.signature visitor (Parse.interface lexbuf)
+  else visitor.structure visitor (Parse.implementation lexbuf)
+
+(* Inspect each [open] at its own nesting depth. A directive inside
+   a module argument cannot limit the names opened by the outer module.
+   The ordinary directive parser distinguishes [using ()] from omission. *)
+let check_agda_imports path =
+  let tokens = Lex.scan (Source.of_string (read_file path)) in
+  let cursor = Cursor.cursor_of tokens in
+  let reject token =
+    fail
+      (Printf.sprintf "%s:%d:%d: Agda open requires an explicit using list" path
+         (Lex.line tokens token) (Lex.column tokens token))
+  in
+  let rec scan pending =
+    match Cursor.kind cursor with
+    | Lex.End | Lex.Right_paren | Lex.Right_brace | Lex.Right_instance ->
+        Option.iter reject pending
+    | Lex.Left_paren | Lex.Left_brace | Lex.Left_instance ->
+        ignore (Cursor.take cursor);
+        Cursor.enter cursor;
+        scan None;
+        Cursor.leave cursor;
+        if Cursor.kind cursor <> Lex.End then ignore (Cursor.take cursor);
+        scan pending
+    | Lex.Keyword when Cursor.word cursor "open" ->
+        Option.iter reject pending;
+        let token = Cursor.take cursor in
+        ignore
+          (Cursor.accept_keyword cursor "import"
+          || Cursor.accept_keyword cursor "module");
+        scan (Some token)
+    | Lex.Keyword when Option.is_some pending ->
+        let directive = Directives.directive cursor in
+        if Option.is_none directive.using then Option.iter reject pending;
+        scan None
+    | kind ->
+        if kind = Lex.Semicolon then Option.iter reject pending;
+        ignore (Cursor.take cursor);
+        scan pending
+  in
+  if Lex.has_errors tokens then fail (path ^ ": lexical error in Agda source");
+  try scan None with
+  | Concrete.Error diagnostic -> reject diagnostic.token
+  | Concrete.Resource_exhausted -> fail (path ^ ": Agda import audit exhausted")
+
+let check_imports path =
+  if suffix ".agda" path then check_agda_imports path
+  else check_ocaml_imports path
+
+let lint_rules action sources =
   let module Directories = Map.Make (String) in
   let groups =
     List.fold_right
@@ -1726,13 +1808,30 @@ let io_rules () =
         Directories.update (Filename.dirname path)
           (fun group -> Some (path :: Option.value ~default:[] group))
           groups)
-      (io_sources ()) Directories.empty
+      sources Directories.empty
   in
   Directories.iter
-    (fun _ paths ->
-      emit_check_rule ~alias:"lint"
-        ~action:"(run %{exe:../.x/verify/verify.exe} io-audit %{sources})" paths)
+    (fun _ paths -> emit_check_rule ~alias:"lint" ~action paths)
     groups
+
+let import_sources () =
+  let roots =
+    if Sys.file_exists "apps" then "apps" :: implementation_roots
+    else implementation_roots
+  in
+  let tests =
+    if Sys.file_exists ".x/fixtures" then
+      List.map (Filename.concat ".x/fixtures") (sorted_entries ".x/fixtures")
+    else []
+  in
+  let ocaml =
+    List.filter
+      (fun path -> suffix ".ml" path || suffix ".mli" path)
+      (List.concat_map files roots @ tests)
+  in
+  (* Use the same colocated proof inventory as [self_rule]. The rule
+     generator never needs to glob Agda inputs under .x/fixtures. *)
+  ocaml @ List.map (with_extension ".agda") (implementations ())
 
 let check_dependencies () =
   let require = function Ok value -> value | Error message -> fail message in
@@ -1896,7 +1995,10 @@ let verification () =
       0
   | "check-rules" ->
       self_rule ();
-      io_rules ();
+      lint_rules "(run %{exe:../.x/verify/verify.exe} io-audit %{sources})"
+        (io_sources ());
+      lint_rules "(run %{exe:../.x/verify/verify.exe} import-audit %{sources})"
+        (import_sources ());
       0
   | "feature-rules" ->
       feature_rules ();
@@ -1948,6 +2050,9 @@ let verification () =
 
 let main () =
   match Array.to_list Sys.argv with
+  | _ :: "import-audit" :: (_ :: _ as paths) ->
+      List.iter check_imports paths;
+      0
   | _ :: "io-audit" :: (_ :: _ as paths) ->
       check_io_boundaries paths;
       0

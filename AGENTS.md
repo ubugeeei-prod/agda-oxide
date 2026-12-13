@@ -36,7 +36,7 @@
   when the dependency order permits. Preserve allocation and inlining contracts
   when choosing where to define a helper.
 - Use qualified names or list the exact imported names. In Agda, give every
-  `open` and `open import` an explicit `using` list. In OxCaml, avoid file-wide
+  `open` and `open import` an explicit `using` list. In OxCaml, forbid file-wide
   `open` and local `let open … in`. Preserve external fixtures and input
   examples exercising the language's import syntax.
   Group ordinary, frequently used values as

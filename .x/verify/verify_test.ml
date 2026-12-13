@@ -378,6 +378,104 @@ let () =
                   "wrong_warning";
                   "wrong_position";
                 ]));
+      it "should distinguish namespace opens from qualified OxCaml selections"
+        (fun () ->
+          with_specifications (fun _ ->
+              let audit path source code =
+                Out_channel.with_open_bin path (fun channel ->
+                    output_string channel source);
+                let result = run_with_exit code [ "import-audit"; path ] in
+                if code = 1 then
+                  require
+                    (contains result.stderr (path ^ ":2:")
+                    && contains result.stderr "qualify names")
+                    result.stderr
+              in
+              audit ".x/x_test.ml"
+                {|(* open Unsafe *)
+let a, b = A.B.(a, b)
+let f x = (A.(f x))
+let example = "let open M in example"
+let agda = {agda|open import Agda.Builtin.Nat|agda}
+|}
+                0;
+              audit ".x/x.mli" "val x : M.(t * u)" 0;
+              List.iter
+                (fun text -> audit ".x/x.ml" ("\n" ^ text) 1)
+                [
+                  "open A";
+                  "module X = struct open! B end";
+                  "let f x = let open (* selected *) M in g x";
+                  "let a = M.(let open! B in x)";
+                  "let x = let open F(M) in v";
+                ];
+              audit ".x/x.mli"
+                "(* a signature *)\nmodule type S = sig open A end" 1));
+      it "should require using on each Agda open even in a telescope" (fun () ->
+          with_specifications (fun _ ->
+              let path = ".x/x.agda" in
+              let audit text code =
+                Out_channel.with_open_bin path (fun channel ->
+                    output_string channel ("module x where\n" ^ text ^ "\n"));
+                let result = run_with_exit code [ "import-audit"; path ] in
+                if code = 1 then
+                  require
+                    (contains result.stderr (path ^ ":2:")
+                    && contains result.stderr "explicit using")
+                    result.stderr
+              in
+              audit
+                {|import A
+open import B public
+  using (x; module M)
+open C 256 renaming (a to b) using ()
+open module D = E using (y)
+module T (let open F using (value)) where
+  text = "open G"
+  -- open import A
+  {- open B {- open D -} -}|}
+                0;
+              List.iter
+                (fun text -> audit text 1)
+                [
+                  "open M";
+                  "open import A public";
+                  "open B renaming (x to y)";
+                  "open C hiding (x)";
+                  "open D -- using ()\nopen E using (x)";
+                  "open M\nimport N using (x)";
+                  "open module Alias = M";
+                  "module T (let open F) where";
+                  "open M (let open N using (x) in x)";
+                  "open M (let open N in x) using ()";
+                ]));
+      it "should lint authored tests, tooling and proofs outside fixture inputs"
+        (fun () ->
+          with_specifications (fun _ ->
+              List.iter
+                (fun path -> Unix.mkdir path 0o700)
+                [ "lib"; "apps"; ".x/fixtures"; ".x/fixtures/git" ];
+              List.iter
+                (fun path -> Out_channel.with_open_bin path ignore)
+                [
+                  ".x/x.mli";
+                  "apps/worker.ml";
+                  ".x/fixtures/check_test.ml";
+                  ".x/fixtures/git/example.ml";
+                  ".x/fixtures/git/example.agda";
+                ];
+              let rules = (run_with_exit 0 [ "check-rules" ]).stdout in
+              List.iter
+                (fun source -> require (contains rules source) rules)
+                [
+                  "import-audit";
+                  "apps/worker.ml";
+                  ".x/x_test.ml";
+                  ".x/x.mli";
+                  ".x/fixtures/check_test.ml";
+                  ".x/x.agda";
+                ];
+              require (not (contains rules ".x/fixtures/git/")) rules));
       it "should allow process handles only at the production root" (fun () ->
           with_specifications (fun _ ->
               Unix.mkdir "lib" 0o700;

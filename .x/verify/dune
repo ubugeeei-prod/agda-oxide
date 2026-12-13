@@ -16,6 +16,10 @@
   agx-dev.upstream_flags
   agx-exec
   agx-dev.progress
+  agx-syntax.cursor
+  agx-syntax.directives
+  agx-syntax.lex
+  agx-text-source
   compiler-libs.common
   unix))
 
@@ -118,7 +122,10 @@
    (glob_files_rec ../../../lib/*.mli)
    (glob_files_rec ../../../agda-oxide/*.ml)
    (glob_files_rec ../../../agda-oxide/*.mli)
+   (glob_files_rec ../../../apps/*.ml)
+   (glob_files_rec ../../../apps/*.mli)
    (glob_files_rec ../../*.ml)
+   (glob_files_rec ../../*.mli)
    (sandbox always))
   (action
    (with-stdout-to
