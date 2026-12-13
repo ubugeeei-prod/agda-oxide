@@ -1411,8 +1411,32 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
         Patterns.clause_projects e ctx clause
         || first_match (resolve_pattern_arguments e ctx atoms)
   in
-  waits_for_telescope ~record_patterns:true e ctx expected
-  && List.exists clause_matches clauses
+  (* A written hidden constructor can split before the first visible
+     domain. Later operands may determine the hidden carrier. Follow only
+     aligned binders and leave implicit insertion to clause checking. *)
+  let rec hidden level type_ (patterns : Parse.expr list) =
+    match patterns with
+    | ({ form = Braces _ | Double_braces _; _ } as atom) :: rest -> (
+        Core.tick e.core;
+        let visibility, _, inner = Patterns.with_argument atom in
+        match Core.force e.core type_ with
+        | VFlex _ -> matches inner
+        | VPi (binder, domain, body) when visibility = binder.visibility ->
+            (matches inner
+            &&
+            match Core.force e.core domain with VFlex _ -> true | _ -> false)
+            || rest <> []
+               && hidden (level + 1)
+                    (Core.instantiate e.core body (VRigid (level, [])))
+                    rest
+        | _ -> false)
+    | _ -> false
+  in
+  List.exists
+    (fun (c : Parse.lam_clause) -> hidden ctx.level expected c.patterns)
+    clauses
+  || waits_for_telescope ~record_patterns:true e ctx expected
+     && List.exists clause_matches clauses
 
 and postpone_lambda e ctx (expr : Parse.expr) expected =
   Core.set_origin e.core expr.first;

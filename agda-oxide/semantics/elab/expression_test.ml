@@ -3,6 +3,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should learn hidden pattern domains from trailing arguments" (fun () ->
+      let source clauses =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+data Fin : Nat → Set where
+  zero : {n : Nat} → Fin (suc n)
+  suc : {n : Nat} → Fin n → Fin (suc n)
+apply : {A : Set} → ({x y : A} → x ≡ x) → (x y : A) → x ≡ x
+apply f n m = f {n} {m}
+use : (n : Nat) (j k : Fin (suc n)) → j ≡ j
+use n j k = apply (λ { |}
+        ^ clauses ^ " }) j k\n"
+      in
+      let first =
+        "{zero} {zero} → refl ; {zero} {suc b} → refl ; {suc a} {zero} → refl"
+      in
+      accepts (source (first ^ " ; {suc a} {suc b} → refl"));
+      accepts (source "{_} {zero} → refl ; {_} {suc b} → refl");
+      rejects (source first) "incomplete pattern matching";
+      rejects
+        (source "{_} {zero} → suc zero ; {_} {suc b} → refl")
+        "no constructor of this name builds");
   it "should check a local hidden application once its domain is known"
     (fun () ->
       let options = "{-# OPTIONS --safe #-}\n" in

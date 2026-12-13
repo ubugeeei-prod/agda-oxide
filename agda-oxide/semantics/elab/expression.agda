@@ -151,6 +151,23 @@ at-two f = f {2}
 hidden-pattern : at-two (λ { {zero} → 0 ; {suc n} → n }) ≡ 1
 hidden-pattern = refl
 
+-- Both split variables have an unknown carrier until the later operands
+-- determine it. The inferred clause function still reduces on two inputs.
+module HiddenSplits where
+  apply : {A : Set} → ({x y : A} → x ≡ x) → (x y : A) → x ≡ x
+  apply f n m = f {n} {m}
+
+  witness : (n m : ℕ) → n ≡ n
+  witness n m = apply
+    (λ { {zero} {zero} → refl
+       ; {zero} {suc y} → refl
+       ; {suc x} {zero} → refl
+       ; {suc x} {suc y} → refl })
+    n m
+
+  computes : ∀ n m → witness (suc n) (suc m) ≡ refl
+  computes n m = refl
+
 at-zero : ({n : ℕ} → ℕ → ℕ) → ℕ
 at-zero f = f {2} 0
 
