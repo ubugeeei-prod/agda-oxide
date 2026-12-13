@@ -321,6 +321,10 @@ separates repeated bound searches from rebuilding a shared solution.
 [Completed retries](history/2026_12_14_completed_retries/README.md)
 measures repeated comparisons and samples the remaining Woset work.
 
+[Path openings and Glue images](history/2026_12_14_path_line_demand/README.md)
+reduce steps by 14.6% and allocation by 13.0% through a later Woset
+assignment. The full file still reaches the step limit.
+
 [Suspended record families](history/2026_12_14_suspended_record_families/README.md)
 reduce steps by 34.5% through a matching Woset retry. The full file
 still reaches the resource limit.

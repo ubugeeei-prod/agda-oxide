@@ -1,0 +1,132 @@
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -645,6 +645,7 @@
+-
++
+ (* Only active during a single conversion or operand evaluation. *)
+ type evaluation_scope = {
++  tally : (string, int * int * int) Hashtbl.t;
+   mutable opening_at : int;
+   mutable bounds_at : int;
+   mutable reading_line : bool;
+@@ -691,6 +692,7 @@
+-
++
+ let evaluation_scope () =
+   {
++    tally = Hashtbl.create 64;
+     opening_at = -1;
+     bounds_at = -1;
+     reading_line = false;
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1320,7 +1320,42 @@
+   | Parent of int
+   | Pending of (int -> bool)
+   | Calls of (int -> bool)
++
++let rec syntax st n = function
++  | Term.App (fn, _) -> syntax st (n+1) fn
++  | Term.Def id when id >= 0 -> st.Term.globals.(id).Term.name ^ "/" ^ string_of_int n
++  | Term.Proj (_,_,p) -> "." ^ string_of_int p
++  | Term.Meta m -> "?" ^ string_of_int m
++  | Term.Var i -> "V" ^ string_of_int i ^ "/" ^ string_of_int n
++  | Term.Lam _ -> "Lam"
++  | _ -> "other"
++
++let rec kind st depth = function
++  | Term.VLam (_, c) when depth > 0 ->
++      let detail = match c.Term.body with
++        | Term.App (Term.App (Term.App (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _), p), j)
++          when id >= 0 && id = st.Term.faces.path_elim ->
++            (match p with
++             | Term.Var i when i > 0 -> " " ^ kind st (depth-1) (Term.lookup c.env (i-1))
++             | _ -> " term:" ^ syntax st 0 p) ^ " @" ^ syntax st 0 j
++        | Term.App (Term.Var i, _) when i > 0 -> " " ^ kind st (depth-1) (Term.lookup c.env (i-1))
++        | _ -> "" in
++      "L" ^ syntax st 0 c.body ^ detail
++  | Term.VDef (id,_) when id>=0 -> "D" ^ st.globals.(id).Term.name
++  | Term.VBlocked (id,_,_) when id>=0 -> "B" ^ st.globals.(id).Term.name
++  | Term.VFlex _ -> "F"
++  | Term.VRigid _ -> "R"
++  | Term.VCall _ -> "call"
++  | Term.VCon _ -> "con"
++  | Term.VPi _ -> "Pi"
++  | _ -> "other"
+-
++
++let report st =
++  Hashtbl.iter (fun key (n,b,e) ->
++      if n > 100 || b+e > 10000 then
++        Printf.eprintf "TRACE %d %d %d %s\n" b e n key)
++    st.Term.scope.tally
++
+ let rec eval st env term =
+   match term with
+   | Term.Var index -> Term.lookup env index
+@@ -2701,7 +2736,7 @@
+     when path_transport_ready st names -> (
+       match force st family with
+       | Term.VLam _ as family -> (
+-          let #(_, line) = open_record_line st family in
++          let #(_, line) = open_record_line st "path" family in
+           match line with Term.VDef (p, _) -> p = st.faces.path | _ -> false)
+       | _ -> false)
+   | _ -> false
+@@ -2774,7 +2809,7 @@
+           (* No live rigid variable of [family] is at [size] or above, so a
+              variable there is fresh, and quotation at [size + 1] abstracts
+              it. *)
+-          let #(size, line) = open_record_line st family in
++          let #(size, line) = open_record_line st "transport" family in
+           (* A path projection can expose a composition of universes. Demand
+              the transported point only when it supplies the type line.
+              Ordinary projections keep the path's endpoints for conversion. *)
+@@ -4312,7 +4347,7 @@
+         when head = st.Term.faces.transport
+              && interval_endpoint st (force st face) = Some Term.Interval_zero
+         -> (
+-          let #(size, line) = open_record_line st family in
++          let #(size, line) = open_record_line st "view" family in
+           match (line, force st base) with
+           | ( Term.VDef
+                 ( id,
+@@ -5143,10 +5178,17 @@
+       | _ -> ())
+   | _ -> ()
+-
++
+-and open_record_line st family =
++and open_record_line st caller family =
+   let open_line () =
++    let before = st.Term.fuel in
+     let size = transport_bound st family in
++    let middle = st.fuel in
+     let line = force st (apply st family (Term.VRigid (size, []))) in
++    if st.origin >= 11452 then (
++      let key = caller ^ " " ^ kind st 3 family ^ " -> " ^ kind st 1 line in
++      let tally = st.scope.tally in
++      let n, b, e = Option.value ~default:(0,0,0) (Hashtbl.find_opt tally key) in
++      Hashtbl.replace tally key (n+1,b + before - middle,e + middle - st.fuel));
+     remember_line st family size line;
+     #(size, line)
+   in
+@@ -5215,7 +5257,7 @@
+     | _ -> None
+   in
+   let stuck () = Term.VDef (id, Term.EProj (field, projection) :: spine) in
+-  let #(size, record) = open_record_line st family in
++  let #(size, record) = open_record_line st "project" family in
+   let move type_ arg =
+     match force st type_ with
+     | Term.VSort (Term.VUniverse level) ->
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5606,6 +5606,7 @@
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      Eval.report st;
+       Gc.full_major ();
+       Printf.eprintf "live %d\n%!" ((Gc.stat ()).live_words * (Sys.word_size / 8));
+       ignore (Sys.opaque_identity st);

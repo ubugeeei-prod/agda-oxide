@@ -1,0 +1,114 @@
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -645,6 +645,12 @@
+-
++
+ (* Only active during a single conversion or operand evaluation. *)
+ type evaluation_scope = {
++  mutable reading_glue : int;
++  mutable previous_glue : value option;
++  glue_reuse : int array;
++  glue_calls : int array;
++  glue_nodes : int array;
++  glue_steps : int array;
+   mutable opening_at : int;
+   mutable bounds_at : int;
+   mutable reading_line : bool;
+@@ -691,6 +697,12 @@
+-
++
+ let evaluation_scope () =
+   {
++    reading_glue = 0;
++    previous_glue = None;
++    glue_reuse = [| 0; 0; 0; 0; 0; max_int; 0; max_int; 0 |];
++    glue_calls = Array.make 6 0;
++    glue_nodes = Array.make 6 0;
++    glue_steps = Array.make 6 0;
+     opening_at = -1;
+     bounds_at = -1;
+     reading_line = false;
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -3138,7 +3138,39 @@
+   let line = abstract_line st size in
+   let zero = Term.VDef (names.Term.endpoints.zero, []) in
+   let one = Term.VDef (names.endpoints.one, []) in
+-  let levels = line la and types = line a and equivalences = line equiv in
++  let close slot value =
++    if st.origin <> 11452 then line value else
++    let s = st.Term.scope in
++    let parent = s.reading_glue and fuel = st.fuel in
++    let start = s.glue_nodes.(slot) in
++    s.reading_glue <- slot;
++    let result = line value in
++    (if slot = 3 then (
++      let a = s.glue_reuse in
++      let count i yes = if yes then a.(i) <- a.(i) + 1 in
++      (match s.previous_glue, value with
++       | Some (Term.VLam (_, x) as old), Term.VLam (_, y) ->
++           count 0 true;
++           count 1 (old == value);
++           count 2 (x.body == y.body);
++           count 3 (x.env == y.env);
++           (match x.env, y.env with
++            | p :: _, q :: _ -> count 4 (p == q)
++            | _ -> ())
++       | _ -> ());
++      s.previous_glue <- Some value;
++      let range i n =
++        a.(i) <- min a.(i) n;
++        a.(i+1) <- max a.(i+1) n
++      in
++      range 5 (s.glue_nodes.(slot) - start);
++      range 7 (fuel - st.fuel)));
++    s.reading_glue <- parent;
++    s.glue_calls.(slot) <- s.glue_calls.(slot) + 1;
++    s.glue_steps.(slot) <- s.glue_steps.(slot) + (fuel - st.fuel);
++    result
++  in
++  let levels = close 1 la and types = close 2 a and equivalences = close 3 equiv in
+   let image =
+     match glue_image_field st kit.Term.equiv_fun with
+     | Term.Field_call plan ->
+@@ -3155,9 +3187,9 @@
+         image
+     | _ ->
+         glue_image st kit.Term.equiv_fun (apply st levels zero)
+-          (apply st (line lt) zero)
++          (apply st (close 4 lt) zero)
+           (apply st types zero)
+-          (apply st (line side) zero)
++          (apply st (close 5 side) zero)
+           (apply st equivalences zero)
+           base
+   in
+@@ -5732,6 +5764,10 @@
+-
++
+ and quote_part st recent level value =
+   Term.enter st;
++  (if st.origin = 11452 then
++     let s = st.Term.scope in
++     let slot = s.reading_glue in
++     s.glue_nodes.(slot) <- s.glue_nodes.(slot) + 1);
+   let term =
+     match recent with
+     | None -> quote_node st recent level value
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5606,6 +5606,14 @@
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      let s = st.Term.scope in
++      Array.iteri (fun i name ->
++          Printf.eprintf "CLOSE %s %d %d %d\n%!" name
++            s.glue_calls.(i) s.glue_nodes.(i) s.glue_steps.(i))
++        [| "other"; "level"; "base"; "equiv"; "partial_level"; "partial" |];
++      Printf.eprintf "ADJACENT";
++      Array.iter (Printf.eprintf " %d") s.glue_reuse;
++      Printf.eprintf "\n%!";
+       Gc.full_major ();
+       Printf.eprintf "live %d\n%!" ((Gc.stat ()).live_words * (Sys.word_size / 8));
+       ignore (Sys.opaque_identity st);

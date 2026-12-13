@@ -1,0 +1,31 @@
+--- a/assign.ml
++++ b/assign.ml
+@@ -31,23 +31,23 @@
+     let get tag = List.find (String.starts_with ~prefix:tag) lines in
+     match
+       ( status,
+-        String.split_on_char ' ' (get "MARK assign "),
++        String.split_on_char ' ' (get "MARK later "),
+         String.split_on_char ' ' (get "live ") )
+     with
+     | ( Unix.WEXITED 3,
+-        [ "MARK"; "assign"; fuel; "11452"; "64846"; "69283"; "32"; bytes; cpu ],
++        [ "MARK"; "later"; fuel; "11577"; "64879"; "69284"; "65"; bytes; cpu ],
+         [ "live"; live ] ) ->
+         Printf.printf "%d,%s,%d,%s,%s,%s\n%!" round variant
+           (650000000 - int_of_string fuel)
+           bytes live cpu
+-    | _ -> failwith "different assignment"
++    | _ -> failwith "different later assignment"
+   in
+-  if Sys.getenv_opt "CUT" <> Some "assign" then failwith "expected CUT=assign";
++  if Sys.getenv_opt "CUT" <> Some "later" then failwith "expected CUT=later";
+   print_endline "round,variant,steps,allocated_bytes,live_bytes,cpu_seconds";
+   Fun.protect
+     ~finally:(fun () -> Sys.remove tmp)
+     (fun () ->
+       let order = [ ("before", before); ("after", after) ] in
+-      for i = 1 to 5 do
++      for i = 1 to 3 do
+         List.iter (run i) (if i mod 2 = 0 then List.rev order else order)
+       done)
