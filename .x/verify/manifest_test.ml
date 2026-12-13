@@ -29,10 +29,22 @@ let () =
                  includes = [ ".x/fixtures/git/example/src" ];
                  flags = [ "--safe" ];
                  coverage_roots = [ "src" ];
+                 coverage_extensions = [ ".agda" ];
                  coverage_includes = [ ".x/fixtures/git/example/src" ];
                };
              ])
         (Manifest.parse (manifest [ entry () ])));
+  it "should allow an explicit whole checkout and literate sources" (fun () ->
+      let extra =
+        {|,"coverage_extensions":[".lagda",".lagda.md",".lagda.tex"]|}
+      in
+      match Manifest.parse (manifest [ entry ~roots:{|["."]|} ~extra () ]) with
+      | Ok [ fixture ] ->
+          assert_eq ~expected:[ "." ] fixture.coverage_roots;
+          assert_eq
+            ~expected:[ ".lagda"; ".lagda.md"; ".lagda.tex" ]
+            fixture.coverage_extensions
+      | _ -> Test.fail "expected a literate fixture");
   it "should prefer coverage_include over include for the corpus" (fun () ->
       let extra = {|,"coverage_include":["lib"]|} in
       match Manifest.parse (manifest [ entry ~extra () ]) with
@@ -54,6 +66,20 @@ let () =
       rejects "path" (manifest [ entry ~path:".x/fixtures/git/../x" () ]);
       rejects "coverage_roots" (manifest [ entry ~roots:"[]" () ]);
       rejects "coverage_roots" (manifest [ entry ~roots:{|["/src"]|} () ]);
+      rejects "coverage_roots" (manifest [ entry ~roots:{|[".","src"]|} () ]);
+      rejects "coverage_roots" (manifest [ entry ~roots:{|["./src"]|} () ]);
+      List.iter
+        (fun values ->
+          let extra = {|,"coverage_extensions":|} ^ values in
+          rejects "coverage_extensions" (manifest [ entry ~extra () ]))
+        [
+          "[]";
+          "null";
+          {|[".agda",".agda"]|};
+          {|[".md"]|};
+          {|[".lagda.*"]|};
+          {|[".lagda",0]|};
+        ];
       rejects "notices" (manifest [ entry ~notices:"{}" () ]);
       rejects "LICENSE" (manifest [ entry ~notices:{|{"LICENSE":1}|} () ]));
   it "should refuse a duplicate name or path" (fun () ->

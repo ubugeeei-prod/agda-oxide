@@ -19,10 +19,10 @@ let mock_checker () =
         Printf.eprintf "%s:1:1: warning: [EmptyWhere] Empty where block\n" file;
         Printf.printf "checked %s (1 definitions)\n" file;
         exit 0
-    | "B.agda" ->
+    | "B.agda" | "Notes.lagda.md" | "Book.lagda.tex" ->
         Printf.eprintf "%s:1:1: typing: rejected\n" file;
         exit 1
-    | "Truncated.agda" ->
+    | "Truncated.agda" | "Main.lagda" ->
         Printf.printf "checked %s (" file;
         exit 0
     | "CreateLibrary.agda" ->
@@ -72,7 +72,7 @@ let () =
     require (result.status = Exec.Exited 0) (result.stdout ^ result.stderr);
     String.trim result.stdout
   in
-  let with_fixture sources action =
+  let with_fixture ?(root = "src") ?(extensions = "") sources action =
     Exec.with_directory (fun directory ->
         Exec.in_directory directory (fun () ->
             let git args =
@@ -118,8 +118,8 @@ let () =
                  ]);
             let document =
               Printf.sprintf
-                {|{"schema":1,"fixtures":[{"name":"example","path":"%s","release":"test","revision":"%s","oracle_version":"2.8.0","notices":{"LICENSE":"none"},"entrypoints":[],"flags":[],"coverage_roots":["src"],"include":["%s/src"]}]}|}
-                path revision path
+                {|{"schema":1,"fixtures":[{"name":"example","path":"%s","release":"test","revision":"%s","oracle_version":"2.8.0","notices":{"LICENSE":"none"},"entrypoints":[],"flags":[],"coverage_roots":["%s"],"include":["%s/src"]%s}]}|}
+                path revision root path extensions
             in
             write ".x/fixtures/manifest.json" document;
             ignore (git [ "add"; ".x/fixtures/manifest.json" ]);
@@ -128,6 +128,36 @@ let () =
             Unix.symlink self executable;
             action executable revision path))
   in
+  it "should collect only opted-in literate files throughout a checkout"
+    (fun () ->
+      let extensions =
+        {|,"coverage_extensions":[".lagda",".lagda.md",".lagda.tex"]|}
+      in
+      with_fixture ~root:"." ~extensions
+        [
+          "src/A.agda";
+          "Main.lagda";
+          "Notes.lagda.md";
+          "src/Book.lagda.tex";
+          "src/Notes.md";
+          "src/Book.lagda.tex.bak";
+        ] (fun executable _ path ->
+          raises ~expected:"incomplete checker summary"
+            ~matches:(function
+              | Failure message -> message = "1 incomplete checks" | _ -> false)
+            (fun () ->
+              Corpus.run ~jobs:1 ~names:[] ~output:(Some "results") executable);
+          let snapshot =
+            Corpus.Comparison.snapshot ~fixture:"example" "results"
+          in
+          Test.assert_eq
+            ~expected:
+              [
+                (path ^ "/Main.lagda", Corpus.Process_failure);
+                (path ^ "/Notes.lagda.md", Corpus.Rejected);
+                (path ^ "/src/Book.lagda.tex", Corpus.Rejected);
+              ]
+            (Corpus.Comparison.Files.bindings snapshot.files)));
   it "should reject an unknown fixture even before a valid selection" (fun () ->
       with_fixture [ "src/A.agda" ] (fun executable _ _ ->
           raises ~expected:"unknown fixture"
@@ -146,7 +176,7 @@ let () =
           require (not (Sys.file_exists "bad")) "wrote a partial snapshot"));
   it "should report tracked sources in order and refuse modified inputs"
     (fun () ->
-      with_fixture [ "src/B.agda"; "src/A.agda" ]
+      with_fixture [ "src/B.agda"; "src/A.agda"; "src/Notes.lagda.md" ]
         (fun executable revision path ->
           Corpus.run ~jobs:2 ~names:[ "example" ] ~output:(Some "results")
             executable;

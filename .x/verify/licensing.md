@@ -22,6 +22,13 @@ copyrights. Cubical's `LICENSE` explicitly identifies per-file exceptions; its
 reflection tactic carries a BSD-3-Clause notice. Neither fixture is linked into
 the agx executable, relicensed, or copied into the production source tree.
 
+The expanded [manifest](../fixtures/manifest.json) records upstream license
+labels separately from file hashes. For entries marked `NOASSERTION`, a README
+digest identifies provenance only. No license grant is inferred. Schmitty
+uses the Anti-Capitalist Software License 1.4. The Books checkout distinguishes
+code and prose. These repositories remain external gitlinks. Keep them out
+of release archives and review their terms before redistributing any contents.
+
 ## Developer tools and the future native executable
 
 OxCaml's pinned `LICENSE` distinguishes the OCaml Core System's LGPL-2.1 terms

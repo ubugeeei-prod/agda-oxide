@@ -127,6 +127,1023 @@
       "coverage_include": [".x/fixtures/git/agda/src/data/lib/prim"],
       "flags": [],
       "agx_status": "not_implemented"
+    },
+    {
+      "name": "agda_prelude",
+      "path": ".x/fixtures/git/agda_prelude",
+      "upstream": "https://github.com/UlfNorell/agda-prelude",
+      "revision": "4230566d3ae229b6a00258587651ac7bfd38d088",
+      "release": "4230566d3ae2",
+      "license": "MIT",
+      "notices": {
+        "LICENCE": "a0ad71f84f807c125963164d130e5c24fdc5290a0c1daab2677c4dce2079b05a"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/Builtin/Coinduction.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/agda_prelude/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": []
+    },
+    {
+      "name": "standard_library_classes",
+      "path": ".x/fixtures/git/standard_library_classes",
+      "upstream": "https://github.com/agda/agda-stdlib-classes",
+      "revision": "a21d7b5ed8326cbe2f10ac13bd3c6cbee12d2caf",
+      "release": "v2.4",
+      "license": "MIT",
+      "notices": {
+        "LICENCE": "9f42800eb427644c3db3b59172838ae35643753bccba7f76612e7ea40bc4c877"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Class/Allable/Core.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/standard_library_classes",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": [
+        "--safe"
+      ]
+    },
+    {
+      "name": "standard_library_meta",
+      "path": ".x/fixtures/git/standard_library_meta",
+      "upstream": "https://github.com/agda/agda-stdlib-meta",
+      "revision": "e0a5dd0fb46df9d056b1fe1296afec14e222a8ff",
+      "release": "v2.4.1",
+      "license": "MIT",
+      "notices": {
+        "LICENCE": "e9adf249457c72180e99954f9881bd6ecfd59264f6176384232c69a675985f5b"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Algebra/Function.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/standard_library_meta",
+        ".x/fixtures/git/standard_library/src",
+        ".x/fixtures/git/standard_library_classes"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda.md"
+      ],
+      "flags": []
+    },
+    {
+      "name": "agdarsec",
+      "path": ".x/fixtures/git/agdarsec",
+      "upstream": "https://github.com/gallais/agdarsec",
+      "revision": "28c5233e905474f3b02cb97fe410beb60364ba80",
+      "release": "28c5233e9054",
+      "license": "GPL-3.0",
+      "notices": {
+        "LICENSE": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/Data/Singleton.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/agdarsec/src",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [
+        "--guardedness"
+      ]
+    },
+    {
+      "name": "algebraic_graphs",
+      "path": ".x/fixtures/git/algebraic_graphs",
+      "upstream": "https://github.com/algebraic-graphs/agda",
+      "revision": "0fdb96c0233d9be83eba637f0434d0fd22aefb1d",
+      "release": "0fdb96c0233d",
+      "license": "MIT",
+      "notices": {
+        "LICENSE": "79e0adaaac1f23d32abbd8bb338ca77b0aa90ae734d8713824bed27140af2eb6"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/Algebra/Graph.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/algebraic_graphs/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": []
+    },
+    {
+      "name": "agda_core",
+      "path": ".x/fixtures/git/agda_core",
+      "upstream": "https://github.com/jespercockx/agda-core",
+      "revision": "0c2d2cf3a99c9687f6aae93ab0344f18e6a60dbc",
+      "release": "0c2d2cf3a99c",
+      "license": "Unlicense",
+      "notices": {
+        "LICENSE": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/agda_core/src",
+        ".x/fixtures/git/scope/src",
+        ".x/fixtures/git/agda2hs/lib/base"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [
+        "--erasure",
+        "--erase-record-parameters"
+      ],
+      "oracle_probe": "src/Agda/Core/Name.agda"
+    },
+    {
+      "name": "agda_unimath",
+      "path": ".x/fixtures/git/agda_unimath",
+      "upstream": "https://github.com/UniMath/agda-unimath",
+      "revision": "6ccc9c784201eb7c07f0cdc4eb646d20c5d36817",
+      "release": "6ccc9c784201",
+      "license": "MIT",
+      "notices": {
+        "LICENSE.md": "2313ef68bef65ddbc08c41ff7dbb64ad4cc77fcbb97fa0898698e5d16e2f5e59"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/foundation-core/empty-types.lagda.md"
+      ],
+      "include": [
+        ".x/fixtures/git/agda_unimath/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "coverage_extensions": [
+        ".lagda.md"
+      ],
+      "flags": [
+        "--without-K",
+        "--exact-split",
+        "--no-import-sorts",
+        "--auto-inline",
+        "--no-require-unique-meta-solutions",
+        "-WnoWithoutKFlagPrimEraseEquality",
+        "--no-postfix-projections"
+      ]
+    },
+    {
+      "name": "type_topology",
+      "path": ".x/fixtures/git/type_topology",
+      "upstream": "https://github.com/martinescardo/TypeTopology",
+      "revision": "db9692d2733ffa5dca6256b6ad35e61cc53ccce3",
+      "release": "db9692d2733f",
+      "license": "GPL-3.0",
+      "notices": {
+        "LICENSE": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "source/MLTT/Universes.lagda"
+      ],
+      "include": [
+        ".x/fixtures/git/type_topology/source"
+      ],
+      "coverage_roots": [
+        "source"
+      ],
+      "coverage_extensions": [
+        ".lagda"
+      ],
+      "flags": [
+        "--without-K",
+        "--auto-inline",
+        "--exact-split",
+        "--keep-pattern-variables",
+        "--level-universe",
+        "--no-cohesion",
+        "--no-cumulativity",
+        "--no-erasure",
+        "--no-experimental-irrelevance",
+        "--no-guardedness",
+        "--no-infer-absurd-clauses",
+        "--no-irrelevant-projections",
+        "--no-print-pattern-synonyms",
+        "--no-prop",
+        "--no-rewriting",
+        "--no-save-metas",
+        "--no-sized-types",
+        "--no-two-level"
+      ]
+    },
+    {
+      "name": "plfa",
+      "path": ".x/fixtures/git/plfa",
+      "upstream": "https://github.com/plfa/plfa.github.io",
+      "revision": "e5cf3cfc81b95c09e3a648aee5012722ad80f116",
+      "release": "e5cf3cfc81b9",
+      "license": "CC-BY-4.0",
+      "notices": {
+        "LICENSE": "da9fb46a056c588ce610d03bc5f560cf82e1ab903ecc412e98edc5eabd9be92c"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/plfa/part1/Naturals.lagda.md"
+      ],
+      "include": [
+        ".x/fixtures/git/plfa/src",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src/plfa"
+      ],
+      "coverage_extensions": [
+        ".lagda.md"
+      ],
+      "flags": []
+    },
+    {
+      "name": "one_lab",
+      "path": ".x/fixtures/git/one_lab",
+      "upstream": "https://github.com/the1lab/1lab",
+      "revision": "d45acb1d16acb2472ade6f1cfbad4ba00867ad1c",
+      "release": "d45acb1d16ac",
+      "license": "AGPL-3.0",
+      "notices": {
+        "LICENSE": "a8197a40d1c5df1b80b2d344cbc17ed4840b9067c919498c88498a61a6362156"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/one_lab/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda.md"
+      ],
+      "flags": [],
+      "oracle_probe": "src/1Lab/Prelude.agda"
+    },
+    {
+      "name": "hott_agda",
+      "path": ".x/fixtures/git/hott_agda",
+      "upstream": "https://github.com/HoTT/HoTT-Agda",
+      "revision": "1037d82edcf29b620677a311dcfd4fc2ade2faa6",
+      "release": "1037d82edcf2",
+      "license": "MIT",
+      "notices": {
+        "LICENSE.md": "d3b5d593f62ef729732f6e7e86688aac97047bb4b003056ad937db032defc999"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/hott_agda/core",
+        ".x/fixtures/git/hott_agda/theorems"
+      ],
+      "coverage_roots": [
+        "core",
+        "theorems"
+      ],
+      "flags": [
+        "--without-K",
+        "--rewriting"
+      ],
+      "oracle_probe": "core/lib/Basics.agda"
+    },
+    {
+      "name": "cubical_mini",
+      "path": ".x/fixtures/git/cubical_mini",
+      "upstream": "https://github.com/cmcmA20/cubical-mini",
+      "revision": "fba95bc9622375fa5920851f13e7492f1adaf36e",
+      "release": "fba95bc96223",
+      "notices": {
+        "LICENSE": "e9df4c4e4e64b8168a71c3c67668dcffabbe8fca11d4ac4a7d5482562cd1679c"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/Foundations/Base.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/cubical_mini/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [
+        "--erased-cubical",
+        "--erasure",
+        "--erased-matches",
+        "--exact-split",
+        "--guardedness",
+        "--hidden-argument-puns",
+        "--no-import-sorts",
+        "--postfix-projections",
+        "--qualified-instances",
+        "-Werror",
+        "-WnoUnsupportedIndexedMatch"
+      ],
+      "license": "AGPL-3.0"
+    },
+    {
+      "name": "stlc_to_cps",
+      "path": ".x/fixtures/git/stlc_to_cps",
+      "upstream": "https://github.com/davdar/stlc-to-cpsf-agda",
+      "revision": "3b74e3adc285783ec65ab3a368692af1fb0a9061",
+      "release": "3b74e3adc285",
+      "license": "BSD-3-Clause",
+      "notices": {
+        "LICENSE": "540113f70d983f2e0e69533d2bbed1b0917b708eabf54e1912b34873e4033262"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/Lang.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/stlc_to_cps/src",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": []
+    },
+    {
+      "name": "scope",
+      "path": ".x/fixtures/git/scope",
+      "upstream": "https://github.com/jespercockx/scope",
+      "revision": "e12c62a932d649cd452d99a67a18f39f179aa1d2",
+      "release": "e12c62a932d6",
+      "license": "Unlicense",
+      "notices": {
+        "LICENSE": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/scope/src",
+        ".x/fixtures/git/agda2hs/lib/base"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [
+        "--erasure",
+        "--erase-record-parameters"
+      ],
+      "oracle_probe": "src/Scope/In.agda"
+    },
+    {
+      "name": "cedille",
+      "path": ".x/fixtures/git/cedille",
+      "upstream": "https://github.com/cedille/cedille",
+      "revision": "78ca684859bb2c5e166d65279b0a352267138c89",
+      "release": "78ca684859bb",
+      "license": "MIT",
+      "notices": {
+        "LICENSE": "7e0bcade07ee32fc60746b3032929c8d436045a1216321295eeb917239bd6555"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/cedille/src",
+        ".x/fixtures/git/ial"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [],
+      "oracle_probe": "src/cedille-types.agda"
+    },
+    {
+      "name": "hott_intro",
+      "path": ".x/fixtures/git/hott_intro",
+      "upstream": "https://github.com/EgbertRijke/HoTT-Intro",
+      "revision": "0802dc8605fa709ff03773dcd3b25aa27a9691d2",
+      "release": "0802dc8605fa",
+      "license": "CC-BY-4.0",
+      "notices": {
+        "License.md": "bb5e0179a1e9bdb55634a4303784cf73c297a1dcee27b92cd546bf398075531c"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Agda/00-preamble.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/hott_intro/Agda"
+      ],
+      "coverage_roots": [
+        "Agda"
+      ],
+      "flags": []
+    },
+    {
+      "name": "learn_you_an_agda",
+      "path": ".x/fixtures/git/learn_you_an_agda",
+      "upstream": "https://github.com/liamoc/learn-you-an-agda",
+      "revision": "118c5d99819c6b3c3a5e1dedfc0078c4fa8c2ece",
+      "release": "118c5d99819c",
+      "license": "BSD-3-Clause",
+      "notices": {
+        "LICENSE": "32a98a06b7e2e1f15e19400dc4a4d5ee30f8f58036b1e7e9703eeff2a54ecfd1"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Printf.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/learn_you_an_agda",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda"
+      ],
+      "flags": []
+    },
+    {
+      "name": "hott_uf",
+      "path": ".x/fixtures/git/hott_uf",
+      "upstream": "https://github.com/martinescardo/HoTT-UF-Agda-Lecture-Notes",
+      "revision": "32b7e8d3f8dc6bbf8fb729acf253f1f1beced437",
+      "release": "32b7e8d3f8dc",
+      "license": "GPL-3.0",
+      "notices": {
+        "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Universes.lagda"
+      ],
+      "include": [
+        ".x/fixtures/git/hott_uf"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda"
+      ],
+      "flags": []
+    },
+    {
+      "name": "hott_intro_agda",
+      "path": ".x/fixtures/git/hott_intro_agda",
+      "upstream": "https://github.com/HoTT-Intro/Agda",
+      "revision": "58adeebcba674ec5babf2d7790ad9b348f5c03a3",
+      "release": "58adeebcba67",
+      "license": "GPL-3.0",
+      "notices": {
+        "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "book/00-preamble.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/hott_intro_agda"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": []
+    },
+    {
+      "name": "schmitty",
+      "path": ".x/fixtures/git/schmitty",
+      "upstream": "https://github.com/wenkokke/schmitty",
+      "revision": "6eb56061a9cee4ca4019225a79f5b3f7e0c38487",
+      "release": "6eb56061a9ce",
+      "license": "LicenseRef-Anti-Capitalist-1.4",
+      "notices": {
+        "LICENSE": "04e3b8a60db952216df0705e85fc3be64aac43c58bc4e930f4a81c627d2dbaff"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/schmitty/src",
+        ".x/fixtures/git/schmitty/extra",
+        ".x/fixtures/git/standard_library/src",
+        ".x/fixtures/git/agdarsec/src"
+      ],
+      "coverage_roots": [
+        "src",
+        "extra"
+      ],
+      "flags": [],
+      "oracle_probe": "src/SMT/Script.agda"
+    },
+    {
+      "name": "agda_frp_js",
+      "path": ".x/fixtures/git/agda_frp_js",
+      "upstream": "https://github.com/agda-attic/agda-frp-js",
+      "revision": "c7ccaca624cb1fa1c982d8a8310c313fb9a7fa72",
+      "release": "c7ccaca624cb",
+      "license": "MIT",
+      "notices": {
+        "LICENSE": "ce097d1bb19c297bf16516972794a953f4b150dfab767214ebacc40039f11e87",
+        "LICENSE-requirejs": "b90ae02f7c8651b7656a6212e2cedbccb7f04a89d041acccf5a1a58fd163bb04",
+        "LICENSE.qunit": "0ade425df7c0386e04fbaa6b49e97a71ec504e53a4c01137c4bfb425a9a92344"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/agda_frp_js/src/agda",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src/agda"
+      ],
+      "flags": [],
+      "oracle_probe": "src/agda/FRP/JS/Bool.agda"
+    },
+    {
+      "name": "agda_calf",
+      "path": ".x/fixtures/git/agda_calf",
+      "upstream": "https://github.com/calfproject/agda-calf",
+      "revision": "10f1ba616e1ade017e4048324ae894281379ce08",
+      "release": "10f1ba616e1a",
+      "license": "Apache-2.0",
+      "notices": {
+        "LICENSE": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/agda_calf/src",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [
+        "--prop",
+        "--guardedness"
+      ],
+      "oracle_probe": "src/Algebra/Cost.agda"
+    },
+    {
+      "name": "generic_syntax",
+      "path": ".x/fixtures/git/generic_syntax",
+      "upstream": "https://github.com/gallais/generic-syntax",
+      "revision": "d8d217acee9d0573001c7ec3784151ced0219a6c",
+      "release": "d8d217acee9d",
+      "license": "GPL-3.0",
+      "notices": {
+        "LICENSE": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/generic_syntax/src",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [],
+      "oracle_probe": "src/Data/Var.agda"
+    },
+    {
+      "name": "system_f",
+      "path": ".x/fixtures/git/system_f",
+      "upstream": "https://github.com/sstucki/system-f-agda",
+      "revision": "ea262cf7714cdb762643f10275c568596f57cd1d",
+      "release": "ea262cf7714c",
+      "license": "MIT",
+      "notices": {
+        "LICENSE": "c41bce681c3ba364a1f9934ecaaa2cfd967dc23f904b033b63c8d39c376cbdaf"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/system_f/src",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [],
+      "oracle_probe": "src/PartialityAndFailure.agda"
+    },
+    {
+      "name": "ps_lenses",
+      "path": ".x/fixtures/git/ps_lenses",
+      "upstream": "https://github.com/kztk-m/ps-lenses-agda",
+      "revision": "c528a6b831fea76ce684368b7e22eb4e81961a27",
+      "release": "c528a6b831fe",
+      "license": "BSD-3-Clause",
+      "notices": {
+        "LICENSE": "31564effedd2a2675466c2aae1cdd7d12f2dffeb788a464894fd847baa56fa4b"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/ps_lenses",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": [],
+      "oracle_probe": "Main.agda"
+    },
+    {
+      "name": "categories",
+      "path": ".x/fixtures/git/categories",
+      "upstream": "https://github.com/copumpkin/categories",
+      "revision": "36f4181d751e2ecb54db219911d8c69afe8ba892",
+      "release": "36f4181d751e",
+      "license": "BSD-3-Clause",
+      "notices": {
+        "LICENSE": "a675d111b56c346733fb9a2a2bbe97ec1c5f68e23cd11f974d8bf585e5d2f6e8"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/categories",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": [],
+      "oracle_probe": "Categories/Category.agda"
+    },
+    {
+      "name": "cs410_17",
+      "path": ".x/fixtures/git/cs410_17",
+      "upstream": "https://github.com/pigworker/CS410-17",
+      "revision": "ecf7c3bbe9b468eb72578d05c7dd4dfa913dce44",
+      "release": "ecf7c3bbe9b4",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.md": "e44ee0c61f5741776646bf33f49b5d38c5a19495d86b17aa93f12b7f03458ff0"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "exercises/CS410-Prelude.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/cs410_17/exercises",
+        ".x/fixtures/git/cs410_17/lectures",
+        ".x/fixtures/git/cs410_17/nowyoutry"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": []
+    },
+    {
+      "name": "hott_game",
+      "path": ".x/fixtures/git/hott_game",
+      "upstream": "https://github.com/thehottgame/TheHoTTGame",
+      "revision": "216c83ec24a9d17eb645f19716ede1bbdb7a0dc7",
+      "release": "216c83ec24a9",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.rst": "5ccf6cae3617b12f6f55a82c5b7e9696d486898be0fe20ce5a37ffcae483d291"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "0Trinitarianism/Preambles/P0.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/hott_game",
+        ".x/fixtures/git/cubical"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": [
+        "--cubical",
+        "--guardedness",
+        "--no-import-sorts",
+        "-WnoUnsupportedIndexedMatch"
+      ]
+    },
+    {
+      "name": "books",
+      "path": ".x/fixtures/git/books",
+      "upstream": "https://github.com/ice1000/Books",
+      "revision": "75f300599b1d2e50b6744ba03d0b78944ab93baf",
+      "release": "75f300599b1d",
+      "license": "MIT (code), CC BY-NC-SA (text)",
+      "notices": {
+        "LICENSE": "b60f090177b116cbe6d824db361d30cf7122883bebce39bdb5e93c06e972f314"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/books/Wow-FV-zh",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "Wow-FV-zh"
+      ],
+      "flags": [],
+      "oracle_probe": "Wow-FV-zh/Wow-It-is-FV.agda"
+    },
+    {
+      "name": "gentle_reflection",
+      "path": ".x/fixtures/git/gentle_reflection",
+      "upstream": "https://github.com/alhassy/gentle-intro-to-reflection",
+      "revision": "49f9b4513f63b537ad592bfdf7dfec30686c3017",
+      "release": "49f9b4513f63",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.md": "3b73c207d3b42fca1233cd32b5cf05d9f98ecad7980beeeca1d77357ca911c1e"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/gentle_reflection",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda"
+      ],
+      "flags": [],
+      "oracle_probe": "tangled.agda"
+    },
+    {
+      "name": "aopa",
+      "path": ".x/fixtures/git/aopa",
+      "upstream": "https://github.com/scmu/aopa",
+      "revision": "a022e9108f0e603fd33165dc713645d319bfd40c",
+      "release": "a022e9108f0e",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.md": "ba1b892f5c45a06f9f59f408ed9683480438b7a1fa26bd48403f12dd8ea9ee8d"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/aopa",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": [],
+      "oracle_probe": "AlgebraicReasoning/Equality.agda"
+    },
+    {
+      "name": "from_nothing",
+      "path": ".x/fixtures/git/from_nothing",
+      "upstream": "https://github.com/scott-fleischman/agda-from-nothing",
+      "revision": "dab66f9bd77fc6af388744cdcd5ab12ff28896b9",
+      "release": "dab66f9bd77f",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.md": "09106eb05214d57807c4ed7e92880b9d2145e3eab9de72efa3235f9b78a1d43e"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Solutions/01-Boolean.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/from_nothing/Solutions"
+      ],
+      "coverage_roots": [
+        "Solutions"
+      ],
+      "flags": []
+    },
+    {
+      "name": "licata_hott",
+      "path": ".x/fixtures/git/licata_hott",
+      "upstream": "https://github.com/dlicata335/hott-agda",
+      "revision": "dccc6507ccd337103e738a113831422f18dd64eb",
+      "release": "dccc6507ccd3",
+      "license": "NOASSERTION",
+      "notices": {
+        "README": "174952624e35b3c8340c9564251e22760e19132a22af0607b7028d9682b7a90e"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/licata_hott"
+      ],
+      "coverage_roots": [
+        "lib",
+        "homotopy",
+        "programming",
+        "computational-interp",
+        "categories",
+        "misc",
+        "metatheory",
+        "mso",
+        "species",
+        "polymorphism"
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda"
+      ],
+      "flags": [
+        "--without-K"
+      ],
+      "oracle_probe": "lib/First.agda"
+    },
+    {
+      "name": "abstract_binding_trees",
+      "path": ".x/fixtures/git/abstract_binding_trees",
+      "upstream": "https://github.com/jsiek/abstract-binding-trees",
+      "revision": "591e1a2b81ced70e09adc16ae4015072d940e049",
+      "release": "591e1a2b81ce",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.md": "d51f167b98a188dd50f511137347d49a7f1fe7400394022599843c072f9efec1"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/abstract_binding_trees/src",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda.md"
+      ],
+      "flags": [],
+      "oracle_probe": "src/ListAux.agda"
+    },
+    {
+      "name": "club",
+      "path": ".x/fixtures/git/club",
+      "upstream": "https://github.com/InitialTypes/Club",
+      "revision": "0768c862be0de7cb9db542becca6cd839993c8e7",
+      "release": "0768c862be0d",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.md": "b6cb0a2a2fb0d0369fb958b4964d7a9db270cd4051d79bff0a8517cea2eebe10"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/club/lectures/logical-relation/src",
+        ".x/fixtures/git/club/lectures/parametricity/src",
+        ".x/fixtures/git/club/lectures/stlc-ccc/src",
+        ".x/fixtures/git/club/lectures",
+        ".x/fixtures/git/standard_library/src",
+        ".x/fixtures/git/cubical",
+        ".x/fixtures/git/agda_prelude/src"
+      ],
+      "coverage_roots": [
+        "lectures"
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda"
+      ],
+      "flags": [],
+      "oracle_probe": "lectures/logical-relation/src/GoedelsT-SKK.agda"
+    },
+    {
+      "name": "cs410_14",
+      "path": ".x/fixtures/git/cs410_14",
+      "upstream": "https://github.com/pigworker/CS410-14",
+      "revision": "7676555b3ddc98e42b7d8804c61cc5940ef1daf1",
+      "release": "7676555b3ddc",
+      "license": "Unlicense",
+      "notices": {
+        "LICENSE": "60d2c28d19d2bdf7bbaa59829e7a595234265e8111a01ccb74d25d6c4d2d013a"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Ex1Prelude.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/cs410_14"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda"
+      ],
+      "flags": []
+    },
+    {
+      "name": "cart_cube",
+      "path": ".x/fixtures/git/cart_cube",
+      "upstream": "https://github.com/dlicata335/cart-cube",
+      "revision": "f80af5cf6638c85ffda2397a8e097b3e9decac1b",
+      "release": "f80af5cf6638",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.md": "12759c8dad0d968d7324099cbfc06a1fc7e05da619d1ca9f55aa818c7699d321"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "agda/Lib.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/cart_cube/agda"
+      ],
+      "coverage_roots": [
+        "agda"
+      ],
+      "flags": [
+        "--rewriting"
+      ]
+    },
+    {
+      "name": "miller",
+      "path": ".x/fixtures/git/miller",
+      "upstream": "https://github.com/Saizan/miller",
+      "revision": "fbc1f6f120b352521062558ca974c12afeb4bd30",
+      "release": "fbc1f6f120b3",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.md": "28a55c49d34030dd0b470565f5b9d159d5cc489af1315c1e5c1e2f8845e438a2"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/miller",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": [],
+      "oracle_probe": "Category.agda"
+    },
+    {
+      "name": "x86_agda",
+      "path": ".x/fixtures/git/x86_agda",
+      "upstream": "https://github.com/UlfNorell/x86-agda",
+      "revision": "f8fb86c255ef1e8f352bc398bf5ee08349fcc6c9",
+      "release": "f8fb86c255ef",
+      "license": "NOASSERTION",
+      "notices": {
+        "README.md": "82694ecc4d15b656cf1de4f8cfb30469b912931d4f0eb2f050ec4a0198a04bc7"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/x86_agda/src",
+        ".x/fixtures/git/agda_prelude/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [],
+      "oracle_probe": "src/Container/Path.agda"
+    },
+    {
+      "name": "ial",
+      "path": ".x/fixtures/git/ial",
+      "upstream": "https://github.com/cedille/ial",
+      "revision": "f3f0261904577e930bd7646934f756679a6cbba6",
+      "release": "f3f026190457",
+      "license": "MIT",
+      "notices": {
+        "LICENSE.txt": "c17a53b5548926917586b1393dcf6e02311d6fa6a7953836722020fbea972fce"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [],
+      "include": [
+        ".x/fixtures/git/ial"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": [],
+      "oracle_probe": "bool.agda"
     }
   ]
 }

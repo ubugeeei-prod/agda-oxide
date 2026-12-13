@@ -18,7 +18,9 @@ type fixture = {
   includes : string list;  (** Include directories for the upstream oracle. *)
   flags : string list;  (** Upstream Agda flags for the entrypoints. *)
   coverage_roots : string list;
-      (** Nonempty relative directories whose sources the corpus checks. *)
+      (** Nonempty relative directories, or a single [.] for the whole checkout. *)
+  coverage_extensions : string list;
+      (** A nonempty selection of source suffixes, defaulting to [.agda]. *)
   coverage_includes : string list;
       (** Relative include directories for the native corpus: [coverage_include]
           when present, otherwise [include]. *)
@@ -37,6 +39,14 @@ val parse : string -> (fixture list, string) result
     failure. *)
 
 (** {1 Shared syntax} *)
+
+val source_extensions : string list
+(** Supported source suffixes, including those that may be imported. *)
+
+val coverage_extensions : Json.t -> string list option
+(** Read the optional [coverage_extensions] field of a manifest or report entry.
+    Reject empty, repeated or unsupported suffixes. Older entries without this
+    field select only [.agda]. *)
 
 val relative_path : string -> bool
 (** A slash-separated relative path without empty, [.], [..], or [.git]

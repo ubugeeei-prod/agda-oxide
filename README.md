@@ -17,6 +17,7 @@ to build native executables for closed scalar programs. The experimental
 <a name="pinned-package-coverage"></a>
 
 Each module must pass `agx check` with its imports. ≥ marks a lower bound.
+[All 45 pinned projects](.x/fixtures/README.md#project-coverage) target 100%.
 
 | Package | Checked | Coverage |
 | --- | ---: | ---: |

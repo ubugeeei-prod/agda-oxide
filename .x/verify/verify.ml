@@ -215,7 +215,12 @@ let check_fixture (fixture : Manifest.fixture) =
   |> List.filter (fun path -> path <> "")
   |> List.iter (fun relative ->
          let source = Filename.concat fixture.path relative in
-         if contains (read_file source) "SPDX-License-Identifier:" then
+         (* A tracked editor lock can end in .agda. Never dereference it.
+            Corpus enumeration independently requires regular source blobs. *)
+         if
+           (Unix.lstat source).st_kind = Unix.S_REG
+           && contains (read_file source) "SPDX-License-Identifier:"
+         then
            if not (List.mem_assoc relative fixture.notices) then
              fail ("unreviewed file-level license: " ^ source))
 

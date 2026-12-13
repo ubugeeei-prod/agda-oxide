@@ -52,6 +52,9 @@ let nul_fields output =
   | "" :: fields when List.for_all (( <> ) "") fields -> List.rev fields
   | _ -> failwith "malformed NUL-delimited Git output"
 
+let source_file extensions file =
+  List.exists (Filename.check_suffix file) extensions
+
 let tracked_sources (fixture : Manifest.fixture) output =
   let filename entry =
     match String.index_opt entry '\t' with
@@ -60,7 +63,7 @@ let tracked_sources (fixture : Manifest.fixture) output =
         let file =
           String.sub entry (delimiter + 1) (String.length entry - delimiter - 1)
         in
-        if not (Filename.check_suffix file ".agda") then None
+        if not (source_file fixture.coverage_extensions file) then None
         else
           match String.split_on_char ' ' (String.sub entry 0 delimiter) with
           | [ ("100644" | "100755"); hash; "0" ]
@@ -69,7 +72,7 @@ let tracked_sources (fixture : Manifest.fixture) output =
                  && Utf8.valid file
                  && (not (String.contains file '\127'))
                  && List.exists
-                      (fun root -> below root file)
+                      (fun root -> root = "." || below root file)
                       fixture.coverage_roots ->
               let path = Filename.concat fixture.path file in
               if String.length path > 4096 then
@@ -82,9 +85,11 @@ let tracked_sources (fixture : Manifest.fixture) output =
 (* Ignored files do not appear in a clean Git status. The checker can still
    import ignored sources or pick up library flags and include directories. *)
 let check_ignored_inputs ~libraries query name =
-  let patterns =
-    if libraries then [ "*.agda"; "*.agda-lib" ] else [ "*.agda" ]
+  (* A selected source can import files outside the selected suffixes. *)
+  let sources =
+    List.map (fun extension -> "*" ^ extension) Manifest.source_extensions
   in
+  let patterns = if libraries then "*.agda-lib" :: sources else sources in
   if
     query
       ([ "ls-files"; "--others"; "--ignored"; "--exclude-standard"; "--" ]
@@ -381,6 +386,12 @@ let collect_fixture ~jobs executable directory
   let incomplete = Counts.incomplete counts total in
   Printf.printf "%s: %d/%d accepted, %d rejected, %d incomplete\n%!"
     fixture.name accepted total rejected incomplete;
+  let extensions =
+    match fixture.coverage_extensions with
+    | [ ".agda" ] -> []
+    | suffixes ->
+        [ ("coverage_extensions", Json.array (List.map Json.string suffixes)) ]
+  in
   let summary =
     Json.object_
       ([
@@ -394,6 +405,7 @@ let collect_fixture ~jobs executable directory
          ("outcomes_sha256", Json.string (digest path));
          ("accepted_with_warnings", Json.int counts.with_warnings);
        ]
+      @ extensions
       @ List.map
           (fun outcome -> (label outcome, Json.int (count outcome)))
           outcomes)
@@ -682,15 +694,21 @@ module Comparison = struct
     in
     List.fold_left add Checkouts.empty (array (field report "input_checkouts"))
 
+  let extensions selected =
+    match Manifest.coverage_extensions selected with
+    | Some extensions -> extensions
+    | None -> invalid "invalid coverage_extensions"
+
   let read_files directory fixture selected =
     let filename = fixture ^ ".json" in
     if string selected "outcomes" <> filename then
       invalid "unexpected outcomes filename";
     let counts = Counts.create () in
+    let suffixes = extensions selected in
     let add files row =
       let file = string row "file" in
-      if not (Manifest.relative_path file && Filename.check_suffix file ".agda")
-      then invalid ("invalid source path " ^ file);
+      if not (Manifest.relative_path file && source_file suffixes file) then
+        invalid ("invalid source path " ^ file);
       if Files.mem file files then invalid ("duplicate source " ^ file);
       let name = string row "outcome" in
       let outcome =
@@ -763,6 +781,8 @@ module Comparison = struct
         metadata "max_output_bytes_per_stream" positive;
         input "revision" revision;
         input "roots" strings;
+        ( "coverage_extensions",
+          Json.array (List.map Json.string (extensions selected)) );
         input "arguments" strings;
       ]
     in

@@ -9,6 +9,7 @@ type fixture = {
   includes : string list;
   flags : string list;
   coverage_roots : string list;
+  coverage_extensions : string list;
   coverage_includes : string list;
 }
 
@@ -61,6 +62,22 @@ let notices = function
       List.map (fun (path, digest) -> (path, string path digest)) notices
   | _ -> invalid "notices"
 
+let source_extensions = [ ".agda"; ".lagda"; ".lagda.md"; ".lagda.tex" ]
+
+let coverage_extensions entry =
+  match Json.member entry "coverage_extensions" with
+  | None -> Some [ ".agda" ]
+  | Some (Json.Array (_ :: _ as values)) ->
+      let rec collect acc = function
+        | [] -> Some (List.rev acc)
+        | Json.String ext :: rest
+          when List.mem ext source_extensions && not (List.mem ext acc) ->
+            collect (ext :: acc) rest
+        | _ -> None
+      in
+      collect [] values
+  | _ -> None
+
 let fixture entry =
   let text name = string name (field entry name) in
   let list name = strings name (field entry name) in
@@ -80,8 +97,15 @@ let fixture entry =
     || not (String.starts_with ~prefix:".x/fixtures/git/" path)
   then invalid "path";
   if not (object_id revision) then invalid "revision";
-  if coverage_roots = [] || not (List.for_all relative_path coverage_roots) then
-    invalid "coverage_roots";
+  if
+    coverage_roots <> [ "." ]
+    && (coverage_roots = [] || not (List.for_all relative_path coverage_roots))
+  then invalid "coverage_roots";
+  let coverage_extensions =
+    match coverage_extensions entry with
+    | Some extensions -> extensions
+    | None -> invalid "coverage_extensions"
+  in
   if not (List.for_all relative_path coverage_includes) then
     invalid "coverage_include";
   {
@@ -95,6 +119,7 @@ let fixture entry =
     includes;
     flags = list "flags";
     coverage_roots;
+    coverage_extensions;
     coverage_includes;
   }
 

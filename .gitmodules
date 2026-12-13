@@ -13,3 +13,163 @@
 [submodule ".x/fixtures/git/agda"]
 	path = .x/fixtures/git/agda
 	url = https://github.com/agda/agda.git
+[submodule ".x/fixtures/git/agda_prelude"]
+	path = .x/fixtures/git/agda_prelude
+	url = https://github.com/UlfNorell/agda-prelude.git
+	shallow = true
+[submodule ".x/fixtures/git/standard_library_classes"]
+	path = .x/fixtures/git/standard_library_classes
+	url = https://github.com/agda/agda-stdlib-classes.git
+	shallow = true
+[submodule ".x/fixtures/git/standard_library_meta"]
+	path = .x/fixtures/git/standard_library_meta
+	url = https://github.com/agda/agda-stdlib-meta.git
+	shallow = true
+[submodule ".x/fixtures/git/agdarsec"]
+	path = .x/fixtures/git/agdarsec
+	url = https://github.com/gallais/agdarsec.git
+	shallow = true
+[submodule ".x/fixtures/git/algebraic_graphs"]
+	path = .x/fixtures/git/algebraic_graphs
+	url = https://github.com/algebraic-graphs/agda.git
+	shallow = true
+[submodule ".x/fixtures/git/agda_core"]
+	path = .x/fixtures/git/agda_core
+	url = https://github.com/jespercockx/agda-core.git
+	shallow = true
+[submodule ".x/fixtures/git/agda_unimath"]
+	path = .x/fixtures/git/agda_unimath
+	url = https://github.com/UniMath/agda-unimath.git
+	shallow = true
+[submodule ".x/fixtures/git/type_topology"]
+	path = .x/fixtures/git/type_topology
+	url = https://github.com/martinescardo/TypeTopology.git
+	shallow = true
+[submodule ".x/fixtures/git/plfa"]
+	path = .x/fixtures/git/plfa
+	url = https://github.com/plfa/plfa.github.io.git
+	shallow = true
+[submodule ".x/fixtures/git/one_lab"]
+	path = .x/fixtures/git/one_lab
+	url = https://github.com/the1lab/1lab.git
+	shallow = true
+[submodule ".x/fixtures/git/hott_agda"]
+	path = .x/fixtures/git/hott_agda
+	url = https://github.com/HoTT/HoTT-Agda.git
+	shallow = true
+[submodule ".x/fixtures/git/cubical_mini"]
+	path = .x/fixtures/git/cubical_mini
+	url = https://github.com/cmcmA20/cubical-mini.git
+	shallow = true
+[submodule ".x/fixtures/git/stlc_to_cps"]
+	path = .x/fixtures/git/stlc_to_cps
+	url = https://github.com/davdar/stlc-to-cpsf-agda.git
+	shallow = true
+[submodule ".x/fixtures/git/scope"]
+	path = .x/fixtures/git/scope
+	url = https://github.com/jespercockx/scope.git
+	shallow = true
+[submodule ".x/fixtures/git/cedille"]
+	path = .x/fixtures/git/cedille
+	url = https://github.com/cedille/cedille.git
+	shallow = true
+[submodule ".x/fixtures/git/hott_intro"]
+	path = .x/fixtures/git/hott_intro
+	url = https://github.com/EgbertRijke/HoTT-Intro.git
+	shallow = true
+[submodule ".x/fixtures/git/learn_you_an_agda"]
+	path = .x/fixtures/git/learn_you_an_agda
+	url = https://github.com/liamoc/learn-you-an-agda.git
+	shallow = true
+[submodule ".x/fixtures/git/hott_uf"]
+	path = .x/fixtures/git/hott_uf
+	url = https://github.com/martinescardo/HoTT-UF-Agda-Lecture-Notes.git
+	shallow = true
+[submodule ".x/fixtures/git/hott_intro_agda"]
+	path = .x/fixtures/git/hott_intro_agda
+	url = https://github.com/HoTT-Intro/Agda.git
+	shallow = true
+[submodule ".x/fixtures/git/schmitty"]
+	path = .x/fixtures/git/schmitty
+	url = https://github.com/wenkokke/schmitty.git
+	shallow = true
+[submodule ".x/fixtures/git/agda_frp_js"]
+	path = .x/fixtures/git/agda_frp_js
+	url = https://github.com/agda-attic/agda-frp-js.git
+	shallow = true
+[submodule ".x/fixtures/git/agda_calf"]
+	path = .x/fixtures/git/agda_calf
+	url = https://github.com/calfproject/agda-calf.git
+	shallow = true
+[submodule ".x/fixtures/git/generic_syntax"]
+	path = .x/fixtures/git/generic_syntax
+	url = https://github.com/gallais/generic-syntax.git
+	shallow = true
+[submodule ".x/fixtures/git/system_f"]
+	path = .x/fixtures/git/system_f
+	url = https://github.com/sstucki/system-f-agda.git
+	shallow = true
+[submodule ".x/fixtures/git/ps_lenses"]
+	path = .x/fixtures/git/ps_lenses
+	url = https://github.com/kztk-m/ps-lenses-agda.git
+	shallow = true
+[submodule ".x/fixtures/git/categories"]
+	path = .x/fixtures/git/categories
+	url = https://github.com/copumpkin/categories.git
+	shallow = true
+[submodule ".x/fixtures/git/cs410_17"]
+	path = .x/fixtures/git/cs410_17
+	url = https://github.com/pigworker/CS410-17.git
+	shallow = true
+[submodule ".x/fixtures/git/hott_game"]
+	path = .x/fixtures/git/hott_game
+	url = https://github.com/thehottgame/TheHoTTGame.git
+	shallow = true
+[submodule ".x/fixtures/git/books"]
+	path = .x/fixtures/git/books
+	url = https://github.com/ice1000/Books.git
+	shallow = true
+[submodule ".x/fixtures/git/gentle_reflection"]
+	path = .x/fixtures/git/gentle_reflection
+	url = https://github.com/alhassy/gentle-intro-to-reflection.git
+	shallow = true
+[submodule ".x/fixtures/git/aopa"]
+	path = .x/fixtures/git/aopa
+	url = https://github.com/scmu/aopa.git
+	shallow = true
+[submodule ".x/fixtures/git/from_nothing"]
+	path = .x/fixtures/git/from_nothing
+	url = https://github.com/scott-fleischman/agda-from-nothing.git
+	shallow = true
+[submodule ".x/fixtures/git/licata_hott"]
+	path = .x/fixtures/git/licata_hott
+	url = https://github.com/dlicata335/hott-agda.git
+	shallow = true
+[submodule ".x/fixtures/git/abstract_binding_trees"]
+	path = .x/fixtures/git/abstract_binding_trees
+	url = https://github.com/jsiek/abstract-binding-trees.git
+	shallow = true
+[submodule ".x/fixtures/git/club"]
+	path = .x/fixtures/git/club
+	url = https://github.com/InitialTypes/Club.git
+	shallow = true
+[submodule ".x/fixtures/git/cs410_14"]
+	path = .x/fixtures/git/cs410_14
+	url = https://github.com/pigworker/CS410-14.git
+	shallow = true
+[submodule ".x/fixtures/git/cart_cube"]
+	path = .x/fixtures/git/cart_cube
+	url = https://github.com/dlicata335/cart-cube.git
+	shallow = true
+[submodule ".x/fixtures/git/miller"]
+	path = .x/fixtures/git/miller
+	url = https://github.com/Saizan/miller.git
+	shallow = true
+[submodule ".x/fixtures/git/x86_agda"]
+	path = .x/fixtures/git/x86_agda
+	url = https://github.com/UlfNorell/x86-agda.git
+	shallow = true
+[submodule ".x/fixtures/git/ial"]
+	path = .x/fixtures/git/ial
+	url = https://github.com/cedille/ial.git
+	shallow = true

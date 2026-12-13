@@ -282,8 +282,13 @@ let () =
           write "src/local.agda-lib" "name: local\n";
           refuse true;
           check false;
-          write "src/A.agda" "module A where\n";
-          refuse false));
+          List.iter
+            (fun suffix ->
+              let path = "src/A" ^ suffix in
+              write path "module A where\n";
+              refuse false;
+              Sys.remove (Filename.concat directory path))
+            [ ".agda"; ".lagda"; ".lagda.md"; ".lagda.tex" ]));
   it "should reject a file used as a pinned include directory" (fun () ->
       let fixture = example () in
       let path = Sys.executable_name in
@@ -334,6 +339,9 @@ let () =
         ~expected:[ Filename.concat fixture.path (path 0) ]
         (tracked (path 0));
       assert_eq ~expected:[] (tracked "src/README.md");
+      List.iter
+        (fun path -> assert_eq ~expected:[] (tracked path))
+        [ "src/A.lagda"; "src/A.lagda.md"; "src/A.lagda.tex" ];
       let refuse prefix file =
         raises ~expected:prefix
           ~matches:(function
@@ -548,5 +556,7 @@ let () =
       refuse "inconsistent count for total" without_b;
       refuse "invalid source path src/B.txt"
         (("src/B.txt", Rejected) :: without_b);
+      refuse "invalid source path src/B.lagda.md"
+        (("src/B.lagda.md", Rejected) :: without_b);
       refuse "inconsistent count for accepted"
         (("src/A.agda", Rejected) :: List.remove_assoc "src/A.agda" baseline))

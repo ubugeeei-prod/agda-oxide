@@ -132,8 +132,11 @@ line with its topic, explanation, pinned Agda's expectation, and agx's
 recorded outcome. The matrix is not a test: regenerate it after accepting
 snapshots. See [the decision record](../decisions/0474_feature_cases.md).
 
-The corpus includes the Agda standard library, Cubical, agda-categories,
-agda2hs's Agda libraries, and Agda's primitive modules. The manifest records
+## Project coverage
+
+The [45 pinned repositories](manifest.json) include the standard library,
+Cubical, agda-categories, agda2hs, Agda itself and
+[40 additional projects](../decisions/1060_project_fixtures.md). The manifest records
 the exact revisions, upstream Agda 2.8.0 smoke entrypoints, and native
 coverage roots. Agda's smoke cases use its positive regression tests and
 the oracle's installed primitives. The native snapshot checks the pinned
@@ -145,7 +148,12 @@ metadata, which declares BSD-3-Clause. The corpus uses its Agda source as
 test input. The versioned results report the Agda source checks, without
 exercising Haskell generation or upstream's full regression suites.
 
-Run `./x corpus` to collect agx outcomes for every corpus module. Recorded runs
+Run `./x corpus --fixture agda_unimath --jobs 4` for one library, or
+`./x corpus` for all inventories. Each inventory covers regular tracked files
+under `coverage_roots` with the selected `coverage_extensions` (default
+`.agda`). The goal is 100% for each. The `entrypoints` are smoke tests
+accepted by Agda 2.8.0. An `oracle_probe` is a candidate outside the smoke
+suite. Neither affects the denominator. Recorded runs
 live in the [benchmark history](../bench/README.md#compatibility-collection), and
-the [root README](../../README.md#measured-progress) cites the most recent one.
+the [root README](../../README.md#package-coverage) cites the most recent one.
 The oracle smoke command is `./x oracle`.
