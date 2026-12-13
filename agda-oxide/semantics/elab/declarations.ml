@@ -552,6 +552,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
                           e.core.faces <- { e.core.faces with transport = id };
                           happened e (Interface.Bound ("primTransp", id))
                       | Primitive (Kan (Homogeneous_composition, names)) ->
+                          e.core.faces <- { e.core.faces with hcomp = id };
                           happened e (Interface.Bound ("primHComp", id));
                           complete_composition e names ~composition:id
                       | Primitive (Kan ((Glue_universe _ | Glue _), _)) ->

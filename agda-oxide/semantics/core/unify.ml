@@ -2273,7 +2273,14 @@ and assign_path st level blocked rhs =
                     unify st Read level (apply st (force st path) reversed) rhs)
                 = Fits
             | _ -> false)
-        | VRigid (x, []) as point when x = next -> (
+        (* When a square solution is checked on its inner faces the
+           outer coordinate is no longer the newest variable. A point
+           constructor may still determine that edge. Assignment checks
+           that no later variable escapes through its fields. *)
+        | VRigid (x, []) as point
+          when x = next
+               || x < next && points = []
+                  && match rhs with VCon _ -> true | _ -> false -> (
             let points = EApp point :: points in
             let faces = (path, left, right) :: faces in
             match force st path with
@@ -2364,6 +2371,12 @@ and unify_partial_functions st (mode @ local) level left left_spine right
     right_spine =
   let left_entry = global st left and right_entry = global st right in
   (match (left_entry.definition, right_entry.definition) with
+  | Primitive (Kan (Transport, _)), Function { tree = Some _; _ }
+    when path_transport st left left_spine ->
+      ()
+  | Function { tree = Some _; _ }, Primitive (Kan (Transport, _))
+    when path_transport st right right_spine ->
+      ()
   | Primitive (Kan (Homogeneous_composition, _)), Function { tree = Some _; _ }
     when path_composition st left left_spine ->
       ()

@@ -69,8 +69,8 @@ Each check starts with a pinned source file and includes its imports.
 [Agda 2.8.0](.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#source-checks-against-agda-280)
 accepted all 1,187 standard library modules, the 171 Cubical successes
 and all 103 agda2hs modules.
-At `db30e29e`, all four evaluators [checked the entire standard library](.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#evaluator-batches)
-with identical output. The [nullification checks](.x/bench/history/2026_12_13_nullification/README.md#evaluator-checks) also matched across all four modes on 171 Cubical modules and 103 agda2hs modules,
+At `41063155`, all four evaluators [checked the entire standard library](.x/bench/history/2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155)
+with identical output and warnings. The [two-sphere checks](.x/bench/history/2026_12_13_two_sphere/README.md) also matched across all four modes on 171 Cubical modules and 103 agda2hs modules,
 including `Categories.Instances.Discrete`, `Modalities.Lex` and `Foundations.HLevels.Extend`.
 Agda's separate internal check
 [still stops in some imports](.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#source-checks-against-agda-280).
@@ -85,13 +85,14 @@ In a [separate copy without the option](.x/bench/history/2026_12_13_package_cove
 172 of those 173 reached the same square endpoint.
 
 On **upstream Cubical `f92da774`**, which includes the endpoint fix,
-[agx and Agda 2.8.0 checked at least 510 / 1,257 modules (40.57%)](.x/bench/history/2026_12_13_suspension/README.md).
+[agx and Agda 2.8.0 checked at least 512 / 1,257 modules (40.73%)](.x/bench/history/2026_12_13_two_sphere/README.md).
 That includes all [349 earlier successes](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
-and 161 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
+and 163 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
 `HITs.Nullification.Properties`, `HITs.Localization.Properties`, `Data.Nat.Mod`,
 `Data.Nat.BinarySearch`, `HITs.FiniteMultiset.Properties`,
 `HITs.FreeComMonoids.Properties`, `Data.Fin.Properties`,
-`Data.Int.Properties`, `Data.Rationals.Base`, `HITs.S1`, `HITs.Susp.Base`,
+`Data.Int.Properties`, `Data.Rationals.Base`, `HITs.S1`, `HITs.S2`,
+`HITs.S2.Properties`, `HITs.Susp.Base`,
 `HITs.Susp.LoopAdjunction`, `HITs.Susp.Properties`, `HITs.Susp`,
 `HITs.Join`, `HITs.Join.Properties`, `Codata.Conat.Bounded`,
 `HITs.Pushout.Flattening`, `HITs.Pushout.Properties`,
@@ -103,7 +104,7 @@ and 161 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
 The [last full run](.x/bench/history/2026_12_13_package_coverage_014ef8eb/README.md#upstream-cubical)
 improved from **323 to 373** with no lost successes. It recorded 347
 rejections, 527 resource limits and 10 timeouts. Later checks
-confirmed those 373 plus 137 additions.
+confirmed those 373 plus 139 additions.
 [Individual checks](.x/bench/history/2026_12_13_abgroup_readback/README.md#independent-checks)
 of `Algebra.AbGroup.Base`, `Instances.DirectProduct` and `Instances.Hom`
 finished in 28.25, 28.02 and 28.57 seconds respectively. Concurrent
@@ -139,8 +140,8 @@ covered 114 implementations with zero skipped instrumentation points.
 | Lines | 38,765 / 40,194 | 96.44% |
 | Branch outcomes | 19,964 / 22,045 | 90.56% |
 
-[CI at `0c1614ac`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49070451156)
-ran 4,864 named tests on each of arm64 and x64. The [composition test](.x/bench/history/2026_12_13_composition_cost/README.md#mutation-check)
+[CI at `41063155`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49071213202)
+ran 4,867 named tests on each of arm64 and x64. The [composition test](.x/bench/history/2026_12_13_composition_cost/README.md#mutation-check)
 detected the return of excessive face comparisons. The [two earlier targeted mutations](.x/bench/history/2026_12_13_remainder/README.md#mutation-checks)
 both failed their regression tests. All 138 audited modules have tests and safe Agda
 specifications. [Agda double-checks the terms](.x/decisions/0946_double_check_specifications.md)

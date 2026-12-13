@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Two-sphere](history/2026_12_13_two_sphere/README.md) checks dependent
+path transport and cube inference, bringing the upstream total to 512.
+
 [Suspension](history/2026_12_13_suspension/README.md) checks the suspension
 and join equivalences, bringing the upstream total to 510.
 

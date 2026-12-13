@@ -590,6 +590,7 @@ type faces = {
   path_elim : int;
   union : int;
   transport : int;
+  hcomp : int;
   endpoints : interval_names;
 }
 
@@ -599,6 +600,7 @@ let no_faces =
     path_elim = -1;
     union = -1;
     transport = -1;
+    hcomp = -1;
     path = -1;
     endpoints = { zero = -1; one = -1; min = -1; max = -1 };
   }

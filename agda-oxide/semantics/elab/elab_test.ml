@@ -1283,6 +1283,44 @@ test n i k = r n i
       reject (source "loop zero j" "loop n i" "n");
       reject (source "loop n j" "loop zero i" "n");
       reject (source "loop n j" "loop n i" "(suc n)"));
+  it "should transport a dependent path pointwise" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source base =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.HCompU
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+module _ (A : I → Set) (x y : (i : I) → A i) (p q : x i0 ≡ y i0) where
+  point : x i1 ≡ y i1
+  point j = primComp A (λ i → λ { (j = i0) → x i ; (j = i1) → y i }) (|}
+        ^ base
+        ^ {| j)
+  law : primTransp (λ i → x i ≡ y i) i0 p ≡ point
+  law = refl
+|}
+      in
+      Source_cases.accepts ~options ~bare:true (source "p");
+      Source_cases.rejects ~options ~bare:true (source "q") "!=<");
+  it "should infer the edges of a square inside a cube" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source point =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data D : Set where
+  a b : D
+test : {p q : a ≡ a} {s : PathP (λ i → p i ≡ q i) (λ _ → a) (λ _ → a)}
+       → PathP (λ i → PathP (λ j → s i j ≡ s i j) (λ _ → p i) (λ _ → q i))
+            (λ _ _ → a) (λ _ _ → a) → D
+test _ = a
+ok : D
+ok = test (λ i j k → |}
+        ^ point ^ ")\n"
+      in
+      Source_cases.accepts ~options ~bare:true (source "a");
+      Source_cases.rejects ~options ~bare:true (source "b") "!= λ");
   it "should infer a constant edge and check both vertices" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source vertices =

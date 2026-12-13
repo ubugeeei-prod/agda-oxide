@@ -2093,11 +2093,30 @@ and path_apply st id left right path point rest arguments =
           | _ -> interval_stuck id arguments [ point; path ])
       | Null -> interval_stuck id arguments [ point; path ])
 
+and path_transport_ready st names =
+  st.faces.path_elim >= 0 && st.faces.union >= 0 && st.faces.hcomp >= 0
+  &&
+  match st.globals.(st.faces.hcomp).definition with
+  | Primitive (Kan (Homogeneous_composition, other)) -> names = other
+  | _ -> false
+
+and path_transport st head spine =
+  match (st.globals.(head).definition, spine) with
+  | Primitive (Kan (Transport, names)), [ EApp _; EApp _; EApp family; EApp _ ]
+    when path_transport_ready st names -> (
+      match force st family with
+      | VLam _ as family -> (
+          let #(_, line) = open_record_line st family in
+          match line with VDef (p, _) -> p = st.faces.path | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 and path_body st path point =
   match path with
   | VLam (_, closure) -> This (instantiate st closure point)
   | VDef (head, _) when awaits_arguments st head -> This (apply st path point)
-  | VDef (head, spine) when path_composition st head spine ->
+  | VDef (head, spine)
+    when path_composition st head spine || path_transport st head spine ->
       This (apply st path point)
   | _ -> Null
 
@@ -2204,8 +2223,52 @@ and transport st id names level family face base rest arguments =
                   | `Moved value -> apply_all st value rest
                   | `Stuck reason -> stuck reason)
               | other -> stuck other)
+          | `Stuck when rest <> [] && path_transport_ready st names -> (
+              match (line, rest) with
+              | VDef (p, [ EApp y; EApp x; EApp family; EApp _ ]), j :: rest
+                when p = st.faces.path ->
+                  transport_path st id names size level family x y face base j
+                    rest
+              | _ -> stuck line)
           | `Stuck -> stuck line)
       | family -> stuck family)
+
+(* Agda's [doPathPKanOp] transports a dependent path by composing
+   at the observed point j. Keep the original base on the transport
+   face and follow the two endpoint lines on ~ j and j. *)
+and transport_path st id names size level family x y face base j rest =
+  charge st size;
+  let close = abstract_line st size in
+  let open Build in
+  let b = create () in
+  let cap = capture b in
+  let x = cap (close x) and y = cap (close y) and family = cap (close family) in
+  let j = cap j and phi = cap face and l = cap level and base = cap base in
+  let zero = global names.endpoints.zero in
+  let neg = global names.negation <@> j in
+  let join a c = global names.endpoints.max <@> a <@> c in
+  let ty i = family <@> i <@> j in
+  let start =
+    applied
+      (global st.faces.path_elim)
+      [ l <@> zero; family <@> zero; x <@> zero; y <@> zero; base; j ]
+  in
+  let side v = lambda ~irrelevant:true "o" (fun _ -> v) in
+  let walls =
+    lambda "i" (fun i ->
+        let combine a c u v =
+          applied (global st.faces.union) [ l <@> i; a; c; side (ty i); u; v ]
+        in
+        combine phi (join neg j) (side start)
+          (combine j neg (side (y <@> i)) (side (x <@> i))))
+  in
+  let env = environment b in
+  let run v = eval st env (v 0) in
+  heterogeneous_composition st ~transport:id ~composition:st.faces.hcomp names
+    level
+    (run (lambda "i" ty))
+    (run (join phi (join neg j)))
+    (run walls) (run start) rest
 
 (* Upstream's [compData] transports a point constructor field by field.
    Instantiate only its parameters at the fresh point. Each field whose
