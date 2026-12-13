@@ -1,0 +1,5 @@
+Cubical/Data/Fin/Arithmetic.agda
+Cubical/Data/Sequence/Properties.agda
+Cubical/Data/Sequence.agda
+Cubical/Data/FinSequence/Properties.agda
+Cubical/Data/FinSequence.agda
