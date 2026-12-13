@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Level sums and syntax binders](history/2026_12_13_level_sums/README.md)
+checks three shared dependencies from the [1,068-file baseline](history/2026_12_13_cones/projects.md).
+
 [Cone families and parameterized circle recursion](history/2026_12_13_cones/README.md)
 records the original module checks and paired timings.
 
