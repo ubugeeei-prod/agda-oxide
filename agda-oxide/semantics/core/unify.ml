@@ -3978,7 +3978,14 @@ and unify_eta st (mode @ local) level constructor fields other constructor_left
    compared as it stands, and otherwise waits. Unequal forms of bare
    variables differ for good; with other atoms they wait, as upstream. *)
 and unify_interval st (mode @ local) level left right =
-  if interval_blocked st left || interval_blocked st right then (
+  (* The only nullary interval expressions are endpoints. Two copies of
+     the same endpoint have identical normal forms and no blockers. *)
+  if
+    match (left, right) with
+    | Term.VDef (i, []), Term.VDef (j, []) -> i = j
+    | _ -> false
+  then ()
+  else if interval_blocked st left || interval_blocked st right then (
     if not (same_interval_term st level left right) then
       postpone st mode level left right)
   else

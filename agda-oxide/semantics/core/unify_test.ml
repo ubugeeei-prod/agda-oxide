@@ -6599,6 +6599,17 @@ let () =
       in
       Term.activate_rewrite_rules st [ rule ];
       equal_int ~expected:captured (compare ()));
+  it "should compare distinct copies of each endpoint in one step" (fun () ->
+      let st = Term.create ~max_steps:2 () in
+      let zero, one, _, _, _ = interval st in
+      let copy = function
+        | Term.VDef (i, []) -> Term.VDef (Sys.opaque_identity i, [])
+        | _ -> fail "expected an endpoint"
+      in
+      Unify.equate st 0 zero (copy zero);
+      assert_eq ~expected:true (Unify.convertible st 0 (copy one) one);
+      equal_int ~expected:0 (Term.remaining_steps st);
+      equal_int ~expected:0 (Term.depth st));
   it "should reduce the endpoints of interval operations as upstream does"
     (fun () ->
       let st = Term.create () in
