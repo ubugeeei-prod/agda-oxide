@@ -913,6 +913,20 @@ let trial ~commit st run =
       rollback ();
       raise error
 
+let applied_type st entry spine =
+  let consume type_ = function
+    | Term.EApp argument -> (
+        Term.tick st;
+        match Eval.force st type_ with
+        | Term.VPi (_, _, closure) -> Eval.instantiate st closure argument
+        | Term.VDef (id, [ _; _; Term.EApp family; _ ])
+          when id = st.Term.faces.path ->
+            Eval.apply st family argument
+        | _ -> raise Term.Mismatch)
+    | Term.EProj _ -> raise Term.Mismatch
+  in
+  Eval.force st (List.fold_left consume entry.Term.type_value (List.rev spine))
+
 (* Projected paths compute only the requested field to allow a field to
    use its siblings. During whole-record conversion expose the constructor
    again, but only for fully applied definitions of records with eta. *)
@@ -940,6 +954,26 @@ let force_record st value =
                     values := v :: !values)
                   fields;
                 Term.VCon (info.Term.constructors.(0), !values)
+            | Term.Copattern _
+              when st.operand_capture = None && not (Eval.rewriting_active st)
+              -> (
+                (* Substitution in a generic copattern call may turn its
+                   last argument into an endpoint after path application
+                   has consumed the eliminator. Recover the declared
+                   boundary, never eta-expand a record without eta. *)
+                match spine with
+                | Term.EApp (Term.VDef (i, [])) :: prefix
+                  when i >= 0
+                       && (i = st.faces.endpoints.zero
+                          || i = st.faces.endpoints.one) -> (
+                    match applied_type st (Term.global st id) prefix with
+                    | Term.VDef (p, [ Term.EApp r; Term.EApp l; _; _ ])
+                      when p = st.faces.path ->
+                        Eval.force st
+                          (if i = st.faces.endpoints.zero then l else r)
+                    | _ -> value
+                    | exception Term.Mismatch -> value)
+                | _ -> value)
             | _ -> value)
         | Term.EProj _ :: _ -> value
       in
@@ -3344,20 +3378,6 @@ and awaits_argument st id =
   | Term.Function { Term.tree = Some _; _ } -> true
   | _ -> false
 
-and applied_type st entry spine =
-  let consume type_ = function
-    | Term.EApp argument -> (
-        Term.tick st;
-        match Eval.force st type_ with
-        | Term.VPi (_, _, closure) -> Eval.instantiate st closure argument
-        | Term.VDef (id, [ _; _; Term.EApp family; _ ])
-          when id = st.Term.faces.path ->
-            Eval.apply st family argument
-        | _ -> raise Term.Mismatch)
-    | Term.EProj _ -> raise Term.Mismatch
-  in
-  Eval.force st (List.fold_left consume entry.Term.type_value (List.rev spine))
-
 (* A named path such as [cong f p] may reduce at a generic point to
    a path constructor. Keep its boundary wrapper: applying a bare
    constructor would append a field instead of opening the path. *)
@@ -3388,14 +3408,21 @@ and unify_constructor_path st (mode @ local) level id spine constructor =
 and unify_partial_functions st (mode @ local) level left left_spine right
     right_spine =
   let left_entry = Term.global st left and right_entry = Term.global st right in
+  (* A transport awaiting its source element is an ordinary function.
+     Check both Pi types below before comparing the saturated calls. *)
+  let transport id spine =
+    match spine with
+    | [ Term.EApp _; Term.EApp _; Term.EApp _ ] -> true
+    | _ -> Eval.path_transport st id spine
+  in
   (match (left_entry.Term.definition, right_entry.Term.definition) with
   | ( Term.Primitive (Term.Kan (Term.Transport, _)),
       Term.Function { Term.tree = Some _; _ } )
-    when Eval.path_transport st left left_spine ->
+    when transport left left_spine ->
       ()
   | ( Term.Function { Term.tree = Some _; _ },
       Term.Primitive (Term.Kan (Term.Transport, _)) )
-    when Eval.path_transport st right right_spine ->
+    when transport right right_spine ->
       ()
   | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)),
       Term.Function { Term.tree = Some _; _ } )
@@ -6029,6 +6056,31 @@ let try_stuck_family ?(projection = fun _ -> None) st =
         reconstruct_pair level meta spine value rest
     | _ -> false
   in
+  (* In [?g Γ (pair (p x) (q x)) = x] the argument stores both
+     projections in one record. Expand x by eta, in declaration order,
+     then let ordinary pattern inversion project the packed argument.
+     Its inverse must still account for the entire spine. *)
+  let unpack_pair level meta spine source constructor first second =
+    let expand p q =
+      match eta_pair p with
+      | Some info when info.Term.projections.(1) = q ->
+          let field index id =
+            Term.VRigid (source, [ Term.EProj (index, id) ])
+          in
+          assign st level meta spine
+            (Term.VCon (info.constructors.(0), [ field 1 q; field 0 p ]))
+      | _ -> false
+    in
+    (Term.constructor_info st constructor).Term.fields = 2
+    && invertible_record constructor
+    &&
+    match (Eval.force st first, Eval.force st second) with
+    | ( Term.VRigid (a, [ Term.EProj (i, p) ]),
+        Term.VRigid (b, [ Term.EProj (j, q) ]) )
+      when a = source && b = source ->
+        if i = 0 && j = 1 then expand p q else i = 1 && j = 0 && expand q p
+    | _ -> false
+  in
   let candidate level meta spine value =
     if st.metas.(meta).Term.kept || st.metas.(meta).Term.frozen then false
     else
@@ -6037,6 +6089,10 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           (Term.VRigid (_, ([] | [ Term.EProj (0, _) ])) as x) ) ->
           complete_pair level meta args first x
       | _ when reconstruct_pair level meta spine value spine -> true
+      | ( Term.EApp (Term.VCon (constructor, [ second; first ])) :: _,
+          Term.VRigid (source, []) )
+        when unpack_pair level meta spine source constructor first second ->
+          true
       | ( Term.EApp arg :: rest,
           ( Term.VDef _ | Term.VCon _ | Term.VBlocked _ | Term.VRigid _
           | Term.VPi _ ) )

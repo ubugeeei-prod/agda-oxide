@@ -273,6 +273,22 @@ module WrappedPair where
   rebuilt : rebuild _ (λ r → refl) ≡ pair 3 5
   rebuilt = refl
 
+  -- The two projections may arrive together under a different record.
+  -- A left inverse inferred on these images computes at arbitrary inputs.
+  Packed = Σ ℕ (λ _ → ℕ)
+
+  recover : (to : Pair → Packed) (back : Packed → Pair) →
+            ((r : Pair) → back (to r) ≡ r) → Packed → Pair
+  recover to back law = back
+
+  unpacked : (a b : ℕ) →
+    recover (λ r → fst r , snd r) _ (λ r → refl) (a , b) ≡ pair a b
+  unpacked a b = refl
+
+  reversed : (a b : ℕ) →
+    recover (λ r → snd r , fst r) _ (λ r → refl) (a , b) ≡ pair b a
+  reversed a b = refl
+
   mutual
     observe : Pair → Pair
 

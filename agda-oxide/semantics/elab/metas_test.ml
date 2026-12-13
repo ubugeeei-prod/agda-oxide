@@ -971,6 +971,89 @@ goal Q = build
       accepts ~options (source "(snd t) (fst t)");
       rejects ~options (source "(fst t) (fst t)") "unsolved metavariable";
       rejects ~options (source "(fst t) (snd s)") "unsolved metavariable");
+  it "should recover the declared faces of a copattern path without eta"
+    (fun () ->
+      let source kind field side =
+        {|{-# OPTIONS --safe --cubical #-}
+module test where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; i0; i1; Partial; primIMax; primINeg)
+open import Agda.Builtin.Nat using (Nat)
+record R : Set where
+  no-eta-equality
+  constructor wrap
+  field out : Nat
+open R using (out)
+same : (a : R) → |}
+        ^ kind ^ "\nout (same a i) = " ^ field
+        ^ {|
+p : (a : R) (i : I) → Partial (primIMax i (primINeg i)) R
+p a i = λ { (i = i0) → a ; (i = i1) → |}
+        ^ side
+        ^ {| }
+test : (a : R) (i : I) (P : Partial (primIMax i (primINeg i)) R → Set) →
+       P (λ _ → same a i) → P (p a i)
+test a i P x = x
+|}
+      in
+      accepts ~bare:true (source "a ≡ a" "out a" "a");
+      let distinct = source "a ≡ wrap (out a)" "out a" in
+      accepts ~bare:true (distinct "wrap (out a)");
+      rejects ~bare:true (distinct "a") "!=<";
+      rejects ~bare:true (source "I → R" "out a" "a") "!=<";
+      rejects ~bare:true (source "a ≡ a" "out a" "wrap (out a)") "!=<";
+      rejects ~bare:true (source "a ≡ a" "0" "a") "at the endpoint i0");
+  it "should compare a transport awaiting its element at a fresh argument"
+    (fun () ->
+      let source body =
+        {|{-# OPTIONS --safe --cubical #-}
+module test where
+open import Agda.Primitive.Cubical using (I; i0; i1; primTransp)
+module _ (T : I → Set) (z : T i1) (P : (T i0 → T i1) → Set) where
+  tr : T i0 → T i1
+  tr x = |}
+        ^ body ^ {|
+  test : P tr → P (primTransp T i0)
+  test x = x
+|}
+      in
+      accepts ~bare:true (source "primTransp T i0 x");
+      rejects ~bare:true (source "z") "!=<");
+  it "should invert both fields of a packed argument in projection order"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(eta = "") ?(packed = "") fields =
+        "record R : Set where\n" ^ eta
+        ^ {|  constructor pair
+  field left right : ℕ
+open R using (left; right)
+record P : Set where
+|}
+        ^ packed
+        ^ {|  constructor pack
+  field f g : ℕ
+pick : (to : R → P) (back : P → R) → ((x : R) → back (to x) ≡ x) → R
+pick _ back _ = back (pack 2 3)
+value : R → R
+value y = pick (λ x → pack |}
+        ^ fields ^ ") _ (λ x → refl)\n"
+      in
+      let check result =
+        "β : (y : R) → value y ≡ pair " ^ result ^ "\nβ y = refl\n"
+      in
+      let direct = "(left x) (right x)" in
+      accepts ~options (source direct ^ check "2 3");
+      accepts ~options (source "(right x) (left x)" ^ check "3 2");
+      rejects ~options (source direct ^ check "3 2") "!=<";
+      let no_eta = "  no-eta-equality\n" in
+      List.iter
+        (fun body -> rejects ~options body "unsolved metavariable")
+        [
+          source "(left x) (left x)";
+          source "(left x) (right y)";
+          source ~eta:no_eta direct;
+          source ~packed:no_eta direct;
+        ]);
   it "should reconstruct a record from its only projection with eta" (fun () ->
       let use fields =
         "record R : Set where\n" ^ fields
