@@ -506,6 +506,8 @@ the same workload.
 
 ## Native execution
 
+[Loop state](history/2026_12_14_loop_state/README.md) compares JIT, portable and linked triangular number programs before and after sharing the loop test.
+
 [Primitive recursion](history/2026_12_14_primitive_recursion/README.md) compares two ways to compute triangular numbers on portable and native backends.
 
 [Runtime tail calls](history/2026_12_14_tail_calls/README.md) compare portable and native loops on the same 4,096 inputs.

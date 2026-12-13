@@ -214,6 +214,24 @@ main (N.suc (N.suc n)) = N._*_ n n
           assert_eq ~expected:(Error Scalar.out_of_range)
             (Nat_jit.call code max_int);
           assert_eq ~expected:(Ok 5) (Nat_jit.call code 0)));
+  it "should preserve a four-register rotation and ignore untaken overflow"
+    (fun () ->
+      let rotate =
+        "rotate : N.Nat → N.Nat → N.Nat → N.Nat → N.Nat\n\
+         rotate a b c N.zero = a\n\
+         rotate a b c (N.suc k) = rotate b c (N.suc a) k\n"
+      in
+      both
+        (rotate ^ main "rotate 10 20 30 x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 10; 20; 30; 11; 21; 31; 12 |])
+            (Nat_jit.batch code [| 0; 1; 2; 3; 4; 5; 6 |]));
+      both
+        (rotate ^ main ("rotate " ^ string_of_int max_int ^ " 1 2 x"))
+        (fun code ->
+          assert_eq ~expected:(Ok max_int) (Nat_jit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1)));
   it "should select complete tail arguments across nested cases" (fun () ->
       let steps =
         "step : N.Nat → N.Nat → N.Nat → N.Nat\n\

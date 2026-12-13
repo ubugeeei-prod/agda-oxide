@@ -320,7 +320,13 @@ let rec iterate registers input body base width remaining =
   if result >= 0 then result
   else if remaining = 0 then -2
   else (
-    Array.blit registers (base + width) registers base width;
+    (* The short tuples used for folds and accumulators fit a few
+       register moves. Current and next state never overlap. *)
+    if width <= 3 then
+      for i = 0 to width - 1 do
+        registers.(base + i) <- registers.(base + width + i)
+      done
+    else Array.blit registers (base + width) registers base width;
     iterate registers input body base width (remaining - 1))
 
 let[@inline always] interpret registers plan input =
@@ -415,6 +421,14 @@ let emit ~check_input finish plan =
     let result = run body in
     (result, !failed, !next, get)
   in
+  let ends_in_repeat body =
+    let n = Array.length body.steps in
+    n > 0
+    &&
+    match (body.steps.(n - 1), body.output) with
+    | Repeat { dst; _ }, Register i -> dst = i
+    | _ -> false
+  in
   let finish_result block result failed =
     let mask =
       Cranelift.binary block Cranelift.Sub (Cranelift.iconst block 0) failed
@@ -437,11 +451,36 @@ let emit ~check_input finish plan =
       Cranelift.jump block header
         (with_fuel (Cranelift.iconst block reentries) (Array.map get initial));
       Array.blit state 1 registers base width;
-      let result, failed, next, _ = compile header invalid plan.body in
       let zero = Cranelift.iconst header 0 in
-      let repeat =
-        Cranelift.compare header Cranelift.Equal result
-          (Cranelift.iconst header (-1))
+      let result, failed, repeat, next =
+        match (plan.body.steps, plan.body.output) with
+        | ( [| Split { test; zero = { steps = [||]; output }; successor; dst } |],
+            Register i )
+          when i = dst && ends_in_repeat successor ->
+            (* A single test decides whether the loop returns its base
+               operand or repeats. Keep that bit for the backedge rather
+               than rebuilding it from a masked result. The untaken step
+               cannot contribute an overflow, but setup failures persist. *)
+            let _, overflow, next, get = compile header zero successor in
+            let repeat =
+              Cranelift.compare header Cranelift.Not_equal (get test) zero
+            in
+            let binary = Cranelift.binary header in
+            let failed =
+              binary Cranelift.Or invalid (binary Cranelift.And repeat overflow)
+            in
+            let result =
+              binary Cranelift.Or (get output)
+                (binary Cranelift.Sub zero repeat)
+            in
+            (result, failed, repeat, next)
+        | _ ->
+            let result, failed, next, _ = compile header invalid plan.body in
+            let repeat =
+              Cranelift.compare header Cranelift.Equal result
+                (Cranelift.iconst header (-1))
+            in
+            (result, failed, repeat, next)
       in
       let valid = Cranelift.compare header Cranelift.Equal failed zero in
       let keep = Cranelift.binary header Cranelift.And repeat valid in

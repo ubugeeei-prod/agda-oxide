@@ -344,3 +344,28 @@ bottom-up-short : (z : Trace) (step : Step) (fuel n : N.Nat) →
   E._≡_ (bottom-up z step fuel n) (timeout (recursive z step (N.suc fuel)))
 bottom-up-short z step fuel n short =
   countdown-short z step fuel n N.zero (collect B.false z) short (initial z)
+
+-- A zero arm with no instructions returns its operand. Only the repeating
+-- arm can add a failure. Its result word is dead even at zero fuel.
+both : B.Bool → B.Bool → B.Bool
+both B.false _ = B.false
+both B.true b = b
+
+single-split : N.Nat → B.Bool → B.Bool → N.Nat → Args → TailRegisters
+single-split test setup fault base next =
+  let repeat = select test B.false B.true
+  in frame next base (either setup (both repeat fault)) repeat
+
+single-split-preserves : (fuel : N.Nat) (emit : Args → TailRegisters)
+  (test : N.Nat) (setup fault : B.Bool) (base : N.Nat) (next : Args) →
+  E._≡_ (loop fuel emit (single-split test setup fault base next))
+         (loop fuel emit (merge-tail test (frame next base setup B.false)
+           (frame next N.zero (either setup fault) B.true)))
+single-split-preserves _ _ N.zero B.false _ _ _ = E.refl
+single-split-preserves _ _ N.zero B.true _ _ _ = E.refl
+single-split-preserves fuel emit (N.suc n) setup fault base next
+  with either setup fault | fuel
+... | B.false | N.zero = E.refl
+... | B.false | N.suc _ = E.refl
+... | B.true  | N.zero = E.refl
+... | B.true  | N.suc _ = E.refl
