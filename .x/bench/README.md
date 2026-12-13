@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Chains of unary points](history/2026_12_14_point_chains/README.md) checked through depth 65. The two-constructor control stayed at 10 ms.
+
 [Recursive constructor inputs](history/2026_12_14_recursive_index/README.md) let logrel-mltt check substitution with an increased diagnostic budget. Median peak RSS rose by 320 KiB on the control.
 
 [Nested loops](history/2026_12_14_nested_loops/README.md) share the remaining budget on each iteration. The native control costs 104 more OCaml bytes per preparation.

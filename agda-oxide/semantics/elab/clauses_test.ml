@@ -23,6 +23,14 @@ data T : Set where
       accepts ~bare:true (source left);
       accepts ~bare:true (source right);
       accepts ~bare:true (source "inc (dec x) ≡ dec (inc x)");
+      accepts ~bare:true (source "inc (dec (inc x)) ≡ x");
+      accepts ~bare:true (source "dec (inc (inc x)) ≡ inc (dec (dec (inc x)))");
+      rejects ~bare:true
+        (source ~dec:"false" "inc (inc (dec x)) ≡ x")
+        "at the endpoint i0";
+      rejects ~bare:true
+        (source ~dec:"true" "x ≡ inc (dec (inc x))")
+        "at the endpoint i1";
       rejects ~bare:true (source ~dec:"true" left) "at the endpoint i0";
       rejects ~bare:true (source ~dec:"false" right) "at the endpoint i1";
       rejects ~bare:true

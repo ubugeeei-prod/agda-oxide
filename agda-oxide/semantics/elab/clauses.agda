@@ -151,6 +151,21 @@ module UnaryPoint (V R : Set) (owner : V → R) where
     ∀ x ρ → bind (step x ∷ ρ) ≡ just (owner x)
   nested step checked x ρ = checked x
 
+  -- Each label records one checked branch. Different constructors
+  -- may appear at consecutive positions.
+  module Chain (Label : Set) (wrap : Label → V → V)
+               (checked : ∀ i x → just (owner (wrap i x)) ≡ bind (x ∷ [])) where
+    build : List Label → V → V
+    build [] x = x
+    build (i ∷ is) x = wrap i (build is x)
+
+    join : ∀ {x y z : Maybe R} → x ≡ y → y ≡ z → x ≡ z
+    join refl p = p
+
+    peel : ∀ is x → just (owner (build is x)) ≡ just (owner x)
+    peel [] x = refl
+    peel (i ∷ is) x = join (checked i (build is x)) (peel is x)
+
 -- The owner of a clause takes its free prefix followed by the arguments
 -- introduced by the clause compiler. Both exposed slots and the environment
 -- are newest first. A split extends the environment with constructor fields
