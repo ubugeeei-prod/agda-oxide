@@ -173,6 +173,36 @@ module _ (S : Set) (s : S) where
       accepts ~bare:true ~options (source "p s j");
       rejects ~bare:true ~options (source "hub p j")
         "termination checking failed");
+  it "should retain both dimensions of a path parameter in a local helper"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source fill =
+        {|open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+
+data D : Set where
+  pt : D
+  cell : (x y : D) (p q : x ≡ y) (r s : p ≡ q) → r ≡ s
+
+copy : D → D
+copy pt = pt
+copy (cell x y p q r s i j k) = fill i j k
+  where
+  fill : PathP (λ _ → PathP (λ _ → copy x ≡ copy y)
+                     (λ k → copy (p k)) (λ k → copy (q k)))
+               (λ j k → copy (r j k)) (λ j k → copy (s j k))
+  fill = |}
+        ^ fill ^ "\n"
+      in
+      accepts ~bare:true ~options
+        (source
+           {|cell (copy x) (copy y) (λ k → copy (p k)) (λ k → copy (q k))
+              (λ j k → copy (r j k)) (λ j k → copy (s j k))|});
+      rejects ~bare:true ~options
+        (source "λ u v w → copy (cell x y p q r s u v w)")
+        "termination checking failed for copy";
+      rejects ~bare:true ~options (source "fill")
+        "termination checking failed for fill");
   it "should require structural descent after an interval pattern" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source base step =

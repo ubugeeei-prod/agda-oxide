@@ -1183,10 +1183,32 @@ let check e group =
        calls run under an identity environment to avoid applying that
        substitution twice. Rigid levels still name the same fields
        in this leaf, including under the solution's lambdas. *)
-    let leaf, _, _, _ = !current in
+    let leaf, size, types, _ = !current in
+    (* A lifted helper takes the path and its endpoints as parameters.
+       Preserve its rigid head through one or two interval applications
+       only when its declared endpoints are the very same variables.
+       This contributes no decrease. Its caller must still show descent. *)
+    let parameter () =
+      let endpoints domain =
+        match path_type e domain with
+        | Some (_, _, VRigid (x, []), VRigid (y, [])) -> x = a && y = b
+        | _ -> false
+      in
+      (not applied)
+      &&
+      match (spine, List.assoc_opt p types) with
+      | [], Some domain -> endpoints domain
+      | [ EApp _ ], Some domain -> (
+          match path_type e domain with
+          | Some (_, family, _, _) ->
+              endpoints (Core.apply core family (VRigid (size, [])))
+          | _ -> false)
+      | _ -> false
+    in
     if
       List.exists contains_fields env
       || (leaf != env && List.exists contains_fields leaf)
+      || parameter ()
     then VRigid (p, EApp opaque :: spine)
     else opaque
   and solution_shape env bound body arguments =
@@ -1996,6 +2018,7 @@ let check e group =
   let remember_type level domain types =
     match domain with
     | _ when sized -> (level, domain) :: types
+    | VDef (id, _) when id = core.faces.path -> (level, domain) :: types
     | VDef (id, _) -> (
         match datatype_of e id with
         | Some info when info.indices > 0 -> (level, domain) :: types
