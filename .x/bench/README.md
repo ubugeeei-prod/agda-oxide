@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Connected and four dependent modules](history/2026_12_14_connected/README.md)
+bring upstream Cubical to 758 confirmed modules.
+
 [Hilton–Milnor](history/2026_12_14_lossy_path_pruning/README.md) and
 [James stability](history/2026_12_14_empty_eta_field/README.md) bring
 upstream Cubical to 753 confirmed modules.

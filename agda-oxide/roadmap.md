@@ -65,7 +65,8 @@ and equivalence of elaborated terms remain open.
 
 We track upstream Cubical at f92da774. The checker now accepts
 [SmashProduct.Base](../.x/bench/history/2026_12_14_smash_product/README.md)
-including its associativity cube. GroupPath still reaches the work limit.
+including its associativity cube. [Connected and four dependent modules](../.x/bench/history/2026_12_14_connected/README.md)
+also pass. GroupPath and BlakersMassey still reach the work limit.
 See the [package table](../README.md#pinned-package-coverage) for current totals.
 
 The [v0.9 comparison](../.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09)
