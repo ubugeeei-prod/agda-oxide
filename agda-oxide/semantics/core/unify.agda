@@ -11,6 +11,53 @@ open import Agda.Builtin.Unit using (⊤)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 open import Agda.Primitive using (Level; _⊔_)
 
+-- A partial application first compares arguments without solving.
+-- A branch can sequence checks or try a fallback after a mismatch.
+-- Only a query can consult the mode or change the solution state.
+module SpineReplay (State : Set) where
+  data Walk : Set where
+    done   : Bool → Walk
+    query  : (Bool → State → Maybe State) → Walk
+    branch : Walk → Walk → Walk → Walk
+
+  answer : Bool → State → Maybe State
+  answer true  s = just s
+  answer false s = nothing
+
+  run : Bool → Walk → State → Maybe State
+  run m (done b) s = answer b s
+  run m (query f) s = f m s
+  run m (branch c yes no) s with run m c s
+  ... | just t  = run m yes t
+  ... | nothing = run m no s
+
+  -- Nothing means that the ordinary comparison must decide the result.
+  -- A query on an untaken branch does not affect the current walk.
+  inspect : Walk → Maybe Bool
+  inspect (done b) = just b
+  inspect (query f) = nothing
+  inspect (branch c yes no) with inspect c
+  ... | nothing    = nothing
+  ... | just true  = inspect yes
+  ... | just false = inspect no
+
+  independent : ∀ m w s b → inspect w ≡ just b → run m w s ≡ answer b s
+  independent m (done true) s .true refl = refl
+  independent m (done false) s .false refl = refl
+  independent m (query f) s b ()
+  independent m (branch c yes no) s b ok with inspect c in seen
+  ... | nothing = impossible ok
+    where
+    impossible : ∀ {b : Bool} {A : Set} → nothing ≡ just b → A
+    impossible ()
+  ... | just true rewrite independent m c s true seen =
+    independent m yes s b ok
+  ... | just false rewrite independent m c s false seen =
+    independent m no s b ok
+
+  replay-unnecessary : ∀ w s → inspect w ≡ just true → run true w s ≡ just s
+  replay-unnecessary w s = independent true w s true
+
 -- During an interval of stable solutions the same open readback can be
 -- evaluated at every face. Each map still supplies its own endpoints.
 -- The runtime must establish stability again after a successful solve.

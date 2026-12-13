@@ -837,17 +837,30 @@ let compare_faces st names level maps left right (compare @ local) =
   in
   each maps [@nontail]
 
+(* A read can certify that solving would follow exactly the same branches.
+   Any decision depending on the mode invalidates that certificate, even
+   when the read later succeeds through another branch. *)
+type comparison = Read | Solve | Inspect of { mutable replay : bool }
+
+let[@inline] can_solve (mode @ local) =
+  match mode with
+  | Read -> false
+  | Solve -> true
+  | Inspect probe ->
+      probe.replay <- true;
+      false
+
 let rec same st level left right =
   let depth = st.depth in
   try
-    unify st false level left right;
+    unify st Read level left right;
     true
   with Mismatch ->
     st.depth <- depth;
     false
 
-and postpone st solving level left right =
-  if solving then
+and postpone st (mode @ local) level left right =
+  if can_solve mode then
     st.postponed <-
       {
         level;
@@ -860,7 +873,7 @@ and postpone st solving level left right =
       :: st.postponed
   else raise Mismatch
 
-and unify st solving level left right =
+and unify st (mode @ local) level left right =
   if left != right then (
     tick st;
     enter st;
@@ -870,27 +883,27 @@ and unify st solving level left right =
           if a.irrelevant && b.irrelevant then VDef (erased, [])
           else VRigid (level, [])
         in
-        unify st solving (level + 1)
+        unify st mode (level + 1)
           (instantiate st left fresh)
           (instantiate st right fresh)
     | VLam _, VDef (id, spine) when partial_element st id spine ->
-        unify_on_faces st solving level id spine left
+        unify_on_faces st mode level id spine left
     | VDef (id, spine), VLam _ when partial_element st id spine ->
-        unify_on_faces st solving level id spine right
+        unify_on_faces st mode level id spine right
     | VLam (binder, closure), other ->
         (* Eta must supply the same erased argument as an explicit call
            to the neutral function would receive. *)
         let fresh =
           if binder.irrelevant then VDef (erased, []) else VRigid (level, [])
         in
-        unify st solving (level + 1)
+        unify st mode (level + 1)
           (instantiate st closure fresh)
           (apply st other fresh)
     | other, VLam (binder, closure) ->
         let fresh =
           if binder.irrelevant then VDef (erased, []) else VRigid (level, [])
         in
-        unify st solving (level + 1) (apply st other fresh)
+        unify st mode (level + 1) (apply st other fresh)
           (instantiate st closure fresh)
     | ( VPi (left_binder, left_domain, left),
         VPi (right_binder, right_domain, right) ) ->
@@ -899,42 +912,42 @@ and unify st solving level left right =
           || left_binder.irrelevant <> right_binder.irrelevant
           || left_binder.erased <> right_binder.erased
         then raise Mismatch;
-        unify st solving level left_domain right_domain;
+        unify st mode level left_domain right_domain;
         let fresh = VRigid (level, []) in
-        unify st solving (level + 1)
+        unify st mode (level + 1)
           (instantiate st left fresh)
           (instantiate st right fresh)
-    | VSort left, VSort right -> unify_sort st solving level left right
+    | VSort left, VSort right -> unify_sort st mode level left right
     | (VLevel _ as left), right | left, (VLevel _ as right) ->
-        unify_level st solving level left right
+        unify_level st mode level left right
     | VLit left, VLit right ->
         if not (equal_literals left right) then raise Mismatch
     | VLit ((Nat _ | Wide_nat _) as number), VCon (constructor, [ argument ])
       when constructor = st.nat_suc ->
-        unify st solving level (literal_predecessor st number argument) argument
+        unify st mode level (literal_predecessor st number argument) argument
     | VCon (constructor, [ argument ]), VLit ((Nat _ | Wide_nat _) as number)
       when constructor = st.nat_suc ->
-        unify st solving level argument (literal_predecessor st number argument)
+        unify st mode level argument (literal_predecessor st number argument)
     | VLit ((Nat _ | Wide_nat _) as number), VCon (constructor, [])
     | VCon (constructor, []), VLit ((Nat _ | Wide_nat _) as number)
       when constructor = st.nat_zero ->
         if not (natural_zero number) then raise Mismatch
     | VCon (s, [ x ]), VCon (t, [ y ]) when s = st.nat_suc && t = s ->
         let #(x, y) = cancel_offsets st x y in
-        unify st solving level x y
+        unify st mode level x y
     | VCon (left, left_fields), VCon (right, right_fields) ->
         if left <> right then raise Mismatch;
-        unify_values st solving level left_fields right_fields
+        unify_values st mode level left_fields right_fields
     | VRigid (left, left_spine), VRigid (right, right_spine) ->
         if left <> right then raise Mismatch;
-        unify_spine st solving level left_spine right_spine
+        unify_spine st mode level left_spine right_spine
     | VFlex (left_meta, left_spine), VFlex (right_meta, right_spine) ->
         if left_meta = right_meta then (
           if meta_frozen st left_meta then
-            unify_spine st solving level left_spine right_spine
+            unify_spine st mode level left_spine right_spine
           else if not (same_spine st level left_spine right_spine) then
-            postpone st solving level left right)
-        else if not solving then raise Mismatch
+            postpone st mode level left right)
+        else if not (can_solve mode) then raise Mismatch
         else if
           (* Either side may be the one whose scope contains the other; a
              metavariable that is kept is tried last, and of two that are
@@ -949,51 +962,51 @@ and unify st solving level left right =
              else
                assign st level left_meta left_spine (force st right)
                || assign st level right_meta right_spine (force st left))
-        then postpone st true level left right
+        then postpone st Solve level left right
     (* A frozen generalized variable is rigid. Compare a record with
        it field by field, as for an ordinary variable, without solving
        the parameter or assigning through a projection. *)
     | (VFlex (meta, _) as parameter), VCon (constructor, fields)
-      when solving && st.metas.(meta).frozen && st.metas.(meta).kept
+      when can_solve mode && st.metas.(meta).frozen && st.metas.(meta).kept
            && eta_record st (constructor_info st constructor).datatype ->
-        unify_eta st solving level constructor fields parameter false
+        unify_eta st mode level constructor fields parameter false
     | VCon (constructor, fields), (VFlex (meta, _) as parameter)
-      when solving && st.metas.(meta).frozen && st.metas.(meta).kept
+      when can_solve mode && st.metas.(meta).frozen && st.metas.(meta).kept
            && eta_record st (constructor_info st constructor).datatype ->
-        unify_eta st solving level constructor fields parameter true
+        unify_eta st mode level constructor fields parameter true
     | VFlex (meta, spine), other ->
-        if not solving then raise Mismatch;
+        if not (can_solve mode) then raise Mismatch;
         solve st level meta spine other left right
     | other, VFlex (meta, spine) ->
-        if not solving then raise Mismatch;
+        if not (can_solve mode) then raise Mismatch;
         solve st level meta spine other left right
     | left, right
       when interval_expression st left || interval_expression st right ->
-        unify_interval st solving level left right
+        unify_interval st mode level left right
     (* Keep the whole equation [?p @ i = (x , f i)] while assignment
        can still see the path. Eta would leave only projected equations.
        On any failed trial retain the ordinary field comparison below. *)
     | VBlocked (id, blocked, _), (VCon (constructor, _) as rhs)
     | (VCon (constructor, _) as rhs), VBlocked (id, blocked, _)
-      when solving && st.faces.path >= 0 && path_application st id
+      when st.faces.path >= 0 && path_application st id && can_solve mode
            && eta_record st (constructor_info st constructor).datatype
            && assign_path st level blocked rhs ->
         ()
     | VCon (constructor, fields), other
       when eta_record st (constructor_info st constructor).datatype ->
-        unify_eta st solving level constructor fields other true
+        unify_eta st mode level constructor fields other true
     | other, VCon (constructor, fields)
       when eta_record st (constructor_info st constructor).datatype ->
-        unify_eta st solving level constructor fields other false
+        unify_eta st mode level constructor fields other false
     (* A path can be the constant line at a call stuck on a variable.
        Keep both endpoint checks inside the ordinary assignment trial. *)
     | VBlocked (id, blocked, _), VBlocked (_, _, blocker)
-      when solving && st.faces.path >= 0 && path_application st id
+      when st.faces.path >= 0 && path_application st id && can_solve mode
            && blocker = rigid
            && assign_path st level blocked right ->
         ()
     | VBlocked (_, _, blocker), VBlocked (id, blocked, _)
-      when solving && st.faces.path >= 0 && path_application st id
+      when st.faces.path >= 0 && path_application st id && can_solve mode
            && blocker = rigid
            && assign_path st level blocked left ->
         ()
@@ -1008,12 +1021,12 @@ and unify st solving level left right =
         let left_fixed = fixed_for_spine st left_blocker
         and right_fixed = fixed_for_spine st right_blocker in
         if left_fixed && right_fixed then
-          unify_stuck_spines st solving level left_id left_spine right_spine
+          unify_stuck_spines st mode level left_id left_spine right_spine
         else if
           (* One side waits for a metavariable, the other is stuck for
              good. Upstream [useInjectivity] compares the arguments when no
              clause can return the same head, and otherwise inverts. *)
-          solving
+          can_solve mode
           &&
           if right_fixed then
             use_injectivity st level left_id left_spine left_blocker right
@@ -1022,53 +1035,50 @@ and unify st solving level left right =
           else false
         then ()
         else if not (same_spine st level left_spine right_spine) then
-          postpone st solving level left right
+          postpone st mode level left right
     | VBlocked (id, blocked, _), ((VDef _ | VRigid _) as rhs)
     | ((VDef _ | VRigid _) as rhs), VBlocked (id, blocked, _)
-      when solving && path_application st id && assign_path st level blocked rhs
-      ->
+      when path_application st id && can_solve mode
+           && assign_path st level blocked rhs ->
         ()
     | VBlocked (id, spine, blocker), other when settled st blocker <> rigid ->
         if
           not
-            (solving
+            (can_solve mode
             && (invert_successor_sum st level id spine other
                || use_injectivity st level id spine blocker other))
-        then postpone st solving level left right
+        then postpone st mode level left right
     | other, VBlocked (id, spine, blocker) when settled st blocker <> rigid ->
         if
           not
-            (solving
+            (can_solve mode
             && (invert_successor_sum st level id spine other
                || use_injectivity st level id spine blocker other))
-        then postpone st solving level left right
+        then postpone st mode level left right
     | VDef (id, spine), ((VRigid _ | VDef _) as other)
-      when st.faces.path >= 0 && glue_eta st solving level id spine other ->
+      when st.faces.path >= 0 && glue_eta st mode level id spine other ->
         ()
     | ((VRigid _ | VDef _) as other), VDef (id, spine)
-      when st.faces.path >= 0 && glue_eta st solving level id spine other ->
+      when st.faces.path >= 0 && glue_eta st mode level id spine other ->
         ()
     | VDef (left, left_spine), VDef (right, right_spine) ->
         if left <> right then
           if path_application st left || path_application st right then
-            unify_path st solving level left left_spine right right_spine
+            unify_path st mode level left left_spine right right_spine
           else
-            unify_partial_functions st solving level left left_spine right
+            unify_partial_functions st mode level left left_spine right
               right_spine
         else if partial_element st left left_spine then
-          unify_on_faces st solving level left left_spine
+          unify_on_faces st mode level left left_spine
             (VDef (right, right_spine))
         else if left <> erased && awaits_argument st left then
-          (* [same_spine] compares all arguments without solving. Only a
-             solving pass can still reuse erased evidence on success. *)
-          if same_spine st level left_spine right_spine then (
-            if solving then unify_spine st true level left_spine right_spine)
+          if compare_partial_spine st mode level left_spine right_spine then ()
           else
             (* Upstream compares terms of a function type by eta, so a
                partial application unfolds once both sides are applied; its
                arguments are not compared one by one. *)
             let fresh = VRigid (level, []) in
-            unify st solving (level + 1)
+            unify st mode (level + 1)
               (apply st (VDef (left, left_spine)) fresh)
               (apply st (VDef (right, right_spine)) fresh)
         else if left <> erased then
@@ -1077,19 +1087,19 @@ and unify st solving level left right =
               (* Eta can represent [p @ i @ j] as [(p @ i) j]. Expose the
                  shorter spine's outer path application to align the two. *)
               match List.compare_lengths left_spine right_spine with
-              | 0 -> unify_spine st solving level left_spine right_spine
+              | 0 -> unify_spine st mode level left_spine right_spine
               | n when n < 0 ->
-                  unify st solving level
+                  unify st mode level
                     (path_unfold st left_spine)
                     (VDef (right, right_spine))
               | _ ->
-                  unify st solving level
+                  unify st mode level
                     (VDef (left, left_spine))
                     (path_unfold st right_spine))
           | Primitive (Kan (Glue_type _, names)) ->
-              unify_glue st solving level names.endpoints left_spine right_spine
-          | _ -> unify_spine st solving level left_spine right_spine
-        else if solving then
+              unify_glue st mode level names.endpoints left_spine right_spine
+          | _ -> unify_spine st mode level left_spine right_spine
+        else if can_solve mode then
           reuse_erased_evidence st level left_spine right_spine
     | VDef (id, _), (VRigid _ | VBlocked _)
     | (VRigid _ | VBlocked _), VDef (id, _)
@@ -1097,16 +1107,15 @@ and unify st solving level left right =
         (* A checked function stays a [VDef] only while it lacks arguments,
            so both sides are functions: compare them by eta. *)
         let fresh = VRigid (level, []) in
-        unify st solving (level + 1) (apply st left fresh)
-          (apply st right fresh)
+        unify st mode (level + 1) (apply st left fresh) (apply st right fresh)
     | VDef (id, spine), _ when partial_element st id spine ->
-        unify_on_faces st solving level id spine right
+        unify_on_faces st mode level id spine right
     | _, VDef (id, spine) when partial_element st id spine ->
-        unify_on_faces st solving level id spine left
+        unify_on_faces st mode level id spine left
     | VDef (id, spine), other when path_application st id ->
-        unify st solving level (path_unfold st spine) other
+        unify st mode level (path_unfold st spine) other
     | other, VDef (id, spine) when path_application st id ->
-        unify st solving level other (path_unfold st spine)
+        unify st mode level other (path_unfold st spine)
     | _ -> raise Mismatch);
     st.depth <- st.depth - 1)
 
@@ -1128,7 +1137,7 @@ and partial_element st id spine =
    atom which is no variable leaves it stuck. Each side is applied to the
    canonical proof, which an irrelevant argument cannot inspect. A face that
    waits for a metavariable is compared once it is solved. *)
-and unify_on_faces st solving level id spine other =
+and unify_on_faces st (mode @ local) level id spine other =
   let names =
     match (global st id).definition with
     | Primitive (Partial_union names) -> names
@@ -1140,8 +1149,9 @@ and unify_on_faces st solving level id spine other =
       match (face_maps st left_face, face_maps st right_face) with
       | Some left_maps, Some right_maps ->
           compare_faces st names level (left_maps @ right_maps) other system
-            (fun _ left right -> unify st solving level left right)
-      | _ -> postpone st solving level system other)
+            (fun _ left right -> unify st mode level left right)
+          [@nontail]
+      | _ -> postpone st mode level system other)
   | _ -> raise (Internal "partial element")
 
 (* The assignments of endpoints to variables that make an interval value
@@ -1181,16 +1191,18 @@ and substitute_faces st names level map value =
    and equivalence are both partial elements over that same face. In
    particular a projection of a system can compute on each face even
    when the system itself is stuck at a generic point. *)
-and unify_glue st solving level names left right =
+and unify_glue st (mode @ local) level names left right =
   match (left, right) with
   | ( EApp equiv :: EApp side :: (EApp face :: [ _; _; _ ] as prefix),
       EApp equiv' :: EApp side' :: (EApp _ :: [ _; _; _ ] as prefix') ) -> (
-      unify_spine st solving level prefix prefix';
+      unify_spine st mode level prefix prefix';
       (* A missing partial argument can be inferred as a whole. Applying
          it to an erased proof first would lose that pattern solution. *)
       let flexible value =
         match force st value with VFlex _ -> true | _ -> false
       in
+      let solving = can_solve mode in
+      let mode = if solving then Solve else Read in
       match
         if
           solving
@@ -1200,8 +1212,8 @@ and unify_glue st solving level names left right =
         else face_maps st face
       with
       | None ->
-          unify st solving level side side';
-          unify st solving level equiv equiv'
+          unify st mode level side side';
+          unify st mode level equiv equiv'
       | Some maps ->
           List.iter
             (fun map ->
@@ -1210,14 +1222,14 @@ and unify_glue st solving level names left right =
                   (substitute_faces st names level map value)
                   (VDef (erased, []))
               in
-              unify st solving level (at side) (at side');
-              unify st solving level (at equiv) (at equiv'))
+              unify st mode level (at side) (at side');
+              unify st mode level (at equiv) (at equiv'))
             maps)
-  | _ -> unify_spine st solving level left right
+  | _ -> unify_spine st mode level left right
 
 (* Reconstructing a Glue element from its image is eta only when
    the given side agrees with that element on the whole extent. *)
-and glue_eta st solving level id spine other =
+and glue_eta st (mode @ local) level id spine other =
   match spine with
   | EApp image
     :: EApp side
@@ -1248,15 +1260,17 @@ and glue_eta st solving level id spine other =
                      = Primitive (Kan (Transport, names))
                      && (global st composition).definition
                         = Primitive (Kan (Homogeneous_composition, names)) -> (
+                  let commit = can_solve mode in
+                  let mode = if commit then Solve else Read in
                   match
-                    trial ~commit:solving st (fun () ->
-                        compare_glue_transport st solving level names transport
+                    trial ~commit st (fun () ->
+                        compare_glue_transport st mode level names transport
                           composition family psi base prefix side image)
                   with
                   | Fits -> true
                   | Different -> false
                   | Waits ->
-                      postpone st solving level (VDef (id, spine)) other;
+                      postpone st mode level (VDef (id, spine)) other;
                       true)
               | _ -> false)
           | _ -> false)
@@ -1267,13 +1281,13 @@ and glue_eta st solving level id spine other =
    is exactly the extent and the final face is its two endpoints, the
    partial fibre is total or empty on each final face. Compare the two
    compositions there without constructing an open fibre extension. *)
-and compare_glue_transport st solving level names transport composition family
-    psi base prefix side image =
+and compare_glue_transport st (mode @ local) level names transport composition
+    family psi base prefix side image =
   let endpoints = names.endpoints in
   let zero = VDef (endpoints.zero, []) and one = VDef (endpoints.one, []) in
   let fresh = VRigid (level, []) in
   let proof = VDef (erased, []) in
-  let check = unify st false level in
+  let check left right = unify st Read level left right in
   let kit, la, lt, a, phi, t, e =
     match force st (apply st family fresh) with
     | VDef (head, [ EApp e; EApp t; EApp phi; EApp a; EApp lt; EApp la ]) -> (
@@ -1295,12 +1309,12 @@ and compare_glue_transport st solving level names transport composition family
   in
   check (at true phi) boundary;
   let target = List.map (fun v -> EApp (at true v)) [ e; t; phi; a; lt; la ] in
-  unify_glue st false level endpoints prefix target;
+  unify_glue st Read level endpoints prefix target;
   let hcomp value =
     match force st value with
     | VDef (id, [ EApp x; EApp u; EApp face; EApp carrier; EApp l ])
       when id = composition ->
-        unify st solving level l (at true la);
+        unify st mode level l (at true la);
         check carrier (at true a);
         check face boundary;
         (u, x)
@@ -1338,7 +1352,7 @@ and compare_glue_transport st solving level names transport composition family
       let restrict = substitute_faces st endpoints (level + 1) map in
       let partial u = apply st (restrict u) proof in
       let wall u = apply st (apply st (restrict u) fresh) proof in
-      let compare = unify st false (level + 1) in
+      let compare left right = unify st Read (level + 1) left right in
       let result = restrict inner in
       match interval_endpoint st (force st (restrict psi)) with
       | Some Interval_one ->
@@ -1371,8 +1385,8 @@ and assign_path st level blocked rhs =
   let names = st.faces.endpoints in
   let check (path, left, right) =
     let solution = force st path in
-    unify st true level (apply st solution (VDef (names.zero, []))) left;
-    unify st true level (apply st solution (VDef (names.one, []))) right
+    unify st Solve level (apply st solution (VDef (names.zero, []))) left;
+    unify st Solve level (apply st solution (VDef (names.one, []))) right
   in
   let rec collect next points faces = function
     | [ EApp i; EApp path; EApp right; EApp left; _; _ ] -> (
@@ -1418,15 +1432,11 @@ and path_unfold st spine =
       List.fold_left (apply_elim st) (apply st path point) rest
   | _ -> raise Mismatch
 
-and unify_path st solving level left left_spine right right_spine =
+and unify_path st (mode @ local) level left left_spine right right_spine =
   if path_application st left then
-    unify st solving level
-      (path_unfold st left_spine)
-      (VDef (right, right_spine))
+    unify st mode level (path_unfold st left_spine) (VDef (right, right_spine))
   else
-    unify st solving level
-      (VDef (left, left_spine))
-      (path_unfold st right_spine)
+    unify st mode level (VDef (left, left_spine)) (path_unfold st right_spine)
 
 and awaits_argument st id =
   match (global st id).definition with
@@ -1436,7 +1446,8 @@ and awaits_argument st id =
 (* Compare checked functions at a Pi type by applying them to a fresh
    argument. The applications can determine universes left open by the
    telescope equations. Distinct datatype heads remain nominal. *)
-and unify_partial_functions st solving level left left_spine right right_spine =
+and unify_partial_functions st (mode @ local) level left left_spine right
+    right_spine =
   let left_entry = global st left and right_entry = global st right in
   (match (left_entry.definition, right_entry.definition) with
   | Function { tree = Some _; _ }, Function { tree = Some _; _ }
@@ -1461,22 +1472,22 @@ and unify_partial_functions st solving level left left_spine right right_spine =
   | VDef (id, l), VDef (other, r) when id = st.faces.path && other = id ->
       (* Both checked definitions still await an interval pattern. The
          fresh variable is neutral, so path application runs their clauses. *)
-      unify_spine st solving level l r;
+      unify_spine st mode level l r;
       let fresh = VRigid (level, []) in
-      unify st solving (level + 1)
+      unify st mode (level + 1)
         (apply st (VDef (left, left_spine)) fresh)
         (apply st (VDef (right, right_spine)) fresh)
   | ( VPi (left_binder, left_domain, left_codomain),
       VPi (right_binder, right_domain, right_codomain) )
     when left_binder.visibility = right_binder.visibility
          && not (left_binder.irrelevant || right_binder.irrelevant) ->
-      unify st solving level left_domain right_domain;
+      unify st mode level left_domain right_domain;
       let fresh = VRigid (level, []) in
       let inner = level + 1 in
-      unify st solving inner
+      unify st mode inner
         (instantiate st left_codomain fresh)
         (instantiate st right_codomain fresh);
-      unify st solving inner
+      unify st mode inner
         (apply st (VDef (left, left_spine)) fresh)
         (apply st (VDef (right, right_spine)) fresh)
   | _ -> raise Mismatch
@@ -1531,7 +1542,7 @@ and invert_successor_sum st level id spine result =
           VRigid (addend, []),
           (VFlex _ as unknown) )
         when addend = variable ->
-          unify st true level unknown (VLit (Nat 0));
+          unify st Solve level unknown (VLit (Nat 0));
           true
       | _ -> false)
   | VCon (constructor, [ predecessor ]), [ EApp right; EApp unknown ]
@@ -1571,7 +1582,7 @@ and invert_successor_sum st level id spine result =
                       successors (count - 1)
                         (apply st (VCon (st.nat_suc, [])) tail))
                   in
-                  unify st true level unknown (successors count tail);
+                  unify st Solve level unknown (successors count tail);
                   true)
           | _ -> false)
       | _ -> false)
@@ -1669,7 +1680,7 @@ and use_injectivity st level id spine blocker other =
                   | VBlocked (other_id, other_spine, blocker)
                     when other_id = id && fixed_for_spine st blocker
                          && not reduces_to_self ->
-                      unify_stuck_spines st true level id spine other_spine;
+                      unify_stuck_spines st Solve level id spine other_spine;
                       true
                   | _ -> (
                       match value_head st other with
@@ -1743,15 +1754,15 @@ and invert_clause st level id spine blocker arguments clause other =
            used it. *)
         match variables.(number) with
         | None -> variables.(number) <- Some argument
-        | Some value -> unify st true level argument value)
+        | Some value -> unify st Solve level argument value)
     | (Constructor _ | Literal _) when not dots ->
         let scope =
           match force st argument with
           | VFlex (_, scope) -> scope
           | _ -> context
         in
-        unify st true level argument (build scope pattern)
-    | Dot _ when dots -> unify st true level argument (build context pattern)
+        unify st Solve level argument (build scope pattern)
+    | Dot _ when dots -> unify st Solve level argument (build context pattern)
     | Any _ | Constructor _ | Literal _ | Dot _ -> ()
   in
   (* Upstream compares the arguments with the patterns at the function's
@@ -1786,7 +1797,7 @@ and invert_clause st level id spine blocker arguments clause other =
         in
         let result = along 0 applied typed_constructor (List.rev fields) in
         let depth = st.depth in
-        try unify st true level result expected
+        try unify st Solve level result expected
         with Mismatch -> st.depth <- depth)
     | _ -> ()
   in
@@ -1835,24 +1846,27 @@ and invert_clause st level id spine blocker arguments clause other =
       false
   | reduced ->
       commit ();
-      unify st true level reduced other;
+      unify st Solve level reduced other;
       true
   | exception error ->
       rollback ();
       raise error
 
-and unify_eta st solving level constructor fields other constructor_left =
+and unify_eta st (mode @ local) level constructor fields other constructor_left
+    =
   let info = datatype_info st (constructor_info st constructor).datatype in
   let count = List.length fields in
-  List.iteri
-    (fun position field ->
-      let index = count - 1 - position in
-      (* An irrelevant field is the same whatever it holds. *)
-      if not (irrelevant_field info index) then
-        let projected = project st other index info.projections.(index) in
-        if constructor_left then unify st solving level field projected
-        else unify st solving level projected field)
-    fields
+  let rec each index = function
+    | [] -> ()
+    | field :: rest ->
+        (* An irrelevant field is the same whatever it holds. *)
+        (if not (irrelevant_field info index) then
+           let projected = project st other index info.projections.(index) in
+           if constructor_left then unify st mode level field projected
+           else unify st mode level projected field);
+        each (index - 1) rest
+  in
+  each (count - 1) fields [@nontail]
 
 (* Upstream's [compareInterval]. Two interval expressions are equal when
    each is below the other in the free De Morgan algebra over their atoms,
@@ -1860,10 +1874,10 @@ and unify_eta st solving level constructor fields other constructor_left =
    a conjunction of the other. An expression that waits for a metavariable is
    compared as it stands, and otherwise waits. Unequal forms of bare
    variables differ for good; with other atoms they wait, as upstream. *)
-and unify_interval st solving level left right =
+and unify_interval st (mode @ local) level left right =
   if interval_blocked st left || interval_blocked st right then (
     if not (same_interval_term st level left right) then
-      postpone st solving level left right)
+      postpone st mode level left right)
   else
     let left_form = interval_form st left
     and right_form = interval_form st right in
@@ -1874,7 +1888,7 @@ and unify_interval st solving level left right =
     then
       if interval_canonical left_form && interval_canonical right_form then
         raise Mismatch
-      else postpone st solving level left right
+      else postpone st mode level left right
 
 and same_interval_term st level left right =
   tick st;
@@ -1943,32 +1957,55 @@ and interval_below st level left right =
         right)
     left
 
-and same_spine st level left right =
+(* Nested partial applications share the outer inspection. A successful
+   read with no mode-dependent decisions discharges only the immediately
+   following walk, at the same depth and in the same solution state. *)
+and compare_partial_spine st (mode @ local) level left right =
+  match mode with
+  | Read | Inspect _ -> check_spine st mode level left right
+  | Solve ->
+      let read =
+        match st.evaluation with
+        | Families _ when st.operand_capture = None && not (rewriting_active st)
+          ->
+            stack_ Inspect { replay = false }
+        | _ -> Read
+      in
+      if not (check_spine st read level left right) then false
+      else (
+        (match read with
+        | Inspect { replay = false } -> ()
+        | _ -> unify_spine st Solve level left right);
+        true)
+
+and same_spine st level left right = check_spine st Read level left right
+
+and check_spine st (mode @ local) level left right =
   let depth = st.depth in
   try
-    unify_spine st false level left right;
+    unify_spine st mode level left right;
     true
   with Mismatch ->
     st.depth <- depth;
     false
 
-and unify_values st solving level left right =
+and unify_values st (mode @ local) level left right =
   match (left, right) with
   | [], [] -> ()
   | left :: left_rest, right :: right_rest ->
-      unify_values st solving level left_rest right_rest;
-      unify st solving level left right
+      unify_values st mode level left_rest right_rest;
+      unify st mode level left right
   | _ -> raise Mismatch
 
-and unify_spine st solving level left right =
+and unify_spine st (mode @ local) level left right =
   match (left, right) with
   | [], [] -> ()
   | EApp left :: left_rest, EApp right :: right_rest ->
-      unify_spine st solving level left_rest right_rest;
-      unify st solving level left right
+      unify_spine st mode level left_rest right_rest;
+      unify st mode level left right
   | EProj (left, _) :: left_rest, EProj (right, _) :: right_rest ->
       if left <> right then raise Mismatch;
-      unify_spine st solving level left_rest right_rest
+      unify_spine st mode level left_rest right_rest
   | _ -> raise Mismatch
 
 (* Compare two stuck applications of the same function argument by
@@ -1976,10 +2013,10 @@ and unify_spine st solving level left right =
    ignores such a [Nonvariant] argument, so [f n ?m = f n k] leaves [?m]
    open when no clause of [f] uses its second argument. An erased argument can
    still supply checked evidence for an irrelevant goal on the other side. *)
-and unify_stuck_spines st solving level id left right =
+and unify_stuck_spines st (mode @ local) level id left right =
   if left != right then
     let nonvariant = nonvariant_arguments st id in
-    if nonvariant = 0 then unify_spine st solving level left right
+    if nonvariant = 0 then unify_spine st mode level left right
     else
       let rec go left right =
         match (left, right) with
@@ -1989,11 +2026,11 @@ and unify_stuck_spines st solving level id left right =
             (if
                position >= max_polarity_arguments
                || nonvariant land (1 lsl position) = 0
-             then unify st solving level left right
-             else if solving then
+             then unify st mode level left right
+             else
                match (left, right) with
                | VDef (left, left_spine), VDef (right, right_spine)
-                 when left = erased && right = erased ->
+                 when left = erased && right = erased && can_solve mode ->
                    reuse_erased_evidence st level left_spine right_spine
                | _ -> ());
             position + 1
@@ -2004,15 +2041,15 @@ and unify_stuck_spines st solving level id left right =
       in
       ignore (go left right)
 
-and unify_sort st solving level left right =
+and unify_sort st (mode @ local) level left right =
   match (left, right) with
   | VUniverse left, VUniverse right | VProposition left, VProposition right ->
-      unify st solving level left right
+      unify st mode level left right
   | VOmega left, VOmega right
   | VStrict_omega left, VStrict_omega right
   | VProposition_omega left, VProposition_omega right ->
       if left <> right then raise Mismatch
-  | VStrict left, VStrict right -> unify st solving level left right
+  | VStrict left, VStrict right -> unify st mode level left right
   | VInterval_universe, VInterval_universe
   | VLevel_universe, VLevel_universe
   | VSize_universe, VSize_universe ->
@@ -2039,7 +2076,7 @@ and level_equal st level (left_constant, left_atoms)
   && included left_atoms right_atoms
   && included right_atoms left_atoms
 
-and unify_level st solving level left right =
+and unify_level st (mode @ local) level left right =
   let left_view = level_view st left in
   let right_view = level_view st right in
   if not (level_equal st level left_view right_view) then
@@ -2150,14 +2187,14 @@ and unify_level st solving level left right =
           match force st atom with
           | VBlocked (id, spine, blocker) ->
               if not (use_injectivity st level id spine blocker zero_level) then
-                postpone st solving level left right
-          | _ -> unify st solving level atom zero_level)
+                postpone st Solve level left right
+          | _ -> unify st Solve level atom zero_level)
       | atoms ->
           List.iter
-            (fun (atom, _) -> unify st solving level atom zero_level)
+            (fun (atom, _) -> unify st Solve level atom zero_level)
             atoms
     in
-    if not solving then raise Mismatch
+    if not (can_solve mode) then raise Mismatch
     else if absorb_level_maximum st level left right then ()
     else if assign left_view right_view then ()
     else if assign right_view left_view then ()
@@ -2168,7 +2205,7 @@ and unify_level st solving level left right =
     else if left_view = (0, []) && all_zero right_view then
       zero_atoms (snd right_view)
     else if has_flexible left_view || has_flexible right_view then
-      postpone st solving level left right
+      postpone st mode level left right
     else raise Mismatch
 
 (* [a = a ⊔ b] constrains [b] without choosing it. The reciprocal
@@ -2280,8 +2317,8 @@ and absorb_level_maximum st level left right =
                || opposite equation.right equation.left)
             || pending (remaining - 1) rest
       in
-      if pending 32 st.postponed then unify st true level single bound
-      else postpone st true level left right;
+      if pending 32 st.postponed then unify st Solve level single bound
+      else postpone st Solve level left right;
       true
   | _ -> false
 
@@ -2293,7 +2330,7 @@ and solve st level meta spine value left right =
          && assign st level meta spine value)
   then (
     prune st level meta spine value;
-    postpone st true level left right)
+    postpone st Solve level left right)
 
 (* A type [D (E (?A Γ x))] with rigid datatypes [D] and [E] cannot agree
    with [?T Γ] until its flexible argument no longer needs [x]. Follow
@@ -2686,7 +2723,7 @@ let convertible st level left right = same st level left right
 
 let equate st level left right =
   let depth = st.depth in
-  try with_record_lines st (fun () -> unify st true level left right)
+  try with_record_lines st (fun () -> unify st Solve level left right)
   with Mismatch ->
     st.depth <- depth;
     raise Mismatch
@@ -2872,7 +2909,7 @@ let resume st (equation : postponed) (retried @ local) =
       raise error
 
 let try_equate_mode ~commit st level left right =
-  trial ~commit st (fun () -> unify st true level left right)
+  trial ~commit st (fun () -> unify st Solve level left right)
 
 let try_equate st level left right =
   try_equate_mode ~commit:true st level left right = Fits
@@ -3039,7 +3076,7 @@ and equate_on_faces ~defer_faces st ~(variable_type @ local) level face codomain
           | exception Mismatch
             when defer_faces && (pending left || pending right) ->
               st.depth <- depth;
-              postpone st true level left right)
+              postpone st Solve level left right)
       [@nontail]
 
 (* [equate_argument] where neither function nor record eta applies. *)

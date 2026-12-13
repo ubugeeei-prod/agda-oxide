@@ -39,6 +39,8 @@ measures when an outer projection makes free-variable readback unnecessary.
 trace retained fields, delayed solutions and their first repeated use.
 [Woset conversion profiles](history/2026_12_13_woset_spines/README.md)
 separate read-only argument tests from the solving walks that follow them.
+[Partial application replay](history/2026_12_13_partial_spine_replay/README.md)
+measures when a single argument traversal suffices in solving mode.
 
 ## Project metrics
 

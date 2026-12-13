@@ -2273,8 +2273,8 @@ let () =
            (VDef (pair, [ EApp (variable 1) ]))
            (VDef (pair, [ EApp (variable 0) ]))));
   it "should compare nested partial applications once at each depth" (fun () ->
-      let compare ~max_steps ~max_depth =
-        let st = create ~max_steps ~max_depth () in
+      let compare eval_mode solve ~max_steps ~max_depth =
+        let st = create ~eval_mode ~max_steps ~max_depth () in
         let binder = explicit "_" in
         let arrow = Pi (binder, set, set) in
         let wrap =
@@ -2287,17 +2287,62 @@ let () =
           if n = 0 then leaf else VDef (wrap, [ EApp (nest (n - 1)) ])
         in
         let left = nest 32 and right = nest 32 in
-        assert_eq ~expected:true (Unify.convertible st 1 left right);
+        if solve then Unify.equate st 1 left right
+        else assert_eq ~expected:true (Unify.convertible st 1 left right);
         equal_int ~expected:0 (remaining_steps st);
         equal_int ~expected:0 (depth st)
       in
-      compare ~max_steps:32 ~max_depth:32;
-      raises ~expected:"step budget"
-        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
-        (fun () -> compare ~max_steps:31 ~max_depth:32);
-      raises ~expected:"depth budget"
-        ~matches:(function Resource_exhausted Depth -> true | _ -> false)
-        (fun () -> compare ~max_steps:32 ~max_depth:31));
+      let once eval_mode solve =
+        let check = compare eval_mode solve in
+        check ~max_steps:32 ~max_depth:32;
+        raises ~expected:"step budget"
+          ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+          (fun () -> check ~max_steps:31 ~max_depth:32);
+        raises ~expected:"depth budget"
+          ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+          (fun () -> check ~max_steps:32 ~max_depth:31)
+      in
+      once Reference false;
+      once Cached true;
+      once Native true;
+      (* The two controls still walk every successful prefix when solving. *)
+      compare Reference true ~max_steps:528 ~max_depth:32;
+      compare Projection true ~max_steps:528 ~max_depth:32);
+  it "should retain replay during operand capture and active rewriting"
+    (fun () ->
+      let st = create ~eval_mode:Native () in
+      let binder = explicit "_" in
+      let arrow = Pi (binder, set, set) in
+      let wrap =
+        function_of st "wrap"
+          (Pi (binder, arrow, arrow))
+          (Bind (Bind (Body (App (Var 1, Var 0)))))
+      in
+      let leaf = variable 0 in
+      let nest () = VDef (wrap, [ EApp (VDef (wrap, [ EApp leaf ])) ]) in
+      let left = nest () and right = nest () in
+      let cost () =
+        let start = remaining_steps st in
+        Unify.equate st 1 left right;
+        start - remaining_steps st
+      in
+      equal_int ~expected:3
+        (Eval.with_operand_capture st ~quotation:erased ~return:None cost);
+      equal_int ~expected:2 (cost ());
+      let rule =
+        add_rewrite_rule st
+          {
+            proof = erased;
+            head = wrap;
+            uninvertible = true;
+            patterns = [ Rewrite_variable 0 ];
+            arity = 1;
+            variables = 1;
+            rhs = Var 0;
+          }
+      in
+      activate_rewrite_rules st [ rule ];
+      equal_int ~expected:3 (cost ()));
   it "should compare the results by eta when partial arguments disagree"
     (fun () ->
       let st = create () in
@@ -2332,6 +2377,47 @@ let () =
       Unify.equate st 1 left right;
       assert_eq ~expected:x (Eval.force st hole);
       assert_eq ~expected:[] (postponed st));
+  it "should replay nested evidence only after every argument agrees" (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let binder = explicit "_" in
+        let hidden = { binder with irrelevant = true } in
+        let arrow = Pi (binder, set, set) in
+        let keep =
+          function_of st "keep"
+            (Pi (hidden, set, Pi (binder, set, arrow)))
+            (Bind (Bind (Bind (Body (Var 0)))))
+        in
+        let wrap =
+          function_of st "wrap"
+            (Pi (binder, arrow, arrow))
+            (Bind (Bind (Body (App (Var 1, Var 0)))))
+        in
+        let partial proof argument =
+          let evidence = VDef (erased, [ EApp proof ]) in
+          let inner = VDef (keep, [ EApp argument; EApp evidence ]) in
+          VDef (wrap, [ EApp inner ])
+        in
+        let meta = fresh_meta st in
+        mark_irrelevant_goal st meta;
+        let x = variable 0 and y = variable 1 in
+        let hole = VFlex (meta, [ EApp x ]) in
+        let left = partial hole x and right = partial x x in
+        (* Eta succeeds after the second argument disagrees. The first
+           argument alone cannot license a speculative assignment. *)
+        Unify.equate st 2 left (partial x y);
+        assert_eq ~expected:false (meta_solved st meta);
+        (* An out-of-scope witness fails without postponing the equation. *)
+        Unify.equate st 2 left (partial y x);
+        assert_eq ~expected:false (meta_solved st meta);
+        assert_eq ~expected:Unify.Fits (Unify.probe_equate st 2 left right);
+        assert_eq ~expected:false (meta_solved st meta);
+        Unify.equate st 2 left right;
+        assert_eq ~expected:x (Eval.force st hole);
+        assert_eq ~expected:[] (postponed st);
+        equal_int ~expected:0 (depth st)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
   it "should fail a trial whose assignment makes a postponed equation false"
     (fun () ->
       (* Upstream's [solveAwakeConstraints] inside [checkCandidateForMeta]. *)
