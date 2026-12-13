@@ -1124,6 +1124,85 @@ quantified : (i : I) → IsOne (primFaceForall (λ j → primIMax i (primINeg j)
 quantified i p = p
 |}
         ));
+  it "should map higher inductive splits over composition on every face"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source side arg term =
+        {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Cubical.HCompU
+open import Agda.Builtin.Nat
+data D : Set where
+  pt : D
+  loop : pt ≡ pt
+data H (A : Set) : Set where
+  p : H A
+  edge : A → p ≡ p
+f : H Nat → D
+f p = pt
+f (edge n i) = loop i
+g : D → D → D
+g pt x = x
+g (loop i) x = x
+q : p {Nat} ≡ p
+q i = primHComp (λ j → λ { (i = i0) → p ; (i = i1) → edge zero j }) (edge zero i)
+r : pt ≡ pt
+r i = primHComp (λ j → λ { (i = i1) → |}
+        ^ side
+        ^ {| ; (i = i0) → pt }) (loop i)
+test : (i : I) → f (q i) ≡ r i
+test i k = r i
+s : pt ≡ pt
+s i = primHComp (λ j → λ { (i = i1) → pt ; (i = i0) → pt }) (loop i)
+right : (i : I) → g (r i) |}
+        ^ arg
+        ^ {| ≡ s i
+right i k = s i
+F : D → Set
+F pt = Nat
+F (loop i) = Nat
+ok : (n : Nat) → primTransp (λ i → F (r i)) i0 n ≡ n
+ok n i = |}
+        ^ term ^ "\n"
+      in
+      Source_cases.accepts ~options ~bare:true (source "loop j" "(loop i)" "n");
+      let reject body =
+        Source_cases.rejects ~options ~bare:true body "at the endpoint i0"
+      in
+      reject (source "pt" "(loop i)" "n");
+      reject (source "loop j" "pt" "n");
+      reject (source "loop j" "(loop i)" "suc n"));
+  it "should check both coordinates of successive and nested line patterns"
+    (fun () ->
+      let source both inner =
+        {|open import Agda.Builtin.Cubical.Path
+data D : Set where
+  pt : D
+  loop : pt ≡ pt
+data H (A : Set) : Set where
+  p : H A
+  edge : A → p ≡ p
+two : D → D → D
+two pt pt = pt
+two pt (loop i) = loop i
+two (loop i) pt = pt
+two (loop i) (loop j) = |}
+        ^ both
+        ^ {|
+nested : H D → D
+nested p = pt
+nested (edge pt i) = pt
+nested (edge (loop j) i) = |}
+        ^ inner ^ "\n"
+      in
+      Source_cases.accepts ~options:cubical ~bare:true (source "loop j" "pt");
+      let reject body =
+        Source_cases.rejects ~options:cubical ~bare:true body
+          "at the endpoint i0"
+      in
+      reject (source "loop i" "pt");
+      reject (source "loop j" "loop i");
+      reject (source "loop j" "loop j"));
   it "should transport through the three edges of a universe composition"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

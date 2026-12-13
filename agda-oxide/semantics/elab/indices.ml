@@ -959,19 +959,29 @@ let direct_argument (p : problem) variable =
   | latest :: _ -> variable = latest.exposed_slot && variable = p.ctx.level - 1
   | [] -> false
 
-(* A function path exposes its interval as an argument. Its boundary
-   check applies each endpoint to all later arguments after refinement.
-   An interval from an earlier constructor split is not exposed. *)
+(* Restrict every earlier coordinate independently. A function path
+   exposes its interval directly. A constructor coordinate stays inside
+   an exposed argument, including a field of a pair or of a line. *)
 let compatible_boundaries e (p : problem) variable =
+  let exposed slot arg =
+    Core.tick e.core;
+    arg.exposed_slot = slot
+    || mentions e p.ctx slot (slot_value p.ctx arg.exposed_slot)
+  in
   match p.boundaries with
   | [] -> true
-  | [ { interval_slot = slot; abstracted_at = None; _ } ] ->
-      direct_argument p variable
-      && List.exists
-           (fun arg ->
-             Core.tick e.core;
-             arg.exposed_slot = slot)
-           p.exposed
+  | [ { interval_slot; abstracted_at = None; _ } ]
+    when direct_argument p variable ->
+      List.exists (exposed interval_slot) p.exposed
+  | [ _ ] | [ _; _ ] -> (
+      match p.exposed with
+      | latest :: _ when variable > latest.exposed_slot ->
+          List.for_all
+            (fun boundary ->
+              boundary.abstracted_at = None
+              && exposed boundary.interval_slot latest)
+            p.boundaries
+      | _ -> false)
   | _ -> false
 
 (* Check the same rigid boundary at declaration time and on a
@@ -1010,7 +1020,11 @@ let recursive_path_cases e (p : problem) variable token =
             | latest :: _ when variable > latest.exposed_slot -> (
                 match slot_value p.ctx latest.exposed_slot with
                 | VCon _ as point -> mentions e p.ctx variable point
-                | _ -> false)
+                | value -> (
+                    match Core.path_constructor e.core value with
+                    | Some (_, _, Line_faces _) ->
+                        mentions e p.ctx variable value
+                    | _ -> false))
             | _ -> false) ->
       let direct = direct_argument p variable in
       let parameters = arguments_of_spine spine in
@@ -1032,7 +1046,9 @@ let recursive_path_cases e (p : problem) variable token =
             let closed = direct && fields = 0 && parameters = [] in
             let face value = closed || fresh value in
             let endpoint ~corner = function
-              | VCon (id, _) -> direct && (constructor_of e id).datatype = data
+              | VCon (id, values) ->
+                  (direct || (fields = 0 && parameters = [] && values = []))
+                  && (constructor_of e id).datatype = data
               | VRigid (slot, [ EApp arg ]) when direct ->
                   applied_field e ~corner ~first:p.ctx.level ~limit:ctx.level
                     slot arg
@@ -1073,8 +1089,8 @@ let recursive_path_cases e (p : problem) variable token =
             | Some (level, family, a, b) -> (
                 if
                   not
-                    (direct && endpoint ~corner:true a
-                   && endpoint ~corner:true b)
+                    ((direct || (fields = 0 && parameters = []))
+                    && endpoint ~corner:true a && endpoint ~corner:true b)
                 then refuse ();
                 let inner, value, target =
                   open_path inner value level family a b

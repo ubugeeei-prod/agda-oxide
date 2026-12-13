@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Circle composition and nested faces](history/2026_12_13_circle_composition/README.md)
+checks 475 upstream roots including the circle and suspension.
+
 [Guarded paths and local motives](history/2026_12_13_conatural_paths/README.md)
 checks 467 upstream roots including conatural properties.
 

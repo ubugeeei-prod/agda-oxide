@@ -685,7 +685,7 @@ let owner_arguments e (p : problem) env =
 
 (* The owner is still under construction. A direct face can already
    run a checked point or line branch, even at a generic position. *)
-let boundary_call e (p : problem) token data points env =
+let boundary_call e (p : problem) token data points variable env =
   let args = owner_arguments e p env in
   let earlier id fields =
     let info = constructor_of e id in
@@ -696,7 +696,7 @@ let boundary_call e (p : problem) token data points env =
           args
     | _ -> unsupported e token "a forward path endpoint"
   in
-  match List.hd env with
+  match List.nth env (p.ctx.level - 1 - variable) with
   | VCon (id, fields) -> earlier id fields
   | value -> (
       match Core.path_constructor e.core value with
@@ -1383,7 +1383,9 @@ and split e p (row : row) variable absurd token =
                         Core.apply_global e.core p.owner
                           (owner_arguments e p env))
                   in
-                  let call env = boundary_call e p token data points env in
+                  let call env =
+                    boundary_call e p token data points variable env
+                  in
                   match Core.path_constructor e.core value with
                   | Some (id, _, Higher_faces coordinates) ->
                       let boundary =
@@ -1402,6 +1404,14 @@ and split e p (row : row) variable absurd token =
                     ->
                       recursive_boundary e p ctx fields i call
                       :: recursive_boundary e p ctx fields j call
+                      :: p.boundaries
+                  | Some
+                      ( _,
+                        _,
+                        Line_faces
+                          (VRigid (slot, []), VCon (_, []), VCon (_, [])) )
+                    when not (direct_argument p variable) ->
+                      recursive_boundary e p ctx fields slot call
                       :: p.boundaries
                   | Some (_, _, Line_faces (VRigid (slot, []), _, _))
                     when not (direct_argument p variable) ->

@@ -2873,6 +2873,92 @@ and field_parameters st env = function
       field_parameters st env fn
   | _ -> ()
 
+(* Agda generates a composition clause when splitting on a higher
+   inductive datatype. A path branch binds interval coordinates in
+   addition to the constructor fields. For a constant motive, map the
+   function over the sides and base, keeping any trailing argument fixed. *)
+and split_composition st fn data comp face sides base rest =
+  let root = global st fn in
+  let rec has_path constructors branches i =
+    if i = Array.length constructors then false
+    else (
+      tick st;
+      match Iarray.get branches i with
+      | Some (count, _)
+        when count > (constructor_info st constructors.(i)).fields ->
+          true
+      | _ -> has_path constructors branches (i + 1))
+  in
+  match
+    ( (global st comp).definition,
+      (global st data).definition,
+      root.definition,
+      root.type_value )
+  with
+  | ( Primitive (Kan (Homogeneous_composition, _)),
+      Datatype { indices = 0; record = false; defined = true; constructors; _ },
+      Function
+        {
+          tree =
+            Some
+              (Bind
+                (Split
+                  { slot = 0; data = owner; branches; index_refinements = None }));
+          _;
+        },
+      VPi (_, VDef (input, _), codomain) )
+    when owner = data && input = data && (not root.sealed)
+         && (not (global st data).sealed)
+         && (not (rewriting_active st))
+         && (not (free_in 0 codomain.body))
+         && has_path constructors branches 0 -> (
+      let map level target =
+        let open Build in
+        let builder = create () in
+        let u = capture builder sides in
+        let args = List.map (capture builder) rest in
+        let term =
+          lambda "i"
+            (fun i ->
+              lambda ~irrelevant:true "o" (fun o ->
+                  applied (global fn) ((u <@> i <@> o) :: args)))
+            0
+        in
+        let mapped = eval st (environment builder) term in
+        let start = apply_global st fn (base :: rest) in
+        This
+          (VDef
+             ( comp,
+               [ EApp start; EApp mapped; EApp face; EApp target; EApp level ]
+             ))
+      in
+      let result = force st (instantiate st codomain base) in
+      let closed = function
+        | VDef (id, []) as target -> (
+            match ((global st id).definition, (global st id).type_value) with
+            | ( Datatype
+                  {
+                    record = false;
+                    indices = 0;
+                    parameters = 0;
+                    defined = true;
+                    _;
+                  },
+                VSort (VUniverse level) )
+              when not (global st id).sealed ->
+                map level target
+            | _ -> Null)
+        | _ -> Null
+      in
+      match (result, rest) with
+      | VSort (VUniverse level), [] -> map (level_successor st level) result
+      | VPi (_, VDef (id, []), body), [ arg ]
+        when id = data && not (free_in 0 body.body) ->
+          closed (force st (instantiate st body arg))
+      | result, [] -> closed result
+      | _ -> Null)
+  | _ -> Null
+
 and run st id tree env size arguments all =
   match tree with
   | Body body -> case_body st body env arguments
@@ -2936,6 +3022,13 @@ and run st id tree env size arguments all =
           stuck_run st id all (VBlocked (id, spine_of all, meta))
       | VBlocked (_, _, blocker) ->
           stuck_run st id all (VBlocked (id, spine_of all, blocker))
+      | VDef
+          ( comp,
+            [ EApp base; EApp sides; EApp face; EApp (VDef (carrier, _)); _ ] )
+        when size = 1 && slot = 0 && data = carrier -> (
+          match split_composition st id data comp face sides base arguments with
+          | This value -> value
+          | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
       | VDef _ -> (
           match path_constructor st scrutinee with
           | Some (constructor, fields, _)

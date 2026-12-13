@@ -1300,6 +1300,10 @@ and unify st (mode @ local) level left right =
                   unify st mode level
                     (VDef (left, left_spine))
                     (path_unfold st right_spine))
+          | Primitive (Kan (Homogeneous_composition, names))
+            when st.operand_capture = None && not (rewriting_active st) ->
+              unify_composition st mode level names.endpoints left_spine
+                right_spine
           | Primitive (Kan (Glue_type _, names)) ->
               unify_glue st mode level names.endpoints left_spine right_spine
           | _ -> unify_spine st mode level left_spine right_spine
@@ -1413,6 +1417,28 @@ and substitute_faces st names level map value =
   | _ ->
       let env = face_environment names level map in
       eval st env (quote st level value)
+
+(* A composition system supplies a partial element at every interval
+   point. Compare its images on the common face after checking the
+   carrier, extent and base. Leave a flexible system intact for solving. *)
+and unify_composition st (mode @ local) level names left right =
+  match (left, right) with
+  | ( EApp base :: EApp sides :: (EApp face :: [ _; _ ] as prefix),
+      EApp other :: EApp sides' :: (EApp _ :: [ _; _ ] as prefix') ) ->
+      unify_spine st mode level prefix prefix';
+      let flexible value =
+        match force st value with VFlex _ -> true | _ -> false
+      in
+      (match
+         if flexible sides || flexible sides' then None else face_maps st face
+       with
+      | None -> unify st mode level sides sides'
+      | Some maps ->
+          let at u = apply st u (VRigid (level, [])) in
+          compare_faces st names (level + 1) maps (at sides) (at sides')
+            (fun _ a b -> unify st mode (level + 1) a b));
+      unify st mode level base other
+  | _ -> unify_spine st mode level left right
 
 (* The carrier and face of Glue are ordinary arguments. The side type
    and equivalence are both partial elements over that same face. In
