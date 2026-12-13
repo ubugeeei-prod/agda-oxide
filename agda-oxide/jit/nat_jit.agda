@@ -43,3 +43,23 @@ preservation (result _) = E.refl
 preservation (guard B.true _ rest) = sticky rest
 preservation (guard B.false B.true rest) = sticky rest
 preservation (guard B.false B.false rest) = preservation rest
+
+-- The lowering pass collects the spine in source order and binds
+-- each value at index zero. Appending an argument puts it ahead
+-- of all earlier bindings, including those inherited by the call.
+data Args : Set where
+  empty : Args
+  push : N.Nat → Args → Args
+
+snoc : Args → N.Nat → Args
+snoc empty x = push x empty
+snoc (push a rest) x = push a (snoc rest x)
+
+bind : Args → Args → Args
+bind empty env = env
+bind (push a rest) env = bind rest (push a env)
+
+last-bound : (args env : Args) (x : N.Nat) →
+  E._≡_ (bind (snoc args x) env) (push x (bind args env))
+last-bound empty env x = E.refl
+last-bound (push a rest) env x = last-bound rest (push a env) x

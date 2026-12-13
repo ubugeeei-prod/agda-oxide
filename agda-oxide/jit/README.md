@@ -11,7 +11,10 @@ execution of checked entries.
 256-visit limit and rejects an out-of-range natural intermediate before
 returning a value. Both backends decline Boolean lowering if an active
 rewrite rule can change a builtin Boolean constructor. A closed result needs
-no executable mapping.
+no executable mapping. Closed natural entries support earlier first-order
+functions, exhaustive zero/successor splits and decreasing self calls.
+See the [recursive sum example](../aot/README.md#first-order-natural-functions)
+for a program accepted by both `run` and `build`.
 
 `ag2o run --arg true FILE` supplies an explicit Boolean to a unary `main`.
 The command specializes at that known input. A caller with an unknown Boolean
@@ -31,8 +34,8 @@ main true  = false
 
 The checked result at each index supplies the representation used for that
 branch. Admission checks the constructor layout, family, and both branch
-bodies. The natural arms support the same bounded arithmetic as closed
-entries. For a `Bool → Nat` definition with one body, successful natural
+bodies. The natural arms support bounded scalar arithmetic.
+For a `Bool → Nat` definition with one body, successful natural
 lowering establishes that the body is independent of the Boolean binder.
 The JIT reuses that result at both indices and charges both traversals
 against the visit limit. Distinct natural arms can also share a closed
@@ -98,8 +101,8 @@ main n = N._-_ (square n) 2
 The [natural runtime](nat_jit.mli) lowers an explicit unary `Nat → Nat`
 entry once and passes each number as a runtime argument. It supports
 representable literals, zero, successor, addition, truncated subtraction,
-multiplication, closed definitions and earlier unary and binary helpers
-with straight-line bodies. The 256-visit limit includes helper bodies.
+multiplication, closed definitions and earlier straight-line helpers
+with up to 64 explicit natural arguments. The 256-visit limit includes helper bodies.
 Recursion, case splits and active rewrite rules on those heads are refused.
 Any overflowing intermediate rejects the batch before output.
 

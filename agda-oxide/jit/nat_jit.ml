@@ -64,6 +64,23 @@ let lower checked entry =
         | _, Core.Function { builtin = Some _; _ } ->
             emit (Scalar.arithmetic checked datatype id) left right
         | _ -> invoke id [ right; left ])
+    | Core.App (head, last) ->
+        (* The unary and binary cases avoid building an argument spine.
+           For longer calls, evaluate from the first argument to the last
+           and bind the last parameter at de Bruijn index zero. *)
+        let rec collect head args arity =
+          match head with
+          | Core.App (fn, arg) when arity < 64 ->
+              visit ();
+              collect fn (arg :: args) (arity + 1)
+          | Core.Def id ->
+              Scalar.earlier ~owner id;
+              invoke id (List.rev_map (read owner env) args)
+          | _ ->
+              Scalar.unsupported
+                "expected a first-order natural call with at most 64 arguments"
+        in
+        collect head [ last ] 1
     | _ -> Scalar.unsupported "unsupported runtime natural expression"
   in
   let output = invoke entry [ Input ] in

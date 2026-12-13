@@ -26,6 +26,8 @@ main : N.Nat
 main = triangle 8 9
 ```
 
+Running `ag2o run sum.agda` returns the same `45` without linking a file.
+
 The [shared scalar traversal](../semantics/scalar/scalar.ml) checks both arms
 of each exhaustive zero/successor split for `ag2o run` and AOT.
 The [AOT lowering](lower_entry.ml) gives each call a private function specialized
@@ -41,6 +43,7 @@ The lowering passes build functions through the shared `agx-cranelift` library.
 budget to the verified dump. [Cranelift builder and object emitter](../../lib/cranelift/README.md)
 
 The tests link and execute emitted objects. The differential suite groups
-functions in host objects and compares each machine result with the independent
-JIT and its checked Agda witness. Apple AArch64 and System V CLIF snapshots
-also cover branch arguments, direct calls and nested selectors.
+functions in host objects and compares each machine result with the portable
+evaluator and its checked Agda witness. The evaluator and object compiler
+share the traversal for natural calls. Apple AArch64 and System V CLIF
+snapshots also cover branch arguments, direct calls and nested selectors.

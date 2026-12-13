@@ -7,6 +7,7 @@ type t
 val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
 (** Lower a checked, explicit Nat → Nat function once. Use the portable
     evaluator if executable mappings are unavailable or [native] is false.
+    Straight-line helpers accept up to 64 explicit natural arguments.
     Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result

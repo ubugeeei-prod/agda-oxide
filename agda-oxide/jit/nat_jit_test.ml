@@ -69,6 +69,31 @@ let () =
       both (main "N._-_ 3 x") (fun code ->
           assert_eq ~expected:(Ok 0) (Nat_jit.call code max_int);
           assert_eq ~expected:(Ok 2) (Nat_jit.call code 1)));
+  it "should bind runtime helpers in order through the 64th argument" (fun () ->
+      let many n =
+        let names =
+          List.init n (fun i -> Printf.sprintf "x%d" i) |> String.concat " "
+        in
+        let args = List.init n (function 0 -> "x" | i -> string_of_int i) in
+        Printf.sprintf "pick : (%s : N.Nat) → N.Nat\npick %s = N._-_ x%d x0\n"
+          names names (n - 1)
+        ^ main ("pick " ^ String.concat " " args)
+      in
+      both (many 64) (fun code ->
+          assert_eq ~expected:(Ok 58) (Nat_jit.call code 5);
+          assert_eq ~expected:(Ok 0) (Nat_jit.call code 64));
+      (match prepare true (many 65) with
+      | Error (Scalar.Unsupported_entry _) -> ()
+      | _ -> Test.fail "accepted a 65th parameter");
+      let choose =
+        "choose : N.Nat → N.Nat → N.Nat → N.Nat\nchoose _ y _ = y\n"
+      in
+      both
+        (choose ^ main "choose (N.suc x) 42 x")
+        (fun code ->
+          assert_eq ~expected:(Ok 42) (Nat_jit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code max_int)));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
