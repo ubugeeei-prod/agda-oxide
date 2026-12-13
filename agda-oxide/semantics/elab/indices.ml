@@ -718,9 +718,30 @@ and unify_telescope ?fresh ?index_fields ~strict e ctx ~flexible data parameters
             blocked
         | (Stuck _ | Needs_generalization _) as blocked -> (
             let later = comparable ctx 0 solved (telescope ()) [] equations in
-            match unify_indices ~strict e ctx ~flexible later with
-            | Impossible -> Impossible
-            | _ -> blocked))
+            (* A final index independent of the blocked equation may
+               determine a variable needed to reduce that equation.
+               Keep both domain checks and the original split boundary. *)
+            let retry =
+              match (blocked, rest, later, type_, index_fields) with
+              | Stuck _, [ _ ], [ _ ], Some type_, None
+                when not (Options.sized_types e.options) -> (
+                  match Core.force e.core type_ with
+                  | VPi (_, _, { body = Pi (_, next, _); _ })
+                    when not (Core.free_in 0 next) ->
+                      Some (instantiate_pi e type_ left)
+                  | _ -> None)
+              | _ -> None
+            in
+            match retry with
+            | Some next -> (
+                match loop ctx (solved + 1) (Some next) rest with
+                | Unified refined -> loop refined solved type_ [ pair ]
+                | Impossible -> Impossible
+                | _ -> blocked)
+            | None -> (
+                match unify_indices ~strict e ctx ~flexible later with
+                | Impossible -> Impossible
+                | _ -> blocked)))
   in
   (* Subtyping lets an endpoint inhabit a larger type than its own.
      Only a variable at the equation's exact type can be instantiated. *)

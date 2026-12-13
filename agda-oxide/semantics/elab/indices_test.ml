@@ -894,6 +894,27 @@ J : {A : Set} {x : A} (P : (y : A) → x ≡ y → Set) → P x refl →
     {y : A} (p : x ≡ y) → P y p
 J P base refl = base
 |});
+  it "should retry a stuck index after solving an independent final index"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source base result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+f : Nat → Nat
+f zero = %s
+f (suc n) = suc (f n)
+data E : Nat → Nat → Set where
+  c : (n : Nat) → E (f n) (suc n)
+test : ∀ {m n} → E (suc m) (suc n) → E m n
+test {.(f n)} {suc n} (c .(suc n)) = %s
+|}
+          base result
+      in
+      accepts ~bare:true ~options (source "zero" "c n");
+      rejects ~bare:true ~options (source "suc zero" "c n")
+        "incomplete pattern matching";
+      rejects ~bare:true ~options (source "zero" "c (suc n)") "!=<");
   it "should use only homogeneous clashes after a blocked type equation"
     (fun () ->
       let family =
