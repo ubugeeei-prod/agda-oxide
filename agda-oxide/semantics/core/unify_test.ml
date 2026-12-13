@@ -7301,6 +7301,158 @@ let () =
         ~matches:(function
           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
         (fun () -> ignore (choose true point)));
+  let projected_system st =
+    let add name primitive =
+      Term.add_global st ~name ~type_:set ~type_value:set_value
+        (Term.Primitive primitive)
+    in
+    let zero = add "i0" Term.Interval_zero
+    and one = add "i1" Term.Interval_one in
+    let names = { Term.zero; one; min = -1; max = -1 } in
+    let union = add "or" (Term.Partial_union names) in
+    let neg = add "neg" (Term.Interval_negation names) in
+    st.Term.faces <- { st.faces with union; endpoints = names };
+    let mk, first, second = pair st ~irrelevant:false in
+    let binder = Term.explicit "o" in
+    let side x y =
+      Term.VLam
+        ( binder,
+          {
+            Term.env = [ x; y ];
+            body = Term.App (Term.App (Term.Con mk, Term.Var 1), Term.Var 2);
+          } )
+    in
+    let system ?(invert = false) left right =
+      let i = variable 0 in
+      let face = if invert then Term.VDef (neg, [ Term.EApp i ]) else i in
+      Term.VDef
+        ( union,
+          Term.spine_of [ set_value; face; variable 1; set_value; left; right ]
+        )
+    in
+    let project ?(proof = Term.erased) field value =
+      let call = Term.App (Term.Var 1, Term.App (Term.Def proof, Term.Var 0)) in
+      Term.VLam
+        ( binder,
+          {
+            Term.env = [ value ];
+            body = Term.Proj (call, field, if field = 0 then first else second);
+          } )
+    in
+    (names, side, system, project)
+  in
+  it "should restrict both projections after choosing a partial element"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_steps:200_000 () in
+        let names, side, system, project = projected_system st in
+        let left = side (variable 0) (variable 1)
+        and right = side (variable 1) (variable 0) in
+        let observe map v =
+          Eval.apply st
+            (Unify.substitute_faces st names 2 map v)
+            (Term.VDef (Term.erased, []))
+        in
+        let test invert endpoint field =
+          let map = [ (0, endpoint) ] in
+          let v = project field (system ~invert left right) in
+          let expected = observe map v in
+          let fixed =
+            Term.VDef ((if endpoint then names.one else names.zero), [])
+          in
+          assert_eq
+            ~expected:
+              (if field = 0 = (endpoint <> invert) then fixed else variable 1)
+            expected;
+          Eval.with_record_lines st (fun () ->
+              Term.charge st 12_288;
+              assert_eq ~expected (observe map v))
+        in
+        List.iter
+          (fun invert ->
+            List.iter
+              (fun endpoint ->
+                test invert endpoint 0;
+                test invert endpoint 1)
+              [ true; false ])
+          [ true; false ];
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it "should quote only the selected branch of a projected system" (fun () ->
+      let st = Term.create ~max_depth:32 () in
+      let names, side, system, project = projected_system st in
+      let rec deep n =
+        if n = 0 then variable 1
+        else Term.VRigid (1, [ Term.EApp (deep (n - 1)) ])
+      in
+      let v =
+        project 0
+          (system
+             (side (variable 0) (variable 1))
+             (side (deep 200) (variable 0)))
+      in
+      Eval.with_record_lines st (fun () ->
+          Term.charge st 12_288;
+          let observe point =
+            Eval.apply st
+              (Unify.substitute_faces st names 2 [ (0, point) ] v)
+              set_value
+          in
+          assert_eq ~expected:(Term.VDef (names.one, [])) (observe true);
+          equal_int ~expected:0 (Term.depth st);
+          raises ~expected:"depth budget"
+            ~matches:(function
+              | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+            (fun () -> ignore (observe false))));
+  it "should pass the same erased evidence to a selected neutral branch"
+    (fun () ->
+      let st = Term.create () in
+      let names, _, system, project = projected_system st in
+      let v = project 1 (system (variable 2) (variable 3)) in
+      let observe () =
+        Eval.apply st
+          (Unify.substitute_faces st names 4 [ (0, true) ] v)
+          (variable 1)
+      in
+      let expected = observe () in
+      Eval.with_record_lines st (fun () ->
+          Term.charge st 12_288;
+          assert_eq ~expected (observe ())));
+  it "should decline undecided, hidden and noncanonical projected systems"
+    (fun () ->
+      let st = Term.create () in
+      let names, side, system, project = projected_system st in
+      let branch = side (variable 1) (variable 0) in
+      let union = system branch branch in
+      let value = project 0 union and map = [ (0, true) ] in
+      let selected m v =
+        match Unify.projected_face st names 2 m v with
+        | Null -> false
+        | This _ -> true
+      in
+      assert_eq ~expected:false (selected map value);
+      Eval.with_record_lines st (fun () ->
+          assert_eq ~expected:true (selected map value);
+          assert_eq ~expected:false (selected [ (1, true) ] value);
+          assert_eq ~expected:false (selected [ (0, true); (1, false) ] value);
+          assert_eq ~expected:false
+            (selected map (project ~proof:names.zero 0 union));
+          assert_eq ~expected:false
+            (selected map (project 0 (Eval.apply st union set_value)));
+          let head = Term.global st st.faces.union in
+          head.sealed <- true;
+          assert_eq ~expected:false (selected map value);
+          head.sealed <- false;
+          st.call_inference <- Term.Lossy;
+          assert_eq ~expected:false (selected map value);
+          st.call_inference <- Term.Unique;
+          st.fuel <- 0;
+          raises ~expected:"step budget"
+            ~matches:(function
+              | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+            (fun () -> ignore (selected map value))));
   it "should share readback only between sibling faces with unchanged solutions"
     (fun () ->
       let run eval_mode solve =

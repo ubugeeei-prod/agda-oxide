@@ -1899,6 +1899,16 @@ module FaceClauses where
            ∀ (z : T (holds p ψ)) y → por φ ψ u v p y ≡ v p z
   por-φ0 φ ψ u v p f z y = pick-right (holds p φ) (holds p ψ) (u p) (v p) f z y
 
+  -- Observe the selected partial element at the same point.
+  project-φ1 : ∀ {A B : Set} (project : A → B) φ ψ (u : Partial φ A) v p
+               (x : T (holds p φ)) y → project (por φ ψ u v p y) ≡ project (u p x)
+  project-φ1 project φ ψ u v p x y rewrite por-φ1 φ ψ u v p x y = refl
+
+  project-φ0 : ∀ {A B : Set} (project : A → B) φ ψ (u : Partial φ A) v p →
+               holds p φ ≡ false → ∀ (z : T (holds p ψ)) y →
+               project (por φ ψ u v p y) ≡ project (v p z)
+  project-φ0 project φ ψ u v p f z y rewrite por-φ0 φ ψ u v p f z y = refl
+
   only-left : ∀ a b → b ≡ false → T (or a b) → T a
   only-left true b _ _ = tt
   only-left false b refl ()

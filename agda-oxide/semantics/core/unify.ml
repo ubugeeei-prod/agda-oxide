@@ -1244,6 +1244,40 @@ let restrict_face_operand st ~nested names level map value =
       with Full -> None)
   | _ -> None
 
+(* A projected partial element can close over an entire binary system.
+   Select the branch before quoting its field. Like [Eval.partial_union],
+   pass canonical evidence even when the chosen function stays neutral.
+   Its result can still depend on the point being substituted. *)
+let projected_face st names level map value =
+  match (map, value) with
+  | ( [ _ ],
+      Term.VLam
+        ( binder,
+          {
+            Term.env = (Term.VDef (id, _) as system) :: _;
+            body =
+              Term.Proj
+                ( Term.App (Term.Var 1, Term.App (Term.Def proof, Term.Var 0)),
+                  field,
+                  projection );
+          } ) )
+    when proof = Term.erased
+         && st.Term.call_inference = Term.Unique
+         && id = st.faces.union && id >= 0 && id < st.global_count
+         && Eval.can_reuse_opening st -> (
+      let head = st.globals.(id) in
+      match head.definition with
+      | Term.Primitive (Term.Partial_union kit)
+        when (not head.sealed) && kit = names ->
+          let branch = face_branch st names level map system in
+          if branch == system then Null
+          else
+            let call = Term.App (Term.Var 1, Term.Def Term.erased) in
+            let body = Term.Proj (call, field, projection) in
+            This (Term.VLam (binder, { Term.env = [ branch ]; body }))
+      | _ -> Null)
+  | _ -> Null
+
 (* In a short conversion, constructing the scope proof can cost more
    than quoting the operand. Wait 8,192 further steps after the capture
    threshold and retain the ordinary path outside conversion scopes. *)
@@ -2647,10 +2681,15 @@ and substitute_faces st names level map value =
         || not (expensive_face st)
       then read value
       else
-        let branch = face_branch st names level map value in
-        match restrict_face_operand st ~nested:false names level map branch with
-        | Some restricted -> restricted
-        | None -> read branch)
+        match projected_face st names level map value with
+        | This projected -> read projected
+        | Null -> (
+            let branch = face_branch st names level map value in
+            match
+              restrict_face_operand st ~nested:false names level map branch
+            with
+            | Some restricted -> restricted
+            | None -> read branch))
 
 (* Agda maps a split on a higher inductive type over composition.
    Require the last argument to be the scrutinee, with no refinement
