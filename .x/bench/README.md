@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Free categories](history/2026_12_13_free_categories/README.md)
+bring upstream Cubical to 720 confirmed modules.
+
 [Pairs in iterative sets](history/2026_12_13_iterative_pairs/README.md)
 bring upstream Cubical to 717 confirmed modules.
 
