@@ -15,6 +15,46 @@ data T (A : Set) : Set where
 |}
   in
   let square = cubical ^ "  squash : (x y : T A) (p q : x ≡ y) → p ≡ q\n" in
+  it "should refine both indices before checking points and path boundaries"
+    (fun () ->
+      let copy diagonal line =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data T (A : Set) : A → A → Set where
+  refl : (x : A) → T A x x
+  point : (x y : A) → T A x y
+  end : (x y : A) → T A x y
+  line : (x y : A) → point x y ≡ end x y
+copy : {x y : Bool} → T Bool x y → T Bool x y
+copy (refl x) = |}
+        ^ diagonal
+        ^ {|
+copy (point x y) = point x y
+copy (end x y) = end x y
+copy (line x y i) = |}
+        ^ line ^ "\n"
+      in
+      let good = copy "refl x" in
+      accepts ~bare:true (good "line x y i");
+      rejects ~bare:true (copy "refl true" "line x y i") "!=<";
+      rejects ~bare:true (good "line y x i") "!=<";
+      rejects ~bare:true (good "end x y") "at the endpoint i0";
+      rejects ~bare:true (good "point x y") "at the endpoint i1");
+  it "should leave paths with moving indices unsupported" (fun () ->
+      rejects ~bare:true
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data T (A : Set) : A → A → Set where
+  point : (x y : A) → T A x y
+  path : (x y z : A) (p : x ≡ y) → PathP (λ i → T A (p i) z) (point x z) (point y z)
+|}
+        "unsupported: higher inductive types");
   it "should check both faces after applying a function-valued path constructor"
     (fun () ->
       let example body =

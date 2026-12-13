@@ -297,7 +297,7 @@ let existing_datatype e name =
    constructor's own indices fix, as [n] in [_∷_ {n} x xs], are determined
    by its other arguments and are skipped. Repeated fields, parameters
    and arbitrary applications require more than this first-order criterion. *)
-let linear_index_fields e (info : datatype) fields type_ =
+let linear_index_fields e data (info : datatype) fields type_ =
   if info.indices = 0 then None
   else
     let seen = Array.make fields false in
@@ -346,10 +346,14 @@ let linear_index_fields e (info : datatype) fields type_ =
           | None -> false)
       | term -> linear term
     in
-    let _, arguments = application (target type_) [] in
+    let head, arguments = application (target type_) [] in
     let indices = drop info.parameters arguments in
-    if List.length indices = info.indices && List.for_all index indices then
-      Some seen
+    (* The four arguments of PathP are never datatype indices. *)
+    if
+      head = Def data
+      && List.length indices = info.indices
+      && List.for_all index indices
+    then Some seen
     else None
 
 (* Test a path defined by interval clauses (such as refl) or by
@@ -455,7 +459,7 @@ let data e ctx token name params signature constructors =
       let instance_names = instance_constructors constructors in
       let instances = ref [] in
       let outer_scope = e.scope in
-      let cubical = Options.cubical e.options = `Full && info.indices = 0 in
+      let cubical = Options.cubical e.options = `Full in
       List.iter
         (fun (declaration : Parse.declaration) ->
           match declaration.decl with
@@ -647,7 +651,19 @@ let data e ctx token name params signature constructors =
                         in
                         let level, target = open_path level family left right in
                         match Core.force e.core target with
-                        | VDef (data, _) when data = id ->
+                        | VDef (data, spine) when data = id ->
+                            (* Only fields introduced before the first interval
+                               may index the result. A moving index would need
+                               transport when refining the branch. *)
+                            (if info.indices > 0 then
+                               let indices =
+                                 drop info.parameters (arguments_of_spine spine)
+                               in
+                               if
+                                 List.compare_length_with indices info.indices
+                                 <> 0
+                                 || not (List.for_all field_endpoint indices)
+                               then higher_inductive ());
                             Ids.replace e.session.higher_inductive id ();
                             peel level fields target
                         | _ -> higher_inductive ())
@@ -669,7 +685,9 @@ let data e ctx token name params signature constructors =
                   fresh e constructor_name spelling Constructor;
                   origins := type_.first :: !origins;
                   let type_ = quote e inner value in
-                  let index_fields = linear_index_fields e info fields type_ in
+                  let index_fields =
+                    linear_index_fields e id info fields type_
+                  in
                   let closed = close_hidden inner type_ in
                   written := (close_hidden inner term, locals) :: !written;
                   let constructor =

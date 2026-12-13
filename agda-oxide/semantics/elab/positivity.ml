@@ -571,9 +571,9 @@ and scan_datatype e g id (info : datatype) written =
       match target with
       | App (App (App (App (Def path, _), family), left), right)
         when path <> id && Session.builtin e "PATHP" = Some path ->
-          (* Path constructors are admitted only for unindexed datatypes.
-             Inspect both boundaries in the field context. The family itself
-             is the constructor's result, not a recursive occurrence. *)
+          (* The only admitted indices under a path are bare constructor
+             fields. Their domains were scanned above. Inspect both endpoints
+             in that context and leave the result family out. *)
           (* A function-valued line introduces a field after its interval.
              Open even a named family before checking this field, just as
              the constructor target check does. *)

@@ -1164,13 +1164,40 @@ let line_side e data ~first ~limit value =
 (* Use the same point and path arguments to build a split and to
    replay its branches at the boundary of a function-valued field. *)
 let path_cases e (outer : ctx) token ~direct data spine =
-  let parameters = arguments_of_spine spine in
+  let info = Core.datatype_info e.core data in
+  let arguments = arguments_of_spine spine in
+  let parameters, indices =
+    if info.indices = 0 then (arguments, [])
+    else (take info.parameters arguments, drop info.parameters arguments)
+  in
+  (* The point and every open cell must refine the same scrutinee.
+     Open coordinates before refreshing the path, so its endpoint
+     applications also see the substitution for the indices. *)
+  let refine_case constructor (inner : ctx) value target =
+    let outcome =
+      if info.indices = 0 then Refined (inner, value)
+      else
+        match Core.force e.core target with
+        | VDef (id, spine) when id = data -> (
+            let targets = drop info.parameters (arguments_of_spine spine) in
+            let equations = List.combine indices targets in
+            match
+              unify_telescope ~fresh:outer.level ~strict:false e inner
+                ~flexible:0 data parameters equations
+            with
+            | Impossible -> Excluded
+            | Stuck reason | Needs_generalization reason -> Undecided reason
+            | Unified ctx -> Refined (ctx, refresh e ctx value))
+        | _ -> raise (Internal "indexed path target")
+    in
+    (constructor, inner.level - outer.level, outcome)
+  in
   let case constructor =
     let fields = (constructor_of e constructor).fields in
     let ctx, values, result = open_constructor e outer constructor parameters in
     let value = VCon (constructor, values) in
     match path_type e result with
-    | None -> (constructor, fields, Refined (ctx, value))
+    | None -> refine_case constructor ctx value result
     | Some (level, family, x, y) -> (
         let fresh = function
           | VRigid (slot, []) -> slot >= outer.level && slot < ctx.level
@@ -1215,8 +1242,8 @@ let path_cases e (outer : ctx) token ~direct data spine =
         in
         let inner, value, target = open_path ctx value level family x y in
         let finish (inner : ctx) value = function
-          | VDef (id, _) when id = data ->
-              (constructor, inner.level - outer.level, Refined (inner, value))
+          | VDef (id, _) as target when id = data ->
+              refine_case constructor inner value target
           | _ -> refuse ()
         in
         match target with
@@ -1259,7 +1286,7 @@ let path_cases e (outer : ctx) token ~direct data spine =
                     in
                     higher inner value target)))
   in
-  Array.map case (Core.datatype_info e.core data).constructors
+  Array.map case info.constructors
 
 (* Split the newest argument or a field of its refined constructor.
    Keep the path application so that restricting an interval computes
