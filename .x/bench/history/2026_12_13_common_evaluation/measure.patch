@@ -1,0 +1,190 @@
+diff --git a/agda-oxide/bin/agx.ml b/agda-oxide/bin/agx.ml
+index 0efbc64a..5c609340 100644
+--- a/agda-oxide/bin/agx.ml
++++ b/agda-oxide/bin/agx.ml
+@@ -300,4 +300,7 @@ let () =
+           : Gc.alarm)
+   | None -> ()
+
+-let () = exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
++let () =
++  at_exit (fun () ->
++      Printf.eprintf "%.6f,%.0f\n" (Sys.time ()) (Gc.allocated_bytes ()));
++  exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
+diff --git a/agda-oxide/bin/cli.ml b/agda-oxide/bin/cli.ml
+index db876143..9a6ee712 100644
+--- a/agda-oxide/bin/cli.ml
++++ b/agda-oxide/bin/cli.ml
+@@ -349,6 +349,8 @@ let check_source ?eval_mode ?cache ?(safe = false) ~files ~max_bytes ~includes
+ (* The warnings of a checked source, for standard error, and its summary. *)
+ let check_summary ~mode ~color budget display result =
+   budget.steps <- Check.remaining_steps result;
++  let cached, native = Check.eval_hits result in
++  Printf.eprintf "%d,%d,%d," budget.steps cached native;
+   ( String.concat ""
+       (List.map
+          (render_source_diagnostic ~severity:Warning ~mode ~color
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 3607734b..5c8a910b 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -287,7 +287,13 @@ let rec reject_occurrence st = function
+
+ (* Quote [value] from a context of [codomain] variables into the body of a
+    solution with [domain] parameters. [Exit] asks the caller to wait. *)
++let visits = Atomic.make 0
++
+ let rec rename_with st meta domain codomain (inverse @ local) value =
++  if
++    meta = 69116 && st.origin = 11776
++    && Atomic.fetch_and_add visits 1 = 10600000
++  then raise (Resource_exhausted Steps);
+   enter st;
+   let term =
+     match force_for_quote st value with
+@@ -454,7 +460,13 @@ let rename_pair st meta domain codomain (map @ local) ~source ~constructor value
+     value [@nontail]
+
+ let rename_full st meta level value =
+-  rename_with st meta level level Identity value
++  let start = st.fuel in
++  match rename_with st meta level level Identity value with
++  | value -> value
++  | exception (Resource_exhausted Steps as e) ->
++      Printf.eprintf "visit,%d,%d,%d,%d,%d,%d,%d,%d\n%!" st.origin meta
++        st.solved level st.depth start st.fuel (Atomic.get visits);
++      raise e
+
+ type solution = { arity : int; body : term @@ global }
+
+diff --git a/measure.ml b/measure.ml
+new file mode 100644
+index 00000000..249dc7d5
+--- /dev/null
++++ b/measure.ml
+@@ -0,0 +1,125 @@
++let read_file file = In_channel.with_open_bin file In_channel.input_all
++let woset = "Cubical/Relation/Binary/Order/Woset/Simulation"
++
++let roots =
++  [
++    ("nat", ("Data/Nat/Properties", 2099));
++    ("bool", ("Data/Bool/Solver", 118));
++    ("rational", ("Data/Rational/Solver", 59));
++    ("slice", ("Cubical/Categories/Constructions/Slice/Base", 126));
++    ("cubes", ("Cubical/Foundations/Cubes", 42));
++    ("iso", ("Cubical/Categories/Isomorphism", 78));
++    ("sub", ("Cubical/Foundations/Cubes/Subtypes", 24));
++    ("levels", ("Cubical/Foundations/HLevels", 195));
++    ("woset", (woset, -1));
++  ]
++
++let measure output errors mode name count binary =
++  let root =
++    if name = woset then Sys.getenv "UPSTREAM"
++    else
++      ".x/fixtures/git/"
++      ^ if name.[0] = 'C' then "cubical" else "standard_library/src"
++  in
++  let path = root ^ "/" ^ name ^ ".agda" in
++  let command =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      mode;
++      "--max-steps";
++      "100000000";
++      "--include";
++      root;
++      path;
++    |]
++  in
++  let open Unix in
++  let file path = openfile path [ O_WRONLY; O_TRUNC ] 0o600 in
++  let stdout = file output and stderr = file errors in
++  let start = gettimeofday () in
++  let child = create_process binary command stdin stdout stderr in
++  close stdout;
++  close stderr;
++  let _, status = waitpid [] child in
++  let elapsed = gettimeofday () -. start in
++  let summary = read_file output and metrics = String.trim (read_file errors) in
++  let failed () = failwith (summary ^ metrics) in
++  if name = woset then (
++    if status <> WEXITED 3 || summary <> "" then failed ();
++    match String.split_on_char '\n' metrics with
++    | [ visit; error; _; stats ]
++      when String.ends_with ~suffix:"checking resource budget exhausted" error
++      -> (
++        match String.split_on_char ',' visit with
++        | [
++         "visit"; "11776"; "69116"; "64730"; "6"; "62"; enter; fuel; "10600001";
++        ] ->
++            (elapsed, String.concat "," [ enter; fuel; ""; ""; stats ])
++        | _ -> failed ())
++    | _ -> failed ())
++  else (
++    if
++      status <> WEXITED 0
++      || summary <> Printf.sprintf "checked %s (%d definitions)\n" path count
++      || List.length (String.split_on_char ',' metrics) <> 5
++    then failed ();
++    (elapsed, "," ^ metrics))
++
++let inventory () =
++  let rows =
++    In_channel.with_open_text
++      ".x/bench/history/2026_12_13_partial_spine_replay/inventory.csv"
++      In_channel.input_lines
++  in
++  List.map
++    (fun line ->
++      match String.split_on_char ',' line with
++      | name :: n :: _ -> (name, int_of_string n)
++      | _ -> failwith line)
++    (List.tl rows)
++
++let () =
++  let rounds = int_of_string Sys.argv.(1)
++  and modes = String.split_on_char ',' Sys.argv.(2) in
++  let inputs =
++    if Sys.argv.(3) = "inventory" then inventory ()
++    else
++      List.map
++        (fun k -> List.assoc k roots)
++        (String.split_on_char ',' Sys.argv.(3))
++  in
++  let binaries =
++    List.init (Array.length Sys.argv - 4) (fun i -> Sys.argv.(i + 4))
++  in
++  let out = Filename.temp_file "check" ".out"
++  and err = Filename.temp_file "check" ".err" in
++  Fun.protect
++    ~finally:(fun () ->
++      Sys.remove out;
++      Sys.remove err)
++    (fun () ->
++      print_endline
++        "round,mode,module,variant,seconds,start_fuel,fuel_left,family_hits,native_hits,cpu_seconds,allocated_bytes";
++      let order round xs = if round mod 2 = 0 then xs else List.rev xs in
++      for round = 0 to rounds do
++        List.iter
++          (fun mode ->
++            List.iter
++              (fun (name, count) ->
++                List.iter
++                  (fun binary ->
++                    let elapsed, metrics =
++                      measure out err mode name count binary
++                    in
++                    if round > 0 || rounds = 0 then
++                      Printf.printf "%d,%s,%s,%s,%.6f,%s\n%!" round mode name
++                        (Filename.remove_extension (Filename.basename binary))
++                        elapsed metrics)
++                  (order round binaries))
++              (order round inputs))
++          modes
++      done)

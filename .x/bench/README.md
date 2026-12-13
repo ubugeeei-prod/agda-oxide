@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Shared evaluation across checking modes](history/2026_12_13_common_evaluation/README.md)
+compares the default evaluator on 171 Cubical roots and two standard library controls.
+
 [Remainder and binary search](history/2026_12_13_remainder/README.md)
 checks 384 upstream sources and measures an ordering and a quotient proof.
 
