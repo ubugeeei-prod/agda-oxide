@@ -232,8 +232,6 @@ record Line : Set where
     body : List Symbol
     ending : Ending
 
-open Line
-
 data Lines : Set where
   last : List Symbol → Lines
   _⨾_ : Line → Lines → Lines

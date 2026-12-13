@@ -264,7 +264,7 @@ module Example where
   present d-field = ⊕
   present e-field = ⊖
 
-  open Mutual Name Edge present
+  open Mutual Name Edge present using (Walk; step; edge)
 
   e-in-e : Walk E E ⊖
   e-in-e = step e-field (edge d-field)
@@ -465,6 +465,7 @@ module Decide where
     edge-present (p , _) = p
 
     open Mutual Node Edge edge-present
+      using (Walk; Reach; here; there; reach-++; cycle-bad; bad-cycle)
 
     _==_ : Node → Node → Bool
     a == b = does (a ≟ b)
@@ -767,6 +768,7 @@ module Decide where
               mutual?-complete (reach-++ ab bn) (reach-++ nb ba))
 
       open Components representative same merged public
+        using (inside; rejects-components; agree; components-agree)
 
       representative-agrees : rejects-components ≡ rejects
       representative-agrees = components-agree
@@ -1277,6 +1279,8 @@ module Semiring where
 -- are not a refinement proof of either.
 module Inputs where
   open Semiring
+    using (Occ; Mixed; Just-neg; Just-pos; Strict-pos; Guard-pos; Unused;
+           times; times-identity; T; tt; used; bad; ⇔ᵇ-sound; _⇔ᵇ_; _⇒_; ⇒-elim; every-sound)
   open import Agda.Builtin.Bool using (Bool; true; false)
   open import Agda.Builtin.List using (List; []; _∷_)
   open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _<_)
@@ -1454,6 +1458,8 @@ module Inputs where
 -- source to this parameter. The enclosing use acts by multiplication.
 module CubicalSources where
   open Semiring
+    using (Occ; Mixed; Just-neg; Just-pos; Strict-pos; Guard-pos; Unused;
+           times; plus; sum; used; bad; any; distrib; bad-plus; plus-comm; _∨ᵇ_; _∧_)
   open import Agda.Builtin.Bool using (Bool; true; false)
   open import Agda.Builtin.List using (List; []; _∷_)
 

@@ -62,7 +62,7 @@ record Cell : Set where
     value : ℕ -- the cached result
     changed : ℕ -- the revision of its last change
 
-open Cell
+open Cell using (value; changed)
 
 -- A recomputed result is compared with the cached one before it is stored.
 -- An equal result keeps the old cell; a different one is stamped with the
@@ -80,7 +80,7 @@ record Edge : Set where
   field
     seen now : Cell
 
-open Edge
+open Edge using (seen; now)
 
 unchanged : Edge → Bool
 unchanged e = changed (now e) == changed (seen e)
@@ -227,7 +227,7 @@ record Query : Set where
     verified : Maybe ℕ -- `verified_at`; nothing for -1
     recorded : List ℕ -- the dependencies, abstractly
 
-open Query
+open Query using (verified)
 
 data Outcome : Set where
   failed : Outcome
@@ -240,7 +240,7 @@ record After : Set where
     state : Query
     depth : ℕ
 
-open After
+open After using (outcome; state; depth)
 
 -- What `ensure` observes beyond the query: the dependency check either
 -- raised or answered whether every stamp is where it was, and the

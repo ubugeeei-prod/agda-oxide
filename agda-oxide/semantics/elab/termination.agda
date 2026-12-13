@@ -161,7 +161,7 @@ module ProjectionDescent where
   data Many where
     done : Many
     next : More → Many
-  open More
+  open More using (rest)
 
   -- Taking the record field preserves size. The next pattern supplies the
   -- strict edge of the mutual recursion.
@@ -822,7 +822,7 @@ module Productivity where
     guarded same {zero} _ = refl
     guarded same {suc i} lt = cong suc (same (pred-< lt))
 
-    open Fix 0 step guarded
+    open Fix 0 step guarded using (solution)
 
     _ : solution 3 ≡ 3
     _ = refl

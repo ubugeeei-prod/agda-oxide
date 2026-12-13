@@ -183,10 +183,15 @@ show-integer-limit = refl
 -- Denotational equality, numeric comparison and conversion are separate
 -- operations. These equations exercise the results of the pinned evaluator.
 module Binary64 where
-  open import Agda.Builtin.Float
-  open import Agda.Builtin.Word
+  open import Agda.Builtin.Float using
+    (primFloatEquality; primFloatInequality; primFloatLess;
+     primFloatIsNaN; primFloatIsInfinite; primFloatIsNegativeZero;
+     primFloatIsSafeInteger; primFloatToWord64; primNatToFloat; primIntToFloat;
+     primFloatPlus; primFloatMinus; primFloatTimes; primFloatDiv;
+     primFloatNegate; primFloatSqrt; primFloatRound; primFloatFloor;
+     primFloatCeiling; primFloatDecode; primFloatEncode; primFloatToRatio)
+  open import Agda.Builtin.Word using (primWord64FromNat)
 
-  
   positiveZero : primFloatEquality 0.0 -0.0 ≡ true
   positiveZero = refl
   negativeZero : primFloatIsNegativeZero (primFloatNegate 0.0) ≡ true

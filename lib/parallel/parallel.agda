@@ -25,8 +25,6 @@ record Arrival (B : Set) : Set where
     index : ℕ
     value : B
 
-open Arrival
-
 -- The slots of the result list, some still empty.
 Slots : Set → Set
 Slots B = List (Maybe B)

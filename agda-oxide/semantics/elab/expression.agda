@@ -28,7 +28,7 @@ module ArrowScope where
   record R : Set where
     no-eta-equality
     field get : Bool
-  open R
+  open R using (get)
 
   data Stamp (r : R) : Bool → Set where
     yes : Stamp r true
@@ -576,8 +576,8 @@ module LiteralOverloading where
   negative-proof = refl
 
   module Renamed where
-    open Agda.Builtin.FromNat renaming (fromNat to convert-number)
-    open Agda.Builtin.FromString renaming (fromString to convert-string)
+    open Agda.Builtin.FromNat using () renaming (fromNat to convert-number)
+    open Agda.Builtin.FromString using () renaming (fromString to convert-string)
 
     number-proof : 0b1010 ≡ number ten
     number-proof = refl

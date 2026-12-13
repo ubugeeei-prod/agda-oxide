@@ -136,7 +136,9 @@ covered-sound (i ∷ is) specifications p =
       (∧-trueʳ (i ∈ᵇ specifications) (covered is specifications) p)
 
 ------------------------------------------------------------------------
-open import dependency_policy public
+open import dependency_policy public using
+  (Layer; generic; processor; development; _⊑_; ⊑-refl; ⊑-trans;
+   generic-closed; shipped-closed)
 
 -- Machine-readable output is independent of diagnostic progress.
 record Streams (A : Set) : Set where

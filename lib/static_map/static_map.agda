@@ -128,7 +128,7 @@ record Table : Set where
     codes : Nat → Code
     entries : Nat → Maybe Key
 
-open Table
+open Table using (codes; entries)
 
 -- `find_slice` after the range checks: address, then compare exactly.
 find : Slots → (Key → Nat) → Table → Key → Bool
@@ -411,7 +411,7 @@ record Attempt : Set where
     verdict : Bool
     trail : Nat → Nat
 
-open Attempt
+open Attempt using (verdict; trail)
 
 choose : Bool → Nat → Nat → Nat
 choose true chosen other = chosen

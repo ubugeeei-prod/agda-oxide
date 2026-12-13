@@ -236,7 +236,7 @@ module AbstractScope where
       top : List Name
       path : List Name
 
-  open Module
+  open Module using (unit; top; path)
 
   append : List Name → List Name → List Name
   append [] ys = ys

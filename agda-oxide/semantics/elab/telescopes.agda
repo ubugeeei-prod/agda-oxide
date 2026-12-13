@@ -70,7 +70,7 @@ module Definitions (A : Set) (x : A) where
   Self : Set
   Self = x ≡ x
 
-module Use (A : Set) (x : A) (open Definitions A x) (p : Self) where
+module Use (A : Set) (x : A) (open Definitions A x using (Self)) (p : Self) where
   it : Self
   it = p
 
@@ -88,11 +88,11 @@ record Wrapped (base : Based) : Set where
   field
     index : ℕ
   module Elem where
-    open Based base public
+    open Based base public using (Carrier; elem)
 
 variable source : Based
 
-keep : (r : Wrapped source) (open Wrapped r) →
+keep : (r : Wrapped source) (open Wrapped r using (module Elem)) →
        ℕ → Elem.elem ≡ Elem.elem → Based.elem source ≡ Based.elem source
 keep r n proof = proof
 

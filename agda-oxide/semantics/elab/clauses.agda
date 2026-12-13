@@ -259,7 +259,7 @@ module SquareSplit where
       q0 : q i0 ≡ x
       q1 : q i1 ≡ y
 
-  open Boundary
+  open Boundary using (x; y; p; q; p0; p1; q0; q1)
 
   -- Reduce the first path application before the second. When neither
   -- coordinate is fixed the interior value is arbitrary.
@@ -335,7 +335,7 @@ module SquareSplit where
   -- Substituting the face argument in the exposed slot reconstructs
   -- the call on the reduced square. Neither interval is an owner slot.
   module Calls (V : Set) where
-    open NestedOwner V
+    open NestedOwner V using (prefix; owner; Selects; reverse-onto; substitute; endpoint)
 
     face-call : ∀ {ρ free exposed xs} → Selects ρ (exposed ++ prefix free) xs →
       ∀ (b : Boundary V) fill f t path →
@@ -1483,7 +1483,7 @@ module SplitOrder where
     bool zero = (0 , []) ∷ (1 , []) ∷ []
     bool (suc _) = []
 
-    open Coverage bool
+    open Coverage bool using (cover-leftmost)
 
     -- swap-and x true = x; swap-and x false = false
     swap-and : List (List Pat)
@@ -2096,14 +2096,14 @@ module MixedCoverage where
 module MixedExamples where
   open import Agda.Builtin.Bool using (Bool; true; false)
   open import Agda.Builtin.Sigma using (Σ; _,_)
-  open MixedCoverage
+  open MixedCoverage using (Ty; data-ty; lit-ty; var; pcon; plit; absurd; module Signature)
 
   sig : ℕ → List (Σ ℕ (λ _ → List Ty))
   sig zero = (0 , []) ∷ (1 , []) ∷ []
   sig (suc zero) = (0 , data-ty 2 ∷ []) ∷ (1 , lit-ty ∷ []) ∷ []
   sig (suc (suc _)) = []
 
-  open Signature sig
+  open Signature sig using (cover)
 
   -- f true _ = …; f false "a" = …; f false _ = …, with "a" written 7.
   _ : cover 8 (data-ty 0 ∷ lit-ty ∷ [])

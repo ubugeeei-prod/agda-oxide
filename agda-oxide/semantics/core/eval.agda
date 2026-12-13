@@ -258,7 +258,7 @@ module OpenAddition where
   -- A failed open comparison need not stay unequal under substitution.
   -- Assigning 1 to one variable and 0 to the other closes the gap.
   module ClosingExample where
-    open Rigid ℕ (λ x y → x ≡ y)
+    open Rigid ℕ (λ x y → x ≡ y) using (Converts; counts; Empty; offset; expand; substitute)
 
     gap : ∀ n → n ≡ suc n → Empty
     gap zero ()
@@ -334,7 +334,7 @@ module CurriedProjection (V : Set) where
 -- Collecting towards the head then binding in source order restores
 -- the environment for the constructor branch.
 module PathCoordinates (V : Set) where
-  open CurriedProjection V
+  open CurriedProjection V using (size; read-slot; bind-prefix; captured)
 
   data Spine : Set where
     head : Spine
@@ -541,7 +541,7 @@ module EqualOperands where
   evaluate (literal n) = n
   evaluate (identity s) = evaluate s
 
-  open OperandCapture Syntax ℕ evaluate
+  open OperandCapture Syntax ℕ evaluate using (cell; capture; position; collision)
 
   -- In a call f 4 (id 4), both arguments evaluate to 4. A helper
   -- forwarding either variable must preserve the respective syntax.
@@ -1055,7 +1055,8 @@ module SealedExamples where
   within : Bool → ⊤ → Bool
   within l _ = l
 
-  open SealedDefinitions within
+  open SealedDefinitions within using
+    (z; s; plus; ref; transparent; sealed; Sig; vz; vs; vconst; vplus; eval)
 
   -- Definition 0 is sealed with body zero; definition 1 is transparent
   -- and returns the successor of definition 0.
@@ -1461,7 +1462,7 @@ module FaceSystems where
       face : Face
       element : Partial face A
 
-  open Branch
+  open Branch using (face; element)
 
   -- Two branches agree where both faces hold.
   Agree : {A : Set} → Branch A → Branch A → Set
@@ -1609,8 +1610,11 @@ module FaceSystems where
 -- combined assignment" is read as equal at every point that satisfies the
 -- literals, which conversion implies if it is sound for this reading.
 module FaceClauses where
-  open FaceSystems
-  open Branch
+  open FaceSystems using
+    (Empty; at0; at1; inside; Point; Face; _=0; _=1; never; _∧ᶠ_; _∨ᶠ_; and; or; is0; is1
+    ; holds; T; Partial; Branch; Agree; Every; Coherent; here; there; domain; pick; glue
+    ; absurd; pick-left; _↦_; []; _∷_; _∈_)
+  open Branch using (face; element)
   open import Agda.Builtin.Unit using (⊤; tt)
   open import Agda.Builtin.Nat using (_==_)
 
@@ -1752,7 +1756,7 @@ module FaceClauses where
       rest : List Lit
       body : Point → A
 
-  open Clause
+  open Clause using (first; rest; body)
 
   lits : {A : Set} → Clause A → List Lit
   lits c = first c ∷ rest c
@@ -2404,7 +2408,8 @@ module PathEndpoints (V : Set) (Γ : ℕ → FaceSystems.Position → V) where
 -- is then set to i0.
 module Unchecked where
   open FaceSystems using (Position; inside; Empty)
-  open PathEndpoints Bool (λ _ _ → true)
+  open PathEndpoints Bool (λ _ _ → true) using
+    (i0; var; Tm; pt; plam; app; Env; val; sub; red; Ends; module _×_)
 
   lam-false : Tm
   lam-false = plam 0 (pt false)
@@ -2455,7 +2460,9 @@ module SquareCorner where
   edges (suc _) inside = εᵢ
   edges (suc _) at1 = f x
 
-  open PathEndpoints B edges
+  open PathEndpoints B edges using
+    (trans; i0; var; Tm; pt; pv; plam; app; Env; val; sub; red; Ends; WF; commute; Boundary
+    ; boundary; _,_; flip; first-unique; ⌜_⌝)
 
   start end : Tm
   start = pt (f (g (f x)))
@@ -2519,7 +2526,11 @@ module SquareCorner where
 module LevelAtoms where
   import unify
   open import Agda.Builtin.Nat using (_==_)
-  open unify.LevelOrder renaming
+  open unify.LevelOrder using
+    (Empty; Either; left; right; z≤n; s≤s; max-right; max-least; Atom; atom; Lvl; lvl; Env
+    ; sem*; sem; _&&_; elem; all-in; size; &&-left; &&-right; ||-cases; ==-sound; _∈_; here
+    ; there; all-below; all-in-below; ≤-max-≡; one-not-≤-zero)
+    renaming
     (equal to one-sided; _≤_ to _≤ₗ_; ≤-trans to ≤ₗ-trans; cong-suc to cong-sucₗ)
 
   -- One-sided inclusion is sound only for normal forms. `one-sided`
@@ -2828,7 +2839,7 @@ module TransportScope where
 -- The two new slots occupy 0 and 1, even when the extent variable
 -- was absent from the captured environment.
 module SuccessorWall where
-  open TransportScope
+  open TransportScope using (larger; first; second; bound; Live; fresh)
 
   size : ℕ → List (Maybe ℕ) → ℕ
   size i xs = larger (suc i) (bound xs)
@@ -2970,8 +2981,8 @@ module ProjectedTransport
     tr B φ c x ≡ TransportCasts.back (c h FaceSystems.at1) x)
   where
   open FaceSystems using (Position; at0; at1; Point; Face; holds)
-  open TransportSide Params
-  open TransportCasts
+  open TransportSide Params using (Extensional; Constant; Checked; checked-constant)
+  open TransportCasts using (back; cong₁)
 
   -- The same face that checks the record line suffices for the
   -- projected transport. Retain its extent even when it is symbolic.
@@ -3038,7 +3049,7 @@ module TransportFunction
     trB B φ c y ≡ TransportCasts.back (c h FaceSystems.at1) y)
   where
   open FaceSystems using (Position; at0; at1; inside; is1; or)
-  open TransportCasts
+  open TransportCasts using (back; cong₁; trans₁; sym₁; subst)
 
   infixr 5 _∨ₚ_
 
@@ -3467,7 +3478,7 @@ module GlueComposition where
       hcomp : (φ : Bool) → (Bool → T φ → X) → X → X
       face : ∀ φ u u0 (o : T φ) → hcomp φ u u0 ≡ u true o
 
-  open Kan
+  open Kan using (hcomp; face)
 
   hfill : {X : Set} → Kan X → (ψ : Bool) → (Bool → T ψ → X) → X → Bool → X
   hfill K ψ u u0 i =
@@ -3493,7 +3504,7 @@ module GlueComposition where
       base : A
       coherent : ∀ o → e (fiber o) ≡ base
 
-  open Glued
+  open Glued using (fiber; base; coherent)
 
   module _ {A F : Set} (φ : Bool) (e : F → A) (KF : Kan F)
     (ψ : Bool) (u : Bool → T ψ → Glued A F φ e) (u0 : Glued A F φ e) where

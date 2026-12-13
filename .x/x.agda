@@ -138,7 +138,7 @@ record Mode : Set where
     dry : Bool   -- print the plan instead of running it
     host : Bool  -- use the caller's environment
 
-open Mode
+open Mode using (host)
 
 apply : Flag → Mode → Mode
 apply plan (mode d h) = mode true h

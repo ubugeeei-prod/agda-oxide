@@ -404,7 +404,7 @@ module EmptyField (A B : Set) where
     field
       tag : ⊤
       contents : A
-  open Payload
+  open Payload using (contents)
 
   restore : (p : Payload) → pack tt (contents p) ≡ p
   restore p = refl
@@ -417,7 +417,7 @@ module EmptyField (A B : Set) where
   module Inverse (read : Payload → A)
                  (on-pack : (x : A) → read (pack tt x) ≡ x) where
     result = read
-  open Inverse _ (λ x → refl)
+  open Inverse _ (λ x → refl) using (result)
 
   computes : (p : Payload) → result p ≡ contents p
   computes p = refl

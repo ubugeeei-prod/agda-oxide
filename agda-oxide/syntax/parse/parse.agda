@@ -73,8 +73,8 @@ module Constant (b : Bool) where
   value = b
 
 -- A let opening in a module telescope opens the module for the rest of the
--- telescope and for the body, like (open Constant b).
-module Opening (b : Bool) (let open Constant b) (same : value ≡ b) where
+-- telescope and for the body.
+module Opening (b : Bool) (let open Constant b using (value)) (same : value ≡ b) where
   again : value ≡ b
   again = same
 

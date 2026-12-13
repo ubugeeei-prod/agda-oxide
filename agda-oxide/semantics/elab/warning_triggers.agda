@@ -87,7 +87,7 @@ module verdicts (Name : Set) (fatal error : Name → Bool) where
       agda : Bool
       seen : Bool
 
-  open Site
+  open Site using (warning; mode; agda; seen)
 
   data Agda : Set where
     accepts rejects : Agda
@@ -330,6 +330,8 @@ module needed where
   no-error _ = false
 
   open verdicts One benign-fatal no-error
+    using (run; site; exact; over; accept; reject; refuse; agda-verdict; accepts; rejects;
+           Faithful; ⊥)
 
   -- Warning where agx's answer only over-approximates Agda's would reject a
   -- module that Agda accepts: a clause reached through another clause's
@@ -368,7 +370,7 @@ module needed-benign where
   is-error : One → Bool
   is-error _ = true
 
-  open verdicts One not-fatal is-error
+  open verdicts One not-fatal is-error using (run; site; over; accept; agda-verdict; rejects)
 
   undecided-error : run false (site one over true true ∷ []) ≡ accept
   undecided-error = refl

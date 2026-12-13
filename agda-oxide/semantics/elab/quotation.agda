@@ -16,7 +16,7 @@ module ReflectedFixity where
     _⊖_ : Set → Set → Set
     x ⊖ y = y
 
-  open Original renaming (_⊖_ to infixl 8.5 _⊘_)
+  open Original using () renaming (_⊖_ to infixl 8.5 _⊘_)
   module Copy = Original
 
   same-name : quote Original._⊖_ ≡ quote _⊘_

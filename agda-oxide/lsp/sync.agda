@@ -22,7 +22,7 @@ record Snapshot : Set where
     text : ℕ
     version : ℕ
 
-open Snapshot
+open Snapshot using (text; version)
 
 data Change : Set where
   change : (version : ℕ) (texts : List ℕ) → Change

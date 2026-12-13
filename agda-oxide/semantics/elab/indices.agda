@@ -61,7 +61,7 @@ module Selected where
     field
       tag : Bool
       payload : P tag
-  open Choice
+  open Choice using (tag; payload)
 
   keep : ∀ {P} (d : Choice P) → tag d ≡ true → P true
   keep d refl = d .payload
@@ -204,7 +204,7 @@ module FixedEndpoint (A : Set) (x : A) where
 
 -- At a closed constructor index, reconstruction discharges the equation.
 module ClosedEndpoint where
-  open FixedEndpoint ℕ 0
+  open FixedEndpoint ℕ 0 using (mark; deletion-implies-loop)
 
   delete-zero : (r : mark ≡ mark) → r ≡ refl
   delete-zero refl = refl
@@ -236,7 +236,7 @@ module IrrelevantField (A : Set) (P : A → Set) where
 
 -- Asking for equality of the witnesses as well would be unsound.
 module WitnessCounterexample where
-  open IrrelevantField ℕ (λ _ → Bool)
+  open IrrelevantField ℕ (λ _ → Bool) using (pack)
 
   same-payload : pack 0 true ≡ pack 0 false
   same-payload = refl
@@ -339,7 +339,7 @@ module MixedFields where
   forced 2 = true
   forced _ = false
 
-  open FieldPositions forced
+  open FieldPositions forced using (both-erased; convertible; unresolved; collect)
 
   keep-payload : collect 0 (both-erased ∷ convertible ∷ convertible ∷ []) [] ≡ (1 ∷ [])
   keep-payload = refl
@@ -358,7 +358,7 @@ record _×_ (A B : Set) : Set where
     fst : A
     snd : B
 
-open _×_
+open _×_ using (fst; snd)
 
 empty-field₁ : ∀ {A B : Set} → ¬ A → ¬ (A × B)
 empty-field₁ ¬a p = ¬a (fst p)

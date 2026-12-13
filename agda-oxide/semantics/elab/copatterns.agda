@@ -13,7 +13,7 @@ data ⊥ : Set where
 module HiddenArguments where
   record Box : Set where
     field get : ℕ
-  open Box
+  open Box using (get)
 
   add : {n : ℕ} → ℕ → Box
   add whole@{suc n} x .get = whole + x
@@ -41,7 +41,7 @@ module NestedSibling where
 module LaterLaw where
   record Op : Set where
     field identity : ℕ → ℕ
-  open Op
+  open Op using (identity)
 
   Pair : Set
   Pair = Σ ℕ (λ _ → ℕ)
@@ -50,7 +50,7 @@ module LaterLaw where
     field
       app : Pair → Pair → ℕ
       law : (x : Pair) → app x z ≡ fst x
-  open Law
+  open Law using (app; law)
 
   left : (op : Op) (s : Pair) → Law (identity op (fst s) , identity op (snd s))
   left op s .app x y = _
@@ -66,7 +66,7 @@ module FieldBoundaries where
     field
       hd : ℕ
       tl : Stream
-  open Stream
+  open Stream using (hd; tl)
 
   -- Check both observations of the constructor endpoint. The tail
   -- remains a whole stream and no equality of streams by eta is used.
@@ -171,7 +171,7 @@ record Span : Set where
     first last : ℕ
     ordered : first ≤ last
 
-open Span
+open Span using (first; last; ordered)
 
 Shown : Span → Span → Set
 Shown p q = last p < first q

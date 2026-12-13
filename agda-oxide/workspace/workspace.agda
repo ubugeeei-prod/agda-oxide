@@ -76,7 +76,7 @@ record Snapshot : Set where
     text : ℕ     -- the accepted source, as an abstract identity
     version : ℕ  -- the version its client gave it
 
-open Snapshot
+open Snapshot using (version)
 
 -- A change replaces text and version together, and only when it is newer.
 change : Snapshot → Snapshot → Snapshot
@@ -124,7 +124,7 @@ record Cell : Set where
     result : ℕ    -- the cached result
     runs : ℕ      -- how often the checker has run
 
-open Cell
+open Cell using (source; revision; computed; result)
 
 -- Opening a document computes nothing.
 fresh : ℕ → Cell
@@ -233,7 +233,7 @@ record Limits : Set where
   field
     max-documents max-source max-total : ℕ
 
-open Limits
+open Limits using (max-documents; max-source; max-total)
 
 record Workspace : Set where
   constructor workspace
@@ -241,7 +241,7 @@ record Workspace : Set where
     sizes : List ℕ
     open-count bytes : ℕ
 
-open Workspace
+open Workspace using (sizes; open-count; bytes)
 
 _∧_ : Bool → Bool → Bool
 true ∧ right = right
@@ -318,7 +318,7 @@ record _×_ (A B : Set) : Set where
     first : A
     second : B
 
-open _×_
+open _×_ using (first; second)
 
 record Accounted (limit : Limits) (ws : Workspace) : Set where
   constructor accounted

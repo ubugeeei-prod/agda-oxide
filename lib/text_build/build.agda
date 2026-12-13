@@ -147,7 +147,7 @@ record Buffer : Set where
     bytes : List ℕ
     capacity : ℕ
 
-open Buffer
+open Buffer using (bytes; capacity)
 
 -- The representation invariant: used ≤ capacity ≤ limit.
 Valid : ℕ → Buffer → Set

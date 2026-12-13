@@ -34,7 +34,7 @@ record Interval : Set where
   field
     first last : ℕ
 
-open Interval
+open Interval using (first; last)
 
 span : Interval → Interval → Interval
 span i j = ⟦ first i ⊓ first j , last i ⊔ last j ⟧

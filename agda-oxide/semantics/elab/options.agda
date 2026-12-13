@@ -84,8 +84,6 @@ record Settings : Set where
   field
     safe unsafe : Bool
 
-open Settings
-
 check : Settings → Outcome
 check (settings true true) = refused
 check _ = accepted

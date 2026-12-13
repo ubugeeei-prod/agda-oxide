@@ -59,7 +59,7 @@ record Σ (A : Set) (B : A → Set) : Set where
     fst : A
     snd : B fst
 
-open Σ
+open Σ using (fst; snd)
 
 infixr 4 _,_
 
@@ -166,9 +166,9 @@ module AppliedFieldProjections where
       field
         key : A
         value : B
-    open Entry public
+    open Entry public using (key; value)
 
-  open Keyed Nat
+  open Keyed Nat using (Entry; entry; key; value)
 
   total : Entry Nat → Nat
   total e = e .key + e .value

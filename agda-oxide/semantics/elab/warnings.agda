@@ -20,7 +20,7 @@ module _ (Name : Set) (isError : Name → Bool) (_≟_ : Name → Name → Bool)
       enabled : Name → Bool
       asErrors : Bool
 
-  open Mode
+  open Mode using (enabled; asErrors)
 
   _∧_ : Bool → Bool → Bool
   true ∧ b = b

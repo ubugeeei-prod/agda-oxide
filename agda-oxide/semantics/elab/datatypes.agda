@@ -174,7 +174,7 @@ module SquareEdges where
       run : I → A
       computes : ∀ j → run (end j) ≡ point j
 
-  open Edge
+  open Edge using (point; run; computes)
 
   trans : ∀ {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
   trans refl eq = eq

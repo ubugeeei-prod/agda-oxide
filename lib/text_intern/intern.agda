@@ -104,7 +104,7 @@ record Interned : Set where
     identity : ℕ
     entries : List Entry
 
-open Interned
+open Interned using (identity; entries)
 
 -- A hit returns the existing identity and the same store. A miss numbers the
 -- new entry with the current count.

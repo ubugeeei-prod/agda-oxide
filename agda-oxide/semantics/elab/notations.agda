@@ -129,7 +129,7 @@ module EarlySyntax where
 
 -- The syntax binder projects the two indices of the same pair.
 module PairBinder where
-  open import Agda.Builtin.Sigma
+  open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
 
   infix 2 Σ-syntax
   Σ-syntax : (A : Set) → (A → Set) → Set

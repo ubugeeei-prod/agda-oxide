@@ -171,7 +171,7 @@ record _×_ (A B : Set) : Set where
     fst : A
     snd : B
 
-open _×_
+open _×_ using (fst; snd)
 
 -- A record without fields has one value, so the metavariable is solved,
 unit-unique : (x : Unit) → x ≡ unit

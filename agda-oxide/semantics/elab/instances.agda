@@ -540,6 +540,7 @@ module InstanceExamples where
   beats _ _ = false
 
   open InstanceChoice fits beats _==_ ==-refl ==-sym ==-trans
+    using (search; ambiguous; unique; none)
 
   -- Two distinct fitting candidates are ambiguous.
   _ : search (0 ∷ 2 ∷ []) ≡ ambiguous
@@ -645,7 +646,7 @@ module OverlapInsertion
     field
       items : List Cand
       guards : List Cand
-  open State
+  open State using (items; guards)
 
   -- `newold`: the new candidate overlaps the old one, which is dropped.
   -- Unless the new candidate is not overlapping and the old one is, the
@@ -959,7 +960,7 @@ module OverlapInsertion
         sound : ∀ {x} → x ∈ items s → Survives S x
         complete : ∀ {x} → Survives S x → x ∈ items s
         guarded : ∀ {g} → g ∈ guards s → g ∈ S
-    open Invariant
+    open Invariant using (sound; complete; guarded)
 
     top-tail : ∀ {new S x} → Top (new ∷ S) x → Top S x
     top-tail t m = t (there m)
@@ -972,7 +973,7 @@ module OverlapInsertion
     insert-invariant new S (state is gs) inv =
       split (any (λ g → overlaps g new) gs) blocked open′
       where
-        open Walk S
+        open Walk S using (AllTop; walk-sound; walk-adds; walk-keeps; walk-guards)
 
         tops : AllTop is
         tops m = sound inv m
@@ -1065,7 +1066,7 @@ module OverlapExamples where
 -- The instance supplies the index before the next argument is checked.
 module IndexedApplication where
   open import Agda.Builtin.Nat using (zero)
-  open import Agda.Builtin.FromNat
+  open import Agda.Builtin.FromNat using (Number; fromNat)
 
   instance
     numbers : Number ℕ

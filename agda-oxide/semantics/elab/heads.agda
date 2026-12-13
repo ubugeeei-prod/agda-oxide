@@ -44,7 +44,7 @@ module NestedCopattern where
   record R (A : Set) : Set where
     no-eta-equality
     field force : A
-  open R
+  open R using (force)
 
   data Witness : Bool → Set where
     witness : (x : Bool) → Witness x

@@ -120,7 +120,7 @@ record Result : Set where
     status : Status
     stdout stderr : List ℕ
 
-open Result
+open Result using (stdout; stderr)
 
 -- Either both streams fit and are returned whole, or there is no result.
 collect : (limit : ℕ) → Status → (out err : List ℕ) → Maybe Result

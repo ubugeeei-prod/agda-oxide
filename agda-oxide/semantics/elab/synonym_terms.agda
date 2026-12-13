@@ -24,7 +24,7 @@ record Dec (A : Set) : Set where
     does : Bool
     proof : Reflects A does
 
-open Dec
+open Dec using (does)
 
 pattern yes a = true because ofʸ a
 pattern no ¬a = false because ofⁿ ¬a

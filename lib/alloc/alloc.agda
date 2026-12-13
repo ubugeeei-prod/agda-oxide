@@ -95,14 +95,14 @@ record Arena : Set where
   field
     capacity used generation : ℕ
 
-open Arena
+open Arena using (capacity; used; generation)
 
 record Handle : Set where
   constructor handle
   field
     stamp offset length : ℕ
 
-open Handle
+open Handle using (stamp; offset; length)
 
 infix 4 _⟶_ _⟶*_
 

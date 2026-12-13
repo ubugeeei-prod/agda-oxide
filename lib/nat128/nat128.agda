@@ -1,10 +1,10 @@
 {-# OPTIONS --safe --without-K #-}
 module nat128 where
 
-open import Agda.Builtin.Bool
-open import Agda.Builtin.Equality
-open import Agda.Builtin.Maybe
-open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Maybe using (Maybe; just; nothing)
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _-_; _*_; _<_)
 
 checked : Nat → Nat → Maybe Nat
 checked limit n with n < limit
@@ -51,7 +51,7 @@ module Division where
     constructor pair
     field
       quotient remainder : Nat
-  open State
+  open State using (quotient; remainder)
 
   step : Nat → State → Bool → State
   step d (pair q r) b with shift r b < d
@@ -193,7 +193,7 @@ module Limbs (base : Nat) where
     field
       raw : Nat
       bounded : (raw < base) ≡ true
-  open Digit
+  open Digit using (raw; bounded)
 
   infixl 5 _▹_
   data Buffer : Nat → Set where
@@ -320,7 +320,9 @@ module Limbs (base : Nat) where
           (remainder-fits (suc d) prefix _ (invariant d prefix))))
 
 module Bytes where
-  open Limbs 256
+  open Limbs 256 using
+    (Digit; digit; Buffer; empty; _▹_; decode; spill; chain; Split; split-digit;
+     Pass; run; result; checked-pass)
   open Division using (shift)
 
   Word : Set
@@ -583,8 +585,11 @@ module Register where
 -- adds one to the subtrahend. An outgoing borrow adds one base to the
 -- minuend, keeping the balance equation in natural numbers.
 module Subtraction (base : Nat) where
-  open Limbs base
-  open Digit
+  open Limbs base using
+    (Digit; digit; Buffer; empty; _▹_; decode; limit; spill; reverse; chain;
+     extend; Pass; pass; run; widen; offset; append-bound; bounded-buffer;
+     beyond; result; division-pass)
+  open Digit using (raw; bounded)
   open Bytes using (bit)
   open Division using (assoc; swap; distribute; restore; subtract-once; drop-left; +-suc)
 
@@ -659,7 +664,7 @@ module Subtraction (base : Nat) where
       final : Bool
       output : Buffer n
       balance : spill final (limit n) + x ≡ d + decode output
-  open Result
+  open Result using (final; output)
 
   -- Low-digit borrow c becomes the incoming bit of the prefix.
   -- The final borrow t is weighted by the entire buffer capacity.
@@ -756,7 +761,7 @@ module Subtraction (base : Nat) where
   -- Connect both loops in a restoring division step. In contrast to
   -- public subtraction, equality with the divisor sets a quotient bit.
   open Division using (Bits; _▻_; capacity; scan; State; pair; shift; step)
-  open State
+  open State using (quotient; remainder)
 
   select : ∀ {n} → Nat → Buffer n → Buffer n → State
   select q xs ys with less xs ys
@@ -794,9 +799,10 @@ module Subtraction (base : Nat) where
           | divisor = as-step (suc d) (scan (suc d) prefix) b
 
 module ByteSubtraction where
-  open Limbs 256
-  open Subtraction 256
-  open Result
+  open Limbs 256 using (Digit; digit; empty; _▹_; decode; spill)
+  open Subtraction 256 using
+    (Difference; difference; subtract-digit; weight; Result; subtract)
+  open Result using (output)
 
   -- Both operands in nat128.ml occupy sixteen bytes. The first borrow
   -- is clear before the least significant byte is visited.
@@ -815,7 +821,7 @@ module ByteSubtraction where
   -- put uses land 255 even when the signed temporary is negative.
   -- Its unsigned register value v then differs from x - d by a
   -- multiple of 256. Keep this as d + v = k + x to avoid truncation.
-  open Digit
+  open Digit using (raw; bounded)
   open Register using (Word; value; land; mask; lsr; partition; low-fits; unique; Same; cancel)
   open Division using (swap; assoc; distribute)
   open Bytes using (bit)

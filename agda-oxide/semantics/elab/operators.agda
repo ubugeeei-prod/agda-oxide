@@ -26,8 +26,8 @@ module InfixChoice where
   _≈_ : ℕ → ℕ → ℕ
   x ≈ y = y
 
-  open High
-  open Low renaming (_⇔_ to infix 3 _⇔_)
+  open High using (_⇔_)
+  open Low using () renaming (_⇔_ to infix 3 _⇔_)
 
   selected : (0 ≈ 1 ⇔ (2 ≈ 3)) ≡ 1
   selected = refl

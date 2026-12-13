@@ -49,7 +49,7 @@ record Packed (A : Set) : Set where
   field
     item : A
 
-open Packed
+open Packed using (item)
 
 projection-spellings : ∀ {A} (p : Packed A) → p .item ≡ item p
 projection-spellings p = refl

@@ -150,7 +150,7 @@ module Signature (arguments : Sym → List Ty) (result : Sym → Ty) where
     lhs : Term size
     lhs = app head patterns
 
-  open Rule
+  open Rule using (size; context; head; rhs; lhs)
 
   -- What adding the rule checks. The rule's type `lhs ≡ rhs` is well formed,
   -- so both sides have its sort, and every variable of the telescope occurs
@@ -162,7 +162,7 @@ module Signature (arguments : Sym → List Ty) (result : Sym → Ty) where
       rhs-typed : context r ⊢ rhs r ∶ result (head r)
       bound : ∀ x → x ∈ lhs r
 
-  open Legal
+  open Legal using (lhs-typed; rhs-typed; bound)
 
   -- One rewrite step at any position, by a rule that was admitted.
   infix 4 _⟶_ _⟶*_
@@ -449,7 +449,9 @@ result _ = 0
 
 module Conditions where
   open Signature arguments result
-  open Rule
+    using (Term; var; app; ε; _◂_; Ctx; _⊢_∶_; Rule; rule; _∈_; argument; first; later;
+           Subst; sub)
+  open Rule using (lhs; rhs)
 
   c d : ∀ {n} → Term n
   c = app 0 ε
@@ -529,6 +531,8 @@ arguments₂ n = arguments n
 
 module NonLinear where
   open Signature arguments₂ result
+    using (Term; var; app; ε; _◂_; Subst; sub; Partial; union; single; none; match;
+           Extends; Linear; here; first)
 
   c₂ : Term 0
   c₂ = app 0 ε

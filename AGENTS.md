@@ -35,7 +35,11 @@
   the operations a caller needs. Keep implementation details near their first use
   when the dependency order permits. Preserve allocation and inlining contracts
   when choosing where to define a helper.
-- Make module dependencies explicit. Group ordinary, frequently used values as
+- Use qualified names or list the exact imported names. In Agda, give every
+  `open` and `open import` an explicit `using` list. In OxCaml, avoid file-wide
+  `open` and local `let open … in`. Preserve external fixtures and input
+  examples exercising the language's import syntax.
+  Group ordinary, frequently used values as
   `let a, b = Module.(a, b)`. Qualify occasional references and constructors.
   Keep call-site qualification for layout-polymorphic functions and callees
   relied on by `[@zero_alloc]` checks.

@@ -154,7 +154,7 @@ record View (parent : Text) : Set where
     before selected after : Text
     origin : parent ≡ before ++ selected ++ after
 
-open View
+open View using (before; selected)
 
 -- Detaching copies the selected scalars and forgets the parent.
 detach : ∀ {parent} → View parent → Text

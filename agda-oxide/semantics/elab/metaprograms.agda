@@ -143,8 +143,6 @@ module Tactics
       contents : Hole
       obligations : List Obligation
 
-  open State
-
   data Result (A : Set) : Set where
     done : A → State → Result A
     failed : Result A
@@ -533,7 +531,7 @@ module CopatternSpine (Arg Field : Set) where
   ... | eq rewrite round-trip ss = eq
 
 module RecordEquivSpine where
-  open CopatternSpine ℕ ℕ
+  open CopatternSpine ℕ ℕ using (split; proj; arg; grouped; at-field; final-args)
 
   -- Reflection.RecordEquiv prefixes the inverse law with a projection
   -- and two variables in telescope order, followed here by two fields.

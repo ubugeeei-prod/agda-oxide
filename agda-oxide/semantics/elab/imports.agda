@@ -260,7 +260,7 @@ module RenamedFixity where
     _⊖_ = _-_
 
   open Arithmetic using (_⊖_)
-  open Arithmetic renaming (_⊖_ to infixl 8.5 _⊘_)
+  open Arithmetic using () renaming (_⊖_ to infixl 8.5 _⊘_)
 
   original : 9 ⊖ 4 ⊖ 2 ≡ 7
   original = refl
@@ -373,7 +373,8 @@ module SafeImports where
     Imports : Module → Module → Set
     Imports a b = (a , b) ∈ imports
 
-    open Graph Module Imports safe
+    open Graph Module Imports safe using
+      (Reach; here; there; Direct; Transitive; direct-transitive; violation; blame)
 
     infixr 6 _&&_
     infixr 5 _||_

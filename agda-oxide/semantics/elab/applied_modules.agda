@@ -34,7 +34,7 @@ applied-twice : N.twice ≡ M.twice ℕ 3
 applied-twice = refl
 
 -- and so are the names that opening it brings into scope.
-open M Bool true
+open M Bool true using (it)
 
 opened : it ≡ true
 opened = refl
@@ -62,7 +62,7 @@ record Pair (A B : Set) : Set where
   swapped = record { fst = snd ; snd = fst }
 
 module _ (p : Pair ℕ Bool) where
-  open Pair p
+  open Pair p using (fst; snd; swapped)
 
   fields : (fst , snd) ≡ p
   fields = refl
@@ -125,7 +125,7 @@ module Enclosing (base : ℕ) where
     total : ℕ
     total = base + n
   module Reexport (k : ℕ) where
-    open Source public
+    open Source public using (total)
     local : ℕ
     local = base + k
 

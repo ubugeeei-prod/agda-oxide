@@ -159,7 +159,7 @@ module WrappedPair where
     constructor pair
     field
       fst snd : ℕ
-  open Pair
+  open Pair using (fst; snd)
 
   -- When both projected equations compare the same two pairs, eta
   -- determines the original value without a choice of new fields.
@@ -289,7 +289,7 @@ module SingletonCall where
 -- The preceding result is still waiting for the recursive clauses.
 -- Its first projection nevertheless fixes the left operand of plus.
 module PendingSummand where
-  open Σ
+  open Σ using (fst)
 
   step : ∀ m n → m + suc n ≡ suc (m + n)
   step zero n = refl
@@ -753,7 +753,7 @@ module AppliedFields where
     field
       left right : ℕ → ℕ
 
-  open Ops
+  open Ops using (left; right)
 
   -- The missing summand uses right, independently of left. Expanding
   -- the record by eta lets the first endpoint determine the hole.
@@ -763,7 +763,7 @@ module AppliedFields where
 
   record Inputs : Set where
     field slot₁ slot₂ : ℕ
-  open Inputs
+  open Inputs using (slot₁; slot₂)
 
   -- The extra argument is slot₂ r. The inferred summand needs slot₁ r.
   under-function : (r : Inputs) (F : ℕ → ℕ) → slot₂ r ≡ slot₂ r →
@@ -774,7 +774,7 @@ module AppliedFields where
     field
       outer : ℕ
       inner : Inputs
-  open Nested
+  open Nested using (outer; inner)
 
   -- Both second fields are arguments of the unknown motive. Its
   -- first-field endpoints must still refer to the whole records.
@@ -1769,7 +1769,9 @@ module ZeroSum where
 -- This is a specification of the algorithm on the model, not a proof
 -- about `unify.ml`.
 module LevelCompleteness where
-  open LevelOrder
+  open LevelOrder using
+    (Empty; max; _≤_; z≤n; s≤s; ≤-trans; max-≤; Lvl; lvl; atom; Env; sem; _≤ᵇ_; leq; ==-sound
+    ; ==-refl; leq-closed)
 
   data Simple : Lvl → Set where
     constant : ∀ n → Simple (lvl n [])
@@ -1884,7 +1886,12 @@ module LevelCompleteness where
 -- size. This is a specification of the algorithm on the model, not a
 -- proof about `unify.ml`.
 module LevelNormalCompleteness where
-  open LevelOrder
+  open LevelOrder using
+    (Empty; Either; left; right; cong-suc; max; _≤_; z≤n; s≤s; ≤-refl; ≤-trans; ≤-suc
+    ; max-left; max-right; max-least; max-≤; +-left; Atom; atom; Lvl; lvl; Env; sem*; sem
+    ; _||_; _≤ᵇ_; step; insert; merge; covered; choose; make; same-atom; elem; all-in; size
+    ; equal; leq; ==-sound; ==-refl; ≤ᵇ-sound; _∈_; here; there; member-≤; Below; below-there
+    ; self-below; all-below; covered-sound; below)
   open LevelCompleteness using
     (≤ᵇ-complete; at; at-here; at-other; max-zero; ≤-≡; not-suc-≤; ≤-+-left; absurd)
   open ZeroSum using (+-suc)
@@ -3085,7 +3092,7 @@ module StuckSpines where
 
   -- A constructor-headed f avoids every stuck call.
   module Headed where
-    open Clauses zero′ suc′
+    open Clauses zero′ suc′ using (Avoids)
 
     headed : ∀ w → Avoids w
     headed w = (λ ()) , (λ v ())
@@ -3099,7 +3106,7 @@ module StuckSpines where
     g (var n) = call (var n)
     g (call v) = call (call v)
 
-    open Clauses zero′ g
+    open Clauses zero′ g using (apply)
 
     same-call : apply (suc′ (var 0)) ≡ apply (var 0)
     same-call = refl
@@ -3132,7 +3139,7 @@ module Injectivity where
       body : A → V
       known : Maybe H
 
-  open Clause public
+  open Clause public using (matches; body; known)
 
   record _×_ (A B : Set) : Set where
     constructor _,_
@@ -3295,7 +3302,7 @@ module Injectivity where
     id : Three → Three
     id x = x
 
-    open Inversion {ℕ} {Three} {Three} id decide-three
+    open Inversion {ℕ} {Three} {Three} id decide-three using (Fires; here; there; candidates)
 
     is-zero is-suc : ℕ → Bool
     is-zero zero = true
