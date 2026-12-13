@@ -195,12 +195,43 @@ let rec pending_interval_argument e ctx name (arg : Parse.expr) =
       | _ -> false)
   | _ -> false
 
+(* A lambda's parameter can contribute instance fields even when
+   unnamed. Let its domain settle before an overloaded numeral
+   decides whether the next argument can be applied. *)
+let uses_numeral e (body : Parse.expr) =
+  let rec search i =
+    Core.tick e.core;
+    i <= body.last
+    &&
+    match Lex.kind e.tokens i with
+    | Lex.Decimal | Lex.Natural -> true
+    | _ -> search (i + 1)
+  in
+  literal_converter e Interface.From_nat >= 0 && search body.first
+
 (* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p
    determines whether [p i] computes at the endpoints. A later path
    argument can supply it. Do not delay ordinary record families whose
    result is needed to split the following arguments. *)
-let waits_for_path_domain e ctx (expr : Parse.expr) expected =
+let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
   match expr.form with
+  | Parse.Lambda
+      ( [
+          {
+            visibility = Explicit;
+            names = [ _ ];
+            type_ = None;
+            pattern = None;
+            _;
+          };
+        ],
+        ({ form = Parse.Raw_app _; _ } as body) )
+    when (match Core.force e.core expected with
+         | VPi ({ visibility = Explicit; _ }, domain, _) -> (
+             match Core.force e.core domain with VFlex _ -> true | _ -> false)
+         | _ -> false)
+         && uses_numeral e body ->
+      true
   | Parse.Lambda
       ( [
           {
@@ -535,7 +566,7 @@ let rec check e ctx (expr : Parse.expr) expected =
          &&
          match Core.force e.core expected with
          | VFlex _ -> true
-         | _ -> waits_for_path_domain e ctx expr expected ->
+         | _ -> waits_for_lambda_domain e ctx expr expected ->
       (* A later operand can determine whether the binder belongs to
          a path or an ordinary function. *)
       postpone_lambda e ctx expr expected
@@ -3119,7 +3150,7 @@ let rec resolve_lambda ~force e obligation =
             | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
                 waits_for_telescope e ctx obligation.constructor_type
             | Parse.Lambda _ when Options.cubical e.options <> `None ->
-                waits_for_path_domain e ctx lambda obligation.constructor_type
+                waits_for_lambda_domain e ctx lambda obligation.constructor_type
             | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
            || (system || needs_carrier)
               &&

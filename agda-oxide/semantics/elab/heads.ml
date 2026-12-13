@@ -490,15 +490,15 @@ let check_implicit e ctx token term type_ expected =
         (List.rev requests));
   term
 
-(* An indexed result can expose a record only after computing its
+(* An indexed result can expose its datatype only after computing its
    index. Resolve just the instance blocking that computation, as
    for an indexed function applied to its next argument. *)
-let rec force_projection_type e type_ =
+let rec force_indexed_type e type_ =
   match Core.force e.core type_ with
   | VBlocked (_, _, blocker)
     when blocker >= 0 && Instances.resolve_blocker e blocker ->
       Core.tick e.core;
-      force_projection_type e type_
+      force_indexed_type e type_
   | type_ -> type_
 
 (* [r .π]: the field [π] of a value of a record type. *)
@@ -510,7 +510,7 @@ let postfix_projection e ctx token term type_ projection =
      function would: [n .force] makes [n] a [Thunk F i]. *)
   let type_ =
     match
-      (force_projection_type e type_, Ids.find_opt e.session.fields projection)
+      (force_indexed_type e type_, Ids.find_opt e.session.fields projection)
     with
     | VFlex _, Some (record, _) ->
         let info = Option.get (datatype_of e record) in
@@ -597,7 +597,7 @@ let refuse_projection e token reason =
    A type that is still unknown cannot choose: Agda waits for it, and agx
    refuses the name. *)
 let principal_record e ctx token type_ =
-  match force_projection_type e type_ with
+  match force_indexed_type e type_ with
   | VDef (data, _) when Option.is_some (record_origin e data) ->
       Option.get (record_origin e data)
   | VFlex _ | VBlocked _ ->
@@ -923,6 +923,28 @@ let check_application ~check ~apply e ctx token term type_
         operand_kind (tree_of e ctx inner)
     | _ -> `Other
   in
+  (* In path induction the motive can return a function with hidden
+     binders. Compare the result before inserting the base case's
+     implicit arguments, so they can refer to those binders. *)
+  let delayed_base atom domain =
+    let rec hidden_result = function
+      | Pi (binder, _, body) ->
+          Core.tick e.core;
+          binder.visibility = Implicit
+          || (binder.visibility = Explicit && hidden_result body)
+      | _ -> false
+    in
+    match (domain, atom.Parse.form, expected) with
+    | VFlex _, Parse.Ident, VPi ({ visibility = Explicit; _ }, _, closure)
+      when Options.cubical e.options <> `None && hidden_result closure.body -> (
+        match (Core.force e.core domain, operand_entity atom) with
+        | VFlex (_, _ :: _), Some (Global { id; _ }) -> (
+            match (Core.global e.core id).type_ with
+            | Pi ({ visibility = Implicit; _ }, _, _) -> true
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
   (* A section binds the open operand like a lambda. For example the
      eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
      both missing operands start with implicit binders. *)
@@ -946,6 +968,7 @@ let check_application ~check ~apply e ctx token term type_
         ({ arg_tree = Mixfix.Leaf atom; arg_checker = None; _ }, domain, _, _)
       ->
         (written_function atom && unknown_domain ctx.level domain)
+        || delayed_base atom domain
         || (match domain with
            | VPi _ | VFlex _ ->
                unknown_domain ctx.level domain
@@ -1549,7 +1572,7 @@ let constructor_from_arguments e ctx ids (arguments : argument list) =
    filter. The ordinary application check still verifies every endpoint. *)
 let rec constructor_result_head e level type_ =
   Core.tick e.core;
-  match Core.force e.core type_ with
+  match force_indexed_type e type_ with
   | VPi (_, _, closure) ->
       constructor_result_head e (level + 1)
         (Core.instantiate e.core closure (VRigid (level, [])))
@@ -1724,6 +1747,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
               | None
                 when match type_ with
                      | VFlex _ | VPi _ -> true
+                     | VBlocked (_, _, blocker) -> blocker >= 0
                      | _ -> Option.is_some (path_type e type_) ->
                   postpone_constructor e ctx token ~use ids arguments expected
               | None ->

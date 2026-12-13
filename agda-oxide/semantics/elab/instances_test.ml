@@ -24,6 +24,58 @@ Family zero = Nat
 Family (suc n) = Nat → Nat
 |}
   in
+  it "should select the overloaded constructor of an indexed family" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source index =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.FromNat
+open import Agda.Builtin.Unit
+|}
+        ^ numbers
+        ^ {|
+data Left : Set where
+  box : Nat → Left
+data Right : Set where
+  box : ⊤ → Right
+Family : Nat → Set
+Family zero = Left
+Family (suc _) = Right
+pick : (n : Nat) → Family n → Nat
+pick n x = n
+test : Nat
+test = pick |}
+        ^ index ^ " (box zero)\n"
+      in
+      accepts ~bare:true ~options (source "0");
+      rejects ~bare:true ~options (source "1") "Nat !=< ⊤");
+  it "should wait for a lambda domain that may supply an instance field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source index argument =
+        indexed numbers
+        ^ {|
+open import Agda.Builtin.Cubical.Path
+indexed : (n : Nat) → Family n
+indexed zero = zero
+indexed (suc n) = suc
+use : {A : Set₁} (f : A → Nat) (x : A) → f x ≡ f x
+use f x i = f x
+record Alternative : Set₁ where
+  field
+    {{other}} : Number Nat
+alternative : Alternative
+alternative = record { other = record { Constraint = λ _ → ⊤ ; fromNat = λ _ → zero } }
+test : (n : Nat) → suc zero ≡ suc zero
+test n = use (λ _ → indexed |}
+        ^ index ^ " zero) " ^ argument ^ "\n"
+      in
+      accepts ~bare:true ~options (source "(2 + n)" "Nat");
+      rejects ~bare:true ~options (source "0" "Nat")
+        "Nat is not a function type";
+      rejects ~bare:true ~options
+        (source "(2 + n)" "alternative")
+        "is not a function type");
   it "should resolve a numeral instance before projecting its indexed result"
     (fun () ->
       let source ?(other = "") instance_ n =

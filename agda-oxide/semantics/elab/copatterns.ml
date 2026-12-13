@@ -29,7 +29,7 @@ type part = {
 let projected (_, _, lhs) = match lhs with Lhs_field _ -> true | _ -> false
 
 (* A split can determine that just one branch returns a record. Group
-   adjacent projections with identical argument patterns into a copattern
+   projections with identical argument patterns into a copattern
    lambda checked at the refined branch type. Keep all field patterns
    and bodies for the ordinary projection planner. *)
 let mixed_branches e ctx clauses =
@@ -81,23 +81,90 @@ let mixed_branches e ctx clauses =
     in
     { Parse.patterns; body = clause.rhs }
   in
-  let rec collect name arguments fields = function
-    | (_, clause, Lhs_field (Lhs_name (other, _, args), ids, token, after))
+  (* Cross another branch only when the first differing argument
+     selects distinct constructors of the same datatype. An ordinary
+     clause or a possibly overlapping pattern remains a barrier. *)
+  let constructor = function
+    | Mixfix.Leaf ({ Parse.form = Parse.Ident | Parse.Paren _; _ } as atom) -> (
+        match pattern_of e ctx atom with
+        | P_con ([ id ], _, _) -> Some id
+        | _ -> None)
+    | _ -> None
+  in
+  let rec disjoint left right =
+    Core.tick e.core;
+    match (left, right) with
+    | a :: more, b :: rest when same a b -> disjoint more rest
+    | a :: _, b :: _ -> (
+        match (constructor a, constructor b) with
+        | Some x, Some y when x <> y ->
+            (constructor_of e x).datatype = (constructor_of e y).datatype
+        | _ -> false)
+    | _ -> false
+  in
+  (* One field can spell out a leading implicit parameter. Keep that
+     pattern for the regular telescope check, and never introduce
+     its name into a field that already uses the spelling. *)
+  let explicit_name = function
+    | Mixfix.Leaf
+        {
+          Parse.form =
+            Parse.Braces
+              { form = Parse.Named (_, ({ form = Parse.Ident; _ } as atom)); _ };
+          _;
+        }
       :: rest
-      when String.equal name other && List.equal same arguments args ->
-        collect name arguments
-          (field args clause ids token after :: fields)
-          rest
-    | rest -> (List.rev fields, rest)
+      when atom.first = atom.last
+           && match pattern_of e ctx atom with P_var _ -> true | _ -> false ->
+        Some (text e atom.first, rest)
+    | _ -> None
+  in
+  let absent name (clause : Parse.clause) =
+    let unused (expr : Parse.expr) =
+      let rec check i =
+        Core.tick e.core;
+        i > expr.last || ((not (String.equal name (text e i))) && check (i + 1))
+      in
+      check expr.first
+    in
+    unused clause.lhs && Option.fold ~none:true ~some:unused clause.rhs
+  in
+  let merge arguments previous args clause =
+    if List.equal same arguments args then Some arguments
+    else
+      match (explicit_name arguments, explicit_name args) with
+      | Some (name, rest), None
+        when List.equal same rest args && absent name clause ->
+          Some arguments
+      | None, Some (name, rest)
+        when List.equal same arguments rest
+             && List.for_all (absent name) previous ->
+          Some args
+      | _ -> None
+  in
+  let rec collect name arguments previous fields skipped = function
+    | ((_, clause, Lhs_field (Lhs_name (other, _, args), ids, token, after)) as
+       entry)
+      :: rest as all
+      when String.equal name other -> (
+        match merge arguments previous args clause with
+        | Some arguments ->
+            collect name arguments (clause :: previous)
+              (field args clause ids token after :: fields)
+              skipped rest
+        | None when disjoint arguments args ->
+            collect name arguments previous fields (entry :: skipped) rest
+        | None -> (arguments, List.rev fields, List.rev_append skipped all))
+    | rest -> (arguments, List.rev fields, List.rev_append skipped rest)
   in
   let rec group acc = function
     | [] -> List.rev acc
-    | ( token,
-        clause,
-        Lhs_field ((Lhs_name (name, _, args) as root), ids, at, after) )
+    | (token, clause, Lhs_field (Lhs_name (name, head, args), ids, at, after))
       :: rest ->
-        let fields, rest =
-          collect name args [ field args clause ids at after ] rest
+        let args, fields, rest =
+          collect name args [ clause ]
+            [ field args clause ids at after ]
+            [] rest
         in
         let rhs =
           {
@@ -106,7 +173,10 @@ let mixed_branches e ctx clauses =
             form = Parse.Ext_lambda (None, fields);
           }
         in
-        group ((token, { clause with rhs = Some rhs }, root) :: acc) rest
+        group
+          ((token, { clause with rhs = Some rhs }, Lhs_name (name, head, args))
+          :: acc)
+          rest
     | (token, _, Lhs_field _) :: _ ->
         unsupported e token "a nested mixed projection"
     | entry :: rest -> group (entry :: acc) rest

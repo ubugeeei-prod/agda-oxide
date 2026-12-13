@@ -351,6 +351,107 @@ f (test (suc m)) n = |}
         "termination checking failed for test";
       rejects ~bare:true ~options (source second first)
         "termination checking failed for test");
+  let interleaved =
+    {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+record R : Set where
+  constructor mk
+  field f g : Nat
+test : Nat → Nat → R
+test zero m = mk m zero
+R.f (test (suc n) zero) = n
+|}
+  in
+  it "should collect interleaved fields across disjoint constructor branches"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let partial =
+        interleaved
+        ^ {|
+R.f (test (suc n) (suc m)) = m
+R.g (test (suc n) zero) = suc n
+|}
+      in
+      let complete = partial ^ "R.g (test (suc n) (suc m)) = n\n" in
+      let laws =
+        {|
+left : test 3 0 ≡ mk 2 3
+left = refl
+right : test 3 2 ≡ mk 1 2
+right = refl
+|}
+      in
+      accepts ~bare:true ~options (complete ^ laws);
+      rejects ~bare:true ~options partial "no clause defines the field g";
+      (* Agda warns about the duplicate, checks its body and keeps the first. *)
+      let duplicate body =
+        complete ^ "R.g (test (suc n) zero) = " ^ body ^ "\n"
+      in
+      accepts ~bare:true ~options (duplicate "n" ^ laws);
+      rejects ~bare:true ~options (duplicate "Set") "Set₁ !=< Nat");
+  it "should keep overlapping clauses and distinct pattern binders apart"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let blocked clauses =
+        rejects ~bare:true ~options (interleaved ^ clauses)
+          "incomplete pattern matching"
+      in
+      blocked {|
+test (suc n) m = mk n m
+R.g (test (suc n) zero) = suc n
+|};
+      (* The earlier catchall gives g the value zero at (3, 0). *)
+      blocked
+        {|
+R.g (test (suc n) m) = m
+R.g (test (suc n) zero) = suc n
+R.f (test (suc n) (suc m)) = m
+R.g (test (suc n) (suc m)) = n
+wrong : test 3 0 ≡ mk 2 3
+wrong = refl
+|};
+      (* The binder n of the first clause is not in scope under k. *)
+      blocked
+        {|
+R.f (test (suc n) (suc m)) = m
+R.g (test (suc k) zero) = suc n
+R.g (test (suc n) (suc m)) = n
+|});
+  it "should share a written implicit pattern without capturing another field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source ?(outer = "") first second =
+        {|
+open import Agda.Builtin.Nat
+record R (A : Set) : Set where
+  constructor mk
+  field f g : A → A
+|}
+        ^ outer
+        ^ {|
+test : {A : Set} → Nat → R A
+test zero = mk (λ x → x) (λ x → x)
+R.f (test |}
+        ^ first ^ "\nR.g (test " ^ second ^ "\n"
+      in
+      let plain = "(suc n)) = λ x → x" in
+      let named = "{A = A} (suc n)) = λ (x : A) → x" in
+      let unbound = "(suc n)) = λ (x : A) → x" in
+      accepts ~bare:true ~options (source plain named);
+      accepts ~bare:true ~options (source named plain);
+      accepts ~bare:true ~options
+        (source plain "{A = B} (suc n)) = λ (x : B) → x");
+      rejects ~bare:true ~options
+        (source plain "{B = A} (suc n)) = λ (x : A) → x")
+        "unexpected hidden argument pattern";
+      rejects ~bare:true ~options (source unbound named) "not in scope: A";
+      rejects ~bare:true ~options
+        (source ~outer:"A : Set\nA = Nat\n" unbound named)
+        "Nat !=< A";
+      rejects ~bare:true ~options
+        (source plain "{A = A} (suc n)) = λ (x : A) → zero")
+        "Nat !=< A");
   it "should preserve qualified fields when grouping mixed clauses" (fun () ->
       let source rhs =
         {|

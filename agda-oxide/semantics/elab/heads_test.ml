@@ -4,6 +4,24 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should infer the motive before inserting a base case's hidden arguments"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source result =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+data One : Set where
+  point : One
+elim : {P : One → Set} → P point → (x : One) → P x
+elim d point = d
+base : {A : Set} {a b : A} → Nat → a ≡ b → a ≡ b
+base n p = p
+lemma : One → {a b : Nat} → Nat → a ≡ b → |}
+        ^ result ^ "\nlemma = elim base\n"
+      in
+      accepts ~bare:true ~options (source "a ≡ b");
+      rejects ~bare:true ~options (source "b ≡ a") "!=<");
   it "should infer a nested lambda's argument from a later operand" (fun () ->
       let functions =
         {|

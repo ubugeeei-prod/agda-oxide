@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Truncation](history/2026_12_13_truncation/README.md) checks five
+additional upstream modules, bringing the total to 504.
+
 [Mixed fields](history/2026_12_13_mixed_fields/README.md)
 checks dependent inverse laws and rejects recursive projections.
 
