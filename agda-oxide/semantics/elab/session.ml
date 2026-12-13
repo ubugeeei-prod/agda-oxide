@@ -21,6 +21,8 @@ module Record_boundary = struct
     record : int;
     info : datatype;
     auxiliaries : int array;
+    (* Field helpers whose two endpoints were checked in their with-branches. *)
+    by_clause : int list;
   }
 end
 

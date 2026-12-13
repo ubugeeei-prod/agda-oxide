@@ -905,6 +905,72 @@ rebuild x = p
       accepts ~bare:true ~options (path "force (x i)");
       rejects ~bare:true ~options (path "false") "at the endpoint i0";
       rejects ~bare:true ~options (path "r") "!=<");
+  it "should check coinductive path endpoints in each with clause" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe --guardedness #-}\n" in
+      let path recursive last =
+        {|
+open import Agda.Primitive
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+data Step (A : Set) : Set where
+  done : Step A
+  next : A → Step A
+record R : Set where
+  coinductive
+  field force : Step R
+open R
+pred : R → Step R → R
+pred x done = x
+pred x (next y) = y
+pass : R → R
+pass x = x
+lift : (r s : R) → force r ≡ force s → r ≡ s
+lift r s p i .force with force r | force s
+... | done | done = done
+... | next x | next y = next (|}
+        ^ recursive ^ ")\n... | next x | done = p i\n" ^ last
+      in
+      let recursive = "lift x y (λ j → force (pred x (p j))) i" in
+      let last = "... | done | next y = p i\n" in
+      accepts ~bare:true ~options
+        (path recursive last
+       ^ {|
+empty : R
+force empty = done
+compute : (i : I) → force (lift empty empty (λ _ → done) i) ≡ done
+compute i = λ _ → done
+|}
+        );
+      rejects ~bare:true ~options
+        (path "lift y y (λ _ → force y) i" last)
+        "at the endpoint i0";
+      rejects ~bare:true ~options
+        (path "lift x x (λ _ → force x) i" last)
+        "at the endpoint i1";
+      rejects ~bare:true ~options (path recursive "")
+        "incomplete pattern matching";
+      rejects ~bare:true ~options
+        (path ("pass (" ^ recursive ^ ")") last)
+        "termination checking failed");
+  it "should still check adjacent fields after a projected with" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe --guardedness #-}\n" in
+      let path rhs =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+record R : Set where
+  coinductive
+  field first second : Bool
+open R
+line : (r : R) → r ≡ r
+line r i .first with first r
+... | true = true
+... | false = false
+line r i .second = |}
+        ^ rhs ^ "\n"
+      in
+      accepts ~bare:true ~options (path "second r");
+      rejects ~bare:true ~options (path "first r") "at the endpoint i0");
   it "should check coinductive path faces after guardedness" (fun () ->
       let options = "{-# OPTIONS --cubical --safe --guardedness #-}\n" in
       let path left right clauses =

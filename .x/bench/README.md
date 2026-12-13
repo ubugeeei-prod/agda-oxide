@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Bounded conaturals](history/2026_12_13_conatural_bounds/README.md)
+checks both projected endpoints in with-branches and brings the upstream total to 479.
+
 [Composition comparison cost](history/2026_12_13_composition_cost/README.md)
 records the memory regression, the bounded rerun and 18 retained successes.
 

@@ -333,7 +333,7 @@ let pending_path_domain e ctx domain body =
 (* [written_in]: a postponed definition is checked again in the scope its
    clauses are written in. *)
 let rec define_function ?(trailing = As_written) ?written_in ?field_modules
-    ?(defer_metas = false) e ctx id token nodes =
+    ?(defer_metas = false) ?(boundaries = []) e ctx id token nodes =
   let written = Option.value written_in ~default:(current_scope e) in
   let postpone =
     e.nesting = 0
@@ -396,9 +396,13 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
     | _ -> false
   in
   (* A postponed helper could publish its module outside its field
-     group. Keep helpers with named clauses in the group's scope. *)
+     group. Keep helpers with named clauses in the group's scope.
+     A projected with-clause must also discharge its endpoints before
+     returning to the field planner. *)
   let postpone =
-    (postpone || pending_telescope) && Option.is_none field_modules
+    boundaries = []
+    && (postpone || pending_telescope)
+    && Option.is_none field_modules
   in
   let rows =
     List.map
@@ -429,7 +433,7 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
       inherited = [];
       owner = id;
       owner_token = token;
-      boundaries = [];
+      boundaries;
     }
   in
   let compile_here () =
@@ -812,14 +816,29 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
            mine
     in
     let field_modules = if named then Some (ref []) else field_modules in
+    let by_clause = ref [] in
     Copatterns.define e id parts (fun (part : Copatterns.part) ->
-        define_group ?field_modules ~allow_named ~defer_metas:defer
-          ~path_field:(path_field || boundaries <> [])
-          e ctx part.auxiliary part.name part.token part.clauses);
+        match boundaries with
+        | [ face ]
+          when face.later = 0 && (not part.irrelevant)
+               && not (List.exists Copatterns.projected part.clauses) ->
+            let nodes =
+              build_nodes ~allow_named e ctx part.name part.clauses None
+            in
+            let faces = Copatterns.with_boundary e face part nodes in
+            define_function ?field_modules ~defer_metas:defer ~boundaries:faces
+              ~trailing:(if e.shadowing then Let_binding else As_written)
+              e ctx part.auxiliary part.token nodes;
+            if faces <> [] then by_clause := part.auxiliary :: !by_clause
+        | _ ->
+            define_group ?field_modules ~allow_named ~defer_metas:defer
+              ~path_field:(path_field || boundaries <> [])
+              e ctx part.auxiliary part.name part.token part.clauses);
     Copatterns.refute_missing e head missing;
     List.iter
-      (fun face ->
-        if Ids.mem e.session.coinductive face.Record_boundary.record then
+      (fun (face : Record_boundary.t) ->
+        let face = { face with by_clause = !by_clause } in
+        if Ids.mem e.session.coinductive face.record then
           e.coinductive_faces <- (head, face) :: e.coinductive_faces
         else Copatterns.check_boundary e head face)
       boundaries;

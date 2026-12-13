@@ -16,6 +16,7 @@ open Patterns
    projection runs the function of that field. *)
 
 type part = {
+  index : int;
   auxiliary : int;
   name : string;
   token : int;
@@ -465,6 +466,7 @@ let plan ~path_field e (ctx : ctx) id name head
               record = data;
               info;
               auxiliaries;
+              by_clause = [];
             })
           boundaries
   in
@@ -475,6 +477,7 @@ let plan ~path_field e (ctx : ctx) id name head
          (fun left right -> Int.compare left.first right.first)
          (List.init count (fun index ->
               {
+                index;
                 auxiliary = auxiliaries.(index);
                 name = auxiliary_name index;
                 token = tokens.(index);
@@ -483,6 +486,30 @@ let plan ~path_field e (ctx : ctx) id name head
                 last = last.(index);
                 clauses = List.rev groups.(index);
               })) )
+
+(* Abstract projected endpoints together with the scrutinees. Comparing
+   the compiled helper at a neutral projection loses the branch refinement.
+   A single variable-only parent preserves the interval slot from the
+   record telescope. Other patterns still use the compiled boundary. *)
+let with_boundary e (face : Record_boundary.t) (part : part) = function
+  | [ (node : node) ]
+    when node.withs <> []
+         && List.for_all
+              (fun (arg : arg_pattern) ->
+                match arg.pattern with P_var _ | P_wild -> true | _ -> false)
+              node.patterns ->
+      let project value =
+        Core.project e.core value part.index face.info.projections.(part.index)
+      in
+      [
+        {
+          interval_slot = face.outer.level;
+          abstracted_at = None;
+          at_zero = project face.left;
+          at_one = project face.right;
+        };
+      ]
+  | _ -> []
 
 (* A field of a path may have clauses matching its first argument. A
    generic natural leaves both applications stuck. Replay the two
@@ -608,6 +635,7 @@ let check_boundary e head
       record;
       info;
       auxiliaries;
+      by_clause;
     } =
   (* Descend only through fields themselves defined by copatterns.
      A whole no-eta value at the same type still needs conversion. *)
@@ -684,7 +712,13 @@ let check_boundary e head
             | _ -> raise (Internal "record constructor telescope")
           in
           telescope := instantiate_pi e !telescope field;
-          if not (irrelevant_field info index) then (
+          let rec checked = function
+            | [] -> false
+            | helper :: rest ->
+                Core.tick e.core;
+                helper = auxiliaries.(index) || checked rest
+          in
+          if not (irrelevant_field info index || checked by_clause) then (
             let target = Core.project e.core expected index projection in
             Core.set_origin e.core head;
             let typed () =
