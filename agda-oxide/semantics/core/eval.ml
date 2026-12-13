@@ -805,7 +805,7 @@ let constant_line value =
    plain binders up to the fresh point, without inspecting any operand.
    A later projection still opens the original family. *)
 let applied_record_family st family =
-  let applied id arity =
+  let applied st id arity =
     arity > 0 && id >= 0 && id < st.Term.global_count && id <> st.faces.path
     &&
     let global = st.globals.(id) in
@@ -815,34 +815,34 @@ let applied_record_family st family =
         && data.parameters = arity
     | _ -> false
   in
-  let rec arguments id arity = function
-    | Term.EApp _ :: rest when arity < 32 -> arguments id (arity + 1) rest
-    | [] -> applied id arity
+  let rec arguments st id arity = function
+    | Term.EApp _ :: rest when arity < 32 -> arguments st id (arity + 1) rest
+    | [] -> applied st id arity
     | _ -> false
   in
-  let rec record arity = function
-    | Term.App (fn, _) when arity < 32 -> record (arity + 1) fn
-    | Term.Def id -> applied id arity
+  let rec record st arity = function
+    | Term.App (fn, _) when arity < 32 -> record st (arity + 1) fn
+    | Term.Def id -> applied st id arity
     | _ -> false
   in
-  let rec bind remaining spine tree =
+  let rec bind st remaining spine tree =
     match (spine, tree) with
-    | [], Term.Bind (Term.Body body) -> record 0 body
+    | [], Term.Bind (Term.Body body) -> record st 0 body
     | Term.EApp _ :: rest, Term.Bind subtree when remaining > 0 ->
-        bind (remaining - 1) rest subtree
+        bind st (remaining - 1) rest subtree
     | _ -> false
   in
   match family with
   | Term.VLam (_, { Term.env = [ Term.VDef (id, spine) ]; body = Term.Var 1 })
     ->
-      arguments id 0 spine
-  | Term.VLam (_, closure) -> record 0 closure.body
+      arguments st id 0 spine
+  | Term.VLam (_, closure) -> record st 0 closure.body
   | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (
       let global = st.globals.(id) in
       match global.Term.definition with
       | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
         when not global.sealed ->
-          bind 31 spine tree
+          bind st 31 spine tree
       | _ -> false)
   | _ -> false
 
@@ -3870,6 +3870,11 @@ and variable_bound st live value =
       levels := bounds)
     else seen := Array.make 256 (Term.VLit (Term.Nat 0))
   in
+  let rec find keys value i stop =
+    if i = stop then -1
+    else if keys.(i) == value then i
+    else find keys value (i + 1) stop
+  in
   let rec go bound value =
     Term.tick st;
     Term.enter st;
@@ -3879,7 +3884,30 @@ and variable_bound st live value =
         visit bound value)
       else (
         if Array.length !seen = 0 then start ();
-        if Array.length !levels <> 0 then shared bound value
+        if Array.length !levels <> 0 then (
+          (* Rebuilt families repeatedly collide in the bounded hash. Keep four
+             recent results per bucket, in the original 256 slots. A leaf cannot
+             save a step on the next visit. Only publish after the walk returns. *)
+          match value with
+          | Term.VRigid (_, [])
+          | Term.VDef (_, [])
+          | Term.VLit _
+          | Term.VCon (_, []) ->
+              visit bound value
+          | _ ->
+              let keys = !seen and bounds = !levels in
+              let slot = Hashtbl.hash value land 63 * 4 in
+              let hit = find keys value slot (slot + 4) in
+              if hit >= 0 then Int.max bound bounds.(hit)
+              else
+                let before = st.fuel in
+                let result = visit 0 value in
+                if st.fuel < before then (
+                  Array.blit keys slot keys (slot + 1) 3;
+                  Array.blit bounds slot bounds (slot + 1) 3;
+                  keys.(slot) <- value;
+                  bounds.(slot) <- result);
+                Int.max bound result)
         else
           let index = Hashtbl.hash value land 255 in
           if !seen.(index) == value then bound
@@ -3890,32 +3918,6 @@ and variable_bound st live value =
     in
     st.depth <- st.depth - 1;
     bound
-  (* Rebuilt families repeatedly collide in the bounded hash. Keep four
-     recent results per bucket, in the original 256 slots. A leaf cannot
-     save a step on the next visit. Only publish after the walk returns. *)
-  and shared bound value =
-    match value with
-    | Term.VRigid (_, []) | Term.VDef (_, []) | Term.VLit _ | Term.VCon (_, [])
-      ->
-        visit bound value
-    | _ ->
-        let keys = !seen and bounds = !levels in
-        let slot = Hashtbl.hash value land 63 * 4 in
-        let hit = find keys value slot (slot + 4) in
-        if hit >= 0 then Int.max bound bounds.(hit)
-        else
-          let before = st.fuel in
-          let result = visit 0 value in
-          if st.fuel < before then (
-            Array.blit keys slot keys (slot + 1) 3;
-            Array.blit bounds slot bounds (slot + 1) 3;
-            keys.(slot) <- value;
-            bounds.(slot) <- result);
-          Int.max bound result
-  and find keys value i stop =
-    if i = stop then -1
-    else if keys.(i) == value then i
-    else find keys value (i + 1) stop
   and visit bound value =
     (* The original transport and its eliminations bound every free
        variable in the projected function. Keep the body suspended. *)
