@@ -512,11 +512,11 @@ let with_boundary e (face : Record_boundary.t) (part : part) = function
   | _ -> []
 
 (* A field of a path may have clauses matching its first argument. A
-   generic natural leaves both applications stuck. Replay the two
+   neutral argument can leave both applications stuck. Replay the
    branches only when the field's tree really splits on this binder.
    Earlier record patterns must be irrefutable. Count environment
    slots separately from arguments, since aliases and fields add slots. *)
-let splits_natural e auxiliary before data =
+let field_split e auxiliary before data =
   let rec walk count size last tree =
     Core.tick e.core;
     match tree with
@@ -524,29 +524,30 @@ let splits_natural e auxiliary before data =
     | Bound (Var _, rest) -> walk count (size + 1) last rest
     | Split { slot; data = owner; branches; index_refinements = None }
       when owner = data && count = before + 1 && slot = last ->
-        let covers id fields =
-          let info = Core.constructor_info e.core id in
-          info.datatype = owner
-          &&
-          match Iarray.get branches info.ordinal with
-          | Some (n, _) -> n = fields
-          | None -> false
-        in
-        Iarray.length branches = 2
-        && covers e.core.nat_zero 0 && covers e.core.nat_suc 1
+        Some branches
     | Split { data; branches; index_refinements = None; _ }
       when Core.eta_record e.core data && Iarray.length branches = 1 -> (
         match Iarray.get branches 0 with
         | Some (fields, rest) -> walk count (size + fields) last rest
-        | None -> false)
-    | _ -> false
+        | None -> None)
+    | _ -> None
   in
-  e.core.nat_zero >= 0 && e.core.nat_suc >= 0
-  && builtin e "NATURAL" = Some data
-  &&
   match (Core.global e.core auxiliary).definition with
   | Function { tree = Some tree; _ } -> walk 0 0 (-1) tree
-  | _ -> false
+  | _ -> None
+
+let covers_naturals e data branches =
+  let covers id fields =
+    let info = Core.constructor_info e.core id in
+    info.datatype = data
+    &&
+    match Iarray.get branches info.ordinal with
+    | Some (n, _) -> n = fields
+    | None -> false
+  in
+  e.core.nat_zero >= 0 && e.core.nat_suc >= 0
+  && Iarray.length branches = 2
+  && covers e.core.nat_zero 0 && covers e.core.nat_suc 1
 
 (* A case tree that splits the variable at [slot], of type [type_], down
    to an empty datatype: the variable itself, or a field of a record with
@@ -751,25 +752,56 @@ let check_boundary e head
                               typed ()
                           | _ -> Core.equate e.core ctx.level field target))
                   | VPi (binder, input, codomain) -> (
-                      match Core.force e.core input with
-                      | VDef (data, [])
-                        when (not binder.irrelevant)
-                             && splits_natural e auxiliaries.(index)
-                                  (ctx.level + 1) data ->
-                          let check_at (scope : ctx) argument =
-                            Core.equate_argument e.core
-                              ~variable_type:(stack_ fun slot ->
-                                slot_type scope slot)
-                              scope.level
-                              (Core.instantiate e.core codomain argument)
-                              (Core.apply e.core field argument)
-                              (Core.apply e.core target argument) [@nontail]
-                          in
+                      let check_at (scope : ctx) argument =
+                        Core.equate_argument e.core
+                          ~variable_type:(stack_ fun slot ->
+                            slot_type scope slot)
+                          scope.level
+                          (Core.instantiate e.core codomain argument)
+                          (Core.apply e.core field argument)
+                          (Core.apply e.core target argument) [@nontail]
+                      in
+                      let split =
+                        match Core.force e.core input with
+                        | VDef (data, spine)
+                          when (not binder.irrelevant)
+                               && (builtin e "NATURAL" = Some data
+                                  || Ids.mem e.session.higher_inductive data) ->
+                            Option.map
+                              (fun branches -> (data, spine, branches))
+                              (field_split e auxiliaries.(index) (ctx.level + 1)
+                                 data)
+                        | _ -> None
+                      in
+                      match split with
+                      | Some (data, [], branches)
+                        when builtin e "NATURAL" = Some data
+                             && covers_naturals e data branches ->
                           check_at ctx (VLit (Nat 0));
                           let successor =
                             VCon (e.core.nat_suc, [ VRigid (ctx.level, []) ])
                           in
                           check_at (bind e ctx "" binder input) successor
+                      | Some (data, spine, branches)
+                        when Ids.mem e.session.higher_inductive data
+                             && (Core.datatype_info e.core data).indices = 0 ->
+                          let cases =
+                            Indices.path_cases e ctx head ~direct:true data
+                              spine
+                          in
+                          if
+                            Array.length cases = 0
+                            || Array.length cases <> Iarray.length branches
+                          then raise Mismatch;
+                          Array.iteri
+                            (fun ordinal (_, count, outcome) ->
+                              Core.tick e.core;
+                              match (Iarray.get branches ordinal, outcome) with
+                              | Some (fields, _), Indices.Refined (scope, value)
+                                when fields = count ->
+                                  check_at scope value
+                              | _ -> raise Mismatch)
+                            cases
                       | _ -> (
                           match
                             outer_natural e ctx (ctx.level - later)

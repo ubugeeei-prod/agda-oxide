@@ -1559,7 +1559,18 @@ let check e group =
                       branch (Core.constructor_info core suc).ordinal
                         [ VLit (natural_pred number) ]
                   | _ -> None)
-              | (VRigid _ | VDef _) when Core.eta_record core data ->
+              | (VRigid _ | VDef _ | VBlocked _)
+                when Core.eta_record core data
+                     &&
+                     match scrutinee with
+                     | VBlocked (id, _, blocker) ->
+                         blocker = Core.undefined id
+                         && Hashtbl.find_opt component id = Some root
+                     | _ -> true ->
+                  (* The hidden tree of a recursive call blocks reduction,
+                     but an eta record still splits into projections.
+                     [branch] keeps the original call as the source of
+                     each field used by the selected clause. *)
                   let info = Core.datatype_info core data in
                   let fields = ref [] in
                   Array.iteri

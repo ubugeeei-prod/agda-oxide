@@ -471,6 +471,32 @@ square p i j .value = |}
       rejects ~options (square "p i") "at the endpoint i0";
       rejects ~options (square "p j") "at the endpoint i0";
       rejects ~options (square "p (primIMin i j)") "at the endpoint i1");
+  it "should compare a projected function on every line of its split" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let example payload =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+data S (A : Set) : Set where
+  n s : S A
+  line : A → n ≡ s
+record F : Set where
+  field run : S Bool → S Bool
+open F
+fix : Bool → F
+fix b .run n = n
+fix b .run s = s
+fix b .run (line a j) = line b j
+map : (x y : Bool) → x ≡ y → fix x ≡ fix y
+map x y p i .run n = n
+map x y p i .run s = s
+map x y p i .run (line a j) = line |}
+        ^ payload ^ " j\n"
+      in
+      accepts ~bare:true ~options (example "(p i)");
+      rejects ~bare:true ~options (example "y") "at the endpoint i0";
+      rejects ~bare:true ~options (example "x") "at the endpoint i1";
+      rejects ~bare:true ~options (example "a") "at the endpoint i0");
   it "should check projected endpoints without enabling record eta" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let line =

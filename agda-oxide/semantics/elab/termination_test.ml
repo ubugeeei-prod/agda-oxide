@@ -1317,6 +1317,44 @@ p (neg n) i = p (|}
       accepts ~bare:true ~options (source "pos");
       rejects ~bare:true ~options (source "neg")
         "termination checking failed for p");
+  it "should split an eta record returned by a blocked recursive call"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source record clause call =
+        "open import Agda.Builtin.Nat\n" ^ record
+        ^ "\nf : Nat → Point → Point\nf 0 x = x\n" ^ clause
+        ^ "\nf (suc (suc n)) x = " ^ call ^ "\n"
+      in
+      let pair =
+        {|
+open import Agda.Builtin.Sigma
+Point : Set
+Point = Σ Nat (λ _ → Nat)
+|}
+      in
+      let swap = "f 1 (x , y) = (y , x)" in
+      let nested = "f 1 (f (suc n) x)" in
+      let reject program =
+        rejects ~bare:true ~options program "termination checking failed for f"
+      in
+      accepts ~bare:true ~options (source pair swap nested);
+      accepts ~bare:true ~options
+        (source pair "f 1 (x , y) = (zero , zero)" "f 1 (f (suc (suc n)) x)");
+      reject (source pair swap "f 1 (f (suc (suc n)) x)");
+      reject (source pair swap "f 2 (f (suc n) x)");
+      reject
+        (source pair "f 1 (zero , y) = (zero , y)\nf 1 (suc a , y) = (a , y)"
+           nested);
+      reject
+        (source
+           {|
+record Point : Set where
+  no-eta-equality
+  pattern
+  constructor _,,_
+  field a b : Nat
+|}
+           "f 1 (x ,, y) = (y ,, x)" nested));
   it "should reduce away a call that selects a non-recursive clause" (fun () ->
       (* Agda's [tryReduceNonRecursiveClause]. Pinned Agda 2.8.0 accepts each
          of these: the arguments select a clause that mentions no function

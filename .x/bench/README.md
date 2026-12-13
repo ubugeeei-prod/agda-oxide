@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Loop adjunction](history/2026_12_13_loop_adjunction/README.md)
+checks the 482nd upstream module and two compiled mutations.
+
 [Nested pushout paths](history/2026_12_13_nested_pushout/README.md)
 checks the pushout and wedge bases, bringing the upstream total to 481.
 

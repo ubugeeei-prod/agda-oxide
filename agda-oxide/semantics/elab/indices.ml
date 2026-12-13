@@ -1005,6 +1005,89 @@ let applied_field e ~corner ~first ~limit slot arg =
         args
   | _ -> field arg
 
+(* Use the same point and path arguments to build a split and to
+   replay its branches at the boundary of a function-valued field. *)
+let path_cases e (outer : ctx) token ~direct data spine =
+  let parameters = arguments_of_spine spine in
+  let case constructor =
+    let fields = (constructor_of e constructor).fields in
+    let ctx, values, result = open_constructor e outer constructor parameters in
+    let value = VCon (constructor, values) in
+    match path_type e result with
+    | None -> (constructor, fields, Refined (ctx, value))
+    | Some (level, family, x, y) -> (
+        let fresh = function
+          | VRigid (slot, []) -> slot >= outer.level && slot < ctx.level
+          | _ -> false
+        in
+        (* A closed cell's faces have already been restricted to
+               earlier constructors at declaration time. *)
+        let closed = direct && fields = 0 && parameters = [] in
+        let face value = closed || fresh value in
+        let endpoint ~corner = function
+          | VCon (id, values) ->
+              (direct || (not corner)
+              || (fields = 0 && parameters = [] && values = []))
+              && (constructor_of e id).datatype = data
+          | VRigid (slot, [ EApp arg ]) when direct ->
+              applied_field e ~corner ~first:outer.level ~limit:ctx.level slot
+                arg
+          | value -> face value
+        in
+        let refuse () =
+          unsupported e token "pattern matching on higher inductive types"
+        in
+        let apply =
+          match builtin e "PATHAPPLY" with
+          | Some id -> id
+          | None -> raise (Internal "missing path application")
+        in
+        let open_path (ctx : ctx) value level family x y =
+          let point = VRigid (ctx.level, []) in
+          let ctx = bind e ctx "" (Core.explicit "") (interval_type e token) in
+          let value =
+            Core.apply_global e.core apply [ level; family; x; y; value; point ]
+          in
+          (ctx, value, Core.force e.core (Core.apply e.core family point))
+        in
+        let inner, value, target = open_path ctx value level family x y in
+        let finish (inner : ctx) value = function
+          | VDef (id, _) when id = data ->
+              (constructor, inner.level - outer.level, Refined (inner, value))
+          | _ -> refuse ()
+        in
+        match path_type e target with
+        | None ->
+            if not (endpoint ~corner:false x && endpoint ~corner:false y) then
+              refuse ();
+            finish inner value target
+        | Some (level, family, a, b) -> (
+            if
+              not
+                ((direct || (fields = 0 && parameters = []))
+                && endpoint ~corner:true a && endpoint ~corner:true b)
+            then refuse ();
+            let inner, value, target = open_path inner value level family a b in
+            match path_type e target with
+            | None -> finish inner value target
+            | Some _ ->
+                if not (face x && face y && face a && face b) then refuse ();
+                (* Further faces come from fields or closed constant paths. *)
+                let rec higher inner value target =
+                  Core.tick e.core;
+                  match path_type e target with
+                  | None -> finish inner value target
+                  | Some (level, family, c, d) ->
+                      if not (face c && face d) then refuse ();
+                      let inner, value, target =
+                        open_path inner value level family c d
+                      in
+                      higher inner value target
+                in
+                higher inner value target))
+  in
+  Array.map case (Core.datatype_info e.core data).constructors
+
 (* Split the newest argument or a field of its refined constructor.
    Keep the path application so that restricting an interval computes
    its face. Index unification and emptiness never use this split. *)
@@ -1026,95 +1109,11 @@ let recursive_path_cases e (p : problem) variable token =
                         mentions e p.ctx variable value
                     | _ -> false))
             | _ -> false) ->
-      let direct = direct_argument p variable in
-      let parameters = arguments_of_spine spine in
-      let case constructor =
-        let fields = (constructor_of e constructor).fields in
-        let ctx, values, result =
-          open_constructor e p.ctx constructor parameters
-        in
-        let value = VCon (constructor, values) in
-        match path_type e result with
-        | None -> (constructor, fields, Refined (ctx, value))
-        | Some (level, family, x, y) -> (
-            let fresh = function
-              | VRigid (slot, []) -> slot >= p.ctx.level && slot < ctx.level
-              | _ -> false
-            in
-            (* A closed cell's faces have already been restricted to
-               earlier constructors at declaration time. *)
-            let closed = direct && fields = 0 && parameters = [] in
-            let face value = closed || fresh value in
-            let endpoint ~corner = function
-              | VCon (id, values) ->
-                  (direct || (not corner)
-                  || (fields = 0 && parameters = [] && values = []))
-                  && (constructor_of e id).datatype = data
-              | VRigid (slot, [ EApp arg ]) when direct ->
-                  applied_field e ~corner ~first:p.ctx.level ~limit:ctx.level
-                    slot arg
-              | value -> face value
-            in
-            let refuse () =
-              unsupported e token "pattern matching on higher inductive types"
-            in
-            let apply =
-              match builtin e "PATHAPPLY" with
-              | Some id -> id
-              | None -> raise (Internal "missing path application")
-            in
-            let open_path (ctx : ctx) value level family x y =
-              let point = VRigid (ctx.level, []) in
-              let ctx =
-                bind e ctx "" (Core.explicit "") (interval_type e token)
-              in
-              let value =
-                Core.apply_global e.core apply
-                  [ level; family; x; y; value; point ]
-              in
-              (ctx, value, Core.force e.core (Core.apply e.core family point))
-            in
-            let inner, value, target = open_path ctx value level family x y in
-            let finish (inner : ctx) value = function
-              | VDef (id, _) when id = data ->
-                  ( constructor,
-                    inner.level - p.ctx.level,
-                    Refined (inner, value) )
-              | _ -> refuse ()
-            in
-            match path_type e target with
-            | None ->
-                if not (endpoint ~corner:false x && endpoint ~corner:false y)
-                then refuse ();
-                finish inner value target
-            | Some (level, family, a, b) -> (
-                if
-                  not
-                    ((direct || (fields = 0 && parameters = []))
-                    && endpoint ~corner:true a && endpoint ~corner:true b)
-                then refuse ();
-                let inner, value, target =
-                  open_path inner value level family a b
-                in
-                match path_type e target with
-                | None -> finish inner value target
-                | Some _ ->
-                    if not (face x && face y && face a && face b) then refuse ();
-                    (* Further faces come from fields or closed constant paths. *)
-                    let rec higher inner value target =
-                      Core.tick e.core;
-                      match path_type e target with
-                      | None -> finish inner value target
-                      | Some (level, family, c, d) ->
-                          if not (face c && face d) then refuse ();
-                          let inner, value, target =
-                            open_path inner value level family c d
-                          in
-                          higher inner value target
-                    in
-                    higher inner value target))
-      in
-      Some (data, Array.map case (Core.datatype_info e.core data).constructors)
+      Some
+        ( data,
+          path_cases e p.ctx token
+            ~direct:(direct_argument p variable)
+            data spine )
   | _ -> None
 
 (* Whether a constructor gives no value of the type it is tried for. Either
