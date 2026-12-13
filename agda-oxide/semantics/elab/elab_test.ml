@@ -3097,6 +3097,58 @@ module _ (d c : Level) (A : Set d) (B : Set c) (f : A → A → B) (u : A) where
       rejects_reduced
         "partial : (A : I → Set) → I → A i0 → A i1\npartial A = transp A\n"
         "transp must be fully applied");
+  it "should peel one successor only across an entire composition" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source left base right =
+        {|
+open import Agda.Primitive.Cubical renaming (primHComp to hcomp)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+join : {x : Nat} → x ≡ x → x ≡ x → x ≡ x → x ≡ x
+join p q r i = hcomp (λ { j (i = i0) → p j ; j (i = i1) → r j }) (q i)
+step : {x : Nat} → x ≡ x → suc x ≡ suc x
+step p i = suc (p i)
+test : {x : Nat} (p q r : x ≡ x) (s : suc x ≡ suc x) (i : I)
+     → join |}
+        ^ left ^ " " ^ base ^ " " ^ right
+        ^ {| i ≡ suc (join p q r i)
+test p q r s i j = suc (join p q r i)
+|}
+      in
+      let p, q, r = ("(step p)", "(step q)", "(step r)") in
+      Source_cases.accepts ~bare:true ~options (source p q r);
+      let wrong left base right =
+        Source_cases.rejects ~bare:true ~options (source left base right)
+          "at the endpoint i0"
+      in
+      (* All corners agree, including for the arbitrary loop s. *)
+      wrong q q r;
+      wrong p r r;
+      wrong p q p;
+      wrong "s" q r;
+      wrong p "s" r;
+      wrong p q "s");
+  it "should keep a natural index and transport its dependent payload"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source payload =
+        {|
+open import Agda.Primitive using (Level; lsuc)
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+record Family (ℓ : Level) : Set (lsuc ℓ) where
+  field at : Nat → Set ℓ
+open Family
+data Pack {ℓ : Level} (X : Family ℓ) : Set ℓ where
+  inj : {n : Nat} → at X n → Pack X
+test : ∀ {ℓ} (X : Family ℓ) (n : Nat) (x : at X n)
+     → primTransp (λ _ → Pack X) i0 (inj {n = n} x) ≡ inj {n = n} |}
+        ^ payload ^ "\ntest X n x i = inj {n = n} " ^ payload ^ "\n"
+      in
+      Source_cases.accepts ~bare:true ~options
+        (source "(primTransp (λ _ → at X n) i0 x)");
+      Source_cases.rejects ~bare:true ~options (source "x") "at the endpoint i0");
   it "should reduce hcomp and check its base against its sides" (fun () ->
       let composition =
         interval

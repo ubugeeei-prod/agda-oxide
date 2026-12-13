@@ -2823,6 +2823,45 @@ module TransportScope where
   merge-fresh previous {xs = xs} live refl =
     ≤-trans (fresh live) (second previous (bound xs))
 
+-- A composition wall opens a coordinate and then a proof argument.
+-- At quotation depth size + 2, a level x has index suc size - x.
+-- The two new slots occupy 0 and 1, even when the extent variable
+-- was absent from the captured environment.
+module SuccessorWall where
+  open TransportScope
+
+  size : ℕ → List (Maybe ℕ) → ℕ
+  size i xs = larger (suc i) (bound xs)
+
+  proof-slot : ∀ n → suc n - suc n ≡ 0
+  proof-slot zero = refl
+  proof-slot (suc n) = proof-slot n
+
+  coordinate-slot : ∀ n → suc n - n ≡ 1
+  coordinate-slot zero = refl
+  coordinate-slot (suc n) = coordinate-slot n
+
+  older : ∀ x n → suc x ≤ n → 2 ≤ suc n - x
+  older zero (suc n) _ = s≤s (s≤s z≤n)
+  older (suc x) (suc n) (s≤s p) = older x n p
+
+  extent : ∀ i xs → 2 ≤ suc (size i xs) - i
+  extent i xs = older i (size i xs) (first (suc i) (bound xs))
+
+  captured : ∀ i x xs → Live x xs → 2 ≤ suc (size i xs) - x
+  captured i x xs live = older x (size i xs)
+    (≤-trans (fresh live) (second (suc i) (bound xs)))
+
+  -- Removing the shared head preserves the compatibility required
+  -- of each wall with the base of the smaller composition.
+  peel : ∀ {x y} → suc x ≡ suc y → x ≡ y
+  peel refl = refl
+
+  compatible : (base : ℕ) (wall : Bool → ℕ)
+             → (∀ side → suc (wall side) ≡ suc base)
+             → ∀ side → wall side ≡ base
+  compatible base wall agrees side = peel (agrees side)
+
 -- The projection and field number must select the same field.
 -- Model the result of checking the record head and its application spine.
 -- Only a defined, unsealed eta record with a complete application spine

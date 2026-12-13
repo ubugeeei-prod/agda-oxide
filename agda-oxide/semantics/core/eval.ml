@@ -2672,8 +2672,59 @@ and transport_constructor st id names size face head parameters constructor
     | VDef (target, _) when target = head && remaining = 0 -> `Base
     | other -> `Stuck other
   in
+  (* At a fixed family parameter, a natural first field transports
+     constantly. Open the next domain at the actual number and move
+     the payload at the universe recorded on that arrow. Its context
+     may be larger than the line's, so close over the values directly. *)
+  let indexed_payload type_ =
+    let rec fixed = function
+      | [] -> true
+      | EApp (VRigid (i, [])) :: rest when i >= 0 && i < size ->
+          tick st;
+          fixed rest
+      | EApp (VLevel (_, [])) :: rest ->
+          tick st;
+          fixed rest
+      | _ -> false
+    in
+    match (fields, force st type_) with
+    | [ payload; index ], VPi (first, input, body)
+      when st.nat_suc >= 0
+           && (not (first.irrelevant || first.erased))
+           && st.operand_capture = None
+           && (not (rewriting_active st))
+           && fixed parameters -> (
+        match force st input with
+        | VDef (nat, []) when nat = (constructor_info st st.nat_suc).datatype
+          -> (
+            match force st (instantiate st body index) with
+            | VPi (binder, (VRigid (_, [ EApp _; EProj _ ]) as domain), result)
+              when not (binder.erased || binder.irrelevant) -> (
+                let move level =
+                  let constant v =
+                    VLam (explicit "i", { env = [ v ]; body = Var 1 })
+                  in
+                  enter st;
+                  let value =
+                    apply_global st id
+                      [ constant level; constant domain; face; payload ]
+                  in
+                  st.depth <- st.depth - 1;
+                  Some (VCon (constructor, [ value; index ]))
+                in
+                match binder.transport_levels with
+                | Closed_levels (d, _) -> move (VLevel (d, []))
+                | Open_levels (d, _) -> move (eval st result.env d)
+                | Unknown_levels -> None)
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
   let rec open_parameters type_ = function
-    | [] -> check (size + 1) type_ info.fields
+    | [] -> (
+        match indexed_payload type_ with
+        | Some value -> `Moved value
+        | None -> check (size + 1) type_ info.fields)
     | argument :: rest -> (
         tick st;
         match force st type_ with
@@ -2745,8 +2796,8 @@ and transport_glue st id names size kit la lt a side equiv base =
 (* [primHComp {ℓ} {A} {φ} u a] reduces as upstream [primTransHComp] does.
    It is [u i1 1=1] where [φ] is [i1]. At a function type whose domain is
    the interval or a type known to be in a universe, applied to [x], it is
-   [hcomp {B x} {φ} (λ i o → u i o x) (a x)]. Every other type keeps the
-   application stuck; decision 0608 records the rules. *)
+   [hcomp {B x} {φ} (λ i o → u i o x) (a x)]. Path and natural number
+   compositions have separate rules below. *)
 and composition st id names level type_ face sides base rest arguments =
   tick st;
   let face = force st face in
@@ -2852,7 +2903,76 @@ and composition st id names level type_ face sides base rest arguments =
                   0
               in
               apply_all st (eval st (environment b) body) rest)
+      | VDef (head, [])
+        when st.nat_suc >= 0 && st.faces.union >= 0 && rest = []
+             && head = (constructor_info st st.nat_suc).datatype
+             && (not (global st head).sealed)
+             && st.operand_capture = None
+             && not (rewriting_active st) ->
+          enter st;
+          let value =
+            compose_successors st id level type_ face sides (force st base)
+              arguments
+          in
+          st.depth <- st.depth - 1;
+          value
       | _ -> stuck ())
+
+(* A two-sided composition of successors at Nat has a common constructor
+   only when the base and both walls expose suc at a generic coordinate.
+   Keep both branches of the partial union and the original extent. *)
+and compose_successors st id level type_ face sides base arguments =
+  let stuck () = interval_stuck id arguments [ face; type_; base ] in
+  let positive v = match force st v with VRigid (i, []) -> i | _ -> -1 in
+  let negative v =
+    match interval_view st (force st v) with
+    | Interval_complement i -> positive i
+    | _ -> -1
+  in
+  let endpoints x y =
+    let i = positive x in
+    if i >= 0 && negative y = i then i
+    else
+      let j = positive y in
+      if j >= 0 && negative x = j then j else -1
+  in
+  match (interval_view st face, base) with
+  | Interval_join (x, y), VCon (c, [ pred ]) when c = st.nat_suc -> (
+      let index = endpoints x y in
+      if index < 0 then stuck ()
+      else
+        (* Open the wall above every live capture and the extent. The
+           proof binder sits one level above the wall's coordinate. *)
+        let size = max (index + 1) (transport_bound st sides) in
+        let wall = force st (apply st sides (VRigid (size, []))) in
+        match wall with
+        | VDef
+            ( u,
+              EApp rhs
+              :: EApp lhs
+              :: ([ EApp _; EApp b; EApp a; EApp _ ] as prefix) )
+          when u = st.faces.union && endpoints a b = index -> (
+            let decrease v =
+              match force st (apply st v (VRigid (size + 1, []))) with
+              | VCon (s, [ n ]) when s = st.nat_suc ->
+                  Some
+                    (Lam
+                       ( { (explicit "o") with irrelevant = true },
+                         quote_line st (size + 2) n ))
+              | _ -> None
+            in
+            match (decrease lhs, decrease rhs) with
+            | Some l, Some r ->
+                let head = quote_line st (size + 1) (VDef (u, prefix)) in
+                let body = App (App (head, l), r) in
+                charge st size;
+                let env = List.init size (fun i -> VRigid (size - i - 1, [])) in
+                let walls = VLam (explicit "j", { env; body }) in
+                VCon
+                  (c, [ apply_global st id [ level; type_; face; walls; pred ] ])
+            | _ -> stuck ())
+        | _ -> stuck ())
+  | _ -> stuck ()
 
 (* [primComp {ℓ} A {φ} u a] is [u i1 1=1] where [φ] is [i1]. Otherwise it is
    upstream's [mkComp]:
