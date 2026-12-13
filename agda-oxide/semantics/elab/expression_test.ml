@@ -35,6 +35,57 @@ F (loop X i) = select {A = F (%s)} (λ { (x , y) → %s })
       reject (source "_") "unsolved metavariable";
       reject (source ~point:"other" "y") "no clause covers";
       reject (source ~result:"Nat" "y") "at the endpoint i0");
+  it "should learn a pointwise equality endpoint before splitting its input"
+    (fun () ->
+      let source clauses =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Bool using (Bool; false; true)
+data Wk : Set where
+  id : Wk
+  step : Wk → Wk
+wkVar : Wk → Nat → Nat
+wkVar id x = x
+wkVar (step ρ) x = suc (wkVar ρ x)
+data T : Set where
+  var : Nat → T
+  c : T
+wk : Wk → T → T
+wk ρ (var x) = var (wkVar ρ x)
+wk ρ c = c
+Sub : Set
+Sub = Nat → T
+subst : Sub → T → T
+subst σ (var x) = σ x
+subst σ c = c
+subwk : {σ : Sub} {ρ : Wk} (t : T) → subst σ (wk ρ t) ≡ subst (λ x → σ (wkVar ρ x)) t
+subwk (var x) = refl
+subwk c = refl
+data Box : Set where
+  box : (Bool → T) → Box
+trans : {x y z : Box} → x ≡ y → y ≡ z → x ≡ z
+trans refl e = e
+branch : T → Bool → T
+branch t true = c
+branch t false = t
+sym : {x y : T} → x ≡ y → y ≡ x
+sym refl = refl
+proof : (mapEq : {f g : Bool → T} → ((x : Bool) → f x ≡ g x) → box f ≡ box g)
+  (σ : Sub) (t : T) (z : Box) → box (branch (subst σ (wk (step id) t))) ≡ z →
+  box (branch (subst (λ x → σ (suc x)) t)) ≡ z
+proof mapEq σ t z eq = trans (mapEq (λ { %s })) eq
+|}
+          clauses
+      in
+      let reject clauses = rejects ~bare:true (source clauses) in
+      accepts ~bare:true (source "false → sym (subwk t) ; true → refl");
+      reject "false → subwk t ; true → refl" "!=<";
+      reject "false → _ ; true → refl" "unsolved metavariable";
+      reject "false → sym (subwk t)" "no clause covers (true)");
   it "should defer a nested pair binder until a later operand fixes its carrier"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

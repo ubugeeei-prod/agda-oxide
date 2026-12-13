@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Pointwise equality endpoints](history/2026_12_14_pointwise_endpoints/README.md) can wait for another proof before pattern matching. The control used 2.46% more instructions.
+
 [Overloaded pattern synonyms](history/2026_12_14_synonym_constructor/README.md) can wait for a dependent result. The control stayed at 0.05 seconds.
 
 [Recursive initial values](history/2026_12_14_recursive_seeds/README.md) use the remaining loop budget. The two-loop control saved 312 OCaml bytes per preparation.

@@ -1654,6 +1654,18 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
               (Core.instantiate e.core closure (Core.VRigid (level, [])))
           with
           | Core.VFlex _ -> true
+          | Core.VDef (id, Core.EApp right :: Core.EApp left :: _)
+            when record_patterns && Session.builtin e "EQUALITY" = Some id ->
+              (* In [(x : I) → f x ≡ ?g x], a later proof can determine
+                 [g]. Splitting [x] first replaces the pattern variable
+                 with a constructor in the unknown function's spine. *)
+              let pointwise side =
+                match Core.force e.core side with
+                | Core.VFlex (_, Core.EApp (Core.VRigid (slot, [])) :: _) ->
+                    slot = level
+                | _ -> false
+              in
+              pointwise right || pointwise left
           | _ -> false
         else
           domain (level + 1)
