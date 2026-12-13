@@ -34,6 +34,8 @@ locate the interrupted solution and measure its live heap during unwinding.
 measures when an outer projection makes free-variable readback unnecessary.
 [Woset solution experiments](history/2026_12_13_woset_solution/README.md)
 trace retained fields, delayed solutions and their first repeated use.
+[Woset conversion profiles](history/2026_12_13_woset_spines/README.md)
+separate read-only argument tests from the solving walks that follow them.
 
 ## Project metrics
 

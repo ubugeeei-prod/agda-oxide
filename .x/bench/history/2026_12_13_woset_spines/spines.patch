@@ -1,0 +1,749 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 20e88163..93ecc05f 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -666,8 +666,55 @@ let fresh_evaluation_cache = function
+   | Families cache -> evaluation_cache cache.mode
+   | Projections _ -> evaluation_cache Projection
+
++(* Disposable observer for the stage-six run. *)
++type 'a history = {
++  retained : ('a * 'a) option array;
++  xs : 'a Weak.t;
++  ys : 'a Weak.t;
++  heads : int array;
++  levels : int array;
++  depth_at : int array;
++  sizes : int array;
++  cursors : int array;
++  metrics : int array;
++}
++
++type watch = {
++  pairs : value history;
++  spines : spine history;
++  openings : closure history;
++  epoch : int;
++  revision : int;
++  extent : int;
++  pending : postponed list;
++  context : rewriting;
++  inversion_at_entry : int;
++  closure_stats : int array;
++  sensitive : int array;
++  mutable effects : int;
++  mutable current_head : int;
++  mutable serial : int;
++  mutable parent : int;
++  mutable slot : int;
++  mutable phase : int;
++  mutable nesting : int;
++  mutable spent : int;
++  mutable dispatched : int;
++  mutable started : int;
++  mutable roots : int;
++  mutable largest : int;
++  mutable top_calls : int;
++  data : int array array;
++  by_head : int array array;
++  result : int array array;
++  arguments : int array array;
++  kinds : int array array;
++  logs : int array;
++}
++
+ type t = {
+   evaluation : evaluation_cache;
++  mutable watch : watch option;
+   mutable globals : global array;
+   mutable global_count : int;
+   max_globals : int;
+@@ -830,6 +877,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+       preserved_meta_scopes = [];
+       operand_capture = None;
+       fuel = max_steps;
++      watch = None;
+       tracking = false;
+       rollbacks = 0;
+       reused = 0;
+@@ -932,6 +980,7 @@ let fork st ~fuel =
+     preserved_meta_scopes = st.preserved_meta_scopes;
+     operand_capture = None;
+     fuel;
++    watch = None;
+     tracking = false;
+     rollbacks = 0;
+     reused = 0;
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index b90fa760..18d6708b 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -838,6 +838,526 @@ let compare_faces st names level maps left right (compare @ local) =
+   in
+   each maps [@nontail]
+
++module Spine_watch = struct
++  let add a i n = a.(i) <- a.(i) + n
++  let bump a i = add a i 1
++
++  let head st id =
++    if id < 0 then "meta"
++    else if id >= st.global_count then "other"
++    else st.globals.(id).name
++
++  let tag = function
++    | VRigid _ -> 0
++    | VFlex _ -> 1
++    | VDef _ -> 2
++    | VBlocked _ -> 3
++    | VCon _ -> 4
++    | VLam _ -> 5
++    | VPi _ -> 6
++    | VSort _ -> 7
++    | VLit _ -> 8
++    | VLevel _ -> 9
++
++  let minimum =
++    match Sys.getenv_opt "KEEP_STEPS" with
++    | None -> 0
++    | Some n -> max 0 (int_of_string n)
++
++  (* All variants terminate at the first nontrivial conversion.
++     Reuse is a counterfactual confined to this one diagnostic. *)
++  let reuse = Sys.getenv_opt "WOSET_REUSE"
++  let sample = Sys.getenv_opt "SAMPLE" <> None
++  let same_depth = Sys.getenv_opt "SAME_DEPTH" <> None
++  let use_pairs = reuse = Some "pair" || reuse = Some "both"
++  let use_solver = reuse = Some "solve" || reuse = Some "both"
++  let use_spines = reuse = Some "spine"
++  let protect = Sys.getenv_opt "PROTECT_LARGE" <> None
++
++  let event st i =
++    match st.watch with
++    | None -> ()
++    | Some p ->
++        p.effects <- p.effects + 1;
++        if p.effects <= 128 then
++          Printf.eprintf "event %d %d %d %d %d %d %d\n%!" p.effects
++            (p.started - st.fuel) i p.phase p.parent p.current_head p.slot;
++        bump p.sensitive (i + p.phase)
++
++  let buckets = 4096
++  and ways = 8
++
++  let history keep =
++    let n = if sample || keep then ways * buckets else 0 in
++    {
++      retained = Array.make (if keep then n else 0) None;
++      xs = Weak.create n;
++      ys = Weak.create n;
++      heads = Array.make n (-1);
++      levels = Array.make n (-1);
++      depth_at = Array.make n (-1);
++      sizes = Array.make n 0;
++      cursors = Array.make (n / ways) 0;
++      metrics = Array.make 18 0;
++    }
++
++  let alive st p =
++    st.solved = p.epoch && st.rollbacks = p.revision && st.meta_count = p.extent
++
++  let available st p =
++    alive st p && st.postponed == p.pending && st.rewriting == p.context
++    && st.inversion_depth = p.inversion_at_entry
++    && st.origin = 11825 && st.global_count = 5842
++
++  let rigid x y =
++    match (x, y) with VRigid (i, []), VRigid (j, []) -> i = j | _ -> false
++
++  (* Scores describe increasing observational evidence only. *)
++  let captures (a : closure) (b : closure) =
++    if a == b then 4
++    else if a.body != b.body then 0
++    else if a.env == b.env then 3
++    else
++      let rec compare mask score left right =
++        if mask = 0 || left == right then score
++        else
++          match (left, right) with
++          | x :: xs, y :: ys ->
++              if mask land 1 = 0 || x == y then compare (mask lsr 1) score xs ys
++              else if rigid x y then compare (mask lsr 1) 2 xs ys
++              else 1
++          | _ -> 1
++      in
++      let mask = closure_slots a.body in
++      if mask < 0 then 1 else compare mask 3 a.env b.env
++
++  let exact a b = if a == b then 4 else 0
++
++  let key level x y =
++    Hashtbl.hash x
++    lxor (Hashtbl.hash y * 37)
++    lxor (level * 0x9e37_79b9) land (buckets - 1)
++
++  let lookup h bucket level id depth x y same =
++    let metrics = h.metrics in
++    bump metrics 0;
++    let rec scan i best at =
++      if i = ways || i >= h.cursors.(bucket) || best = 4 then (
++        bump metrics (best + 1);
++        if best >= 2 then (
++          if h.depth_at.(at) = depth then bump metrics 6;
++          add metrics 7 h.sizes.(at));
++        best)
++      else
++        let k = (bucket * ways) + i in
++        if
++          h.levels.(k) <> level
++          || h.heads.(k) <> id
++          || (same_depth && h.depth_at.(k) <> depth)
++        then scan (i + 1) best at
++        else
++          match Weak.get h.xs k with
++          | None -> scan (i + 1) best at
++          | Some a -> (
++              let score = same a x in
++              if score <= best then scan (i + 1) best at
++              else
++                match Weak.get h.ys k with
++                | None -> scan (i + 1) best at
++                | Some b ->
++                    let score = min score (same b y) in
++                    if score > best then scan (i + 1) score k
++                    else scan (i + 1) best at)
++    in
++    scan 0 0 (-1)
++
++  let complete h bucket level id depth x y hit cost before =
++    let a = h.metrics in
++    bump a 8;
++    if hit >= 2 then (
++      bump a 9;
++      a.(10) <- before + cost;
++      if cost >= 10000 then bump a 11);
++    if hit < 2 && cost >= minimum then (
++      let cursor = h.cursors.(bucket) in
++      let k = (bucket * ways) + (cursor mod ways) in
++      let live = cursor >= ways && Weak.check h.xs k && Weak.check h.ys k in
++      let displace = live && cost < 128 && h.sizes.(k) >= 128 in
++      h.cursors.(bucket) <- cursor + 1;
++      if displace && protect then bump a 17
++      else (
++        if live then bump a 12;
++        bump a 13;
++        if displace then bump a 14;
++        if cost < 128 then bump a 15;
++        if displace && h.sizes.(k) >= 4096 then bump a 16;
++        h.levels.(k) <- level;
++        h.heads.(k) <- id;
++        h.depth_at.(k) <- depth;
++        h.sizes.(k) <- cost;
++        if Array.length h.retained > 0 then h.retained.(k) <- Some (x, y);
++        Weak.set h.xs k (Some x);
++        Weak.set h.ys k (Some y)))
++
++  let create st =
++    progress "conversion" st;
++    {
++      serial = 0;
++      parent = 0;
++      slot = 0;
++      phase = 0;
++      nesting = 0;
++      spent = 0;
++      dispatched = 0;
++      started = st.fuel;
++      roots = 0;
++      largest = 0;
++      top_calls = 0;
++      pairs = history (use_pairs || use_solver);
++      effects = 0;
++      spines = history use_spines;
++      openings = history false;
++      pending = st.postponed;
++      context = st.rewriting;
++      inversion_at_entry = st.inversion_depth;
++      epoch = st.solved;
++      revision = st.rollbacks;
++      extent = st.meta_count;
++      closure_stats = Array.make 20 0;
++      sensitive = Array.make 16 0;
++      current_head = -1;
++      data = Array.make_matrix 3 10 0;
++      by_head = Array.make_matrix 8193 10 0;
++      result = Array.make_matrix 6 9 0;
++      arguments = Array.make_matrix 66 6 0;
++      kinds = Array.make_matrix 30 5 0;
++      logs = Array.make 10 0;
++    }
++
++  let print label n a =
++    Printf.eprintf "%s %d" label n;
++    Array.iter (Printf.eprintf " %d") a;
++    Printf.eprintf "\n%!"
++
++  let report st p =
++    print "window" 0
++      [|
++        p.started;
++        p.started - st.fuel;
++        p.spent;
++        p.dispatched;
++        p.roots;
++        p.serial;
++        p.largest;
++        p.top_calls;
++      |];
++    print "sensitive" 0 p.sensitive;
++    print "lambda" 0 p.closure_stats;
++    print "history" 0 p.pairs.metrics;
++    print "history" 1 p.spines.metrics;
++    print "history" 2 p.openings.metrics;
++    Array.iteri (print "phase") p.data;
++    Array.iteri (print "mode") p.result;
++    Array.iteri (fun i a -> if a.(0) > 0 then print "arg" i a) p.arguments;
++    Array.iteri (fun i a -> if a.(0) > 0 then print "kind" i a) p.kinds;
++    Array.iteri
++      (fun i a ->
++        if a.(0) > 0 && p.logs.(9) < 128 then (
++          bump p.logs 9;
++          print "byhead" i a;
++          Printf.eprintf "name %d %s\n%!" i (head st i)))
++      p.by_head
++
++  let comparison st p solving level left right run =
++    let root = p.roots = 0 in
++    if root then p.top_calls <- p.top_calls + 1;
++    p.roots <- p.roots + 1;
++    let phase = p.phase in
++    let a = p.result.((phase * 2) + Bool.to_int solving) in
++    let kinds = p.kinds.((10 * phase) + tag left) in
++    bump a 0;
++    bump kinds 0;
++    if left == right then (
++      bump a 1;
++      bump kinds 1;
++      p.roots <- p.roots - 1;
++      run ())
++    else
++      let before = st.fuel and nested = p.dispatched in
++      let paid = phase = 1 && (not solving) && alive st p in
++      let depth = st.depth in
++      let effects = p.effects in
++      let probe =
++        (paid && (sample || use_pairs)) || (phase = 2 && solving && use_solver)
++      in
++      let mode = Bool.to_int solving in
++      let bucket =
++        if probe && available st p then key level left right else -1
++      in
++      let hit =
++        if bucket < 0 then 0
++        else lookup p.pairs bucket level mode depth left right exact
++      in
++      let prior = p.pairs.metrics.(10) in
++      let l = p.closure_stats in
++      let score, opened, prior_open =
++        match (left, right) with
++        | VLam (i, x), VLam (j, y) when paid ->
++            let score = captures x y in
++            bump l 0;
++            if i == j then bump l 1;
++            if x.body == y.body then bump l 2;
++            if x.env == y.env then bump l 3;
++            if score >= 2 then bump l 4;
++            if score >= 3 then bump l 5;
++            if closure_slots x.body < 0 then bump l 6;
++            let opened =
++              if sample then
++                lookup p.openings (key level x.body y.body) level 0 depth x y
++                  captures
++              else 0
++            in
++            (score, opened, p.openings.metrics.(10))
++        | _ -> (-1, 0, 0)
++      in
++      let prior_eq = l.(8) in
++      let finish status =
++        let inclusive = before - st.fuel in
++        let own = inclusive - (p.dispatched - nested) in
++        p.dispatched <- p.dispatched + own;
++        if not (alive st p) then bump p.sensitive 0;
++        if status = 0 && bucket >= 0 && available st p && effects = p.effects
++        then
++          complete p.pairs bucket level mode depth left right hit inclusive
++            prior;
++        if score >= 0 then (
++          add l 7 own;
++          if status = 0 && score >= 2 then l.(8) <- prior_eq + inclusive;
++          add l (10 + score) own;
++          if sample && status = 0 && alive st p then
++            match (left, right) with
++            | VLam (_, x), VLam (_, y) ->
++                complete p.openings (key level x.body y.body) level 0 depth x y
++                  opened inclusive prior_open
++            | _ -> ());
++        if status = 1 && p.logs.(6) < 16 then (
++          bump p.logs 6;
++          let rigid_id = function VRigid (i, _) -> i | _ -> -1 in
++          print "difference" p.parent
++            [|
++              p.slot;
++              p.current_head;
++              level;
++              p.started - st.fuel;
++              tag left;
++              tag right;
++              rigid_id left;
++              rigid_id right;
++            |]);
++        bump a (status + 2);
++        add a 5 own;
++        add kinds 2 own;
++        if tag left = tag right then bump kinds 3;
++        if status = 1 then bump kinds 4;
++        p.roots <- p.roots - 1;
++        if root then (
++          print "terminal" status
++            [|
++              st.solved;
++              st.meta_count;
++              st.rollbacks;
++              List.length st.postponed;
++              st.depth;
++              Bool.to_int (available st p);
++            |];
++          report st p;
++          if status <> 2 then (
++            progress "finished" st;
++            raise (Internal "end of Woset diagnostic conversion")))
++      in
++      let compare () =
++        if (if solving then use_solver else use_pairs) && hit = 4 then (
++          bump p.sensitive (if solving then 15 else 1);
++          tick st;
++          enter st;
++          st.depth <- st.depth - 1)
++        else run ()
++      in
++      match compare () with
++      | () -> finish 0
++      | exception Mismatch ->
++          finish 1;
++          raise Mismatch
++      | exception ex ->
++          finish 2;
++          raise ex
++
++  type frame = {
++    mutable number : int;
++    mutable arg_start : int;
++    mutable arg_spent : int;
++    mutable lhs : int;
++    mutable rhs : int;
++    mutable index : int;
++    mutable longest : int;
++  }
++
++  let argument st (p, frame) left right run =
++    let i = frame.number + 1 in
++    frame.number <- i;
++    p.slot <- i;
++    frame.lhs <- tag left;
++    frame.rhs <- tag right;
++    frame.arg_start <- st.fuel;
++    let a = p.arguments.(((p.phase - 1) * 33) + min i 32) in
++    let nested = p.spent in
++    let finish status =
++      let total = frame.arg_start - st.fuel in
++      let own = total - (p.spent - nested) in
++      frame.arg_spent <- total;
++      if total > frame.longest then (
++        frame.index <- i;
++        frame.longest <- total);
++      bump a 0;
++      bump a (1 + status);
++      add a 4 total;
++      add a 5 own
++    in
++    match run () with
++    | () -> finish 0
++    | exception Mismatch ->
++        finish 1;
++        raise Mismatch
++    | exception ex ->
++        finish 2;
++        raise ex
++
++  let measure st p solving id phase level left right run =
++    let outer = p.phase and parent = p.parent and slot = p.slot in
++    let prev_head = p.current_head and depth = st.depth in
++    p.current_head <- id;
++    let bucket =
++      if phase = 1 && (sample || use_spines) && available st p then
++        key level left right
++      else -1
++    in
++    let hit =
++      if bucket < 0 then 0
++      else lookup p.spines bucket level id depth left right exact
++    in
++    let prior = p.spines.metrics.(10) in
++    let start = st.fuel and children = p.spent and effects = p.effects in
++    p.serial <- p.serial + 1;
++    let serial = p.serial in
++    let frame =
++      {
++        number = 0;
++        arg_start = start;
++        arg_spent = 0;
++        lhs = -1;
++        rhs = -1;
++        index = 0;
++        longest = 0;
++      }
++    in
++    p.nesting <- p.nesting + 1;
++    p.largest <- max p.largest p.nesting;
++    p.parent <- serial;
++    p.slot <- 0;
++    p.phase <- phase;
++    let finish status =
++      let elapsed = start - st.fuel in
++      let own = elapsed - (p.spent - children) in
++      p.spent <- p.spent + own;
++      if bucket >= 0 && status = 0 && available st p && effects = p.effects then (
++        if hit >= 2 && elapsed >= 10000 && p.logs.(7) < 24 then (
++          bump p.logs 7;
++          print "repeat" serial [| id; level; parent; slot; elapsed |]);
++        complete p.spines bucket level id depth left right hit elapsed prior);
++      p.current_head <- prev_head;
++      let update a =
++        bump a 0;
++        bump a (status + 1);
++        add a 4 elapsed;
++        add a 5 own;
++        if outer = 0 then (
++          bump a 6;
++          add a 7 elapsed);
++        if solving then bump a 8;
++        if phase = 2 then add a 9 own
++      in
++      update p.data.(phase);
++      update p.by_head.(if id < 0 || id >= 8192 then 8192 else id);
++      let log =
++        if status = 2 then 2
++        else if status = 1 then 1
++        else if outer = 0 then 3
++        else if elapsed >= 1000000 then 5
++        else if elapsed >= 10000 then 4
++        else 0
++      in
++      if outer = 0 && id = 542 && p.logs.(8) < 32 then (
++        bump p.logs 8;
++        print "outer" serial
++          [|
++            phase;
++            level;
++            depth;
++            p.started - start;
++            elapsed;
++            status;
++            p.effects - effects;
++            st.solved;
++            List.length st.postponed;
++            p.sensitive.(1);
++            p.sensitive.(2);
++            p.sensitive.(15);
++            st.reused;
++          |]);
++      if p.logs.(log) < if log = 0 then 8 else if log = 2 then 96 else 32 then (
++        bump p.logs log;
++        print "frame" serial
++          [|
++            parent;
++            slot;
++            phase;
++            Bool.to_int solving;
++            level;
++            id;
++            List.length left;
++            List.length right;
++            p.started - start;
++            elapsed;
++            own;
++            status;
++            frame.number;
++            frame.lhs;
++            frame.rhs;
++            frame.arg_spent;
++            frame.index;
++            frame.longest;
++          |]);
++      p.nesting <- p.nesting - 1;
++      p.parent <- parent;
++      p.slot <- slot;
++      p.phase <- outer
++    in
++    let compare () =
++      if use_spines && hit = 4 then (
++        bump p.sensitive 2;
++        tick st)
++      else run (Some (p, frame))
++    in
++    match compare () with
++    | () -> finish 0
++    | exception Mismatch ->
++        finish 1;
++        raise Mismatch
++    | exception ex ->
++        finish 2;
++        raise ex
++end
++
+ let rec same st level left right =
+   let depth = st.depth in
+   try
+@@ -848,6 +1368,7 @@ let rec same st level left right =
+     false
+
+ and postpone st solving level left right =
++  Spine_watch.event st 9;
+   if solving then
+     st.postponed <-
+       {
+@@ -862,6 +1383,21 @@ and postpone st solving level left right =
+   else raise Mismatch
+
+ and unify st solving level left right =
++  let observe p =
++    Spine_watch.comparison st p solving level left right (fun () ->
++        unify_observed st solving level left right)
++  in
++  match st.watch with
++  | Some p -> observe p
++  | None
++    when st.tracking && st.origin = 11825 && st.global_count = 5842
++         && st.solved = 64754 ->
++      let p = Spine_watch.create st in
++      st.watch <- Some p;
++      observe p
++  | None -> unify_observed st solving level left right
++
++and unify_observed st solving level left right =
+   if left != right then (
+     tick st;
+     enter st;
+@@ -933,8 +1469,8 @@ and unify st solving level left right =
+         if left_meta = right_meta then (
+           if meta_frozen st left_meta then
+             unify_spine st solving level left_spine right_spine
+-          else if not (same_spine st level left_spine right_spine) then
+-            postpone st solving level left right)
++          else if not (same_spine st solving (-1) level left_spine right_spine)
++          then postpone st solving level left right)
+         else if not solving then raise Mismatch
+         else if
+           (* Either side may be the one whose scope contains the other; a
+@@ -1022,8 +1558,8 @@ and unify st solving level left right =
+             use_injectivity st level left_id right_spine right_blocker left
+           else false
+         then ()
+-        else if not (same_spine st level left_spine right_spine) then
+-          postpone st solving level left right
++        else if not (same_spine st solving left_id level left_spine right_spine)
++        then postpone st solving level left right
+     | VBlocked (id, blocked, _), ((VDef _ | VRigid _) as rhs)
+     | ((VDef _ | VRigid _) as rhs), VBlocked (id, blocked, _)
+       when solving && path_application st id && assign_path st level blocked rhs
+@@ -1062,8 +1598,9 @@ and unify st solving level left right =
+         else if left <> erased && awaits_argument st left then
+           (* [same_spine] compares all arguments without solving. Only a
+              solving pass can still reuse erased evidence on success. *)
+-          if same_spine st level left_spine right_spine then (
+-            if solving then unify_spine st true level left_spine right_spine)
++          if same_spine st solving left level left_spine right_spine then (
++            if solving then
++              watched_spine st true left 2 level left_spine right_spine)
+           else
+             (* Upstream compares terms of a function type by eta, so a
+                partial application unfolds once both sides are applied; its
+@@ -1230,7 +1767,7 @@ and glue_eta st solving level id spine other =
+             when (match (global st head).definition with
+                  | Primitive (Kan (Unglue { glue; _ }, _)) -> glue = id
+                  | _ -> false)
+-                 && same_spine st level prefix arguments
++                 && same_spine st solving head level prefix arguments
+                  && same st level element other -> (
+               match face_maps st face with
+               | None -> false
+@@ -1486,6 +2023,7 @@ and unify_partial_functions st solving level left left_spine right right_spine =
+    elaboration, a checked witness can solve an underscore whose scope admits
+    it. A failed assignment adds no equation. *)
+ and reuse_erased_evidence st level left right =
++  Spine_watch.event st 3;
+   let rec evidence value =
+     match force st value with
+     | VDef (id, [ EApp inner ]) when id = erased ->
+@@ -1945,10 +2483,16 @@ and interval_below st level left right =
+         right)
+     left
+
+-and same_spine st level left right =
++and watched_spine st solving id phase level left right =
++  let run frame = traced_elims st frame (phase = 2) level left right in
++  match st.watch with
++  | None -> run None
++  | Some p -> Spine_watch.measure st p solving id phase level left right run
++
++and same_spine st solving id level left right =
+   let depth = st.depth in
+   try
+-    unify_spine st false level left right;
++    watched_spine st solving id 1 level left right;
+     true
+   with Mismatch ->
+     st.depth <- depth;
+@@ -1963,14 +2507,21 @@ and unify_values st solving level left right =
+   | _ -> raise Mismatch
+
+ and unify_spine st solving level left right =
++  traced_elims st None solving level left right
++
++and traced_elims st frame solving level left right =
+   match (left, right) with
+   | [], [] -> ()
+-  | EApp left :: left_rest, EApp right :: right_rest ->
+-      unify_spine st solving level left_rest right_rest;
+-      unify st solving level left right
++  | EApp left :: left_rest, EApp right :: right_rest -> (
++      traced_elims st frame solving level left_rest right_rest;
++      match frame with
++      | None -> unify st solving level left right
++      | Some slot ->
++          Spine_watch.argument st slot left right (fun () ->
++              unify st solving level left right))
+   | EProj (left, _) :: left_rest, EProj (right, _) :: right_rest ->
+       if left <> right then raise Mismatch;
+-      unify_spine st solving level left_rest right_rest
++      traced_elims st frame solving level left_rest right_rest
+   | _ -> raise Mismatch
+
+ (* Compare two stuck applications of the same function argument by
+@@ -2288,6 +2839,7 @@ and absorb_level_maximum st level left right =
+   | _ -> false
+
+ and solve st level meta spine value left right =
++  Spine_watch.event st 12;
+   if
+     (not (assign st level meta spine value))
+     && not
+@@ -2612,6 +3164,7 @@ and narrow :
+ (* Solve [meta spine := value] when the spine is a pattern and the value stays
+    within the metavariable's scope. *)
+ and assign st level meta spine value =
++  Spine_watch.event st 6;
+   let fuel = st.fuel and solved = st.solved and origin = st.origin in
+   match assign_inner st level meta spine value with
+   | result -> result
