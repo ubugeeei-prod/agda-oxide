@@ -22,11 +22,12 @@ let run_usage =
 let object_usage =
   "Usage: ag2o build object [OPTIONS] FILE\n\n\
    Emit a host object for the checked module's top-level Bool or Nat main.\n\
-   Write the object bytes to standard output."
+   Use --nat for a Nat → Nat main. Write object bytes to standard output."
 
 let build_usage =
   "Usage: ag2o build [OPTIONS] -o OUTPUT FILE\n\
-   Link a standalone executable for a checked Bool or Nat main using host cc."
+   Link a checked Bool or Nat main using host cc. Use --nat for a Nat → Nat \
+   main."
 
 type dump = Lossless | Hir | Clif
 type dump_request = { stage : dump; max_dump_bytes : int }
@@ -56,8 +57,8 @@ type command =
   | Prove of { files : input_files; max_search : int }
   | Run of string * bool option * Jit.vector option
   | Run_naturals of string * int list
-  | Build_object of string
-  | Build of { file : string; output : string }
+  | Build_object of { file : string; unary : bool }
+  | Build of { file : string; output : string; unary : bool }
   | Dump of dump_request * string
 
 type color = Auto | Always | Never
@@ -599,6 +600,7 @@ type settings = {
   mutable argument : bool option;
   mutable vector : Jit.vector option;
   mutable naturals : int list option;
+  mutable unary : bool;
   mutable check_format : bool;
   mutable max_search : int;
   mutable jobs : int option;
@@ -620,6 +622,7 @@ let default_settings () =
     argument = None;
     vector = None;
     naturals = None;
+    unary = false;
     check_format = false;
     max_search = 4096;
     jobs = None;
@@ -691,12 +694,20 @@ let mode_options settings = function
           Arg.Unit (fun () -> settings.check_format <- true),
           " Check formatting without writing output" );
       ]
-  | Building ->
-      [
-        ( "-o",
-          Arg.String (fun path -> settings.output <- Some path),
-          "PATH New executable" );
-      ]
+  | (Building | Building_object) as mode ->
+      let natural =
+        ( "--nat",
+          Arg.Unit (fun () -> settings.unary <- true),
+          " Build a Nat → Nat function with a runtime argument" )
+      in
+      if mode = Building_object then [ natural ]
+      else
+        [
+          natural;
+          ( "-o",
+            Arg.String (fun path -> settings.output <- Some path),
+            "PATH New executable" );
+        ]
   | Dumping _ ->
       [
         ( "--max-dump-bytes",
@@ -732,7 +743,7 @@ let mode_options settings = function
               settings.vector <- Some (vector_argument value)),
           "N,... Pass a nonempty vector of natural numbers after the Boolean" );
       ]
-  | Linting | Building_object -> []
+  | Linting -> []
 
 let common_options settings =
   [
@@ -818,7 +829,11 @@ let mode_command mode settings files =
           then raise (Arg.Bad "--vector requires --arg");
           Run (file, settings.argument, settings.vector))
   | Building_object ->
-      Build_object (single_file "build object expects exactly one file")
+      Build_object
+        {
+          file = single_file "build object expects exactly one file";
+          unary = settings.unary;
+        }
   | Building ->
       let file = single_file "build expects exactly one file" in
       let output =
@@ -826,7 +841,7 @@ let mode_command mode settings files =
         | Some path when path <> "" && path <> "-" -> path
         | _ -> raise (Arg.Bad "build requires -o OUTPUT")
       in
-      Build { file; output }
+      Build { file; output; unary = settings.unary }
   | Dumping stage ->
       Dump
         ( { stage; max_dump_bytes = settings.max_dump_bytes },
@@ -919,9 +934,14 @@ let execute ~reader
     | Error failure ->
         write_failure (format_failure ~mode:diagnostic_mode ~color failure)
   in
-  let aot produce checked ~entry =
-    let* program = Lower.lower checked ~entry in
-    produce program
+  let aot ~unary checked ~entry =
+    let max_bytes = object_byte_limit in
+    if unary then
+      let+ bytes = Nat_jit.object_code ~max_bytes checked ~entry in
+      { Lower.bytes; result_kind = Lower.Nat_function }
+    else
+      let* program = Lower.lower checked ~entry in
+      Lower.object_file ~max_bytes program
   in
   let process_native ~produce ~publish file =
     process
@@ -1003,13 +1023,12 @@ let execute ~reader
       process_native ~produce
         ~publish:(fun value -> publish_stdout (native_value_text value))
         file
-  | Build_object file ->
-      process_native
-        ~produce:(aot (Lower.object_code ~max_bytes:object_byte_limit))
-        ~publish:publish_stdout file
-  | Build { file; output } ->
-      process_native
-        ~produce:(aot (Lower.object_file ~max_bytes:object_byte_limit))
+  | Build_object { file; unary } ->
+      process_native ~produce:(aot ~unary)
+        ~publish:(fun obj -> publish_stdout obj.Lower.bytes)
+        file
+  | Build { file; output; unary } ->
+      process_native ~produce:(aot ~unary)
         ~publish:(fun object_file ->
           Cli_io.link ~output object_file
           |> Result.map_error (fun message ->

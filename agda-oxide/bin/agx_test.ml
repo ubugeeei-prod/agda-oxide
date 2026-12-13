@@ -778,6 +778,88 @@ main = copy |}
           ignore
             (run_with_exit 4
                [ "run"; Filename.concat directory "missing.agda" ])));
+  it "should link one natural function and reuse it across input batches"
+    (fun () ->
+      let input =
+        {|module test where
+import Agda.Builtin.Nat as N
+main : N.Nat → N.Nat
+main N.zero = 7
+main (N.suc n) = N._*_ n n
+|}
+      in
+      Exec.with_directory (fun directory ->
+          let program = Filename.concat directory "cases" in
+          ignore
+            (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+          let run code args =
+            let result = Exec.run (program :: args) in
+            require (result.status = Exec.Exited code) result.stderr;
+            if code <> 0 then equal_string ~expected:"" result.stdout;
+            result
+          in
+          List.iter
+            (fun values ->
+              let jit =
+                run_with_exit ~input 0 [ "run"; "--nat"; values; "-" ]
+              in
+              equal_string ~expected:jit.stdout (run 0 [ values ]).stdout)
+            [
+              "0,1,2,6,0";
+              "00002";
+              String.concat "," (List.init 4096 string_of_int);
+            ];
+          containing (run 1 [ "2,4294967297" ]).stderr "natural intermediate";
+          List.iter
+            (fun values -> containing (run 2 values).stderr "expected")
+            [
+              [];
+              [ "" ];
+              [ "-1" ];
+              [ "0x3" ];
+              [ "1,"; "2" ];
+              [ "1," ];
+              [ "3,,4" ];
+              [ "4611686018427387904" ];
+              [ String.make 81921 '0' ];
+              [ String.concat "," (List.init 4097 (fun _ -> "0")) ];
+            ]));
+  it "should export a checked unary object with an independent ABI" (fun () ->
+      let input =
+        {|module test where
+import Agda.Builtin.Nat as N
+main : N.Nat → N.Nat
+main N.zero = 42
+main (N.suc n) = N._+_ n 2
+|}
+      in
+      let build input code =
+        run_with_exit ~environment:without_path ~input code
+          [ "build"; "object"; "--nat"; "-" ]
+      in
+      let obj = build input 0 in
+      equal_string ~expected:""
+        (build "import Agda.Builtin.Nat as N\nmain : N.Nat\nmain = 2\n" 1)
+          .stdout;
+      Exec.with_directory (fun directory ->
+          let driver = Filename.concat directory "driver.c" in
+          let artifact = Filename.concat directory "main.o" in
+          let linked = Filename.concat directory "linked" in
+          write artifact obj.stdout;
+          write driver
+            {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  int64_t limit = INT64_MAX / 2;
+  return agx_entry_nat(0) != 42 || agx_entry_nat(1) != 2 ||
+         agx_entry_nat(limit - 1) != limit || agx_entry_nat(limit) != -1 ||
+         agx_entry_nat(-1) != -1 || agx_entry_nat(limit + 1) != -1;
+}
+|};
+          let link = Exec.run [ "cc"; driver; artifact; "-o"; linked ] in
+          require (link.status = Exec.Exited 0) link.stderr;
+          let result = Exec.run [ linked ] in
+          require (result.status = Exec.Exited 0) "invalid unary entry result"));
   it "should emit a checked host object with a callable entry" (fun () ->
       let input = "open import Agda.Builtin.Nat\nmain : Nat\nmain = 6 * 7\n" in
       let object_ =

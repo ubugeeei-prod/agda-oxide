@@ -8,6 +8,38 @@ CLI's C wrapper. `ag2o dump clif` prints the verified Cranelift functions.
 with the [JIT](../jit/README.md). AOT emits I64 arithmetic, forward branches,
 merge blocks and direct calls within 8,192 builder words per CLI entry.
 
+## Runtime natural inputs
+
+Save this source as `cases.agda`.
+
+```agda
+module cases where
+import Agda.Builtin.Nat as N
+
+main : N.Nat → N.Nat
+main N.zero = 7
+main (N.suc n) = N._*_ n n
+```
+
+```sh
+ag2o build --nat -o cases cases.agda
+./cases 0,2,7
+```
+
+The executable prints 7, 1 and 36 on separate lines. Each invocation
+accepts one comma-separated list of 1 to 4,096 decimal naturals in at
+most 81,920 bytes. Invalid input exits with status 2. Overflow exits
+with status 1. Both leave standard output empty.
+
+`ag2o build object --nat cases.agda > cases.o` emits a host object with
+the C signature `int64_t agx_entry_nat(int64_t n)`. The accepted range
+is 0 through 2⁶² − 1. An invalid argument or overflow in a selected
+intermediate returns −1. The [JIT](../jit/README.md#compiling-a-natural-function-at-runtime)
+and unary AOT entry share the same lowering, including nested cases.
+Recursive functions currently require a closed entry.
+
+[Batch measurements](../../.x/bench/history/2026_12_14_unary_object/README.md)
+
 ## First-order natural functions
 
 A closed `Nat` entry can call earlier definitions with one to 64 explicit
@@ -37,7 +69,7 @@ each call chain. For example, `fib b (a + b) n` can replace
 `fib a b (suc n)` even though the accumulators grow.
 Admission and specialization each permit 256 visits.
 Every emitted natural intermediate must fit in the host's nonnegative OCaml
-`int` range. The exported entry still takes no arguments.
+`int` range. The closed entry takes no arguments.
 
 [Lowering model](lower.agda) · [Natural witnesses](lower_nat.agda)
 

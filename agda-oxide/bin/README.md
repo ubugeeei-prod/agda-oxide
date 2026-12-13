@@ -77,6 +77,11 @@ returning a signed 64-bit integer. A Boolean result is encoded as zero or one.
 `cc` on `PATH`. The executable prints the same result as `ag2o run FILE`.
 Choose a new output path in an existing directory.
 
+`ag2o build --nat -o OUTPUT FILE` compiles a `Nat → Nat` main.
+Pass a single decimal list to the executable, for example `./cases 0,2,7`.
+The same input bounds and overflow behavior apply as for `run --nat`.
+`ag2o build object --nat FILE` emits the [unary C ABI](../aot/README.md#runtime-natural-inputs).
+
 `ag2o lsp [--include DIR]...` serves the language server over framed standard
 input/output. Open import files are checked against their editor contents.
 It shares cached analysis across diagnostics, formatting, and document symbols.

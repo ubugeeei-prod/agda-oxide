@@ -209,19 +209,68 @@ let rec create_link_directory parent attempts =
 let remove_link_file path =
   try Unix.unlink path with Unix.Unix_error (Unix.ENOENT, _, _) -> ()
 
+(* Keep the same decimal and batch bounds as [ag2o run --nat]. All inputs
+   and their results must succeed before the first line is published. *)
+let natural_driver =
+  {|
+#include <inttypes.h>
+#include <stdio.h>
+
+extern int64_t agx_entry_nat(int64_t);
+
+static int usage(void) {
+  fputs("expected 1 to 4096 comma-separated natural numbers\n", stderr);
+  return 2;
+}
+
+int main(int argc, char **argv) {
+  if (argc != 2) return usage();
+  const char *p = argv[1];
+  const int64_t limit = INT64_MAX / 2;
+  int64_t values[4096];
+  size_t count = 0;
+  for (;;) {
+    if (count == 4096 || *p < '0' || *p > '9') return usage();
+    int64_t n = 0;
+    do {
+      int digit = *p++ - '0';
+      if (p - argv[1] > 81920 || n > (limit - digit) / 10) return usage();
+      n = 10 * n + digit;
+    } while (*p >= '0' && *p <= '9');
+    values[count++] = n;
+    if (!*p) break;
+    if (*p++ != ',') return usage();
+  }
+  for (size_t i = 0; i < count; ++i) {
+    values[i] = agx_entry_nat(values[i]);
+    if (values[i] < 0) {
+      fputs("natural intermediate exceeds the supported range\n", stderr);
+      return 1;
+    }
+  }
+  for (size_t i = 0; i < count; ++i)
+    if (printf("%" PRId64 "\n", values[i]) < 0) return 1;
+  return fflush(stdout) == EOF;
+}
+|}
+
 let write_entry_wrapper path (result : Lower.result_kind) =
-  let print =
+  let closed print =
+    Printf.sprintf
+      "#include <inttypes.h>\n\
+       #include <stdio.h>\n\
+       extern int64_t agx_entry(void);\n\
+       int main(void) { return %s < 0 || fflush(stdout) == EOF; }\n"
+      print
+  in
+  let source =
     match result with
-    | Bool_result -> {|puts(agx_entry() ? "true" : "false")|}
-    | Nat_result -> {|printf("%" PRId64 "\n", agx_entry())|}
+    | Bool_result -> closed {|puts(agx_entry() ? "true" : "false")|}
+    | Nat_result -> closed {|printf("%" PRId64 "\n", agx_entry())|}
+    | Nat_function -> natural_driver
   in
   Out_channel.with_open_bin path (fun channel ->
-      Printf.fprintf channel
-        "#include <inttypes.h>\n\
-         #include <stdio.h>\n\
-         extern int64_t agx_entry(void);\n\
-         int main(void) { return %s < 0 || fflush(stdout) == EOF; }\n"
-        print)
+      Out_channel.output_string channel source)
 
 let run_host_linker ~wrapper ~object_path ~program =
   let arguments = [| "cc"; "-o"; program; wrapper; object_path |] in

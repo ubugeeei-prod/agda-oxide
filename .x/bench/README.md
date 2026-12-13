@@ -462,6 +462,8 @@ the same workload.
 
 ## Native execution
 
+[Unary host objects](history/2026_12_14_unary_object/README.md) separate the cost of building an executable from running a new batch.
+
 [Natural descent](history/2026_12_14_natural_descent/README.md) measures recursion with the decreasing argument after the accumulators.
 
 [Runtime natural cases](history/2026_12_14_natural_cases/README.md) compare native and portable execution with nested case support.

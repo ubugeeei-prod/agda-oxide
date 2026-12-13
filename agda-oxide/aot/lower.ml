@@ -1,5 +1,5 @@
 type t = Boolean of Lower_bool.t | Natural of Lower_nat.t
-type result_kind = Bool_result | Nat_result
+type result_kind = Bool_result | Nat_result | Nat_function
 type object_file = { bytes : string; result_kind : result_kind }
 
 type error = Scalar.error =

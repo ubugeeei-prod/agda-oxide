@@ -154,7 +154,7 @@ let rec evaluate registers input body =
 
 let interpret plan input = evaluate (Array.make plan.slots 0) input plan.body
 
-let compile plan =
+let emit ~check_input finish plan =
   let builder = Cranelift.create ~max_words:16_384 () in
   let entry = Cranelift.declare builder ~parameters:1 in
   let block, args = Cranelift.block entry ~parameters:1 in
@@ -171,7 +171,13 @@ let compile plan =
   (* Until the first failure both operands are in [0,max_int]. A sum fits
      in I64. For products the high half must also be zero. Every failure
      sticks to the result, including after multiplication by zero. *)
-  let failed = ref zero in
+  (* C callers supply an arbitrary I64. A signed OCaml natural has
+     already passed the corresponding range check in [call]. *)
+  let failed =
+    ref
+      (if check_input then compare Cranelift.Unsigned_less limit args.(0)
+       else zero)
+  in
   let guard flag = failed := binary Cranelift.Or !failed flag in
   let bounded n =
     guard (compare Cranelift.Unsigned_less limit n);
@@ -215,20 +221,30 @@ let compile plan =
   let result = run plan.body in
   Cranelift.return block
     (binary Cranelift.Or result (binary Cranelift.Sub zero !failed));
-  Cranelift.unary builder ~entry
+  finish builder ~entry
 
-let prepare ?(native = true) checked ~entry =
-  try
-    let plan = lower checked entry in
-    match if native then compile plan else None with
-    | None -> Ok (Portable plan)
-    | Some code -> Ok (Native code)
-  with
+let with_plan checked ~entry use =
+  try use (lower checked entry) with
   | Scalar.Refused (Scalar.Unsupported reason) ->
       Error (Scalar.Unsupported_entry reason)
   | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
   | Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
   | Cranelift.Error reason -> Error (Scalar.Backend_error reason)
+
+let prepare ?(native = true) checked ~entry =
+  with_plan checked ~entry (fun plan ->
+      match
+        if native then emit ~check_input:false Cranelift.unary plan else None
+      with
+      | None -> Ok (Portable plan)
+      | Some code -> Ok (Native code))
+
+let object_code ~max_bytes checked ~entry =
+  with_plan checked ~entry (fun plan ->
+      let bytes = emit ~check_input:true Cranelift.unary_object plan in
+      if String.length bytes > max_bytes then
+        Error (Scalar.Limit "native object byte budget exhausted")
+      else Ok bytes)
 
 let call program input =
   if input < 0 then

@@ -15,5 +15,11 @@ val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path
     rejects the call, including overflow in a discarded argument. *)
 
+val object_code :
+  max_bytes:int -> Check.t -> entry:int -> (string, Scalar.error) result
+(** Emit the same computation as a host object without creating an executable
+    mapping. [agx_entry_nat] takes one I64 and returns an I64. An invalid input
+    or an overflowing intermediate on the selected path returns -1. *)
+
 val code_size : t -> int
 (** Native body bytes, or zero for the portable evaluator. *)

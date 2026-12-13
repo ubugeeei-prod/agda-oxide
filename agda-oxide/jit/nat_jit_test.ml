@@ -21,6 +21,15 @@ let () =
       (fun native -> action (Result.get_ok (prepare native body)))
       [ false; true ]
   in
+  it "should enforce the exact unary object budget" (fun () ->
+      let checked = check (main "x") in
+      let entry = Check.Hir.global_count checked - 1 in
+      let emit max_bytes = Nat_jit.object_code ~max_bytes checked ~entry in
+      let length = String.length (Result.get_ok (emit max_int)) in
+      require (length > 0 && Result.is_ok (emit length)) "object at limit";
+      assert_eq
+        ~expected:(Error (Scalar.Limit "native object byte budget exhausted"))
+        (emit (length - 1)));
   it "should evaluate one compiled expression at many distinct inputs"
     (fun () ->
       let body =
