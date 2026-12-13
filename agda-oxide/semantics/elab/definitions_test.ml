@@ -4,6 +4,32 @@ open Source_cases
 
 let () =
   describe "definitions" @@ fun it ->
+  it "should infer a local split motive before checking its fibrancy" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
+      let source target first rest =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+test : (f : Nat → Nat) → Nat → |}
+        ^ target
+        ^ {|
+test f n = disc (f n) (λ _ → f n) where
+  disc : ∀ m → f n ≡ m → _
+  disc zero b = |}
+        ^ first ^ "\n" ^ rest
+      in
+      let suc body = "  disc (suc _) b = " ^ body ^ "\n" in
+      accepts ~bare:true ~options (source "Bool" "true" (suc "false"));
+      rejects ~bare:true ~options
+        (source "SSet₁" "SSet" (suc "SSet"))
+        "Cannot eliminate fibrant type";
+      rejects ~bare:true ~options (source "Bool" "true" "")
+        "incomplete pattern matching";
+      rejects ~bare:true ~options
+        (source "Bool" "true" (suc "zero"))
+        "Nat !=< Bool");
   it "should check a local untyped lambda against the enclosing path" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source body =

@@ -842,6 +842,18 @@ let rec finish_constructor_scope e =
         ambiguous_constructor e obligation;
         finish_constructor_scope e)
 
+let retry_equations e =
+  match Core.retry e.core with
+  | Some equation ->
+      let names = generic_names equation.level in
+      fail e equation.origin
+        (Printf.sprintf "%s !=< %s"
+           (render_term e names
+              (Core.quote e.core equation.level equation.left))
+           (render_term e names
+              (Core.quote e.core equation.level equation.right)))
+  | None -> ()
+
 let settle_pending ~defer e =
   (* A postponed equation that is solved now may solve a metavariable whose
      type holds an obligation, and settling an obligation may let another
@@ -851,16 +863,7 @@ let settle_pending ~defer e =
     let solved = Core.solved_count e.core in
     let resolved = settle_constructors e in
     let found = settle_instances e in
-    (match Core.retry e.core with
-    | Some equation ->
-        let names = generic_names equation.level in
-        fail e equation.origin
-          (Printf.sprintf "%s !=< %s"
-             (render_term e names
-                (Core.quote e.core equation.level equation.left))
-             (render_term e names
-                (Core.quote e.core equation.level equation.right)))
-    | None -> ());
+    retry_equations e;
     if
       resolved || found
       || Core.solved_count e.core <> solved

@@ -999,7 +999,11 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
     | [ pattern ] -> matches pattern
     (* The first atom of a mixfix constructor such as [ p ] can look
        like a variable. Use the same reading as the eventual split. *)
-    | atoms -> first_match (resolve_pattern_arguments e ctx atoms)
+    | atoms ->
+        (* A variable can precede a copattern. Its use determines whether
+           the variable opens a path and which record the field projects. *)
+        Patterns.clause_projects e ctx clause
+        || first_match (resolve_pattern_arguments e ctx atoms)
   in
   waits_for_telescope ~record_patterns:true e ctx expected
   && List.exists clause_matches clauses

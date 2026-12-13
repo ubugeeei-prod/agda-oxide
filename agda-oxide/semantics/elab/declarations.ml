@@ -376,7 +376,12 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
      enclosing expression to decide whether its patterns bind ordinary
      arguments or interval points. Supply that use before the last retry. *)
   (match (before_retry, e.postponed_definitions) with
-  | Some use, Some (_ :: _) -> use !ctx
+  | Some use, Some (_ :: _) ->
+      use !ctx;
+      (* A neutral argument may have pruned a result metavariable.
+         Retry the equation on its reduced spine before the final split
+         asks for the inferred motive's sort. *)
+      if Options.two_level e.options then retry_equations e
   | _ -> ());
   retry_postponed_definitions ~final:true e;
   e.postponed_definitions <- outer_postponed;
@@ -1716,16 +1721,9 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
   e.auxiliaries <- e.auxiliaries + 1;
   let name = Printf.sprintf "λ-%d" e.auxiliaries in
   let id = add_function e ctx name (quote e ctx expected) in
-  let projects (clause : Parse.lam_clause) =
-    List.exists
-      (fun (atom : Parse.expr) ->
-        match atom.form with
-        | Parse.Dot inner -> projections_of e ctx inner <> []
-        | _ -> false)
-      clause.patterns
-  in
   match expr.form with
-  | Parse.Ext_lambda (_, clauses) when List.exists projects clauses ->
+  | Parse.Ext_lambda (_, clauses)
+    when List.exists (clause_projects e ctx) clauses ->
       (* Clauses that project the result define a record value by
          copatterns, as the clauses of a function do. *)
       let mine =

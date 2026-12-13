@@ -305,6 +305,14 @@ let projections_of e ctx (atom : Parse.expr) =
       | _ -> [])
   | fields -> fields
 
+let clause_projects e ctx (clause : Parse.lam_clause) =
+  List.exists
+    (fun (atom : Parse.expr) ->
+      match atom.form with
+      | Parse.Dot inner -> projections_of e ctx inner <> []
+      | _ -> false)
+    clause.patterns
+
 let operator_fields e ctx name origin =
   match operator_entry e ctx name origin with
   | Some { entity; _ } -> fields_of_entity e (Some entity)

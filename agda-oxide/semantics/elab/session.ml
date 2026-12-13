@@ -310,6 +310,9 @@ type session = {
      unless an ETA pragma asks, no clause matches on them, and their
      recursive projections guard corecursive calls. *)
   coinductive : unit Ids.t;
+  (* Fields whose types mention a definition in the record's cyclic
+     component of the completed positivity graph. *)
+  guarding_projections : unit Ids.t;
   (* Coinductive records declared [no-eta-equality]: an ETA pragma leaves
      them without eta. *)
   eta_refused : unit Ids.t;

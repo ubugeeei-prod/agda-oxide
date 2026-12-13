@@ -361,7 +361,22 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
       when Options.cubical e.options = `Full -> (
         match nodes with
         | { patterns = { pattern = P_con _; _ } :: _; _ } :: _ -> (
-            match Core.force e.core domain with VFlex _ -> true | _ -> false)
+            match Core.force e.core domain with
+            | VFlex _ -> true
+            | _ ->
+                (* A fibrant split also needs the sort of its motive.
+                   The enclosing expression can supply the missing result
+                   before the ordinary split and coverage checks run. *)
+                let rec pending_result level type_ =
+                  match Core.force e.core type_ with
+                  | VFlex _ -> true
+                  | VPi (_, _, body) ->
+                      Core.tick e.core;
+                      pending_result (level + 1)
+                        (Core.instantiate e.core body (VRigid (level, [])))
+                  | _ -> false
+                in
+                Options.two_level e.options && pending_result ctx.level !target)
         | _ -> false)
     | _ -> false
   in

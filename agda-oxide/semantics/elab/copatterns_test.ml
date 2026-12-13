@@ -884,6 +884,27 @@ test op s .app x y = |}
       rejects ~bare:true ~options
         (law "fst x ≡ fst x" "_" false)
         "unsolved metavariable");
+  it "should infer a local copattern lambda with a leading path variable"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe --guardedness #-}\n" in
+      let path body =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+record R : Set where
+  coinductive
+  field force : Bool
+open R
+r : R
+force r = true
+rebuild : r ≡ r → r ≡ r
+rebuild x = p
+  where p = λ where i .force → |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true ~options (path "force (x i)");
+      rejects ~bare:true ~options (path "false") "at the endpoint i0";
+      rejects ~bare:true ~options (path "r") "!=<");
   it "should check coinductive path faces after guardedness" (fun () ->
       let options = "{-# OPTIONS --cubical --safe --guardedness #-}\n" in
       let path left right clauses =

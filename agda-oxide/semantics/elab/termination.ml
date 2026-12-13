@@ -481,35 +481,6 @@ let rec mentioned found = function
   | Pi (_, domain, body) -> mentioned (mentioned found domain) body
   | App (fn, argument) -> mentioned (mentioned found fn) argument
 
-(* Whether [target] is reached from [roots] through the types of the
-   constructors of datatypes and records. Agda's mutual block of a record
-   also looks through functions, so this finds a subset of it, and a
-   projection counts as recursive here only when Agda counts it too. *)
-let reaches e target roots =
-  let seen = Hashtbl.create 16 in
-  let rec visit = function
-    | [] -> false
-    | id :: rest ->
-        Core.tick e.core;
-        if id = target then true
-        else if Hashtbl.mem seen id then visit rest
-        else (
-          Hashtbl.replace seen id ();
-          match datatype_of e id with
-          | Some info ->
-              visit
-                (Array.fold_left
-                   (fun found constructor ->
-                     mentioned found (Core.global e.core constructor).type_)
-                   rest info.constructors)
-          | None -> visit rest)
-  in
-  visit roots
-
-let rec drop_pis count = function
-  | Pi (_, _, body) when count > 0 -> drop_pis (count - 1) body
-  | term -> term
-
 (* Whether a field is a recursive projection of a coinductive record, which
    is what guards a call. [♭] always is. *)
 let coinductive_projection e record field =
@@ -518,9 +489,19 @@ let coinductive_projection e record field =
      ||
      match datatype_of e record with
      | Some info when field >= 0 && field < Array.length info.projections ->
-         let projection = Core.global e.core info.projections.(field) in
-         reaches e record
-           (mentioned [] (drop_pis (info.parameters + 1) projection.type_))
+         let projection = info.projections.(field) in
+         if Ids.mem e.session.occurrences record then
+           Ids.mem e.session.guarding_projections projection
+         else
+           (* A definition in the record module can be checked before
+              positivity closes the group (Agda #2975). Only a direct
+              occurrence in the field type witnesses recursion here. *)
+           let rec direct count = function
+             | Pi (_, _, body) when count > 0 -> direct (count - 1) body
+             | term when count = 0 -> List.mem record (mentioned [] term)
+             | _ -> false
+           in
+           direct (info.parameters + 1) (Core.global e.core projection).type_
      | _ -> false)
 
 (* An elimination of a call: an argument, or the projection of a field of a
@@ -547,7 +528,13 @@ let ends_in_data e type_ =
     match Core.force e.core value with
     | VPi (_, _, closure) ->
         go (level + 1) (Core.instantiate e.core closure (VRigid (level, [])))
-    | VDef (id, _) -> Option.is_some (datatype_of e id)
+    | VDef (id, _) as value -> (
+        match path_type e value with
+        | Some (_, family, _, _) ->
+            (* Agda's telViewPath also opens interval binders before
+               setMasks classifies the final result. *)
+            go (level + 1) (Core.apply e.core family (VRigid (level, [])))
+        | None -> Option.is_some (datatype_of e id))
     | _ -> false
   in
   go 0 type_
@@ -1714,7 +1701,10 @@ let check e group =
         let head, eliminations =
           match path_call head eliminations [] with
           | (Def callee as path), spine, (_ :: _ as extra)
-            when Hashtbl.mem copatterns callee ->
+            when group_member callee functions ->
+              (* An interval application eliminates the path even when
+                 its clauses are ordinary patterns rather than fields.
+                 The implicit terms stay outside the guarded position. *)
               let visit = calls ~guarded:false caller parameters env size in
               List.iter
                 (fun (level, family, left, right) ->

@@ -631,6 +631,45 @@ and scan_function e g id tree =
   in
   walk [] 0 0 tree
 
+(* Agda's [isCoinductiveProjection] asks whether a field, after dropping
+   the parameters and record argument, mentions a definition in the
+   record's cyclic component. The backward search has already marked
+   every node that can reach the record. Following outgoing edges within
+   that set gives precisely its component. Keep only the field verdicts. *)
+and mark_guarding_projections e g id goal outgoing value queue =
+  let component = Hashtbl.create 8 in
+  let enqueue v =
+    if value.(v) <> Unused && not (Hashtbl.mem component v) then (
+      Hashtbl.add component v ();
+      Queue.add v queue)
+  in
+  enqueue goal;
+  while not (Queue.is_empty queue) do
+    let v = Queue.pop queue in
+    List.iter
+      (fun (edge : edge) ->
+        Core.tick e.core;
+        if edge.label <> Unused then enqueue edge.target)
+      outgoing.(v)
+  done;
+  let rec drop count = function
+    | Pi (_, _, body) when count > 0 -> drop (count - 1) body
+    | term -> term
+  in
+  let info = Option.get (datatype_of e id) in
+  Array.iter
+    (fun projection ->
+      let field = (Core.global e.core projection).type_ in
+      iter_defs
+        (fun other ->
+          Core.tick e.core;
+          match Hashtbl.find_opt g.nodes (other, -1) with
+          | Some v when Hashtbl.mem component v ->
+              Ids.replace e.session.guarding_projections projection ()
+          | _ -> ())
+        (drop (info.parameters + 1) field))
+    info.projections
+
 (* How each argument of each target occurs in it: the sum over the walks
    from the argument's node to the target's node. A backward search from
    each target labels the nodes with walks to the target; a label only
@@ -678,6 +717,8 @@ and closure e g targets =
             plus loop (times edge.label value.(edge.target)))
           Unused outgoing.(goal)
       in
+      if loop <> Unused && Ids.mem e.session.coinductive id then
+        mark_guarding_projections e g id goal outgoing value queue;
       List.iter (fun v -> value.(v) <- Unused) !reached;
       (id, occurrences, loop))
     targets

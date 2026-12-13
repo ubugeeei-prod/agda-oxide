@@ -4,6 +4,90 @@ open Source_cases
 
 let () =
   describe "termination" @@ fun it ->
+  it "should count only fields in the recursive positivity component" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
+      let program head value =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Bool
+record R (b : Bool) : Set
+record D (b : Bool) : Set
+F : Bool → Set
+F true = R true
+F false = Bool
+record R b where
+  coinductive
+  field
+    head : Bool
+    out : D b
+record D b where
+  coinductive
+  field get : F b
+open D
+open R
+f : R true
+g : D true
+head f = |}
+        ^ head ^ "\nout f = g\nget g = " ^ value ^ "\n"
+      in
+      accepts ~bare:true ~options (program "true" "f");
+      rejects ~bare:true ~options (program "head f" "f")
+        "termination checking failed for f-head";
+      rejects ~bare:true ~options
+        (program "true" "get (out f)")
+        "termination checking failed");
+  it "should preserve a guard through ordinary mutually recursive paths"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
+      let source last =
+        {|
+open import Agda.Builtin.Cubical.Path
+data Step (A : Set) : Set where
+  zero : Step A
+  suc : A → Step A
+record N : Set where
+  coinductive
+  field force : Step N
+open N
+∞ : N
+force ∞ = suc ∞
+p : N → ∞ ≡ ∞
+q : Step N → suc ∞ ≡ suc ∞
+force (p n i) = q (force n) i
+q zero = λ _ → suc ∞
+|}
+        ^ last ^ "\n"
+      in
+      accepts ~bare:true ~options (source "q (suc n) = λ i → suc (p n i)");
+      accepts ~bare:true ~options (source "q (suc n) i = suc (p n i)");
+      rejects ~bare:true ~options
+        (source "q (suc n) = λ i → force (p n i)")
+        "termination checking failed");
+  it "should follow a recursive field through a defined type family" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
+      let source body =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Bool
+record R : Set
+data D : Set
+F : Bool → Set
+F true = R
+F false = Bool
+record R where
+  coinductive
+  field out : D
+data D where
+  wrap : (b : Bool) → F b → D
+open R
+f : R
+g : D
+out f = g
+g = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true ~options (source "wrap true f");
+      rejects ~bare:true ~options (source "out f") "termination checking failed");
   it "should ensure that structural recursion terminates" (fun () ->
       accepts
         {|

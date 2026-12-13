@@ -137,6 +137,7 @@ let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
     shown = [];
     bound_generalized = [];
     coinductive = Ids.create 8;
+    guarding_projections = Ids.create 8;
     eta_refused = Ids.create 8;
     inductive_records = Ids.create 8;
     polarities = Ids.create 8;
@@ -246,6 +247,7 @@ end = struct
       unmatchable = Ids.copy state.unmatchable;
       higher_inductive = Ids.copy state.higher_inductive;
       coinductive = Ids.copy state.coinductive;
+      guarding_projections = Ids.copy state.guarding_projections;
       eta_refused = Ids.copy state.eta_refused;
       inductive_records = Ids.copy state.inductive_records;
       polarities = Ids.copy state.polarities;
