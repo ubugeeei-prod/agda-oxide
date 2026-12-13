@@ -4152,7 +4152,8 @@ let () =
       keep (wrap [ Term.VFlex (Term.fresh_meta st, []) ] 1 point);
       keep (wrap [ fresh ] 1 point);
       let captures = List.init 32 (fun _ -> path) in
-      require (Eval.interior_family st (wrap captures 32 point) == path)
+      require
+        (Eval.interior_family st (wrap captures 32 point) == path)
         "missed the last bounded slot";
       keep (wrap (path :: captures) 33 point);
       Eval.with_operand_capture st ~quotation:Term.erased ~return:None
