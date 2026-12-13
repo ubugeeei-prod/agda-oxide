@@ -7,7 +7,7 @@ type t
 type func
 type block
 type value
-type binary = Add | Sub | Mul | And | Or | Xor
+type binary = Add | Sub | Mul | And | Or | Xor | Unsigned_mul_high
 type comparison = Equal | Not_equal | Signed_less | Unsigned_less
 
 exception Error of string
@@ -48,7 +48,7 @@ val return : block -> value -> unit
 
 (** {1 Compilation}
 
-    The entry function takes no parameters. *)
+    Object and dump entry functions take no parameters. *)
 
 val object_code : t -> entry:func -> string
 (** Compile the same module to a host object exporting [agx_entry]. The result
@@ -60,3 +60,18 @@ val dump : t -> entry:func -> string
     the host calling convention. Use the in-memory builder for integrations and
     production compilation. Raises [Error] if verification fails or the output
     exceeds 1 MiB. *)
+
+type unary : value mod contended portable
+
+val unary : t -> entry:func -> unary option
+(** Compile a single I64 to I64 leaf of at most 16,384 command words. The only
+    block must end in return and contain no calls. [None] means executable
+    mapping is unavailable. Invalid programs raise [Error]. *)
+
+val invoke_unary : unary -> int -> int
+[@@zero_alloc strict]
+(** Pass a sign-extended machine integer and keep the low [Sys.int_size] result
+    bits. The caller owns any range check required by its language. *)
+
+val code_size : unary -> int
+(** Size in bytes of the executable body, excluding page rounding. *)

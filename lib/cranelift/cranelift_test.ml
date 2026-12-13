@@ -24,6 +24,27 @@ let () =
       ~matches:(function Cranelift.Error _ -> true | _ -> false)
       action
   in
+  it "should retain independent unary entry mappings across collection"
+    (fun () ->
+      let plus n =
+        let owner = Cranelift.create () in
+        let entry = Cranelift.declare owner ~parameters:1 in
+        let block, params = Cranelift.block entry ~parameters:1 in
+        Cranelift.return block
+          (Cranelift.binary block Cranelift.Add params.(0)
+             (Cranelift.iconst block n));
+        Cranelift.unary owner ~entry
+      in
+      match (plus 1, plus 2) with
+      | Some a, Some b ->
+          Gc.full_major ();
+          require (Cranelift.code_size a > 0) "empty native unary entry";
+          assert_eq ~expected:42 (Cranelift.invoke_unary a 41);
+          assert_eq ~expected:43 (Cranelift.invoke_unary b 41)
+      | _ -> ());
+  it "should reject non-unary signatures before materializing code" (fun () ->
+      let owner, entry = constant 0 in
+      errors (fun () -> ignore (Cranelift.unary owner ~entry)));
   it "should execute constants as native code" (fun () ->
       List.iter
         (fun number ->

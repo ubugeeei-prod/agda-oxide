@@ -9,6 +9,11 @@
 #include <caml/mlvalues.h>
 #include <caml/threads.h>
 #include <caml/custom.h>
+#if (defined(__unix__) || defined(__APPLE__)) && (defined(__aarch64__) || defined(__x86_64__))
+#define AGX_UNARY_MAPPING
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
 
 struct agx_cranelift_output {
   int32_t status;
@@ -40,9 +45,9 @@ static struct custom_operations output_operations = {
   .fixed_length = custom_fixed_length_default
 };
 
-CAMLprim value agx_cranelift_compile(value mode, value commands) {
-  CAMLparam2(mode, commands);
-  CAMLlocal3(result, bytes, owner);
+static value build(int32_t action, value commands) {
+  CAMLparam1(commands);
+  CAMLlocal1(owner);
   size_t length = Wosize_val(commands);
   if (length > 1000000) caml_invalid_argument("Cranelift command buffer limit");
   owner = caml_alloc_custom(&output_operations, sizeof(void *), 0, 1);
@@ -53,11 +58,19 @@ CAMLprim value agx_cranelift_compile(value mode, value commands) {
   int64_t *copy = malloc((length ? length : 1) * sizeof(int64_t));
   if (!copy) caml_raise_out_of_memory();
   for (size_t i = 0; i < length; ++i) copy[i] = Long_val(Field(commands, i));
-  int32_t action = (int32_t)Long_val(mode);
   caml_enter_blocking_section();
   *output = agx_aot_build_v2(copy, length, action);
   free(copy);
   caml_leave_blocking_section();
+  CAMLreturn(owner);
+}
+
+CAMLprim value agx_cranelift_compile(value mode, value commands) {
+  CAMLparam2(mode, commands);
+  CAMLlocal3(result, bytes, owner);
+  owner = build((int32_t)Long_val(mode), commands);
+  struct agx_cranelift_output *output =
+      *(struct agx_cranelift_output **)Data_custom_val(owner);
   /* Native output stays owned until all OCaml allocations succeed. An OCaml
      custom block gives it a finalizer even when allocation raises. */
   bytes = caml_alloc_initialized_string(output->length, (const char *)output->data);
@@ -68,4 +81,86 @@ CAMLprim value agx_cranelift_compile(value mode, value commands) {
   Store_field(result, 0, Val_int(status));
   Store_field(result, 1, bytes);
   CAMLreturn(result);
+}
+
+#ifdef AGX_UNARY_MAPPING
+struct unary { void *address; size_t length; };
+
+static void release_unary(value handle) {
+  struct unary *code = Data_custom_val(handle);
+  if (code->address) munmap(code->address, code->length);
+}
+
+static const struct custom_operations unary_operations = {
+  .identifier = "agx.cranelift.unary.v1", .finalize = release_unary
+};
+
+/* The only source of instructions is the verified unary compiler. Never
+   expose an interface for mapping caller-supplied bytes. */
+static value publish(const struct agx_cranelift_output *output) {
+  CAMLparam0();
+  CAMLlocal1(handle);
+  const size_t length = output->length;
+  long page = sysconf(_SC_PAGESIZE);
+  if (page <= 0 || !length || length > 65536) CAMLreturn(Val_none);
+  size_t rounded = ((length - 1) / page + 1) * page;
+  handle = caml_alloc_custom_mem(&unary_operations, sizeof(struct unary), rounded);
+  struct unary *code = Data_custom_val(handle);
+  code->address = NULL;
+  code->length = length;
+  void *address = mmap(NULL, length, PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (address == MAP_FAILED) CAMLreturn(Val_none);
+  memcpy(address, output->data, length);
+  if (mprotect(address, length, PROT_READ | PROT_EXEC) != 0) {
+    munmap(address, length);
+    CAMLreturn(Val_none);
+  }
+  __builtin___clear_cache((char *)address, (char *)address + length);
+  code->address = address;
+  CAMLreturn(caml_alloc_some(handle));
+}
+#endif
+
+CAMLprim value agx_cranelift_unary(value commands) {
+  CAMLparam1(commands);
+  CAMLlocal4(result, owner, code, message);
+  code = Val_none;
+#ifdef AGX_UNARY_MAPPING
+  owner = build(3, commands);
+  struct agx_cranelift_output *output =
+      *(struct agx_cranelift_output **)Data_custom_val(owner);
+  if (output->status == 0) {
+    code = publish(output);
+    message = caml_copy_string("");
+  } else {
+    message = caml_alloc_initialized_string(output->length, (const char *)output->data);
+  }
+  agx_aot_free_v2(*output);
+  output->data = NULL;
+#else
+  message = caml_copy_string("");
+#endif
+  result = caml_alloc_tuple(2);
+  Store_field(result, 0, code);
+  Store_field(result, 1, message);
+  CAMLreturn(result);
+}
+
+CAMLprim value agx_cranelift_unary_call(value handle, value input) {
+#ifdef AGX_UNARY_MAPPING
+  struct unary *code = Data_custom_val(handle);
+  return Val_long(((int64_t (*)(int64_t))code->address)(Long_val(input)));
+#else
+  return Val_long(0);
+#endif
+}
+
+CAMLprim value agx_cranelift_unary_size(value handle) {
+#ifdef AGX_UNARY_MAPPING
+  struct unary *code = Data_custom_val(handle);
+  return Val_long(code->length);
+#else
+  return Val_long(0);
+#endif
 }

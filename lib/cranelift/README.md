@@ -2,9 +2,16 @@
 
 `agx-cranelift` exposes the `Cranelift` module to native OxCaml callers.
 Create a module, declare functions and blocks, then append I64 instructions.
-Terminate each block and select a zero-argument entry function.
+Terminate each block and select a zero-argument entry function for object
+generation and dumps.
 `Cranelift.dump` returns verified CLIF text and `Cranelift.object_code`
 returns host object bytes exporting `agx_entry`. [Builder interface](cranelift.mli)
+
+`Cranelift.unary` materializes one verified straight-line I64 function
+with one argument on supported Unix x86-64 and AArch64 hosts. The handle
+owns its immutable executable mapping. No calls, branches, jumps, traps
+or external relocations are admitted. An unavailable mapping returns
+`None`. Builder and verification errors raise `Cranelift.Error`.
 
 The builder records a bounded command buffer. The C stub copies the buffer
 before releasing the domain lock. The Rust bridge builds and verifies each

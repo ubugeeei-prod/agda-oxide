@@ -20,6 +20,7 @@ const MAX_WORDS: usize = 1_000_000;
 enum Mode {
     Object,
     Dump,
+    Unary,
 }
 
 struct Reader<'a> {
@@ -73,7 +74,7 @@ struct Program {
 }
 
 impl Program {
-    fn read(words: &[i64]) -> Result<Self, String> {
+    fn read(words: &[i64], mode: Mode) -> Result<Self, String> {
         if words.len() > MAX_WORDS {
             return Err("Cranelift command buffer limit exceeded".into());
         }
@@ -114,12 +115,12 @@ impl Program {
                     }
                     let opcode = r.word()?;
                     let instruction = match opcode {
-                        0..=8 => {
+                        0..=8 | 12 => {
                             let destination = r.count(values)?;
                             define(&mut defined, destination)?;
                             match opcode {
                                 0 => Instruction::Constant(destination, r.word()?),
-                                1..=6 => Instruction::Binary(
+                                1..=6 | 12 => Instruction::Binary(
                                     opcode,
                                     destination,
                                     r.count(values)?,
@@ -189,8 +190,21 @@ impl Program {
                 blocks,
             });
         }
-        if r.at != words.len() || functions[entry].arity != 0 {
+        if r.at != words.len() || functions[entry].arity != usize::from(mode == Mode::Unary) {
             return Err("invalid Cranelift entry or trailing commands".into());
+        }
+        if mode == Mode::Unary
+            && (count != 1
+                || functions[0].blocks.len() != 1
+                || functions[0].values > 2048
+                || functions[0].blocks[0].instructions.iter().any(|op| {
+                    matches!(
+                        op,
+                        Instruction::Call(..) | Instruction::Jump(..) | Instruction::Branch(..)
+                    )
+                }))
+        {
+            return Err("native unary entry requires one straight-line function".into());
         }
         Ok(Self { functions, entry })
     }
@@ -279,6 +293,7 @@ fn build<M: Module>(
                                 4 => b.ins().band(left, right),
                                 5 => b.ins().bor(left, right),
                                 6 => b.ins().bxor(left, right),
+                                12 => b.ins().umulhi(left, right),
                                 _ => unreachable!(),
                             };
                             Some((*id, value))
@@ -364,7 +379,10 @@ fn object_module(isa: OwnedTargetIsa) -> Result<ObjectModule, String> {
 }
 
 fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
-    let program = Program::read(words)?;
+    if mode == Mode::Unary && words.len() > 16_384 {
+        return Err("native unary command buffer limit exceeded".into());
+    }
+    let program = Program::read(words, mode)?;
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| e.to_string())?;
     flags.set("is_pic", "true").map_err(|e| e.to_string())?;
@@ -376,6 +394,26 @@ fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
         .finish(settings::Flags::new(flags))
         .map_err(|e| e.to_string())?;
     match mode {
+        Mode::Unary => {
+            // The object module supplies the same native ABI as the AOT path.
+            // Only publish a verified, self-contained leaf. No loader runs.
+            let mut module = object_module(isa)?;
+            let mut bytes = Vec::new();
+            build(&mut module, &program, |module, _, context| {
+                let code = context
+                    .compile(module.isa(), &mut Default::default())
+                    .map_err(|error| error.inner.to_string())?;
+                if !code.buffer.relocs().is_empty()
+                    || !code.buffer.traps().is_empty()
+                    || !(1..=65_536).contains(&code.code_buffer().len())
+                {
+                    return Err("unsupported native unary code layout".into());
+                }
+                bytes.extend_from_slice(code.code_buffer());
+                Ok(())
+            })?;
+            Ok(bytes)
+        }
         Mode::Object => {
             let mut module = object_module(isa)?;
             build(&mut module, &program, define_function)?;
@@ -426,6 +464,7 @@ pub unsafe extern "C" fn agx_aot_build_v2(words: *const i64, length: usize, mode
         let mode = match mode {
             1 => Mode::Object,
             2 => Mode::Dump,
+            3 => Mode::Unary,
             _ => return Err("invalid Cranelift FFI arguments".into()),
         };
         compile(unsafe { std::slice::from_raw_parts(words, length) }, mode)
@@ -471,7 +510,7 @@ mod tests {
     #[test]
     fn foreign_abi_rejects_unknown_modes_and_null_inputs() {
         let words = constant();
-        for mode in [-1, 0, 3, i32::MAX] {
+        for mode in [-1, 0, 4, i32::MAX] {
             let output = unsafe { agx_aot_build_v2(words.as_ptr(), words.len(), mode) };
             assert_ne!(output.status, 0);
             unsafe {
@@ -498,5 +537,29 @@ mod tests {
     #[test]
     fn host_object_contains_code() {
         assert!(!compile(&constant(), Mode::Object).unwrap().is_empty());
+    }
+
+    #[test]
+    fn unary_requires_one_argument_and_no_control_transfer() {
+        let mut words = vec![1, 1, 0, 13, 1, 1, 1, 0, 1, 1, 0, 11, 0];
+        assert!(!compile(&words, Mode::Unary).unwrap().is_empty());
+        assert!(compile(&words, Mode::Object).is_err());
+        assert!(compile(&constant(), Mode::Unary).is_err());
+        words.splice(11.., [9, 0, 1, 0]);
+        words[3] = words.len() as i64;
+        assert!(
+            compile(&words, Mode::Unary)
+                .unwrap_err()
+                .contains("straight-line")
+        );
+        words.splice(11.., [8, 1, 0, 1, 0, 11, 1]);
+        words[3] = words.len() as i64;
+        words[5] = 2;
+        words[9] = 2;
+        assert!(
+            compile(&words, Mode::Unary)
+                .unwrap_err()
+                .contains("straight-line")
+        );
     }
 }

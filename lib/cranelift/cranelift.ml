@@ -1,4 +1,4 @@
-type binary = Add | Sub | Mul | And | Or | Xor
+type binary = Add | Sub | Mul | And | Or | Xor | Unsigned_mul_high
 type comparison = Equal | Not_equal | Signed_less | Unsigned_less
 
 exception Error of string
@@ -114,6 +114,7 @@ let binary block operation left right =
     | And -> 4
     | Or -> 5
     | Xor -> 6
+    | Unsigned_mul_high -> 12
   in
   result block [ opcode; operand block left; operand block right ]
 
@@ -164,9 +165,12 @@ let return block value =
 external compile : int -> int array -> int * string @@ portable
   = "agx_cranelift_compile"
 
-let commands owner entry =
+let commands owner entry ~parameters =
   if entry.owner != owner then fail "Cranelift entry belongs to another module";
-  if entry.parameters <> 0 then fail "Cranelift entry must have no parameters";
+  if entry.parameters <> parameters then
+    fail
+      (if parameters = 0 then "Cranelift entry must have no parameters"
+       else "Cranelift unary entry must have one parameter");
   let words = Array.make owner.words 0 in
   let cursor = ref 0 in
   let put word =
@@ -190,9 +194,27 @@ let commands owner entry =
   words
 
 let invoke mode owner entry =
-  let status, bytes = compile mode (commands owner entry) in
+  let status, bytes = compile mode (commands owner entry ~parameters:0) in
   if status <> 0 then fail bytes;
   bytes
 
 let object_code owner ~entry = invoke 1 owner entry
 let dump owner ~entry = invoke 2 owner entry
+
+type unary : value mod contended portable
+
+external materialize : int array -> unary option * string @@ portable
+  = "agx_cranelift_unary"
+
+let unary owner ~entry =
+  if owner.words > 16_384 then fail "native unary command buffer limit exceeded";
+  match materialize (commands owner entry ~parameters:1) with
+  | code, "" -> code
+  | _, message -> fail message
+
+external invoke_unary : unary -> int -> int @@ portable
+  = "agx_cranelift_unary_call"
+[@@noalloc]
+
+external code_size : unary -> int @@ portable = "agx_cranelift_unary_size"
+[@@noalloc]
