@@ -1088,13 +1088,21 @@ let check_application ~check ~apply e ctx token term type_
   (* Whether the rest of the type depends on the argument. An occurrence
      among the arguments of a metavariable may be gone once it is solved, as
      the level of a datatype in the result is; then the value decides. *)
+  let uses = Core.telescope_uses type_ arguments in
   let depends binder domain (closure : closure) =
-    Core.free_in 0 closure.body
-    && (Core.free_rigidly 0 closure.body
-       || mentions e
-            (bind e ctx "" binder domain)
-            ctx.level
-            (Core.instantiate e.core closure (VRigid (ctx.level, []))))
+    let semantic () =
+      mentions e
+        (bind e ctx "" binder domain)
+        ctx.level
+        (Core.instantiate e.core closure (VRigid (ctx.level, [])))
+    in
+    match Core.indexed_occurrence uses closure.body with
+    | Absent -> false
+    | Rigid_use -> true
+    | Under_meta -> semantic ()
+    | Unindexed ->
+        Core.free_in 0 closure.body
+        && (Core.free_rigidly 0 closure.body || semantic ())
   in
   let is_overloaded = function
     | Some (Constructors (_ :: _ :: _)) -> true

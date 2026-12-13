@@ -497,6 +497,57 @@ let () =
         (free_rigidly 0 (Lam (explicit "x", Var 1))
         && not (free_rigidly 0 (Lam (explicit "x", Var 0))))
         "binders shift the variable");
+  it "should classify each telescope slot like the independent scans" (fun () ->
+      let b = explicit "p" in
+      let annotated =
+        {
+          b with
+          tactic = Some (Var 4);
+          transport_levels = Open_levels (Var 5, Var 6);
+        }
+      in
+      let last =
+        App
+          ( App (Proj (App (Meta 1, Var 1), 0, 9), Var 2),
+            App (App (Meta 0, Var 3), Lam (b, Var 1)) )
+      in
+      let rec pad n t = if n = 0 then t else Pi (b, set, pad (n - 1) t) in
+      let body = pad 7 (Pi (annotated, Pi (b, set, Var 0), last)) in
+      let ty = VPi (b, set_value, { env = []; body }) in
+      let indexes = telescope_uses ty (List.init 9 Fun.id) in
+      let rec compare t =
+        let expected =
+          if free_rigidly 0 t then Rigid_use
+          else if free_in 0 t then Under_meta
+          else Absent
+        in
+        assert_eq ~expected (indexed_occurrence indexes t);
+        assert_eq ~expected:(free_in 0 t) (uses_argument indexes t);
+        match t with Pi (_, _, rest) -> compare rest | _ -> ()
+      in
+      compare body;
+      assert_eq ~expected:Unindexed (indexed_occurrence indexes (Var 0));
+      assert_eq ~expected:true (uses_argument indexes (Var 0));
+      let skipped = index_telescope body in
+      assert_eq ~expected:Under_meta (indexed_occurrence skipped last);
+      assert_eq ~expected:None (telescope_uses ty [ 1; 2 ]);
+      assert_eq ~expected:None (index_telescope (pad 6 (Var 0)));
+      let rec shared n =
+        if n = 0 then set
+        else
+          let t = shared (n - 1) in
+          App (t, t)
+      in
+      assert_eq ~expected:None (index_telescope (pad 8 (shared 30))));
+  it "should keep a long rigid spine distinct from a meta application"
+    (fun () ->
+      let rec apply n f =
+        if n = 0 then App (f, Var 0) else apply (n - 1) (App (f, set))
+      in
+      assert_eq ~expected:true (free_rigidly 0 (apply 4096 (Def 7)));
+      assert_eq ~expected:false (free_rigidly 0 (apply 4096 (Meta 0)));
+      assert_eq ~expected:true
+        (free_rigidly 0 (apply 4096 (Proj (Meta 0, 0, 0)))));
   it "should check the current family solution before dropping an operand"
     (fun () ->
       let st = create () in

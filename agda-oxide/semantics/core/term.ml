@@ -1276,10 +1276,113 @@ let[@zero_alloc strict] rec free_in_range bound count (term @ local) =
 let[@zero_alloc strict] free_in_prefix count (term @ local) =
   count > 0 && free_in_range 0 count term
 
+(* Record the syntactic uses of a long Pi telescope once per application.
+   A slot at level [i] is a variable at index [level - 1 - i]. Variables
+   bound inside one domain cannot refer to later telescope slots. *)
+type occurrence = Absent | Under_meta | Rigid_use | Unindexed
+
+type telescope_uses = {
+  mutable suffix : term;
+  mutable position : int;
+  occurrences : occurrence array;
+}
+
+let index_telescope body =
+  let exception Limit in
+  let rec length n = function
+    | Pi (_, _, rest) -> if n >= 32768 then raise Limit else length (n + 1) rest
+    | _ -> n
+  in
+  try
+    let count = length 1 body in
+    if count < 8 then None
+    else
+      let occurrences = Array.make count Absent in
+      let left = ref 262144 in
+      (* Return true exactly for a metavariable head with zero or more
+       applications. A projection ends that spine. *)
+      let rec visit bound level rigid t =
+        if !left = 0 then raise Limit;
+        decr left;
+        match t with
+        | Var index ->
+            let i = level - 1 - index in
+            if i >= 0 && i < bound then
+              if rigid then occurrences.(i) <- Rigid_use
+              else if occurrences.(i) = Absent then
+                occurrences.(i) <- Under_meta;
+            false
+        | Meta _ -> true
+        | App (fn, arg) ->
+            let meta = visit bound level rigid fn in
+            ignore (visit bound level (rigid && not meta) arg);
+            meta
+        | Pi (binder, domain, body) ->
+            domain_uses bound level rigid binder domain;
+            ignore (visit bound (level + 1) rigid body);
+            false
+        | Lam (_, body) ->
+            ignore (visit bound (level + 1) rigid body);
+            false
+        | Proj (record, _, _)
+        | Sort (Universe record | Proposition record | Strict record) ->
+            ignore (visit bound level rigid record);
+            false
+        | Def _ | Con _ | Lit _ | Sort _ -> false
+      and domain_uses bound level rigid binder domain =
+        ignore
+          (binder_uses
+             (fun t ->
+               ignore (visit bound level rigid t);
+               false)
+             binder);
+        ignore (visit bound level rigid domain)
+      in
+      let rec scan level = function
+        | Pi (binder, domain, body) ->
+            domain_uses level level true binder domain;
+            scan (level + 1) body
+        | result -> ignore (visit level level true result)
+      in
+      scan 1 body;
+      Some { suffix = body; position = 0; occurrences }
+  with Limit -> None
+
+let telescope_uses type_ arguments =
+  match (arguments, type_) with
+  | ( _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _,
+      VPi (_, _, { body = Pi _ as body; _ }) ) ->
+      index_telescope body
+  | _ -> None
+
+(* Hidden arguments can skip slots. Reduction can also expose an unrelated
+   telescope. Trust only an identical suffix, and only advance the cursor. *)
+let indexed_occurrence uses body =
+  match uses with
+  | None -> Unindexed
+  | Some uses ->
+      let rec seek () =
+        if uses.suffix == body then uses.occurrences.(uses.position)
+        else
+          match uses.suffix with
+          | Pi (_, _, next) ->
+              uses.suffix <- next;
+              uses.position <- uses.position + 1;
+              seek ()
+          | _ -> Unindexed
+      in
+      seek ()
+
+let uses_argument uses body =
+  match indexed_occurrence uses body with
+  | Absent -> false
+  | Under_meta | Rigid_use -> true
+  | Unindexed -> free_in 0 body
+
 (* In the codomain [B x], checking the operand can solve B to a constant
    family. Inspect only the current solution and its supplied applications.
    A projection or a missing lambda leaves the dependency unknown. *)
-let codomain_needs_argument st (closure : closure) =
+let codomain_needs_argument ?uses st (closure : closure) =
   (* Spend one unit per node. A negative result also covers syntax outside
      the binder-free fragment, which uses ordinary evaluation. *)
   let rec remaining budget = function
@@ -1305,7 +1408,7 @@ let codomain_needs_argument st (closure : closure) =
           | _ -> true)
       | VLam (_, family) -> not (ignores_last 0 family.body [])
       | _ -> true)
-  | body -> free_in 0 body
+  | body -> uses_argument uses body
 
 (* Whether the variable occurs outside the arguments of metavariables. An
    occurrence among those arguments may be gone once the metavariable is
@@ -1318,9 +1421,8 @@ let rec free_rigidly index = function
       binder_uses (free_rigidly index) binder
       || free_rigidly index domain
       || free_rigidly (index + 1) body
-  | App (fn, argument) ->
-      (not (applies_metavariable fn))
-      && (free_rigidly index fn || free_rigidly index argument)
+  | App _ as application ->
+      (not (applies_metavariable application)) && rigid_spine index application
   | Proj (record, _, _) -> free_rigidly index record
   | Sort (Universe level | Proposition level | Strict level) ->
       free_rigidly index level
@@ -1328,6 +1430,11 @@ let rec free_rigidly index = function
       ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
       | Level_universe | Size_universe ) ->
       false
+
+(* Once the head is rigid, every prefix has the same head. *)
+and rigid_spine index = function
+  | App (fn, arg) -> rigid_spine index fn || free_rigidly index arg
+  | head -> free_rigidly index head
 
 and applies_metavariable = function
   | Meta _ -> true

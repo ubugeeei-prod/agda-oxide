@@ -1994,9 +1994,10 @@ and projection_head e ctx token candidates arguments expected =
           (fn, domain, before @ (checked :: after)))
 
 and apply_arguments e ctx token term type_ arguments =
-  apply_with_instances e ctx token [] term type_ arguments
+  let uses = Core.telescope_uses type_ arguments in
+  apply_with_instances e ctx token uses [] term type_ arguments
 
-and apply_with_instances e ctx token pending term type_ arguments =
+and apply_with_instances e ctx token uses pending term type_ arguments =
   match arguments with
   | [] ->
       List.iter
@@ -2048,7 +2049,7 @@ and apply_with_instances e ctx token pending term type_ arguments =
             | _ ->
                 raise (Internal "an overloaded projection names a definition"))
       in
-      apply_with_instances e ctx token pending term type_ rest
+      apply_with_instances e ctx token uses pending term type_ rest
   | {
       arg_visibility = Explicit;
       arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
@@ -2064,7 +2065,7 @@ and apply_with_instances e ctx token pending term type_ arguments =
       let term, type_ =
         postfix_projection e ctx field.first term type_ projection
       in
-      apply_with_instances e ctx token pending term type_ rest
+      apply_with_instances e ctx token uses pending term type_ rest
   | {
       arg_visibility = Explicit;
       arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
@@ -2092,7 +2093,7 @@ and apply_with_instances e ctx token pending term type_ arguments =
       let term, type_ =
         apply_arguments e ctx field.first projection projection_type [ record ]
       in
-      apply_with_instances e ctx token pending term type_ rest
+      apply_with_instances e ctx token uses pending term type_ rest
   | argument :: rest -> (
       let argument_token = tree_token e argument.arg_tree in
       match Core.force e.core type_ with
@@ -2115,10 +2116,10 @@ and apply_with_instances e ctx token pending term type_ arguments =
             e.erasing <- e.erasing - 1;
             let erased = App (Def Core.erased, proof) in
             let argument_value =
-              if Core.free_in 0 closure.body then eval e ctx erased
+              if Core.uses_argument uses closure.body then eval e ctx erased
               else VDef (Core.erased, [])
             in
-            apply_with_instances e ctx token pending
+            apply_with_instances e ctx token uses pending
               (App (term, erased))
               (Core.instantiate e.core closure argument_value)
               rest)
@@ -2130,11 +2131,11 @@ and apply_with_instances e ctx token pending term type_ arguments =
             (* Check the operand first. Its inferred family may now ignore
                the value, even when the written codomain mentions it. *)
             let argument_value =
-              if Core.codomain_needs_argument e.core closure then
+              if Core.codomain_needs_argument ?uses e.core closure then
                 eval e ctx value
               else VDef (Core.erased, [])
             in
-            apply_with_instances e ctx token pending
+            apply_with_instances e ctx token uses pending
               (App (term, value))
               (Core.instantiate e.core closure argument_value)
               rest
@@ -2143,14 +2144,14 @@ and apply_with_instances e ctx token pending term type_ arguments =
             let evidence =
               irrelevant_meta e ctx token ~erased:binder.erased domain
             in
-            apply_with_instances e ctx token pending
+            apply_with_instances e ctx token uses pending
               (App (term, evidence))
               (Core.instantiate e.core closure (eval e ctx evidence))
               arguments)
           else if binder.visibility = Implicit then (
             Core.set_origin e.core token;
             let meta = omitted_meta e ctx token binder closure domain in
-            apply_with_instances e ctx token pending
+            apply_with_instances e ctx token uses pending
               (App (term, meta))
               (Core.instantiate e.core closure (eval e ctx meta))
               arguments)
@@ -2159,7 +2160,7 @@ and apply_with_instances e ctx token pending term type_ arguments =
                come later. Require evidence after checking those operands. *)
             let evidence = Instances.irrelevant_evidence e ctx argument_token in
             let argument = App (Def Core.erased, evidence) in
-            apply_with_instances e ctx token
+            apply_with_instances e ctx token uses
               ((argument_token, binder, domain, evidence) :: pending)
               (App (term, argument))
               (Core.instantiate e.core closure (eval e ctx argument))
@@ -2168,7 +2169,7 @@ and apply_with_instances e ctx token pending term type_ arguments =
             let term, type_ =
               insert_instance e ctx argument_token term binder domain closure
             in
-            apply_with_instances e ctx token pending term type_ arguments
+            apply_with_instances e ctx token uses pending term type_ arguments
           else fail e argument_token "unexpected hidden argument"
       | VFlex (meta, _)
         when argument.arg_visibility = Explicit
@@ -2187,14 +2188,14 @@ and apply_with_instances e ctx token pending term type_ arguments =
           (* Later operands may have fixed the domain of a delayed motive.
              Its result can be a path, so inspect the checked motive before
              committing to a Pi for the next argument. *)
-          apply_with_instances e ctx token pending term type_ arguments
+          apply_with_instances e ctx token uses pending term type_ arguments
       | VFlex _ as flexible when argument.arg_visibility = Explicit -> (
           match
             refine_to_function ~guard:true e ctx argument_token
               (Core.explicit "_") flexible
           with
           | Some type_ ->
-              apply_with_instances e ctx token pending term type_ arguments
+              apply_with_instances e ctx token uses pending term type_ arguments
           | None -> not_a_function e ctx argument_token flexible)
       | other
         when argument.arg_visibility = Explicit
@@ -2209,12 +2210,12 @@ and apply_with_instances e ctx token pending term type_ arguments =
               (quoted level, quoted family, quoted x, quoted y)
               term point
           in
-          apply_with_instances e ctx token pending term
+          apply_with_instances e ctx token uses pending term
             (Core.apply e.core family (eval e ctx point))
             rest
       | VBlocked (_, _, blocker)
         when blocker >= 0 && Instances.resolve_blocker e blocker ->
-          apply_with_instances e ctx token pending term type_ arguments
+          apply_with_instances e ctx token uses pending term type_ arguments
       | other -> not_a_function e ctx argument_token other)
 
 and not_a_function e ctx token type_ =
