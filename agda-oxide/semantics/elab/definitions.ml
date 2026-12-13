@@ -1224,6 +1224,19 @@ let let_function e ctx head (clauses : (int * Parse.clause * Patterns.lhs) list)
         arguments
   | _ -> Session.fail e head "not a valid let binding"
 
+(* A completed let can be shadowed by a later binding in the same
+   block. Keep the old value in scope for the new right-hand side.
+   A signature will install its own name before checking its clause,
+   so remember the displaced binding for that check. *)
+let shadow_completed_let e name ~signature =
+  if e.Session.shadowing && Session.Spellings.mem name e.declared then
+    match Scope.find e.scope name with
+    | Some ({ entity = Session.Global { id; _ }; _ } as entry)
+      when Session.Ids.mem e.session.let_values id ->
+        e.declared <- Session.Spellings.remove name e.declared;
+        if signature then e.let_outer <- Scope.add e.let_outer name entry
+    | _ -> ()
+
 let rec define_clauses e ctx clauses (on_anonymous @ local) =
   match clauses with
   | [] -> ()
@@ -1240,10 +1253,13 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
               (after_let_group e ctx before)
               following on_anonymous
       | Some (name, head) ->
-          let plain_underscore =
+          let pending = function_of e name in
+          (* A signed let groups all of its clauses and must have exactly
+             one. Consecutive inferred bindings are independent. *)
+          let separate =
             match first with
             | Patterns.Lhs_name ("_", _, []) -> true
-            | _ -> false
+            | _ -> e.shadowing && Option.is_none pending
           in
           let rec own taken = function
             | ((_, (clause : Parse.clause), lhs) as entry) :: rest
@@ -1251,13 +1267,13 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                    | None -> true
                    | Some (other, _) ->
                        String.equal other name
-                       && ((not plain_underscore) || taken = []
+                       && ((not separate) || taken = []
                          || clause.with_patterns <> []) ->
                 own (entry :: taken) rest
             | rest -> (List.rev taken, rest)
           in
           let mine, rest = own [] clauses in
-          (match function_of e name with
+          (match pending with
           | Some id ->
               if e.shadowing then let_function e ctx head mine;
               (* A let is not recursive: as Agda's [letToAbstract] unbinds
@@ -1309,6 +1325,7 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                  | None -> ());
               if name = "_" then on_anonymous head id
           | None -> (
+              shadow_completed_let e name ~signature:false;
               if Session.Spellings.mem name e.declared then
                 Session.fail e head ("duplicate definition of " ^ name)
               else if
@@ -1386,7 +1403,9 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
   let limit = Core.meta_count e.core in
   let anonymous = (Lex.token e.tokens name).#kind = Lex.Underscore in
   let spelling = if anonymous then "_" else Session.text e name in
-  if not anonymous then Session.fresh e name spelling Session.Definition;
+  if not anonymous then (
+    shadow_completed_let e spelling ~signature:true;
+    Session.fresh e name spelling Session.Definition);
   if e.sealing <> Session.Transparent && (not postulate) && limit > mark then
     for meta = mark to limit - 1 do
       if not (Core.meta_solved e.core meta || Core.meta_frozen e.core meta) then

@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Sequential let bindings](history/2026_12_14_let_shadowing/README.md) allow nine more logrel-mltt files to pass. Median instructions rose 0.21% on distinct names.
+
 [Congruence endpoints](history/2026_12_14_congruence_endpoints/README.md) let logrel-mltt check its weakening and substitution laws. The control used 0.25% more instructions.
 
 [Pointwise equality endpoints](history/2026_12_14_pointwise_endpoints/README.md) can wait for another proof before pattern matching. The control used 2.46% more instructions.

@@ -1,0 +1,10 @@
+file	definitions
+.x/fixtures/git/logrel_mltt/Definition/LogicalRelation.agda	348
+.x/fixtures/git/logrel_mltt/Definition/LogicalRelation/Properties/Escape.agda	58
+.x/fixtures/git/logrel_mltt/Definition/LogicalRelation/Properties/MaybeEmb.agda	48
+.x/fixtures/git/logrel_mltt/Definition/LogicalRelation/Properties/Reflexivity.agda	4
+.x/fixtures/git/logrel_mltt/Definition/LogicalRelation/ShapeView.agda	153
+.x/fixtures/git/logrel_mltt/Definition/LogicalRelation/Substitution.agda	16
+.x/fixtures/git/logrel_mltt/Definition/Typed/EqRelInstance.agda	1
+.x/fixtures/git/logrel_mltt/Definition/Typed/EqualityRelation.agda	48
+.x/fixtures/git/logrel_mltt/Definition/Typed/Weakening.agda	104

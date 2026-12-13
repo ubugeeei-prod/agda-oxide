@@ -468,6 +468,30 @@ name-proof = refl
       Source_cases.rejects
         (source ^ "wrong : from-pattern 4 ≡ 4\nwrong = refl\n")
         "!=<");
+  it "should use the preceding let value when rebinding its name" (fun () ->
+      let local lines value =
+        "v : ℕ\nv = let "
+        ^ String.concat "\n        " lines
+        ^ "\n    in " ^ value ^ "\n"
+      in
+      let two lines value =
+        accepts (local lines value ^ "proof : v ≡ 2\nproof = refl\n")
+      in
+      two [ "x = 1"; "x = suc x" ] "x";
+      two [ "x = 0"; "x = suc x"; "old = x"; "x = suc x" ] "suc old";
+      two [ "x = 1"; "x : ℕ"; "x = suc x" ] "x";
+      two [ "f x = x"; "f x = suc (f x)" ] "f 1";
+      two [ "f : ℕ → ℕ"; "f x = x"; "f : ℕ → ℕ"; "f x = suc (f x)" ] "f 1";
+      rejects (local [ "x = x"; "x = 2" ] "x") "not in scope: x";
+      rejects
+        (local [ "x : ℕ"; "x : ℕ"; "x = 1" ] "x")
+        "duplicate definition of x";
+      rejects
+        (local [ "x : ℕ"; "x = 1"; "x = suc x" ] "x")
+        "not a valid let binding";
+      rejects
+        (local [ "x = 1"; "x = suc x" ] "x" ^ "bad : v ≡ 1\nbad = refl\n")
+        "!=<");
   it "should infer a let pattern's parameters from its use" (fun () ->
       let declarations =
         {|
@@ -742,6 +766,6 @@ x = let a ⊕ b , c = a in 0
 |}
         "not a valid let binding";
       rejects "x : ℕ\nx = let f x = 1 in f\n" "!=<");
-  it "should require a signature for a let definition by clauses" (fun () ->
+  it "should reject constructor matching in adjacent inferred lets" (fun () ->
       rejects "x : ℕ\nx = let f zero = 1\n        f (suc n) = n\n    in f 2\n"
-        "missing type signature for f")
+        "a let-bound function can match only on a record constructor")
