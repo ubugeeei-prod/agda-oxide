@@ -744,6 +744,18 @@ module AppliedFields where
                    slot₂ r + F (slot₁ r) ≡ slot₂ r + F (slot₁ r)
   under-function r F eq = cong (λ x → x + _) eq
 
+  -- Both second fields are arguments of the unknown motive. Its
+  -- first-field endpoints must still refer to the whole records.
+  module SiblingInputs (R : ℕ → ℕ → Set) (choose : (n m : ℕ) → R n m) where
+    apply : {P : ℕ → ℕ → Set} → ((x y : ℕ) → P x y) → (x y : ℕ) → P x y
+    apply f x y = f x y
+
+    infer : (x y : Inputs) → R (slot₁ x) (slot₁ y)
+    infer x y = apply (λ _ _ → choose _ _) (slot₂ x) (slot₂ y)
+
+    infer-β : (x y : Inputs) → infer x y ≡ choose (slot₁ x) (slot₁ y)
+    infer-β x y = refl
+
 -- The result of the only reducing clause of trans is its second argument.
 -- With q and r rigid, neither result can be headed by trans. The expected
 -- equality determines the missing proof even though trans is stuck on it.

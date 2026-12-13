@@ -2263,6 +2263,31 @@ lit-injective refl = later
             \  later : {A : Set} {x : A} → x ≡ x\n\
             \  later = refl\n" ^ declaration ^ stuck ^ "\nopen M\n" ^ decide;
         ]);
+  it "should infer sibling projections through two motive arguments" (fun () ->
+      let source eta left right =
+        {|
+open import Agda.Builtin.Nat
+module M (R : Nat → Nat → Set) (choose : (n m : Nat) → R n m) where
+  record Pair : Set where
+|}
+        ^ eta
+        ^ {|
+    field fst snd : Nat
+  open Pair
+  apply : {P : Nat → Nat → Set} → ((x y : Nat) → P x y) → (x y : Nat) → P x y
+  apply f x y = f x y
+  infer : (x y : Pair) → R (|}
+        ^ left ^ ") (" ^ right
+        ^ {|)
+  infer x y = apply (λ _ _ → choose _ _) (snd x) (snd y)
+|}
+      in
+      accepts (source "" "fst x" "fst y");
+      accepts (source "" "fst y" "fst x");
+      rejects (source "" "snd x" "fst y") "unsolved metavariable";
+      rejects
+        (source "    no-eta-equality" "fst x" "fst y")
+        "unsolved metavariable");
   it "should expand a projected record metavariable" (fun () ->
       (* After [Product 1], the last clause sees [n] as a successor, so
          [Sets n _ls] unfolds to the projections [_ls .fst] and

@@ -4865,7 +4865,9 @@ let try_stuck_family ?(projection = fun _ -> None) st =
   (* In [?m p (f .op (x .a) , g .op (x .b)) = p .a] neither
      component of the eta pair can supply a projection of [p].
      Invert the unique bare [p] if the remaining variables and all
-     the observations in that pair are independent of it. *)
+     the observations in that pair are independent of it. Likewise,
+     in [?m p q p.snd q.snd = p.fst] neither second field supplies
+     the first. Require sibling fields of the same relevant eta record. *)
   let project_input meta spine source field id =
     let observation value =
       tick st;
@@ -4876,20 +4878,27 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           | _ -> false)
       | _ -> false
     in
-    let rec collect slot at seen = function
+    let rec collect info slot at seen = function
       | [] -> seen && at >= 0 && install st meta slot (Proj (Var at, field, id))
       | EProj _ :: _ -> false
       | EApp arg :: rest -> (
           tick st;
           match force st arg with
-          | VRigid (r, []) when r <> source -> collect (slot + 1) at seen rest
-          | VRigid (_, []) when at < 0 -> collect (slot + 1) slot seen rest
+          | VRigid (r, []) when r <> source ->
+              collect info (slot + 1) at seen rest
+          | VRigid (_, []) when at < 0 -> collect info (slot + 1) slot seen rest
+          | VRigid (_, [ EProj (other, projection) ])
+            when other <> field
+                 && other < Array.length info.projections
+                 && info.projections.(other) = projection
+                 && not (irrelevant_field info other) ->
+              collect info (slot + 1) at true rest
           | VCon (c, fs)
             when (not seen) && invertible_record c && fs <> []
                  && List.compare_length_with fs (constructor_info st c).fields
                     = 0
                  && List.for_all observation fs ->
-              collect (slot + 1) at true rest
+              collect info (slot + 1) at true rest
           | _ -> false)
     in
     match projection id with
@@ -4899,7 +4908,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
         && field < Array.length info.projections
         && info.projections.(field) = id
         && (not (irrelevant_field info field))
-        && collect 0 (-1) false spine
+        && collect info 0 (-1) false spine
     | _ -> false
   in
   let eta_pair first =
