@@ -1255,8 +1255,8 @@ type comparison =
     }
 
 let[@inline] inspect st @ local =
-  if st.operand_capture = None && not (rewriting_active st) then
-    exclave_ Inspect { replay = false; after = st.fuel - 65_536; lambdas = [||] }
+  if st.operand_capture = None && not (rewriting_active st) then exclave_
+    Inspect { replay = false; after = st.fuel - 65_536; lambdas = [||] }
   else Read
 
 let[@inline] can_solve (mode @ local) =
