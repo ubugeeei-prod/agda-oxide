@@ -149,6 +149,14 @@ ag2o build --nat -o cases cases.agda
             <code>main</code>, omit <code>--nat</code>.
           </p>
           <p>
+            Both backends also compile
+            <a
+              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/README.md#runtime-tail-calls"
+              >tail-recursive functions such as Fibonacci</a
+            >. Each input allows up to 4,096 tail calls. If any input exceeds the limit, the program
+            exits with status 3 before printing any results.
+          </p>
+          <p>
             Individual components have colocated Agda specifications and proofs.
             <a
               href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/aot/lower.agda"

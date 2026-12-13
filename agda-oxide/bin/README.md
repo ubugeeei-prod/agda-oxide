@@ -61,6 +61,8 @@ returns status 0. Use `ag2o run --arg false FILE` or `--arg true` to specialize 
 `main` once and prints one decimal result per input. Supply 1 to 4,096
 nonnegative decimal machine integers in at most 81,920 bytes. This mode
 excludes `--arg` and `--vector`. An overflow rejects the whole batch.
+Each input can take up to 4,096 [tail calls](../jit/README.md#runtime-tail-calls).
+Exceeding that budget returns status 3 without partial output.
 See [supported expressions and fallback](../jit/README.md#compiling-a-natural-function-at-runtime).
 
 `ag2o check --eval-mode cached FILE` enables the Boolean type-family cache.

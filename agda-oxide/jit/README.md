@@ -104,7 +104,7 @@ representable literals, zero, successor, addition, truncated subtraction,
 multiplication, closed definitions and earlier helpers with up to 64
 explicit natural arguments. Functions can split on zero and successor,
 including nested patterns. Both arms and helper bodies share a budget of
-256 visits. Recursion and active rewrite rules on those heads are refused.
+256 visits. Active rewrite rules on those heads are refused.
 Overflow on the selected path rejects the batch before output.
 
 For example, replace `main` above with the following clauses.
@@ -131,6 +131,39 @@ return the same scalar errors. The [failure model](nat_jit.agda) shows how
 one overflow flag represents the first failed bound check.
 See the [preparation and invocation measurements](../../.x/bench/history/2026_12_14_unary_jit/README.md)
 before choosing a backend for small inputs.
+
+### Runtime tail calls
+
+Save this module as `fib.agda`.
+
+```agda
+module fib where
+import Agda.Builtin.Nat as N
+
+fib : N.Nat → N.Nat → N.Nat → N.Nat
+fib a b N.zero = a
+fib a b (N.suc n) = fib b (N._+_ a b) n
+
+main : N.Nat → N.Nat
+main n = fib 0 1 n
+```
+
+```sh
+ag2o run --nat 0,1,10,50 fib.agda
+ag2o build --nat -o fib fib.agda
+./fib 0,1,10,50
+```
+
+Both commands that run the program print 0, 1, 55 and 12586269025.
+The entry can call itself in tail position, or directly call a single
+tail-recursive helper as above. Every recursive call must pass a
+predecessor obtained by matching the same argument position. The other
+arguments may change together. The loop carries up to 63 arguments
+and a separate counter allowing 4,096 tail calls for each input.
+A base case reached after the last call still runs. An overflow while
+computing the next arguments takes precedence over exhaustion.
+
+[Loop checks and measurements](../../.x/bench/history/2026_12_14_tail_calls/README.md)
 
 ## Generating code during checking
 
