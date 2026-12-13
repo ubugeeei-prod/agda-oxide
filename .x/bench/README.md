@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Sequences and arithmetic](history/2026_12_14_library_sequences/README.md) added 99 checked files, bringing the 47-project total to 2,205.
+
 [Infixes inside reasoning steps](history/2026_12_14_infix_steps/README.md) let all 112 definitions of `order-theory.join-semilattices` check.
 
 [Local record patterns](history/2026_12_14_let_pattern_synonyms/README.md) unlocked three more agda-unimath modules, including integer addition.
