@@ -484,6 +484,112 @@ R.f (test |}
       rejects ~bare:true ~options
         (source plain "{A = A} (suc n)) = λ (x : A) → zero")
         "Nat !=< A");
+  it "should check a mixed prefix dot pattern after the field argument"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --without-K --no-postfix-projections #-}\n"
+      in
+      (* Reduced from agda-unimath's truncated-types. Only the run clause
+         can use refl to refine y. Its sibling still sees independent inputs. *)
+      let branch run =
+        {|
+record R (x y : ℕ) : Set where
+  constructor pack
+  field
+    key : ℕ
+    run : x ≡ y → ℕ
+open R
+
+T : Bool → ℕ → ℕ → Set
+T true x y = R x y
+T false x y = ℕ
+
+f : (b : Bool) (x y : ℕ) → T b x y
+key (f true x y) = y
+|}
+        ^ run ^ "f false x y = x\n"
+      in
+      accepts ~options
+        (branch "run (f true x .x) refl = suc x\n"
+        ^ {|
+first : key (f true 3 4) ≡ 4
+first = refl
+
+extra : run (f true 2 2) refl ≡ 3
+extra = refl
+
+ordinary : f false 5 6 ≡ 5
+ordinary = refl
+|}
+        );
+      rejects ~options
+        (branch "run (f true x .0) refl = suc x\n")
+        "this dot pattern";
+      rejects ~options
+        (branch "run (f true x .x) p = suc x\n")
+        "this dot pattern";
+      rejects ~options (branch "run (f true x .x) refl = y\n") "not in scope: y";
+      rejects ~options (branch "run (f true x .x) refl = false\n") "!=<";
+      rejects ~options (branch "") "no clause defines the field run");
+  it "should keep mixed projection binders distinct and reject overlapping rows"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let record =
+        {|
+record R : Set where
+  constructor pack
+  field
+    key : ℕ
+    run : ℕ → ℕ
+open R
+|}
+      in
+      rejects ~options
+        (record
+       ^ {|
+f : ℕ → Bool → ℕ → R
+key (f x true y) = x
+run (f x true y) x = x
+f x false y = pack y suc
+|}
+        )
+        "a shadowed variable";
+      rejects ~options
+        (record
+       ^ {|
+f : ℕ → ℕ → R
+key (f (suc x) y) = x
+run (f (suc x) y) (suc x) = x
+run (f (suc x) y) zero = 0
+f zero y = pack y suc
+|}
+        )
+        "a shadowed variable";
+      rejects ~options
+        (record
+       ^ {|
+data Flag : ℕ → Set where
+  yes no : Flag zero
+x : ℕ
+x = 0
+
+f : (n : ℕ) → Flag n → ℕ → R
+key (f .x yes x) = x
+run (f .x yes y) n = n
+f .x no y = pack y suc
+|}
+        )
+        "a shadowed variable";
+      rejects ~options
+        (record
+       ^ {|
+f : Bool → ℕ → R
+key (f true x) = x
+run (f true y) n = n
+f b y = pack y suc
+|}
+        )
+        "no clause defines the field run");
   it "should preserve qualified fields when grouping mixed clauses" (fun () ->
       let source rhs =
         {|

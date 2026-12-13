@@ -47,26 +47,26 @@ let mixed_branches e ctx clauses =
         tokens a.first
     | _ -> false
   in
+  let mentions spelling = function
+    | Mixfix.Leaf (expr : Parse.expr) ->
+        let rec mentions i =
+          i <= expr.last
+          &&
+          (Core.tick e.core;
+           String.equal (text e i) spelling || mentions (i + 1))
+        in
+        mentions expr.first
+    | _ -> true
+  in
   let field args (clause : Parse.clause) ids (atom : Parse.expr) after =
     let token = atom.first in
     (* The lambda resolves its projections inside the branch. Do not
        reinterpret a field as a dot pattern under a shadowing binder. *)
     let spelling = text e token in
-    let shadows = function
-      | Mixfix.Leaf (expr : Parse.expr) ->
-          let rec mentions i =
-            i <= expr.last
-            &&
-            (Core.tick e.core;
-             String.equal (text e i) spelling || mentions (i + 1))
-          in
-          mentions expr.first
-      | _ -> true
-    in
     if
       clause.where_ <> None || clause.withs <> [] || clause.rewrites <> []
       || clause.using_ <> [] || clause.with_patterns <> []
-      || List.exists shadows args
+      || List.exists (mentions spelling) args
       || not
            (match field_of e ctx atom with
            | Some (id, _) -> ids = [ id ]
@@ -166,17 +166,76 @@ let mixed_branches e ctx clauses =
           Some args
       | _ -> None
   in
+  (* In [fst (f true x y)] and [snd (f true x .x) refl] only the
+     constructor selects the outer branch. Keep the trailing patterns
+     in the field clauses so splitting on [refl] can force [.x]. *)
+  let split args following =
+    let rec take suffix = function
+      | Mixfix.Leaf ({ Parse.form = Ident | Underscore | Dot _; _ } as expr)
+        :: rest
+        when match argument_form expr with
+             | #(_, (Braces _ | Double_braces _)) -> false
+             | _ -> (
+                 match pattern_of e ctx expr with
+                 | P_var _ | P_wild | P_dot _ -> true
+                 | _ -> false) ->
+          Core.tick e.core;
+          take (expr :: suffix) rest
+      | head :: _ as reversed
+        when suffix <> [] && Option.is_some (constructor head) ->
+          let prefix = List.rev reversed in
+          (* Do not collapse a projection in front of a possible catch-all.
+             A whole-value clause may still need the trailing arguments. *)
+          if
+            List.for_all
+              (fun (_, _, lhs) ->
+                Core.tick e.core;
+                match lhs with
+                | Lhs_name (_, _, other) -> disjoint prefix other
+                | Lhs_field _ -> true
+                | Lhs_ellipsis -> false)
+              following
+          then (prefix, suffix)
+          else (args, [])
+      | _ -> (args, [])
+    in
+    take [] (List.rev args)
+  in
+  let branch args prefix suffix clause ids at after =
+    let part = field args clause ids at after in
+    (* An inner binder cannot shadow an outer variable or capture a
+       reference in an earlier dot pattern. Check nested patterns too. *)
+    let check name token =
+      if List.exists (mentions name) prefix then
+        unsupported e token "a shadowed variable in a mixed projection clause"
+    in
+    let rec names pattern =
+      Core.tick e.core;
+      match pattern with
+      | P_var (name, token) -> check name token
+      | P_as (name, token, nested) ->
+          check name token;
+          names nested
+      | P_con (_, children, _) ->
+          List.iter (fun (child : arg_pattern) -> names child.pattern) children
+      | P_dot _ | P_literal _ | P_wild | P_absurd _ -> ()
+    in
+    List.iter (fun arg -> names (pattern_of e ctx arg)) suffix;
+    List.iter (fun arg -> names (argument_pattern e ctx arg).pattern) after;
+    { part with patterns = suffix @ part.patterns }
+  in
   let rec collect name arguments previous fields skipped = function
     | ((_, clause, Lhs_field (Lhs_name (other, _, args), ids, token, after)) as
        entry)
       :: rest as all
       when String.equal name other -> (
-        match merge arguments previous args clause with
+        let prefix, suffix = split args rest in
+        match merge arguments previous prefix clause with
         | Some arguments ->
             collect name arguments (clause :: previous)
-              (field args clause ids token after :: fields)
+              (branch args prefix suffix clause ids token after :: fields)
               skipped rest
-        | None when disjoint arguments args ->
+        | None when disjoint arguments prefix ->
             collect name arguments previous fields (entry :: skipped) rest
         | None -> (arguments, List.rev fields, List.rev_append skipped all))
     | rest -> (arguments, List.rev fields, List.rev_append skipped rest)
@@ -185,9 +244,10 @@ let mixed_branches e ctx clauses =
     | [] -> List.rev acc
     | (token, clause, Lhs_field (Lhs_name (name, head, args), ids, at, after))
       :: rest ->
+        let prefix, suffix = split args rest in
         let args, fields, rest =
-          collect name args [ clause ]
-            [ field args clause ids at after ]
+          collect name prefix [ clause ]
+            [ branch args prefix suffix clause ids at after ]
             [] rest
         in
         let rhs =
