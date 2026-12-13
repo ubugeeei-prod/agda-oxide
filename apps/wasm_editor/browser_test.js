@@ -188,9 +188,9 @@ test("reports a Word64 equality and clears it when corrected", async ({ page }) 
   const status = page.getByRole("status");
   await expect(status).toHaveText("1 error");
   const program = `module Example where
-open import Agda.Builtin.Nat
-open import Agda.Builtin.Equality
-open import Agda.Builtin.Word
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Word using (primWord64ToNat; primWord64FromNat)
 
 same : primWord64ToNat (primWord64FromNat 4294967296) ≡ 4294967296
 same = refl
@@ -210,7 +210,9 @@ test("translates Agda input abbreviations while typing", async ({ page }) => {
   const editor = page.getByRole("textbox", { name: "Agda source" });
   await editor.press("ControlOrMeta+A");
   await editor.press("Delete");
-  await page.keyboard.type("module Example where\n\nopen import Agda.Builtin.Nat\n\n");
+  await page.keyboard.type(
+    "module Example where\n\nopen import Agda.Builtin.Nat using (Nat; _+_)\n\n",
+  );
   await page.keyboard.type("\\bN : Set\n\\bN");
   await page.keyboard.press("Tab");
   await page.keyboard.type(" = Nat\n\n");

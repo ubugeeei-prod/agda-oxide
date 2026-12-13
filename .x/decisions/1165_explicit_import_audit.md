@@ -42,3 +42,9 @@ migration. The I/O audit recognizes only the three named unary bridge
 primitives in lib/cranelift/cranelift.ml alongside the existing compiler
 entry. The bridge owns code buffers and does not gain file or channel
 operations.
+
+The four nonempty playground examples also name the bindings they use.
+The initial vector example keeps its intentional length error. Both
+Agda 2.8.0 and Ag2O rejected it at line 15 and accepted the corrected
+vector, arithmetic, word and evaluator examples. The browser suite
+exercises these embedded strings separately from the source audit.

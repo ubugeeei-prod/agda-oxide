@@ -1,4 +1,4 @@
-// Curated modules for the examples menu. Each is checked by agx in the
+// Curated modules for the examples menu. Each is checked by Ag2O in the
 // browser test and by the pinned upstream Agda. The first one is loaded on
 // start and contains one deliberate mistake, so the diagnostics are visible.
 
@@ -11,8 +11,8 @@ export const examples: readonly Example[] = [
     description: "A list whose length is part of its type.",
     source: `module Example where
 
-open import Agda.Builtin.Nat
-open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Builtin.Equality using (_≡_; refl)
 
 -- Vectors indexed by their length.
 data Vec (A : Set) : Nat → Set where
@@ -83,8 +83,8 @@ pair = 2 , (20 ∷ 22 ∷ [])
     description: "Laws of addition, proved by induction on the naturals.",
     source: `module Example where
 
-open import Agda.Builtin.Nat
-open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat using (zero; suc; _+_; _*_)
+open import Agda.Builtin.Equality using (_≡_; refl)
 
 cong : ∀ {A B : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
 cong f refl = refl
@@ -139,11 +139,11 @@ six = refl
     description: "64-bit machine words and the naturals they encode.",
     source: `module Example where
 
-open import Agda.Builtin.Nat
-open import Agda.Builtin.Bool
-open import Agda.Builtin.Equality
-open import Agda.Builtin.Word
-open import Agda.Builtin.Word.Properties
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _*_; _==_)
+open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Word using (Word64; primWord64ToNat; primWord64FromNat)
+open import Agda.Builtin.Word.Properties using (primWord64ToNatInjective)
 
 cong : ∀ {A B : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
 cong f refl = refl
@@ -200,9 +200,9 @@ zero? = refl
     description: "Typed terms evaluated to the values their types promise.",
     source: `module Example where
 
-open import Agda.Builtin.Nat
-open import Agda.Builtin.Bool
-open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
 
 -- Object types and their meaning in Agda.
 data Ty : Set where
