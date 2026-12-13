@@ -859,15 +859,16 @@ let rec refutation e size slot type_ =
 
 (* A field can split on a natural in the telescope before its path.
    Only replay a direct split on an argument of that telescope. *)
-let outer_natural e (ctx : ctx) before auxiliary =
+let outer_natural ?(complete = false) e (ctx : ctx) before auxiliary =
   let rec walk count = function
     | Bind tree when count < before ->
         Core.tick e.core;
         walk (count + 1) tree
-    | Split { slot; data; index_refinements = None; _ }
+    | Split { slot; data; branches; index_refinements = None }
       when slot < count && slot_bound ctx slot
            && (not (slot_binder ctx slot).irrelevant)
-           && builtin e "NATURAL" = Some data -> (
+           && builtin e "NATURAL" = Some data
+           && ((not complete) || covers_naturals e data branches) -> (
         match Core.force e.core (slot_type ctx slot) with
         | VDef (id, []) when id = data -> Some slot
         | _ -> None)
@@ -876,6 +877,12 @@ let outer_natural e (ctx : ctx) before auxiliary =
   match (Core.global e.core auxiliary).definition with
   | Function { tree = Some tree; _ } when e.core.nat_suc >= 0 -> walk 0 tree
   | _ -> None
+
+let refine_natural e (ctx : ctx) slot (check @ local) =
+  check (refine e ctx ~flexible:slot slot (VLit (Nat 0)));
+  let scope = bind e ctx "" (Core.explicit "") (slot_type ctx slot) in
+  let successor = VCon (e.core.nat_suc, [ VRigid (ctx.level, []) ]) in
+  check (refine e scope ~flexible:slot slot successor)
 
 (* Evaluate the compiled clauses directly. Path application at an endpoint
    would return the declared value without consulting any clause. Check
@@ -1066,10 +1073,7 @@ let check_boundary e head
                           | Some slot ->
                               (* A field may have no inputs after refinement, as
                                  happens for a function out of Fin zero. *)
-                              let check_at scope value =
-                                let inner =
-                                  refine e scope ~flexible:slot slot value
-                                in
+                              let check_at (inner : ctx) =
                                 let input = refresh e inner input in
                                 match
                                   refutation e (inner.level + 1) inner.level
@@ -1084,21 +1088,27 @@ let check_boundary e head
                                       (refresh e inner field)
                                       (refresh e inner target) [@nontail]
                               in
-                              check_at ctx (VLit (Nat 0));
-                              let scope =
-                                bind e ctx "" (Core.explicit "")
-                                  (slot_type ctx slot)
-                              in
-                              check_at scope
-                                (VCon
-                                   (e.core.nat_suc, [ VRigid (ctx.level, []) ]))
-                          ))
+                              refine_natural e ctx slot check_at))
                   | _ -> Core.equate e.core ctx.level field target)
-              | Some _ ->
-                  let fresh = VRigid (ctx.level, []) in
-                  Core.equate e.core (ctx.level + 1)
-                    (Core.apply e.core field fresh)
-                    (Core.apply e.core target fresh)
+              | Some _ -> (
+                  let compare_path (scope : ctx) field target =
+                    let fresh = VRigid (scope.level, []) in
+                    Core.equate e.core (scope.level + 1)
+                      (Core.apply e.core field fresh)
+                      (Core.apply e.core target fresh)
+                  in
+                  (* Replay only a complete split on a natural before the
+                     outer path. Compare the entire inner path in each
+                     branch, keeping its interval fresh even under suc. *)
+                  match
+                    outer_natural ~complete:true e ctx (ctx.level - later)
+                      auxiliaries.(index)
+                  with
+                  | None -> compare_path ctx field target
+                  | Some slot ->
+                      refine_natural e ctx slot (fun inner ->
+                          compare_path inner (refresh e inner field)
+                            (refresh e inner target)))
             with Mismatch ->
               fail e head
                 (Printf.sprintf "%s != %s at the endpoint %s of the path"

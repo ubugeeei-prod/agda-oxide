@@ -742,6 +742,42 @@ run (test (suc n) r i) x = |}
       in
       accepts ~bare:true ~options (source "run r x");
       rejects ~bare:true ~options (source "zero") "at the endpoint i0");
+  it "should compare a path field at a fresh interval in each natural branch"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source zero successor =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+D : Nat → Set
+D zero = Bool
+D (suc n) = Nat
+
+record R (n : Nat) : Set where
+  field
+    fst : D n
+    snd : fst ≡ fst
+open R
+flat : ∀ {n} → R n → R n
+fst (flat r) = fst r
+snd (flat r) j = fst r
+freeze : ∀ n → R n → R n
+freeze zero r = r
+freeze (suc n) r = r
+test : (n : Nat) (r : R n) (p : flat r ≡ freeze n r) → flat r ≡ freeze n r
+fst (test n r p i) = fst (p i)
+snd (test zero r p i) j = |}
+        ^ zero ^ "\nsnd (test (suc n) r p i) = " ^ successor ^ "\n"
+      in
+      let point = "snd (p i) j" and path = "snd (p i)" in
+      accepts ~bare:true ~options (source point path);
+      (* A constant path agrees at all corners but loses the loop at i1. *)
+      rejects ~bare:true ~options (source "fst (p i)" path) "at the endpoint i1";
+      rejects ~bare:true ~options
+        (source point "λ j → fst (p i)")
+        "at the endpoint i1");
+
   it "should check both branches of a natural split after projection" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let line zero successor =
