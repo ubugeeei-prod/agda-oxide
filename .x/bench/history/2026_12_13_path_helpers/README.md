@@ -62,3 +62,14 @@ file both builds exhausted the same limit at different stages.
 Instructions rose from 102,295,568,184 to 209,927,069,687 and RSS
 from 856,753,112 to 1,589,510,144 bytes. Prefixes and resource
 failures contribute no coverage.
+
+### Rejected readback sharing trials
+
+On ffa68b53 share the recent readback table across all transport
+lines in one conversion at a fixed solution count. The 84-definition
+control above still passed. User time rose from 6.38 to 6.54 s, peak
+RSS from 827,129,856 to 828,882,944 bytes and instructions from
+68,497,710,654 to 68,534,947,120. The full file still exhausted the
+budget after 210,756,678,755 instructions. Extending the scope to
+nested quotation and occurrence checks also exhausted it after
+214,500,240,819 instructions. Keep the original per-line lifetime.
