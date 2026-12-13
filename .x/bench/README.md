@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Pointed equivalence](history/2026_12_13_pointed_equivalence/README.md)
+checks local paths and nested record fields in the loop space library.
+
 [Truncation](history/2026_12_13_truncation/README.md) checks five
 additional upstream modules, bringing the total to 504.
 

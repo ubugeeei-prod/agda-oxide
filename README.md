@@ -138,8 +138,8 @@ covered 114 implementations with zero skipped instrumentation points.
 | Lines | 38,765 / 40,194 | 96.44% |
 | Branch outcomes | 19,964 / 22,045 | 90.56% |
 
-[CI at `e80f8cba`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49067900235)
-ran 4,850 named tests on each of arm64 and x64. The [composition test](.x/bench/history/2026_12_13_composition_cost/README.md#mutation-check)
+[CI at `6e7a8d36`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49068230366)
+ran 4,856 named tests on each of arm64 and x64. The [composition test](.x/bench/history/2026_12_13_composition_cost/README.md#mutation-check)
 detected the return of excessive face comparisons. The [two earlier targeted mutations](.x/bench/history/2026_12_13_remainder/README.md#mutation-checks)
 both failed their regression tests. All 138 audited modules have tests and safe Agda
 specifications. [Agda double-checks the terms](.x/decisions/0946_double_check_specifications.md)

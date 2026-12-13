@@ -261,6 +261,8 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
             when e.defer_local_types && builtin e "INTERVAL" = Some id ->
               List.exists (pending_interval_argument e ctx (text e name)) args
           | _ -> false)
+      | type_ when Option.is_some (path_type e type_) ->
+          List.exists (pending_interval_argument e ctx (text e name)) args
       | _ -> false)
   | _ -> false
 

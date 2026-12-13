@@ -3,6 +3,30 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should wait for the type of a local path used inside a path lambda"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source fn =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data E {A B : Set} (f : A → B) : Set where
+  ok : E f
+value : {A B : Set} (f : A → B) → E f
+value f = ok
+cong : {x y : Nat} (p : x ≡ y) → suc x ≡ suc y
+cong p i = suc (p i)
+loop : {x y : Nat} → x ≡ y → x ≡ y
+loop p = p
+step : Nat → Nat
+step n = suc (suc n)
+test : (x : Nat) → E (cong {x} {x})
+test x = value (λ q → loop (λ i → |}
+        ^ fn ^ " (q i)))\n"
+      in
+      accepts ~bare:true ~options (source "suc");
+      rejects ~bare:true ~options (source "step")
+        "suc (suc x) != suc x of type Nat");
   it "should let a later argument distinguish a path from a function after a Pi"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

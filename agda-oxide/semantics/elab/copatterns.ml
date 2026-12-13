@@ -81,6 +81,30 @@ let mixed_branches e ctx clauses =
     in
     { Parse.patterns; body = clause.rhs }
   in
+  (* Unroll nested projections to the same sequence of dotted fields
+     that a copattern lambda would contain. Resolve each field before
+     lowering, and never move it past an intervening binder. *)
+  let flatten (token, clause, lhs) =
+    let rec collect suffix = function
+      | Lhs_field ((Lhs_name (_, _, args) as root), ids, atom, []) ->
+          let after =
+            List.concat_map
+              (fun (ids, atom, after) ->
+                Core.tick e.core;
+                let part = field args clause ids atom after in
+                List.map (fun pattern -> Mixfix.Leaf pattern) part.patterns)
+              suffix
+          in
+          Lhs_field (root, ids, atom, after)
+      | Lhs_field ((Lhs_field (_, _, _, []) as inner), ids, atom, after) ->
+          Core.tick e.core;
+          collect ((ids, atom, after) :: suffix) inner
+      | _ -> lhs
+    in
+    match lhs with
+    | Lhs_field (Lhs_field _, _, _, _) -> (token, clause, collect [] lhs)
+    | _ -> (token, clause, lhs)
+  in
   (* Cross another branch only when the first differing argument
      selects distinct constructors of the same datatype. An ordinary
      clause or a possibly overlapping pattern remains a barrier. *)
@@ -181,7 +205,7 @@ let mixed_branches e ctx clauses =
         unsupported e token "a nested mixed projection"
     | entry :: rest -> group (entry :: acc) rest
   in
-  group [] clauses
+  group [] (List.map flatten clauses)
 
 let hidden_pattern (tree : Parse.expr Mixfix.tree) =
   match tree with

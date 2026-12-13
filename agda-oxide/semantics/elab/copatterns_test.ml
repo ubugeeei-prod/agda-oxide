@@ -351,6 +351,38 @@ f (test (suc m)) n = |}
         "termination checking failed for test";
       rejects ~bare:true ~options (source second first)
         "termination checking failed for test");
+  it "should check nested fields in a constructor branch" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source field result =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+record R : Set where
+  constructor r
+  field left right : Nat
+record S : Set where
+  constructor s
+  field top : R
+        next : Nat
+open R
+open S
+pair : Nat → S
+pair zero = s (r zero zero) zero
+left (top (pair (suc n))) = n
+|}
+        ^ field ^ {|
+next (pair (suc n)) = n
+proof : pair 2 ≡ s (r |} ^ result
+        ^ ") 1\nproof = refl\n"
+      in
+      let right = "right (top (pair (suc n))) = suc n" in
+      accepts ~bare:true ~options (source right "1 2");
+      rejects ~bare:true ~options (source right "2 1") "!=<";
+      rejects ~bare:true ~options (source "" "1 2")
+        "no clause defines the field right";
+      rejects ~bare:true ~options
+        (source "next (top (pair (suc n))) = suc n" "1 2")
+        "next is not a field of the record type R");
   let interleaved =
     {|
 open import Agda.Builtin.Nat
