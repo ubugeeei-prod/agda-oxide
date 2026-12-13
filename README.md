@@ -45,7 +45,19 @@ There are 78 unsupported cases, 0 exhausted, 2 other mismatches,
 
 </details>
 
+## Community
+
+**Maintainers** · [ubugeeei](https://github.com/ubugeeei) · [mizchi](https://github.com/mizchi) · [t3tra](https://github.com/t3tra-dev)
+
+Issues and pull requests are closed. Use [GitHub Discussions](https://github.com/ubugeeei-prod/agda-oxide/discussions)
+for questions, bug reports and ideas. To join development, reach out to
+[@ubugeeei](https://github.com/ubugeeei).
+
 ## Development
+
+We practice [Agentic Trunk Based Development](https://ag2o.dev/docs/#agentic-trunk-based-development).
+Several developers work in parallel with AI agents and push small commits straight
+to `main`. When changes collide or CI fails, agents help fix the breakage right away.
 
 On Apple Silicon macOS or x86-64/ARM64 Linux with Nix flakes enabled, run
 

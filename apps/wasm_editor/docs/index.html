@@ -29,6 +29,8 @@
           <a href="#start">First module</a>
           <a href="#cli">Command line</a>
           <a href="#tools">Compiler and proofs</a>
+          <a href="#agentic-trunk-based-development">How we develop</a>
+          <a href="#community">Community</a>
         </nav>
       </aside>
       <article>
@@ -110,6 +112,40 @@ nix run .#x -- check</code></pre>
             <a href="https://github.com/ubugeeei-prod/agda-oxide#pinned-package-coverage"
               >library compatibility results</a
             >. End-to-end verification remains open.
+          </p>
+        </section>
+        <section id="agentic-trunk-based-development">
+          <h2>Agentic Trunk Based Development</h2>
+          <p>
+            We propose a simple way to build software together. Several developers work in parallel,
+            each with AI agents. We push small, tested changes straight to
+            <code>main</code>, often several times while working on one feature.
+          </p>
+          <p>
+            We don’t let the fear of merge conflicts or failed CI slow us down. Agents can resolve
+            conflicts and fix failing tests while the changes are still fresh. Each developer stays
+            responsible for the result.
+          </p>
+          <p>
+            Suppose one developer changes how the checker handles a recursive call while another
+            adds a test for the same function. If their edits overlap, an agent brings in the latest
+            <code>main</code>, keeps both changes and runs the test. If CI catches a regression, the
+            agent reproduces it, pushes a small fix and checks CI again. When the two changes
+            disagree about what the language should accept, the developers decide together.
+          </p>
+        </section>
+        <section id="community">
+          <h2>Community</h2>
+          <p>
+            Ag2O is maintained by <a href="https://github.com/ubugeeei">ubugeeei</a>,
+            <a href="https://github.com/mizchi">mizchi</a> and
+            <a href="https://github.com/t3tra-dev">t3tra</a>.
+          </p>
+          <p>
+            Issues and pull requests are closed. Bring questions, bug reports and ideas to
+            <a href="https://github.com/ubugeeei-prod/agda-oxide/discussions">GitHub Discussions</a
+            >. To join development, reach out to
+            <a href="https://github.com/ubugeeei">@ubugeeei</a>.
           </p>
         </section>
       </article>

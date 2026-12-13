@@ -102,3 +102,28 @@ test("connects the Ag2O documentation and playground under the site base", async
   await page.getByRole("link", { name: "Documentation" }).click();
   await expect(page).toHaveTitle("Documentation — Ag2O");
 });
+
+test("connects the development model to the people and discussion forum", async ({ page }) => {
+  await page.goto(documentation);
+  await page.getByRole("link", { name: "How we develop" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Agentic Trunk Based Development" }),
+  ).toBeInViewport();
+  await page.getByRole("link", { name: "Community" }).click();
+  const community = page.locator("#community");
+  await expect(community).toBeInViewport();
+  for (const [name, login] of [
+    ["mizchi", "mizchi"],
+    ["t3tra", "t3tra-dev"],
+    ["@ubugeeei", "ubugeeei"],
+  ]) {
+    await expect(community.getByRole("link", { name, exact: true })).toHaveAttribute(
+      "href",
+      `https://github.com/${login}`,
+    );
+  }
+  await expect(community.getByRole("link", { name: "GitHub Discussions" })).toHaveAttribute(
+    "href",
+    `${repository}/discussions`,
+  );
+});

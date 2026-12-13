@@ -2,8 +2,9 @@
 
 - Write source, documentation, diagnostics, tests, and commit messages in English.
 - Work directly on `main` with small commits and frequent pushes until the
-  project owner changes this policy. Existing contributor pull requests can be
-  reviewed and merged without changing that delivery policy.
+  project owner changes this policy. Issues and pull requests are closed.
+  Direct questions, bug reports and ideas to [GitHub Discussions](https://github.com/ubugeeei-prod/agda-oxide/discussions).
+  Ask prospective developers to contact [@ubugeeei](https://github.com/ubugeeei).
 - For parallel work, give each lane a bounded file scope and an observable
   verification target. Use short-lived worktrees from current `main` when
   builds or commits would interfere. Bring each verified increment back to
@@ -62,7 +63,9 @@
 - Never accept unsupported syntax, unchecked declarations, or unresolved goals as success.
 - Distinguish specification proofs, executable conformance tests, and end-to-end
   implementation refinement. Do not describe one as another.
-- Run the checks relevant to each change. If a PR is created, verify its CI result.
+- Run the checks relevant to each change. Follow CI after pushing to `main`.
+  Resolve conflicts against the latest trunk, preserve teammates' changes and
+  fix regressions in small follow-up commits. Verify the combined result.
 - Prefix shell commands with `rtk`; use `rtk proxy` for unsupported commands.
 
 See `/Users/nishimura/.codex/RTK.md` for the local shell convention.
