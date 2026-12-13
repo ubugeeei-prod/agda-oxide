@@ -1860,12 +1860,19 @@ let check_application ~check ~apply e ctx token term type_
           arguments
           (Erased_instance (token, binder, domain, evidence) :: operands)
     | ( Core.VPi (binder, domain, closure),
-        ({ Operators.arg_visibility = Core.Explicit; _ } as argument) :: _ )
+        ({ Operators.arg_visibility = Core.Explicit; _ } as argument) :: rest )
       when binder.Core.visibility = Core.Instance
-           && (not binder.irrelevant) && has_clauses argument ->
-        (* The result can determine the family matched by a later lambda
-           pattern. Keep planning after inserting the instance, so the
-           lambda sees that family before it splits on a constructor. *)
+           && (not binder.irrelevant)
+           && (has_clauses argument
+              ||
+              match rest with
+              | [ { Operators.arg_binders = _ :: _; arg_checker = Some _; _ } ]
+                ->
+                  true
+              | _ -> false) ->
+        (* Keep planning after instance insertion. The result can determine
+           the family of a pattern lambda or the monad of a do continuation
+           before checking a use of its bound variable. *)
         let term, next =
           insert_instance e ctx
             (Operators.tree_token e argument.Operators.arg_tree)

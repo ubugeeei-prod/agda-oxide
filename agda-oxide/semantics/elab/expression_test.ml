@@ -1467,6 +1467,37 @@ partial m = do
   just n
 |}
         "incomplete pattern matching");
+  it "should determine a do-bound telescope before looking up a hidden name"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source type_ argument =
+        {|
+open import Agda.Primitive using (Setω)
+record Monad (M : ∀ {ℓ} → Set ℓ → Set ℓ) : Setω where
+  field _>>=_ : ∀ {a b} {A : Set a} {B : Set b} → M A → (A → M B) → M B
+open Monad ⦃ ... ⦄ using (_>>=_)
+
+record Ops (M : ∀ {ℓ} → Set ℓ → Set ℓ) : Setω where
+  field
+    get : ∀ {a} {A : Set a} → ℕ → M A
+    put : ∀ {a} {A : Set a} → A → M ℕ
+open Ops ⦃ ... ⦄ using (get; put)
+
+module _ {M : ∀ {ℓ} → Set ℓ → Set ℓ} ⦃ _ : Monad M ⦄ ⦃ _ : Ops M ⦄
+         {N : ∀ {ℓ} → Set ℓ → Set ℓ} ⦃ _ : Monad N ⦄ ⦃ _ : Ops N ⦄
+         {a b} (A : Set a) (B : A → Set b) where
+  demo : ℕ → A → M ℕ
+  demo m x = do
+    f ← get {A = |}
+        ^ type_ ^ "} m\n    put (f " ^ argument ^ ")\n"
+      in
+      let hidden = source "∀ {y : A} → B y" in
+      accepts ~options (hidden "{y = x}");
+      accepts ~options (source "∀ ⦃ y : A ⦄ → B y" "⦃ y = x ⦄");
+      rejects ~options (hidden "{y = m}") "!=<";
+      rejects ~options (hidden "{z = x}") "not a function type";
+      rejects ~options (hidden "⦃ y = x ⦄") "not a function type";
+      rejects ~options (source "A" "{y = x}") "not a function type");
   it "should require exhaustive patterns in a do bind" (fun () ->
       let pair =
         {|

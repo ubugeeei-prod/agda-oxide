@@ -191,6 +191,33 @@ module _ (_>>=_ : ℕ → (ℕ → ℕ) → ℕ) (_>>_ : ℕ → ℕ → ℕ) wh
 do-terminal-expression : (n : ℕ) → (do n) ≡ n
 do-terminal-expression n = refl
 
+-- Two instances can supply bind and both operations. The result chooses
+-- the same monad for all three before the hidden argument is looked up.
+module NamedContinuation where
+  open import Agda.Primitive using (Setω)
+  record Monad (M : ∀ {ℓ} → Set ℓ → Set ℓ) : Setω where
+    field _>>=_ : ∀ {a b} {A : Set a} {B : Set b} → M A → (A → M B) → M B
+  open Monad ⦃ ... ⦄ using (_>>=_)
+
+  record Ops (M : ∀ {ℓ} → Set ℓ → Set ℓ) : Setω where
+    field
+      get : ∀ {a} {A : Set a} → ℕ → M A
+      put : ∀ {a} {A : Set a} → A → M ℕ
+  open Ops ⦃ ... ⦄ using (get; put)
+
+  module _ {M : ∀ {ℓ} → Set ℓ → Set ℓ} ⦃ bind : Monad M ⦄ ⦃ actions : Ops M ⦄
+           {N : ∀ {ℓ} → Set ℓ → Set ℓ} ⦃ _ : Monad N ⦄ ⦃ _ : Ops N ⦄
+           {a b} (A : Set a) (B : A → Set b) where
+    demo : ℕ → A → M ℕ
+    demo m x = do
+      f ← get {A = ∀ {y : A} → B y} m
+      put (f {y = x})
+
+    resolves : (n : ℕ) (x : A) →
+      demo n x ≡ Monad._>>=_ bind (Ops.get actions {A = ∀ {y : A} → B y} n)
+        (λ f → Ops.put actions (f {y = x}))
+    resolves n x = refl
+
 module LeftFixity where
   infixl 1 _>>_
 

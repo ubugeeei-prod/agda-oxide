@@ -2941,6 +2941,18 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
              (Metas.retry_equations e;
               Core.meta_solved e.core meta) ->
           apply_with_instances e ctx token uses pending term type_ arguments
+      | Core.VFlex (meta, _)
+        when argument.arg_visibility <> Core.Explicit
+             && argument.arg_name <> None
+             && (match term with Core.Var _ -> true | _ -> false)
+             && Core.postponed e.core <> []
+             &&
+             (Metas.settle_pending ~defer:true e;
+              Core.meta_solved e.core meta) ->
+          (* The action of a do bind can determine the hidden telescope of
+             its result only after the monad instances agree. Lookup needs
+             the actual binder names. Retry only after solving the head. *)
+          apply_with_instances e ctx token uses pending term type_ arguments
       | Core.VFlex _ as flexible
         when argument.arg_visibility = Core.Explicit
              || argument.arg_visibility = Core.Implicit
