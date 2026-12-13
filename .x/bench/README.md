@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Pairs in iterative sets](history/2026_12_13_iterative_pairs/README.md)
+bring upstream Cubical to 717 confirmed modules.
+
 [Transported loops](../decisions/1121_transported_loop_split.md#cost-of-observing-the-family)
 measure the cost of splitting at a transported path point.
 
