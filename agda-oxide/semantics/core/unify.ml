@@ -1457,6 +1457,17 @@ and unify st (mode @ local) level left right =
             && (invert_successor_sum st level id spine other
                || use_injectivity st level id spine blocker other))
         then postpone st mode level left right
+    | ( VBlocked (fn, EApp arg :: prefix, blocker),
+        VDef (comp, (EApp (VDef (transport, _)) :: _ as result)) )
+    | ( VDef (comp, (EApp (VDef (transport, _)) :: _ as result)),
+        VBlocked (fn, EApp arg :: prefix, blocker) )
+      when blocker = rigid && st.faces.path >= 0
+           && (match (global st comp).definition with
+              | Primitive (Kan (Homogeneous_composition, _)) -> true
+              | _ -> false)
+           && st.operand_capture = None
+           && not (rewriting_active st) ->
+        compare_split_comp st mode level fn prefix arg comp transport result
     | VDef (id, spine), ((VRigid _ | VDef _) as other)
       when st.faces.path >= 0 && glue_eta st mode level id spine other ->
         ()
@@ -1635,6 +1646,89 @@ and substitute_faces st names level map value =
         | Some restricted -> restricted
         | None -> read branch)
 
+(* For a constant record motive Agda maps the split over the sides
+   and base using primComp. Reconstruct that clause only against its
+   expanded hcomp with a transported base. Never expand arbitrary
+   record compositions during conversion. *)
+and compare_split_comp st (mode @ local) level fn prefix arg comp transport
+    result =
+  let entry = global st fn in
+  let names =
+    match ((global st comp).definition, (global st transport).definition) with
+    | ( Primitive (Kan (Homogeneous_composition, names)),
+        Primitive (Kan (Transport, other)) )
+      when names = other ->
+        names
+    | _ -> raise Mismatch
+  in
+  let source, face, sides, base =
+    match force st arg with
+    | VDef (op, [ EApp base; EApp sides; EApp face; EApp (VDef (source, _)); _ ])
+      when op = comp ->
+        (source, face, sides, base)
+    | _ -> raise Mismatch
+  in
+  let arity = List.length prefix in
+  let rec split n = function
+    | Bind rest when n > 0 ->
+        tick st;
+        split (n - 1) rest
+    | Bind (Split { slot; data; branches; index_refinements = None })
+      when n = 0 && data = source && slot = arity ->
+        branches
+    | _ -> raise Mismatch
+  in
+  (match (entry.definition, (global st source).definition) with
+  | ( Function { tree = Some tree; _ },
+      Datatype { defined = true; record = false; indices = 0; constructors; _ }
+    )
+    when not (entry.sealed || (global st source).sealed) ->
+      let branches = split arity tree in
+      if not (has_path_branch st constructors branches 0) then raise Mismatch
+  | _ -> raise Mismatch);
+  let target =
+    match applied_type st entry prefix with
+    | VPi (_, VDef (data, _), body)
+      when data = source && not (free_in 0 body.body) ->
+        force st (instantiate st body base)
+    | _ -> raise Mismatch
+  in
+  let universe =
+    match target with
+    | VDef (id, args) when eta_record st id && not (global st id).sealed -> (
+        match applied_type st (global st id) args with
+        | VSort (VUniverse u) -> u
+        | _ -> raise Mismatch)
+    | _ -> raise Mismatch
+  in
+  let constant v = VLam (explicit "i", { env = [ v ]; body = Var 1 }) in
+  let map = VDef (fn, prefix) in
+  let mapped =
+    let open Build in
+    let builder = create () in
+    let f = capture builder map in
+    let u = capture builder sides in
+    let term =
+      lambda "i"
+        (fun i -> lambda ~irrelevant:true "o" (fun o -> f <@> (u <@> i <@> o)))
+        0
+    in
+    eval st (environment builder) term
+  in
+  match
+    heterogeneous_composition st ~transport ~composition:comp names
+      (constant universe) (constant target) face mapped (apply st map base) []
+  with
+  | VDef (id, rhs) when id = comp -> (
+      match (result, rhs) with
+      | ( EApp base :: EApp sides :: (EApp face :: [ _; _ ] as prefix),
+          EApp other :: EApp sides' :: (EApp _ :: [ _; _ ] as prefix') ) ->
+          unify_spine st mode level prefix prefix';
+          unify_composition_system st mode level names.endpoints face sides
+            sides' base other
+      | _ -> raise Mismatch)
+  | _ -> raise Mismatch
+
 (* A composition system supplies a partial element at every interval
    point. Compare its images on the common face after checking the
    carrier, extent and base. The mapped element rule produces closed
@@ -1657,19 +1751,23 @@ and unify_composition st (mode @ local) level names left right =
              && info.indices = 0
          | _ -> false ->
       unify_spine st mode level prefix prefix';
-      let flexible value =
-        match force st value with VFlex _ -> true | _ -> false
-      in
-      (match
-         if flexible sides || flexible sides' then None else face_maps st face
-       with
-      | None -> unify st mode level sides sides'
-      | Some maps ->
-          let at u = apply st u (VRigid (level, [])) in
-          compare_faces st names (level + 1) maps (at sides) (at sides')
-            (fun _ a b -> unify st mode (level + 1) a b));
-      unify st mode level base other
+      unify_composition_system st mode level names face sides sides' base other
   | _ -> unify_spine st mode level left right
+
+and unify_composition_system st (mode @ local) level names face sides sides'
+    base other =
+  let flexible value =
+    match force st value with VFlex _ -> true | _ -> false
+  in
+  (match
+     if flexible sides || flexible sides' then None else face_maps st face
+   with
+  | None -> unify st mode level sides sides'
+  | Some maps ->
+      let at u = apply st u (VRigid (level, [])) in
+      compare_faces st names (level + 1) maps (at sides) (at sides')
+        (fun _ a b -> unify st mode (level + 1) a b));
+  unify st mode level base other
 
 (* The carrier and face of Glue are ordinary arguments. The side type
    and equivalence are both partial elements over that same face. In

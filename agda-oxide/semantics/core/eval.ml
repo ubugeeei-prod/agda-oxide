@@ -2887,22 +2887,22 @@ and field_parameters st env = function
       field_parameters st env fn
   | _ -> ()
 
+and has_path_branch st constructors branches i =
+  if i = Array.length constructors then false
+  else (
+    tick st;
+    match Iarray.get branches i with
+    | Some (count, _) when count > (constructor_info st constructors.(i)).fields
+      ->
+        true
+    | _ -> has_path_branch st constructors branches (i + 1))
+
 (* Agda generates a composition clause when splitting on a higher
    inductive datatype. A path branch binds interval coordinates in
    addition to the constructor fields. For a constant motive, map the
    function over the sides and base, keeping any trailing argument fixed. *)
 and split_composition st fn data comp face sides base rest =
   let root = global st fn in
-  let rec has_path constructors branches i =
-    if i = Array.length constructors then false
-    else (
-      tick st;
-      match Iarray.get branches i with
-      | Some (count, _)
-        when count > (constructor_info st constructors.(i)).fields ->
-          true
-      | _ -> has_path constructors branches (i + 1))
-  in
   match
     ( (global st comp).definition,
       (global st data).definition,
@@ -2925,7 +2925,7 @@ and split_composition st fn data comp face sides base rest =
          && (not (global st data).sealed)
          && (not (rewriting_active st))
          && (not (free_in 0 codomain.body))
-         && has_path constructors branches 0 -> (
+         && has_path_branch st constructors branches 0 -> (
       let map level target =
         let open Build in
         let builder = create () in

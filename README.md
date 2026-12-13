@@ -85,18 +85,20 @@ In a [separate copy without the option](.x/bench/history/2026_12_13_package_cove
 172 of those 173 reached the same square endpoint.
 
 On **upstream Cubical `f92da774`**, which includes the endpoint fix,
-[agx and Agda 2.8.0 checked at least 482 / 1,257 modules (38.35%)](.x/bench/history/2026_12_13_loop_adjunction/README.md).
+[agx and Agda 2.8.0 checked at least 484 / 1,257 modules (38.50%)](.x/bench/history/2026_12_13_pushout_flattening/README.md).
 That includes all [349 earlier successes](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
-and 133 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
+and 135 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
 `HITs.Nullification.Base`, `HITs.Localization.Properties`, `Data.Nat.Mod`,
 `Data.Nat.BinarySearch`, `HITs.FiniteMultiset.Properties`,
 `HITs.FreeComMonoids.Properties`, `Data.Fin.Properties`,
 `Data.Int.Properties`, `Data.Rationals.Base`, `HITs.S1`, `HITs.Susp.Base`,
-`HITs.Susp.LoopAdjunction`, `HITs.Join.Base`, `Codata.Conat.Bounded`, `HITs.Pushout.Base` and `HITs.Wedge.Base`.
+`HITs.Susp.LoopAdjunction`, `HITs.Join.Base`, `Codata.Conat.Bounded`,
+`HITs.Pushout.Base`, `HITs.Pushout.Flattening`, `HITs.Pushout.Properties`
+and `HITs.Wedge.Base`.
 The [last full run](.x/bench/history/2026_12_13_package_coverage_014ef8eb/README.md#upstream-cubical)
 improved from **323 to 373** with no lost successes. It recorded 347
 rejections, 527 resource limits and 10 timeouts. Later checks
-confirmed those 373 plus 109 additions.
+confirmed those 373 plus 111 additions.
 [Individual checks](.x/bench/history/2026_12_13_abgroup_readback/README.md#independent-checks)
 of `Algebra.AbGroup.Base`, `Instances.DirectProduct` and `Instances.Hom`
 finished in 28.25, 28.02 and 28.57 seconds respectively. Concurrent
@@ -140,6 +142,8 @@ specifications. [Agda double-checks the terms](.x/decisions/0946_double_check_sp
 and all four agx modes check the same sources. Refinement of the native
 implementation remains open.
 
+The [pushout tests](.x/bench/history/2026_12_13_pushout_flattening/README.md#mutation-checks)
+detected **2 of 2** compiled mutations in side and base comparisons.
 The [loop adjunction tests](.x/bench/history/2026_12_13_loop_adjunction/README.md#mutation-checks)
 detected **2 of 2** compiled mutations in termination and path endpoints.
 The [generated swap test](.x/bench/history/2026_12_13_generated_swaps/README.md#mutation-check)

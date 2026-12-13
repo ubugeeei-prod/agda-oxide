@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Pushout flattening](history/2026_12_13_pushout_flattening/README.md)
+checks 484 upstream modules and measures the cost of face restrictions.
+
 [Composition objects](history/2026_12_13_composition_objects/README.md)
 measures repeated scans, projected evidence and restricted face operands.
 

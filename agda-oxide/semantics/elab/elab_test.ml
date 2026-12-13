@@ -745,11 +745,27 @@ test i j (j = i1) = |}
           whole i (i = i0) = true\n\
           whole i (i = i1) = false\n")
         "of type I";
+      accepts ~options:cubical
+        (interval
+       ^ "both : (i j : I) → Partial (i ∧ j) Bool\n\
+          both i j = λ where ((i ∧ j) = i1) → true\n\
+          corner : (i j : I) → Partial (~ i ∧ j) Bool\n\
+          corner i j = λ where ((i ∨ ~ j) = i0) → true\n");
       rejects ~options:cubical
         (interval
        ^ "bad : (i j : I) → Partial (i ∧ j) Bool\n\
-          bad i j = λ where ((i ∧ j) = i1) → true\n")
-        "on something other than an interval variable";
+          bad i j = λ where ((i ∨ j) = i1) → true\n")
+        "not a single conjunction";
+      rejects ~options:cubical
+        (interval
+       ^ "bad : (i j : I) → Partial j Bool\n\
+          bad i j = λ where ((i ∨ ~ j) = i0) → true\n")
+        "of type I";
+      rejects ~options:cubical
+        (interval
+       ^ "bad : (i j : I) → Partial i Bool\n\
+          bad i j = λ { ((i ∧ j) = i1) → true ; (i = i1) → false }\n")
+        "true != false of type Bool";
       rejects ~options:cubical
         (interval
        ^ "bad : (i j : I) → Partial i Bool\nbad i j = λ where (i = j) → true\n"
@@ -787,7 +803,7 @@ test i j (j = i1) = |}
       rejects ~options:cubical
         (interval
        ^ "bad : (i : I) → Partial i Bool\nbad i = λ where (x = i1) → true\n")
-        "other than an interval variable");
+        "not in scope: x");
   rejects ~options:cubical "bad : Set → Set\nbad = λ where (x = y) → x\n"
     "unsupported: cubical face constraints";
   (* Clauses with auxiliary declarations are not read as a system. *)
@@ -1124,6 +1140,67 @@ quantified : (i : I) → IsOne (primFaceForall (λ j → primIMax i (primINeg j)
 quantified i p = p
 |}
         ));
+  it "should refresh dependent sibling fields on a path constructor face"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source endpoint =
+        {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Cubical.HCompU
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Bool
+data D : Set where
+  a b : D
+  seg : a ≡ b
+E : (p : Bool ≡ Nat) → D → Set
+E p a = Bool
+E p b = Nat
+E p (seg i) = p i
+use : (p : Bool ≡ Nat) (cast : (i : I) → p i → Bool) → Σ D (E p) → Bool
+use p cast (a , x) = cast i0 x
+use p cast (b , x) = cast i1 x
+use p cast (seg i , x) = primHComp (λ j → λ { (i = i0) → cast i0 x ; (i = i1) → cast |}
+        ^ endpoint ^ {| x }) (cast i x)
+|}
+      in
+      Source_cases.accepts ~options ~bare:true (source "i1");
+      Source_cases.rejects ~options ~bare:true (source "i0") "Nat !=< Bool");
+  it "should compare record compositions mapped by a parameterized split"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source side base argument =
+        {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Cubical.HCompU
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+data D : Set where
+  pt : D
+  loop : pt ≡ pt
+P : Set
+P = Σ D (λ _ → Nat)
+f : Nat → D → P
+f n pt = pt , n
+f n (loop i) = loop i , n
+q : pt ≡ pt
+q i = primHComp (λ j → λ { (i = i0) → pt ; (i = i1) → loop j }) (loop i)
+r : (n : Nat) → (pt , n) ≡ (pt , n)
+r n i = primComp (λ _ → P) (λ j → λ { (i = i0) → pt , n ; (i = i1) → |}
+        ^ side ^ {| , n }) (|} ^ base
+        ^ {| , n)
+test : (n : Nat) (i : I) → f n (q i) ≡ r |} ^ argument
+        ^ {| i
+test n i k = r |} ^ argument ^ {| i
+|}
+      in
+      Source_cases.accepts ~options ~bare:true (source "loop j" "loop i" "n");
+      let reject body =
+        Source_cases.rejects ~options ~bare:true body "at the endpoint i0"
+      in
+      reject (source "pt" "loop i" "n");
+      reject (source "loop j" "pt" "n");
+      reject (source "loop j" "loop i" "(suc n)"));
   it "should map higher inductive splits over composition on every face"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

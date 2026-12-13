@@ -886,6 +886,26 @@ and composition_base_condition e ctx token names type_ face sides base =
 and endpoint names positive =
   VDef ((if positive then names.endpoints.one else names.endpoints.zero), [])
 
+(* A constructor pattern may refine an earlier slot with a term
+   containing a later interval coordinate. Refresh from the first
+   such definition so dependent sibling fields see the endpoint. *)
+and refine_face e (ctx : ctx) slot value =
+  let rec earliest lower level = function
+    | [] -> lower
+    | item :: rest ->
+        Core.tick e.core;
+        let lower =
+          match item with
+          | VRigid (i, []) when i <> slot -> lower
+          | VDef (_, []) | VCon (_, []) | VLit _ -> lower
+          | _ when level < lower && mentions e ctx slot item -> level
+          | _ -> lower
+        in
+        earliest lower (level - 1) rest
+  in
+  let flexible = earliest slot (ctx.level - 1) ctx.env in
+  refine e ctx ~flexible slot value
+
 (* Upstream's [forallFaceMaps]: each conjunction of the formula's normal
    form gives the endpoints of its variables, and the context where they
    hold. Contradictory conjunctions give none. Other atoms are ignored when
@@ -920,7 +940,7 @@ and face_contexts e ctx token names face =
   |> List.map
        (List.fold_left
           (fun ctx (slot, positive) ->
-            refine e ctx ~flexible:slot slot (endpoint names positive))
+            refine_face e ctx slot (endpoint names positive))
           ctx)
 
 (* [λ { j (i = i0) → u ; j (i = i1) → v }] binds [j] and then is the
@@ -1031,35 +1051,6 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
               lookup ctx (text e variable.first)
           | _ -> -1
         in
-        if index < 0 then
-          unsupported e variable.first
-            "a face constraint on something other than an interval variable";
-        let slot = ctx.level - 1 - index in
-        (* Decomposing a path constructor gives its interval a named
-           alias. Restrict the original rigid coordinate, so every
-           occurrence of it sees the same endpoint. *)
-        let coordinate =
-          match List.nth ctx.env index with
-          | VRigid (level, [])
-            when level >= 0 && level < slot && slot_bound ctx level
-                 &&
-                 match slot_value ctx level with
-                 | VRigid (actual, []) -> actual = level
-                 | _ -> false ->
-              level
-          | value -> (
-              match Core.force core value with
-              | VRigid (level, []) when level = slot -> slot
-              | _ ->
-                  unsupported e variable.first
-                    "a face constraint on a variable that already has a value")
-        in
-        (match Core.force core (slot_type ctx slot) with
-        | VDef (id, []) when id = interval -> ()
-        | other ->
-            fail e variable.first
-              (Printf.sprintf "%s is not of type I, but of type %s"
-                 (text e variable.first) (show e ctx other)));
         let value = eval e ctx (check e ctx endpoint (VDef (interval, []))) in
         let positive =
           match Core.force core value with
@@ -1069,7 +1060,59 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
               unsupported e endpoint.first
                 "a face constraint whose endpoint is not i0 or i1"
         in
-        (coordinate, positive)
+        if index < 0 then
+          (* Setting a join to zero, for example, fixes both operands.
+             A disjunction cannot describe a single clause context. *)
+          let term = check e ctx variable (VDef (interval, [])) in
+          let face =
+            if positive then term else App (Def (known "primINeg"), term)
+          in
+          let refuse () =
+            unsupported e variable.first
+              "a face constraint that is not a single conjunction of interval \
+               variables"
+          in
+          match Core.interval_form core (eval e ctx face) with
+          | [ (_ :: _ as atoms) ] ->
+              List.map
+                (fun (atom, polarity) ->
+                  Core.tick core;
+                  match Core.force core atom with
+                  | VRigid (slot, [])
+                    when slot >= 0 && slot < ctx.level && slot_bound ctx slot ->
+                      (slot, polarity)
+                  | _ -> refuse ())
+                atoms
+          | _ -> refuse ()
+        else
+          let slot = ctx.level - 1 - index in
+          (* Decomposing a path constructor gives its interval a named
+           alias. Restrict the original rigid coordinate, so every
+           occurrence of it sees the same endpoint. *)
+          let coordinate =
+            match List.nth ctx.env index with
+            | VRigid (level, [])
+              when level >= 0 && level < slot && slot_bound ctx level
+                   &&
+                   match slot_value ctx level with
+                   | VRigid (actual, []) -> actual = level
+                   | _ -> false ->
+                level
+            | value -> (
+                match Core.force core value with
+                | VRigid (level, []) when level = slot -> slot
+                | _ ->
+                    unsupported e variable.first
+                      "a face constraint on a variable that already has a value"
+                )
+          in
+          (match Core.force core (slot_type ctx slot) with
+          | VDef (id, []) when id = interval -> ()
+          | other ->
+              fail e variable.first
+                (Printf.sprintf "%s is not of type I, but of type %s"
+                   (text e variable.first) (show e ctx other)));
+          [ (coordinate, positive) ]
     | _ -> raise (Internal "face constraint")
   in
   (* A face as a sorted list of literals, or [None] when it is empty. *)
@@ -1088,8 +1131,7 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
   let restrict literals =
     List.fold_left
       (fun ctx (slot, positive) ->
-        refine e ctx ~flexible:slot slot
-          (VDef ((if positive then one else zero), [])))
+        refine_face e ctx slot (VDef ((if positive then one else zero), [])))
       ctx literals
   in
   let checked =
@@ -1097,7 +1139,7 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
       (fun (clause : Parse.lam_clause) ->
         let first = List.hd clause.patterns in
         let literals =
-          match merge (Some []) (List.map literal clause.patterns) with
+          match merge (Some []) (List.concat_map literal clause.patterns) with
           | Some literals -> List.rev literals
           | None ->
               unsupported e first.first
