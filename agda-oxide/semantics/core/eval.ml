@@ -3612,6 +3612,28 @@ and run st id tree env size arguments all =
       run_literal st id slot cases fallback env size arguments all
   | Split { slot; data; branches; _ } -> (
       let scrutinee = force st (lookup env (size - 1 - slot)) in
+      (* A higher inductive split observes the point of a transported
+         path. Open it here so a resulting composition reaches the same
+         branches as an explicit one. Keep ordinary path application lazy. *)
+      let scrutinee =
+        match scrutinee with
+        | VDef
+            (elim, [ EApp point; EApp (VDef (head, spine) as path); _; _; _; _ ])
+          when elim >= 0 && elim = st.faces.path_elim && head >= 0
+               && head = st.faces.transport
+               && size = slot + 1
+               && (not (global st data).sealed)
+               && st.operand_capture = None
+               && (not (rewriting_active st))
+               && has_path_branch st (datatype_info st data).constructors
+                    branches 0
+               && path_transport st head spine ->
+            enter st;
+            let result = force st (apply st path point) in
+            st.depth <- st.depth - 1;
+            result
+        | _ -> scrutinee
+      in
       let branch ordinal fields =
         match Iarray.get branches ordinal with
         | Some (_, Bound (Var 0, Body body)) ->

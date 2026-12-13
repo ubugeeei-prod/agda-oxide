@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Transported loops](../decisions/1121_transported_loop_split.md#cost-of-observing-the-family)
+measure the cost of splitting at a transported path point.
+
 [Termination checking of group equivalences](history/2026_12_13_group_targets/README.md)
 compares 109 definitions of GroupPath at identical output.
 

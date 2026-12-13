@@ -1439,6 +1439,34 @@ module _ (A : I → Set) (x y : (i : I) → A i) (p q : x i0 ≡ y i0) where
       in
       Source_cases.accepts ~options ~bare:true (source "p");
       Source_cases.rejects ~options ~bare:true (source "q") "!=<");
+  it "should split on a point of a transported loop" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source base endpoint =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Glue
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+data C : Set where
+  b : C
+  loop : b ≡ b
+code : C → Set
+code b = Nat
+code (loop i) = Nat
+walk : b ≡ b
+walk = primTransp (λ _ → b ≡ b) i0 loop
+test : primTransp (λ i → code (walk i)) i0 %s ≡ %s
+test = λ _ → zero
+|}
+          base endpoint
+      in
+      Source_cases.accepts ~options ~bare:true (source "zero" "zero");
+      let reject base endpoint =
+        Source_cases.rejects ~options ~bare:true (source base endpoint) "!="
+      in
+      reject "1" "zero";
+      reject "zero" "1");
   it "should infer the edges of a square inside a cube" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source point =
