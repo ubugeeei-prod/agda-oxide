@@ -4,6 +4,36 @@ open Source_cases
 
 let () =
   describe "metas" @@ fun it ->
+  it "should avoid unfolding abstract calls and guessing predecessors"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source block index result =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+record U : Set where
+  constructor unit
+data Box : Set where
+  pack : Nat → Box
+  alt : Nat → Box
+Tr : Nat → Set
+Tr zero = U
+Tr (suc n) = Box
+|}
+        ^ block
+        ^ {|
+  inc : (n : Nat) → Nat → Tr n
+  inc zero x = unit
+  inc (suc n) x = pack x
+test : inc |}
+        ^ index ^ " 0 ≡ " ^ result ^ " 0\ntest i = pack 0\n"
+      in
+      accepts ~bare:true ~options (source "private" "1" "pack");
+      rejects ~bare:true ~options (source "abstract" "1" "pack") "endpoint i0";
+      rejects ~bare:true ~options (source "private" "1" "alt") "endpoint i1";
+      rejects ~bare:true ~options
+        (source "private" "_" "pack")
+        "unsolved metavariable");
   it "should compare a named path with its constructor at a fresh point"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

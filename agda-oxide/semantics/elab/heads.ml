@@ -1420,6 +1420,23 @@ let check_application ~check ~apply e ctx token term type_
         last rest
     | _ -> false
   in
+  (* In an indexed eliminator the result can fix the motive of the
+     following lambda. Avoid specializing that lambda while consuming an
+     explicit index which precedes the hidden family. *)
+  let index_before_family (argument : argument) (closure : closure) =
+    match argument.arg_tree with
+    | Mixfix.Leaf { form = Parse.Underscore; _ }
+      when function_result && Options.cubical e.options <> `None -> (
+        match closure.body with
+        | Pi ({ visibility = Implicit; _ }, Pi _, _)
+        | Pi
+            ( { visibility = Explicit; _ },
+              _,
+              Pi ({ visibility = Implicit; _ }, Pi _, _) ) ->
+            true
+        | _ -> false)
+    | _ -> false
+  in
   let absurd_later =
     List.exists (function
       | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
@@ -1714,7 +1731,8 @@ let check_application ~check ~apply e ctx token term type_
            && argument.arg_visibility = Explicit
            && Option.is_none argument.arg_name
            && (not binder.irrelevant) && operand argument
-           && returns_type ctx.level domain ->
+           && (returns_type ctx.level domain
+              || index_before_family argument closure) ->
         (* A type or family that occurs in the result must be checked first.
            The resulting type can then guide the remaining proofs. *)
         let term = build term operands in

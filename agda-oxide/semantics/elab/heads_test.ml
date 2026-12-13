@@ -4,6 +4,81 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should infer an indexed motive before checking the path operands"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source index level point =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data S : Set where
+  base : S
+data T : Set where
+  base : T
+data Susp (A : Set) : Set where
+  north south : Susp A
+  merid : A → north ≡ south
+data Box (A : Set) (n : Nat) : Set where
+  pack : A → Box A n
+record U : Set where
+  constructor unit
+Tr : Nat → Set → Set
+Tr zero A = U
+Tr (suc n) A = Box A n
+inc : {A : Set} {n : Nat} → A → Tr n A
+inc {n = zero} x = unit
+inc {n = suc n} x = pack x
+refl : ∀ {A : Set} {x : A} → x ≡ x
+refl {x = x} _ = x
+cong : ∀ {A : Set} {B : A → Set} {x y : A} (f : (z : A) → B z)
+       (p : x ≡ y) → PathP (λ i → B (p i)) (f x) (f y)
+cong f p i = f (p i)
+open import Agda.Primitive.Cubical
+_∙_ : ∀ {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
+(p ∙ q) i = primHComp (λ j → λ { (i = i0) → p i0 ; (i = i1) → q j }) (p i)
+_∗_ : S → S → S
+base ∗ b = b
+right : (x : S) → x ∗ base ≡ x
+right base i = base
+Sn : Nat → Set
+Sn zero = S
+Sn (suc n) = Susp (Sn n)
+pt : (n : Nat) → Sn n
+pt zero = base
+pt (suc n) = north
+module M
+  (wedge : (n m : Nat) {A : Sn n → Sn m → Set}
+         → (g : (y : Sn m) → A (pt n) y) → (f : (x : Sn n) → A x (pt m))
+         → (g (pt m) ≡ f (pt n))
+         → (x : Sn n) (y : Sn m) → A x y)
+  (sym : ∀ {A : Set} {x y : A} → x ≡ y → y ≡ x)
+  (lUnit : ∀ {A : Set} {x y : A} (p : x ≡ y) → p ≡ (refl ∙ p))
+  (rUnit : ∀ {A : Set} {x y : A} (p : x ≡ y) → p ≡ (p ∙ refl))
+  (rCancel : ∀ {A : Set} {x y : A} (p : x ≡ y) → (p ∙ sym p) ≡ refl)
+  (l : {A : Set} {x : A} (p : x ≡ x) (P : refl ≡ p)
+      → lUnit p ∙ cong (_∙ p) P ≡ refl ∙ (rUnit p ∙ cong (p ∙_) P)) where
+  σ : S → _≡_ {A = Susp S} north north
+  σ x = merid x ∙ sym (merid base)
+  test : (x y : S) → _≡_ {A = _≡_ {A = Tr |}
+        ^ level
+        ^ {| (Susp S)} _ _}
+         (cong inc (σ (x ∗ y))) (cong inc (σ x) ∙ cong inc (σ y))
+  test = wedge |}
+        ^ index
+        ^ {| _ (λ y → lUnit _ ∙ cong (_∙ cong inc (σ y))
+                        (cong (cong inc) (sym (rCancel (merid base)))))
+       (λ x → (λ i → cong inc (σ (right x i))) ∙ (rUnit _ ∙ cong (cong inc (σ x) ∙_)
+                        (cong (cong inc) (sym (rCancel (merid |}
+        ^ point
+        ^ {|))))))
+       (l (cong inc (σ base)) (cong (cong inc) (sym (rCancel (merid base)))))
+|}
+      in
+      accepts ~bare:true ~options (source "_" "4" "base");
+      rejects ~bare:true ~options (source "1" "4" "base") "!=<";
+      rejects ~bare:true ~options (source "_" "4" "T.base") "!=<";
+      rejects ~bare:true ~options (source "_" "_" "base")
+        "ambiguous constructor");
   it "should check a delayed operation before specializing it to one input"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

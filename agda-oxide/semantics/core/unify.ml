@@ -3196,6 +3196,43 @@ and use_injectivity st level id spine blocker other =
                   | _ -> false)
               | _ -> false
             in
+            (* An eta record cannot be the ordinary constructor opposite
+               this call. Require exact saturation and visible, fixed
+               constructor results before trying the unique clause. *)
+            let disjoint_result clauses =
+              let visible (_, clause) =
+                tick st;
+                clause.arity = count
+                &&
+                match clause.result with
+                | Head_constant c -> (
+                    match global st c with
+                    | {
+                     sealed = false;
+                     definition = Constructor { datatype; _ };
+                     _;
+                    } ->
+                        (not (global st datatype).sealed)
+                        && (datatype_info st datatype).defined
+                    | _ -> false)
+                | _ -> false
+              in
+              match force st other with
+              | VCon (ctor, fields)
+                when st.operand_capture = None
+                     && (not (rewriting_active st))
+                     && (not (global st id).sealed)
+                     && not (global st ctor).sealed ->
+                  let info = constructor_info st ctor in
+                  (not (global st info.datatype).sealed)
+                  && (not (datatype_info st info.datatype).record)
+                  && List.compare_length_with fields info.fields = 0
+                  && List.for_all visible clauses
+                  && List.exists
+                       (fun (head, _) -> head = Head_constant ctor)
+                       clauses
+              | _ -> false
+            in
             match List.map instantiate_head clauses with
             | exception Exit -> (
                 (* A dependent pair can carry a partially applied family.
@@ -3236,7 +3273,10 @@ and use_injectivity st level id spine blocker other =
                     | type_ -> expand level count type_ (VDef (id, spine)) other
                     | exception Mismatch -> false)
                 | _ -> false)
-            | clauses when List.exists eta_result clauses -> false
+            | clauses
+              when List.exists eta_result clauses
+                   && not (disjoint_result clauses) ->
+                false
             | clauses -> (
                 let reduces_to_self =
                   List.exists
