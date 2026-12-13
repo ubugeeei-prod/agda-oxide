@@ -15,6 +15,8 @@ use cranelift_object::{ObjectBuilder, ObjectModule};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 const MAX_WORDS: usize = 1_000_000;
+const SUB: i64 = 2;
+const AND: i64 = 4;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
@@ -79,6 +81,77 @@ struct Function {
 struct Program {
     functions: Vec<Function>,
     entry: usize,
+}
+
+impl Block {
+    // The reader assigns each value exactly once. Look up only local
+    // producers so a similar constant in a dominating block cannot qualify.
+    fn producer(&self, value: usize) -> Option<&Instruction> {
+        self.instructions.iter().find(|op| match op {
+            Instruction::Constant(id, _)
+            | Instruction::Binary(_, id, ..)
+            | Instruction::Compare(id, ..) => *id == value,
+            _ => false,
+        })
+    }
+}
+
+impl Function {
+    fn unary_shape(&self) -> bool {
+        use Instruction::*;
+        if self.values > 2048
+            || self
+                .blocks
+                .iter()
+                .any(|block| block.instructions.iter().any(|op| matches!(op, Call(..))))
+        {
+            return false;
+        }
+        // The reader requires exactly one terminator, at the end of each block.
+        if let [only] = self.blocks.as_slice() {
+            return matches!(only.instructions.last(), Some(Return(_)));
+        }
+        let [start, header, body, exit] = self.blocks.as_slice() else {
+            return false;
+        };
+        let Some(Jump(1, initial)) = start.instructions.last() else {
+            return false;
+        };
+        let Some(Branch(test, 2, 3)) = header.instructions.last() else {
+            return false;
+        };
+        let Some(Jump(1, next)) = body.instructions.last() else {
+            return false;
+        };
+        let Some(&fuel) = header.parameters.first() else {
+            return false;
+        };
+        let arity = header.parameters.len();
+        if initial.len() != arity
+            || next.len() != arity
+            || !body.parameters.is_empty()
+            || !exit.parameters.is_empty()
+            || !matches!(exit.instructions.last(), Some(Return(_)))
+            || !matches!(start.producer(initial[0]), Some(Constant(_, 1..=4096)))
+        {
+            return false;
+        }
+        // Only keep & (fuel != 0) can reach the backedge. No other
+        // argument controls fuel, and the decrement cannot wrap.
+        let Some(Binary(AND, _, _, nonzero)) = header.producer(*test) else {
+            return false;
+        };
+        let Some(Compare(_, IntCC::NotEqual, left, zero)) = header.producer(*nonzero) else {
+            return false;
+        };
+        let Some(Binary(SUB, _, old, one)) = body.producer(next[0]) else {
+            return false;
+        };
+        *left == fuel
+            && *old == fuel
+            && matches!(header.producer(*zero), Some(Constant(_, 0)))
+            && matches!(body.producer(*one), Some(Constant(_, 1)))
+    }
 }
 
 impl Program {
@@ -201,18 +274,10 @@ impl Program {
         if r.at != words.len() || functions[entry].arity != usize::from(mode.unary()) {
             return Err("invalid Cranelift entry or trailing commands".into());
         }
-        if mode.unary()
-            && (count != 1
-                || functions[0].blocks.len() != 1
-                || functions[0].values > 2048
-                || functions[0].blocks[0].instructions.iter().any(|op| {
-                    matches!(
-                        op,
-                        Instruction::Call(..) | Instruction::Jump(..) | Instruction::Branch(..)
-                    )
-                }))
-        {
-            return Err("native unary entry requires one straight-line function".into());
+        if mode.unary() && (count != 1 || !functions[0].unary_shape()) {
+            return Err(
+                "native unary entry requires one straight-line or bounded-loop function".into(),
+            );
         }
         Ok(Self { functions, entry })
     }
@@ -298,11 +363,11 @@ fn build<M: Module>(
                         }
                         Instruction::Binary(op, id, left, right) => {
                             let (left, right) = (get(*left)?, get(*right)?);
-                            let value = match op {
+                            let value = match *op {
                                 1 => b.ins().iadd(left, right),
-                                2 => b.ins().isub(left, right),
+                                SUB => b.ins().isub(left, right),
                                 3 => b.ins().imul(left, right),
-                                4 => b.ins().band(left, right),
+                                AND => b.ins().band(left, right),
                                 5 => b.ins().bor(left, right),
                                 6 => b.ins().bxor(left, right),
                                 12 => b.ins().umulhi(left, right),
@@ -553,8 +618,82 @@ mod tests {
         assert!(!compile(&constant(), Mode::Object).unwrap().is_empty());
     }
 
+    // First state component is fuel, second is a countdown from the input.
+    // Values 11 and 12 are deliberately unused copies of the guard constants.
+    fn countdown(fuel: i64) -> Vec<i64> {
+        let mut words = vec![1, 1, 0, 0, 1, 13, 4, 0];
+        words.extend([1, 4, 0, 0, 1, fuel, 0, 11, 0, 0, 12, 1, 9, 1, 2, 1, 0]);
+        words.extend([2, 5, 2, 3, 0, 4, 0]);
+        words.extend([7, 5, 1, 3, 4, 7, 6, 1, 2, 4, 4, 7, 5, 6, 10, 7, 2, 3]);
+        words.extend([0, 4, 0, 8, 1, 2, 9, 2, 8, 2, 10, 3, 8, 9, 1, 2, 9, 10]);
+        words.extend([0, 1, 11, 3]);
+        words[3] = words.len() as i64;
+        words
+    }
+
+    const UNARY: [Mode; 3] = [Mode::Unary, Mode::UnaryObject, Mode::UnaryDump];
+
     #[test]
-    fn unary_requires_one_argument_and_no_control_transfer() {
+    fn unary_loop_bounds_are_inclusive_and_independent_of_state() {
+        for mode in UNARY {
+            for fuel in [1, 4096] {
+                assert!(!compile(&countdown(fuel), mode).unwrap().is_empty());
+            }
+            for fuel in [i64::MIN, -1, 0, 4097, i64::MAX] {
+                assert!(Program::read(&countdown(fuel), mode).is_err());
+            }
+            let words = countdown(7);
+            for end in 0..words.len() {
+                let mut truncated = words[..end].to_vec();
+                if end >= 4 {
+                    truncated[3] = end as i64;
+                }
+                assert!(Program::read(&truncated, mode).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn unary_loop_checks_exact_operands_and_all_control_transfers() {
+        let reject = |before: &[i64], after: &[i64]| {
+            let mut words = countdown(7);
+            let start = words
+                .windows(before.len())
+                .position(|w| w == before)
+                .unwrap();
+            words.splice(start..start + before.len(), after.iter().copied());
+            words[3] = words.len() as i64;
+            for mode in UNARY {
+                assert!(Program::read(&words, mode).is_err(), "accepted {after:?}");
+            }
+        };
+        // The first jump must supply a literal and exactly the header's arity.
+        reject(&[9, 1, 2, 1, 0], &[9, 1, 2, 0, 1]);
+        reject(&[9, 1, 2, 1, 0], &[9, 1, 0]);
+        reject(&[9, 1, 2, 1, 0], &[9, 0, 1, 0]);
+        // A call producing keep is forbidden even with an intact guard.
+        reject(&[7, 5, 1, 3, 4], &[8, 5, 0, 1, 3]);
+        for cmp in [[7, 6, 0, 2, 4], [7, 6, 1, 3, 4], [7, 6, 1, 2, 11]] {
+            reject(&[7, 6, 1, 2, 4], &cmp);
+        }
+        reject(&[0, 4, 0, 7], &[0, 4, 1, 7]);
+        reject(&[4, 7, 5, 6], &[5, 7, 5, 6]);
+        reject(&[4, 7, 5, 6], &[4, 7, 6, 5]);
+        reject(&[10, 7, 2, 3], &[10, 5, 2, 3]);
+        reject(&[10, 7, 2, 3], &[10, 7, 3, 2]);
+        // A decoy decrement must never justify an unrelated backedge value.
+        reject(&[0, 8, 1], &[0, 8, 0]);
+        for sub in [[1, 9, 2, 8], [2, 9, 3, 8], [2, 9, 2, 12]] {
+            reject(&[2, 9, 2, 8], &sub);
+        }
+        reject(&[9, 1, 2, 9, 10], &[9, 1, 2, 2, 9]);
+        reject(&[9, 1, 2, 9, 10], &[9, 1, 0]);
+        reject(&[9, 1, 2, 9, 10], &[9, 2, 0]);
+        reject(&[11, 3], &[9, 3, 0]);
+    }
+
+    #[test]
+    fn unary_requires_one_argument_and_refuses_single_block_control_transfer() {
         let mut words = vec![1, 1, 0, 13, 1, 1, 1, 0, 1, 1, 0, 11, 0];
         assert!(!compile(&words, Mode::Unary).unwrap().is_empty());
         assert!(!compile(&words, Mode::UnaryObject).unwrap().is_empty());

@@ -63,7 +63,7 @@ val dump : t -> entry:func -> string
 
 val unary_object : t -> entry:func -> string
 (** Emit a host object exporting [agx_entry_nat] with one I64 input and one I64
-    result. Apply the same single-block limits as [unary]. *)
+    result. Apply the same command and control-flow limits as [unary]. *)
 
 val unary_dump : t -> entry:func -> string
 (** Return verified CLIF for the same unary module as [unary_object]. *)
@@ -71,9 +71,20 @@ val unary_dump : t -> entry:func -> string
 type unary : value mod contended portable
 
 val unary : t -> entry:func -> unary option
-(** Compile a single I64 to I64 leaf of at most 16,384 command words. The only
-    block must end in return and contain no calls. [None] means executable
-    mapping is unavailable. Invalid programs raise [Error]. *)
+(** Compile one call-free I64 to I64 function of at most 16,384 command words
+    and 2,048 values. Accept a single block ending in return or four blocks in
+    this exact order.
+
+    - Start jumps to the header with a local constant fuel of 1 to 4,096
+      followed by any state arguments.
+    - Header branches to the body or exit on
+      [And keep (Not_equal fuel (iconst 0))], built in the header.
+    - Body jumps to the header with [Sub fuel (iconst 1)], built in the body,
+      followed by the updated state.
+    - Exit returns one value. Body and exit have no parameters.
+
+    [None] means executable mapping is unavailable. Verification failures raise
+    [Error]. *)
 
 val invoke_unary : unary -> int -> int
 [@@zero_alloc strict]

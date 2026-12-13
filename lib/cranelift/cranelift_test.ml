@@ -45,6 +45,62 @@ let () =
   it "should reject non-unary signatures before materializing code" (fun () ->
       let owner, entry = constant 0 in
       errors (fun () -> ignore (Cranelift.unary owner ~entry)));
+  let countdown limit decrement =
+    let owner = Cranelift.create () in
+    let entry = Cranelift.declare owner ~parameters:1 in
+    let start, input = Cranelift.block entry ~parameters:1 in
+    let header, state = Cranelift.block entry ~parameters:3 in
+    let body, _ = Cranelift.block entry ~parameters:0 in
+    let exit, _ = Cranelift.block entry ~parameters:0 in
+    Cranelift.jump start header
+      [| Cranelift.iconst start limit; input.(0); Cranelift.iconst start 0 |];
+    let fuel, remaining, count = (state.(0), state.(1), state.(2)) in
+    let zero = Cranelift.iconst header 0 in
+    let keep = Cranelift.compare header Cranelift.Not_equal remaining zero in
+    let live = Cranelift.compare header Cranelift.Not_equal fuel zero in
+    let test = Cranelift.binary header Cranelift.And keep live in
+    Cranelift.branch header test ~yes:body ~no:exit;
+    let one = Cranelift.iconst body 1 in
+    let next = Cranelift.binary body decrement fuel one in
+    let rest = Cranelift.binary body Cranelift.Sub remaining one in
+    let total = Cranelift.binary body Cranelift.Add count one in
+    Cranelift.jump body header [| next; rest; total |];
+    Cranelift.return exit count;
+    (owner, entry)
+  in
+  it "should leave a unary loop on either the state test or the fuel limit"
+    (fun () ->
+      List.iter
+        (fun limit ->
+          let owner, entry = countdown limit Cranelift.Sub in
+          require
+            (Test.contains (Cranelift.unary_dump owner ~entry) "brif")
+            "missing loop test";
+          require
+            (String.length (Cranelift.unary_object owner ~entry) > 64)
+            "empty unary object";
+          match Cranelift.unary owner ~entry with
+          | None -> ()
+          | Some code ->
+              Gc.full_major ();
+              List.iter
+                (fun n ->
+                  assert_eq
+                    ~expected:(if n < 0 then limit else min n limit)
+                    (Cranelift.invoke_unary code n))
+                [ 0; 1; 37; limit; limit + 1; max_int; -1; 0 ])
+        [ 1; 4096 ]);
+  it "should refuse out-of-range fuel and a nondecreasing loop" (fun () ->
+      List.iter
+        (fun (fuel, op) ->
+          let owner, entry = countdown fuel op in
+          errors (fun () -> ignore (Cranelift.unary_dump owner ~entry));
+          errors (fun () -> ignore (Cranelift.unary_object owner ~entry));
+          match Cranelift.unary owner ~entry with
+          | None -> ()
+          | Some _ -> Test.fail "published an unbounded unary loop"
+          | exception Cranelift.Error _ -> ())
+        [ (0, Cranelift.Sub); (4097, Cranelift.Sub); (7, Cranelift.Add) ]);
   it "should execute constants as native code" (fun () ->
       List.iter
         (fun number ->

@@ -11,17 +11,28 @@ one I64 input. It accepts the same bounded instruction sequence as the
 unary native compiler. `Cranelift.unary_dump` renders the verified CLIF.
 Neither unary destination requires an executable mapping.
 
-`Cranelift.unary` materializes one verified straight-line I64 function
+`Cranelift.unary` materializes one verified call-free I64 function
 with one argument on supported Unix x86-64 and AArch64 hosts. The handle
-owns its immutable executable mapping. No calls, branches, jumps, traps
-or external relocations are admitted. An unavailable mapping returns
+owns its immutable executable mapping. Traps and external relocations
+are forbidden. An unavailable mapping returns
 `None`. Builder and verification errors raise `Cranelift.Error`.
+
+All three unary targets accept a single block ending in return or a
+[four-block loop](../../.x/decisions/1190_bounded_unary_loops.md).
+The start passes a constant fuel in 1 to 4,096 as the first header
+argument. The header branches on `keep & (fuel != 0)` with the body
+as the true target and the exit as the false target. The body passes
+`fuel - 1` back in the first slot. The header and body must define
+their own comparison, decrement and respective constants. The exit
+returns a caller-chosen value. The caller can distinguish fuel exhaustion
+from an early exit using the header values. The verifier checks the
+producer of each required operand and rejects all other control flow.
 
 The builder records a bounded command buffer. The C stub copies the buffer
 before releasing the domain lock. The Rust bridge builds and verifies each
 function through Cranelift's in-memory API. Cargo pins the five direct
 Cranelift crates to 0.134.0. [Cargo manifest](Cargo.toml) · [Third-party notices](notices.md)
 
-The Agda model covers buffer reservation, branching and bounded dump
+The Agda model covers buffer reservation, branching, loop fuel and bounded dump
 publication. The native suite builds functions directly, checks CLIF snapshots
 and links and executes the emitted objects. [Model](cranelift.agda) · [Tests](cranelift_test.ml)

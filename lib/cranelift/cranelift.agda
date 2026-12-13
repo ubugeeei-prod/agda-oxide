@@ -62,6 +62,20 @@ snapshot-fragments zero (suc first) second = refl
 snapshot-fragments (suc remaining) (suc first) second =
   snapshot-fragments remaining first second
 
--- The laws describe reservation, branching and verified snapshot publication.
+-- Forget the state carried beside the fuel. A header can always stop,
+-- even on the first visit, but only a positive fuel can enter the body.
+-- The indices are initial fuel, body executions and fuel at the exit.
+data Loop : Nat → Nat → Nat → Set where
+  stop : ∀ fuel → Loop fuel zero fuel
+  backedge : ∀ fuel count left →
+    Loop fuel count left → Loop (suc fuel) (suc count) left
+
+loop-accounting : ∀ fuel count left →
+  Loop fuel count left → reserve fuel count ≡ just left
+loop-accounting fuel zero fuel (stop .fuel) = refl
+loop-accounting (suc fuel) (suc count) left (backedge .fuel .count .left loop) =
+  loop-accounting fuel count left loop
+
+-- The laws describe reservation, branching, fuel and snapshot publication.
 -- Executable tests exercise the builder, verifier, linked object and snapshot
 -- output, and domain ownership at the implementation boundary.
