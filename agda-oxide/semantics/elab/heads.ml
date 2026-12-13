@@ -490,6 +490,17 @@ let check_implicit e ctx token term type_ expected =
         (List.rev requests));
   term
 
+(* An indexed result can expose a record only after computing its
+   index. Resolve just the instance blocking that computation, as
+   for an indexed function applied to its next argument. *)
+let rec force_projection_type e type_ =
+  match Core.force e.core type_ with
+  | VBlocked (_, _, blocker)
+    when blocker >= 0 && Instances.resolve_blocker e blocker ->
+      Core.tick e.core;
+      force_projection_type e type_
+  | type_ -> type_
+
 (* [r .π]: the field [π] of a value of a record type. *)
 let postfix_projection e ctx token term type_ projection =
   erased_use e token projection;
@@ -499,7 +510,7 @@ let postfix_projection e ctx token term type_ projection =
      function would: [n .force] makes [n] a [Thunk F i]. *)
   let type_ =
     match
-      (Core.force e.core type_, Ids.find_opt e.session.fields projection)
+      (force_projection_type e type_, Ids.find_opt e.session.fields projection)
     with
     | VFlex _, Some (record, _) ->
         let info = Option.get (datatype_of e record) in
@@ -586,7 +597,7 @@ let refuse_projection e token reason =
    A type that is still unknown cannot choose: Agda waits for it, and agx
    refuses the name. *)
 let principal_record e ctx token type_ =
-  match Core.force e.core type_ with
+  match force_projection_type e type_ with
   | VDef (data, _) when Option.is_some (record_origin e data) ->
       Option.get (record_origin e data)
   | VFlex _ | VBlocked _ ->

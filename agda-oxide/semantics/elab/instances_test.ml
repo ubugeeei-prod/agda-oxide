@@ -24,6 +24,43 @@ Family zero = Nat
 Family (suc n) = Nat → Nat
 |}
   in
+  it "should resolve a numeral instance before projecting its indexed result"
+    (fun () ->
+      let source ?(other = "") instance_ n =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.FromNat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Sigma
+|}
+        ^ instance_
+        ^ {|
+Family : Nat → Set
+Family zero = Σ Nat (λ _ → Nat → Nat)
+Family (suc n) = Nat
+value : (n : Nat) → Family n
+value zero = zero , suc
+value (suc n) = n
+|}
+        ^ other ^ "\ntest : Nat\ntest = value " ^ n ^ " .snd zero\n"
+      in
+      let other = {|
+record Other : Set where
+  field snd : Nat
+open Other
+|} in
+      let shifted =
+        {|
+instance
+  numbers : Number Nat
+  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → suc n }
+|}
+      in
+      accepts ~bare:true (source numbers "0");
+      accepts ~bare:true (source ~other numbers "0");
+      rejects ~bare:true (source numbers "1") "snd is not a field of Nat";
+      rejects ~bare:true (source shifted "0") "snd is not a field of Nat";
+      rejects ~bare:true (source "" "0") "No instance of type");
   it "should resolve a numeral instance before applying its indexed result"
     (fun () ->
       let source instance_ n =

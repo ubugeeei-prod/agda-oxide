@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Indexed projections](history/2026_12_13_indexed_projection/README.md)
+checks two truncation modules, bringing the upstream total to 496.
+
 [Nullification](history/2026_12_13_nullification/README.md)
 checks four more roots, bringing the upstream total to 494.
 
