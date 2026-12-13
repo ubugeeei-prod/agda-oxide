@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Fast integer comparisons](history/2026_12_13_fast_comparisons/README.md)
+bring upstream Cubical to 730 confirmed modules.
+
 [Reading tags after transport](history/2026_12_13_index_tags/README.md)
 brings upstream Cubical to 722 confirmed modules.
 
