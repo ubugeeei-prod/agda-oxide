@@ -70,7 +70,7 @@ Each check starts with a pinned source file and includes its imports.
 accepted all 1,187 standard library modules, the 171 Cubical successes
 and all 103 agda2hs modules.
 At `db30e29e`, all four evaluators [checked the entire standard library](.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#evaluator-batches)
-with identical output. At `911a0918`, all four agreed on [171 Cubical modules and 103 agda2hs modules](.x/bench/history/2026_12_13_remainder/README.md),
+with identical output. At `9ebc9279`, all four agreed on [171 Cubical modules and 103 agda2hs modules](.x/bench/history/2026_12_13_composition_cost/README.md#evaluator-checks),
 including `Categories.Instances.Discrete`, `Modalities.Lex` and `Foundations.HLevels.Extend`.
 Agda's separate internal check
 [still stops in some imports](.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#source-checks-against-agda-280).
@@ -132,8 +132,9 @@ covered 114 implementations with zero skipped instrumentation points.
 | Lines | 38,765 / 40,194 | 96.44% |
 | Branch outcomes | 19,964 / 22,045 | 90.56% |
 
-[CI at `911a0918`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49051839763)
-ran 4,774 named tests. The [two targeted mutations](.x/bench/history/2026_12_13_remainder/README.md#mutation-checks)
+[CI at `9ebc9279`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49061244988)
+ran 4,818 named tests on each of arm64 and x64. The [composition test](.x/bench/history/2026_12_13_composition_cost/README.md#mutation-check)
+detected the return of excessive face comparisons. The [two earlier targeted mutations](.x/bench/history/2026_12_13_remainder/README.md#mutation-checks)
 both failed their regression tests. All 138 audited modules have tests and safe Agda
 specifications. [Agda double-checks the terms](.x/decisions/0946_double_check_specifications.md)
 and all four agx modes check the same sources. Refinement of the native
