@@ -5,6 +5,9 @@
 [Recursive finite indices](history/2026_12_13_recursive_fin/README.md)
 checks 477 upstream roots including recursive finite indices.
 
+[Dependent carriers](history/2026_12_13_dependent_carriers/README.md)
+measures declared carrier substitution and shared captures in conversion.
+
 [Nested torus faces](history/2026_12_13_torus_face/README.md)
 checks the three changed feature outcomes and two unchanged workloads.
 
