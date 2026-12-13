@@ -61,8 +61,8 @@ let mixed_branches e ctx clauses =
        reinterpret a field as a dot pattern under a shadowing binder. *)
     let spelling = Session.text e token in
     if
-      clause.where_ <> None || clause.withs <> [] || clause.rewrites <> []
-      || clause.using_ <> [] || clause.with_patterns <> []
+      clause.withs <> [] || clause.rewrites <> [] || clause.using_ <> []
+      || clause.with_patterns <> []
       || List.exists (mentions spelling) args
       || not
            (match Session.field_of e ctx atom with
@@ -78,7 +78,15 @@ let mixed_branches e ctx clauses =
     let patterns =
       { atom with form = Parse.Dot atom } :: List.map argument after
     in
-    { Parse.patterns; body = clause.rhs }
+    let local_where =
+      match clause.where_ with
+      | None -> None
+      | Some (Parse.Local_where locals) when Option.is_some clause.rhs ->
+          Some locals
+      | Some _ ->
+          Session.unsupported e token "a mixed projection clause in this form"
+    in
+    { Parse.patterns; body = clause.rhs; local_where }
   in
   (* Unroll nested projections to the same sequence of dotted fields
      that a copattern lambda would contain. Resolve each field before
@@ -158,7 +166,10 @@ let mixed_branches e ctx clauses =
       in
       check expr.first
     in
-    unused clause.lhs && Option.fold ~none:true ~some:unused clause.rhs
+    (* Do not introduce an omitted binder into a local block whose
+       declarations may already refer to that name. *)
+    clause.where_ = None && unused clause.lhs
+    && Option.fold ~none:true ~some:unused clause.rhs
   in
   let merge arguments previous args clause =
     if List.equal same arguments args then Some arguments
@@ -278,7 +289,7 @@ let mixed_branches e ctx clauses =
         in
         group
           (( token,
-             { clause with rhs = Some rhs },
+             { clause with rhs = Some rhs; where_ = None },
              Patterns.Lhs_name (name, head, args) )
           :: acc)
           rest

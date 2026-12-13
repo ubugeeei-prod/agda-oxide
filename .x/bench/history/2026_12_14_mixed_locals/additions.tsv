@@ -1,0 +1,5 @@
+file	definitions
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/well-ordering-principle-standard-finite-types.lagda.md	39
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/2-element-decidable-subtypes.lagda.md	54
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/finite-choice.lagda.md	12
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/repetitions-of-values.lagda.md	15

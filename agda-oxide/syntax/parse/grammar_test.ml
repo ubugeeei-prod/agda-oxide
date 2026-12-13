@@ -149,8 +149,13 @@ let () =
       (match (expression "λ { (_ , () , _) }").form with
       | Concrete.Ext_lambda
           ( None,
-            [ { patterns = [ { form = Concrete.Paren _; _ } ]; body = None } ]
-          ) ->
+            [
+              {
+                patterns = [ { form = Concrete.Paren _; _ } ];
+                body = None;
+                local_where = None;
+              };
+            ] ) ->
           ()
       | _ -> fail "an absurd clause with a nested pattern");
       (match (expression "λ {f : A → B} → f").form with

@@ -84,7 +84,11 @@ let face_systems e (clauses : (int * Parse.clause) list) =
             let body =
               List.map
                 (fun (faces, (clause : Parse.clause)) ->
-                  { Parse.patterns = faces; body = clause.rhs })
+                  {
+                    Parse.patterns = faces;
+                    body = clause.rhs;
+                    local_where = None;
+                  })
                 alternatives
             in
             let system : Parse.expr =
@@ -1959,7 +1963,8 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
                 using_ = [];
                 withs = [];
                 rhs = clause.body;
-                where_ = None;
+                where_ =
+                  Option.map (fun ds -> Parse.Local_where ds) clause.local_where;
               },
               lhs ))
           clauses
@@ -2000,6 +2005,9 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
         | Parse.Ext_lambda (_, clauses) ->
             List.map
               (fun (clause : Parse.lam_clause) ->
+                if Option.is_some clause.local_where then
+                  Session.unsupported e expr.first
+                    "a local block outside a copattern lambda";
                 node
                   (List.map
                      (Patterns.argument_pattern e ctx)

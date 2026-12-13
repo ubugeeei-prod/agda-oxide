@@ -561,7 +561,14 @@ and pattern_lambda r ctx clauses spine expected =
                   absurd with
                   form =
                     Parse.Ext_lambda
-                      (None, [ { patterns = [ pattern ]; body = None } ]);
+                      ( None,
+                        [
+                          {
+                            patterns = [ pattern ];
+                            body = None;
+                            local_where = None;
+                          };
+                        ] );
                 }
                 expected
           | _ ->

@@ -91,7 +91,14 @@ and telescope_declaration =
   | Local_open of declaration
   | Local_let of int * declaration list
 
-and lam_clause = { patterns : expr list; body : expr option }
+and lam_clause = {
+  patterns : expr list;
+  body : expr option;
+  (* Only projection clauses synthesized by mixed copattern grouping
+     carry a local block. It belongs to one leaf of the lambda. *)
+  local_where : declaration list option;
+}
+
 and declaration = { token : int; decl : decl }
 
 (* An argument of the function a [syntax] declaration is for: a hole, or

@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Local definitions in mixed projection clauses](history/2026_12_14_mixed_locals/README.md) unlocked finite well-ordering and three importers.
+
 [Fifty more agda-unimath modules](history/2026_12_14_library_posets/README.md) bring the library above 50% with 1,565 of 3,071 files.
 
 [Repeated level applications](history/2026_12_14_repeated_level_applications/README.md) and checks of the lattice imports add 25 files, reaching 2,392 of 9,424.

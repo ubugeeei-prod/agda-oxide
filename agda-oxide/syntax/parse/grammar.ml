@@ -673,7 +673,7 @@ and lambda_clause cursor ~closing =
     else if ends_clause () then None
     else Cursor.fail cursor "expected a lambda clause arrow"
   in
-  { Concrete.patterns = List.rev !patterns; Concrete.body }
+  { Concrete.patterns = List.rev !patterns; Concrete.body; local_where = None }
 
 and lambda cursor =
   let first = Cursor.take cursor in
@@ -824,10 +824,11 @@ and do_statement_after_let cursor =
        pattern [suc k], not two arguments. *)
     let alternative cursor =
       match lambda_clause cursor ~closing:Lex.End with
-      | { Concrete.patterns = first :: _ :: _ as atoms; Concrete.body } ->
+      | { Concrete.patterns = first :: _ :: _ as atoms; _ } as clause ->
           let last = List.nth atoms (List.length atoms - 1) in
           Cursor.spend cursor;
           {
+            clause with
             Concrete.patterns =
               [
                 {
@@ -836,7 +837,6 @@ and do_statement_after_let cursor =
                   Concrete.form = Concrete.Raw_app atoms;
                 };
               ];
-            Concrete.body;
           }
       | clause -> clause
     in

@@ -2190,7 +2190,12 @@ and do_step e ctx (origin : Parse.expr) statements result =
   in
   let matching rest (pattern : Parse.expr) alternatives =
     let clauses : Parse.lam_clause list =
-      { patterns = [ pattern ]; body = Some (continued rest) } :: alternatives
+      {
+        patterns = [ pattern ];
+        body = Some (continued rest);
+        local_where = None;
+      }
+      :: alternatives
     in
     let clauses =
       List.map
