@@ -926,7 +926,11 @@ let define_function r name_value clauses continuation =
       e.generated <- Generated.of_list [];
       Fun.protect
         ~finally:(fun () -> e.generated <- generated)
-        (fun () -> use (hide e.defined r.origin))
+        (fun () ->
+          use (hide e.defined r.origin);
+          (* The use can fix both ends of a quoted function. Check the
+             patterns that are ready before replaying the field bodies. *)
+          ignore (Metas.settle_constructors e))
   | _ -> ());
   let outer = e.irrelevant_body in
   if Ids.mem e.session.irrelevant id then e.irrelevant_body <- true;

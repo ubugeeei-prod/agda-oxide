@@ -254,6 +254,15 @@ let rec check e ctx (expr : Parse.expr) expected =
       (* A later operand can determine whether the binder belongs to
          a path or an ordinary function. *)
       postpone_lambda e ctx expr expected
+  | Parse.Lambda
+      ({ pattern = Some _; visibility = Explicit; type_ = None; _ } :: _, _)
+    when e.defer_local_types && e.compile_time > 0
+         && Options.cubical e.options <> `None
+         && waits_for_telescope e ctx expected ->
+      (* An erased local operand can be quoted by a declaration whose
+         signature is determined by its use. Splitting on a pair too
+         early can tie the result family to the input projections. *)
+      postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, body) ->
       check_lambda e ctx expr.first (lambda_names e bindings) body expected
   | Parse.Ext_lambda (Some _, _) when e.compile_time = 0 ->

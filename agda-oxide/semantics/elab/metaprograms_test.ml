@@ -1101,18 +1101,44 @@ applied = refl
   let identity =
     clause1 "(\"n\" , vArg natT) ∷ []" "vArg (var 0) ∷ []" "var 0 []"
   in
-  it "should check a reflected inverse after its local use fixes both families"
-    (fun () ->
-      let options = "{-# OPTIONS --cubical #-}\n" in
-      let swap inverse =
-        header
-        ^ {|
+  let check_swap generator call =
+    let options = "{-# OPTIONS --cubical #-}\n" in
+    let swap inverse =
+      header
+      ^ {|
 open import Agda.Builtin.Sigma
 record Back {A B : Set} (f : A → B) : Set where
   no-eta-equality
   field inverse : B → A
 Pair : Set → Set → Set
 Pair A B = Σ (A → B) Back
+|}
+      ^ generator
+      ^ {|
+module Swap (E : Set) (G Q : E → Set) (P : (e : E) → G e → Q e → Set) where
+  Source = Σ (Σ E G) λ eg → Σ (Q (fst eg)) λ q → P (fst eg) (snd eg) q
+  Target = Σ (Σ E Q) λ eq → Σ (G (fst eq)) λ g → P (fst eq) g (snd eq)
+  result : Pair Source Target
+  result = swap
+    where
+    |}
+      ^ call
+      ^ {|
+      (λ ((e , g) , (q , p)) → ((e , q) , (g , p)))
+      (λ ((e , q) , (g , p)) → |}
+      ^ inverse ^ ")"
+      ^ {|
+  ok : ∀ x → Back.inverse (snd result) (fst result x) ≡ x
+  ok x = refl
+|}
+    in
+    accepts ~options (swap "((e , g) , (q , p))");
+    rejects ~options (swap "((e , q) , (g , p))") "!=<"
+  in
+  it "should check a reflected inverse after its local use fixes both families"
+    (fun () ->
+      check_swap
+        {|
 macro
   both : {A B : Set} → (A → B) → (B → A) → Term → TC ⊤
   both {A} {B} f g h =
@@ -1124,23 +1150,24 @@ macro
       (clause [] (vArg (proj (quote fst)) ∷ []) ff
       ∷ clause [] (vArg (proj (quote snd)) ∷ vArg (proj (quote Back.inverse)) ∷ []) gg
       ∷ []) []) h
-
-module Swap (E : Set) (G Q : E → Set) (P : (e : E) → G e → Q e → Set) where
-  Source = Σ (Σ E G) λ eg → Σ (Q (fst eg)) λ q → P (fst eg) (snd eg) q
-  Target = Σ (Σ E Q) λ eq → Σ (G (fst eq)) λ g → P (fst eq) g (snd eq)
-  result : Pair Source Target
-  result = swap
-    where
-    swap = both (λ ((e , g) , (q , p)) → ((e , q) , (g , p)))
-                (λ ((e , q) , (g , p)) → |}
-        ^ inverse ^ ")"
-        ^ {|
-  ok : ∀ x → Back.inverse (snd result) (fst result x) ≡ x
-  ok x = refl
 |}
-      in
-      accepts ~options (swap "((e , g) , (q , p))");
-      rejects ~options (swap "((e , q) , (g , p))") "!=<");
+        "swap = both");
+  it "should infer both families before replaying generated projection clauses"
+    (fun () ->
+      check_swap
+        {|
+both : {A B : Set} → Name → (A → B) → (B → A) → TC ⊤
+both {A} {B} n f g =
+  bindTC (quoteTC (Pair A B)) λ ty →
+  bindTC (declareDef (vArg n) ty) λ _ →
+  bindTC (quoteTC f) λ ff →
+  bindTC (quoteTC g) λ gg →
+  defineFun n
+    (clause [] (vArg (proj (quote fst)) ∷ []) ff
+    ∷ clause [] (vArg (proj (quote snd)) ∷ vArg (proj (quote Back.inverse)) ∷ []) gg
+    ∷ [])
+|}
+        "unquoteDecl swap = both swap");
   it "should check every field of a reflected copattern lambda" (fun () ->
       let record tail =
         header

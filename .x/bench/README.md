@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Generated dependent swaps](history/2026_12_13_generated_swaps/README.md)
+compares two builds on a common macro and tracks the corrected corner's direct importers.
+
 [Checking faces after local definitions](history/2026_12_13_late_face_checks/README.md)
 compares Stream and HLevels on the same accepted inputs.
 
