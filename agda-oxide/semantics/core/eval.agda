@@ -604,6 +604,33 @@ module CaseBindPrefix (V : Set) where
 +-∸-cancelʳ m zero rewrite +-zero m = refl
 +-∸-cancelʳ m (suc n) rewrite +-suc m n = +-∸-cancelʳ m n
 
+-- A plain binder prefix ends in the pair and then the point. Projecting
+-- slot one gives the same field for every point, regardless of the prefix.
+module ConstantPathField (V : Set) (get : V → V) where
+  open CaseBindPrefix V using (Stop; stop; single; paired; agrees)
+
+  select : Stop → Maybe V
+  select (stop zero (_ ∷ x ∷ _) _ []) = just (get x)
+  select _ = nothing
+
+  arity : List V → ℕ
+  arity [] = suc (suc zero)
+  arity (_ ∷ xs) = suc (arity xs)
+
+  supply : List V → V → V → List V
+  supply [] x i = x ∷ i ∷ []
+  supply (a ∷ xs) x i = a ∷ supply xs x i
+
+  single-field : ∀ xs env n x i →
+    select (single (arity xs) env n (supply xs x i)) ≡ just (get x)
+  single-field [] env n x i = refl
+  single-field (a ∷ xs) env n x i = single-field xs (a ∷ env) (suc n) x i
+
+  project : ∀ xs env n x i →
+    select (paired (arity xs) env n (supply xs x i)) ≡ just (get x)
+  project xs env n x i rewrite agrees (arity xs) env n (supply xs x i) =
+    single-field xs env n x i
+
 -- A scope of l + suc k variables has l variables outside the one at level l
 -- and k inside it.
 
@@ -2879,6 +2906,14 @@ module GlueEndpoints (V Pair E : Set) (project : Pair → E)
   module _ (env : Position → Env)
            (fixed : ∀ p i → suc i ≤ bound slots → env p i ≡ env inside i)
            (left right : Branch) where
+    -- A captured type or level reads only the fixed part of the
+    -- environment. Its value is available at every point of the base.
+    constant : (base : Env → V) →
+      (∀ ρ σ → (∀ i → Covered i → ρ i ≡ σ i) → base ρ ≡ base σ) →
+      ∀ p → base (env p) ≡ base (env inside)
+    constant base reads p = reads (env p) (env inside)
+      (λ i ok → fixed p i (below ok))
+
     readback : ∀ p → T (or (is0 p) (is1 p)) → E
     readback p t = project
       (pick (is0 p) (is1 p) (λ _ → left p (env p)) (λ _ → right p (env p)) t)

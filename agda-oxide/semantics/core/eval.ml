@@ -774,49 +774,55 @@ let term_slots depth body =
 
 let closure_slots body = term_slots 1 body
 
-(* Only the fresh rigid opening of [λ i → pathApply ℓ A x y p i]
-   can use the captured lambda [p] directly. Bound its own captures
-   without visiting the endpoints. Keep the wrapper in any stuck spine. *)
-let interior_family st family =
-  match family with
-  | Term.VLam
-      ( _,
-        {
-          Term.env;
-          body =
-            Term.App
-              ( Term.App
-                  ( Term.App
-                      (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _),
-                    Term.Var slot ),
-                Term.Var 0 );
-        } )
+(* Only a fresh interior point permits ignoring the endpoint terms.
+   Keep the original application in any stuck spine. *)
+let captured_path st env = function
+  | Term.App
+      ( Term.App
+          ( Term.App (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _),
+            Term.Var slot ),
+        Term.Var 0 )
     when id >= 0 && id < st.Term.global_count && id = st.faces.path_elim
          && slot > 0 && slot <= 32 && st.operand_capture = None
          && (not (rewriting_active st))
          && (not st.globals.(id).Term.sealed)
-         && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply
-    -> (
-      match Term.lookup env (slot - 1) with
-      | Term.VLam _ as path -> path
+         && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply ->
+      This (Term.lookup env (slot - 1))
+  | _ -> Null
+
+let interior_family st family =
+  match family with
+  | Term.VLam (_, c) -> (
+      match captured_path st c.env c.body with
+      | This (Term.VLam _ as path) -> path
       | _ -> family)
   | _ -> family
+
+let constant_line value =
+  Term.VLam (Term.explicit "i", { Term.env = [ value ]; body = Term.Var 1 })
 
 (* An applied record has no head reduction for transport. Follow only
    plain binders up to the fresh point, without inspecting any operand.
    A later projection still opens the original family. *)
 let applied_record_family st family =
+  let applied id arity =
+    arity > 0 && id >= 0 && id < st.Term.global_count && id <> st.faces.path
+    &&
+    let global = st.globals.(id) in
+    match global.Term.definition with
+    | Term.Datatype data ->
+        data.record && data.defined && (not global.sealed)
+        && data.parameters = arity
+    | _ -> false
+  in
+  let rec arguments id arity = function
+    | Term.EApp _ :: rest when arity < 32 -> arguments id (arity + 1) rest
+    | [] -> applied id arity
+    | _ -> false
+  in
   let rec record arity = function
     | Term.App (fn, _) when arity < 32 -> record (arity + 1) fn
-    | Term.Def id
-      when arity > 0 && id >= 0 && id < st.Term.global_count
-           && id <> st.faces.path -> (
-        let global = st.globals.(id) in
-        match global.Term.definition with
-        | Term.Datatype data ->
-            data.record && data.defined && (not global.sealed)
-            && data.parameters = arity
-        | _ -> false)
+    | Term.Def id -> applied id arity
     | _ -> false
   in
   let rec bind remaining spine tree =
@@ -827,6 +833,9 @@ let applied_record_family st family =
     | _ -> false
   in
   match family with
+  | Term.VLam (_, { Term.env = [ Term.VDef (id, spine) ]; body = Term.Var 1 })
+    ->
+      arguments id 0 spine
   | Term.VLam (_, closure) -> record 0 closure.body
   | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (
       let global = st.globals.(id) in
@@ -1075,6 +1084,39 @@ let rec pending_field st count = function
           call
       | _ -> Term.Ordinary_call)
   | _ -> Term.Ordinary_call
+
+(* When the last binder is the point and the body returns its immediate
+   predecessor, the partial function is a constant path. Only accept
+   plain applications and binders, including the point in the arity cap. *)
+let rec constant_path remaining spine tree =
+  match (spine, tree) with
+  | [], Term.Bind (Term.Body (Term.Var 1)) -> true
+  | Term.EApp _ :: tail, Term.Bind next when remaining > 0 ->
+      constant_path (remaining - 1) tail next
+  | _ -> false
+
+(* Project the captured pair before computing a fresh bound. The field
+   plan reads only its receiver. Neither the implicit parameters nor the
+   other component can contribute a variable to the selected line. *)
+let projected_family st family =
+  match family with
+  | Term.VLam (_, { Term.env; body = Term.App (parameters, receiver) })
+    when st.Term.call_inference = Term.Unique -> (
+      match captured_path st env receiver with
+      | This
+          (Term.VDef
+            (id, (Term.EApp (Term.VCon (_, [ snd; fst ])) :: _ as spine)))
+        when id >= 0 && id < st.global_count && not st.globals.(id).sealed -> (
+          match st.globals.(id).definition with
+          | Term.Function { tree = Some tree; builtin = None; _ }
+            when constant_path 31 spine tree -> (
+              match pending_field st 0 parameters with
+              | Term.Field_call { field = 0; _ } -> constant_line fst
+              | Term.Field_call { field = 1; _ } -> constant_line snd
+              | _ -> family)
+          | _ -> family)
+      | _ -> family)
+  | _ -> family
 
 (* The checked equivalence function can itself be a projection applied
    to its fifth binder. Its parameter terms may mention all five inputs,
@@ -2897,7 +2939,7 @@ and transport st id names level family face base rest arguments =
   match interval_endpoint st face with
   | Some Term.Interval_one -> apply_all st base rest
   | _ -> (
-      match interior_family st (force st family) with
+      match projected_family st (interior_family st (force st family)) with
       | family
         when st.operand_capture = None
              && (not (rewriting_active st))
@@ -3217,23 +3259,28 @@ and transport_universe st id names size la sides a base =
    At extent zero, Agda's gcomp is ordinary transport and equivProof
    selects the centre of the fibre of the final equivalence. *)
 and transport_glue st id names size kit family la lt a side equiv base =
-  let line = abstract_line st size in
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in
-  let levels = line la and types = line a in
-  let move image = apply_global st id [ levels; types; zero; image ] in
+  let base_lines () =
+    let line = abstract_line st size in
+    let levels = line la and types = line a in
+    #(levels, types, line)
+  in
+  let move levels types image =
+    apply_global st id [ levels; types; zero; image ]
+  in
   let erased = Term.VDef (Term.erased, []) in
   let at line point = apply st (apply st line point) erased in
   let #(transported, final) =
     match glue_image_field st kit.Term.equiv_fun with
     | Term.Field_call plan -> (
-        let forward e =
+        let forward levels types e =
           Term.enter st;
           Term.tick st;
           let f = project_field_call st e plan.field plan.projection in
           let image = apply st f base in
           st.depth <- st.depth - 1;
-          move image
+          move levels types image
         in
         match glue_branches st names size family kit.snd equiv with
         | #(This left, This right, inputs) ->
@@ -3242,13 +3289,24 @@ and transport_glue st id names size kit family la lt a side equiv base =
               let pair = apply_body st (point :: inputs) body erased [] in
               project st pair 1 kit.snd
             in
-            let transported = forward (select left zero) in
+            (* The validated tail excludes the fresh point. A base type
+               and level already in that tail are constant along the line. *)
+            let #(levels, types) =
+              if List.memq la inputs && List.memq a inputs then
+                #(constant_line la, constant_line a)
+              else
+                let #(levels, types, _) = base_lines () in
+                #(levels, types)
+            in
+            let transported = forward levels types (select left zero) in
             #(transported, select right one)
         | _ ->
+            let #(levels, types, line) = base_lines () in
             let equivalences = line equiv in
-            let transported = forward (at equivalences zero) in
+            let transported = forward levels types (at equivalences zero) in
             #(transported, at equivalences one))
     | _ ->
+        let #(levels, types, line) = base_lines () in
         let equivalences = line equiv in
         let image =
           glue_image st kit.equiv_fun (apply st levels zero)
@@ -3258,7 +3316,7 @@ and transport_glue st id names size kit family la lt a side equiv base =
             (apply st equivalences zero)
             base
         in
-        let transported = move image in
+        let transported = move levels types image in
         #(transported, at equivalences one)
   in
   let proof = project st (project st final 1 kit.snd) 0 kit.proof in

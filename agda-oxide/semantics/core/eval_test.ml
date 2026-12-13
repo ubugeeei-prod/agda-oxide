@@ -3757,6 +3757,57 @@ let () =
         (Term.global st union).sealed <- true;
         equal_int ~expected:ordinary (move st);
         (Term.global st union).sealed <- false;
+        let record =
+          add st "R"
+            (Term.Pi (b, set, set))
+            (datatype ~record:true ~parameters:1 ())
+        in
+        complete st record [||] [||];
+        let fixed = Term.VDef (record, [ Term.EApp (Term.VRigid (4, [])) ]) in
+        let universe = Term.VRigid (1, []) in
+        let lines ty =
+          let family =
+            Eval.eval st [ fixed; universe ]
+              (lam
+                 (app glue
+                    [ Term.Var 2; level; ty; face; lam (Term.Def a); equiv ]))
+          in
+          match
+            Eval.apply_global st transp [ Term.zero_level; family; zero; base ]
+          with
+          | Term.VCon
+              ( _,
+                [
+                  target;
+                  Term.VDef
+                    ( id,
+                      [
+                        Term.EApp image;
+                        Term.EApp extent;
+                        Term.EApp types;
+                        Term.EApp levels;
+                      ] );
+                ] ) ->
+              equal_int ~expected:transp id;
+              assert_eq ~expected:one target;
+              assert_eq ~expected:zero extent;
+              assert_eq ~expected:(Term.VCon (ctor, [ zero; base ])) image;
+              assert_eq ~expected:universe (Eval.apply st levels one);
+              types
+          | _ -> fail "lost the transport along the base"
+        in
+        let constant = lines (Term.Var 1) in
+        require (Eval.apply st constant zero == fixed) "rebuilt a constant base";
+        require
+          (Eval.apply st constant one == fixed)
+          "changed the captured base";
+        let varying = lines (app record [ point ]) in
+        List.iter
+          (fun p ->
+            assert_eq
+              ~expected:(Term.VDef (record, [ Term.EApp p ]))
+              (Eval.apply st varying p))
+          [ zero; one ];
         let limited = Term.fork st ~fuel:(direct - 1) in
         raises ~expected:"Glue branch step limit"
           ~matches:(function
@@ -4282,6 +4333,91 @@ let () =
       (Term.global st path_elim).sealed <- false;
       st.faces <- { st.faces with path_elim = -1 };
       keep family);
+  it "should bound only a projected constant path at an interior point"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let path_elim, call, zero, one = path_fixture st in
+        st.faces <- { st.faces with path_elim };
+        let _, ctor, _ = glue_fixture st in
+        let path = add st "constant" set (function_ ()) in
+        let bind = Term.explicit "i" in
+        let first = Term.VRigid (2, []) and second = Term.VRigid (8, []) in
+        let pair = Term.VCon (ctor, [ second; first ]) in
+        let captured = Term.VDef (path, [ Term.EApp pair ]) in
+        let test field expected size =
+          let projection = add st "component" set (function_ ()) in
+          let tree =
+            Term.Bind
+              (Term.Bind (Term.Body (Term.Proj (Term.Var 0, field, projection))))
+          in
+          install st projection tree;
+          (Term.global st projection).call_plan <- Term.compile_call tree;
+          let constant = Term.Bind (Term.Bind (Term.Body (Term.Var 1))) in
+          install st path constant;
+          let wrap value point =
+            let receiver = call set set zero one (Term.Var 1) point in
+            let body =
+              Term.App (Term.App (Term.Def projection, Term.Var 2), receiver)
+            in
+            Term.VLam
+              (bind, { Term.env = [ value; Term.VRigid (19, []) ]; body })
+          in
+          let family = wrap captured (Term.Var 0) in
+          let line = Eval.projected_family st family in
+          equal_int ~expected:20 (Eval.transport_bound st family);
+          equal_int ~expected:size (Eval.transport_bound st line);
+          assert_eq ~expected (Eval.apply st family (Term.VRigid (20, [])));
+          assert_eq ~expected (Eval.apply st line (Term.VRigid (size, [])));
+          let keep f =
+            require
+              (Eval.projected_family st f == f)
+              "projected an unchecked path"
+          in
+          keep (wrap captured zero);
+          keep (wrap (Term.VDef (path, [ Term.EApp first ])) (Term.Var 0));
+          keep
+            (wrap
+               (Term.VDef (path, [ Term.EApp pair; Term.EProj (0, projection) ]))
+               (Term.Var 0));
+          Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+            (fun () -> keep family);
+          st.call_inference <- Term.Lossy;
+          keep family;
+          st.call_inference <- Term.Unique;
+          List.iter
+            (fun id ->
+              let entry = Term.global st id in
+              entry.sealed <- true;
+              keep family;
+              entry.sealed <- false)
+            [ projection; path; path_elim ];
+          let rec extend n tree spine =
+            if n = 0 then (tree, Term.EApp pair :: spine)
+            else extend (n - 1) (Term.Bind tree) (Term.EApp first :: spine)
+          in
+          let wide n =
+            let tree, spine = extend n constant [] in
+            install st path tree;
+            wrap (Term.VDef (path, spine)) (Term.Var 0)
+          in
+          let last = wide 30 in
+          require
+            (Eval.projected_family st last != last)
+            "missed a 32-binder path";
+          keep (wide 31);
+          install st path (Term.Bind (Term.Bind (Term.Body (Term.Var 0))));
+          keep family;
+          install st path constant;
+          install st projection (Term.Bind (Term.Bind (Term.Body (Term.Var 0))));
+          keep family
+        in
+        test 0 first 3;
+        test 1 second 9;
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should skip a path point only when the family ignores it" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
