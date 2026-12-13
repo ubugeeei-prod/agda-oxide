@@ -3,3 +3,11 @@
  (modules tail_calls)
  (modes native)
  (libraries agx-jit.natural agx-semantics.check agx-text-source))
+
+(test
+ (name tail_calls_test)
+ (modules tail_calls_test)
+ (deps runtime.csv before.csv after.csv)
+ (libraries agx-exec agx-test)
+ (action
+  (run %{test} ./%{exe:tail_calls.exe})))

@@ -41,12 +41,26 @@ let () =
     Printf.printf "%d,%b,%b,%d,%.6f,%.0f\n%!" pair native fresh size elapsed
       bytes
   in
-  print_endline "pair,native,fresh,body_bytes,seconds,ocaml_bytes";
-  for pair = 1 to 5 do
-    let first = pair mod 2 = 0 in
-    List.iter
-      (fun fresh ->
-        sample pair first fresh;
-        sample pair (not first) fresh)
-      [ true; false ]
-  done
+  match Array.to_list Sys.argv with
+  | [ _; "--check" ] ->
+      let evaluate native =
+        Result.get_ok (Nat_jit.batch (prepare native) inputs)
+      in
+      let portable = evaluate false and native = evaluate true in
+      Array.iteri
+        (fun i n ->
+          if portable.(i) <> expected.(i) || native.(i) <> expected.(i) then
+            failwith "wrong batch";
+          Printf.printf "%d,%d\n" n expected.(i))
+        inputs
+  | [ _ ] ->
+      print_endline "pair,native,fresh,body_bytes,seconds,ocaml_bytes";
+      for pair = 1 to 5 do
+        let first = pair mod 2 = 0 in
+        List.iter
+          (fun fresh ->
+            sample pair first fresh;
+            sample pair (not first) fresh)
+          [ true; false ]
+      done
+  | _ -> invalid_arg "usage: tail_calls [--check]"
