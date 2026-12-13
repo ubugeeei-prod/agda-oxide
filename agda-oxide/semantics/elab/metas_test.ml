@@ -47,6 +47,31 @@ test x = choose x _ refl refl
       accepts ~bare:true ~options (delayed "edge x");
       rejects ~bare:true ~options (delayed "other x") "!=<";
       rejects ~bare:true ~options (delayed "_") "unsolved metavariable");
+  it "should infer a function-valued path under one fresh argument" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source extra binders args index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+id : Nat → %sNat
+id x %s = x
+P : Set
+P = id ≡ id
+data D : (Nat → P) → Set where
+  wrap : (p : Nat → P) → D p
+unwrap : {p : P} → D (λ n i x %s → p i %s) → Nat
+unwrap _ = zero
+test : (q : Nat → P) → D (λ n i x %s → q %s i %s) → Nat
+test q y = unwrap y
+|}
+          extra binders binders args binders index args
+      in
+      accepts ~bare:true ~options (source "" "" "x" "zero");
+      rejects ~bare:true ~options (source "" "" "x" "n") "unsolved metavariable";
+      rejects ~bare:true ~options
+        (source "Nat → " "y" "x x" "zero")
+        "unsolved metavariable");
   it "should infer a path of function types only when both endpoints agree"
     (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in

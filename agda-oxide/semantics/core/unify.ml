@@ -2677,7 +2677,30 @@ and assign_path st level blocked rhs =
         | _ -> false)
     | _ -> false
   in
-  names.zero >= 0 && names.one >= 0 && collect (level - 1) [] [] blocked
+  names.zero >= 0 && names.one >= 0
+  &&
+  match (blocked, rhs) with
+  | ( EApp (VRigid (a, []) as arg)
+      :: ([ EApp (VRigid (i, []) as point); EApp path; _; _; _; _ ] as line),
+      VDef
+        ( op,
+          EApp (VRigid (b, []))
+          :: ([ EApp (VRigid (j, [])); _; _; _; _; _ ] as other) ) )
+    when op = st.faces.path_elim && a = b
+         && a = level - 1
+         && i = j
+         && i = level - 2 ->
+      (* Strip the common fresh argument from two function-valued lines.
+         Solve the path with both faces intact and replay the full equation
+         without making any further assignments. *)
+      trial ~commit:true st (fun () ->
+          if not (assign_path st level line (VDef (op, other))) then
+            raise Mismatch;
+          unify st Read level
+            (apply st (apply st (force st path) point) arg)
+            rhs)
+      = Fits
+  | _ -> collect (level - 1) [] [] blocked
 
 (* A neutral path application against something else. Eta for paths
    applies the other side to a fresh variable as a function, so compare
