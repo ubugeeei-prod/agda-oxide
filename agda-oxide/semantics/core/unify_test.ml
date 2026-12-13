@@ -5656,7 +5656,9 @@ let () =
       let binder = explicit "o" in
       let close env = VLam (binder, { env; body = Var 1 }) in
       let i = variable 1 and j = variable 2 in
-      let restrict map v = Unify.restrict_face_lambda st names 3 map v in
+      let restrict map v =
+        Unify.restrict_face_operand st ~nested:false names 3 map v
+      in
       let rec shared n =
         if n = 0 then variable 0
         else
@@ -5702,6 +5704,129 @@ let () =
       raises ~expected:"step limit"
         ~matches:(function Resource_exhausted Steps -> true | _ -> false)
         (fun () -> ignore (restrict [ (1, true) ] term)));
+  it
+    "should restrict nested captures without opening or duplicating a shared \
+     term" (fun () ->
+      let st = create ~max_steps:100_000 () in
+      let names = { zero = 7; one = 8; min = 9; max = 10 } in
+      let b = explicit "o" in
+      let close env = VLam (b, { env; body = Var 1 }) in
+      let i = variable 1 and j = variable 0 in
+      let meta = fresh_meta st in
+      let nested =
+        VPi (b, i, { env = [ VFlex (meta, [ EApp i ]); j ]; body = Var 1 })
+      in
+      let rec share n =
+        if n = 0 then close [ nested ]
+        else
+          let x = share (n - 1) in
+          VRigid (0, [ EApp x; EApp x ])
+      in
+      let dag = share 22 in
+      let restrict v =
+        Unify.restrict_face_operand st ~nested:true names 2 [ (1, true) ] v
+      in
+      let before = remaining_steps st in
+      (match restrict (close [ dag; dag; j ]) with
+      | Some (VLam (_, { env = [ x; y; z ]; _ })) ->
+          require (x != dag && y != dag && z == j) "copied the wrong captures";
+          let rec leaf = function
+            | VRigid (0, [ EApp first; EApp _ ]) -> leaf first
+            | v -> v
+          in
+          let one = VDef (names.one, []) in
+          assert_eq
+            ~expected:
+              (close
+                 [
+                   VPi
+                     ( b,
+                       one,
+                       { env = [ VFlex (meta, [ EApp one ]); j ]; body = Var 1 }
+                     );
+                 ])
+            (leaf x);
+          assert_eq ~expected:(leaf x) (leaf y)
+      | _ -> fail "lost the restricted graph");
+      require (before - remaining_steps st < 4096) "expanded a shared subterm";
+      assert_eq ~expected:false (meta_solved st meta);
+      List.iter
+        (fun v -> assert_eq ~expected:None (restrict (close [ v ])))
+        [
+          VRigid (1, [ EApp j ]);
+          VBlocked (42, [ EApp i ], meta);
+          VLevel (0, [ (i, 1) ]);
+          VSort (VUniverse i);
+          share 270;
+        ];
+      st.call_inference <- Lossy;
+      assert_eq ~expected:None (restrict (close [ dag ])));
+  it "should replay only changed cubical heads under a single face" (fun () ->
+      let st = create () in
+      let add name primitive =
+        add_global st ~name ~type_:set ~type_value:set_value
+          (Primitive primitive)
+      in
+      let zero = add "i0" Interval_zero and one = add "i1" Interval_one in
+      let names =
+        {
+          zero;
+          one;
+          min = add "min" Interval_min;
+          max = add "max" Interval_max;
+        }
+      in
+      let neg = add "neg" (Interval_negation names)
+      and union = add "or" (Partial_union names)
+      and path = add "apply" Path_apply in
+      let i = variable 0 and j = variable 1 in
+      let complement x = Eval.apply_global st neg [ x ] in
+      let wall x = VLam (explicit "o", { env = [ x ]; body = Var 1 }) in
+      let point =
+        Eval.apply_global st path
+          [ set_value; set_value; VDef (zero, []); VDef (one, []); j; i ]
+      in
+      let join x y = Eval.apply_global st names.max [ x; y ] in
+      let sides a b =
+        Eval.apply_global st union
+          [ set_value; a; b; set_value; wall (complement i); wall point ]
+      in
+      let system = sides (join (complement i) j) i in
+      let overlap = sides i (complement j) in
+      let open_interval =
+        Eval.apply_global st union
+          [
+            set_value;
+            join j (complement j);
+            j;
+            set_value;
+            wall j;
+            wall (complement j);
+          ]
+      in
+      let restrict map v =
+        match Unify.restrict_face_operand st ~nested:true names 2 map v with
+        | Some x -> x
+        | None -> fail "expected a restricted wall"
+      in
+      let observe v = Eval.quote st 2 (Eval.apply st v (VDef (erased, []))) in
+      List.iter
+        (fun map ->
+          List.iter
+            (fun v ->
+              let expected =
+                eval st (Unify.face_environment names 2 map) (Eval.quote st 2 v)
+              in
+              assert_eq ~expected:(observe expected) (observe (restrict map v)))
+            [ wall point; system; overlap; open_interval ])
+        [ [ (0, true) ]; [ (0, false) ]; [ (1, true) ]; [ (1, false) ] ];
+      require
+        (restrict [ (0, true) ] open_interval == open_interval)
+        "treated a free interval variable as an endpoint";
+      assert_eq ~expected:None
+        (Unify.restrict_face_operand st ~nested:true names 2
+           [ (0, true); (1, false) ]
+           system));
   it "should specialize only a decisive endpoint of a saturated face operand"
     (fun () ->
       let st = create ~eval_mode:Native () in

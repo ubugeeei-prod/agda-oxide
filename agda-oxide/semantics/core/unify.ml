@@ -1024,80 +1024,130 @@ let face_branch st names level map value =
       | _ -> value)
   | _ -> value
 
-(* Restrict a lambda at a single endpoint without quoting its body.
-   Direct interval slots can be replaced in the environment. An occurrence
-   anywhere deeper needs the full substitution. Inspect the complete graph,
-   including every capture and every metavariable argument, without opening
-   a binder or consulting any solutions. *)
-let restrict_face_lambda st names level map value =
-  match (map, value) with
-  | [ (variable, point) ], VLam (binder, c)
-    when variable >= 0 && variable < level
-         && List.compare_length_with c.env 48 <= 0 -> (
+(* Substitute one interval level in a checked wall. Carry the substitution
+   through environments and neutral arguments without opening binders. Only
+   recompute a changed head when we know how to replay its eliminations.
+   The memo is private to this endpoint and compares physical nodes.
+   Keep the direct-slot restriction for standalone substitution. Later
+   conversions there rely on sharing established by the full readback. *)
+let restrict_face_operand st ~nested names level map value =
+  let eligible = function
+    | VLam (_, c) -> List.compare_length_with c.env 48 <= 0
+    | VDef (id, _) when nested && id >= 0 && id < st.global_count ->
+        st.globals.(id).definition = Primitive (Partial_union names)
+    | _ -> false
+  in
+  match map with
+  | [ (variable, point) ]
+    when variable >= 0 && variable < level && st.call_inference = Unique
+         && st.operand_capture = None
+         && (not (rewriting_active st))
+         && eligible value -> (
       let exception Full in
       let start = st.fuel in
       let step () =
         if start - st.fuel >= 32_768 then raise Full;
         tick st
       in
+      let endpoint = VDef ((if point then names.one else names.zero), []) in
       let seen = ref [||] in
-      let rec independent depth value =
+      let rec visit depth v =
         if depth <= 0 then raise Full;
         step ();
-        match value with
-        | VRigid (i, _) when i = variable -> raise Full
-        | VRigid (_, []) | VDef (_, []) | VLit _ | VLevel (_, []) -> ()
-        | _ when start - st.fuel < 64 -> node (depth - 1) value
-        | _ ->
+        match v with
+        | VRigid (k, []) ->
+            if k <> variable then v else if nested then endpoint else raise Full
+        | VRigid (k, _) when k = variable -> raise Full
+        | VDef (_, []) | VFlex (_, []) | VLit _ | VLevel (_, []) -> v
+        | _ when start - st.fuel < 64 -> node (depth - 1) v
+        | _ -> (
             if Array.length !seen = 0 then seen := Array.make 512 [];
-            let i = Hashtbl.hash_param 64 64 value land 511 in
-            let bucket = !seen.(i) in
-            if not (List.memq value bucket) then (
-              let before = st.fuel in
-              node (depth - 1) value;
-              let bucket = !seen.(i) in
-              if before - st.fuel >= 4 && List.length bucket < 8 then
-                !seen.(i) <- value :: bucket)
-      and node depth = function
-        | VCall (_, _, result) -> independent depth result
-        | VRigid (_, sp)
-        | VFlex (_, sp)
-        | VDef (_, sp)
-        | VField_transport (_, sp)
-        | VBlocked (_, sp, _) ->
-            List.iter
-              (function EApp x -> independent depth x | EProj _ -> step ())
-              sp
-        | VCon (_, args) | VLam (_, { env = args; _ }) ->
-            List.iter (independent depth) args
-        | VPi (_, v, c) ->
-            independent depth v;
-            List.iter (independent depth) c.env
-        | VSort (VUniverse v | VProposition v | VStrict v) ->
-            independent depth v
-        | VSort _ | VLit _ -> ()
-        | VLevel (_, atoms) ->
-            List.iter (fun (x, _) -> independent depth x) atoms
-      in
-      let rec substitute = function
+            let i = Hashtbl.hash_param 64 64 v land 511 in
+            match List.assq_opt v !seen.(i) with
+            | Some y -> y
+            | None ->
+                let before = st.fuel in
+                let y = node (depth - 1) v in
+                let bucket = !seen.(i) in
+                if before - st.fuel >= 4 && List.length bucket < 8 then
+                  !seen.(i) <- (v, y) :: bucket;
+                y)
+      and node depth v =
+        match v with
+        | VLam (b, c) ->
+            let env = values depth c.env in
+            if env == c.env then v else VLam (b, { c with env })
+        | VPi (b, a, c) ->
+            let dom = visit depth a in
+            let env = values depth c.env in
+            if dom == a && env == c.env then v else VPi (b, dom, { c with env })
+        | VCon (i, xs) ->
+            let ys = values depth xs in
+            if ys == xs then v else VCon (i, ys)
+        | VRigid (i, xs) ->
+            let ys = spine depth xs in
+            if ys == xs then v else VRigid (i, ys)
+        | VFlex (i, xs) ->
+            let ys = spine depth xs in
+            if ys == xs then v else VFlex (i, ys)
+        | VDef (i, xs) | VBlocked (i, xs, _) | VField_transport (i, xs) -> (
+            let ys = spine depth xs in
+            if ys == xs then v
+            else if i < 0 || i >= st.global_count || st.globals.(i).sealed then
+              raise Full
+            else
+              match (st.globals.(i).definition, v) with
+              | (Axiom | Datatype _), VDef _ -> VDef (i, ys)
+              | ( Primitive
+                    ( Interval_negation _ | Interval_min | Interval_max
+                    | Partial_union _ | Path_apply
+                    | Kan (Transport, _) ),
+                  _ ) ->
+                  reapply st i ys
+              | _ -> raise Full)
+        | VSort (VUniverse a | VStrict a | VProposition a) ->
+            if visit depth a == a then v else raise Full
+        | VLevel (_, xs) ->
+            List.iter (fun (a, _) -> if visit depth a != a then raise Full) xs;
+            v
+        | VSort _ | VLit _ -> v
+        | VCall _ -> raise Full
+      and values ?(direct = false) depth = function
         | [] -> []
         | x :: xs as all ->
             let y =
               match x with
-              | VRigid (i, []) when i = variable ->
+              | VRigid (i, []) when direct && i = variable ->
                   step ();
-                  VDef ((if point then names.one else names.zero), [])
-              | _ ->
-                  independent (min 256 (st.max_depth - st.depth)) x;
-                  x
+                  endpoint
+              | _ -> visit depth x
             in
-            let ys = substitute xs in
-            if x == y && xs == ys then all else y :: ys
+            let ys = values ~direct (depth - 1) xs in
+            if y == x && ys == xs then all else y :: ys
+      and spine depth = function
+        | [] -> []
+        | e :: xs as all ->
+            if depth <= 0 then raise Full;
+            let r =
+              match e with
+              | EApp x ->
+                  let y = visit depth x in
+                  if x == y then e else EApp y
+              | EProj _ ->
+                  step ();
+                  e
+            in
+            let ys = spine (depth - 1) xs in
+            if r == e && ys == xs then all else r :: ys
       in
-      match substitute c.env with
-      | env ->
-          Some (if c.env == env then value else VLam (binder, { c with env }))
-      | exception Full -> None)
+      let depth = min 256 (st.max_depth - st.depth) in
+      try
+        match value with
+        | VLam (b, c) ->
+            let env = values ~direct:true depth c.env in
+            Some (if env == c.env then value else VLam (b, { c with env }))
+        | _ -> Some (visit depth value)
+      with Full -> None)
   | _ -> None
 
 (* In a short conversion, constructing the scope proof can cost more
@@ -1121,8 +1171,8 @@ let compare_faces st names level maps left right (compare @ local) =
       else
         let branch = face_branch st names level map value in
         match
-          if branch != value && expensive_face st then
-            restrict_face_lambda st names level map branch
+          if branch != value || expensive_face st then
+            restrict_face_operand st ~nested:true names level map branch
           else None
         with
         | Some v -> v
@@ -2281,7 +2331,7 @@ and substitute_faces st names level map value =
       then read value
       else
         let branch = face_branch st names level map value in
-        match restrict_face_lambda st names level map branch with
+        match restrict_face_operand st ~nested:false names level map branch with
         | Some restricted -> restricted
         | None -> read branch)
 
