@@ -2,6 +2,13 @@
 
 ## Project coverage
 
+[Categories and pointed maps](history/2026_12_14_library_categories/README.md)
+bring the total to 1,573 confirmed files.
+
+[Images and surjective maps](history/2026_12_14_library_maps/README.md) bring the
+total to 1,539. Checking [truncations](history/2026_12_14_termination_indices/README.md)
+took 3.48 s instead of 14.25 s with the same 93 definitions.
+
 [Coproducts and other dependencies](history/2026_12_14_library_coproducts/README.md)
 bring the additional projects to 1,518 files. The
 [GroupStructure reductions](history/2026_12_14_group_structure/README.md)
