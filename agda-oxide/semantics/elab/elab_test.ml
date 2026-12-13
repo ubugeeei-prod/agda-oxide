@@ -1603,6 +1603,39 @@ wrong : primTransp (λ _ → Pair ℕ ℕ) i0 (pair 1 2) ≡p pair 2 1
 wrong = same
 |});
 
+  it "should transport a unary constructor along its own parameter line"
+    (fun () ->
+      let box =
+        interval
+        ^ {|
+open import Agda.Primitive
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+same : ∀ {ℓ} {A : Set ℓ} {x : A} → x ≡p x
+same {x = x} _ = x
+data Box {ℓ k} (A : Set ℓ) (B : Set k) : Set (ℓ ⊔ k) where
+  wrap : A → Box A B
+|}
+      in
+      accepts ~options:cubical
+        (box
+       ^ {|
+move : ∀ {ℓ k} (A : I → Set ℓ) (B : I → Set k) (x : A i0) →
+  primTransp (λ i → Box (A i) (B i)) i0 (wrap x) ≡p wrap (primTransp A i0 x)
+move A B x = same
+nested : (A : Set) (r : I) (x : A) →
+  primTransp (λ _ → Box (Box A ℕ) ℕ) r (wrap (wrap x))
+  ≡p wrap (wrap (primTransp (λ _ → A) r x))
+nested A r x = same
+|}
+        );
+      rejects ~options:cubical
+        (box
+       ^ {|
+wrong : (A : Set) (x : A) → primTransp (λ _ → Box A ℕ) i0 (wrap x) ≡p wrap x
+wrong A x = same
+|}
+        )
+        "!=");
   it "should transport direct record parameters at the field universe"
     (fun () ->
       let prelude =

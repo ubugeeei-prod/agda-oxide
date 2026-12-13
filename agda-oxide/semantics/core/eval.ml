@@ -2051,7 +2051,8 @@ and partial_union st id left_face right_face left right rest arguments =
      parameters or fields, and the builtin types with constant transport
      ([Level], [Char], [String], [Word64]) transport to [a];
    - a point constructor of a parameterized datatype transports to itself
-     when transport is the identity at every field;
+     when transport is the identity at every field. A single direct
+     parameter field can also move along its own line;
    - a function type, whose domain is the interval or a type known to be
      in a universe, transports an argument [u] backwards along the domain
      and the result forwards along the codomain.
@@ -2118,10 +2119,11 @@ and transport st id names level family face base rest arguments =
               match force st base with
               | VCon (constructor, fields) as base -> (
                   match
-                    transport_constructor st names size head parameters
+                    transport_constructor st id names size face head parameters
                       constructor fields
                   with
                   | `Base -> apply_all st base rest
+                  | `Moved value -> apply_all st value rest
                   | `Stuck reason -> stuck reason)
               | other -> stuck other)
           | `Stuck -> stuck line)
@@ -2130,19 +2132,59 @@ and transport st id names level family face base rest arguments =
 (* Upstream's [compData] transports a point constructor field by field.
    Instantiate only its parameters at the fresh point. Each field whose
    transport is the identity stays arbitrary when checking later domains. *)
-and transport_constructor st names size head parameters constructor fields =
+and transport_constructor st id names size face head parameters constructor
+    fields =
   let info = constructor_info st constructor in
+  let entry = global st constructor in
+  let move domain field =
+    (* Read the parameter index before substitution, then recover its
+       universe from the telescope. The result may live in a larger one. *)
+    let rec parameter n = function
+      | Pi (_, _, body) when n > 0 ->
+          tick st;
+          parameter (n - 1) body
+      | Pi (_, Var index, _) when n = 0 && index < info.parameters ->
+          follow
+            (info.parameters - index - 1)
+            entry.type_value (arguments_of parameters)
+      | _ -> `Stuck domain
+    and follow n type_ args =
+      tick st;
+      match (force st type_, args) with
+      | VPi (_, sort, _), arg :: _ when n = 0 -> (
+          match force st sort with
+          | VSort (VUniverse level) ->
+              enter st;
+              let moved = transport_field st id size face level arg field in
+              st.depth <- st.depth - 1;
+              `Moved (VCon (constructor, [ moved ]))
+          | _ -> `Stuck domain)
+      | VPi (_, _, body), arg :: rest ->
+          follow (n - 1) (instantiate st body arg) rest
+      | _ -> `Stuck domain
+    in
+    parameter info.parameters entry.type_
+  in
   let rec check level type_ remaining =
     tick st;
     match force st type_ with
-    | VPi (_, domain, codomain) when remaining > 0 -> (
+    | VPi (binder, domain, codomain) when remaining > 0 -> (
         let domain = force st domain in
         match transport_line st names level domain with
         | `Base ->
             check (level + 1)
               (instantiate st codomain (VRigid (level, [])))
               (remaining - 1)
-        | _ -> `Stuck domain)
+        | _ -> (
+            match (domain, fields) with
+            | (VFlex _ | VBlocked _), _ -> `Stuck domain
+            | _, [ field ] when not (binder.erased || binder.irrelevant) -> (
+                match
+                  force st (instantiate st codomain (VRigid (level, [])))
+                with
+                | VDef (target, _) when target = head -> move domain field
+                | _ -> `Stuck domain)
+            | _ -> `Stuck domain))
     | VDef (target, _) when target = head && remaining = 0 -> `Base
     | other -> `Stuck other
   in
@@ -2160,9 +2202,17 @@ and transport_constructor st names size head parameters constructor fields =
     && info.parameters = List.length parameters
     && info.fields = List.length fields
     && not (global st constructor).sealed
-  then
-    open_parameters (global st constructor).type_value (arguments_of parameters)
+  then open_parameters entry.type_value (arguments_of parameters)
   else `Stuck (VDef (head, parameters))
+
+and transport_field st id size face level arg field =
+  charge st size;
+  let outer = List.init size (fun i -> VRigid (size - 1 - i, [])) in
+  let line value =
+    VLam
+      (Term.explicit "i", { env = outer; body = quote_line st (size + 1) value })
+  in
+  apply_global st id [ line level; line arg; face; field ]
 
 (* Abstract the fresh point of a line once for all its components. *)
 and abstract_line st size =
@@ -3041,20 +3091,13 @@ and project_transport st id spine family face base field projection =
   let move type_ arg =
     match force st type_ with
     | VSort (VUniverse level) ->
-        charge st size;
-        let outer = List.init size (fun i -> VRigid (size - 1 - i, [])) in
-        let line value =
-          VLam
-            ( Term.explicit "i",
-              { env = outer; body = quote_line st (size + 1) value } )
-        in
         let base =
           match parent with
           | None -> base
           | Some (index, name) -> project st base index name
         in
-        apply_global st id
-          [ line level; line arg; face; project st base field projection ]
+        transport_field st id size face level arg
+          (project st base field projection)
     | _ -> stuck ()
   in
   let rec follow remaining type_ args =
