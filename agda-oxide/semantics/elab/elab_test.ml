@@ -1112,6 +1112,35 @@ go f (edge i) | false | false = |}
          postulate inS : I\n\
          {-# BUILTIN SUBIN inS #-}\n"
         "SUBIN does not have the type of the builtin");
+  it "should use the expected composition carrier when checking Glue sides"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source endpoint side base =
+        Printf.sprintf
+          {|open import Agda.Primitive.Cubical renaming (primIMax to _∨_; primINeg to ~_)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Cubical.Glue
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Bool
+eq : Bool ≃ Bool
+fst eq n = n
+fst (equiv-proof (snd eq) n) = n , (λ _ → n)
+snd (equiv-proof (snd eq) n) (x , p) i = p (~ i) , λ j → p (~ i ∨ j)
+G : I → Set
+G i = primGlue Bool {φ = i} (λ _ → Bool) (λ _ → eq)
+test : (j : I) (x : G j) → PathP (λ _ → Σ Bool (λ _ → G j)) (true , x) (%s , x)
+test j x k = primHComp
+  (λ l → λ { (k = i0) → (true , prim^glue (λ { (j = i1) → %s }) (prim^unglue {φ = j} x))
+           ; (k = i1) → (true , x) })
+  (%s , x)
+|}
+          endpoint side base
+      in
+      Source_cases.accepts ~options ~bare:true (source "true" "x" "true");
+      let reject program = Source_cases.rejects ~options ~bare:true program in
+      reject (source "true" "false" "true") "on the glue face";
+      reject (source "true" "x" "false") "false , x !=";
+      reject (source "false" "x" "true") "at the endpoint i1");
   it "should infer the face of a local system from its use in hcomp" (fun () ->
       let source last =
         interval ^ "use : I → ℕ\nuse i = primHComp sys 0\n  where\n"
@@ -1577,6 +1606,39 @@ compute = refl
       reject (path "index l");
       check (chain "true");
       reject (chain "false"));
+  it "should map independent projections over a higher inductive split"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source line argument second =
+        Printf.sprintf
+          {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+data C : Set where
+  b other : C
+  loop : b ≡ b
+pair : C → Σ C (λ _ → C)
+pair b = b , b
+pair other = other , b
+pair (loop i) = %s , b
+walk : I → C
+walk i = primHComp (λ j → λ { (i = i0) → b ; (i = i1) → loop j }) b
+still : I → C
+still i = primHComp (λ j → λ { (i = i0) → b ; (i = i1) → b }) b
+left : (i : I) → fst (pair (%s i)) ≡ walk i
+left i _ = walk i
+right : (i : I) → snd (pair (walk i)) ≡ %s i
+right i _ = %s i
+|}
+          line argument second second
+      in
+      Source_cases.accepts ~options ~bare:true (source "loop i" "walk" "still");
+      let reject program =
+        Source_cases.rejects ~options ~bare:true program "at the endpoint i0"
+      in
+      reject (source "b" "walk" "still");
+      reject (source "loop i" "still" "still");
+      reject (source "loop i" "walk" "walk"));
   it "should map higher inductive splits over composition on every face"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

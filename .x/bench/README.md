@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Projected compositions](../decisions/1117_composition_projections.md#matched-work)
+advance the torus and Klein bottle checks without adding a full module.
+
 [Free groups](history/2026_12_13_free_groups/README.md)
 bring upstream Cubical to 710 confirmed modules.
 

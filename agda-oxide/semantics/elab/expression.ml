@@ -2956,6 +2956,25 @@ and check_application_head e ctx tree token head arguments expected =
         match (term, arguments, expected) with
         | ( Def id,
             [
+              { arg_visibility = Explicit; _ }; { arg_visibility = Explicit; _ };
+            ],
+            VDef (data, _) )
+          when Options.cubical e.options <> `None
+               && builtin e "primHComp" = Some id
+               && Option.is_some (datatype_of e data) -> (
+            (* Check the sides of a saturated homogeneous composition at
+               the known result carrier. In a dependent pair its first
+               component can then determine a Glue type for the second
+               component before the face variables go out of scope. *)
+            match Option.map (Core.force e.core) (type_of e ctx expected) with
+            | Some (VSort (VUniverse level)) ->
+                List.fold_left
+                  (fun (term, type_) value ->
+                    (App (term, quote e ctx value), instantiate_pi e type_ value))
+                  (term, type_) [ level; expected ]
+            | _ -> (term, type_))
+        | ( Def id,
+            [
               { arg_visibility = Explicit; arg_tree = side; _ };
               { arg_visibility = Explicit; _ };
             ],

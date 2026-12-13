@@ -3157,7 +3157,7 @@ and has_path_branch st constructors branches i =
    inductive datatype. A path branch binds interval coordinates in
    addition to the constructor fields. For a constant motive, map the
    function over the sides and base, keeping any trailing argument fixed. *)
-and split_composition st fn data comp face sides base rest slot env =
+and split_composition st fn data comp face sides base rest slot env projection =
   let root = global st fn in
   match
     ((global st comp).definition, (global st data).definition, root.definition)
@@ -3209,11 +3209,20 @@ and split_composition st fn data comp face sides base rest slot env =
               lambda "i"
                 (fun i ->
                   lambda ~irrelevant:true "o" (fun o ->
-                      applied call ((u <@> i <@> o) :: args)))
+                      let image = applied call ((u <@> i <@> o) :: args) in
+                      match projection with
+                      | None -> image
+                      | Some (field, id) ->
+                          fun depth -> Proj (image depth, field, id)))
                 0
             in
             let mapped = eval st (environment builder) term in
             let start = apply_global st fn (prefix @ (base :: rest)) in
+            let start =
+              match projection with
+              | None -> start
+              | Some (field, id) -> project st start field id
+            in
             This
               (VDef
                  ( comp,
@@ -3241,13 +3250,42 @@ and split_composition st fn data comp face sides base rest slot env =
                 | _ -> Null)
             | _ -> Null
           in
-          match (result, rest) with
-          | VSort (VUniverse level), [] -> map (level_successor st level) result
+          match (projection, result, rest) with
+          | Some (field, proj), VDef (head, params), []
+            when head >= 0 && not (global st head).sealed -> (
+              (* Project only independent fields of an eta record. A
+                 dependent second field needs the first field's filler. *)
+              match (global st head).definition with
+              | Datatype info
+                when info.record && info.defined && info.eta && field >= 0
+                     && field < Array.length info.transport_parameters
+                     && field < Array.length info.projections
+                     && info.projections.(field) = proj
+                     && List.compare_length_with params info.parameters = 0
+                     && List.for_all
+                          (function EApp _ -> true | _ -> false)
+                          params -> (
+                  let parameter pos =
+                    force st (List.nth (arguments_of params) pos)
+                  in
+                  match info.transport_parameters.(field) with
+                  | Type_parameter pos -> closed (parameter pos)
+                  | Family_parameter { position; _ } -> (
+                      match parameter position with
+                      | VLam (_, body) when not (free_in 0 body.body) ->
+                          closed
+                            (force st (instantiate st body (VDef (erased, []))))
+                      | _ -> Null)
+                  | _ -> Null)
+              | _ -> Null)
+          | Some _, _, _ -> Null
+          | None, VSort (VUniverse level), [] ->
+              map (level_successor st level) result
           | _ when slot <> 0 -> Null
-          | VPi (_, VDef (id, []), body), [ arg ]
+          | None, VPi (_, VDef (id, []), body), [ arg ]
             when id = data && not (free_in 0 body.body) ->
               closed (force st (instantiate st body arg))
-          | result, [] -> closed result
+          | None, result, [] -> closed result
           | _ -> Null))
   | _ -> Null
 
@@ -3637,6 +3675,7 @@ and run st id tree env size arguments all =
         when size = slot + 1 && data = carrier -> (
           match
             split_composition st id data comp face sides base arguments slot env
+              None
           with
           | This value -> value
           | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
@@ -3833,12 +3872,41 @@ and project st record field projection =
       match force st record with
       | VFlex (meta, spine) -> VFlex (meta, EProj (field, projection) :: spine)
       | VBlocked (id, spine, blocker) -> (
-          match
-            if blocker = rigid then project_copattern st id spine field
-            else None
-          with
-          | Some value -> value
-          | None -> VBlocked (id, EProj (field, projection) :: spine, blocker))
+          let mapped =
+            match spine with
+            | [
+             EApp
+               (VDef
+                 ( comp,
+                   [
+                     EApp base;
+                     EApp sides;
+                     EApp face;
+                     EApp (VDef (data, _));
+                     EApp _;
+                   ] ));
+            ]
+              when blocker = rigid && id >= 0 && comp >= 0 && data >= 0
+                   && comp = st.faces.hcomp && st.operand_capture = None ->
+                enter st;
+                let result =
+                  split_composition st id data comp face sides base [] 0 []
+                    (Some (field, projection))
+                in
+                st.depth <- st.depth - 1;
+                result
+            | _ -> Null
+          in
+          match mapped with
+          | This value -> value
+          | Null -> (
+              match
+                if blocker = rigid then project_copattern st id spine field
+                else None
+              with
+              | Some value -> value
+              | None ->
+                  VBlocked (id, EProj (field, projection) :: spine, blocker)))
       | reduced -> project st reduced field projection)
   | _ -> raise (Internal "projected a value that is not a record")
 
