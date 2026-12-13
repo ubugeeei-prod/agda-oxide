@@ -771,6 +771,18 @@ module AppliedFields where
       nested x y ≡ choose (outer x + outer y) (suc (slot₁ (inner y)))
     nested-β x y = refl
 
+  -- Entering the codomain shifts the index of x. Both sibling
+  -- projections must still refer to x after narrowing the motive.
+  module FunctionIndex (F : ℕ → Set) (R : Set → Set) (choose : (A : Set) → R A) where
+    apply : {P : ℕ → Set} → ((i : ℕ) → P i) → (i : ℕ) → P i
+    apply f i = f i
+
+    infer : (x : Nested) → R (F (outer x) → F (slot₁ (inner x)))
+    infer x = apply (λ _ → choose _) (slot₂ (inner x))
+
+    infer-β : (x : Nested) → infer x ≡ choose (F (outer x) → F (slot₁ (inner x)))
+    infer-β x = refl
+
 -- The result of the only reducing clause of trans is its second argument.
 -- With q and r rigid, neither result can be headed by trans. The expected
 -- equality determines the missing proof even though trans is stuck on it.

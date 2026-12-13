@@ -5098,7 +5098,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
       | EProj (0, first) :: args, (VRigid (_, []) as x) ->
           complete_pair level meta args first x
       | _ when reconstruct_pair level meta spine value spine -> true
-      | EApp arg :: rest, (VDef _ | VCon _ | VBlocked _ | VRigid _)
+      | EApp arg :: rest, (VDef _ | VCon _ | VBlocked _ | VRigid _ | VPi _)
         when prune_nested level meta arg rest value ->
           true
       | _, VRigid (source, (_ :: _ as elims)) -> (

@@ -2338,6 +2338,24 @@ module M (R : Nat → Nat → Set) (choose : (n m : Nat) → R n m) where
       rejects (source "" "snd (snd x)" "fst") "unsolved metavariable";
       rejects (source "" "fst x" "snd") "unsolved metavariable";
       rejects (source "  no-eta-equality" "fst x" "fst") "unsolved metavariable");
+  it "should check nested field use on both sides of a function type" (fun () ->
+      let source index =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+Pair = Σ Set (λ _ → Σ Set (λ _ → Set))
+module M (R : Set → Set) (choose : (A : Set) → R A) where
+  apply : {P : Set → Set} → ((x : Set) → P x) → (x : Set) → P x
+  apply f x = f x
+  infer : (x : Pair) → R (|}
+        ^ index ^ {|)
+  infer x = apply (λ _ → choose _) (snd (snd x))
+|}
+      in
+      accepts (source "fst x → Nat");
+      accepts (source "Nat → fst (snd x)");
+      rejects (source "snd (snd x) → Nat") "unsolved metavariable";
+      rejects (source "Nat → snd (snd x)") "unsolved metavariable");
   it "should expand a projected record metavariable" (fun () ->
       (* After [Product 1], the last clause sees [n] as a successor, so
          [Sets n _ls] unfolds to the projections [_ls .fst] and

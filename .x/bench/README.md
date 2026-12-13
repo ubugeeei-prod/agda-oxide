@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Colimits and finite quotients](history/2026_12_13_colimits/README.md)
+bring upstream Cubical to 702 confirmed modules.
+
 [Sheaf diagrams and finite cardinality](history/2026_12_13_cardinality/README.md)
 bring upstream Cubical to 697 confirmed modules.
 
