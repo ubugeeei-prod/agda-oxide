@@ -120,3 +120,114 @@ cases-preserve failed N.zero z s
 cases-preserve failed (N.suc n) z s
   rewrite merge-suc n (collect failed z) (collect failed (s n))
   = finish-collect failed (s n)
+
+-- A tail transfer replaces the complete argument vector in parallel.
+-- Fuel counts reentries, so even at zero we evaluate the current step.
+data Transfer : Set where
+  failed-step : Transfer
+  answer : N.Nat → Transfer
+  tail-call : Args → Transfer
+
+data LoopOutcome : Set where
+  stopped : Outcome → LoopOutcome
+  exhausted : LoopOutcome
+
+resume : N.Nat → (Args → Transfer) → Transfer → LoopOutcome
+resume _ _ failed-step = stopped overflow
+resume _ _ (answer n) = stopped (represented n)
+resume N.zero _ (tail-call _) = exhausted
+resume (N.suc fuel) step (tail-call args) = resume fuel step (step args)
+
+tail-reference : N.Nat → (Args → Transfer) → Args → LoopOutcome
+tail-reference fuel step args = resume fuel step (step args)
+
+-- Each selected branch supplies the next arguments, result, sticky failure
+-- bit and repeat bit. Unused words may contain arbitrary values.
+data TailRegisters : Set where
+  frame : Args → N.Nat → B.Bool → B.Bool → TailRegisters
+
+classify : TailRegisters → Transfer
+classify (frame _ _ B.true _) = failed-step
+classify (frame _ n B.false B.false) = answer n
+classify (frame next _ B.false B.true) = tail-call next
+
+exit-loop : TailRegisters → LoopOutcome
+exit-loop (frame _ _ B.true _) = stopped overflow
+exit-loop (frame _ _ B.false B.true) = exhausted
+exit-loop (frame _ n B.false B.false) = stopped (represented n)
+
+-- Only a successful repeat with positive fuel takes the backedge.
+loop : N.Nat → (Args → TailRegisters) → TailRegisters → LoopOutcome
+loop N.zero _ words = exit-loop words
+loop (N.suc fuel) emit (frame next _ B.false B.true) =
+  loop fuel emit (emit next)
+loop (N.suc _) _ words = exit-loop words
+
+tail-native : N.Nat → (Args → TailRegisters) → Args → LoopOutcome
+tail-native fuel emit args = loop fuel emit (emit args)
+
+-- A failed step cannot be masked by a pending repeat, including when
+-- the last reentry has consumed all remaining fuel.
+failure-first : (fuel : N.Nat) (emit : Args → TailRegisters)
+                (next : Args) (n : N.Nat) (repeat : B.Bool) →
+  E._≡_ (loop fuel emit (frame next n B.true repeat)) (stopped overflow)
+failure-first N.zero _ _ _ _ = E.refl
+failure-first (N.suc _) _ _ _ _ = E.refl
+
+-- One-step agreement suffices for any implementation of the body.
+Agrees : (Args → Transfer) → (Args → TailRegisters) → Set
+Agrees step emit = (args : Args) → E._≡_ (step args) (classify (emit args))
+
+loop-preserves : (fuel : N.Nat) (step : Args → Transfer)
+                 (emit : Args → TailRegisters) → Agrees step emit →
+                 (words : TailRegisters) →
+  E._≡_ (loop fuel emit words) (resume fuel step (classify words))
+loop-preserves fuel _ emit _ (frame next n B.true repeat) =
+  failure-first fuel emit next n repeat
+loop-preserves N.zero _ _ _ (frame _ _ B.false B.false) = E.refl
+loop-preserves N.zero _ _ _ (frame _ _ B.false B.true) = E.refl
+loop-preserves (N.suc _) _ _ _ (frame _ _ B.false B.false) = E.refl
+loop-preserves (N.suc fuel) step emit agrees (frame next _ B.false B.true)
+  rewrite agrees next = loop-preserves fuel step emit agrees (emit next)
+
+tail-preserves : (fuel : N.Nat) (step : Args → Transfer)
+                 (emit : Args → TailRegisters) → Agrees step emit →
+                 (args : Args) →
+  E._≡_ (tail-native fuel emit args) (tail-reference fuel step args)
+tail-preserves fuel step emit agrees args
+  rewrite agrees args = loop-preserves fuel step emit agrees (emit args)
+
+-- The same condition selects every field, including all arguments.
+-- An overflow in the unselected branch must not leak into the next state.
+merge-tail : N.Nat → TailRegisters → TailRegisters → TailRegisters
+merge-tail n (frame xs x f r) (frame ys y g s) =
+  frame (select n xs ys) (select n x y) (select n f g) (select n r s)
+
+merge-tail-preserves : (n : N.Nat) (z s : TailRegisters) →
+  E._≡_ (merge-tail n z s) (select n z s)
+merge-tail-preserves N.zero (frame _ _ _ _) (frame _ _ _ _) = E.refl
+merge-tail-preserves (N.suc _) (frame _ _ _ _) (frame _ _ _ _) = E.refl
+
+-- A concrete encoding for any reference step. Failure can leave repeat set.
+encode-transfer : Transfer → TailRegisters
+encode-transfer failed-step = frame empty N.zero B.true B.true
+encode-transfer (answer n) = frame empty n B.false B.false
+encode-transfer (tail-call next) = frame next N.zero B.false B.true
+
+encode-preserves : (action : Transfer) →
+  E._≡_ action (classify (encode-transfer action))
+encode-preserves failed-step = E.refl
+encode-preserves (answer _) = E.refl
+encode-preserves (tail-call _) = E.refl
+
+encoded : (Args → Transfer) → Args → TailRegisters
+encoded step args = encode-transfer (step args)
+
+agreement : (fuel : N.Nat) (step : Args → Transfer) (args : Args) →
+  E._≡_ (tail-native fuel (encoded step) args) (tail-reference fuel step args)
+agreement fuel step =
+  tail-preserves fuel step (encoded step) (λ args → encode-preserves (step args))
+
+entry-agreement : (step : Args → Transfer) (args : Args) →
+  E._≡_ (tail-native 4096 (encoded step) args) (tail-reference 4096 step args)
+entry-agreement = agreement 4096

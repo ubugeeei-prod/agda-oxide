@@ -243,6 +243,10 @@ int main(int argc, char **argv) {
   }
   for (size_t i = 0; i < count; ++i) {
     values[i] = agx_entry_nat(values[i]);
+    if (values[i] == -2) {
+      fputs("natural recursion budget exhausted\n", stderr);
+      return 3;
+    }
     if (values[i] < 0) {
       fputs("natural intermediate exceeds the supported range\n", stderr);
       return 1;

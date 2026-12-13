@@ -8,12 +8,14 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
 (** Lower a checked, explicit Nat → Nat function once. Use the portable
     evaluator if executable mappings are unavailable or [native] is false.
     Helpers accept up to 64 explicit natural arguments. Exhaustive zero and
-    successor cases share the visit limit across both arms. Compilation failures
-    are errors. *)
+    successor cases share the visit limit across both arms. The entry or one
+    directly invoked helper may tail-call itself on a structural predecessor.
+    Loop state is limited to 63 arguments. Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path
-    rejects the call, including overflow in a discarded argument. *)
+    rejects the call, including overflow in a discarded argument. Exceeding
+    4,096 recursive steps per input returns [Scalar.Limit]. *)
 
 val batch : t -> int array -> (int array, Scalar.error) result
 (** Apply a prepared program to 1 to 4,096 natural inputs in order. Return fresh
@@ -24,7 +26,8 @@ val object_code :
   max_bytes:int -> Check.t -> entry:int -> (string, Scalar.error) result
 (** Emit the same computation as a host object without creating an executable
     mapping. [agx_entry_nat] takes one I64 and returns an I64. An invalid input
-    or an overflowing intermediate on the selected path returns -1. *)
+    or an overflowing intermediate on the selected path returns -1. Exceeding
+    the tail call budget returns -2. *)
 
 val dump :
   max_bytes:int -> Check.t -> entry:int -> (string, Scalar.error) result

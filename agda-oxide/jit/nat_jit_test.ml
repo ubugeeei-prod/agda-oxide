@@ -192,6 +192,63 @@ main (N.suc (N.suc n)) = N._*_ n n
           assert_eq ~expected:(Ok 7) (Nat_jit.call code 0));
       assert_eq ~expected:(Error Scalar.visit_limit)
         (prepare true (program 249)));
+  it "should update a recursive tuple in parallel and reuse its registers"
+    (fun () ->
+      let fib =
+        "fib : N.Nat → N.Nat → N.Nat → N.Nat\n\
+         fib a b N.zero = a\n\
+         fib a b (N.suc n) = fib b (N._+_ a b) n\n"
+      in
+      both
+        (fib ^ main "fib 0 1 x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 0; 1; 1; 2; 55; 12586269025; 0 |])
+            (Nat_jit.batch code [| 0; 1; 2; 3; 10; 50; 0 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code 100);
+          assert_eq ~expected:(Ok 55) (Nat_jit.call code 10));
+      both
+        (fib ^ main "fib 5 (N.suc x) 0")
+        (fun code ->
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code max_int);
+          assert_eq ~expected:(Ok 5) (Nat_jit.call code 0)));
+  it "should select complete tail arguments across nested cases" (fun () ->
+      let steps =
+        "step : N.Nat → N.Nat → N.Nat → N.Nat\n\
+         step N.zero a k = a\n\
+         step (N.suc n) a N.zero = step n (N._+_ a 2) 1\n\
+         step (N.suc n) a (N.suc k) = step n (N._+_ a 3) k\n"
+      in
+      both
+        (steps ^ main "step x 0 0")
+        (fun code ->
+          for i = 0 to 128 do
+            assert_eq ~expected:(Ok (5 * i / 2)) (Nat_jit.call code i)
+          done));
+  it "should charge only taken backedges and keep fuel local to each input"
+    (fun () ->
+      let limit = Error (Scalar.Limit "natural recursion budget exhausted") in
+      both "main : N.Nat → N.Nat\nmain N.zero = 42\nmain (N.suc n) = main n\n"
+        (fun code ->
+          assert_eq ~expected:limit (Nat_jit.call code max_int);
+          assert_eq ~expected:limit (Nat_jit.batch code [| 1; 4097 |]);
+          assert_eq
+            ~expected:(Ok [| 42; 42; 42 |])
+            (Nat_jit.batch code [| 4096; 0; 4096 |])));
+  it "should prioritize overflow even on the last permitted step" (fun () ->
+      let start = string_of_int (max_int - 4096) in
+      let program =
+        "count : N.Nat → N.Nat → N.Nat\n\
+         count a N.zero = a\n\
+         count a (N.suc n) = count (N.suc a) n\n"
+        ^ main ("count " ^ start ^ " x")
+      in
+      both program (fun code ->
+          assert_eq ~expected:(Ok max_int) (Nat_jit.call code 4096);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code 4097)));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -202,7 +259,12 @@ main (N.suc (N.suc n)) = N._*_ n n
           "postulate main : N.Nat → N.Nat\n";
           "main : N.Nat\nmain = 0\n";
           "main : {x : N.Nat} → N.Nat\nmain {x} = x\n";
-          "main : N.Nat → N.Nat\nmain N.zero = 0\nmain (N.suc x) = main x\n";
+          "main : N.Nat → N.Nat\n\
+           main N.zero = 0\n\
+           main (N.suc x) = N.suc (main x)\n";
+          "{-# NON_TERMINATING #-}\nmain : N.Nat → N.Nat\nmain n = main n\n";
+          "down : N.Nat → N.Nat\ndown N.zero = 0\ndown (N.suc n) = down n\n"
+          ^ main "N.suc (down x)";
           "postulate unknown : N.Nat\n\
            main : N.Nat → N.Nat\n\
            main N.zero = 0\n\

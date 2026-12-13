@@ -1,0 +1,5 @@
+(executable
+ (name tail_calls)
+ (modules tail_calls)
+ (modes native)
+ (libraries agx-jit.natural agx-semantics.check agx-text-source))

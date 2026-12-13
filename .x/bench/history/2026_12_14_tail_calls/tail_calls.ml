@@ -1,0 +1,52 @@
+let source =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat → N.Nat
+sum a N.zero = a
+sum a (N.suc n) = sum (N._+_ a (N.suc n)) n
+
+main : N.Nat → N.Nat
+main n = sum 0 n
+|}
+
+let () =
+  let checked =
+    match Check.run ~path:"sample.agda" source with
+    | Ok checked -> checked
+    | Error d -> failwith d.message
+  in
+  let entry = Check.Hir.global_count checked - 1 in
+  let prepare native = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
+  let inputs = Array.init 4096 (fun i -> (i mod 256) + 1) in
+  let expected = Array.map (fun n -> n * (n + 1) / 2) inputs in
+  let run code =
+    if Result.get_ok (Nat_jit.batch code inputs) <> expected then
+      failwith "wrong batch"
+  in
+  let sample pair native fresh =
+    let code = prepare native in
+    let size = Nat_jit.code_size code in
+    if native && size = 0 then failwith "native code unavailable";
+    run code;
+    Gc.full_major ();
+    let before = Gc.allocated_bytes () in
+    let start = Sys.time () in
+    for _ = 1 to 4 do
+      run (if fresh then prepare native else code)
+    done;
+    let elapsed = Sys.time () -. start in
+    let bytes = Gc.allocated_bytes () -. before in
+    Printf.printf "%d,%b,%b,%d,%.6f,%.0f\n%!" pair native fresh size elapsed
+      bytes
+  in
+  print_endline "pair,native,fresh,body_bytes,seconds,ocaml_bytes";
+  for pair = 1 to 5 do
+    let first = pair mod 2 = 0 in
+    List.iter
+      (fun fresh ->
+        sample pair first fresh;
+        sample pair (not first) fresh)
+      [ true; false ]
+  done

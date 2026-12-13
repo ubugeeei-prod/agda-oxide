@@ -851,6 +851,53 @@ main (N.suc n) = N._*_ n n
           (result.status = Exec.Exited 0)
           ("unexpected result from the linked object: " ^ result.stderr))
   in
+  it "should link a bounded tail loop and report exhaustion before output"
+    (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat → N.Nat
+sum a N.zero = a
+sum a (N.suc n) = sum (N._+_ a (N.suc n)) n
+
+main : N.Nat → N.Nat
+main n = sum 0 n
+|}
+      in
+      let jit code args =
+        run_with_exit ~input code [ "run"; "--nat"; args; "-" ]
+      in
+      let args = "0,1,10,4096,5" and too_many = "10,4097" in
+      let expected = "0\n1\n55\n8390656\n15\n" in
+      equal_string ~expected (jit 0 args).stdout;
+      let exhausted = jit 3 too_many in
+      equal_string ~expected:"" exhausted.stdout;
+      containing exhausted.stderr "recursion budget exhausted";
+      let clif = run_with_exit ~input 0 [ "dump"; "clif"; "--nat"; "-" ] in
+      containing clif.stdout "brif";
+      Exec.with_directory (fun directory ->
+          let program = Filename.concat directory "sum" in
+          ignore
+            (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+          let result = Exec.run [ program; args ] in
+          require (result.status = Exec.Exited 0) result.stderr;
+          equal_string ~expected result.stdout;
+          let limited = Exec.run [ program; too_many ] in
+          require (limited.status = Exec.Exited 3) limited.stderr;
+          equal_string ~expected:"" limited.stdout;
+          containing limited.stderr "recursion budget exhausted");
+      let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
+      check_object obj.stdout
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t i = 0; i <= 4096; ++i)
+    if (agx_entry_nat(i) != i * (i + 1) / 2) return 1;
+  return agx_entry_nat(4097) != -2 || agx_entry_nat(-1) != -1 ||
+         agx_entry_nat(INT64_MAX) != -1 || agx_entry_nat(INT64_MAX / 2) != -1;
+}
+|});
   it "should discard overflow in an unselected nested natural case" (fun () ->
       let input =
         {|{-# OPTIONS --safe --without-K #-}

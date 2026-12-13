@@ -10,14 +10,33 @@ type instruction =
       left : operand;
       right : operand;
     }
+  | Repeat of { dst : int; base : int; args : operand array }
   | Split of { dst : int; test : operand; zero : block; successor : block }
 
 and block = { steps : instruction array; output : operand }
 
-type plan = { slots : int; body : block }
+type loop = { setup : block; base : int; initial : operand array }
+type plan = { slots : int; body : block; loop : loop option }
+
+let reentries = 4096
+let exhausted = Scalar.Limit "natural recursion budget exhausted"
+
+exception Recursive of int
+
+(* Only a saturated call at the root of a clause can replace the state.
+   Keep the nonrecursive path free of argument-spine allocation. *)
+let tail_arguments id term =
+  let rec collect term args n =
+    match term with
+    | Core.App (fn, arg) when n < 64 -> collect fn (arg :: args) (n + 1)
+    | Core.Def fn when fn = id && n > 0 -> Some args
+    | _ -> None
+  in
+  collect term [] 0
+
 type t = Native of Cranelift.unary | Portable of plan
 
-let lower checked entry =
+let build checked entry target =
   let layout =
     match Scalar.definition checked entry with
     | Core.Pi (binder, Core.Def domain, Core.Def result), _
@@ -50,13 +69,41 @@ let lower checked entry =
     instructions := previous;
     { steps; output }
   in
-  let rec invoke id arguments =
+  let earlier ~owner id =
+    if id = owner && target = None then raise_notrace (Recursive id);
+    Scalar.earlier ~owner id
+  in
+  let rec invoke ?loop id arguments =
     let arity = List.length arguments in
     let rec bind env size pending tree =
       visit ();
       match (tree, pending) with
       | Core.Bind body, arg :: rest -> bind (arg :: env) (size + 1) rest body
-      | Core.Body body, [] -> read id env body
+      | Core.Body body, [] -> (
+          match loop with
+          | None -> read id env body
+          | Some (base, parents, decreasing) -> (
+              match tail_arguments id body with
+              | None -> read id env body
+              | Some terms ->
+                  if List.length terms <> arity then
+                    Scalar.unsupported "recursive natural call changed arity";
+                  let args = Array.of_list (List.map (argument id env) terms) in
+                  (* A single formal must descend on every backedge. Only
+                     predecessor bindings from successor splits count. *)
+                  let rec smaller i x =
+                    match List.assoc_opt x !parents with
+                    | None -> false
+                    | Some parent ->
+                        parent = Register (base + i) || smaller i parent
+                  in
+                  Array.iteri
+                    (fun i x ->
+                      if not (smaller i x) then decreasing.(i) <- false)
+                    args;
+                  if not (Array.exists Fun.id decreasing) then
+                    Scalar.unsupported "expected a decreasing natural tail call";
+                  assign (fun dst -> Repeat { dst; base; args })))
       | Core.Bound (Core.Var i, body), _ when i >= 0 && i < size ->
           bind (List.nth env i :: env) (size + 1) pending body
       | ( Core.Split
@@ -75,12 +122,18 @@ let lower checked entry =
           let successor =
             block (fun () ->
                 let pred = emit Scalar.Minus test (Literal 1) in
+                (match loop with
+                | Some (_, parents, _) -> parents := (pred, test) :: !parents
+                | None -> ());
                 bind (pred :: env) (size + 1) pending s)
           in
           assign (fun dst -> Split { dst; test; zero; successor })
       | _ -> Scalar.unsupported "expected an exhaustive natural function"
     in
     bind [] 0 arguments (Scalar.natural_function checked ~datatype ~arity id)
+  and argument owner env term =
+    visit ();
+    read owner env term
   and read owner env term =
     visit ();
     match term with
@@ -91,17 +144,17 @@ let lower checked entry =
     | Core.App (Core.Con id, arg) when id = layout.suc ->
         emit Scalar.Plus (read owner env arg) (Literal 1)
     | Core.Def id ->
-        Scalar.earlier ~owner id;
+        earlier ~owner id;
         let d, body = Scalar.natural_body checked id in
         if d <> datatype then
           Scalar.unsupported "expected a closed natural definition";
         read id [] body
     | Core.App (Core.Def id, argument) ->
-        Scalar.earlier ~owner id;
+        earlier ~owner id;
         let arg = read owner env argument in
         invoke id [ arg ]
     | Core.App (Core.App (Core.Def id, x), y) -> (
-        Scalar.earlier ~owner id;
+        earlier ~owner id;
         visit ();
         let left = read owner env x in
         let right = read owner env y in
@@ -119,7 +172,7 @@ let lower checked entry =
               visit ();
               collect fn (arg :: args) (arity + 1)
           | Core.Def id ->
-              Scalar.earlier ~owner id;
+              earlier ~owner id;
               invoke id (List.map (read owner env) args)
           | _ ->
               Scalar.unsupported
@@ -128,17 +181,60 @@ let lower checked entry =
         collect head [ last ] 1
     | _ -> Scalar.unsupported "unsupported runtime natural expression"
   in
-  let body = block (fun () -> invoke entry [ Input ]) in
-  { slots = !count; body }
+  match target with
+  | None ->
+      let body = block (fun () -> invoke entry [ Input ]) in
+      { slots = !count; body; loop = None }
+  | Some id ->
+      let initial =
+        if id = entry then [| Input |]
+        else (
+          Scalar.earlier ~owner:entry id;
+          match Scalar.natural_function checked ~datatype ~arity:1 entry with
+          | Core.Bind (Core.Body term) -> (
+              visit ();
+              visit ();
+              match tail_arguments id term with
+              | Some terms ->
+                  Array.of_list (List.map (argument entry [ Input ]) terms)
+              | None ->
+                  Scalar.unsupported "expected a direct tail call from main")
+          | _ -> Scalar.unsupported "expected a direct tail call from main")
+      in
+      let arity = Array.length initial in
+      if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";
+      let setup =
+        { steps = Array.of_list (List.rev !instructions); output = Literal 0 }
+      in
+      instructions := [];
+      let base = !count in
+      (* Reserve disjoint current and next state so a permutation such as
+         (a,b,n) -> (b,a+b,n-1) reads the old tuple in full. *)
+      count := base + (2 * arity);
+      let formals = List.init arity (fun i -> Register (base + i)) in
+      let loop = (base, ref [], Array.make arity true) in
+      let body = block (fun () -> invoke ~loop id formals) in
+      { slots = !count; body; loop = Some { setup; base; initial } }
+
+let lower checked entry =
+  try build checked entry None
+  with Recursive id -> build checked entry (Some id)
+
+let[@inline always] operand registers input = function
+  | Input -> input
+  | Literal n -> n
+  | Register i -> registers.(i)
 
 let rec evaluate registers input body =
-  let get = function
-    | Input -> input
-    | Literal n -> n
-    | Register i -> registers.(i)
-  in
+  let get value = operand registers input value in
   for i = 0 to Array.length body.steps - 1 do
     match body.steps.(i) with
+    | Repeat { dst; base; args } ->
+        let n = Array.length args in
+        for j = 0 to n - 1 do
+          registers.(base + n + j) <- get args.(j)
+        done;
+        registers.(dst) <- -1
     | Split { dst; test; zero; successor } ->
         let arm = if get test = 0 then zero else successor in
         registers.(dst) <- evaluate registers input arm
@@ -152,75 +248,156 @@ let rec evaluate registers input body =
   done;
   get body.output
 
-let interpret plan input = evaluate (Array.make plan.slots 0) input plan.body
+let rec iterate registers input body base width remaining =
+  let result = evaluate registers input body in
+  if result >= 0 then result
+  else if remaining = 0 then -2
+  else (
+    Array.blit registers (base + width) registers base width;
+    iterate registers input body base width (remaining - 1))
+
+let[@inline always] interpret registers plan input =
+  match plan.loop with
+  | None -> evaluate registers input plan.body
+  | Some { setup; base; initial } ->
+      ignore (evaluate registers input setup);
+      let width = Array.length initial in
+      for i = 0 to width - 1 do
+        registers.(base + i) <- operand registers input initial.(i)
+      done;
+      iterate registers input plan.body base width reentries
 
 let emit ~check_input finish plan =
   let builder = Cranelift.create ~max_words:16_384 () in
   let entry = Cranelift.declare builder ~parameters:1 in
   let block, args = Cranelift.block entry ~parameters:1 in
-  let literal = Cranelift.iconst block in
-  let binary = Cranelift.binary block in
-  let compare = Cranelift.compare block in
-  let zero = literal 0 and one = literal 1 and limit = literal max_int in
-  let registers = Array.make plan.slots zero in
-  let get = function
-    | Input -> args.(0)
-    | Literal n -> literal n
-    | Register i -> registers.(i)
+  let initial_failure =
+    if check_input then
+      Cranelift.compare block Cranelift.Unsigned_less
+        (Cranelift.iconst block max_int)
+        args.(0)
+    else Cranelift.iconst block 0
   in
-  (* Until the first failure both operands are in [0,max_int]. A sum fits
+  let registers = Array.make plan.slots initial_failure in
+  let compile block incoming body =
+    let literal = Cranelift.iconst block in
+    let binary = Cranelift.binary block in
+    let compare = Cranelift.compare block in
+    let zero = literal 0 and one = literal 1 and limit = literal max_int in
+
+    let get = function
+      | Input -> args.(0)
+      | Literal n -> literal n
+      | Register i -> registers.(i)
+    in
+    (* Until the first failure both operands are in [0,max_int]. A sum fits
      in I64. For products the high half must also be zero. Every failure
      sticks to the result, including after multiplication by zero. *)
-  (* C callers supply an arbitrary I64. A signed OCaml natural has
-     already passed the corresponding range check in [call]. *)
-  let failed =
-    ref
-      (if check_input then compare Cranelift.Unsigned_less limit args.(0)
-       else zero)
-  in
-  let guard flag = failed := binary Cranelift.Or !failed flag in
-  let bounded n =
-    guard (compare Cranelift.Unsigned_less limit n);
-    n
-  in
-  let rec run body =
-    Array.iter step body.steps;
-    get body.output
-  and step = function
-    | Split { dst; test; zero = base; successor } ->
-        (* The single-block bridge admits only total arithmetic. Execute
+    let failed = ref incoming and next = ref None in
+    let guard flag = failed := binary Cranelift.Or !failed flag in
+    let bounded n =
+      guard (compare Cranelift.Unsigned_less limit n);
+      n
+    in
+    let rec run body =
+      Array.iter step body.steps;
+      get body.output
+    and step = function
+      | Repeat { dst; args; _ } ->
+          next := Some (Array.map get args);
+          registers.(dst) <- literal (-1)
+      | Split { dst; test; zero = base; successor } ->
+          (* The case tree contains only total arithmetic. Execute
            both arms from the same incoming failure flag. Only the selected
            value and flag can reach the continuation. *)
-        let is_zero = compare Cranelift.Equal (get test) zero in
-        let mask = binary Cranelift.Sub zero is_zero in
-        let select x y =
-          binary Cranelift.Xor y
-            (binary Cranelift.And mask (binary Cranelift.Xor x y))
-        in
-        let incoming = !failed in
-        let x = run base in
-        let base_failed = !failed in
-        failed := incoming;
-        let y = run successor in
-        failed := select base_failed !failed;
-        registers.(dst) <- select x y
-    | Binary { dst; op; left; right } ->
-        let x = get left and y = get right in
-        registers.(dst) <-
-          (match op with
-          | Scalar.Plus -> bounded (binary Cranelift.Add x y)
-          | Scalar.Times ->
-              let high = binary Cranelift.Unsigned_mul_high x y in
-              guard (compare Cranelift.Not_equal high zero);
-              bounded (binary Cranelift.Mul x y)
-          | Scalar.Minus ->
-              let borrow = compare Cranelift.Unsigned_less x y in
-              binary Cranelift.And (binary Cranelift.Sub x y)
-                (binary Cranelift.Sub borrow one))
+          let is_zero = compare Cranelift.Equal (get test) zero in
+          let mask = binary Cranelift.Sub zero is_zero in
+          let select x y =
+            binary Cranelift.Xor y
+              (binary Cranelift.And mask (binary Cranelift.Xor x y))
+          in
+          let incoming = !failed in
+          let x = run base in
+          let base_failed = !failed in
+          let left = !next in
+          next := None;
+          failed := incoming;
+          let y = run successor in
+          (* Only a repeat result can reach the backedge. If one arm
+           finishes, its next-state fields are dead. *)
+          (match (left, !next) with
+          | Some a, Some b -> next := Some (Array.map2 select a b)
+          | Some _, None -> next := left
+          | None, _ -> ());
+          failed := select base_failed !failed;
+          registers.(dst) <- select x y
+      | Binary { dst; op; left; right } ->
+          let x = get left and y = get right in
+          registers.(dst) <-
+            (match op with
+            | Scalar.Plus -> bounded (binary Cranelift.Add x y)
+            | Scalar.Times ->
+                let high = binary Cranelift.Unsigned_mul_high x y in
+                guard (compare Cranelift.Not_equal high zero);
+                bounded (binary Cranelift.Mul x y)
+            | Scalar.Minus ->
+                let borrow = compare Cranelift.Unsigned_less x y in
+                binary Cranelift.And (binary Cranelift.Sub x y)
+                  (binary Cranelift.Sub borrow one))
+    in
+    let result = run body in
+    (result, !failed, !next, get)
   in
-  let result = run plan.body in
-  Cranelift.return block
-    (binary Cranelift.Or result (binary Cranelift.Sub zero !failed));
+  let finish_result block result failed =
+    let mask =
+      Cranelift.binary block Cranelift.Sub (Cranelift.iconst block 0) failed
+    in
+    Cranelift.return block (Cranelift.binary block Cranelift.Or result mask)
+  in
+  (match plan.loop with
+  | None ->
+      let result, failed, _, _ = compile block initial_failure plan.body in
+      finish_result block result failed
+  | Some { setup; base; initial } ->
+      let _, invalid, _, get = compile block initial_failure setup in
+      let width = Array.length initial in
+      let header, state = Cranelift.block entry ~parameters:(width + 1) in
+      let again, _ = Cranelift.block entry ~parameters:0 in
+      let done_block, _ = Cranelift.block entry ~parameters:0 in
+      let with_fuel fuel args =
+        Array.init (width + 1) (fun i -> if i = 0 then fuel else args.(i - 1))
+      in
+      Cranelift.jump block header
+        (with_fuel (Cranelift.iconst block reentries) (Array.map get initial));
+      Array.blit state 1 registers base width;
+      let result, failed, next, _ = compile header invalid plan.body in
+      let zero = Cranelift.iconst header 0 in
+      let repeat =
+        Cranelift.compare header Cranelift.Equal result
+          (Cranelift.iconst header (-1))
+      in
+      let valid = Cranelift.compare header Cranelift.Equal failed zero in
+      let keep = Cranelift.binary header Cranelift.And repeat valid in
+      let available =
+        Cranelift.compare header Cranelift.Not_equal state.(0) zero
+      in
+      let more = Cranelift.binary header Cranelift.And keep available in
+      Cranelift.branch header more ~yes:again ~no:done_block;
+      let fuel =
+        Cranelift.binary again Cranelift.Sub state.(0)
+          (Cranelift.iconst again 1)
+      in
+      let next =
+        match next with
+        | Some values -> values
+        | None -> Scalar.unsupported "expected a natural tail call"
+      in
+      Cranelift.jump again header (with_fuel fuel next);
+      (* A request for one more step at zero fuel maps -1 to -2.
+         Invalid inputs and arithmetic failures always take priority. *)
+      finish_result done_block
+        (Cranelift.binary done_block Cranelift.Sub result repeat)
+        failed);
   finish builder ~entry
 
 let with_plan checked ~entry use =
@@ -257,11 +434,15 @@ let call program input =
     try
       let result =
         match program with
-        | Portable plan -> interpret plan input
+        | Portable plan -> interpret (Array.make plan.slots 0) plan input
         | Native code -> Cranelift.invoke_unary code input
       in
-      if result < 0 then Error Scalar.out_of_range else Ok result
+      if result = -2 then Error exhausted
+      else if result < 0 then Error Scalar.out_of_range
+      else Ok result
     with Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
+
+exception Exhausted
 
 (* Keep the input array intact on failure. Portable instructions write
    every register they read on the selected path before returning, so one
@@ -274,22 +455,27 @@ let batch program inputs =
     Error (Scalar.Unsupported_entry "expected a natural argument")
   else
     try
-      let output =
-        match program with
-        | Native code ->
-            Array.map
-              (fun n ->
-                let result = Cranelift.invoke_unary code n in
-                if result < 0 then
-                  raise_notrace (Core.Resource_exhausted Core.Literal);
-                result)
-              inputs
-        | Portable plan ->
-            let registers = Array.make plan.slots 0 in
-            Array.map (fun n -> evaluate registers n plan.body) inputs
-      in
+      let output = Array.make count 0 in
+      (match program with
+      | Native code ->
+          for i = 0 to count - 1 do
+            let result = Cranelift.invoke_unary code inputs.(i) in
+            if result = -2 then raise_notrace Exhausted;
+            if result < 0 then
+              raise_notrace (Core.Resource_exhausted Core.Literal);
+            output.(i) <- result
+          done
+      | Portable plan ->
+          let registers = Array.make plan.slots 0 in
+          for i = 0 to count - 1 do
+            let result = interpret registers plan inputs.(i) in
+            if result = -2 then raise_notrace Exhausted;
+            output.(i) <- result
+          done);
       Ok output
-    with Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
+    with
+    | Exhausted -> Error exhausted
+    | Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
 
 let code_size = function
   | Native code -> Cranelift.code_size code
