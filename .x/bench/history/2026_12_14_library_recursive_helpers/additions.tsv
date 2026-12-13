@@ -1,0 +1,5 @@
+file	definitions
+.x/fixtures/git/standard_library_classes/Class/Measurable.agda	29
+.x/fixtures/git/standard_library_classes/Class/Traversable.agda	0
+.x/fixtures/git/standard_library_classes/Class/Traversable/Instances.agda	15
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Debug.agda	31

@@ -1,0 +1,488 @@
+[
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Data/JSON.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Data/JSON.agda (7 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Data/List/Sized.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Data/List/Sized.agda (16 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Data/List/Sized/Interface.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Data/List/Sized/Interface.agda (7 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Data/Pair.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Data/Pair.agda (4 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Data/Singleton.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Data/Singleton.agda (5 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Data/Subset.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Data/Subset.agda (9 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Data/Text.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Data/Text.agda (2 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Data/Text/Sized.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Data/Text/Sized.agda (23 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Induction/Nat/Strong.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Induction/Nat/Strong.agda (24 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Level/Bounded.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Level/Bounded.agda (51 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Relation/Binary/PropositionalEquality/Decidable.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Relation/Binary/PropositionalEquality/Decidable.agda (4 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Relation/Binary/PropositionalEquality/Decidable/Core.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Relation/Binary/PropositionalEquality/Decidable/Core.agda (7 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Lexer.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Lexer.agda (15 definitions)\n",
+    "stderr": ".x/fixtures/git/agdarsec/src/Text/Lexer.agda:52:29: warning: [UserWarning] Warning: _==_ was deprecated in v2.4.\\u{A}Please use _≡ᵇ_ instead.\n"
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser.agda (184 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda (158 definitions)\n",
+    "stderr": ".x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda:258:43: warning: [UserWarning] Warning: any was deprecated in v2.3.\\u{A}Please use Data.Bool.ListAction.any instead.\n"
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Char.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Char.agda (104 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Numbers.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Numbers.agda (80 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/IO.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/IO.agda (2 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/JSON.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/JSON.agda (97 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Monad.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Monad.agda (162 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Monad/Result.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Monad/Result.agda (66 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic.agda (107 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic/IO.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic/IO.agda (104 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Position.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Position.agda (11 definitions)\n",
+    "stderr": ".x/fixtures/git/agdarsec/src/Text/Parser/Position.agda:24:19: warning: [UserWarning] Warning: _==_ was deprecated in v2.4.\\u{A}Please use _≡ᵇ_ instead.\n"
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Success.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Success.agda (17 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Types.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Types.agda (11 definitions)\n",
+    "stderr": ""
+  },
+  {
+    "argv": [
+      ".tools/ag2o790",
+      "check",
+      "--jobs",
+      "1",
+      "--diagnostics",
+      "compact",
+      "--include",
+      ".x/fixtures/git/agdarsec/src",
+      "--include",
+      ".x/fixtures/git/standard_library/src",
+      ".x/fixtures/git/agdarsec/src/Text/Parser/Types/Core.agda"
+    ],
+    "exit_code": 0,
+    "stdout": "checked .x/fixtures/git/agdarsec/src/Text/Parser/Types/Core.agda (12 definitions)\n",
+    "stderr": ""
+  }
+]

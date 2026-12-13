@@ -2,6 +2,10 @@
 
 ## Project coverage
 
+[Grouped module arguments](history/2026_12_14_module_arguments/README.md) bring [agdarsec to 27 of 27](history/2026_12_14_library_agdarsec/README.md) in a complete source replay.
+
+[Recursive local lambdas](history/2026_12_14_recursive_where/README.md) unlock [four files](history/2026_12_14_library_recursive_helpers/README.md) in standard-library-classes and standard-library-meta.
+
 [Weak equivalences](history/2026_12_14_weak_equivalence/README.md) bring Cubical to 785 of 1,257 files. [Pair inference and transport](history/2026_12_14_packed_pair/README.md) cover the conversion changes.
 
 [Lambda fields](history/2026_12_14_lambda_fields/README.md) and [omitted domains](history/2026_12_14_unused_domain_sort/README.md) unlock [five agdarsec modules](history/2026_12_14_library_parser_combinators/README.md).

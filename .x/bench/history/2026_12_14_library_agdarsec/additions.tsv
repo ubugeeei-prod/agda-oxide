@@ -1,0 +1,5 @@
+file	definitions
+.x/fixtures/git/agdarsec/src/Text/Parser.agda	184
+.x/fixtures/git/agdarsec/src/Text/Parser/IO.agda	2
+.x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic.agda	107
+.x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic/IO.agda	104

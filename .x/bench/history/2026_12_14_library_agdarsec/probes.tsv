@@ -1,0 +1,28 @@
+file	exit_code	definitions	new	diagnostic
+.x/fixtures/git/agdarsec/src/Data/JSON.agda	0	7	no	-
+.x/fixtures/git/agdarsec/src/Data/List/Sized.agda	0	16	no	-
+.x/fixtures/git/agdarsec/src/Data/List/Sized/Interface.agda	0	7	no	-
+.x/fixtures/git/agdarsec/src/Data/Pair.agda	0	4	no	-
+.x/fixtures/git/agdarsec/src/Data/Singleton.agda	0	5	no	-
+.x/fixtures/git/agdarsec/src/Data/Subset.agda	0	9	no	-
+.x/fixtures/git/agdarsec/src/Data/Text.agda	0	2	no	-
+.x/fixtures/git/agdarsec/src/Data/Text/Sized.agda	0	23	no	-
+.x/fixtures/git/agdarsec/src/Induction/Nat/Strong.agda	0	24	no	-
+.x/fixtures/git/agdarsec/src/Level/Bounded.agda	0	51	no	-
+.x/fixtures/git/agdarsec/src/Relation/Binary/PropositionalEquality/Decidable.agda	0	4	no	-
+.x/fixtures/git/agdarsec/src/Relation/Binary/PropositionalEquality/Decidable/Core.agda	0	7	no	-
+.x/fixtures/git/agdarsec/src/Text/Lexer.agda	0	15	no	.x/fixtures/git/agdarsec/src/Text/Lexer.agda:52:29: warning: [UserWarning] Warning: _==_ was deprecated in v2.4.\u{A}Please use _≡ᵇ_ instead.
+.x/fixtures/git/agdarsec/src/Text/Parser.agda	0	184	yes	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda	0	158	no	.x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda:258:43: warning: [UserWarning] Warning: any was deprecated in v2.3.\u{A}Please use Data.Bool.ListAction.any instead.
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Char.agda	0	104	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Numbers.agda	0	80	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/IO.agda	0	2	yes	-
+.x/fixtures/git/agdarsec/src/Text/Parser/JSON.agda	0	97	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Monad.agda	0	162	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Monad/Result.agda	0	66	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic.agda	0	107	yes	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic/IO.agda	0	104	yes	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Position.agda	0	11	no	.x/fixtures/git/agdarsec/src/Text/Parser/Position.agda:24:19: warning: [UserWarning] Warning: _==_ was deprecated in v2.4.\u{A}Please use _≡ᵇ_ instead.
+.x/fixtures/git/agdarsec/src/Text/Parser/Success.agda	0	17	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Types.agda	0	11	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Types/Core.agda	0	12	no	-

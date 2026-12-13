@@ -1,0 +1,7 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/standard_library_classes/Class/Traversable/Instances.agda	0	15	yes	-
+.x/fixtures/git/standard_library_classes/Class/Measurable.agda	0	29	yes	-
+.x/fixtures/git/standard_library_meta/Class/MonadTC.agda	1	-	yes	.x/fixtures/git/standard_library_meta/Class/MonadTC.agda:427:37: typing: not in scope: findMeta
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Debug.agda	0	31	yes	-
+.x/fixtures/git/standard_library_classes/Class/Traversable.agda	0	0	no	-
+.x/fixtures/git/standard_library_classes/Test/Measurable.agda	1	-	no	.x/fixtures/git/standard_library_classes/Test/Measurable.agda:20:3: typing: Failed to solve the following constraints: Resolve instance argument of type Measurable lzero (_141460 _ x xs A) (the type of a candidate is not yet known)
