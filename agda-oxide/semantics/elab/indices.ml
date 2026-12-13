@@ -1111,6 +1111,13 @@ let compatible_boundaries e (p : problem) variable =
       | _ -> false)
   | _ -> false
 
+(* An ordinary line can apply a projected function field. Keep
+   square corners restricted to unprojected fields. *)
+let field_access ~corner = function
+  | [] -> true
+  | [ EProj _ ] -> not corner
+  | _ -> false
+
 (* Check the same rigid boundary at declaration time and on a
    direct split. Coordinates start at [limit] and are never fields.
    A corner can map its argument through an earlier parameter. *)
@@ -1216,7 +1223,8 @@ let path_cases e (outer : ctx) token ~direct data spine =
              can specialize a previously checked square corner. *)
           | VRigid (slot, [ EApp (VCon (_, [])) ]) when direct && corner ->
               outer.level <= slot && slot < ctx.level
-          | VRigid (slot, [ EApp arg ]) when direct ->
+          | VRigid (slot, EApp arg :: projections)
+            when direct && field_access ~corner projections ->
               applied_field e ~corner ~first:outer.level ~limit:ctx.level slot
                 arg
           | value ->

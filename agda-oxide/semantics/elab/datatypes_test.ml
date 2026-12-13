@@ -76,6 +76,45 @@ module _ (f : Bool → Bool) where
 |}
         )
         "unsupported: higher inductive types");
+  it "should preserve fixed indices through projections and field applications"
+    (fun () ->
+      let header =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+open import Agda.Primitive.Cubical
+record Patch : Set where
+  field object : Bool
+record Coverage : Set where
+  no-eta-equality
+  field covers : Bool → Σ Bool (λ _ → Bool → Σ Bool (λ _ → Bool → Patch))
+module _ (J : Coverage) where
+  index : Bool → Bool → Bool → Bool
+  index c d i = Patch.object (snd (snd (Coverage.covers J c) d) i)
+  data T : Bool → Set where
+    pt : (x : Bool) → T x
+|}
+      in
+      let line body =
+        header
+        ^ {|    line : (c d : Bool) (p : Σ ((j : Bool) → T (index c d j)) (λ _ → Bool)) (i : Bool)
+         → pt (index c d i) ≡ fst p i
+  check : (c d : Bool) (p : Σ ((j : Bool) → T (index c d j)) (λ _ → Bool)) (i : Bool)
+        → line c d p i i1 ≡ fst p i
+  check c d p i k = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true (line "fst p i");
+      rejects ~bare:true (line "pt (index c d i)") "at the endpoint i0";
+      rejects ~bare:true
+        (header
+       ^ {|    line : (c d x y : Bool) (p : x ≡ y)
+         → PathP (λ i → T (index c d (p i))) (pt (index c d x)) (pt (index c d y))
+|}
+        )
+        "unsupported: higher inductive types");
   it "should leave paths with moving indices unsupported" (fun () ->
       rejects ~bare:true
         {|{-# OPTIONS --safe --cubical #-}

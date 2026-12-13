@@ -564,7 +564,8 @@ let data e ctx token name params signature constructors =
                                    | [ child ] -> visit pending child
                                    | _ -> next (List.rev_append fields pending)
                                    )
-                            | VRigid (slot, [ EApp arg ]) ->
+                            | VRigid (slot, EApp arg :: projections)
+                              when Indices.field_access ~corner projections ->
                                 Indices.applied_field e ~corner
                                   ~first:inner.level ~limit:level slot arg
                                 && next pending
@@ -660,10 +661,21 @@ let data e ctx token name params signature constructors =
                                let indices =
                                  drop info.parameters (arguments_of_spine spine)
                                in
+                               (* Projections do not introduce a coordinate.
+                                  Each application must still use a bare
+                                  field bound before the path. *)
                                let fixed = function
-                                 | VRigid (slot, [ EApp field ])
+                                 | VRigid (slot, (_ :: _ as spine))
                                    when slot < inner.level ->
-                                     field_endpoint field
+                                     List.for_all
+                                       (fun elim ->
+                                         Core.tick e.core;
+                                         match elim with
+                                         | EProj _ -> true
+                                         | EApp field ->
+                                             field_endpoint
+                                               (Core.force e.core field))
+                                       spine
                                  | value -> field_endpoint value
                                in
                                if
