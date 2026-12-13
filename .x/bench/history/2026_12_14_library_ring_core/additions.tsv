@@ -1,0 +1,3 @@
+file	definitions
+.x/fixtures/git/standard_library_meta/Tactic/Derive/TestTypes.agda	72
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Core.agda	106

@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Ring.Core and Derive.TestTypes](history/2026_12_14_library_ring_core/README.md) bring standard-library-meta to 43 of 75 files.
+
 [Reflection verbosity](history/2026_12_14_reflection_verbosity/README.md) matches 50 Agda probes. Filtering 200 messages left median CPU time unchanged and raised peak RSS by 3.86%.
 
 [Pattern lambdas in later clauses](history/2026_12_14_pattern_lambda_clauses/README.md) preserve the source clause context in `Tactic.Solver.Ring.Core`.

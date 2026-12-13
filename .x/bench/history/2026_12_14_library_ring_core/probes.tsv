@@ -1,0 +1,18 @@
+file	exit_code	definitions	diagnostic
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Core.agda	0	106	-
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md	1	-	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: unsupported: a metaprogram that inspects a withheld reflection
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: unsupported: a metaprogram that inspects a withheld reflection
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/BundleVariants.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: unsupported: a metaprogram that inspects a withheld reflection
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/CommutativeRing.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: unsupported: a metaprogram that inspects a withheld reflection
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/Comparison.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: unsupported: a metaprogram that inspects a withheld reflection
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/EdgeCases.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: unsupported: a metaprogram that inspects a withheld reflection
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/Equations.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: unsupported: a metaprogram that inspects a withheld reflection
+.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/HasAddOp.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: unsupported: a metaprogram that inspects a withheld reflection
+.x/fixtures/git/standard_library_meta/Tactic/Derive.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/ClauseBuilder.agda:99:69: typing: cannot match on a value of type _171096 M _ me mre _: it is not a defined datatype
+.x/fixtures/git/standard_library_meta/Tactic/Derive/Convertible.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/ClauseBuilder.agda:99:69: typing: cannot match on a value of type _171853 M _ me mre _: it is not a defined datatype
+.x/fixtures/git/standard_library_meta/Tactic/Derive/DecEq.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/ClauseBuilder.agda:99:69: typing: cannot match on a value of type _171391 M _ me mre _: it is not a defined datatype
+.x/fixtures/git/standard_library_meta/Tactic/Derive/DecEqFast.agda	1	-	.x/fixtures/git/standard_library_classes/Class/Monoid/Core.agda:26:43: typing: Failed to solve the following constraints: Resolve instance argument of type Semigroup ℓ A; candidates _, Semigroup-List, Semigroup-List⁺, Semigroup-∃Vec, Semigroup-String, Semigroup-Maybe, Semigroup-×
+.x/fixtures/git/standard_library_meta/Tactic/Derive/HsType.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/ClauseBuilder.agda:99:69: typing: cannot match on a value of type _171433 M _ me mre _: it is not a defined datatype
+.x/fixtures/git/standard_library_meta/Tactic/Derive/HsType/Tests.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/ClauseBuilder.agda:99:69: typing: cannot match on a value of type _171462 M _ me mre _: it is not a defined datatype
+.x/fixtures/git/standard_library_meta/Tactic/Derive/Show.agda	1	-	.x/fixtures/git/standard_library_meta/Tactic/ClauseBuilder.agda:99:69: typing: cannot match on a value of type _171096 M _ me mre _: it is not a defined datatype
+.x/fixtures/git/standard_library_meta/Tactic/Derive/TestTypes.agda	0	72	-
