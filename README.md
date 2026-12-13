@@ -3,6 +3,12 @@
 ![agda-oxide, an Agda toolchain in OxCaml, with an engraving of Euclid](.x/assets/readme_hero.jpg)
 
 An Agda type checker, formatter, linter and language server written in OxCaml.
+The implementation comes with [Agda specifications and proofs](agda-oxide/aot/lower.agda)
+for individual components. End-to-end verification is still open.
+
+The [AOT compiler](agda-oxide/aot/README.md) uses [Cranelift](lib/cranelift/README.md)
+to build native executables for closed scalar programs. The experimental
+[JIT](agda-oxide/jit/README.md) generates code for Boolean type families during checking.
 
 [Try the playground](https://ubugeeei-prod.github.io/agda-oxide/playground/) · [CLI](agda-oxide/bin/README.md) · [Roadmap](agda-oxide/roadmap.md) · [Benchmarks](.x/bench/README.md)
 
@@ -15,7 +21,7 @@ Each module must pass `agx check` with its imports. ≥ marks a lower bound.
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155) | 1,187 / 1,187 | 100% |
-| [Cubical upstream `f92da774`](.x/bench/history/2026_12_13_path_demand/README.md) | ≥512 / 1,257 | 40.73% |
+| [Cubical upstream `f92da774`](.x/bench/history/2026_12_13_wedge/README.md) | ≥514 / 1,257 | 40.89% |
 | [Cubical v0.9](.x/bench/history/2026_12_13_remainder/README.md#pinned-packages) | 171 / 1,091 | 15.67% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_13_category_indices/README.md#deadline-retries) | ≥453 / 502 | 90.24% |
@@ -46,8 +52,10 @@ On Apple Silicon macOS or x86-64/ARM64 Linux with Nix flakes enabled, run
 _build/default/agda-oxide/bin/agx.exe check .x/fixtures/owned/identity.agda
 ```
 
+Run tasks directly with Nix, for example `nix run .#x -- check`.
 Without Nix, install Git, a C toolchain, Rust 1.94+, OCaml, opam, autoconf,
 automake, pkg-config and rsync before `./x setup`.
+
 [Development tasks](.x/README.md) · [Architecture](agda-oxide/README.md) · [Decisions](.x/decisions/README.md)
 
 ## License

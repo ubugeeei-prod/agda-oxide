@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Wedge](history/2026_12_13_wedge/README.md) adds two modules, bringing
+the confirmed upstream total to 514.
+
 [Deferred transport](history/2026_12_13_path_demand/README.md) restores
 Codata.Everything under the default budget and explains the two Cubical totals.
 

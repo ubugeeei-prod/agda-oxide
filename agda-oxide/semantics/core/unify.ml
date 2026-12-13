@@ -1717,8 +1717,14 @@ and unify st (mode @ local) level left right =
            while [fromList] is being defined. *)
         let left_fixed = fixed_for_spine st left_blocker
         and right_fixed = fixed_for_spine st right_blocker in
-        if left_fixed && right_fixed then
-          unify_stuck_spines st mode level left_id left_spine right_spine
+        if left_fixed && right_fixed then (
+          if
+            not
+              (st.faces.hcomp >= 0 && left_blocker = rigid
+             && right_blocker = rigid
+              && same_split_images st mode level left_id left_spine right_spine
+              )
+          then unify_stuck_spines st mode level left_id left_spine right_spine)
         else if
           (* One side waits for a metavariable, the other is stuck for
              good. Upstream [useInjectivity] compares the arguments when no
@@ -1970,6 +1976,89 @@ and substitute_faces st names level map value =
         | Some restricted -> restricted
         | None -> read branch)
 
+(* Agda maps a split on a higher inductive type over composition.
+   Require the last argument to be the scrutinee, with no refinement
+   of indices, and the motive to be constant in that argument. *)
+and split_target st entry prefix source base =
+  let arity = List.length prefix in
+  let rec split n = function
+    | Bind rest when n > 0 ->
+        tick st;
+        split (n - 1) rest
+    | Bind (Split { slot; data; branches; index_refinements = None })
+      when n = 0 && data = source && slot = arity ->
+        branches
+    | _ -> raise Mismatch
+  in
+  (match (entry.definition, (global st source).definition) with
+  | ( Function { tree = Some tree; _ },
+      Datatype { defined = true; record = false; indices = 0; constructors; _ }
+    )
+    when not (entry.sealed || (global st source).sealed) ->
+      let branches = split arity tree in
+      if not (has_path_branch st constructors branches 0) then raise Mismatch
+  | _ -> raise Mismatch);
+  match applied_type st entry prefix with
+  | VPi (_, VDef (data, _), body)
+    when data = source && not (free_in 0 body.body) ->
+      force st (instantiate st body base)
+  | _ -> raise Mismatch
+
+and map_sides st map sides =
+  let open Build in
+  let builder = create () in
+  let f = capture builder map in
+  let u = capture builder sides in
+  let term =
+    lambda "i"
+      (fun i -> lambda ~irrelevant:true "o" (fun o -> f <@> (u <@> i <@> o)))
+      0
+  in
+  eval st (environment builder) term
+
+(* Compare the two images only after fixing the same function
+   parameters, source carrier and extent. The target need not be
+   a closed type when the same map is used on both sides. *)
+and same_split_images st (mode @ local) level fn left right =
+  match (left, right) with
+  | EApp arg :: prefix, EApp arg' :: args -> (
+      match (force st arg, force st arg') with
+      | ( VDef (op, [ EApp base; EApp sides; EApp face; EApp ty; EApp l ]),
+          VDef
+            (op', [ EApp other; EApp walls; EApp extent; EApp carrier; EApp u ])
+        )
+        when op = op' && st.faces.hcomp = op && st.operand_capture = None
+             && not (rewriting_active st) -> (
+          match (global st op).definition with
+          | Primitive (Kan (Homogeneous_composition, names)) -> (
+              let compare () =
+                let source =
+                  match force st ty with
+                  | VDef (source, _) -> source
+                  | _ -> raise Mismatch
+                in
+                ignore (split_target st (global st fn) prefix source base);
+                unify_spine st mode level prefix args;
+                unify st mode level l u;
+                unify st mode level ty carrier;
+                unify st mode level face extent;
+                let map = VDef (fn, prefix) in
+                unify_composition_system st mode level names.endpoints face
+                  (map_sides st map sides) (map_sides st map walls)
+                  (apply st map base) (apply st map other)
+              in
+              match trial ~commit:true st compare with
+              | Fits -> true
+              | Different -> false
+              | Waits ->
+                  postpone st mode level
+                    (VBlocked (fn, left, rigid))
+                    (VBlocked (fn, right, rigid));
+                  true)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* For a constant motive Agda maps the split over the sides and
    base using primComp. For an eta record or a nonindexed datatype,
    reconstruct that clause only against its expanded hcomp. The
@@ -1992,31 +2081,7 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
         (source, face, sides, base)
     | _ -> raise Mismatch
   in
-  let arity = List.length prefix in
-  let rec split n = function
-    | Bind rest when n > 0 ->
-        tick st;
-        split (n - 1) rest
-    | Bind (Split { slot; data; branches; index_refinements = None })
-      when n = 0 && data = source && slot = arity ->
-        branches
-    | _ -> raise Mismatch
-  in
-  (match (entry.definition, (global st source).definition) with
-  | ( Function { tree = Some tree; _ },
-      Datatype { defined = true; record = false; indices = 0; constructors; _ }
-    )
-    when not (entry.sealed || (global st source).sealed) ->
-      let branches = split arity tree in
-      if not (has_path_branch st constructors branches 0) then raise Mismatch
-  | _ -> raise Mismatch);
-  let target =
-    match applied_type st entry prefix with
-    | VPi (_, VDef (data, _), body)
-      when data = source && not (free_in 0 body.body) ->
-        force st (instantiate st body base)
-    | _ -> raise Mismatch
-  in
+  let target = split_target st entry prefix source base in
   let universe =
     match target with
     | VDef (id, args)
@@ -2034,18 +2099,7 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
   in
   let constant v = VLam (explicit "i", { env = [ v ]; body = Var 1 }) in
   let map = VDef (fn, prefix) in
-  let mapped =
-    let open Build in
-    let builder = create () in
-    let f = capture builder map in
-    let u = capture builder sides in
-    let term =
-      lambda "i"
-        (fun i -> lambda ~irrelevant:true "o" (fun o -> f <@> (u <@> i <@> o)))
-        0
-    in
-    eval st (environment builder) term
-  in
+  let mapped = map_sides st map sides in
   match
     heterogeneous_composition st ~transport ~composition:comp names
       (constant universe) (constant target) face mapped (apply st map base) []

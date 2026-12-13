@@ -1283,6 +1283,81 @@ test n i k = r n i
       reject (source "loop zero j" "loop n i" "n");
       reject (source "loop n j" "loop zero i" "n");
       reject (source "loop n j" "loop n i" "(suc n)"));
+  it "should keep captured slots until a path lambda checks its boundaries"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source left =
+        Printf.sprintf
+          {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+data D : Set where
+  l r : D
+  push : l ≡ r
+test : D → (x : D) → l ≡ x
+test unused = λ { l i → %s ; r i → push i ; (push j) i → push (primIMin i j) }
+|}
+          left
+      in
+      Source_cases.accepts ~options ~bare:true (source "l");
+      Source_cases.rejects ~options ~bare:true
+        (source "push (primIMin i (primINeg i))")
+        "!=<");
+  it "should compose functions at the generalized codomain level" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source fn =
+        Printf.sprintf
+          {|open import Agda.Primitive using (Level)
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+variable
+  ℓ : Level
+  A B : Set ℓ
+copy : (f : A → B) → (a : A) → B
+copy f = λ x → f x
+module _ {l m : Level} {X : Set l} {Y : Set m} (f g : X → Y) (a : X) (i : I) where
+  point : Y
+  point = primHComp {φ = i} (λ j o → %s a) (%s a)
+  p : copy f ≡ copy f
+  p j = copy f
+  law : primHComp {φ = i} (λ j o → p j) (p i0) a ≡ point
+  law j = point
+|}
+          fn fn
+      in
+      Source_cases.accepts ~options ~bare:true (source "f");
+      Source_cases.rejects ~options ~bare:true (source "g") "at the endpoint i0");
+  it "should compare two compositions after the same higher inductive split"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source arg face side base =
+        Printf.sprintf
+          {|open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+data D (A : Set) : Set where
+  l r : A → D A
+  push : (x : A) → l x ≡ r x
+out : {A : Set} → (A → A) → D A → A
+out f (l a) = f a
+out f (r a) = f a
+out f (push a i) = f a
+module _ (A : Set) (f g : A → A) (x y : A) (p : x ≡ y) (i k : I) where
+  left : A
+  left = out f (primHComp {φ = i} (λ j o → l (p j)) (l x))
+  test : left ≡ out %s (primHComp {φ = %s} (λ j o → %s) (%s))
+  test j = left
+|}
+          arg face side base
+      in
+      let accepts body = Source_cases.accepts ~options ~bare:true body in
+      accepts (source "f" "i" "r (p j)" "r x");
+      accepts (source "f" "i" "push (p j) k" "push x k");
+      let reject body =
+        Source_cases.rejects ~options ~bare:true body "at the endpoint i1"
+      in
+      reject (source "g" "i" "r (p j)" "r x");
+      reject (source "f" "primINeg i" "r (p j)" "r x");
+      reject (source "f" "i" "push x k" "push x k");
+      reject (source "f" "i" "r (p j)" "r (p (primINeg i))"));
   it "should transport a dependent path pointwise" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source base =

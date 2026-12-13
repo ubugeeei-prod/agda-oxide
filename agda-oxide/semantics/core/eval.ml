@@ -2424,12 +2424,20 @@ and composition st id names level type_ face sides base rest arguments =
           let fibrant =
             match force st domain with
             | VDef (head, []) when head = names.interval -> true
-            | domain -> type_in_universe st (rigid_bound st type_) domain
+            | domain ->
+                binder.transport_levels <> Unknown_levels
+                || type_in_universe st (rigid_bound st type_) domain
           in
           if not fibrant then stuck ()
           else
             match rest with
             | argument :: rest ->
+                let level =
+                  match binder.transport_levels with
+                  | Unknown_levels -> level
+                  | Closed_levels (_, c) -> VLevel (c, [])
+                  | Open_levels (_, c) -> eval st codomain.env c
+                in
                 (* [λ i o → u i o x], with [u] and [x] in its environment. *)
                 let sides =
                   VLam

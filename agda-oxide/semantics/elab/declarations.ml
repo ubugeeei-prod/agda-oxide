@@ -1847,7 +1847,12 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
               clauses
         | _ -> raise (Internal "not a pattern-matching lambda")
       in
+      let before = Core.postponed e.core in
       define_function e ctx id expr.first nodes;
       match e.generalizing with
       | Some ({ created = _ :: _; _ } as g) -> signature_lambda e ctx id g
+      (* A path boundary can already have saved a call to the helper
+         with every capture. Keep its arity until those equations run. *)
+      | _ when Core.postponed e.core != before ->
+          fst (Heads.global_reference e ctx id ctx.level)
       | _ -> lambda_reference e ctx id)

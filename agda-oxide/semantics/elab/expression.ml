@@ -1438,6 +1438,12 @@ and function_binder e depth count binder domain_sort codomain_sort =
              each binder, including repeated joins in long arrow chains. *)
           let variable = function
             | VRigid (i, []) -> i >= 0 && i < depth
+            (* At the top level a generalized level has no arguments.
+               Generalization abstracts the evidence along with the Pi. *)
+            | VFlex (id, []) -> (
+                match e.generalizing with
+                | Some g -> g.outer.level = 0 && id >= g.mark
+                | None -> false)
             | _ -> false
           in
           let available = function
