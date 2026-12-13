@@ -26,6 +26,9 @@ and the [Circle.Induction timeout](../decisions/1066_circle_induction.md).
 
 ## Cubical evaluation
 
+[Record composition](history/2026_12_13_record_composition/README.md) covers
+25 additional Cubical modules, including the category of sets.
+
 [Strict descent](history/2026_12_13_strict_descent/README.md) checks
 finite arithmetic and glued sections.
 
