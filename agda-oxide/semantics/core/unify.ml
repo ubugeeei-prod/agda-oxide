@@ -2726,7 +2726,30 @@ and use_injectivity st level id spine blocker other =
               | _ -> false
             in
             match List.map instantiate clauses with
-            | exception Exit -> false
+            | exception Exit -> (
+                (* A dependent pair can carry a partially applied family.
+                   Compare both copies at a fresh variable before inspecting
+                   the clause heads. Never infer injectivity from a prefix. *)
+                match force st other with
+                | VBlocked (other_id, other_spine, _)
+                | VDef (other_id, other_spine)
+                  when id = other_id
+                       && List.compare_lengths spine other_spine = 0
+                       && clauses <> []
+                       && List.for_all
+                            (fun clause -> clause.arity > count)
+                            clauses -> (
+                    match applied_type st (global st id) spine with
+                    | VPi (binder, _, _)
+                      when not (binder.irrelevant || binder.erased) ->
+                        let fresh = VRigid (level, []) in
+                        unify st Solve (level + 1)
+                          (apply st (VDef (id, spine)) fresh)
+                          (apply st other fresh);
+                        true
+                    | _ -> false
+                    | exception Mismatch -> false)
+                | _ -> false)
             | clauses when List.exists eta_result clauses -> false
             | clauses -> (
                 let reduces_to_self =

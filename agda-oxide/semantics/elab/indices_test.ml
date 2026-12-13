@@ -4,6 +4,51 @@ open Source_cases
 
 let () =
   describe "indices" @@ fun it ->
+  it "should infer the index of a partially applied dependent pair family"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let family =
+        {|
+open import Agda.Builtin.Sigma
+F : ℕ → Set → Set
+F zero A = Σ A (λ _ → A)
+F (suc n) A = (x y : A) → F n (x ≡ y)
+T : ℕ → Set₁
+T n = Σ Set (F n)
+carrier : {n : ℕ} → T n → Set
+carrier = fst
+extract : {n : ℕ} (p : T n) → F n (carrier p)
+extract = snd
+
+|}
+      in
+      accepts ~options
+        (family
+       ^ {|
+get : (n : ℕ) → T n → Set
+get n p = carrier p
+use : (n : ℕ) (p : T (suc n)) → (x y : fst p) → F n (x ≡ y)
+use n p x y = extract p x y
+|}
+        );
+      rejects ~options
+        (family ^ {|
+bad : (p : T zero) → F 1 (fst p)
+bad p = extract p
+|})
+        "!=<";
+      rejects ~options
+        (family ^ {|
+bad : (n : ℕ) (p : T n) → carrier p ≡ ℕ
+bad n p = refl
+|})
+        "!=<";
+      rejects ~options
+        (family ^ {|
+bad : Set
+bad = carrier _
+|})
+        "unsolved metavariable");
   it "should recover only fresh fields forced by a run-time constructor pattern"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
