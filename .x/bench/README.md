@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Overloaded pattern synonyms](history/2026_12_14_synonym_constructor/README.md) can wait for a dependent result. The control stayed at 0.05 seconds.
+
 [Recursive initial values](history/2026_12_14_recursive_seeds/README.md) use the remaining loop budget. The two-loop control saved 312 OCaml bytes per preparation.
 
 [Record indices](history/2026_12_14_record_indices/README.md) let 14 more Graded Type Theory modules pass. Median instructions rose 0.49% on the declaration control.

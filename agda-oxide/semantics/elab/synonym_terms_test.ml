@@ -30,6 +30,50 @@ fold step base xs = base
         )
         "no constructor of this name builds Bool";
       rejects (fold ^ body) "ambiguous constructor");
+  it "should use the result of cong to choose a synonym constructor" (fun () ->
+      let prefix =
+        {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Bool using (Bool; false; true)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.List using (List; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Vec (A : Set) : Nat → Set where
+  [] : Vec A zero
+  _∷_ : ∀ {n} → A → Vec A n → Vec A (suc n)
+
+pattern _⁰ xs = false ∷ xs
+
+cong : {A B : Set} (f : A → B) {a b : A} → a ≡ b → f a ≡ f b
+cong f refl = refl
+|}
+      in
+      let lift domain left right =
+        prefix ^ "lift : " ^ domain ^ " → xs ≡ ys → (" ^ left ^ " ∷ xs) ≡ ("
+        ^ right ^ " ∷ ys)\nlift xs ys p = cong _⁰ p\n"
+      in
+      let vectors = "∀ {n} (xs ys : Vec Bool n)" in
+      accepts ~bare:true
+        (lift vectors "false" "false"
+        ^ "ok : ∀ {n} (xs : Vec Bool n) → lift xs xs refl ≡ refl\n\
+           ok xs = refl\n");
+      accepts ~bare:true (lift "(xs ys : List Bool)" "false" "false");
+      rejects ~bare:true (lift vectors "false" "true") "false ∷";
+      rejects ~bare:true
+        (lift "∀ {n} (xs ys : Vec Nat n)" "zero" "zero")
+        "Bool !=< Nat";
+      rejects ~bare:true
+        (prefix
+       ^ {|
+forget : {A B : Set} → (A → B) → Nat
+forget f = zero
+bad : Nat
+bad = forget _⁰
+|}
+        )
+        "ambiguous constructor");
   let decisions =
     {|
 data Reflects (A : Set) : Bool → Set where

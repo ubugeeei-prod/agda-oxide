@@ -1080,15 +1080,15 @@ let check_application ~check ~apply e ctx token term type_
   (* Expanding a pattern synonym builds checked operands with callbacks.
      An overloaded constructor cannot retain those for a postponed check.
      Delay the written synonym instead, before expansion. *)
+  let overloaded_synonym = function
+    | Some
+        (Session.Synonym
+          [ { Session.stands_for = Session.P_con (_ :: _ :: _, _, _); _ } ])
+    | Some (Session.Synonym (_ :: _ :: _)) ->
+        true
+    | _ -> false
+  in
   let rec needs_operand_type (atom : Parse.expr) =
-    let overloaded_synonym = function
-      | Some
-          (Session.Synonym
-            [ { Session.stands_for = Session.P_con (_ :: _ :: _, _, _); _ } ])
-      | Some (Session.Synonym (_ :: _ :: _)) ->
-          true
-      | _ -> false
-    in
     match atom.form with
     | Parse.Paren inner ->
         Core.tick e.core;
@@ -1464,9 +1464,9 @@ let check_application ~check ~apply e ctx token term type_
     | Some (Session.Constructors (_ :: _ :: _)) -> true
     | _ -> false
   in
-  let rec overloaded ~bare = function
+  let rec overloaded ~bare ~synonym = function
     | Mixfix.Section_operand _ -> false
-    | Mixfix.Apply (head, _) -> overloaded ~bare:true head
+    | Mixfix.Apply (head, _) -> overloaded ~bare:true ~synonym:false head
     | Mixfix.Operator (name, origin, _)
     | Mixfix.Section (_, name, origin, _)
     | Mixfix.Section_ends (name, origin, _, _)
@@ -1483,10 +1483,13 @@ let check_application ~check ~apply e ctx token term type_
                  (Scope.find scope name)))
     | Mixfix.Leaf atom -> (
         match atom.form with
-        | Parse.Paren inner -> overloaded ~bare (Operators.tree_of e ctx inner)
+        | Parse.Paren inner ->
+            overloaded ~bare ~synonym (Operators.tree_of e ctx inner)
         | Parse.Ident ->
             let entity = operand_entity atom in
-            (bare && is_overloaded entity) || overloaded_field entity
+            (bare && is_overloaded entity)
+            || overloaded_field entity
+            || (synonym && overloaded_synonym entity)
         | _ -> false)
   in
   let has_lambda argument =
@@ -1788,7 +1791,13 @@ let check_application ~check ~apply e ctx token term type_
               || unknown_result ~through_explicit:false ctx.level domain
               || List.exists has_lambda rest
                  && unknown_result ~through_explicit:true ctx.level domain) ->
-        let overloaded = overloaded ~bare:(rest = []) arg_tree in
+        (* In [cong pad p], the result can choose the constructor of
+           [pattern pad xs = false ∷ xs]. Keep the written operand in
+           this application until then, before synthesizing its lambda. *)
+        let synonym =
+          match domain with Core.VPi _ -> not binder.erased | _ -> false
+        in
+        let overloaded = overloaded ~bare:(rest = []) ~synonym arg_tree in
         let kind = operand_kind arg_tree in
         let defer_functions =
           defer_functions
