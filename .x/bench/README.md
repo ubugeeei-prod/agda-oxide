@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Colimits and Eilenberg–Mac Lane types](history/2026_12_13_path_helpers/README.md)
+bring upstream Cubical to 706 confirmed modules.
+
 [Absurd lambda conversion](../decisions/1108_absurd_lambda_conversion.md#cost-and-remaining-work)
 records the cost of distinguishing generated helpers in sheaf diagrams.
 
