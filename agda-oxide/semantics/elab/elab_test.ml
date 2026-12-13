@@ -1251,6 +1251,38 @@ test n i k = r |} ^ argument ^ {| i
       reject (source "pt" "loop i" "n");
       reject (source "loop j" "pt" "n");
       reject (source "loop j" "loop i" "(suc n)"));
+  it "should compare compositions mapped back into a parameterized datatype"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source side base argument =
+        {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Cubical.HCompU
+open import Agda.Builtin.Nat
+data D (A : Set) : Set where
+  pt : D A
+  loop : A → pt ≡ pt
+f : Nat → D Nat → D Nat
+f n pt = pt
+f n (loop m i) = loop n i
+q : pt {Nat} ≡ pt
+q i = primHComp (λ j → λ { (i = i0) → pt ; (i = i1) → loop zero j }) (loop zero i)
+r : (n : Nat) → pt {Nat} ≡ pt
+r n i = primComp (λ _ → D Nat) (λ j → λ { (i = i0) → pt ; (i = i1) → |}
+        ^ side ^ {| }) (|} ^ base ^ {|)
+test : (n : Nat) (i : I) → f |}
+        ^ argument ^ {| (q i) ≡ r n i
+test n i k = r n i
+|}
+      in
+      Source_cases.accepts ~options ~bare:true
+        (source "loop n j" "loop n i" "n");
+      let reject body =
+        Source_cases.rejects ~options ~bare:true body "at the endpoint i0"
+      in
+      reject (source "loop zero j" "loop n i" "n");
+      reject (source "loop n j" "loop zero i" "n");
+      reject (source "loop n j" "loop n i" "(suc n)"));
   it "should map higher inductive splits over composition on every face"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

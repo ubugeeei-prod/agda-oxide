@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Join](history/2026_12_13_join/README.md) checks associativity and the
+Ganea isomorphism, bringing the upstream total to 508.
+
 [Loop spaces](history/2026_12_13_loopspace/README.md) checks path
 composition and reversal, bringing the upstream total to 506.
 

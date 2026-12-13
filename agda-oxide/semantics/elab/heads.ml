@@ -1555,7 +1555,17 @@ let constructor_from_arguments e ctx ids (arguments : argument list) =
               && (rest = []
                  || matches (level + 1) rest
                       (Core.instantiate e.core closure (VRigid (level, []))))
-        | _ -> false)
+        | target -> (
+            (* A path constructor can consume a visible interval after
+               its fields. Keep that candidate until the expected
+               datatype or another rigid operand selects the owner. *)
+            match path_type e target with
+            | Some (_, family, _, _) ->
+                (actual < 0 || builtin e "INTERVAL" = Some actual)
+                && (rest = []
+                   || matches (level + 1) rest
+                        (Core.apply e.core family (VRigid (level, []))))
+            | None -> false))
   in
   let rec choose selected = function
     | [] -> selected

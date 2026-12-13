@@ -320,6 +320,28 @@ pick _ _ = Set
       rejects ~bare:true ~options
         (prefix ^ "data Z : Set where\n  z : Z\ntest : z ≡ z\ntest = edge\n")
         "no constructor of this name builds");
+  it "should keep a path constructor when its last argument is a point"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source argument =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data D : Set where
+  l r : Nat → D
+  push : (n : Nat) → l n ≡ r n
+data E (A B : Set) : Set where
+  il : A → E A B
+  ir : B → E A B
+  push : ∀ x y → il x ≡ ir y
+pack : ∀ {A : Set} {x y : A} → x ≡ y → A
+pack {x = x} p = x
+test : (n : Nat) → l n ≡ l n
+test n i = pack (λ j → push |}
+        ^ argument ^ " j)\n"
+      in
+      accepts ~bare:true ~options (source "n");
+      rejects ~bare:true ~options (source "(suc n)") "!=<");
   it "should inspect the inner path of a square constructor" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       accepts ~bare:true ~options

@@ -3,6 +3,27 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should wait for both remaining dimensions of a cube" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source body =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+postulate
+  use : {A : I → Set} {x : A i0} {y z : A i1} → PathP A x y → y ≡ z → PathP A x z
+  ind : {P : (y : Nat) → zero ≡ y → Set} → P zero (λ _ → zero) → (y : Nat) (q : zero ≡ y) → P y q
+p : zero ≡ zero
+p i = zero
+s : p ≡ p
+s i = p
+t : (y : Nat) (q : zero ≡ y) → s ≡ s
+t = ind (use (λ i j k → |}
+        ^ body ^ {|) (λ k i j → zero))
+|}
+      in
+      accepts ~bare:true ~options (source "zero");
+      rejects ~bare:true ~options (source "suc zero") "1 != 0");
   it "should wait for the type of a local path used inside a path lambda"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

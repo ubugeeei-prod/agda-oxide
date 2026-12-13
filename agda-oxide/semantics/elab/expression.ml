@@ -785,17 +785,23 @@ and check_lambda ?continuation ?(shared = None) e ctx token names body expected
 
 and check_lambda_tail ?continuation ~shared e inner token rest body target =
   match rest with
-  | [ (name, _, Explicit, None, false, false, None, None) ]
+  | (name, _, Explicit, None, false, false, None, None) :: more
     when Options.cubical e.options <> `None
          && Option.is_none continuation
-         && match Core.force e.core target with VFlex _ -> true | _ -> false ->
-      (* Check [λ i j → t] like [λ i → λ j → t]. A later
-         operand may determine whether j opens a path or
-         an ordinary function. *)
+         && (match Core.force e.core target with VFlex _ -> true | _ -> false)
+         && List.for_all
+              (fun binder ->
+                Core.tick e.core;
+                match binder with
+                | _, _, Explicit, None, false, false, None, None -> true
+                | _ -> false)
+              more ->
+      (* Check [λ i j k → t] like [λ i → λ j k → t]. A later
+         operand may determine the dimension of the entire tail. *)
       let binding : Parse.binding =
         {
           visibility = Explicit;
-          names = [ name ];
+          names = name :: List.map (fun (n, _, _, _, _, _, _, _) -> n) more;
           type_ = None;
           irrelevant = false;
           erasure = None;

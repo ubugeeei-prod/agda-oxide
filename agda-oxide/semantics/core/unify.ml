@@ -1884,10 +1884,10 @@ and substitute_faces st names level map value =
         | Some restricted -> restricted
         | None -> read branch)
 
-(* For a constant record motive Agda maps the split over the sides
-   and base using primComp. Reconstruct that clause only against its
-   expanded hcomp with a transported base. Never expand arbitrary
-   record compositions during conversion. *)
+(* For a constant motive Agda maps the split over the sides and
+   base using primComp. Handle eta records and a return to the same
+   datatype, possibly at different parameters. Reconstruct the clause
+   only against its expanded hcomp with a transported base. *)
 and compare_split_comp st (mode @ local) level fn prefix arg comp transport
     result =
   let entry = global st fn in
@@ -1933,7 +1933,8 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
   in
   let universe =
     match target with
-    | VDef (id, args) when eta_record st id && not (global st id).sealed -> (
+    | VDef (id, args)
+      when (id = source || eta_record st id) && not (global st id).sealed -> (
         match applied_type st (global st id) args with
         | VSort (VUniverse u) -> u
         | _ -> raise Mismatch)

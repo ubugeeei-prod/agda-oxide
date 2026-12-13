@@ -4803,6 +4803,46 @@ let () =
       (fun left right -> call max [ left; right ]),
       fun operand -> call negation [ operand ] )
   in
+  it "should roll back a reflected path if either endpoint disagrees" (fun () ->
+      let st = create () in
+      let add name definition =
+        add_global st ~name ~type_:set ~type_value:set_value definition
+      in
+      let zero = add "i0" (Primitive Interval_zero) in
+      let one = add "i1" (Primitive Interval_one) in
+      let endpoints = { zero; one; min = -1; max = -1 } in
+      let neg = add "neg" (Primitive (Interval_negation endpoints)) in
+      let path_elim = add "apply" (Primitive Path_apply) in
+      st.faces <-
+        { st.faces with endpoints; path = add "PathP" Axiom; path_elim };
+      let x = variable 0 and y = variable 1 in
+      let p = variable 2 and i = variable 3 in
+      let family =
+        VLam (explicit "_", { env = []; body = Def (add "A" Axiom) })
+      in
+      let at left right path point =
+        [ zero_level; family; left; right; path; point ]
+      in
+      let rhs = Eval.apply_global st path_elim (at x y p i) in
+      let reversed = Eval.apply_global st neg [ i ] in
+      let meta = fresh_meta st in
+      let hole = VFlex (meta, spine_of [ x; y; p ]) in
+      (* Solving ?q (~ i) = p i requires ?q to start at y and end at x. *)
+      let solve left right =
+        Unify.assign_path st 4 (spine_of (at left right hole reversed)) rhs
+      in
+      let reject left right =
+        assert_eq ~expected:false (solve left right);
+        assert_eq ~expected:false (meta_solved st meta);
+        equal_int ~expected:0 st.solved;
+        assert_eq ~expected:[] (postponed st)
+      in
+      reject x x;
+      reject y y;
+      assert_eq ~expected:true (solve y x);
+      let solution = Eval.force st hole in
+      assert_eq ~expected:y (Eval.apply st solution (VDef (zero, [])));
+      assert_eq ~expected:x (Eval.apply st solution (VDef (one, []))));
   let transport st =
     let add name definition =
       add_global st ~name ~type_:set ~type_value:set_value definition
