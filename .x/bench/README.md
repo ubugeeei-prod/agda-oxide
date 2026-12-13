@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Recursive constructor inputs](history/2026_12_14_recursive_index/README.md) let logrel-mltt check substitution with an increased diagnostic budget. Median peak RSS rose by 320 KiB on the control.
+
 [Nested loops](history/2026_12_14_nested_loops/README.md) share the remaining budget on each iteration. The native control costs 104 more OCaml bytes per preparation.
 
 [Local synonyms and typed lets](history/2026_12_14_local_synonyms/README.md) add 35 logrel-mltt files. The control used 48 KiB more peak RSS.

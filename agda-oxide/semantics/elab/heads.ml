@@ -2222,6 +2222,38 @@ let postpone_constructor e ctx token ~head ids arguments expected =
     :: e.constructor_obligations;
   term
 
+(* A recursive premise such as [D (tail σ)] cannot determine [σ]
+   by inverting [tail]. Let the application plan compare [D σ] with
+   the goal before checking that premise. The field table is indexed
+   from the end of the entire constructor telescope. *)
+let recursive_index e data forced body =
+  let fields = Array.length forced in
+  let rec premise hidden computed = function
+    | Core.App (fn, arg) ->
+        Core.tick e.Session.core;
+        let computed =
+          computed
+          ||
+          match arg with
+          | Core.App (_, Core.Var i) when i >= 0 && i < hidden ->
+              forced.(fields - hidden + i)
+          | _ -> false
+        in
+        premise hidden computed fn
+    | Core.Def id -> computed && id = data
+    | _ -> false
+  in
+  let rec skip hidden = function
+    | Core.Pi ({ visibility = Core.Implicit; _ }, _, rest) ->
+        Core.tick e.core;
+        skip (hidden + 1) rest
+    | Core.Pi ({ visibility = Core.Explicit; _ }, input, _) when hidden < fields
+      ->
+        premise hidden false input
+    | _ -> false
+  in
+  skip 1 body
+
 (* Check the unique candidate as an ordinary constructor. Only a datatype
    value expected directly in this context supplies its parameters. *)
 let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
@@ -2265,7 +2297,19 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
       constructor_fields ~check ~fixed:(List.length fixed) e ctx id parameters
         arguments
     in
-    if List.exists clause_operand arguments then
+    let indexed =
+      match (type_, arguments, expected) with
+      | ( Core.VPi ({ visibility = Core.Implicit; _ }, _, closure),
+          { Operators.arg_visibility = Core.Explicit; _ } :: _,
+          Core.VDef (data, _) ) -> (
+          let info = Session.constructor_of e id in
+          match info.index_fields with
+          | Some forced when info.datatype = data ->
+              recursive_index e data forced closure.body
+          | _ -> false)
+      | _ -> false
+    in
+    if indexed || List.exists clause_operand arguments then
       check_application ~check ~apply e ctx token (Core.Con id) type_ arguments
         expected
     else

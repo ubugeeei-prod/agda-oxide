@@ -1,0 +1,21 @@
+file	agda	835	reference	cached	native	projection	variant
+BadHidden.agda	42	1	1	1	1	1	WellC with consW {cons var unit} ident
+BadTail.agda	42	1	1	1	1	1	WellC with cons (λ _ → unit) t
+Constant.agda	0	0	0	0	0	0	WellC with tail σ i = var i
+Constructor.agda	0	1	0	0	0	0	WellC with consW (ident)
+Double.agda	0	1	0	0	0	0	WellC with a second Well (tail σ) input and consW ident ident
+HeadBad.agda	42	1	1	1	1	1	Indexed with cons var u
+Hint.agda	0	0	0	0	0	0	WellC with consW {cons var t} ident
+Hole.agda	42	1	1	1	1	1	WellC with consW _
+IndexHint.agda	0	1	1	1	1	1	Indexed with test {u = u} i = extend {A = u} {σ = cons var c} i refl
+IndexHole.agda	42	1	1	1	1	1	Indexed with extend i _
+Indexed.agda	0	1	0	0	0	0	Native positive example
+Lambda.agda	0	1	0	0	0	0	WellC with Well (λ i → cons var t i)
+Match.agda	0	1	0	0	0	0	WellC plus value : (t : T) → test t ≡ consW {cons var t} ident and value t = refl
+Ready.agda	0	0	0	0	0	0	Control with only test, no number
+Tail.agda	0	0	0	0	0	0	Prefix before Well with test : (t : T) → tail (cons var t) ≡ var and test t = refl
+Unused.agda	42	1	1	1	1	1	WellC with test : Nat and test = let x = consW ident in zero
+UnusedHole.agda	42	1	1	1	1	1	WellC with test : Well _ and test = consW ident
+Well.agda	0	0	0	0	0	0	Prefix before consW with test : (t : T) → Well (tail (cons var t)) and test t = ident
+WellC.agda	0	1	0	0	0	0	See README
+WrongPremise.agda	42	1	1	1	1	1	Indexed with cons (λ _ → c) c

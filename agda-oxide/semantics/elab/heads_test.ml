@@ -3,6 +3,49 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "heads" @@ fun it ->
+  it "should check a recursive premise at the hidden index fixed by the result"
+    (fun () ->
+      let source tail head proof =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Fin : Nat → Set where
+  z : ∀ {n} → Fin (suc n)
+  s : ∀ {n} → Fin n → Fin (suc n)
+data T (n : Nat) : Set where
+  var : Fin n → T n
+  c : T n
+data Ctx : Nat → Set where
+  ε : Ctx zero
+  ext : ∀ {n} → Ctx n → T n → Ctx (suc n)
+Sub : Nat → Nat → Set
+Sub m n = Fin n → T m
+cons : ∀ {m n} → Sub m n → T m → Sub m (suc n)
+cons σ t z = t
+cons σ t (s i) = σ i
+tail : ∀ {m n} → Sub m (suc n) → Sub m n
+tail σ i = σ (s i)
+head : ∀ {m n} → Sub m (suc n) → T m
+head σ = σ z
+
+data Well {m : Nat} (Δ : Ctx m) : ∀ {n} → Sub m n → Ctx n → Set where
+  first : ∀ {σ} → Well Δ σ ε
+  extend : ∀ {n} {Γ : Ctx n} {A : T n} {σ : Sub m (suc n)} →
+    Well Δ (tail σ) Γ → head σ ≡ c → Well Δ σ (ext Γ A)
+
+test : ∀ {n} {Γ : Ctx n} {u : T n} → Well Γ var Γ → Well Γ (cons %s %s) (ext Γ u)
+test i = extend i %s
+|}
+          tail head proof
+      in
+      accepts ~bare:true (source "var" "c" "refl");
+      rejects ~bare:true (source "(λ _ → c)" "c" "refl") "!=< Well";
+      rejects ~bare:true (source "var" "u" "refl") "!=< u ≡ c";
+      rejects ~bare:true (source "var" "c" "_") "unsolved metavariable");
   it "should map equality endpoints before checking the transitivity proof"
     (fun () ->
       let prefix =
