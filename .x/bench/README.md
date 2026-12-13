@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Projected paths](history/2026_12_13_projected_paths/README.md)
+checks 413 upstream roots including queues, James and M-types.
+
 [Queues and coalgebras](history/2026_12_13_queue_coalg/README.md)
 checks 403 upstream sources including six new roots.
 

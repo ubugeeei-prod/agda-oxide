@@ -296,6 +296,28 @@ get = local
       accepts ~options (program "f x");
       rejects ~options (program "f") "Bool → Bool !=< Bool";
       rejects ~options (program "missing") "not in scope: missing");
+  it "should check both branches of a natural split after projection" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let line zero successor =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+record R : Set where
+  field run : Nat → Nat
+open R
+refresh : R → R
+run (refresh r) = λ { zero → run r zero ; (suc n) → run r (suc n) }
+test : (r : R) → refresh r ≡ r
+run (test r i) zero = |}
+        ^ zero ^ "\nrun (test r i) (suc n) = " ^ successor ^ "\n"
+      in
+      accepts ~bare:true ~options (line "run r zero" "run r (suc n)");
+      rejects ~bare:true ~options
+        (line "zero" "run r (suc n)")
+        "at the endpoint i0";
+      rejects ~bare:true ~options
+        (line "run r zero" "run r n")
+        "at the endpoint i0");
   it "should check both endpoints of a path defined by projections" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let path last =

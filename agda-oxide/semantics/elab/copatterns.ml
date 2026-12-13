@@ -484,6 +484,43 @@ let plan ~path_field e (ctx : ctx) id name head
                 clauses = List.rev groups.(index);
               })) )
 
+(* A field of a path may have clauses matching its first argument. A
+   generic natural leaves both applications stuck. Replay the two
+   branches only when the field's tree really splits on this binder.
+   Earlier record patterns must be irrefutable. Count environment
+   slots separately from arguments, since aliases and fields add slots. *)
+let splits_natural e auxiliary before data =
+  let rec walk count size last tree =
+    Core.tick e.core;
+    match tree with
+    | Bind rest when count <= before -> walk (count + 1) (size + 1) size rest
+    | Bound (Var _, rest) -> walk count (size + 1) last rest
+    | Split { slot; data = owner; branches; index_refinements = None }
+      when owner = data && count = before + 1 && slot = last ->
+        let covers id fields =
+          let info = Core.constructor_info e.core id in
+          info.datatype = owner
+          &&
+          match Iarray.get branches info.ordinal with
+          | Some (n, _) -> n = fields
+          | None -> false
+        in
+        Iarray.length branches = 2
+        && covers e.core.nat_zero 0 && covers e.core.nat_suc 1
+    | Split { data; branches; index_refinements = None; _ }
+      when Core.eta_record e.core data && Iarray.length branches = 1 -> (
+        match Iarray.get branches 0 with
+        | Some (fields, rest) -> walk count (size + fields) last rest
+        | None -> false)
+    | _ -> false
+  in
+  e.core.nat_zero >= 0 && e.core.nat_suc >= 0
+  && builtin e "NATURAL" = Some data
+  &&
+  match (Core.global e.core auxiliary).definition with
+  | Function { tree = Some tree; _ } -> walk 0 0 (-1) tree
+  | _ -> false
+
 (* Evaluate the compiled clauses directly. Path application at an endpoint
    would return the declared value without consulting any clause. Check
    fields in telescope order, using path eta at a path-valued field. *)
@@ -606,7 +643,27 @@ let check_boundary e head
                                  on each face of their common extent. *)
                               typed ()
                           | _ -> Core.equate e.core ctx.level field target))
-                  | VPi _ -> typed ()
+                  | VPi (binder, input, codomain) -> (
+                      match Core.force e.core input with
+                      | VDef (data, [])
+                        when (not binder.irrelevant)
+                             && splits_natural e auxiliaries.(index)
+                                  (ctx.level + 1) data ->
+                          let check_at (scope : ctx) argument =
+                            Core.equate_argument e.core
+                              ~variable_type:(stack_ fun slot ->
+                                slot_type scope slot)
+                              scope.level
+                              (Core.instantiate e.core codomain argument)
+                              (Core.apply e.core field argument)
+                              (Core.apply e.core target argument) [@nontail]
+                          in
+                          check_at ctx (VLit (Nat 0));
+                          let successor =
+                            VCon (e.core.nat_suc, [ VRigid (ctx.level, []) ])
+                          in
+                          check_at (bind e ctx "" binder input) successor
+                      | _ -> typed ())
                   | _ -> Core.equate e.core ctx.level field target)
               | Some _ ->
                   let fresh = VRigid (ctx.level, []) in

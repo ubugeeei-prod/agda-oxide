@@ -590,6 +590,32 @@ same (suc n) = cong suc |}
       in
       accepts ~options:cubical (congruence ^ "(same n)\n");
       rejects ~options:cubical (congruence ^ "(same (suc n))\n") "!=<");
+  it "should infer an overloaded successor after projecting a recursive path"
+    (fun () ->
+      let source call =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data Fin : Nat → Set where
+  zero : {n : Nat} → Fin (suc n)
+  suc : {n : Nat} → Fin n → Fin (suc n)
+record Cell : Set where
+  constructor cell
+  field val : Nat
+open Cell
+cong : {A : Set} {B : A → Set} {x y : A} (f : (a : A) → B a) (p : x ≡ y) →
+       PathP (λ i → B (p i)) (f x) (f y)
+cong f p i = f (p i)
+lift : {x y : Cell} → val x ≡ val y → x ≡ y
+lift p i = cell (p i)
+same : (n : Nat) → cell n ≡ cell n
+same zero i = cell 0
+same (suc n) = lift (cong suc (cong val |}
+        ^ call ^ "))\n"
+      in
+      Source_cases.accepts ~bare:true ~options:cubical (source "(same n)");
+      Source_cases.rejects ~bare:true ~options:cubical (source "(same (suc n))")
+        "!=<");
   it "should compare nested path applications under eta" (fun () ->
       let square point =
         interval

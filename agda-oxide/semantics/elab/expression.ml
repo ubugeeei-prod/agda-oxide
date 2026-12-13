@@ -750,11 +750,25 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
           unsupported e variable.first
             "a face constraint on something other than an interval variable";
         let slot = ctx.level - 1 - index in
-        (match Core.force core (List.nth ctx.env index) with
-        | VRigid (level, []) when level = slot -> ()
-        | _ ->
-            unsupported e variable.first
-              "a face constraint on a variable that already has a value");
+        (* Decomposing a path constructor gives its interval a named
+           alias. Restrict the original rigid coordinate, so every
+           occurrence of it sees the same endpoint. *)
+        let coordinate =
+          match List.nth ctx.env index with
+          | VRigid (level, [])
+            when level >= 0 && level < slot && slot_bound ctx level
+                 &&
+                 match slot_value ctx level with
+                 | VRigid (actual, []) -> actual = level
+                 | _ -> false ->
+              level
+          | value -> (
+              match Core.force core value with
+              | VRigid (level, []) when level = slot -> slot
+              | _ ->
+                  unsupported e variable.first
+                    "a face constraint on a variable that already has a value")
+        in
         (match Core.force core (slot_type ctx slot) with
         | VDef (id, []) when id = interval -> ()
         | other ->
@@ -770,7 +784,7 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
               unsupported e endpoint.first
                 "a face constraint whose endpoint is not i0 or i1"
         in
-        (slot, positive)
+        (coordinate, positive)
     | _ -> raise (Internal "face constraint")
   in
   (* A face as a sorted list of literals, or [None] when it is empty. *)

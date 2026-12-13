@@ -1,0 +1,15 @@
+Cubical/Codata/M/M.agda	0
+Cubical/Codata/M/M/Base.agda	0
+Cubical/Codata/M/M/Properties.agda	0
+Cubical/Codata/M/itree.agda	0
+Cubical/Codata/M/stream.agda	0
+Cubical/Data/Fin.agda	1
+Cubical/Data/Fin/LehmerCode.agda	1
+Cubical/Data/Fin/Properties.agda	1
+Cubical/Data/Int/Properties.agda	1
+Cubical/Data/Queue.agda	0
+Cubical/Data/Queue/Base.agda	0
+Cubical/Data/Queue/Untruncated2List.agda	0
+Cubical/HITs/FreeAbGroup/Base.agda	1
+Cubical/HITs/James.agda	0
+Cubical/HITs/James/Properties.agda	0

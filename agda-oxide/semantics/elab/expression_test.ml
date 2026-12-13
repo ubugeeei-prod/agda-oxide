@@ -3,6 +3,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should restrict the interval bound by a path constructor" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source endpoint =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+data D : Set where
+  pt : D
+  loop : pt ≡ pt
+f : D → Nat
+f pt = 0
+f (loop i) = primHComp (λ _ → λ { (i = i0) → 0 ; (i = i1) → |}
+        ^ endpoint ^ " }) 0\n"
+      in
+      accepts ~bare:true ~options (source "0");
+      rejects ~bare:true ~options (source "1") "0 != 1 of type Nat";
+      let overlap endpoint =
+        source "0"
+        ^ {|
+g : D → I → Nat
+g pt j = 0
+g (loop i) j = primHComp (λ _ → λ { (i = i0) → 0 ; (i = i1) → 0 ; (j = i1) → |}
+        ^ endpoint ^ " }) 0\n"
+      in
+      accepts ~bare:true ~options (overlap "0");
+      rejects ~bare:true ~options (overlap "1") "0 != 1");
   it "should infer a chain index through an eta record pattern" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source argument =
