@@ -39,3 +39,32 @@ accepted it with `--double-check --no-libraries`. Native tests compare
 the emitted host object against repeated multiplication for every
 input from 0 through 15, including the empty product. At 16 the
 result exceeds the supported range.
+
+## Move the counter between fixed arguments
+
+With the integrated CLI (SHA-256
+`1794b7ae7fc5dbd13a57dda640019c9ebb9389ca09730054652278bdac25f5ff`),
+run the program below. Also move the first formal and its actuals
+to the middle and last positions while preserving the order of the
+other two.
+
+```agda
+{-# OPTIONS --safe --without-K #-}
+module fixed0 where
+import Agda.Builtin.Nat as N
+series : N.Nat → N.Nat → N.Nat → N.Nat
+series N.zero a b = b
+series (N.suc k) a b = N._+_ (N._+_ k a) (series k a b)
+main : N.Nat → N.Nat
+main n = series n (N.suc n) (N._*_ n n)
+```
+
+Agda 2.8.0 accepted all three sources with `--safe --double-check
+--no-libraries --ignore-interfaces`. Run `ag2o run --nat INPUTS FILE`
+and the executable from `ag2o build --nat -o app FILE` on the same
+comma-separated list of 4,096 numbers. For i from 0 to 4095 use
+n = 4096 − ((719 × i) mod 4097). Compare each result to
+n² + n(n + 1) + n(n − 1)/2. All six outputs matched the independent
+decimal results byte for byte (SHA-256
+`b2c2f2d0db4134623e6aba867d487cc63f94362e6eae0079fc4a7082e973858d`).
+Every run on `2,4097` exited with status 3 and empty standard output.
