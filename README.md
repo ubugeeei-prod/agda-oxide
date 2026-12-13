@@ -100,11 +100,11 @@ Cumulative gains use `c4bb382e` for the standard library and Cubical and
 `f1c96972` for agda2hs. The [last five-package run](.x/bench/history/2026_12_12_fixture_compatibility_c4bb382e/README.md)
 at `c4bb382e` accepted 1,717 of 2,919 modules with 57 incomplete checks.
 
-In a [separate run at `4adc75f8`](.x/bench/history/2026_12_13_category_and_primitive_checks/README.md),
-agda-categories improved from **430 to 436 of 502** under a 30-second deadline.
-Of 52 incomplete checks, 32 reached the checker limit and 20 timed out.
-[Longer retries](.x/bench/history/2026_12_13_category_and_primitive_checks/README.md#deadline-retries)
-confirmed 12 further successes, bringing the distinct total to **448 of 502**.
+In a [separate run at `f61b41cb`](.x/bench/history/2026_12_13_category_indices/README.md),
+agda-categories improved from **436 to 442 of 502** under a 30-second deadline.
+Of 52 incomplete checks, 17 reached the checker limit and 35 timed out.
+[Longer retries](.x/bench/history/2026_12_13_category_indices/README.md#deadline-retries)
+confirmed 11 further successes, bringing the distinct total to **453 of 502**.
 [Agda 2.8.0 checked all 502](.x/bench/history/2026_12_13_category_and_primitive_checks/README.md#upstream-source-check)
 with the same standard library.
 
