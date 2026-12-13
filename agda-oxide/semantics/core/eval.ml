@@ -1,17 +1,15 @@
-open Term
-
 let ascii_digit scalar = scalar >= 0x30 && scalar <= 0x39
 
 let character_property property scalar =
   match property with
-  | Lower -> Unicode.is_lower scalar
-  | Digit -> ascii_digit scalar
-  | Alpha -> Unicode.is_alpha scalar
-  | Space -> Unicode.is_space scalar
-  | Ascii -> scalar < 0x80
-  | Latin1 -> scalar < 0x100
-  | Print -> Unicode.is_print scalar
-  | Hex_digit ->
+  | Term.Lower -> Unicode.is_lower scalar
+  | Term.Digit -> ascii_digit scalar
+  | Term.Alpha -> Unicode.is_alpha scalar
+  | Term.Space -> Unicode.is_space scalar
+  | Term.Ascii -> scalar < 0x80
+  | Term.Latin1 -> scalar < 0x100
+  | Term.Print -> Unicode.is_print scalar
+  | Term.Hex_digit ->
       let lowered = scalar lor 0x20 in
       ascii_digit scalar || (lowered >= 0x61 && lowered <= 0x66)
 
@@ -50,8 +48,8 @@ let display_character scalar =
 let display_string st bytes ~start =
   let stop = String.length bytes in
   let length = stop - start in
-  charge st 2;
-  charge st length;
+  Term.charge st 2;
+  Term.charge st length;
   let skip position =
     if position >= stop then position
     else
@@ -80,12 +78,12 @@ let display_string st bytes ~start =
             String.length escape - decoded.#width
             + if needs_separator decoded.#scalar next then 2 else 0
           in
-          charge st added;
+          Term.charge st added;
           size next (extra + added)
   in
   let extra = size start 0 in
   if length > Sys.max_string_length - extra - 2 then
-    raise (Resource_exhausted Literal);
+    raise (Term.Resource_exhausted Term.Literal);
   let output = Bytes.create (length + extra + 2) in
   Bytes.unsafe_set output 0 '"';
   let rec copy position start target =
@@ -121,9 +119,9 @@ let display_string st bytes ~start =
   else copy start start 1;
   Bytes.unsafe_to_string output
 
-let string_to_list st { nil; cons } bytes ~start =
+let string_to_list st { Term.nil; Term.cons } bytes ~start =
   let length = String.length bytes in
-  charge st (length - start);
+  Term.charge st (length - start);
   let rec first_byte position =
     if
       position > start
@@ -135,41 +133,46 @@ let string_to_list st { nil; cons } bytes ~start =
     if stop = start then tail
     else (
       (* Each scalar retains a kernel literal, a constructor and its fields. *)
-      charge st 16;
+      Term.charge st 16;
       let position = first_byte (stop - 1) in
       let decoded = Utf8.decode bytes ~offset:position in
       if decoded.#scalar < 0 || position + decoded.#width <> stop then
-        raise (Internal "invalid UTF-8 in a checked string");
-      prepend position (VCon (cons, [ tail; VLit (Character decoded.#scalar) ])))
+        raise (Term.Internal "invalid UTF-8 in a checked string");
+      prepend position
+        (Term.VCon (cons, [ tail; Term.VLit (Term.Character decoded.#scalar) ])))
   in
-  prepend length (VCon (nil, []))
+  prepend length (Term.VCon (nil, []))
 
 (* A level as a term: the maximum of its shifted atoms and its constant. *)
 let level_term constant atoms =
   let rec successor term count =
-    if count = 0 then term else successor (App (Def level_suc, term)) (count - 1)
+    if count = 0 then term
+    else successor (Term.App (Term.Def Term.level_suc, term)) (count - 1)
   in
   let append left (atom, offset) =
-    App (App (Def level_max, left), successor atom offset)
+    Term.App (Term.App (Term.Def Term.level_max, left), successor atom offset)
   in
   match atoms with
   | (atom, offset) :: rest when constant <= 0 ->
       List.fold_left append (successor atom offset) rest
-  | _ -> List.fold_left append (successor (Def level_zero) constant) atoms
+  | _ ->
+      List.fold_left append
+        (successor (Term.Def Term.level_zero) constant)
+        atoms
 
 let rec literal_branch st cases fallback literal lower upper =
   if lower >= upper then fallback
   else (
-    tick st;
+    Term.tick st;
     let middle = lower + ((upper - lower) / 2) in
     let key, branch = Iarray.unsafe_get cases middle in
     (match (literal, key) with
-    | Text (left, start), Text (right, other_start) ->
+    | Term.Text (left, start), Term.Text (right, other_start) ->
         let length = String.length left - start in
         if length >= 64 && length = String.length right - other_start then
-          charge st (length lsr 6)
+          Term.charge st (length lsr 6)
     | _ -> ());
-    let order = compare_literals literal key in
+    let order = Term.compare_literals literal key in
     if order = 0 then branch
     else if order < 0 then literal_branch st cases fallback literal lower middle
     else literal_branch st cases fallback literal (middle + 1) upper)
@@ -180,27 +183,34 @@ let rec literal_branch st cases fallback literal lower upper =
    stuck without trying the remaining rules. *)
 type rewrite_match = Matched | Unmatched | Waiting of int | Undecided
 
-let[@inline] rewriting_active st = Iarray.length st.rewriting.heads <> 0
+let[@inline] rewriting_active st = Iarray.length st.Term.rewriting.heads <> 0
 
 let with_operand_capture ?omega_quotation st ~quotation ~return (action @ local)
     =
-  let previous = st.operand_capture in
+  let previous = st.Term.operand_capture in
   st.operand_capture <-
     Some
-      { quotation; omega_quotation; return; operands = [||]; next_operand = 0 };
+      {
+        Term.quotation;
+        Term.omega_quotation;
+        Term.return;
+        Term.operands = [||];
+        Term.next_operand = 0;
+      };
   Fun.protect ~finally:(fun () -> st.operand_capture <- previous) action
 
 let same_operand_key left right =
   match (left, right) with
-  | Application_operand left, Application_operand right -> left == right
-  | Bound_operand left, Bound_operand right -> left == right
+  | Term.Application_operand left, Term.Application_operand right ->
+      left == right
+  | Term.Bound_operand left, Term.Bound_operand right -> left == right
   | _ -> false
 
 let find_operand st key =
-  match st.operand_capture with
+  match st.Term.operand_capture with
   | None -> None
   | Some capture ->
-      let capacity = Array.length capture.operands in
+      let capacity = Array.length capture.Term.operands in
       let rec search left index =
         if left = 0 then None
         else
@@ -214,16 +224,16 @@ let find_operand st key =
       search capacity capture.next_operand
 
 let captured_operand st computation =
-  find_operand st (Application_operand computation)
+  find_operand st (Term.Application_operand computation)
 
-let captured_binding st env = find_operand st (Bound_operand env)
+let captured_binding st env = find_operand st (Term.Bound_operand env)
 
 let remember_operand st capture key operand =
-  tick st;
+  Term.tick st;
   (* TC computations are normally consumed in evaluation order. A bounded
      window keeps the source of recent calls without retaining an entire
      metaprogram's evaluation history. *)
-  if Array.length capture.operands = 0 then
+  if Array.length capture.Term.operands = 0 then
     capture.operands <- Array.make 64 None;
   let index = capture.next_operand in
   capture.operands.(index) <- Some (key, operand);
@@ -231,20 +241,20 @@ let remember_operand st capture key operand =
     (if index + 1 = Array.length capture.operands then 0 else index + 1)
 
 let captures_operation st capture id =
-  (id = capture.quotation || Some id = capture.return)
-  && rewrite_rules_for st id = []
+  (id = capture.Term.quotation || Some id = capture.return)
+  && Term.rewrite_rules_for st id = []
 
 let captures_omega st capture id =
-  Some id = capture.omega_quotation && rewrite_rules_for st id = []
+  Some id = capture.Term.omega_quotation && Term.rewrite_rules_for st id = []
 
 let captures_operand st capture = function
-  | App (App (Def id, _), _) -> captures_operation st capture id
-  | App (Def id, _) -> captures_omega st capture id
+  | Term.App (Term.App (Term.Def id, _), _) -> captures_operation st capture id
+  | Term.App (Term.Def id, _) -> captures_omega st capture id
   | _ -> false
 
 let captures_continuation st capture id = function
-  | [ EApp _; EApp _ ] -> captures_operation st capture id
-  | [ EApp _ ] -> captures_omega st capture id
+  | [ Term.EApp _; Term.EApp _ ] -> captures_operation st capture id
+  | [ Term.EApp _ ] -> captures_omega st capture id
   | _ -> false
 
 (* Terms that a Kan reduction builds, written with variables as OCaml
@@ -252,8 +262,8 @@ let captures_continuation st capture id = function
    number of binders above it. Its other free variables are the values that
    [capture] records, which [Build.environment] lists in order. *)
 module Build = struct
-  type t = { mutable captured : value list; mutable count : int }
-  type built = int -> term
+  type t = { mutable captured : Term.value list; mutable count : int }
+  type built = int -> Term.term
 
   let create () = { captured = []; count = 0 }
 
@@ -261,59 +271,77 @@ module Build = struct
     let index = builder.count in
     builder.captured <- value :: builder.captured;
     builder.count <- index + 1;
-    fun depth -> Var (depth + index)
+    fun depth -> Term.Var (depth + index)
 
   let environment builder = List.rev builder.captured
-  let global id : built = fun _ -> Def id
-  let ( <@> ) fn argument : built = fun depth -> App (fn depth, argument depth)
+  let global id : built = fun _ -> Term.Def id
+
+  let ( <@> ) fn argument : built =
+   fun depth -> Term.App (fn depth, argument depth)
+
   let applied fn arguments = List.fold_left ( <@> ) fn arguments
 
   let lambda ?(irrelevant = false) name body : built =
    fun depth ->
-    let variable : built = fun inner -> Var (inner - depth - 1) in
-    Lam ({ (Term.explicit name) with irrelevant }, body variable (depth + 1))
+    let variable : built = fun inner -> Term.Var (inner - depth - 1) in
+    Term.Lam
+      ({ (Term.explicit name) with Term.irrelevant }, body variable (depth + 1))
 end
+
+let ( <@> ) = Build.( <@> )
 
 (* Only a saturated primitive on a PathP carrier can be observed
    at a point this way. Never reinterpret a projection spine. *)
 let path_composition st head spine =
-  match (st.globals.(head).definition, spine) with
-  | ( Primitive (Kan (Homogeneous_composition, _)),
-      [ EApp _; EApp _; EApp _; EApp (VDef (p, [ _; _; _; _ ])); EApp _ ] ) ->
+  match (st.Term.globals.(head).Term.definition, spine) with
+  | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)),
+      [
+        Term.EApp _;
+        Term.EApp _;
+        Term.EApp _;
+        Term.EApp (Term.VDef (p, [ _; _; _; _ ]));
+        Term.EApp _;
+      ] ) ->
       p = st.faces.path && st.faces.path_elim >= 0 && st.faces.union >= 0
   | _ -> false
 
 type interval_view =
-  | Interval_endpoint of primitive
-  | Interval_meet of value * value
-  | Interval_join of value * value
-  | Interval_complement of value
+  | Interval_endpoint of Term.primitive
+  | Interval_meet of Term.value * Term.value
+  | Interval_join of Term.value * Term.value
+  | Interval_complement of Term.value
   | Interval_atom
 
 (* Retain the interval arguments in the same order as ordinary fields,
    newest first. At a face, path application has already selected the
    specified endpoint instead of leaving this constructor in the interior. *)
 type constructor_faces =
-  | Line_faces of value * value * value
-  | Square_faces of value * value
-  | Higher_faces of value list
+  | Line_faces of Term.value * Term.value * Term.value
+  | Square_faces of Term.value * Term.value
+  | Higher_faces of Term.value list
 
 let direct_path_constructor st = function
-  | VDef (head, [ EApp j; EApp path; EApp y; EApp x; _; _ ])
-    when st.globals.(head).definition = Primitive Path_apply -> (
+  | Term.VDef
+      (head, [ Term.EApp j; Term.EApp path; Term.EApp y; Term.EApp x; _; _ ])
+    when st.Term.globals.(head).Term.definition = Term.Primitive Term.Path_apply
+    -> (
       match path with
-      | VCon (id, fields) -> Some (id, j :: fields, Line_faces (j, x, y))
-      | VDef (inner, [ EApp i; EApp (VCon (id, fields)); _; _; _; _ ])
+      | Term.VCon (id, fields) -> Some (id, j :: fields, Line_faces (j, x, y))
+      | Term.VDef
+          ( inner,
+            [ Term.EApp i; Term.EApp (Term.VCon (id, fields)); _; _; _; _ ] )
         when inner = head ->
           Some (id, j :: i :: fields, Square_faces (i, j))
-      | VDef (inner, [ EApp k; EApp path; _; _; _; _ ]) when inner = head ->
+      | Term.VDef (inner, [ Term.EApp k; Term.EApp path; _; _; _; _ ])
+        when inner = head ->
           (* Walk towards the constructor, collecting coordinates in source
              order. Only the branch environment stores them newest first. *)
           let rec collect coordinates = function
-            | VDef (id, [ EApp i; EApp path; _; _; _; _ ]) when id = head ->
-                tick st;
+            | Term.VDef (id, [ Term.EApp i; Term.EApp path; _; _; _; _ ])
+              when id = head ->
+                Term.tick st;
                 collect (i :: coordinates) path
-            | VCon (id, fields) ->
+            | Term.VCon (id, fields) ->
                 Some
                   ( id,
                     List.rev_append coordinates fields,
@@ -328,11 +356,11 @@ let direct_path_constructor st = function
    Keep promotion local to this evaluator and keyed by the original tree. *)
 let family_plan cache id tree =
   let slot = id land 15 in
-  match cache.slots.(slot) with
-  | Some plan as saved when plan.tree == tree -> saved
+  match cache.Term.slots.(slot) with
+  | Some plan as saved when plan.Term.tree == tree -> saved
   | Some _ -> None
   | None ->
-      let saved = Some { tree; calls = 0; native = None } in
+      let saved = Some { Term.tree; Term.calls = 0; Term.native = None } in
       cache.slots.(slot) <- saved;
       saved
 
@@ -340,8 +368,8 @@ let family_plan cache id tree =
    before looking up the chosen global in the current kernel state. *)
 let select_family cache plan no yes high =
   let target = if high then yes else no in
-  cache.hits <- cache.hits + 1;
-  if cache.mode = Native && plan.calls < 8 then (
+  cache.Term.hits <- cache.Term.hits + 1;
+  if cache.mode = Term.Native && plan.Term.calls < 8 then (
     plan.calls <- plan.calls + 1;
     if plan.calls = 8 then
       plan.native <- Word_select.compile ~if_false:no ~if_true:yes);
@@ -355,16 +383,18 @@ let select_family cache plan no yes high =
       else -1
 
 let family_target st cache id tree = function
-  | VCon (constructor, [])
-    when (not st.rewriting.constructor_heads)
+  | Term.VCon (constructor, [])
+    when (not st.Term.rewriting.constructor_heads)
          && (constructor = st.bool_false || constructor = st.bool_true) -> (
       let global = st.globals.(id) in
-      match (global.call_plan, global.type_) with
-      | ( Family_call { source; data; no; yes },
-          Pi (_, Def domain, Sort (Universe _)) )
+      match (global.Term.call_plan, global.type_) with
+      | ( Term.Family_call { source; data; no; yes },
+          Term.Pi (_, Term.Def domain, Term.Sort (Term.Universe _)) )
         when source == tree && data = domain -> (
-          let info = constructor_info st constructor in
-          if info.datatype <> data || (info.ordinal <> 0 && info.ordinal <> 1)
+          let info = Term.constructor_info st constructor in
+          if
+            info.Term.datatype <> data
+            || (info.ordinal <> 0 && info.ordinal <> 1)
           then -1
           else
             match family_plan cache id tree with
@@ -382,56 +412,65 @@ module Case_projection = struct
   (* Most evaluated definitions have no such leaf. Classify them without
      allocating a symbolic environment on cache collisions. *)
   let rec terminal budget = function
-    | (Bind next | Bound (Var _, next)) when budget > 0 ->
+    | (Term.Bind next | Term.Bound (Term.Var _, next)) when budget > 0 ->
         terminal (budget - 1) next
     | tree -> tree
 
   let returns_variable = function
     | Some (fields, branch) when fields >= 0 && fields <= limit -> (
-        match terminal limit branch with Body (Var _) -> true | _ -> false)
+        match terminal limit branch with
+        | Term.Body (Term.Var _) -> true
+        | _ -> false)
     | _ -> false
 
   let compile tree =
     let rec bindings env size arity tree finish =
       match tree with
-      | Bind next when size < limit ->
-          bindings (Argument arity :: env) (size + 1) (arity + 1) next finish
-      | Bound (Var i, next) when size < limit && i >= 0 && i < size ->
+      | Term.Bind next when size < limit ->
+          bindings
+            (Term.Argument arity :: env)
+            (size + 1) (arity + 1) next finish
+      | Term.Bound (Term.Var i, next) when size < limit && i >= 0 && i < size ->
           bindings (List.nth env i :: env) (size + 1) arity next finish
       | _ -> finish env size arity tree
     in
     bindings [] 0 0 tree (fun env size arity -> function
-      | Split { slot; data; branches; _ }
+      | Term.Split { slot; data; branches; _ }
         when slot >= 0 && slot < size && Iarray.length branches <= limit -> (
           let arm = function
             | Some (fields, branch) when fields >= 0 && fields <= limit - size
               ->
                 let env =
-                  List.init fields (fun i -> Constructor_field i) @ env
+                  List.init fields (fun i -> Term.Constructor_field i) @ env
                 in
                 bindings env (size + fields) arity branch (fun env size arity ->
                   function
-                  | Body (Var i) when i >= 0 && i < size ->
-                      Some { arity; fields; result = List.nth env i }
+                  | Term.Body (Term.Var i) when i >= 0 && i < size ->
+                      Some
+                        {
+                          Term.arity;
+                          Term.fields;
+                          Term.result = List.nth env i;
+                        }
                   | _ -> None)
             | _ -> None
           in
           match List.nth env (size - 1 - slot) with
-          | Argument argument ->
+          | Term.Argument argument ->
               let arms = Iarray.map arm branches in
               if Iarray.exists Option.is_some arms then
-                Some { argument; datatype = data; arms }
+                Some { Term.argument; Term.datatype = data; Term.arms }
               else None
-          | Constructor_field _ -> None)
+          | Term.Constructor_field _ -> None)
       | _ -> None)
 
   let plan cache id tree =
-    let slot = id land (Array.length cache.trees - 1) in
+    let slot = id land (Array.length cache.Term.trees - 1) in
     if cache.trees.(slot) == tree then cache.plans.(slot)
     else
       let plan =
         match terminal limit tree with
-        | Split { branches; _ }
+        | Term.Split { branches; _ }
           when Iarray.length branches <= limit
                && Iarray.exists returns_variable branches ->
             compile tree
@@ -447,45 +486,46 @@ module Case_projection = struct
     | x :: rest -> if i = 0 then This x else get rest (i - 1)
 
   let arm st plan arguments constructor =
-    let info = constructor_info st constructor in
+    let info = Term.constructor_info st constructor in
     if
-      info.datatype <> plan.datatype
+      info.Term.datatype <> plan.Term.datatype
       || info.ordinal < 0
       || info.ordinal >= Iarray.length plan.arms
     then Null
     else
       match Iarray.get plan.arms info.ordinal with
       | Some arm
-        when arm.fields = info.fields
+        when arm.Term.fields = info.fields
              && List.compare_length_with arguments arm.arity = 0 ->
           This arm
       | _ -> Null
 
   let reduce st cache id tree arguments =
-    if st.rewriting.constructor_heads || List.is_empty arguments then Null
+    if st.Term.rewriting.constructor_heads || List.is_empty arguments then Null
     else
       match plan cache id tree with
       | None -> Null
       | Some plan -> (
-          match get arguments plan.argument with
-          | This (VCon (constructor, fields)) -> (
+          match get arguments plan.Term.argument with
+          | This (Term.VCon (constructor, fields)) -> (
               match arm st plan arguments constructor with
-              | This arm when List.compare_length_with fields arm.fields = 0
-                -> (
+              | This arm
+                when List.compare_length_with fields arm.Term.fields = 0 -> (
                   match arm.result with
-                  | Argument i -> This (List.nth arguments i)
-                  | Constructor_field i -> This (List.nth fields i))
+                  | Term.Argument i -> This (List.nth arguments i)
+                  | Term.Constructor_field i -> This (List.nth fields i))
               | _ -> Null)
-          | This (VLit ((Nat _ | Wide_nat _) as n))
+          | This (Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n))
             when st.nat_zero >= 0 && st.nat_suc >= 0 -> (
-              let zero = natural_zero n in
+              let zero = Term.natural_zero n in
               match
                 arm st plan arguments (if zero then st.nat_zero else st.nat_suc)
               with
-              | This arm when arm.fields = if zero then 0 else 1 -> (
+              | This arm when arm.Term.fields = if zero then 0 else 1 -> (
                   match arm.result with
-                  | Argument i -> This (List.nth arguments i)
-                  | Constructor_field _ -> This (VLit (natural_pred n)))
+                  | Term.Argument i -> This (List.nth arguments i)
+                  | Term.Constructor_field _ ->
+                      This (Term.VLit (Term.natural_pred n)))
               | _ -> Null)
           | _ -> Null)
 end
@@ -493,46 +533,49 @@ end
 (* Integer conversion first computes the exact magnitude. In particular,
    adding one after converting a negsuc payload can double-round. *)
 let natural_float = function
-  | Nat n -> float_of_int n
-  | Wide_nat n -> float_of_string (Wide.to_string n)
-  | _ -> raise (Internal "expected a natural number")
+  | Term.Nat n -> float_of_int n
+  | Term.Wide_nat n -> float_of_string (Term.Wide.to_string n)
+  | _ -> raise (Term.Internal "expected a natural number")
 
 let integer_float negative magnitude =
   if not negative then natural_float magnitude
   else
     match magnitude with
-    | Wide_nat n -> (
-        match Wide.add n one with
+    | Term.Wide_nat n -> (
+        match Term.Wide.add n Term.one with
         | None -> -0x1p128
-        | Some n -> -.float_of_string (Wide.to_string n))
-    | _ -> -.natural_float (natural_add magnitude (Nat 1))
+        | Some n -> -.float_of_string (Term.Wide.to_string n))
+    | _ -> -.natural_float (Term.natural_add magnitude (Term.Nat 1))
 
 let integer_value ids n =
-  if n < 0 then VCon (ids.negsuc, [ VLit (Nat (-1 - n)) ])
-  else VCon (ids.pos, [ VLit (Nat n) ])
+  if n < 0 then Term.VCon (ids.Term.negsuc, [ Term.VLit (Term.Nat (-1 - n)) ])
+  else Term.VCon (ids.pos, [ Term.VLit (Term.Nat n) ])
 
 let integral_float ids x =
   if abs_float x < 0x1p62 then integer_value ids (int_of_float x)
   else if x = -0x1p128 then
-    VCon
-      ( ids.negsuc,
+    Term.VCon
+      ( ids.Term.negsuc,
         [
-          VLit (natural_result (Wide.of_digits ~radix:16 (String.make 32 'f')));
+          Term.VLit
+            (Term.natural_result
+               (Term.Wide.of_digits ~radix:16 (String.make 32 'f')));
         ] )
-  else if abs_float x >= 0x1p128 then raise (Resource_exhausted Literal)
+  else if abs_float x >= 0x1p128 then
+    raise (Term.Resource_exhausted Term.Literal)
   else
     let n =
-      natural_result
-        (Wide.of_digits ~radix:10 (Printf.sprintf "%.0f" (abs_float x)))
+      Term.natural_result
+        (Term.Wide.of_digits ~radix:10 (Printf.sprintf "%.0f" (abs_float x)))
     in
-    if x < 0. then VCon (ids.negsuc, [ VLit (natural_pred n) ])
-    else VCon (ids.pos, [ VLit n ])
+    if x < 0. then Term.VCon (ids.negsuc, [ Term.VLit (Term.natural_pred n) ])
+    else Term.VCon (ids.pos, [ Term.VLit n ])
 
 let rounded_float mode x =
   match mode with
-  | Floor -> floor x
-  | Ceiling -> ceil x
-  | Nearest_even ->
+  | Term.Floor -> floor x
+  | Term.Ceiling -> ceil x
+  | Term.Nearest_even ->
       let lower = floor x in
       let fraction = x -. lower in
       if fraction < 0.5 || (fraction = 0.5 && mod_float lower 2. = 0.) then
@@ -549,7 +592,9 @@ let decode_float x =
   normalize (int_of_float (ldexp fraction 53)) (exponent - 53)
 
 let float_ratio ids pair x =
-  let ratio numerator denominator = VCon (pair, [ denominator; numerator ]) in
+  let ratio numerator denominator =
+    Term.VCon (pair, [ denominator; numerator ])
+  in
   let small = integer_value ids in
   if Float.is_nan x then ratio (small 0) (small 0)
   else if Float.is_infinite x then
@@ -564,7 +609,8 @@ let float_ratio ids pair x =
    argument and [rest] starts at the first surplus argument. *)
 let rec curried_leaf body last rest distance =
   match (body, rest) with
-  | Lam (_, inner), next :: more -> curried_leaf inner next more (distance + 1)
+  | Term.Lam (_, inner), next :: more ->
+      curried_leaf inner next more (distance + 1)
   | _ -> #(body, last, rest, distance)
 
 (* [tail] is the original list suffix returned by [curried_leaf]. *)
@@ -579,18 +625,20 @@ let rec bind_prefix env arguments tail =
    The general case tree is always valid for an unclassified definition. *)
 let[@inline] direct_case_entry mode plan rest =
   match mode with
-  | Uncached -> true
-  | Families _ -> (
-      match plan with Family_call _ -> not (List.is_empty rest) | _ -> true)
-  | Projections _ -> false
+  | Term.Uncached -> true
+  | Term.Families _ -> (
+      match plan with
+      | Term.Family_call _ -> not (List.is_empty rest)
+      | _ -> true)
+  | Term.Projections _ -> false
 
 (* Only Bind consumes an argument without observing it. Stop at the first
    other node, or at the first binder that still needs an argument. *)
 let rec bind_call tree env size arguments =
   match (tree, arguments) with
-  | Bind (Bind tree), a :: b :: rest ->
+  | Term.Bind (Term.Bind tree), a :: b :: rest ->
       bind_call tree (b :: a :: env) (size + 2) rest
-  | Bind tree, a :: rest -> bind_call tree (a :: env) (size + 1) rest
+  | Term.Bind tree, a :: rest -> bind_call tree (a :: env) (size + 1) rest
   | _ -> #(tree, env, size, arguments)
 
 (* [remaining] counts available arguments after the outer lambda. A partial
@@ -599,11 +647,11 @@ let rec applied_leaf body remaining =
   if remaining = 0 then This body
   else
     match body with
-    | Lam (_, inner) -> (
+    | Term.Lam (_, inner) -> (
         if remaining = 1 then This inner
         else
           match inner with
-          | Lam (_, leaf) -> applied_leaf leaf (remaining - 2)
+          | Term.Lam (_, leaf) -> applied_leaf leaf (remaining - 2)
           | _ -> Null)
     | _ -> Null
 
@@ -621,7 +669,7 @@ let[@tail_mod_cons] rec slice_spine values tail =
   if values == tail then []
   else
     match values with
-    | value :: more -> EApp value :: slice_spine more tail
+    | value :: more -> Term.EApp value :: slice_spine more tail
     | [] -> assert false
 
 (* Reconstruct the ordinary collector state at the first gap or other head.
@@ -634,7 +682,8 @@ let rec collect_slice values tail rest =
   | [] -> assert false
 
 let[@inline] slice_variable supplied count captured slot =
-  if slot < count then lookup supplied slot else lookup captured (slot - count)
+  if slot < count then Term.lookup supplied slot
+  else Term.lookup captured (slot - count)
 
 let rec field_argument remaining argument rest =
   if remaining = 0 then #(This argument, rest)
@@ -647,10 +696,10 @@ let rec field_argument remaining argument rest =
    gap, nonvariable or missing slot for the ordinary application collector. *)
 let[@zero_alloc] rec variable_run head tail next =
   match (head, tail) with
-  | App (fn, Var slot), _ :: more when slot = next -> (
+  | Term.App (fn, Term.Var slot), _ :: more when slot = next -> (
       let next = next + 1 in
       match (fn, more) with
-      | App (inner, Var slot), _ :: rest when slot = next ->
+      | Term.App (inner, Term.Var slot), _ :: rest when slot = next ->
           variable_run inner rest (next + 1)
       | _ -> #(fn, more, next))
   | _ -> #(head, tail, next)
@@ -659,22 +708,25 @@ let[@zero_alloc] rec variable_run head tail next =
    splitting on its first argument exposes successors of a literal prefix
    independently of the second argument. *)
 let left_addition st id =
-  st.nat_suc >= 0 && id >= 0 && id < st.global_count
+  st.Term.nat_suc >= 0 && id >= 0 && id < st.global_count
   &&
-  match st.globals.(id).definition with
-  | Function
+  match st.globals.(id).Term.definition with
+  | Term.Function
       {
-        builtin = Some Nat_plus;
-        tree =
-          Some (Bind (Split { slot = 0; _ } | Bind (Split { slot = 0; _ })));
+        Term.builtin = Some Term.Nat_plus;
+        Term.tree =
+          Some
+            (Term.Bind
+              ( Term.Split { slot = 0; _ }
+              | Term.Bind (Term.Split { slot = 0; _ }) ));
         _;
       } ->
-      rewrite_rules_for st id = []
+      Term.rewrite_rules_for st id = []
   | _ -> false
 
 let offset id count tail =
-  if natural_zero count then tail
-  else VDef (id, [ EApp tail; EApp (VLit count) ])
+  if Term.natural_zero count then tail
+  else Term.VDef (id, [ Term.EApp tail; Term.EApp (Term.VLit count) ])
 
 (* A set bit marks an environment slot read under [depth] binders,
    including arguments of unsolved metas. Bound both the walk and the
@@ -685,34 +737,37 @@ let term_slots depth body =
     else
       let remaining = remaining - 1 in
       match term with
-      | Var index when index >= depth ->
+      | Term.Var index when index >= depth ->
           let slot = index - depth in
           if slot >= Sys.int_size - 1 then #(0, -1)
           else #(remaining, mask lor (1 lsl slot))
-      | Var _ | Def _ | Con _ | Lit _ | Meta _
-      | Sort
-          ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-          | Level_universe | Size_universe ) ->
+      | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _
+      | Term.Sort
+          ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+          | Term.Interval_universe | Term.Level_universe | Term.Size_universe )
+        ->
           #(remaining, mask)
-      | Proj (value, _, _)
-      | Sort (Universe value | Proposition value | Strict value) ->
+      | Term.Proj (value, _, _)
+      | Term.Sort
+          (Term.Universe value | Term.Proposition value | Term.Strict value) ->
           collect depth remaining mask value
-      | App (head, argument) ->
+      | Term.App (head, argument) ->
           let #(remaining, mask) = collect depth remaining mask head in
           collect depth remaining mask argument
-      | Lam ({ tactic = None; _ }, body) ->
+      | Term.Lam ({ Term.tactic = None; _ }, body) ->
           collect (depth + 1) remaining mask body
-      | Pi ({ tactic = None; transport_levels; _ }, domain, body) ->
+      | Term.Pi ({ Term.tactic = None; Term.transport_levels; _ }, domain, body)
+        ->
           let #(remaining, mask) =
             match transport_levels with
-            | Open_levels (d, c) ->
+            | Term.Open_levels (d, c) ->
                 let #(remaining, mask) = collect depth remaining mask d in
                 collect depth remaining mask c
             | _ -> #(remaining, mask)
           in
           let #(remaining, mask) = collect depth remaining mask domain in
           collect (depth + 1) remaining mask body
-      | Lam _ | Pi _ -> #(0, -1)
+      | Term.Lam _ | Term.Pi _ -> #(0, -1)
   in
   let #(_, mask) = collect depth 64 0 body in
   mask
@@ -724,30 +779,32 @@ let closure_slots body = term_slots 1 body
 let pair_field st id spine field projection =
   let rec saturated remaining = function
     | [] -> remaining = 1
-    | EApp _ :: tail when remaining > 1 -> saturated (remaining - 1) tail
+    | Term.EApp _ :: tail when remaining > 1 -> saturated (remaining - 1) tail
     | _ -> false
   in
   let ready helper =
-    let g = st.globals.(helper) in
-    (not g.sealed)
+    let g = st.Term.globals.(helper) in
+    (not g.Term.sealed)
     &&
     match g.definition with
-    | Function { tree = Some _; builtin = None; _ } -> true
+    | Term.Function { Term.tree = Some _; Term.builtin = None; _ } -> true
     | _ -> false
   in
   let g = st.globals.(id) in
-  match (g.call_plan, g.definition) with
-  | Pair_call plan, Function { tree = Some tree; builtin = None; _ }
+  match (g.Term.call_plan, g.definition) with
+  | ( Term.Pair_call plan,
+      Term.Function { Term.tree = Some tree; Term.builtin = None; _ } )
     when tree == plan.source && (not g.sealed)
          && (field = 0 || field = 1)
          && saturated plan.arity spine -> (
       let owner = st.globals.(plan.record) in
-      match owner.definition with
-      | Datatype info
-        when (not owner.sealed) && info.record && info.defined && info.eta
+      match owner.Term.definition with
+      | Term.Datatype info
+        when (not owner.sealed) && info.Term.record && info.defined && info.eta
              && Array.length info.projections = 2
              && info.projections.(field) = projection
-             && (not (irrelevant_field info 0 || irrelevant_field info 1))
+             && (not
+                   (Term.irrelevant_field info 0 || Term.irrelevant_field info 1))
              && ready plan.first && ready plan.second ->
           if field = 0 then plan.first else plan.second
       | _ -> -1)
@@ -759,23 +816,24 @@ let pair_field st id spine field projection =
    application. The target still has to pass [pair_field]. *)
 let forwarded_pair st id spine =
   let rec arguments index arity = function
-    | App (fn, Var i) when i = index && index < arity ->
+    | Term.App (fn, Term.Var i) when i = index && index < arity ->
         arguments (index + 1) arity fn
-    | Def target when index = arity && target >= 0 && target < st.global_count
-      ->
+    | Term.Def target
+      when index = arity && target >= 0 && target < st.Term.global_count ->
         target
     | _ -> -1
   in
   let rec parameters count tree supplied =
     match (tree, supplied) with
-    | Bind rest, EApp _ :: tail when count < 31 ->
+    | Term.Bind rest, Term.EApp _ :: tail when count < 31 ->
         parameters (count + 1) rest tail
-    | Bind (Body body), [] -> arguments 0 (count + 1) body
+    | Term.Bind (Term.Body body), [] -> arguments 0 (count + 1) body
     | _ -> -1
   in
   let g = st.globals.(id) in
-  match g.definition with
-  | Function { tree = Some tree; builtin = None; _ } when not g.sealed ->
+  match g.Term.definition with
+  | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+    when not g.sealed ->
       parameters 0 tree spine
   | _ -> -1
 
@@ -794,8 +852,8 @@ module Recent = struct
     mutable remaining : int;
     mutable cursors : int array;
     mutable levels : int array;
-    mutable values : value array;
-    mutable terms : term array;
+    mutable values : Term.value array;
+    mutable terms : Term.term array;
   }
 
   let create ?(solution = -1) () =
@@ -811,8 +869,8 @@ module Recent = struct
   let start ?(buckets = buckets) table =
     table.cursors <- Array.make buckets 0;
     table.levels <- Array.make (buckets * ways) (-1);
-    table.values <- Array.make (buckets * ways) (VLit (Nat 0));
-    table.terms <- Array.make (buckets * ways) (Var 0)
+    table.values <- Array.make (buckets * ways) (Term.VLit (Term.Nat 0));
+    table.terms <- Array.make (buckets * ways) (Term.Var 0)
 
   let bucket level value = Hashtbl.hash value lxor level land (buckets - 1)
 
@@ -822,7 +880,8 @@ module Recent = struct
     x == y
     ||
     match (x, y) with
-    | VLam (a, c), VLam (b, d) -> a == b && c.body == d.body && c.env == d.env
+    | Term.VLam (a, c), Term.VLam (b, d) ->
+        a == b && c.Term.body == d.Term.body && c.env == d.env
     | _ -> false
 
   let find table bucket level value =
@@ -849,9 +908,9 @@ end
    result under the same counter. Globals are fixed during one operand
    evaluation or conversion. *)
 let with_record_lines st (check @ local) =
-  let cache = st.scope in
+  let cache = st.Term.scope in
   if
-    cache.opening_at < 0 && st.operand_capture = None
+    cache.Term.opening_at < 0 && st.operand_capture = None
     && not (rewriting_active st)
   then (
     cache.opening_at <- st.solved;
@@ -880,7 +939,7 @@ let with_record_lines st (check @ local) =
 
 (* A callback inside the scope can temporarily capture syntax. *)
 let[@inline] can_reuse_opening st =
-  st.scope.opening_at = st.solved
+  st.Term.scope.opening_at = st.solved
   && st.operand_capture = None
   && not (rewriting_active st)
 
@@ -888,17 +947,18 @@ let[@inline] can_reuse_opening st =
    of a projection. Validate the field plan before evaluating any part
    of the body. Stop at the same arity limit as [compile_call]. *)
 let rec pending_field st count = function
-  | App (fn, _) when count < 31 -> pending_field st (count + 1) fn
-  | Def id when id >= 0 && id < st.global_count -> (
+  | Term.App (fn, _) when count < 31 -> pending_field st (count + 1) fn
+  | Term.Def id when id >= 0 && id < st.Term.global_count -> (
       let global = st.globals.(id) in
-      match (global.call_plan, global.definition) with
-      | ( (Field_call plan as call),
-          Function { tree = Some (Bind tree); builtin = None; _ } )
+      match (global.Term.call_plan, global.definition) with
+      | ( (Term.Field_call plan as call),
+          Term.Function
+            { Term.tree = Some (Term.Bind tree); Term.builtin = None; _ } )
         when count = plan.remaining_binders
              && tree == plan.after_first && not global.sealed ->
           call
-      | _ -> Ordinary_call)
-  | _ -> Ordinary_call
+      | _ -> Term.Ordinary_call)
+  | _ -> Term.Ordinary_call
 
 (* If f 0 (suc m) p returns a constructor and f (suc n) (suc m) p
    tail-calls f n m with any third argument, then f n m p returns the
@@ -906,47 +966,57 @@ let rec pending_field st count = function
    Require the checked case tree, including both predecessor aliases. *)
 let descending_result st id =
   let successor data slot = function
-    | Bind
-        (Split
+    | Term.Bind
+        (Term.Split
           {
             slot = position;
             data = head;
-            branches = [: _; Some (1, Bound (Var 0, Bind (Body body))) :];
+            branches =
+              [:
+                _; Some (1, Term.Bound (Term.Var 0, Term.Bind (Term.Body body)));
+              :];
             _;
           })
       when position = slot && head = data ->
         This body
     | _ -> Null
   in
-  if id < 0 || st.nat_zero < 0 || st.nat_suc < 0 then -1
+  if id < 0 || st.Term.nat_zero < 0 || st.nat_suc < 0 then -1
   else
-    match st.globals.(id).definition with
-    | Function
+    match st.globals.(id).Term.definition with
+    | Term.Function
         {
-          builtin = None;
-          tree =
+          Term.builtin = None;
+          Term.tree =
             Some
-              (Bind
-                (Split
+              (Term.Bind
+                (Term.Split
                   {
                     slot = 0;
                     data;
                     branches =
-                      [: Some (0, at_zero); Some (1, Bound (Var 0, at_suc)) :];
+                      [:
+                        Some (0, at_zero);
+                        Some (1, Term.Bound (Term.Var 0, at_suc));
+                      :];
                     _;
                   }));
           _;
         }
-      when (not st.globals.(id).sealed)
-           && (constructor_info st st.nat_zero).datatype = data
-           && (constructor_info st st.nat_zero).ordinal = 0
-           && (constructor_info st st.nat_suc).datatype = data
-           && (constructor_info st st.nat_suc).ordinal = 1 -> (
+      when (not st.globals.(id).Term.sealed)
+           && (Term.constructor_info st st.nat_zero).Term.datatype = data
+           && (Term.constructor_info st st.nat_zero).Term.ordinal = 0
+           && (Term.constructor_info st st.nat_suc).Term.datatype = data
+           && (Term.constructor_info st st.nat_suc).Term.ordinal = 1 -> (
         (* Both successors bind a field and its alias. In the recursive
            branch the last binder is the unused accumulator, so the two
            predecessors are four and one slots away. *)
         match (successor data 1 at_zero, successor data 3 at_suc) with
-        | This (Con result), This (App (App (App (Def fn, Var 4), Var 1), _))
+        | ( This (Term.Con result),
+            This
+              (Term.App
+                (Term.App (Term.App (Term.Def fn, Term.Var 4), Term.Var 1), _))
+          )
           when fn = id ->
             result
         | _ -> -1)
@@ -959,11 +1029,11 @@ let descending_result st id =
    leaf before reducing the entire common successor prefix. *)
 let diagonal_leaf st id body =
   let successor data slot = function
-    | Split
+    | Term.Split
         {
           slot = selected;
           data = owner;
-          branches = [: _; Some (1, Bound (Var 0, next)) :];
+          branches = [: _; Some (1, Term.Bound (Term.Var 0, next)) :];
           _;
         }
       when selected = slot && owner = data ->
@@ -971,23 +1041,28 @@ let diagonal_leaf st id body =
     | _ -> Null
   in
   if
-    st.nat_zero < 0 || st.nat_suc < 0
-    || st.call_inference <> Unique
+    st.Term.nat_zero < 0 || st.nat_suc < 0
+    || st.call_inference <> Term.Unique
     || st.operand_capture <> None || rewriting_active st
-    || st.globals.(id).sealed
+    || st.globals.(id).Term.sealed
   then false
   else
-    match st.globals.(id).definition with
-    | Function { tree = Some (Bind (Bind next)); builtin = None; _ } -> (
-        let zero = constructor_info st st.nat_zero in
-        let suc = constructor_info st st.nat_suc in
-        zero.ordinal = 0 && suc.ordinal = 1
+    match st.globals.(id).Term.definition with
+    | Term.Function
+        {
+          Term.tree = Some (Term.Bind (Term.Bind next));
+          Term.builtin = None;
+          _;
+        } -> (
+        let zero = Term.constructor_info st st.nat_zero in
+        let suc = Term.constructor_info st st.nat_suc in
+        zero.Term.ordinal = 0 && suc.Term.ordinal = 1
         && zero.datatype = suc.datatype
         &&
         match successor zero.datatype 1 next with
         | This inner -> (
             match successor zero.datatype 0 inner with
-            | This (Body leaf) -> leaf == body
+            | This (Term.Body leaf) -> leaf == body
             | _ -> false)
         | Null -> false)
     | _ -> false
@@ -1000,14 +1075,16 @@ module Constructor_tag = struct
   let require cond = if not cond then raise Unknown
 
   let ordinary st d =
-    let g = global st d in
-    match g.definition with
-    | Datatype info when info.defined && not (g.sealed || info.record) -> info
+    let g = Term.global st d in
+    match g.Term.definition with
+    | Term.Datatype info when info.Term.defined && not (g.sealed || info.record)
+      ->
+        info
     | _ -> raise Unknown
 
   let rec target st count = function
-    | Pi (_, _, body) when count > 0 ->
-        tick st;
+    | Term.Pi (_, _, body) when count > 0 ->
+        Term.tick st;
         target st (count - 1) body
     | ty when count = 0 -> ty
     | _ -> raise Unknown
@@ -1017,25 +1094,27 @@ module Constructor_tag = struct
      Inspect the result of each telescope to exclude path constructors. *)
   let points st d info =
     let rec applied n = function
-      | Def h -> h = d && n = 0
-      | App (t, _) when n > 0 ->
-          tick st;
+      | Term.Def h -> h = d && n = 0
+      | Term.App (t, _) when n > 0 ->
+          Term.tick st;
           applied (n - 1) t
       | _ -> false
     in
-    require (Array.length info.constructors <= 32 && info.parameters <= 62);
-    (match target st (info.parameters + info.indices) (global st d).type_ with
-    | Sort (Universe _) -> ()
+    require (Array.length info.Term.constructors <= 32 && info.parameters <= 62);
+    (match
+       target st (info.parameters + info.indices) (Term.global st d).Term.type_
+     with
+    | Term.Sort (Term.Universe _) -> ()
     | _ -> raise Unknown);
     Array.iter
       (fun c ->
-        let meta = constructor_info st c in
-        let arity = meta.parameters + meta.fields in
-        require (arity <= 64 && not (global st c).sealed);
-        let result = target st arity (global st c).type_ in
+        let meta = Term.constructor_info st c in
+        let arity = meta.Term.parameters + meta.fields in
+        require (arity <= 64 && not (Term.global st c).Term.sealed);
+        let result = target st arity (Term.global st c).Term.type_ in
         match (info.indices, result) with
         | 0, t -> require (applied meta.parameters t)
-        | 2, App (App (head, Var x), Var y)
+        | 2, Term.App (Term.App (head, Term.Var x), Term.Var y)
           when meta.fields >= 2 && x = meta.fields - 1 && y = meta.fields - 2 ->
             require (applied meta.parameters head)
         | _ -> raise Unknown)
@@ -1043,20 +1122,22 @@ module Constructor_tag = struct
 
   let indexed st d =
     let info = ordinary st d in
-    require (info.indices = 2);
+    require (info.Term.indices = 2);
     points st d info
 
   let root st f =
-    let g = global st f in
-    match g.definition with
-    | Function { tree = Some t; builtin = None; _ } when not g.sealed -> t
+    let g = Term.global st f in
+    match g.Term.definition with
+    | Term.Function { Term.tree = Some t; Term.builtin = None; _ }
+      when not g.sealed ->
+        t
     | _ -> raise Unknown
 
   let rec split st k = function
-    | Bind t when k < 64 ->
-        tick st;
+    | Term.Bind t when k < 64 ->
+        Term.tick st;
         split st (k + 1) t
-    | Split { slot; data; branches; _ } when k > 0 && slot = k - 1 ->
+    | Term.Split { slot; data; branches; _ } when k > 0 && slot = k - 1 ->
         (k, data, branches)
     | _ -> raise Unknown
 
@@ -1064,21 +1145,21 @@ module Constructor_tag = struct
      context. Only accept a constant solution or its exact eta expansion. *)
   let constructor st fn =
     let rec constant count = function
-      | Lam (_, body) when count > 0 ->
-          tick st;
+      | Term.Lam (_, body) when count > 0 ->
+          Term.tick st;
           constant (count - 1) body
-      | Con c when count = 0 -> c
-      | Lam (_, App (Con c, Var 0)) when count = 0 -> c
+      | Term.Con c when count = 0 -> c
+      | Term.Lam (_, Term.App (Term.Con c, Term.Var 0)) when count = 0 -> c
       | _ -> raise Unknown
     in
     let rec parameters n = function
-      | App (head, Var _) when n < 32 ->
-          tick st;
+      | Term.App (head, Term.Var _) when n < 32 ->
+          Term.tick st;
           parameters (n + 1) head
-      | Con c when n = 0 -> c
-      | Meta m when n > 0 -> (
-          match st.metas.(m).solution with
-          | Some (VLam (_, { body; _ })) -> constant (n - 1) body
+      | Term.Con c when n = 0 -> c
+      | Term.Meta m when n > 0 -> (
+          match st.Term.metas.(m).Term.solution with
+          | Some (Term.VLam (_, { Term.body; _ })) -> constant (n - 1) body
           | _ -> raise Unknown)
       | _ -> raise Unknown
     in
@@ -1089,40 +1170,40 @@ module Constructor_tag = struct
      in the last two slots and no intervening case split. *)
   let applies st prefix =
     let rec exact n = function
-      | Bind t when n > 0 -> exact (n - 1) t
-      | Body (App (Var 1, Var 0)) -> n = 0
+      | Term.Bind t when n > 0 -> exact (n - 1) t
+      | Term.Body (Term.App (Term.Var 1, Term.Var 0)) -> n = 0
       | _ -> false
     in
     let rec call n = function
-      | App (fn, _) when n < 16 ->
-          tick st;
+      | Term.App (fn, _) when n < 16 ->
+          Term.tick st;
           call (n + 1) fn
-      | Def id -> exact (n + 2) (root st id)
+      | Term.Def id -> exact (n + 2) (root st id)
       | _ -> false
     in
     call 0 prefix
 
   let select ?(through_apply = false) st d branches c extra result =
-    let ci = constructor_info st c in
-    require (ci.datatype = d && not (global st c).sealed);
+    let ci = Term.constructor_info st c in
+    require (ci.Term.datatype = d && not (Term.global st c).Term.sealed);
     let rec leaf n extra t =
       if n = 0 then raise Unknown;
-      tick st;
+      Term.tick st;
       match t with
-      | Bound (Var _, t) -> leaf (n - 1) extra t
-      | Bind t when extra > 0 -> leaf (n - 1) (extra - 1) t
-      | Body body when extra = 0 ->
+      | Term.Bound (Term.Var _, t) -> leaf (n - 1) extra t
+      | Term.Bind t when extra > 0 -> leaf (n - 1) (extra - 1) t
+      | Term.Body body when extra = 0 ->
           let rec head n = function
-            | App (App (prefix, fn), _)
+            | Term.App (Term.App (prefix, fn), _)
               when through_apply && n = 0 && applies st prefix ->
-                head 1 (Con (constructor st fn))
-            | App (t, _) when n < 64 ->
-                tick st;
+                head 1 (Term.Con (constructor st fn))
+            | Term.App (t, _) when n < 64 ->
+                Term.tick st;
                 head (n + 1) t
-            | Con c
-              when (constructor_info st c).datatype = result
-                   && (constructor_info st c).fields = n
-                   && not (global st c).sealed ->
+            | Term.Con c
+              when (Term.constructor_info st c).Term.datatype = result
+                   && (Term.constructor_info st c).Term.fields = n
+                   && not (Term.global st c).Term.sealed ->
                 c
             | _ -> raise Unknown
           in
@@ -1134,15 +1215,16 @@ module Constructor_tag = struct
     | _ -> raise Unknown
 
   let candidate st data = function
-    | VBlocked (f, _, blocker) when blocker = rigid && f >= 0 -> (
-        let n = (datatype_info st data).indices in
+    | Term.VBlocked (f, _, blocker) when blocker = Term.rigid && f >= 0 -> (
+        let n = (Term.datatype_info st data).Term.indices in
         (n = 0 || n = 2)
         &&
-        match (global st f).definition with
-        | Function { tree = Some _; _ } -> true
+        match (Term.global st f).Term.definition with
+        | Term.Function { Term.tree = Some _; _ } -> true
         | _ -> false)
-    | VDef (f, _) ->
-        f = st.faces.transport && (datatype_info st data).indices = 2
+    | Term.VDef (f, _) ->
+        f = st.Term.faces.transport
+        && (Term.datatype_info st data).Term.indices = 2
     | _ -> false
 end
 
@@ -1153,49 +1235,62 @@ type readback_query =
 
 let rec eval st env term =
   match term with
-  | Var index -> lookup env index
-  | Def id -> global_value st id
-  | Con id -> if id = st.nat_zero then VLit (Nat 0) else VCon (id, [])
-  | Meta id -> (
-      match st.metas.(id).solution with
+  | Term.Var index -> Term.lookup env index
+  | Term.Def id -> global_value st id
+  | Term.Con id ->
+      if id = st.Term.nat_zero then Term.VLit (Term.Nat 0)
+      else Term.VCon (id, [])
+  | Term.Meta id -> (
+      match st.metas.(id).Term.solution with
       | Some value -> value
-      | None -> VFlex (id, []))
-  | Lam (binder, body) -> VLam (binder, { env; body })
-  | Pi (binder, domain, body) -> VPi (binder, eval st env domain, { env; body })
+      | None -> Term.VFlex (id, []))
+  | Term.Lam (binder, body) -> Term.VLam (binder, { Term.env; Term.body })
+  | Term.Pi (binder, domain, body) ->
+      Term.VPi (binder, eval st env domain, { Term.env; Term.body })
   (* A dependent path family [fun i -> B (p i)] can become constant
      after solving B. Only skip the checked argument if a bounded walk
      proves that the lambda never reads its binding. *)
-  | App
-      ( Var index,
-        (App (App (App (App (App (App (Def id, _), _), _), _), _), _) as operand)
-      )
+  | Term.App
+      ( Term.Var index,
+        (Term.App
+           ( Term.App
+               ( Term.App
+                   (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _),
+                 _ ),
+             _ ) as operand) )
     when id >= 0 && id = st.faces.path_elim && st.operand_capture = None
          && not (rewriting_active st) ->
       let fn =
-        match lookup env index with VFlex _ as v -> force st v | v -> v
+        match Term.lookup env index with
+        | Term.VFlex _ as v -> force st v
+        | v -> v
       in
       let argument =
         match fn with
-        | VLam (_, c) when term_slots 0 c.body land 1 = 0 -> VDef (erased, [])
+        | Term.VLam (_, c) when term_slots 0 c.Term.body land 1 = 0 ->
+            Term.VDef (Term.erased, [])
         | _ -> eval st env operand
       in
       apply st fn argument
   (* Readback can share both occurrences of a large argument. In this
      binary call they are evaluated consecutively in the same environment.
      Preserve both argument positions, even when the function is stuck. *)
-  | App (App ((Def _ as fn), (App _ as x)), y)
+  | Term.App (Term.App ((Term.Def _ as fn), (Term.App _ as x)), y)
     when x == y && st.operand_capture = None && not (rewriting_active st) ->
       let arg = eval st env x in
       eval_application_from st env env 0 fn arg [ arg ]
-  | App (App (head, Var previous), Var index)
+  | Term.App (Term.App (head, Term.Var previous), Term.Var index)
     when previous = index + 1
-         && st.operand_capture = None && st.call_inference = Unique -> (
+         && st.operand_capture = None
+         && st.call_inference = Term.Unique -> (
       let supplied = drop_variables env index in
       match supplied with
       | _ :: _ :: tail -> eval_variable_call st env supplied tail index head
-      | _ -> raise (Internal "unbound variable"))
-  | App ((App (App (Def id, a), b) as fn), (App _ as arg))
-    when st.call_inference = Unique && st.operand_capture = None
+      | _ -> raise (Term.Internal "unbound variable"))
+  | Term.App
+      ((Term.App (Term.App (Term.Def id, a), b) as fn), (Term.App _ as arg))
+    when st.call_inference = Term.Unique
+         && st.operand_capture = None
          && not (rewriting_active st) -> (
       let result = descending_result st id in
       if result < 0 then eval_application st env fn (eval st env arg) []
@@ -1203,41 +1298,42 @@ let rec eval st env term =
         let y = eval st env b in
         let x = eval st env a in
         match (x, y) with
-        | VLit ((Nat _ | Wide_nat _) as n), VLit ((Nat _ | Wide_nat _) as m)
-          when compare_literals n m < 0 ->
-            tick st;
-            eval st [] (Con result)
+        | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n),
+            Term.VLit ((Term.Nat _ | Term.Wide_nat _) as m) )
+          when Term.compare_literals n m < 0 ->
+            Term.tick st;
+            eval st [] (Term.Con result)
         | _ -> apply_global st id [ x; y; eval st env arg ])
-  | App (fn, operand) -> (
+  | Term.App (fn, operand) -> (
       (* Most operands are variables: read them without the stack check,
          poll, and dispatch that a call to [eval] pays on entry. *)
       let argument =
         match operand with
-        | Var index -> lookup env index
+        | Term.Var index -> Term.lookup env index
         | _ -> eval st env operand
       in
       match st.operand_capture with
       | Some capture when captures_operand st capture fn ->
           let computation = eval_application st env fn argument [] in
-          remember_operand st capture (Application_operand computation)
-            { env; body = operand };
+          remember_operand st capture (Term.Application_operand computation)
+            { Term.env; Term.body = operand };
           computation
       | _ -> (
           match fn with
-          | App _ | Def _ -> eval_application st env fn argument []
+          | Term.App _ | Term.Def _ -> eval_application st env fn argument []
           | _ -> apply st (eval st env fn) argument))
-  | Proj (Var slot, field, projection) ->
-      project st (lookup env slot) field projection
-  | Proj (Proj (App ((Proj _ as fn), arg), i, p), j, q)
+  | Term.Proj (Term.Var slot, field, projection) ->
+      project st (Term.lookup env slot) field projection
+  | Term.Proj (Term.Proj (Term.App ((Term.Proj _ as fn), arg), i, p), j, q)
     when st.operand_capture = None && not (rewriting_active st) ->
       project_application st env fn arg i p j q
-  | Proj (App ((Proj _ as fn), arg), i, p)
+  | Term.Proj (Term.App ((Term.Proj _ as fn), arg), i, p)
     when st.operand_capture = None && not (rewriting_active st) ->
       project_application st env fn arg i p (-1) (-1)
-  | Proj (record, field, projection) ->
+  | Term.Proj (record, field, projection) ->
       project st (eval st env record) field projection
-  | Sort sort -> VSort (eval_sort st env sort)
-  | Lit literal -> VLit literal
+  | Term.Sort sort -> Term.VSort (eval_sort st env sort)
+  | Term.Lit literal -> Term.VLit literal
 
 (* Observe one or two fields immediately after applying a projected
    function. Each fused body consumes its ordinary depth and step. A
@@ -1251,19 +1347,19 @@ and project_application st env fn arg i p j q =
      projection removes that wrapper. Select a visible helper on the image
      while preserving the original function on every fallback. *)
   match fn with
-  | VDef (id, spine) | VCall (_, _, VDef (id, spine)) ->
+  | Term.VDef (id, spine) | Term.VCall (_, _, Term.VDef (id, spine)) ->
       let select first =
-        let args = arguments_of (EApp arg :: spine) in
+        let args = arguments_of (Term.EApp arg :: spine) in
         let second = if j < 0 then -1 else pair_field st first spine j q in
-        enter st;
-        tick st;
+        Term.enter st;
+        Term.tick st;
         if second < 0 then (
           let value = apply_global st first args in
-          st.depth <- st.depth - 1;
+          st.Term.depth <- st.depth - 1;
           finish value)
         else (
-          enter st;
-          tick st;
+          Term.enter st;
+          Term.tick st;
           let value = apply_global st second args in
           st.depth <- st.depth - 2;
           value)
@@ -1275,8 +1371,8 @@ and project_application st env fn arg i p j q =
         let first = if target < 0 then -1 else pair_field st target spine i p in
         if first < 0 then ordinary ()
         else (
-          enter st;
-          tick st;
+          Term.enter st;
+          Term.tick st;
           let value = select first in
           st.depth <- st.depth - 1;
           value)
@@ -1289,17 +1385,18 @@ and eval_variable_call st env supplied tail index head =
   let count = next - index in
   let result =
     match head with
-    | Meta id -> eval_meta_slice st id supplied tail count
-    | Def id -> (
+    | Term.Meta id -> eval_meta_slice st id supplied tail count
+    | Term.Def id -> (
         (* A saturated field call needs only the record at the head of [supplied]. *)
-        let global = st.globals.(id) in
-        match global.call_plan with
-        | Field_call plan when plan.remaining_binders = count - 1 -> (
+        let global = st.Term.globals.(id) in
+        match global.Term.call_plan with
+        | Term.Field_call plan when plan.remaining_binders = count - 1 -> (
             match global.definition with
-            | Function { tree = Some (Bind tree); builtin = None; _ }
+            | Term.Function
+                { Term.tree = Some (Term.Bind tree); Term.builtin = None; _ }
               when tree == plan.after_first ->
-                enter st;
-                tick st;
+                Term.enter st;
+                Term.tick st;
                 let value =
                   project st (List.hd supplied) plan.field plan.projection
                 in
@@ -1316,29 +1413,31 @@ and eval_variable_call st env supplied tail index head =
       eval_application_from st env tail next head first rest
 
 and eval_meta_slice st id supplied tail count =
-  match st.metas.(id).solution with
-  | None -> This (VFlex (id, slice_spine supplied tail))
-  | Some (VLam (_, closure)) -> (
-      match applied_leaf closure.body (count - 1) with
+  match st.Term.metas.(id).Term.solution with
+  | None -> This (Term.VFlex (id, slice_spine supplied tail))
+  | Some (Term.VLam (_, closure)) -> (
+      match applied_leaf closure.Term.body (count - 1) with
       | Null -> Null
       | This body ->
-          enter st;
+          Term.enter st;
           let value =
             match body with
-            | Var slot -> slice_variable supplied count closure.env slot
-            | Proj (Var slot, field, projection) ->
+            | Term.Var slot -> slice_variable supplied count closure.env slot
+            | Term.Proj (Term.Var slot, field, projection) ->
                 project st
                   (slice_variable supplied count closure.env slot)
                   field projection
             (* These operands read a single slot and never capture its binding cell. *)
-            | App ((Def _ as head), Var slot) ->
+            | Term.App ((Term.Def _ as head), Term.Var slot) ->
                 eval_application st [] head
                   (slice_variable supplied count closure.env slot)
                   []
-            | Sort (Universe (Var slot)) ->
-                VSort
-                  (VUniverse (slice_variable supplied count closure.env slot))
-            | Def _ | Con _ | Lit _ | Meta _ -> eval st [] body
+            | Term.Sort (Term.Universe (Term.Var slot)) ->
+                Term.VSort
+                  (Term.VUniverse
+                     (slice_variable supplied count closure.env slot))
+            | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _ ->
+                eval st [] body
             | _ -> eval st (bind_slice supplied tail closure.env) body
           in
           st.depth <- st.depth - 1;
@@ -1346,28 +1445,35 @@ and eval_meta_slice st id supplied tail count =
   | Some _ -> Null
 
 and eval_sort st env = function
-  | Universe level -> VUniverse (eval st env level)
-  | Proposition level -> VProposition (eval st env level)
-  | Omega level -> VOmega level
-  | Strict level -> VStrict (eval st env level)
-  | Strict_omega level -> VStrict_omega level
-  | Proposition_omega level -> VProposition_omega level
-  | Interval_universe -> VInterval_universe
-  | Level_universe ->
-      if st.level_universe then VLevel_universe else VUniverse zero_level
-  | Size_universe -> VSize_universe
+  | Term.Universe level -> Term.VUniverse (eval st env level)
+  | Term.Proposition level -> Term.VProposition (eval st env level)
+  | Term.Omega level -> Term.VOmega level
+  | Term.Strict level -> Term.VStrict (eval st env level)
+  | Term.Strict_omega level -> Term.VStrict_omega level
+  | Term.Proposition_omega level -> Term.VProposition_omega level
+  | Term.Interval_universe -> Term.VInterval_universe
+  | Term.Level_universe ->
+      if st.Term.level_universe then Term.VLevel_universe
+      else Term.VUniverse Term.zero_level
+  | Term.Size_universe -> Term.VSize_universe
 
 (* Hold the first argument separately. Neutral globals can build their
    retained spine directly, without boxing that argument in a temporary list. *)
 and eval_application st env head first rest =
-  if st.faces.path < 0 then eval_application_from st env env 0 head first rest
+  if st.Term.faces.path < 0 then
+    eval_application_from st env env 0 head first rest
   else
     match head with
-    | App (App (App (App (App (Def id, level), family), left), right), path)
+    | Term.App
+        ( Term.App
+            ( Term.App (Term.App (Term.App (Term.Def id, level), family), left),
+              right ),
+          path )
       when st.operand_capture = None
            && (not (rewriting_active st))
-           && (not st.globals.(id).sealed)
-           && st.globals.(id).definition = Primitive Path_apply ->
+           && (not st.globals.(id).Term.sealed)
+           && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply
+      ->
         eval_path st env id level family left right path first rest
     | _ -> eval_application_from st env env 0 head first rest
 
@@ -1376,10 +1482,10 @@ and eval_application st env head first rest =
    its type and endpoints. Keep the original arguments except when
    forcing the path exposes a constructor needed by a later split. *)
 and eval_path st env id level family left right path first rest =
-  tick st;
+  Term.tick st;
   let point = force st first in
   match interval_endpoint st point with
-  | Some Interval_zero -> apply_all st (eval st env left) rest
+  | Some Term.Interval_zero -> apply_all st (eval st env left) rest
   | Some _ -> apply_all st (eval st env right) rest
   | None -> (
       let original = eval st env path in
@@ -1391,7 +1497,7 @@ and eval_path st env id level family left right path first rest =
           let left = eval st env left in
           let family = eval st env family in
           let level = eval st env level in
-          let stored = match path with VCon _ -> path | _ -> original in
+          let stored = match path with Term.VCon _ -> path | _ -> original in
           interval_stuck id
             (level :: family :: left :: right :: stored :: first :: rest)
             [ point; path ])
@@ -1401,7 +1507,7 @@ and eval_path st env id level family left right path first rest =
    Read each ascending run in one pass, restarting for earlier slots. *)
 and eval_application_from st env tail next head first rest =
   match head with
-  | App (fn, Var index) -> (
+  | Term.App (fn, Term.Var index) -> (
       let cursor =
         if index = next then tail
         else if index > next then drop_variables tail (index - next)
@@ -1410,36 +1516,37 @@ and eval_application_from st env tail next head first rest =
       match cursor with
       | value :: tail ->
           eval_application_from st env tail (index + 1) fn value (first :: rest)
-      | [] -> raise (Internal "unbound variable"))
-  | App (fn, argument) ->
+      | [] -> raise (Term.Internal "unbound variable"))
+  | Term.App (fn, argument) ->
       let argument = eval st env argument in
       eval_application_from st env tail next fn argument (first :: rest)
-  | Def id -> (
-      let global = st.globals.(id) in
-      match global.definition with
-      | Function _ when st.call_inference <> Unique ->
+  | Term.Def id -> (
+      let global = st.Term.globals.(id) in
+      match global.Term.definition with
+      | Term.Function _ when st.call_inference <> Term.Unique ->
           apply_global st id (first :: rest)
-      | Function { tree = Some (Bind tree); builtin = None; _ }
+      | Term.Function
+          { Term.tree = Some (Term.Bind tree); Term.builtin = None; _ }
         when direct_case_entry st.evaluation global.call_plan rest ->
           (* The collector already holds [first] outside [rest]. A body can
              use its bindings immediately. Other nodes can get stuck or
              rewrite and need the original call, including surplus arguments. *)
-          enter st;
+          Term.enter st;
           let value =
             match global.call_plan with
-            | Field_call plan when plan.after_first == tree -> (
+            | Term.Field_call plan when plan.after_first == tree -> (
                 let #(record, surplus) =
                   field_argument plan.remaining_binders first rest
                 in
                 match record with
                 | This record ->
-                    tick st;
+                    Term.tick st;
                     apply_all st
                       (project st record plan.field plan.projection)
                       surplus
                 | Null ->
                     let all = first :: rest in
-                    stuck_run st id all (VDef (id, spine_of all)))
+                    stuck_run st id all (Term.VDef (id, Term.spine_of all)))
             | _ -> (
                 match rest with
                 | [] ->
@@ -1450,30 +1557,30 @@ and eval_application_from st env tail next head first rest =
                       bind_call tree [ first ] 1 rest
                     in
                     match leaf with
-                    | Body body -> case_body st body env surplus
+                    | Term.Body body -> case_body st body env surplus
                     | _ -> run st id leaf env size surplus (first :: rest)))
           in
           st.depth <- st.depth - 1;
           value
-      | Primitive Level_suc when rest = [] -> level_successor st first
-      | Primitive Level_max as definition -> (
+      | Term.Primitive Term.Level_suc when rest = [] -> level_successor st first
+      | Term.Primitive Term.Level_max as definition -> (
           match rest with
           | [ right ] -> level_maximum st first right
           | _ -> apply_definition st id definition (first :: rest))
-      | (Axiom | Datatype _) as definition when rewriting_active st ->
+      | (Term.Axiom | Term.Datatype _) as definition when rewriting_active st ->
           apply_definition st id definition (first :: rest)
-      | Axiom | Datatype _ ->
+      | Term.Axiom | Term.Datatype _ ->
           (* Without rewrite rules, nothing is live across the spine. *)
-          VDef
+          Term.VDef
             ( id,
               List.fold_left
-                (fun spine value -> EApp value :: spine)
-                [ EApp first ] rest )
+                (fun spine value -> Term.EApp value :: spine)
+                [ Term.EApp first ] rest )
       | definition -> apply_definition st id definition (first :: rest))
   (* A plain constructor conses each operand onto its fields. Build
      the final field list directly, leaving numeral forcing to [apply]. *)
-  | Con id when id <> st.nat_zero && id <> st.nat_suc ->
-      VCon (id, List.rev_append rest [ first ])
+  | Term.Con id when id <> st.nat_zero && id <> st.nat_suc ->
+      Term.VCon (id, List.rev_append rest [ first ])
   | _ -> apply_from st (eval st env head) first rest
 
 (* A restart at slot zero needs no traversal. For a gap, skip four cells
@@ -1486,41 +1593,41 @@ and[@zero_alloc] drop_variables env n =
     | _ :: tail when n = 1 -> tail
     | _ :: _ :: tail when n = 2 -> tail
     | _ :: _ :: _ :: tail when n = 3 -> tail
-    | _ -> raise (Internal "unbound variable")
+    | _ -> raise (Term.Internal "unbound variable")
 
 and global_value st id =
-  match st.globals.(id).definition with
-  | Function { constant = Some value; _ } -> value
-  | Function _ -> apply_global st id []
-  | Primitive Level_zero -> zero_level
-  | Axiom when rewriting_active st -> rewrite st id [] (VDef (id, []))
-  | _ -> VDef (id, [])
+  match st.Term.globals.(id).Term.definition with
+  | Term.Function { Term.constant = Some value; _ } -> value
+  | Term.Function _ -> apply_global st id []
+  | Term.Primitive Term.Level_zero -> Term.zero_level
+  | Term.Axiom when rewriting_active st -> rewrite st id [] (Term.VDef (id, []))
+  | _ -> Term.VDef (id, [])
 
 and remember_call st id spine result =
-  if st.call_inference <> Unique then (
-    tick st;
-    let result = match result with VCall (_, _, v) -> v | _ -> result in
-    VCall (id, spine, result))
+  if st.Term.call_inference <> Term.Unique then (
+    Term.tick st;
+    let result = match result with Term.VCall (_, _, v) -> v | _ -> result in
+    Term.VCall (id, spine, result))
   else result
 
 and apply_global st id arguments =
-  let definition = st.globals.(id).definition in
+  let definition = st.Term.globals.(id).Term.definition in
   let value = apply_definition st id definition arguments in
   match definition with
-  | Function _
-    when st.call_inference <> Unique
+  | Term.Function _
+    when st.call_inference <> Term.Unique
          && arguments <> [] && st.operand_capture = None ->
-      charge st (List.length arguments);
-      remember_call st id (spine_of arguments) value
+      Term.charge st (List.length arguments);
+      remember_call st id (Term.spine_of arguments) value
   | _ -> value
 
 and apply_definition st id definition arguments =
   match definition with
-  | Function fn -> (
-      match fn.tree with
+  | Term.Function fn -> (
+      match fn.Term.tree with
       | None ->
           stuck_run st id arguments
-            (VBlocked (id, spine_of arguments, undefined id))
+            (Term.VBlocked (id, Term.spine_of arguments, Term.undefined id))
       | Some tree -> (
           let fast =
             match fn.builtin with
@@ -1530,52 +1637,55 @@ and apply_definition st id definition arguments =
           match fast with
           | This value -> value
           | Null ->
-              enter st;
+              Term.enter st;
               let value =
-                match (st.evaluation, arguments) with
-                | Projections cache, _ -> (
+                match (st.Term.evaluation, arguments) with
+                | Term.Projections cache, _ -> (
                     match Case_projection.reduce st cache id tree arguments with
                     | Null -> run st id tree [] 0 arguments arguments
                     | This value ->
-                        tick st;
-                        cache.reductions <- cache.reductions + 1;
+                        Term.tick st;
+                        cache.Term.reductions <- cache.reductions + 1;
                         value)
-                | Families cache, [ first ] ->
+                | Term.Families cache, [ first ] ->
                     let target = family_target st cache id tree first in
                     if target < 0 then run st id tree [] 0 arguments arguments
                     else (
-                      tick st;
+                      Term.tick st;
                       global_value st target)
                 | _ -> run st id tree [] 0 arguments arguments
               in
               st.depth <- st.depth - 1;
               value))
-  | Primitive primitive -> (
+  | Term.Primitive primitive -> (
       match (primitive, arguments) with
-      | Level_suc, [ level ] -> level_successor st level
-      | Level_max, [ left; right ] -> level_maximum st left right
-      | Level_zero, [] -> zero_level
-      | Strict strict, _ -> apply_strict st id strict arguments
-      | Text_operation operation, _ -> apply_text st id operation arguments
-      | Word_operation operation, _ -> apply_word st id operation arguments
-      | Float_operation operation, _ -> apply_float st id operation arguments
-      | Name_operation operation, _ -> apply_name st id operation arguments
-      | Conversion_injective (_, refl), _ ->
+      | Term.Level_suc, [ level ] -> level_successor st level
+      | Term.Level_max, [ left; right ] -> level_maximum st left right
+      | Term.Level_zero, [] -> Term.zero_level
+      | Term.Strict strict, _ -> apply_strict st id strict arguments
+      | Term.Text_operation operation, _ -> apply_text st id operation arguments
+      | Term.Word_operation operation, _ -> apply_word st id operation arguments
+      | Term.Float_operation operation, _ ->
+          apply_float st id operation arguments
+      | Term.Name_operation operation, _ -> apply_name st id operation arguments
+      | Term.Conversion_injective (_, refl), _ ->
           apply_injective st id refl arguments
-      | Erase_equality refl, [ _; _; left; right; _ ] -> (
+      | Term.Erase_equality refl, [ _; _; left; right; _ ] -> (
           match erase_endpoints st left right with
-          | Matched -> VCon (refl, [])
-          | Waiting blocker -> VBlocked (id, spine_of arguments, blocker)
-          | Unmatched | Undecided -> VBlocked (id, spine_of arguments, rigid))
-      | (Interval_min | Interval_max), [ left; right ] ->
+          | Matched -> Term.VCon (refl, [])
+          | Waiting blocker ->
+              Term.VBlocked (id, Term.spine_of arguments, blocker)
+          | Unmatched | Undecided ->
+              Term.VBlocked (id, Term.spine_of arguments, Term.rigid))
+      | (Term.Interval_min | Term.Interval_max), [ left; right ] ->
           interval_connection st id primitive left right arguments
-      | Interval_negation names, [ operand ] ->
+      | Term.Interval_negation names, [ operand ] ->
           interval_negation st id names operand arguments
-      | Sub_out inclusion, _ :: _ :: face :: partial :: element :: rest ->
+      | Term.Sub_out inclusion, _ :: _ :: face :: partial :: element :: rest ->
           sub_out st id inclusion face partial element rest arguments
-      | Path_apply, _ :: _ :: left :: right :: path :: point :: rest ->
+      | Term.Path_apply, _ :: _ :: left :: right :: path :: point :: rest ->
           path_apply st id left right path point rest arguments
-      | ( Partial_union _,
+      | ( Term.Partial_union _,
           level :: left_face :: right_face :: family :: left :: right :: rest )
         ->
           (* The proof of [IsOne] that a partial element is applied to is
@@ -1583,63 +1693,68 @@ and apply_definition st id definition arguments =
           let rest, arguments =
             match rest with
             | _ :: later ->
-                let rest = VDef (erased, []) :: later in
+                let rest = Term.VDef (Term.erased, []) :: later in
                 ( rest,
                   level :: left_face :: right_face :: family :: left :: right
                   :: rest )
             | [] -> (rest, arguments)
           in
           partial_union st id left_face right_face left right rest arguments
-      | Kan (Face_forall, names), [ line ] ->
+      | Term.Kan (Term.Face_forall, names), [ line ] ->
           face_forall st id names line arguments
-      | Kan (Glue_type _, _), _ :: _ :: _ :: face :: side :: _ :: rest
-      | Kan (Glue _, _), _ :: _ :: _ :: face :: _ :: _ :: side :: _ :: rest
-      | Kan (Glue_universe _, _), _ :: face :: _ :: _ :: side :: _ :: rest -> (
+      | Term.Kan (Term.Glue_type _, _), _ :: _ :: _ :: face :: side :: _ :: rest
+      | ( Term.Kan (Term.Glue _, _),
+          _ :: _ :: _ :: face :: _ :: _ :: side :: _ :: rest )
+      | ( Term.Kan (Term.Glue_universe _, _),
+          _ :: face :: _ :: _ :: side :: _ :: rest ) -> (
           let face = force st face in
           match interval_endpoint st face with
-          | Some Interval_one ->
-              apply_all st (apply st side (VDef (erased, []))) rest
+          | Some Term.Interval_one ->
+              apply_all st (apply st side (Term.VDef (Term.erased, []))) rest
           | _ -> interval_stuck id arguments [ face ])
-      | ( Kan (Unglue { equiv_fun; glue }, _),
+      | ( Term.Kan (Term.Unglue { equiv_fun; glue }, _),
           la :: lt :: base :: face :: family :: equiv :: element :: rest ) -> (
           let face = force st face in
           match interval_endpoint st face with
-          | Some Interval_one ->
+          | Some Term.Interval_one ->
               apply_all st
                 (glue_image st equiv_fun la lt base family equiv element)
                 rest
           | _ -> (
               match force st element with
-              | VDef (head, [ EApp base; _; _; _; _; _; _; _ ]) when head = glue
-                ->
+              | Term.VDef (head, [ Term.EApp base; _; _; _; _; _; _; _ ])
+                when head = glue ->
                   apply_all st base rest
               | element -> interval_stuck id arguments [ face; element ]))
-      | ( Kan (Unglue_universe { transport; glue }, names),
+      | ( Term.Kan (Term.Unglue_universe { transport; glue }, names),
           level :: face :: family :: _ :: element :: rest ) -> (
           let face = force st face in
           match interval_endpoint st face with
-          | Some Interval_one ->
+          | Some Term.Interval_one ->
               apply_all st
                 (transport_back st names transport level family element)
                 rest
           | _ -> (
               match force st element with
-              | VDef (head, [ EApp base; _; _; _; _; _ ]) when head = glue ->
+              | Term.VDef (head, [ Term.EApp base; _; _; _; _; _ ])
+                when head = glue ->
                   apply_all st base rest
               | element -> interval_stuck id arguments [ face; element ]))
-      | Kan (Transport, names), level :: family :: face :: base :: rest ->
+      | ( Term.Kan (Term.Transport, names),
+          level :: family :: face :: base :: rest ) ->
           transport st id names level family face base rest arguments
-      | ( Kan (Homogeneous_composition, names),
+      | ( Term.Kan (Term.Homogeneous_composition, names),
           level :: type_ :: face :: sides :: base :: rest ) ->
           composition st id names level type_ face sides base rest arguments
-      | ( Kan (Composition { transport; composition }, names),
+      | ( Term.Kan (Term.Composition { transport; composition }, names),
           level :: family :: face :: sides :: base :: rest ) ->
           heterogeneous_composition st ~transport ~composition names level
             family face sides base rest
-      | _ -> VDef (id, spine_of arguments))
-  | Axiom | Datatype _ ->
-      stuck_run st id arguments (VDef (id, spine_of arguments))
-  | Constructor _ -> raise (Internal "constructor used as a definition")
+      | _ -> Term.VDef (id, Term.spine_of arguments))
+  | Term.Axiom | Term.Datatype _ ->
+      stuck_run st id arguments (Term.VDef (id, Term.spine_of arguments))
+  | Term.Constructor _ ->
+      raise (Term.Internal "constructor used as a definition")
 
 (* An application that its definition leaves stuck, which rewrite rules for
    its head may still reduce, as in Agda's [rewrite]: when a rule matches,
@@ -1648,28 +1763,29 @@ and[@inline] stuck_run st id arguments stuck =
   if rewriting_active st then rewrite st id arguments stuck else stuck
 
 and rewrite st id arguments stuck =
-  match rewrite_rules_for st id with
+  match Term.rewrite_rules_for st id with
   | [] -> stuck
-  | rules -> try_rewrite st arguments (List.length arguments) stuck rigid rules
+  | rules ->
+      try_rewrite st arguments (List.length arguments) stuck Term.rigid rules
 
 and try_rewrite st arguments count stuck blocker = function
   | [] -> (
       if
         (* No rule applies. One that may apply once a metavariable is solved
          makes the application wait for it. *)
-        blocker = rigid
+        blocker = Term.rigid
       then stuck
       else
         match stuck with
-        | VDef (id, spine) -> VBlocked (id, spine, blocker)
-        | VBlocked (id, spine, existing) when existing = rigid ->
-            VBlocked (id, spine, blocker)
+        | Term.VDef (id, spine) -> Term.VBlocked (id, spine, blocker)
+        | Term.VBlocked (id, spine, existing) when existing = Term.rigid ->
+            Term.VBlocked (id, spine, blocker)
         | _ -> stuck)
   | rule :: rest -> (
-      if count < rule.arity then
+      if count < rule.Term.arity then
         try_rewrite st arguments count stuck blocker rest
       else
-        let bound = Array.make rule.variables (VDef (erased, [])) in
+        let bound = Array.make rule.variables (Term.VDef (Term.erased, [])) in
         let rec consume patterns arguments =
           match (patterns, arguments) with
           | pattern :: patterns, argument :: arguments -> (
@@ -1680,17 +1796,18 @@ and try_rewrite st arguments count stuck blocker = function
         in
         match consume rule.patterns arguments with
         | Matched, remaining ->
-            tick st;
+            Term.tick st;
             (* Arguments are evaluated eagerly, so a rule whose right-hand
                side applies its own head can recurse without bound where
                Agda's lazy reduction stops; the depth bound catches it. *)
-            enter st;
+            Term.enter st;
             let env =
               Array.fold_left (fun env value -> value :: env) [] bound
             in
             let value = apply_all st (eval st env rule.rhs) remaining in
             let value =
-              if st.rewriting.constructor_heads then force st value else value
+              if st.Term.rewriting.constructor_heads then force st value
+              else value
             in
             st.depth <- st.depth - 1;
             value
@@ -1698,7 +1815,7 @@ and try_rewrite st arguments count stuck blocker = function
         | Undecided, _ -> try_rewrite st arguments count stuck blocker []
         | Waiting waiting, _ ->
             try_rewrite st arguments count stuck
-              (if blocker = rigid then waiting else blocker)
+              (if blocker = Term.rigid then waiting else blocker)
               rest)
 
 (* Agda's [match] of a non-linear pattern against a term: the term is
@@ -1706,53 +1823,58 @@ and try_rewrite st arguments count stuck blocker = function
    is compared by its fields. *)
 and match_rewrite st bound pattern value =
   match pattern with
-  | Rewrite_variable level ->
+  | Term.Rewrite_variable level ->
       bound.(level) <- value;
       Matched
-  | Rewrite_repeat (level, first_order) ->
+  | Term.Rewrite_repeat (level, first_order) ->
       same_value st first_order bound.(level) value
-  | Rewrite_literal literal -> match_literal st literal value
-  | Rewrite_application (head, patterns) ->
-      tick st;
-      enter st;
+  | Term.Rewrite_literal literal -> match_literal st literal value
+  | Term.Rewrite_application (head, patterns) ->
+      Term.tick st;
+      Term.enter st;
       let outcome =
         match force st value with
-        | (VDef (other, spine) | VBlocked (other, spine, _)) when other = head
-          ->
+        | (Term.VDef (other, spine) | Term.VBlocked (other, spine, _))
+          when other = head ->
             let rec applied arguments = function
               | [] -> Some arguments
-              | EApp argument :: rest -> applied (argument :: arguments) rest
-              | EProj _ :: _ -> None
+              | Term.EApp argument :: rest ->
+                  applied (argument :: arguments) rest
+              | Term.EProj _ :: _ -> None
             in
             match_all st bound patterns (applied [] spine)
-        | VCon (constructor, fields) when constructor = head ->
+        | Term.VCon (constructor, fields) when constructor = head ->
             match_all st bound patterns (Some (List.rev fields))
-        | VLit ((Nat _ | Wide_nat _) as number)
-          when head = st.nat_zero && st.nat_zero >= 0 ->
-            if natural_zero number then match_all st bound patterns (Some [])
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+          when head = st.Term.nat_zero && st.nat_zero >= 0 ->
+            if Term.natural_zero number then
+              match_all st bound patterns (Some [])
             else Unmatched
-        | VLit ((Nat _ | Wide_nat _) as number)
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
           when head = st.nat_suc && st.nat_suc >= 0 ->
-            if not (natural_zero number) then
-              match_all st bound patterns (Some [ VLit (natural_pred number) ])
+            if not (Term.natural_zero number) then
+              match_all st bound patterns
+                (Some [ Term.VLit (Term.natural_pred number) ])
             else Unmatched
         | forced -> (
-            match st.globals.(head).definition with
-            | Constructor { datatype; _ } when eta_record st datatype ->
-                let info = datatype_info st datatype in
+            match st.globals.(head).Term.definition with
+            | Term.Constructor { Term.datatype; _ }
+              when Term.eta_record st datatype ->
+                let info = Term.datatype_info st datatype in
                 let fields =
                   Array.to_list
                     (Array.mapi
                        (fun field projection ->
-                         if irrelevant_field info field then VDef (erased, [])
+                         if Term.irrelevant_field info field then
+                           Term.VDef (Term.erased, [])
                          else project st forced field projection)
-                       info.projections)
+                       info.Term.projections)
                 in
                 match_all st bound patterns (Some fields)
             | _ -> (
                 match forced with
-                | VFlex (meta, _) -> Waiting meta
-                | VBlocked (_, _, blocker) when blocker <> rigid ->
+                | Term.VFlex (meta, _) -> Waiting meta
+                | Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
                     Waiting blocker
                 | _ -> Unmatched))
       in
@@ -1785,19 +1907,20 @@ and match_all st bound patterns = function
 and same_value st first_order left right =
   if left == right then Matched
   else (
-    tick st;
-    enter st;
+    Term.tick st;
+    Term.enter st;
     let datatype_constructor constructor =
-      not (eta_record st (constructor_info st constructor).datatype)
+      not
+        (Term.eta_record st (Term.constructor_info st constructor).Term.datatype)
     in
     (* A head that no rule or clause can change. *)
     let settled = function
-      | VRigid (variable, _) -> Some (-variable - 1)
-      | VDef (id, _)
-        when st.globals.(id).definition = Axiom && rewrite_rules_for st id = []
-        ->
+      | Term.VRigid (variable, _) -> Some (-variable - 1)
+      | Term.VDef (id, _)
+        when st.Term.globals.(id).Term.definition = Term.Axiom
+             && Term.rewrite_rules_for st id = [] ->
           Some id
-      | VCon (constructor, _) when datatype_constructor constructor ->
+      | Term.VCon (constructor, _) when datatype_constructor constructor ->
           Some constructor
       | _ -> None
     in
@@ -1806,12 +1929,12 @@ and same_value st first_order left right =
     let rec spines certain left right =
       match (left, right) with
       | [], [] -> Matched
-      | EApp left :: lefts, EApp right :: rights -> (
+      | Term.EApp left :: lefts, Term.EApp right :: rights -> (
           match same_value st false left right with
           | Matched -> spines certain lefts rights
           | Unmatched when not certain -> Undecided
           | outcome -> outcome)
-      | EProj (field, left) :: lefts, EProj (other, right) :: rights
+      | Term.EProj (field, left) :: lefts, Term.EProj (other, right) :: rights
         when field = other && left = right ->
           spines certain lefts rights
       | _ -> if certain then Unmatched else Undecided
@@ -1826,56 +1949,61 @@ and same_value st first_order left right =
     in
     let outcome =
       match (force st left, force st right) with
-      | VFlex (meta, _), _ | _, VFlex (meta, _) -> Waiting meta
-      | VBlocked (_, _, blocker), _
-        when blocker <> rigid && not (is_undefined blocker) ->
+      | Term.VFlex (meta, _), _ | _, Term.VFlex (meta, _) -> Waiting meta
+      | Term.VBlocked (_, _, blocker), _
+        when blocker <> Term.rigid && not (Term.is_undefined blocker) ->
           Waiting blocker
-      | _, VBlocked (_, _, blocker)
-        when blocker <> rigid && not (is_undefined blocker) ->
+      | _, Term.VBlocked (_, _, blocker)
+        when blocker <> Term.rigid && not (Term.is_undefined blocker) ->
           Waiting blocker
-      | VLit left, VLit right ->
-          if equal_literals left right then Matched else Unmatched
-      | ( VLit ((Nat _ | Wide_nat _) as number),
-          VCon (constructor, [ predecessor ]) )
-      | ( VCon (constructor, [ predecessor ]),
-          VLit ((Nat _ | Wide_nat _) as number) )
+      | Term.VLit left, Term.VLit right ->
+          if Term.equal_literals left right then Matched else Unmatched
+      | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number),
+          Term.VCon (constructor, [ predecessor ]) )
+      | ( Term.VCon (constructor, [ predecessor ]),
+          Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) )
         when constructor = st.nat_suc ->
-          if natural_zero number then Unmatched
-          else same_value st true (VLit (natural_pred number)) predecessor
+          if Term.natural_zero number then Unmatched
+          else
+            same_value st true
+              (Term.VLit (Term.natural_pred number))
+              predecessor
       (* Distinct constructors at one type belong to a datatype, since a
          record has one. *)
-      | VCon (left, lefts), VCon (right, rights) ->
+      | Term.VCon (left, lefts), Term.VCon (right, rights) ->
           if left <> right then Unmatched
           else fields (left = st.nat_suc) lefts rights
       (* A record with eta: compare the fields with the other side's
          projections, as conversion does. *)
-      | (VCon (constructor, values), other | other, VCon (constructor, values))
+      | Term.VCon (constructor, values), other
+      | other, Term.VCon (constructor, values)
         when not (datatype_constructor constructor) ->
           let info =
-            datatype_info st (constructor_info st constructor).datatype
+            Term.datatype_info st
+              (Term.constructor_info st constructor).Term.datatype
           in
           (* Irrelevant fields are convertible. *)
           let rec go field = function
             | [] -> Matched
-            | _ :: values when irrelevant_field info field ->
+            | _ :: values when Term.irrelevant_field info field ->
                 go (field + 1) values
             | value :: values -> (
                 match
                   same_value st false value
-                    (project st other field info.projections.(field))
+                    (project st other field info.Term.projections.(field))
                 with
                 | Matched -> go (field + 1) values
                 | outcome -> outcome)
           in
           go 0 (List.rev values)
-      | (VRigid (left, lefts) as head), VRigid (right, rights) when left = right
-        ->
-          spines (first_order && settled head <> None) lefts rights
-      | ( ((VDef (left, lefts) | VBlocked (left, lefts, _)) as head),
-          (VDef (right, rights) | VBlocked (right, rights, _)) )
+      | (Term.VRigid (left, lefts) as head), Term.VRigid (right, rights)
         when left = right ->
           spines (first_order && settled head <> None) lefts rights
-      | VLit _, other | other, VLit _ -> (
+      | ( ((Term.VDef (left, lefts) | Term.VBlocked (left, lefts, _)) as head),
+          (Term.VDef (right, rights) | Term.VBlocked (right, rights, _)) )
+        when left = right ->
+          spines (first_order && settled head <> None) lefts rights
+      | Term.VLit _, other | other, Term.VLit _ -> (
           match settled other with
           | Some _ when first_order -> Unmatched
           | _ -> Undecided)
@@ -1888,152 +2016,183 @@ and same_value st first_order left right =
     outcome)
 
 and match_literal st literal value =
-  tick st;
+  Term.tick st;
   match (literal, force st value) with
-  | _, VLit other -> if equal_literals literal other then Matched else Unmatched
-  | ((Nat _ | Wide_nat _) as number), VCon (constructor, [ predecessor ])
-    when constructor = st.nat_suc && st.nat_suc >= 0 ->
-      if natural_zero number then Unmatched
-      else match_literal st (natural_pred number) predecessor
-  | _, VFlex (meta, _) -> Waiting meta
-  | _, VBlocked (_, _, blocker) when blocker <> rigid -> Waiting blocker
+  | _, Term.VLit other ->
+      if Term.equal_literals literal other then Matched else Unmatched
+  | ( ((Term.Nat _ | Term.Wide_nat _) as number),
+      Term.VCon (constructor, [ predecessor ]) )
+    when constructor = st.Term.nat_suc && st.nat_suc >= 0 ->
+      if Term.natural_zero number then Unmatched
+      else match_literal st (Term.natural_pred number) predecessor
+  | _, Term.VFlex (meta, _) -> Waiting meta
+  | _, Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
+      Waiting blocker
   | _ -> Unmatched
 
 and apply_strict st id strict arguments =
   match arguments with
   | _ :: _ :: _ :: _ :: input :: continuation :: rest ->
-      tick st;
-      enter st;
+      Term.tick st;
+      Term.enter st;
       let input = force st input in
       let blocker =
         match input with
-        | VCall _ | VField_transport _ -> assert false
-        | VFlex (meta, _) -> Some meta
-        | VBlocked (_, _, blocker) -> Some blocker
-        | VDef (head, _) -> (
-            match (global st head).definition with
-            | Datatype _ -> None
-            | _ when head = erased -> None
-            | _ -> Some rigid)
-        | VRigid _ -> Some rigid
-        | VCon _ | VLam _ | VPi _ | VSort _ | VLit _ | VLevel _ -> None
+        | Term.VCall _ | Term.VField_transport _ -> assert false
+        | Term.VFlex (meta, _) -> Some meta
+        | Term.VBlocked (_, _, blocker) -> Some blocker
+        | Term.VDef (head, _) -> (
+            match (Term.global st head).Term.definition with
+            | Term.Datatype _ -> None
+            | _ when head = Term.erased -> None
+            | _ -> Some Term.rigid)
+        | Term.VRigid _ -> Some Term.rigid
+        | Term.VCon _ | Term.VLam _ | Term.VPi _ | Term.VSort _ | Term.VLit _
+        | Term.VLevel _ ->
+            None
       in
       let result =
         match blocker with
-        | Some blocker -> VBlocked (id, spine_of arguments, blocker)
+        | Some blocker -> Term.VBlocked (id, Term.spine_of arguments, blocker)
         | None ->
             let result =
               match strict with
-              | Force -> apply st continuation input
-              | Force_lemma refl -> VCon (refl, [])
+              | Term.Force -> apply st continuation input
+              | Term.Force_lemma refl -> Term.VCon (refl, [])
             in
             apply_all st result rest
       in
-      st.depth <- st.depth - 1;
+      st.Term.depth <- st.depth - 1;
       result
-  | _ -> VDef (id, spine_of arguments)
+  | _ -> Term.VDef (id, Term.spine_of arguments)
 
 and apply_text st id operation arguments =
   let blocked first second =
     let blocker = function
-      | VFlex (meta, _) | VBlocked (_, _, meta) -> meta
-      | _ -> rigid
+      | Term.VFlex (meta, _) | Term.VBlocked (_, _, meta) -> meta
+      | _ -> Term.rigid
     in
     let first = blocker first in
-    VBlocked
-      (id, spine_of arguments, if first = rigid then blocker second else first)
+    Term.VBlocked
+      ( id,
+        Term.spine_of arguments,
+        if first = Term.rigid then blocker second else first )
   in
   let boolean value =
-    VCon ((if value then st.bool_true else st.bool_false), [])
+    Term.VCon ((if value then st.Term.bool_true else st.bool_false), [])
   in
-  tick st;
+  Term.tick st;
   match (operation, arguments) with
-  | ( ( Char_to_nat | Nat_to_char | Char_property _ | Char_upper | Char_lower
-      | Show_char | Show_string | String_to_list _ | String_from_list _
-      | String_uncons _ | Show_nat | Show_int _ ),
+  | ( ( Term.Char_to_nat | Term.Nat_to_char | Term.Char_property _
+      | Term.Char_upper | Term.Char_lower | Term.Show_char | Term.Show_string
+      | Term.String_to_list _ | Term.String_from_list _ | Term.String_uncons _
+      | Term.Show_nat | Term.Show_int _ ),
       [ input ] ) -> (
       let input = force st input in
       match (operation, input) with
-      | Char_to_nat, VLit (Character scalar) -> VLit (Nat scalar)
-      | Nat_to_char, VLit ((Nat _ | Wide_nat _) as number) ->
+      | Term.Char_to_nat, Term.VLit (Term.Character scalar) ->
+          Term.VLit (Term.Nat scalar)
+      | Term.Nat_to_char, Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+        ->
           let scalar =
             match number with
-            | Nat n -> n mod 0x110000
+            | Term.Nat n -> n mod 0x110000
             | _ -> (
-                match natural_div_mod number (Nat 0x10ffff) with
-                | _, Nat n -> n
-                | _ -> raise (Internal "character remainder"))
+                match Term.natural_div_mod number (Term.Nat 0x10ffff) with
+                | _, Term.Nat n -> n
+                | _ -> raise (Term.Internal "character remainder"))
           in
-          VLit
-            (Character
+          Term.VLit
+            (Term.Character
                (if scalar >= 0xd800 && scalar <= 0xdfff then 0xfffd else scalar))
-      | Show_nat, VLit (Nat number) -> VLit (text (string_of_int number))
-      | Show_nat, VLit (Wide_nat number) -> VLit (text (Wide.to_string number))
-      | Char_property property, VLit (Character scalar) ->
+      | Term.Show_nat, Term.VLit (Term.Nat number) ->
+          Term.VLit (Term.text (string_of_int number))
+      | Term.Show_nat, Term.VLit (Term.Wide_nat number) ->
+          Term.VLit (Term.text (Term.Wide.to_string number))
+      | Term.Char_property property, Term.VLit (Term.Character scalar) ->
           boolean (character_property property scalar)
-      | Char_upper, VLit (Character scalar) ->
-          VLit (Character (Unicode.to_upper scalar))
-      | Char_lower, VLit (Character scalar) ->
-          VLit (Character (Unicode.to_lower scalar))
-      | Show_char, VLit (Character scalar) ->
-          VLit (text (display_character scalar))
-      | Show_string, VLit (Text (bytes, start)) ->
-          VLit (text (display_string st bytes ~start))
-      | String_to_list constructors, VLit (Text (bytes, start)) ->
+      | Term.Char_upper, Term.VLit (Term.Character scalar) ->
+          Term.VLit (Term.Character (Unicode.to_upper scalar))
+      | Term.Char_lower, Term.VLit (Term.Character scalar) ->
+          Term.VLit (Term.Character (Unicode.to_lower scalar))
+      | Term.Show_char, Term.VLit (Term.Character scalar) ->
+          Term.VLit (Term.text (display_character scalar))
+      | Term.Show_string, Term.VLit (Term.Text (bytes, start)) ->
+          Term.VLit (Term.text (display_string st bytes ~start))
+      | Term.String_to_list constructors, Term.VLit (Term.Text (bytes, start))
+        ->
           string_to_list st constructors bytes ~start
-      | String_from_list constructors, value -> (
+      | Term.String_from_list constructors, value -> (
           match string_from_list st constructors value with
-          | Ok bytes -> VLit (text bytes)
+          | Ok bytes -> Term.VLit (Term.text bytes)
           | Error stuck -> blocked stuck stuck)
-      | String_uncons { nothing; _ }, VLit (Text ("", _)) -> VCon (nothing, [])
-      | String_uncons { just; pair; _ }, VLit (Text (bytes, start)) ->
+      | Term.String_uncons { Term.nothing; _ }, Term.VLit (Term.Text ("", _)) ->
+          Term.VCon (nothing, [])
+      | ( Term.String_uncons { Term.just; Term.pair; _ },
+          Term.VLit (Term.Text (bytes, start)) ) ->
           let head = Utf8.decode bytes ~offset:start in
           if head.#scalar < 0 then
-            raise (Internal "invalid UTF-8 in a checked string");
+            raise (Term.Internal "invalid UTF-8 in a checked string");
           let start = start + head.#width in
           let suffix = String.length bytes - start in
           let tail =
             if start >= suffix then (
-              charge st suffix;
-              text (String.sub bytes start suffix))
-            else Text (bytes, start)
+              Term.charge st suffix;
+              Term.text (String.sub bytes start suffix))
+            else Term.Text (bytes, start)
           in
-          let tail = VLit tail in
-          VCon (just, [ VCon (pair, [ tail; VLit (Character head.#scalar) ]) ])
-      | Show_int { positive; negative }, VCon (constructor, [ magnitude ])
+          let tail = Term.VLit tail in
+          Term.VCon
+            ( just,
+              [
+                Term.VCon
+                  (pair, [ tail; Term.VLit (Term.Character head.#scalar) ]);
+              ] )
+      | ( Term.Show_int { positive; negative },
+          Term.VCon (constructor, [ magnitude ]) )
         when constructor = positive || constructor = negative -> (
           match force st magnitude with
-          | VLit (Nat number) ->
+          | Term.VLit (Term.Nat number) ->
               let value =
                 if constructor = positive then number else -1 - number
               in
-              VLit (text (string_of_int value))
-          | VLit (Wide_nat number) ->
+              Term.VLit (Term.text (string_of_int value))
+          | Term.VLit (Term.Wide_nat number) ->
               let value =
-                if constructor = positive then Wide.to_string number
+                if constructor = positive then Term.Wide.to_string number
                 else
                   "-"
-                  ^ Wide.to_string
-                      (widen (natural_result (Wide.add number one)))
+                  ^ Term.Wide.to_string
+                      (Term.widen
+                         (Term.natural_result (Term.Wide.add number Term.one)))
               in
-              VLit (text value)
+              Term.VLit (Term.text value)
           | magnitude -> blocked magnitude magnitude)
       | _ -> blocked input input)
-  | (Char_equal | String_append | String_equal), [ left; right ] -> (
+  | (Term.Char_equal | Term.String_append | Term.String_equal), [ left; right ]
+    -> (
       let left = force st left and right = force st right in
       match (operation, left, right) with
-      | Char_equal, VLit (Character left), VLit (Character right) ->
+      | ( Term.Char_equal,
+          Term.VLit (Term.Character left),
+          Term.VLit (Term.Character right) ) ->
           boolean (left = right)
-      | String_append, VLit (Text ("", _)), (VLit (Text _) as right) -> right
-      | String_append, (VLit (Text _) as left), VLit (Text ("", _)) -> left
-      | ( String_append,
-          VLit (Text (left, left_start)),
-          VLit (Text (right, right_start)) ) ->
+      | ( Term.String_append,
+          Term.VLit (Term.Text ("", _)),
+          (Term.VLit (Term.Text _) as right) ) ->
+          right
+      | ( Term.String_append,
+          (Term.VLit (Term.Text _) as left),
+          Term.VLit (Term.Text ("", _)) ) ->
+          left
+      | ( Term.String_append,
+          Term.VLit (Term.Text (left, left_start)),
+          Term.VLit (Term.Text (right, right_start)) ) ->
           let size = String.length left - left_start in
           let added = String.length right - right_start in
           if added > Sys.max_string_length - size then
-            raise (Resource_exhausted Literal);
-          charge st (size + added);
+            raise (Term.Resource_exhausted Term.Literal);
+          Term.charge st (size + added);
           let joined =
             if left_start = 0 && right_start = 0 then left ^ right
             else
@@ -2042,30 +2201,31 @@ and apply_text st id operation arguments =
               Bytes.blit_string right right_start output size added;
               Bytes.unsafe_to_string output
           in
-          VLit (text joined)
-      | ( String_equal,
-          VLit (Text (left, left_start)),
-          VLit (Text (right, right_start)) ) ->
+          Term.VLit (Term.text joined)
+      | ( Term.String_equal,
+          Term.VLit (Term.Text (left, left_start)),
+          Term.VLit (Term.Text (right, right_start)) ) ->
           let size = String.length left - left_start in
           if left == right && left_start = right_start then boolean true
           else if size <> String.length right - right_start then boolean false
           else (
-            charge st size;
-            boolean (equal_text left left_start right right_start))
+            Term.charge st size;
+            boolean (Term.equal_text left left_start right right_start))
       | _ -> blocked left right)
-  | _ -> VDef (id, spine_of arguments)
+  | _ -> Term.VDef (id, Term.spine_of arguments)
 
 (* Agda qualifies the constructor of a datatype by the datatype, whose module
    holds it. A record's constructor belongs to the enclosing module. *)
 and qualified_name st id =
-  let name = (global st id).name in
-  match (global st id).definition with
-  | Constructor { datatype; _ }
-    when match (global st datatype).definition with
-         | Datatype { record; _ } -> not record
+  let name = (Term.global st id).Term.name in
+  match (Term.global st id).Term.definition with
+  | Term.Constructor { Term.datatype; _ }
+    when match (Term.global st datatype).Term.definition with
+         | Term.Datatype { Term.record; _ } -> not record
          | _ -> false ->
       let parts = String.split_on_char '.' name in
-      (global st datatype).name ^ "." ^ List.nth parts (List.length parts - 1)
+      (Term.global st datatype).Term.name ^ "."
+      ^ List.nth parts (List.length parts - 1)
   | _ -> name
 
 (* Name comparison uses definition and copy identities. Showing a name
@@ -2074,82 +2234,92 @@ and apply_name st id operation arguments =
   let blocked value =
     let blocker =
       match value with
-      | VFlex (meta, _) | VBlocked (_, _, meta) -> meta
-      | _ -> rigid
+      | Term.VFlex (meta, _) | Term.VBlocked (_, _, meta) -> meta
+      | _ -> Term.rigid
     in
-    VBlocked (id, spine_of arguments, blocker)
+    Term.VBlocked (id, Term.spine_of arguments, blocker)
   in
   match (operation, arguments) with
-  | Show_name, [ name ] -> (
-      tick st;
+  | Term.Show_name, [ name ] -> (
+      Term.tick st;
       match force st name with
-      | VLit (Name (Defined_name name | Refixed_name (name, _))) ->
-          VLit (text (qualified_name st name))
-      | VLit (Name (Copied_name { spelling; _ })) -> VLit (text spelling)
+      | Term.VLit
+          (Term.Name (Term.Defined_name name | Term.Refixed_name (name, _))) ->
+          Term.VLit (Term.text (qualified_name st name))
+      | Term.VLit (Term.Name (Term.Copied_name { spelling; _ })) ->
+          Term.VLit (Term.text spelling)
       | name -> blocked name)
-  | Name_fixity kit, [ name ] -> (
-      tick st;
+  | Term.Name_fixity kit, [ name ] -> (
+      Term.tick st;
       match force st name with
-      | VLit (Name name) ->
+      | Term.VLit (Term.Name name) ->
           let fixity =
             match name with
-            | Refixed_name (_, fixity)
-            | Copied_name { refixed = Some fixity; _ } ->
+            | Term.Refixed_name (_, fixity)
+            | Term.Copied_name { refixed = Some fixity; _ } ->
                 Some fixity
-            | Defined_name id | Copied_name { target = id; _ } ->
-                st.globals.(id).declared_fixity
+            | Term.Defined_name id | Term.Copied_name { target = id; _ } ->
+                st.Term.globals.(id).Term.declared_fixity
           in
           let associativity, precedence =
             match fixity with
-            | None -> (kit.non_assoc, VCon (kit.unrelated, []))
+            | None -> (kit.non_assoc, Term.VCon (kit.unrelated, []))
             | Some (assoc, level) ->
                 let constructor =
                   match assoc with
-                  | Left_assoc -> kit.left_assoc
-                  | Right_assoc -> kit.right_assoc
-                  | Non_assoc -> kit.non_assoc
+                  | Term.Left_assoc -> kit.left_assoc
+                  | Term.Right_assoc -> kit.right_assoc
+                  | Term.Non_assoc -> kit.non_assoc
                 in
-                (constructor, VCon (kit.related, [ VLit (Float level) ]))
+                ( constructor,
+                  Term.VCon (kit.related, [ Term.VLit (Term.Float level) ]) )
           in
-          VCon (kit.make, [ precedence; VCon (associativity, []) ])
+          Term.VCon (kit.make, [ precedence; Term.VCon (associativity, []) ])
       | value -> blocked value)
-  | (Name_equal | Name_less), [ left; right ] -> (
-      tick st;
+  | (Term.Name_equal | Term.Name_less), [ left; right ] -> (
+      Term.tick st;
       match (force st left, force st right) with
-      | VLit (Name left), VLit (Name right) ->
-          let order = compare_names left right in
-          let value = if operation = Name_equal then order = 0 else order < 0 in
-          VCon ((if value then st.bool_true else st.bool_false), [])
-      | VLit (Name _), other | other, _ -> blocked other)
-  | _ -> VDef (id, spine_of arguments)
+      | Term.VLit (Term.Name left), Term.VLit (Term.Name right) ->
+          let order = Term.compare_names left right in
+          let value =
+            if operation = Term.Name_equal then order = 0 else order < 0
+          in
+          Term.VCon ((if value then st.bool_true else st.bool_false), [])
+      | Term.VLit (Term.Name _), other | other, _ -> blocked other)
+  | _ -> Term.VDef (id, Term.spine_of arguments)
 
 and apply_float st id operation arguments =
-  let result x = VLit (Float x) in
-  let boolean b = VCon ((if b then st.bool_true else st.bool_false), []) in
-  let nothing ids = VCon (ids.none, []) in
-  let just ids value = VCon (ids.some, [ value ]) in
+  let result x = Term.VLit (Term.Float x) in
+  let boolean b =
+    Term.VCon ((if b then st.Term.bool_true else st.bool_false), [])
+  in
+  let nothing ids = Term.VCon (ids.Term.none, []) in
+  let just ids value = Term.VCon (ids.Term.some, [ value ]) in
   let blocked value = blocked_primitive id arguments value in
   let integer ids value consume =
     match force st value with
-    | VCon (con, [ payload ]) when con = ids.pos || con = ids.negsuc -> (
+    | Term.VCon (con, [ payload ]) when con = ids.Term.pos || con = ids.negsuc
+      -> (
         match force st payload with
-        | VLit ((Nat _ | Wide_nat _) as n) -> consume (con = ids.negsuc) n
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n) ->
+            consume (con = ids.negsuc) n
         | value -> blocked value)
     | value -> blocked value
   in
-  tick st;
+  Term.tick st;
   match (operation, arguments) with
-  | Float_from_nat, [ input ] -> (
+  | Term.Float_from_nat, [ input ] -> (
       match force st input with
-      | VLit ((Nat _ | Wide_nat _) as n) -> result (natural_float n)
+      | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n) ->
+          result (natural_float n)
       | other -> blocked other)
-  | Float_from_int ids, [ input ] ->
+  | Term.Float_from_int ids, [ input ] ->
       integer ids input (fun negative n -> result (integer_float negative n))
-  | Float_encode (ids, optional), [ mantissa; exponent ] ->
+  | Term.Float_encode (ids, optional), [ mantissa; exponent ] ->
       integer ids mantissa (fun neg_m m ->
           integer ids exponent (fun neg_e e ->
               match (m, e) with
-              | Nat m, Nat e ->
+              | Term.Nat m, Term.Nat e ->
                   let m = if neg_m then -1 - m else m in
                   let e = if neg_e then -1 - e else e in
                   if
@@ -2158,87 +2328,89 @@ and apply_float st id operation arguments =
                   then nothing optional
                   else just optional (result (ldexp (float_of_int m) e))
               | _ -> nothing optional))
-  | ( ( Float_equal | Float_less | Float_le | Float_add | Float_sub | Float_mul
-      | Float_div ),
+  | ( ( Term.Float_equal | Term.Float_less | Term.Float_le | Term.Float_add
+      | Term.Float_sub | Term.Float_mul | Term.Float_div ),
       [ a; b ] ) -> (
       match force st a with
-      | VLit (Float x) -> (
+      | Term.VLit (Term.Float x) -> (
           match force st b with
-          | VLit (Float y) -> (
+          | Term.VLit (Term.Float y) -> (
               match operation with
-              | Float_equal -> boolean (x = y)
-              | Float_less -> boolean (x < y)
-              | Float_le -> boolean (x <= y)
-              | Float_add -> result (x +. y)
-              | Float_sub -> result (x -. y)
-              | Float_mul -> result (x *. y)
-              | Float_div -> result (x /. y)
-              | _ -> raise (Internal "binary float primitive"))
+              | Term.Float_equal -> boolean (x = y)
+              | Term.Float_less -> boolean (x < y)
+              | Term.Float_le -> boolean (x <= y)
+              | Term.Float_add -> result (x +. y)
+              | Term.Float_sub -> result (x -. y)
+              | Term.Float_mul -> result (x *. y)
+              | Term.Float_div -> result (x /. y)
+              | _ -> raise (Term.Internal "binary float primitive"))
           | other -> blocked other)
       | other -> blocked other)
-  | ( ( Float_infinite | Float_nan | Float_negative_zero | Float_safe_integer
-      | Float_negate | Float_sqrt | Float_to_word _ | Float_round _
-      | Float_decode _ | Float_to_ratio _ ),
+  | ( ( Term.Float_infinite | Term.Float_nan | Term.Float_negative_zero
+      | Term.Float_safe_integer | Term.Float_negate | Term.Float_sqrt
+      | Term.Float_to_word _ | Term.Float_round _ | Term.Float_decode _
+      | Term.Float_to_ratio _ ),
       [ input ] ) -> (
       match force st input with
-      | VLit (Float x) -> (
+      | Term.VLit (Term.Float x) -> (
           match operation with
-          | Float_infinite -> boolean (Float.is_infinite x)
-          | Float_nan -> boolean (Float.is_nan x)
-          | Float_negative_zero -> boolean (x = 0. && Float.sign_bit x)
-          | Float_safe_integer ->
+          | Term.Float_infinite -> boolean (Float.is_infinite x)
+          | Term.Float_nan -> boolean (Float.is_nan x)
+          | Term.Float_negative_zero -> boolean (x = 0. && Float.sign_bit x)
+          | Term.Float_safe_integer ->
               boolean (abs_float x < 0x1p53 && Float.is_integer x)
-          | Float_negate -> result (-.x)
-          | Float_sqrt -> result (sqrt x)
-          | Float_to_word optional ->
+          | Term.Float_negate -> result (-.x)
+          | Term.Float_sqrt -> result (sqrt x)
+          | Term.Float_to_word optional ->
               if Float.is_nan x then nothing optional
               else
                 let bits = Int64.bits_of_float x in
                 let high = Int64.to_int (Int64.shift_right_logical bits 32) in
                 let low = Int64.to_int bits land 0xffff_ffff in
-                just optional (VLit (Word { high; low }))
-          | Float_round (mode, ids, optional) ->
+                just optional (Term.VLit (Term.Word { high; low }))
+          | Term.Float_round (mode, ids, optional) ->
               if Float.is_finite x then
                 just optional (integral_float ids (rounded_float mode x))
               else nothing optional
-          | Float_to_ratio (ids, pair) -> float_ratio ids pair x
-          | Float_decode (ids, optional, pair) ->
+          | Term.Float_to_ratio (ids, pair) -> float_ratio ids pair x
+          | Term.Float_decode (ids, optional, pair) ->
               if not (Float.is_finite x) then nothing optional
                 (* The pinned normalizer divides out factors of two until
                   odd. Neither signed zero reaches that stopping point. *)
-              else if x = 0. then raise (Resource_exhausted Steps)
+              else if x = 0. then raise (Term.Resource_exhausted Term.Steps)
               else
                 let n, e = decode_float x in
                 just optional
-                  (VCon (pair, [ integer_value ids e; integer_value ids n ]))
-          | _ -> raise (Internal "unary float primitive"))
+                  (Term.VCon (pair, [ integer_value ids e; integer_value ids n ]))
+          | _ -> raise (Term.Internal "unary float primitive"))
       | other -> blocked other)
-  | _ -> VDef (id, spine_of arguments)
+  | _ -> Term.VDef (id, Term.spine_of arguments)
 
 and apply_word st id operation arguments =
   match arguments with
   | [ input ] -> (
-      tick st;
+      Term.tick st;
       match (operation, force st input) with
-      | Word_from_nat, VLit (Nat number) ->
-          if number < 0 then raise (Resource_exhausted Literal);
-          VLit (Word { high = number lsr 32; low = number land 0xffff_ffff })
-      | Word_from_nat, VLit (Wide_nat number) ->
-          let high, low = Wide.low_word number in
-          VLit (Word { high; low })
-      | Word_to_nat, VLit (Word { high; low }) ->
+      | Term.Word_from_nat, Term.VLit (Term.Nat number) ->
+          if number < 0 then raise (Term.Resource_exhausted Term.Literal);
+          Term.VLit
+            (Term.Word { high = number lsr 32; low = number land 0xffff_ffff })
+      | Term.Word_from_nat, Term.VLit (Term.Wide_nat number) ->
+          let high, low = Term.Wide.low_word number in
+          Term.VLit (Term.Word { high; low })
+      | Term.Word_to_nat, Term.VLit (Term.Word { high; low }) ->
           if high > max_int lsr 32 then
-            VLit (natural_of_wide (Wide.of_word ~high ~low))
-          else VLit (Nat ((high lsl 32) lor low))
+            Term.VLit (Term.natural_of_wide (Term.Wide.of_word ~high ~low))
+          else Term.VLit (Term.Nat ((high lsl 32) lor low))
       | _, input -> blocked_primitive id arguments input)
-  | _ -> VDef (id, spine_of arguments)
+  | _ -> Term.VDef (id, Term.spine_of arguments)
 
 (* The primitive compares untyped normal forms. Restrict comparison to
    data and bare variables, even under constructors. In particular neither
    normalizing a lambda body nor typed eta conversion is sound here (0664). *)
 and erase_endpoints st left right =
-  tick st;
-  enter st;
+  Term.tick st;
+  Term.enter st;
   let rec fields left right =
     match (left, right) with
     | [], [] -> Matched
@@ -2250,29 +2422,33 @@ and erase_endpoints st left right =
   in
   let result =
     match (force st left, force st right) with
-    | VFlex (meta, _), _ | _, VFlex (meta, _) -> Waiting meta
-    | VBlocked (_, _, blocker), _ when blocker <> rigid -> Waiting blocker
-    | _, VBlocked (_, _, blocker) when blocker <> rigid -> Waiting blocker
-    | VLit x, VLit y ->
+    | Term.VFlex (meta, _), _ | _, Term.VFlex (meta, _) -> Waiting meta
+    | Term.VBlocked (_, _, blocker), _ when blocker <> Term.rigid ->
+        Waiting blocker
+    | _, Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
+        Waiting blocker
+    | Term.VLit x, Term.VLit y ->
         (match x with
-        | Text (bytes, start) -> charge st (String.length bytes - start)
+        | Term.Text (bytes, start) ->
+            Term.charge st (String.length bytes - start)
         | _ -> ());
-        if equal_literals x y then Matched else Unmatched
-    | VRigid (x, []), VRigid (y, []) when x = y -> Matched
-    | VCon (x, xs), VCon (y, ys) when x = y -> fields xs ys
+        if Term.equal_literals x y then Matched else Unmatched
+    | Term.VRigid (x, []), Term.VRigid (y, []) when x = y -> Matched
+    | Term.VCon (x, xs), Term.VCon (y, ys) when x = y -> fields xs ys
     | _ -> Undecided
   in
-  st.depth <- st.depth - 1;
+  st.Term.depth <- st.depth - 1;
   result
 
 and apply_injective st id refl arguments =
   match arguments with
   | [ _; _; proof ] -> (
-      tick st;
+      Term.tick st;
       match force st proof with
-      | VCon (constructor, []) when constructor = refl -> VCon (refl, [])
+      | Term.VCon (constructor, []) when constructor = refl ->
+          Term.VCon (refl, [])
       | proof -> blocked_primitive id arguments proof)
-  | _ -> VDef (id, spine_of arguments)
+  | _ -> Term.VDef (id, Term.spine_of arguments)
 
 (* Agda's reduction of the De Morgan operations on the interval. A
    connection returns its absorbing element, or its other argument, when one
@@ -2281,9 +2457,12 @@ and apply_injective st id refl arguments =
    else stays an application, and conversion compares those by their
    disjunctive normal forms. *)
 and interval_connection st id primitive left right arguments =
-  tick st;
+  Term.tick st;
   (* The unit of the connection and its absorbing element. *)
-  let unit = if primitive = Interval_min then Interval_one else Interval_zero in
+  let unit =
+    if primitive = Term.Interval_min then Term.Interval_one
+    else Term.Interval_zero
+  in
   let left = force st left in
   match interval_endpoint st left with
   | Some endpoint -> if endpoint = unit then right else left
@@ -2294,12 +2473,12 @@ and interval_connection st id primitive left right arguments =
       | None -> interval_stuck id arguments [ left; right ])
 
 and interval_negation st id names operand arguments =
-  tick st;
+  Term.tick st;
   let negate operand = apply_global st id [ operand ] in
   let operand = force st operand in
   match interval_view st operand with
-  | Interval_endpoint Interval_zero -> VDef (names.one, [])
-  | Interval_endpoint _ -> VDef (names.zero, [])
+  | Interval_endpoint Term.Interval_zero -> Term.VDef (names.Term.one, [])
+  | Interval_endpoint _ -> Term.VDef (names.zero, [])
   | Interval_meet (left, right) ->
       apply_global st names.max [ negate left; negate right ]
   | Interval_join (left, right) ->
@@ -2313,31 +2492,32 @@ and interval_negation st id names operand arguments =
    on the binder keeps the quantification stuck. *)
 and face_forall st id names line arguments =
   match force st line with
-  | VLam (_, closure) -> (
+  | Term.VLam (_, closure) -> (
       let size = rigid_bound st line in
-      let body = instantiate st closure (VRigid (size, [])) in
+      let body = instantiate st closure (Term.VRigid (size, [])) in
       match uniform_face st names size body with
       | Some result -> result
       | None -> interval_stuck id arguments [ force st body ])
   | line -> interval_stuck id arguments [ line ]
 
 and uniform_face st names size body =
-  let zero = VDef (names.endpoints.zero, []) in
+  let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let rec visit value =
-    tick st;
-    enter st;
+    Term.tick st;
+    Term.enter st;
     let value = force st value in
     let result =
       match interval_view st value with
       | Interval_meet (x, y) -> combine names.endpoints.min x y
       | Interval_join (x, y) -> combine names.endpoints.max x y
-      | Interval_complement (VRigid (slot, [])) when slot = size -> Some zero
+      | Interval_complement (Term.VRigid (slot, [])) when slot = size ->
+          Some zero
       | _ -> (
           match value with
-          | VRigid (slot, []) when slot = size -> Some zero
+          | Term.VRigid (slot, []) when slot = size -> Some zero
           | _ -> if rigid_bound st value <= size then Some value else None)
     in
-    st.depth <- st.depth - 1;
+    st.Term.depth <- st.depth - 1;
     result
   and combine op x y =
     match visit x with
@@ -2348,7 +2528,7 @@ and uniform_face st names size body =
 
 (* On the glue face the equivalence maps the partial type to the base. *)
 and glue_image st equiv_fun la lt base family equiv element =
-  let at side = apply st side (VDef (erased, [])) in
+  let at side = apply st side (Term.VDef (Term.erased, [])) in
   apply_global st equiv_fun [ lt; la; at family; base; at equiv; element ]
 
 (* On the total face a universe composition reduces to its final type.
@@ -2357,27 +2537,37 @@ and transport_back st names transport level family element =
   transport_side st names transport ~reverse:true level family element
 
 and transport_side st names transport ~reverse level family element =
-  let level_line = VLam (explicit "i", { env = [ level ]; body = Var 1 }) in
-  let point = if reverse then App (Def names.negation, Var 0) else Var 0 in
+  let level_line =
+    Term.VLam
+      (Term.explicit "i", { Term.env = [ level ]; Term.body = Term.Var 1 })
+  in
+  let point =
+    if reverse then Term.App (Term.Def names.Term.negation, Term.Var 0)
+    else Term.Var 0
+  in
   let family_line =
-    VLam
-      ( explicit "i",
-        { env = [ family ]; body = App (App (Var 1, point), Def erased) } )
+    Term.VLam
+      ( Term.explicit "i",
+        {
+          Term.env = [ family ];
+          Term.body =
+            Term.App (Term.App (Term.Var 1, point), Term.Def Term.erased);
+        } )
   in
   apply_global st transport
-    [ level_line; family_line; VDef (names.endpoints.zero, []); element ]
+    [ level_line; family_line; Term.VDef (names.endpoints.zero, []); element ]
 
 (* [primSubOut] of an element of [Sub A φ u] is [u] applied to a proof where
    [φ] is [i1], and [x] for [inS x], as upstream [primSubOut'] reduces. *)
 and sub_out st id inclusion face partial element rest arguments =
-  tick st;
+  Term.tick st;
   let face = force st face in
   match interval_endpoint st face with
-  | Some Interval_one ->
-      apply_all st (apply st partial (VDef (erased, []))) rest
+  | Some Term.Interval_one ->
+      apply_all st (apply st partial (Term.VDef (Term.erased, []))) rest
   | _ -> (
       match force st element with
-      | VDef (head, [ EApp inner; _; _; _ ]) when head = inclusion ->
+      | Term.VDef (head, [ Term.EApp inner; _; _; _ ]) when head = inclusion ->
           apply_all st inner rest
       | element -> interval_stuck id arguments [ face; element ])
 
@@ -2385,10 +2575,10 @@ and sub_out st id inclusion face partial element rest arguments =
    lambda, or a function defined by interval clauses, is applied. Any other
    path is neutral, and the application keeps the endpoints for later. *)
 and path_apply st id left right path point rest arguments =
-  tick st;
+  Term.tick st;
   let point = force st point in
   match interval_endpoint st point with
-  | Some Interval_zero -> apply_all st left rest
+  | Some Term.Interval_zero -> apply_all st left rest
   | Some _ -> apply_all st right rest
   | None -> (
       let original = path in
@@ -2399,7 +2589,7 @@ and path_apply st id left right path point rest arguments =
           (* A solved constructor must remain visible to the path split.
              Retaining the old meta here would make the wrapper rigid. *)
           match (path, arguments) with
-          | VCon _, level :: family :: _ ->
+          | Term.VCon _, level :: family :: _ ->
               interval_stuck id
                 (level :: family :: left :: right :: path :: point :: rest)
                 [ point; path ]
@@ -2407,49 +2597,53 @@ and path_apply st id left right path point rest arguments =
       | Null -> interval_stuck id arguments [ point; path ])
 
 and path_transport_ready st names =
-  st.faces.path_elim >= 0 && st.faces.union >= 0 && st.faces.hcomp >= 0
+  st.Term.faces.path_elim >= 0
+  && st.faces.union >= 0 && st.faces.hcomp >= 0
   &&
-  match st.globals.(st.faces.hcomp).definition with
-  | Primitive (Kan (Homogeneous_composition, other)) -> names = other
+  match st.globals.(st.faces.hcomp).Term.definition with
+  | Term.Primitive (Term.Kan (Term.Homogeneous_composition, other)) ->
+      names = other
   | _ -> false
 
 and path_transport st head spine =
-  match (st.globals.(head).definition, spine) with
-  | Primitive (Kan (Transport, names)), [ EApp _; EApp _; EApp family; EApp _ ]
+  match (st.Term.globals.(head).Term.definition, spine) with
+  | ( Term.Primitive (Term.Kan (Term.Transport, names)),
+      [ Term.EApp _; Term.EApp _; Term.EApp family; Term.EApp _ ] )
     when path_transport_ready st names -> (
       match force st family with
-      | VLam _ as family -> (
+      | Term.VLam _ as family -> (
           let #(_, line) = open_record_line st family in
-          match line with VDef (p, _) -> p = st.faces.path | _ -> false)
+          match line with Term.VDef (p, _) -> p = st.faces.path | _ -> false)
       | _ -> false)
   | _ -> false
 
 and path_body st path point =
   match path with
-  | VLam (_, closure) -> This (instantiate st closure point)
-  | VDef (head, _) when awaits_arguments st head -> This (apply st path point)
+  | Term.VLam (_, closure) -> This (instantiate st closure point)
+  | Term.VDef (head, _) when awaits_arguments st head ->
+      This (apply st path point)
   (* Keep Kan operations under the path eliminator until conversion needs
      its value. The eliminator stores both endpoints and the interior
      coordinate. [Unify.path_unfold] applies the operation at that point. *)
   | _ -> Null
 
 and awaits_arguments st id =
-  match st.globals.(id).definition with
-  | Function { tree = Some _; _ } -> true
+  match st.Term.globals.(id).Term.definition with
+  | Term.Function { Term.tree = Some _; _ } -> true
   | _ -> false
 
 (* [primPOr i j u v] is [u] where [i] is [i1] or [j] is [i0], and [v] where
    [i] is [i0] or [j] is [i1], as upstream [primPOr] reduces. *)
 and partial_union st id left_face right_face left right rest arguments =
-  tick st;
+  Term.tick st;
   let left_face = force st left_face in
   match interval_endpoint st left_face with
-  | Some Interval_one -> apply_all st left rest
+  | Some Term.Interval_one -> apply_all st left rest
   | Some _ -> apply_all st right rest
   | None -> (
       let right_face = force st right_face in
       match interval_endpoint st right_face with
-      | Some Interval_one -> apply_all st right rest
+      | Some Term.Interval_one -> apply_all st right rest
       | Some _ -> apply_all st left rest
       | None -> interval_stuck id arguments [ left_face; right_face ])
 
@@ -2471,17 +2665,17 @@ and partial_union st id left_face right_face left right rest arguments =
    - A composition in Set on the same faces traverses its three edges.
    Every other line keeps the application stuck. *)
 and transport st id names level family face base rest arguments =
-  tick st;
+  Term.tick st;
   let face = force st face in
   let stuck line = interval_stuck id arguments [ face; line ] in
   match interval_endpoint st face with
-  | Some Interval_one -> apply_all st base rest
+  | Some Term.Interval_one -> apply_all st base rest
   | _ -> (
       match force st family with
       | family
         when match family with
-             | VLam _ -> true
-             | VDef (head, _) -> awaits_arguments st head
+             | Term.VLam _ -> true
+             | Term.VDef (head, _) -> awaits_arguments st head
              | _ -> false -> (
           (* No live rigid variable of [family] is at [size] or above, so a
              variable there is fresh, and quotation at [size + 1] abstracts
@@ -2492,23 +2686,24 @@ and transport st id names level family face base rest arguments =
              Ordinary projections keep the path's endpoints for conversion. *)
           let line =
             match line with
-            | VDef
+            | Term.VDef
                 ( elim,
                   [
-                    EProj (field, projection);
-                    EApp point;
-                    EApp (VDef (head, spine) as path);
-                    EApp _;
-                    EApp _;
-                    EApp _;
-                    EApp _;
+                    Term.EProj (field, projection);
+                    Term.EApp point;
+                    Term.EApp (Term.VDef (head, spine) as path);
+                    Term.EApp _;
+                    Term.EApp _;
+                    Term.EApp _;
+                    Term.EApp _;
                   ] )
-              when elim >= 0 && elim = st.faces.path_elim && head >= 0
-                   && st.operand_capture = None
+              when elim >= 0
+                   && elim = st.Term.faces.path_elim
+                   && head >= 0 && st.operand_capture = None
                    && (not (rewriting_active st))
-                   && interval_endpoint st face = Some Interval_zero
+                   && interval_endpoint st face = Some Term.Interval_zero
                    && path_transport st head spine ->
-                enter st;
+                Term.enter st;
                 let projected =
                   project st (apply st path point) field projection
                 in
@@ -2519,16 +2714,16 @@ and transport st id names level family face base rest arguments =
           match transport_line st names size line with
           | `Base -> apply_all st base rest
           | `Glue (kit, la, lt, a, side, equiv)
-            when interval_endpoint st face = Some Interval_zero ->
-              enter st;
+            when interval_endpoint st face = Some Term.Interval_zero ->
+              Term.enter st;
               let result =
                 transport_glue st id names size kit la lt a side equiv base
               in
               st.depth <- st.depth - 1;
               apply_all st result rest
           | `Universe (la, sides, a)
-            when interval_endpoint st face = Some Interval_zero ->
-              enter st;
+            when interval_endpoint st face = Some Term.Interval_zero ->
+              Term.enter st;
               let result =
                 transport_universe st id names size la sides a base
               in
@@ -2540,7 +2735,7 @@ and transport st id names level family face base rest arguments =
               | argument :: rest ->
                   apply_all st
                     (transport_function st id names size level
-                       binder.transport_levels face base domain codomain
+                       binder.Term.transport_levels face base domain codomain
                        argument)
                     rest
               | [] ->
@@ -2548,15 +2743,15 @@ and transport st id names level family face base rest arguments =
                      until it is applied, and its type-directed conversion
                      applies it to a fresh variable. agx's conversion is
                      untyped, so the transport is a lambda that applies it. *)
-                  VLam
+                  Term.VLam
                     ( binder,
                       {
-                        env = [ VDef (id, spine_of arguments) ];
-                        body = App (Var 1, Var 0);
+                        Term.env = [ Term.VDef (id, Term.spine_of arguments) ];
+                        Term.body = Term.App (Term.Var 1, Term.Var 0);
                       } ))
           | `Data (head, parameters) -> (
               match force st base with
-              | VCon (constructor, fields) as base -> (
+              | Term.VCon (constructor, fields) as base -> (
                   match
                     transport_constructor st id names size face head parameters
                       constructor fields
@@ -2567,7 +2762,12 @@ and transport st id names level family face base rest arguments =
               | other -> stuck other)
           | `Stuck when rest <> [] && path_transport_ready st names -> (
               match (line, rest) with
-              | VDef (p, [ EApp y; EApp x; EApp family; EApp _ ]), j :: rest
+              | ( Term.VDef
+                    ( p,
+                      [
+                        Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp _;
+                      ] ),
+                  j :: rest )
                 when p = st.faces.path ->
                   transport_path st id names size level family x y face base j
                     rest
@@ -2579,36 +2779,37 @@ and transport st id names level family face base rest arguments =
    at the observed point j. Keep the original base on the transport
    face and follow the two endpoint lines on ~ j and j. *)
 and transport_path st id names size level family x y face base j rest =
-  charge st size;
+  Term.charge st size;
   let close = abstract_line st size in
-  let open Build in
-  let b = create () in
-  let cap = capture b in
+  let b = Build.create () in
+  let cap = Build.capture b in
   let x = cap (close x) and y = cap (close y) and family = cap (close family) in
   let j = cap j and phi = cap face and l = cap level and base = cap base in
-  let zero = global names.endpoints.zero in
-  let neg = global names.negation <@> j in
-  let join a c = global names.endpoints.max <@> a <@> c in
+  let zero = Build.global names.Term.endpoints.zero in
+  let neg = Build.global names.negation <@> j in
+  let join a c = Build.global names.endpoints.max <@> a <@> c in
   let ty i = family <@> i <@> j in
   let start =
-    applied
-      (global st.faces.path_elim)
+    Build.applied
+      (Build.global st.Term.faces.path_elim)
       [ l <@> zero; family <@> zero; x <@> zero; y <@> zero; base; j ]
   in
-  let side v = lambda ~irrelevant:true "o" (fun _ -> v) in
+  let side v = Build.lambda ~irrelevant:true "o" (fun _ -> v) in
   let walls =
-    lambda "i" (fun i ->
+    Build.lambda "i" (fun i ->
         let combine a c u v =
-          applied (global st.faces.union) [ l <@> i; a; c; side (ty i); u; v ]
+          Build.applied
+            (Build.global st.faces.union)
+            [ l <@> i; a; c; side (ty i); u; v ]
         in
         combine phi (join neg j) (side start)
           (combine j neg (side (y <@> i)) (side (x <@> i))))
   in
-  let env = environment b in
+  let env = Build.environment b in
   let run v = eval st env (v 0) in
   heterogeneous_composition st ~transport:id ~composition:st.faces.hcomp names
     level
-    (run (lambda "i" ty))
+    (run (Build.lambda "i" ty))
     (run (join phi (join neg j)))
     (run walls) (run start) rest
 
@@ -2617,58 +2818,60 @@ and transport_path st id names size level family x y face base j rest =
    transport is the identity stays arbitrary when checking later domains. *)
 and transport_constructor st id names size face head parameters constructor
     fields =
-  let info = constructor_info st constructor in
-  let entry = global st constructor in
+  let info = Term.constructor_info st constructor in
+  let entry = Term.global st constructor in
   let move domain field =
     (* Read the parameter index before substitution, then recover its
        universe from the telescope. The result may live in a larger one. *)
     let rec parameter n = function
-      | Pi (_, _, body) when n > 0 ->
-          tick st;
+      | Term.Pi (_, _, body) when n > 0 ->
+          Term.tick st;
           parameter (n - 1) body
-      | Pi (_, Var index, _) when n = 0 && index < info.parameters ->
+      | Term.Pi (_, Term.Var index, _)
+        when n = 0 && index < info.Term.parameters ->
           follow
             (info.parameters - index - 1)
-            entry.type_value (arguments_of parameters)
+            entry.Term.type_value (arguments_of parameters)
       | _ -> `Stuck domain
     and follow n type_ args =
-      tick st;
+      Term.tick st;
       match (force st type_, args) with
-      | VPi (_, sort, _), arg :: _ when n = 0 -> (
+      | Term.VPi (_, sort, _), arg :: _ when n = 0 -> (
           match force st sort with
-          | VSort (VUniverse level) ->
-              enter st;
+          | Term.VSort (Term.VUniverse level) ->
+              Term.enter st;
               let moved = transport_field st id size face level arg field in
-              st.depth <- st.depth - 1;
-              `Moved (VCon (constructor, [ moved ]))
+              st.Term.depth <- st.depth - 1;
+              `Moved (Term.VCon (constructor, [ moved ]))
           | _ -> `Stuck domain)
-      | VPi (_, _, body), arg :: rest ->
+      | Term.VPi (_, _, body), arg :: rest ->
           follow (n - 1) (instantiate st body arg) rest
       | _ -> `Stuck domain
     in
     parameter info.parameters entry.type_
   in
   let rec check level type_ remaining =
-    tick st;
+    Term.tick st;
     match force st type_ with
-    | VPi (binder, domain, codomain) when remaining > 0 -> (
+    | Term.VPi (binder, domain, codomain) when remaining > 0 -> (
         let domain = force st domain in
         match transport_line st names level domain with
         | `Base ->
             check (level + 1)
-              (instantiate st codomain (VRigid (level, [])))
+              (instantiate st codomain (Term.VRigid (level, [])))
               (remaining - 1)
         | _ -> (
             match (domain, fields) with
-            | (VFlex _ | VBlocked _), _ -> `Stuck domain
-            | _, [ field ] when not (binder.erased || binder.irrelevant) -> (
+            | (Term.VFlex _ | Term.VBlocked _), _ -> `Stuck domain
+            | _, [ field ] when not (binder.Term.erased || binder.irrelevant)
+              -> (
                 match
-                  force st (instantiate st codomain (VRigid (level, [])))
+                  force st (instantiate st codomain (Term.VRigid (level, [])))
                 with
-                | VDef (target, _) when target = head -> move domain field
+                | Term.VDef (target, _) when target = head -> move domain field
                 | _ -> `Stuck domain)
             | _ -> `Stuck domain))
-    | VDef (target, _) when target = head && remaining = 0 -> `Base
+    | Term.VDef (target, _) when target = head && remaining = 0 -> `Base
     | other -> `Stuck other
   in
   (* At a fixed family parameter, a natural first field transports
@@ -2678,43 +2881,48 @@ and transport_constructor st id names size face head parameters constructor
   let indexed_payload type_ =
     let rec fixed = function
       | [] -> true
-      | EApp (VRigid (i, [])) :: rest when i >= 0 && i < size ->
-          tick st;
+      | Term.EApp (Term.VRigid (i, [])) :: rest when i >= 0 && i < size ->
+          Term.tick st;
           fixed rest
-      | EApp (VLevel (_, [])) :: rest ->
-          tick st;
+      | Term.EApp (Term.VLevel (_, [])) :: rest ->
+          Term.tick st;
           fixed rest
       | _ -> false
     in
     match (fields, force st type_) with
-    | [ payload; index ], VPi (first, input, body)
+    | [ payload; index ], Term.VPi (first, input, body)
       when st.nat_suc >= 0
-           && (not (first.irrelevant || first.erased))
+           && (not (first.Term.irrelevant || first.erased))
            && st.operand_capture = None
            && (not (rewriting_active st))
            && fixed parameters -> (
         match force st input with
-        | VDef (nat, []) when nat = (constructor_info st st.nat_suc).datatype
-          -> (
+        | Term.VDef (nat, [])
+          when nat = (Term.constructor_info st st.nat_suc).Term.datatype -> (
             match force st (instantiate st body index) with
-            | VPi (binder, (VRigid (_, [ EApp _; EProj _ ]) as domain), result)
-              when not (binder.erased || binder.irrelevant) -> (
+            | Term.VPi
+                ( binder,
+                  (Term.VRigid (_, [ Term.EApp _; Term.EProj _ ]) as domain),
+                  result )
+              when not (binder.Term.erased || binder.irrelevant) -> (
                 let move level =
                   let constant v =
-                    VLam (explicit "i", { env = [ v ]; body = Var 1 })
+                    Term.VLam
+                      ( Term.explicit "i",
+                        { Term.env = [ v ]; Term.body = Term.Var 1 } )
                   in
-                  enter st;
+                  Term.enter st;
                   let value =
                     apply_global st id
                       [ constant level; constant domain; face; payload ]
                   in
                   st.depth <- st.depth - 1;
-                  Some (VCon (constructor, [ value; index ]))
+                  Some (Term.VCon (constructor, [ value; index ]))
                 in
                 match binder.transport_levels with
-                | Closed_levels (d, _) -> move (VLevel (d, []))
-                | Open_levels (d, _) -> move (eval st result.env d)
-                | Unknown_levels -> None)
+                | Term.Closed_levels (d, _) -> move (Term.VLevel (d, []))
+                | Term.Open_levels (d, _) -> move (eval st result.Term.env d)
+                | Term.Unknown_levels -> None)
             | _ -> None)
         | _ -> None)
     | _ -> None
@@ -2725,9 +2933,9 @@ and transport_constructor st id names size face head parameters constructor
         | Some value -> `Moved value
         | None -> check (size + 1) type_ info.fields)
     | argument :: rest -> (
-        tick st;
+        Term.tick st;
         match force st type_ with
-        | VPi (_, _, body) ->
+        | Term.VPi (_, _, body) ->
             open_parameters (instantiate st body argument) rest
         | other -> `Stuck other)
   in
@@ -2735,23 +2943,26 @@ and transport_constructor st id names size face head parameters constructor
     info.datatype = head
     && info.parameters = List.length parameters
     && info.fields = List.length fields
-    && not (global st constructor).sealed
+    && not (Term.global st constructor).Term.sealed
   then open_parameters entry.type_value (arguments_of parameters)
-  else `Stuck (VDef (head, parameters))
+  else `Stuck (Term.VDef (head, parameters))
 
 and transport_field st id size face level arg field =
-  charge st size;
-  let outer = List.init size (fun i -> VRigid (size - 1 - i, [])) in
+  Term.charge st size;
+  let outer = List.init size (fun i -> Term.VRigid (size - 1 - i, [])) in
   let line value =
-    VLam
-      (Term.explicit "i", { env = outer; body = quote_line st (size + 1) value })
+    Term.VLam
+      ( Term.explicit "i",
+        { Term.env = outer; Term.body = quote_line st (size + 1) value } )
   in
   apply_global st id [ line level; line arg; face; field ]
 
 (* Abstract the fresh point of a line once for all its components. *)
 and abstract_line st size =
-  let env = List.init size (fun index -> VRigid (size - 1 - index, [])) in
-  fun value -> VLam (explicit "i", { env; body = quote st (size + 1) value })
+  let env = List.init size (fun index -> Term.VRigid (size - 1 - index, [])) in
+  fun value ->
+    Term.VLam
+      (Term.explicit "i", { Term.env; Term.body = quote st (size + 1) value })
 
 (* In Agda's [doHCompUKanOp], the endpoint-only system has empty
    uniform extent. At zero transport extent, unglueU transports back
@@ -2759,8 +2970,8 @@ and abstract_line st size =
    transports forward up the right edge. *)
 and transport_universe st id names size la sides a base =
   let line = abstract_line st size in
-  let zero = VDef (names.endpoints.zero, []) in
-  let one = VDef (names.endpoints.one, []) in
+  let zero = Term.VDef (names.Term.endpoints.zero, []) in
+  let one = Term.VDef (names.endpoints.one, []) in
   let levels = line la and system = line sides in
   let source =
     transport_back st names id (apply st levels zero) (apply st system zero)
@@ -2775,11 +2986,11 @@ and transport_universe st id names size la sides a base =
    selects the centre of the fibre of the final equivalence. *)
 and transport_glue st id names size kit la lt a side equiv base =
   let line = abstract_line st size in
-  let zero = VDef (names.endpoints.zero, []) in
-  let one = VDef (names.endpoints.one, []) in
+  let zero = Term.VDef (names.Term.endpoints.zero, []) in
+  let one = Term.VDef (names.endpoints.one, []) in
   let levels = line la and types = line a and equivalences = line equiv in
   let image =
-    glue_image st kit.equiv_fun (apply st levels zero)
+    glue_image st kit.Term.equiv_fun (apply st levels zero)
       (apply st (line lt) zero)
       (apply st types zero)
       (apply st (line side) zero)
@@ -2787,7 +2998,9 @@ and transport_glue st id names size kit la lt a side equiv base =
       base
   in
   let transported = apply_global st id [ levels; types; zero; image ] in
-  let final = apply st (apply st equivalences one) (VDef (erased, [])) in
+  let final =
+    apply st (apply st equivalences one) (Term.VDef (Term.erased, []))
+  in
   let proof = project st (project st final 1 kit.snd) 0 kit.proof in
   let centre = project st (apply st proof transported) 0 kit.fst in
   project st centre 0 kit.fst
@@ -2798,25 +3011,25 @@ and transport_glue st id names size kit la lt a side equiv base =
    [hcomp {B x} {φ} (λ i o → u i o x) (a x)]. Path and natural number
    compositions have separate rules below. *)
 and composition st id names level type_ face sides base rest arguments =
-  tick st;
+  Term.tick st;
   let face = force st face in
   match interval_endpoint st face with
-  | Some Interval_one ->
+  | Some Term.Interval_one ->
       apply_all st
         (apply st
-           (apply st sides (VDef (names.endpoints.one, [])))
-           (VDef (erased, [])))
+           (apply st sides (Term.VDef (names.Term.endpoints.one, [])))
+           (Term.VDef (Term.erased, [])))
         rest
   | _ -> (
       let type_ = force st type_ in
       let stuck () = interval_stuck id arguments [ face; type_ ] in
       match type_ with
-      | VPi (binder, domain, codomain) -> (
+      | Term.VPi (binder, domain, codomain) -> (
           let fibrant =
             match force st domain with
-            | VDef (head, []) when head = names.interval -> true
+            | Term.VDef (head, []) when head = names.interval -> true
             | domain ->
-                binder.transport_levels <> Unknown_levels
+                binder.Term.transport_levels <> Term.Unknown_levels
                 || type_in_universe st (rigid_bound st type_) domain
           in
           if not fibrant then stuck ()
@@ -2825,20 +3038,24 @@ and composition st id names level type_ face sides base rest arguments =
             | argument :: rest ->
                 let level =
                   match binder.transport_levels with
-                  | Unknown_levels -> level
-                  | Closed_levels (_, c) -> VLevel (c, [])
-                  | Open_levels (_, c) -> eval st codomain.env c
+                  | Term.Unknown_levels -> level
+                  | Term.Closed_levels (_, c) -> Term.VLevel (c, [])
+                  | Term.Open_levels (_, c) -> eval st codomain.Term.env c
                 in
                 (* [λ i o → u i o x], with [u] and [x] in its environment. *)
                 let sides =
-                  VLam
+                  Term.VLam
                     ( Term.explicit "i",
                       {
-                        env = [ argument; sides ];
-                        body =
-                          Lam
-                            ( { (Term.explicit "o") with irrelevant = true },
-                              App (App (App (Var 3, Var 1), Var 0), Var 2) );
+                        Term.env = [ argument; sides ];
+                        Term.body =
+                          Term.Lam
+                            ( { (Term.explicit "o") with Term.irrelevant = true },
+                              Term.App
+                                ( Term.App
+                                    ( Term.App (Term.Var 3, Term.Var 1),
+                                      Term.Var 0 ),
+                                  Term.Var 2 ) );
                       } )
                 in
                 apply_all st
@@ -2854,24 +3071,24 @@ and composition st id names level type_ face sides base rest arguments =
             | [] ->
                 (* As for [transp], the composition of functions is the lambda
                    that applies it. *)
-                VLam
+                Term.VLam
                   ( binder,
                     {
-                      env = [ VDef (id, spine_of arguments) ];
-                      body = App (Var 1, Var 0);
+                      Term.env = [ Term.VDef (id, Term.spine_of arguments) ];
+                      Term.body = Term.App (Term.Var 1, Term.Var 0);
                     } ))
-      | VDef (p, [ EApp y; EApp x; EApp family; EApp l ])
-        when p = st.faces.path && st.faces.path_elim >= 0 && st.faces.union >= 0
-        -> (
+      | Term.VDef
+          (p, [ Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp l ])
+        when p = st.Term.faces.path && st.faces.path_elim >= 0
+             && st.faces.union >= 0 -> (
           match rest with
           | [] -> stuck ()
           | point :: rest ->
               (* Agda's doPathPKanOp fixes the two endpoints in the
                  new direction. At an interior point the original wall
                  and base must both use path application. *)
-              let open Build in
-              let b = create () in
-              let cap = capture b in
+              let b = Build.create () in
+              let cap = Build.capture b in
               let l = cap l
               and family = cap family
               and x = cap x
@@ -2879,36 +3096,39 @@ and composition st id names level type_ face sides base rest arguments =
               and j = cap point
               and phi = cap face in
               let at path =
-                applied (global st.faces.path_elim) [ l; family; x; y; path; j ]
+                Build.applied
+                  (Build.global st.faces.path_elim)
+                  [ l; family; x; y; path; j ]
               in
-              let side t = lambda ~irrelevant:true "o" (fun _ -> t) in
-              let neg = global names.negation <@> j in
-              let join a c = global names.endpoints.max <@> a <@> c in
+              let side t = Build.lambda ~irrelevant:true "o" (fun _ -> t) in
+              let neg = Build.global names.negation <@> j in
+              let join a c = Build.global names.endpoints.max <@> a <@> c in
               let dimension = join neg j in
               let combine a c u v =
-                applied (global st.faces.union)
+                Build.applied
+                  (Build.global st.faces.union)
                   [ l; a; c; side (family <@> j); u; v ]
               in
               let walls = cap sides in
               let system =
-                lambda "i" (fun i ->
+                Build.lambda "i" (fun i ->
                     combine phi dimension
-                      (side (at (walls <@> i <@> global erased)))
+                      (side (at (walls <@> i <@> Build.global Term.erased)))
                       (combine j neg (side y) (side x)))
               in
               let body =
-                applied (global id)
+                Build.applied (Build.global id)
                   [ l; family <@> j; join phi dimension; system; at (cap base) ]
                   0
               in
-              apply_all st (eval st (environment b) body) rest)
-      | VDef (head, [])
+              apply_all st (eval st (Build.environment b) body) rest)
+      | Term.VDef (head, [])
         when st.nat_suc >= 0 && st.faces.union >= 0 && rest = []
-             && head = (constructor_info st st.nat_suc).datatype
-             && (not (global st head).sealed)
+             && head = (Term.constructor_info st st.nat_suc).Term.datatype
+             && (not (Term.global st head).Term.sealed)
              && st.operand_capture = None
              && not (rewriting_active st) ->
-          enter st;
+          Term.enter st;
           let value =
             compose_successors st id level type_ face sides (force st base)
               arguments
@@ -2922,7 +3142,7 @@ and composition st id names level type_ face sides base rest arguments =
    Keep both branches of the partial union and the original extent. *)
 and compose_successors st id level type_ face sides base arguments =
   let stuck () = interval_stuck id arguments [ face; type_; base ] in
-  let positive v = match force st v with VRigid (i, []) -> i | _ -> -1 in
+  let positive v = match force st v with Term.VRigid (i, []) -> i | _ -> -1 in
   let negative v =
     match interval_view st (force st v) with
     | Interval_complement i -> positive i
@@ -2936,38 +3156,43 @@ and compose_successors st id level type_ face sides base arguments =
       if j >= 0 && negative x = j then j else -1
   in
   match (interval_view st face, base) with
-  | Interval_join (x, y), VCon (c, [ pred ]) when c = st.nat_suc -> (
+  | Interval_join (x, y), Term.VCon (c, [ pred ]) when c = st.Term.nat_suc -> (
       let index = endpoints x y in
       if index < 0 then stuck ()
       else
         (* Open the wall above every live capture and the extent. The
            proof binder sits one level above the wall's coordinate. *)
         let size = max (index + 1) (transport_bound st sides) in
-        let wall = force st (apply st sides (VRigid (size, []))) in
+        let wall = force st (apply st sides (Term.VRigid (size, []))) in
         match wall with
-        | VDef
+        | Term.VDef
             ( u,
-              EApp rhs
-              :: EApp lhs
-              :: ([ EApp _; EApp b; EApp a; EApp _ ] as prefix) )
+              Term.EApp rhs
+              :: Term.EApp lhs
+              :: ([ Term.EApp _; Term.EApp b; Term.EApp a; Term.EApp _ ] as
+                  prefix) )
           when u = st.faces.union && endpoints a b = index -> (
             let decrease v =
-              match force st (apply st v (VRigid (size + 1, []))) with
-              | VCon (s, [ n ]) when s = st.nat_suc ->
+              match force st (apply st v (Term.VRigid (size + 1, []))) with
+              | Term.VCon (s, [ n ]) when s = st.nat_suc ->
                   Some
-                    (Lam
-                       ( { (explicit "o") with irrelevant = true },
+                    (Term.Lam
+                       ( { (Term.explicit "o") with Term.irrelevant = true },
                          quote_line st (size + 2) n ))
               | _ -> None
             in
             match (decrease lhs, decrease rhs) with
             | Some l, Some r ->
-                let head = quote_line st (size + 1) (VDef (u, prefix)) in
-                let body = App (App (head, l), r) in
-                charge st size;
-                let env = List.init size (fun i -> VRigid (size - i - 1, [])) in
-                let walls = VLam (explicit "j", { env; body }) in
-                VCon
+                let head = quote_line st (size + 1) (Term.VDef (u, prefix)) in
+                let body = Term.App (Term.App (head, l), r) in
+                Term.charge st size;
+                let env =
+                  List.init size (fun i -> Term.VRigid (size - i - 1, []))
+                in
+                let walls =
+                  Term.VLam (Term.explicit "j", { Term.env; Term.body })
+                in
+                Term.VCon
                   (c, [ apply_global st id [ level; type_; face; walls; pred ] ])
             | _ -> stuck ())
         | _ -> stuck ())
@@ -2980,51 +3205,52 @@ and compose_successors st id level type_ face sides base arguments =
    Decision 0621 records the rule. *)
 and heterogeneous_composition st ~transport ~composition names level family face
     sides base rest =
-  tick st;
+  Term.tick st;
   let face = force st face in
-  let one = names.endpoints.one in
+  let one = names.Term.endpoints.one in
   match interval_endpoint st face with
-  | Some Interval_one ->
+  | Some Term.Interval_one ->
       apply_all st
-        (apply st (apply st sides (VDef (one, []))) (VDef (erased, [])))
+        (apply st
+           (apply st sides (Term.VDef (one, [])))
+           (Term.VDef (Term.erased, [])))
         rest
   | _ ->
-      let open Build in
-      let builder = create () in
-      let level = capture builder level
-      and family = capture builder family
-      and face = capture builder face
-      and sides = capture builder sides
-      and base = capture builder base in
+      let builder = Build.create () in
+      let level = Build.capture builder level
+      and family = Build.capture builder family
+      and face = Build.capture builder face
+      and sides = Build.capture builder sides
+      and base = Build.capture builder base in
       let max left right =
-        applied (global names.endpoints.max) [ left; right ]
+        Build.applied (Build.global names.endpoints.max) [ left; right ]
       in
       let forward r x =
-        applied (global transport)
+        Build.applied (Build.global transport)
           [
-            lambda "i" (fun i -> level <@> max i r);
-            lambda "i" (fun i -> family <@> max i r);
+            Build.lambda "i" (fun i -> level <@> max i r);
+            Build.lambda "i" (fun i -> family <@> max i r);
             r;
             x;
           ]
       in
       let term =
-        applied (global composition)
+        Build.applied (Build.global composition)
           [
-            level <@> global one;
-            family <@> global one;
+            level <@> Build.global one;
+            family <@> Build.global one;
             face;
-            lambda "i" (fun i ->
-                lambda ~irrelevant:true "o" (fun o ->
+            Build.lambda "i" (fun i ->
+                Build.lambda ~irrelevant:true "o" (fun o ->
                     forward i (sides <@> i <@> o)));
-            forward (global names.endpoints.zero) base;
+            forward (Build.global names.endpoints.zero) base;
           ]
       in
-      apply_all st (eval st (environment builder) (term 0)) rest
+      apply_all st (eval st (Build.environment builder) (term 0)) rest
 
 and endpoint_faces st size face =
   let positive v =
-    match force st v with VRigid (i, []) -> i = size | _ -> false
+    match force st v with Term.VRigid (i, []) -> i = size | _ -> false
   in
   let negative v =
     match interval_view st (force st v) with
@@ -3040,54 +3266,77 @@ and endpoint_faces st size face =
    [line]. *)
 and transport_line st names size line =
   match line with
-  | VSort (VUniverse _) -> `Base
-  | VDef (head, (EApp _ :: _ as parameters))
-    when match (global st head).definition with
-         | Datatype data ->
-             data.defined && (not data.record) && data.indices = 0
+  | Term.VSort (Term.VUniverse _) -> `Base
+  | Term.VDef (head, (Term.EApp _ :: _ as parameters))
+    when match (Term.global st head).Term.definition with
+         | Term.Datatype data ->
+             data.Term.defined && (not data.record) && data.indices = 0
              && List.compare_length_with parameters data.parameters = 0
-             && List.for_all (function EApp _ -> true | _ -> false) parameters
+             && List.for_all
+                  (function Term.EApp _ -> true | _ -> false)
+                  parameters
              && type_in_universe st (size + 1) line
          | _ -> false ->
       `Data (head, parameters)
-  | VDef (head, [ EApp a; EApp sides; EApp face; EApp type_; _ ])
-    when st.transp_proof
-         && (match (global st head).definition with
-            | Primitive (Kan (Homogeneous_composition, system)) ->
+  | Term.VDef
+      ( head,
+        [ Term.EApp a; Term.EApp sides; Term.EApp face; Term.EApp type_; _ ] )
+    when st.Term.transp_proof
+         && (match (Term.global st head).Term.definition with
+            | Term.Primitive (Term.Kan (Term.Homogeneous_composition, system))
+              ->
                 system = names
             | _ -> false)
          && endpoint_faces st size face -> (
       match force st type_ with
-      | VSort (VUniverse la) -> (
+      | Term.VSort (Term.VUniverse la) -> (
           (* Opening a dependent function on all three edges substitutes a
              fresh transport filler into the codomain each time. Nested
              compositions can expand that work exponentially. Keep the
              original neutral transport until we can share those fillers. *)
           match force st a with
-          | VPi (_, _, codomain) when free_in 0 codomain.body -> `Stuck
+          | Term.VPi (_, _, codomain) when Term.free_in 0 codomain.Term.body ->
+              `Stuck
           | _ -> `Universe (la, sides, a))
       | _ -> `Stuck)
-  | VDef (head, [ EApp equiv; EApp side; EApp face; EApp a; EApp lt; EApp la ])
-    -> (
-      match st.globals.(head).definition with
-      | Primitive (Kan (Glue_type kit, _)) when endpoint_faces st size face ->
+  | Term.VDef
+      ( head,
+        [
+          Term.EApp equiv;
+          Term.EApp side;
+          Term.EApp face;
+          Term.EApp a;
+          Term.EApp lt;
+          Term.EApp la;
+        ] ) -> (
+      match st.globals.(head).Term.definition with
+      | Term.Primitive (Term.Kan (Term.Glue_type kit, _))
+        when endpoint_faces st size face ->
           `Glue (kit, la, lt, a, side, equiv)
       | _ -> `Stuck)
-  | VDef (head, []) when not st.globals.(head).sealed -> (
-      match st.globals.(head).definition with
-      | Datatype { parameters = 0; indices = 0; record = false; _ } -> `Base
-      | Datatype { parameters = 0; record = true; projections = [||]; _ } ->
+  | Term.VDef (head, []) when not st.globals.(head).Term.sealed -> (
+      match st.globals.(head).Term.definition with
+      | Term.Datatype
+          { Term.parameters = 0; Term.indices = 0; Term.record = false; _ } ->
           `Base
-      | Primitive (Text_type _ | Word_type) -> `Base
-      | Primitive Level_type when not st.level_universe -> `Base
+      | Term.Datatype
+          {
+            Term.parameters = 0;
+            Term.record = true;
+            Term.projections = [||];
+            _;
+          } ->
+          `Base
+      | Term.Primitive (Term.Text_type _ | Term.Word_type) -> `Base
+      | Term.Primitive Term.Level_type when not st.level_universe -> `Base
       | _ -> `Stuck)
-  | VPi (binder, domain, codomain) -> (
+  | Term.VPi (binder, domain, codomain) -> (
       let domain = force st domain in
       match domain with
-      | VDef (head, []) when head = names.interval ->
+      | Term.VDef (head, []) when head = names.Term.interval ->
           `Function (binder, `Interval, codomain)
       | _
-        when binder.transport_levels <> Unknown_levels
+        when binder.Term.transport_levels <> Term.Unknown_levels
              || type_in_universe st (size + 1) domain ->
           `Function (binder, `Fibrant domain, codomain)
       | _ -> `Stuck)
@@ -3099,49 +3348,66 @@ and transport_line st names size line =
    application counts as unknown. [level] is a fresh level for the codomain of a
    function type. *)
 and type_in_universe st level value =
-  tick st;
+  Term.tick st;
   match force st value with
-  | VSort (VUniverse _) -> true
-  | VDef (head, spine) when not st.globals.(head).sealed -> (
-      match st.globals.(head).definition with
-      | Primitive (Kan (Glue_type _, _)) -> (
+  | Term.VSort (Term.VUniverse _) -> true
+  | Term.VDef (head, spine) when not st.Term.globals.(head).Term.sealed -> (
+      match st.globals.(head).Term.definition with
+      | Term.Primitive (Term.Kan (Term.Glue_type _, _)) -> (
           (* A saturated Glue type lives in the universe of its side. *)
           match spine with
-          | [ EApp _; EApp _; EApp _; EApp _; EApp _; EApp _ ] -> true
+          | [
+           Term.EApp _;
+           Term.EApp _;
+           Term.EApp _;
+           Term.EApp _;
+           Term.EApp _;
+           Term.EApp _;
+          ] ->
+              true
           | _ -> false)
-      | Datatype _ | Axiom | Primitive (Text_type _ | Word_type | Level_type) ->
+      | Term.Datatype _ | Term.Axiom
+      | Term.Primitive (Term.Text_type _ | Term.Word_type | Term.Level_type) ->
           let rec target type_ = function
             | [] -> (
                 match force st type_ with
-                | VSort (VUniverse _) ->
+                | Term.VSort (Term.VUniverse _) ->
                     not
                       (st.level_universe
-                      && st.globals.(head).definition = Primitive Level_type)
+                      && st.globals.(head).Term.definition
+                         = Term.Primitive Term.Level_type)
                 | _ -> false)
             | argument :: rest -> (
                 match force st type_ with
-                | VPi (_, _, closure) ->
+                | Term.VPi (_, _, closure) ->
                     target (instantiate st closure argument) rest
                 | _ -> false)
           in
-          target st.globals.(head).type_value (arguments_of spine)
-      | Primitive Path_apply -> (
+          target st.globals.(head).Term.type_value (arguments_of spine)
+      | Term.Primitive Term.Path_apply -> (
           (* [p r] for [p : PathP A x y] is in [A r]. *)
           match spine with
-          | [ EApp point; EApp _; EApp _; EApp _; EApp line; EApp _ ] -> (
+          | [
+           Term.EApp point;
+           Term.EApp _;
+           Term.EApp _;
+           Term.EApp _;
+           Term.EApp line;
+           Term.EApp _;
+          ] -> (
               match force st (apply st line point) with
-              | VSort (VUniverse _) -> true
+              | Term.VSort (Term.VUniverse _) -> true
               | _ -> false)
           | _ -> false)
       | _ -> false)
-  | VPi (_, domain, closure) -> (
-      let codomain = instantiate st closure (VRigid (level, [])) in
+  | Term.VPi (_, domain, closure) -> (
+      let codomain = instantiate st closure (Term.VRigid (level, [])) in
       type_in_universe st (level + 1) codomain
       &&
       match force st domain with
-      | VDef (head, []) -> (
-          match st.globals.(head).definition with
-          | Primitive Interval_type -> true
+      | Term.VDef (head, []) -> (
+          match st.globals.(head).Term.definition with
+          | Term.Primitive Term.Interval_type -> true
           | _ -> type_in_universe st (level + 1) domain)
       | domain -> type_in_universe st (level + 1) domain)
   | _ -> false
@@ -3155,55 +3421,65 @@ and type_in_universe st level value =
    over the same fresh point. Keep the whole level for structural fallback. *)
 and transport_function st id names size level levels face base domain codomain
     argument =
-  let outer = List.init size (fun index -> VRigid (size - 1 - index, [])) in
-  let { zero; max; _ } = names.endpoints in
+  let outer =
+    List.init size (fun index -> Term.VRigid (size - 1 - index, []))
+  in
+  let { Term.zero; Term.max; _ } = names.Term.endpoints in
   let binder = Term.explicit in
   let domain_level, codomain_level =
     match levels with
-    | Unknown_levels -> (level, level)
-    | Open_levels (d, c) ->
+    | Term.Unknown_levels -> (level, level)
+    | Term.Open_levels (d, c) ->
         let line term =
-          let value = eval st codomain.env term in
-          VLam (binder "i", { env = outer; body = quote st (size + 1) value })
+          let value = eval st codomain.Term.env term in
+          Term.VLam
+            ( binder "i",
+              { Term.env = outer; Term.body = quote st (size + 1) value } )
         in
         (line d, line c)
-    | Closed_levels (d, c) ->
+    | Term.Closed_levels (d, c) ->
         let constant n =
-          VLam (binder "i", { env = [ VLevel (n, []) ]; body = Var 1 })
+          Term.VLam
+            ( binder "i",
+              { Term.env = [ Term.VLevel (n, []) ]; Term.body = Term.Var 1 } )
         in
         (constant d, constant c)
   in
   let applied fn arguments =
-    List.fold_left (fun fn argument -> App (fn, argument)) fn arguments
+    List.fold_left (fun fn argument -> Term.App (fn, argument)) fn arguments
   in
   (* Closures below see the [size] outer variables and then the extra
      values listed after them, so under [depth] binders extra [k] is
      [Var (depth + size + k)]. *)
-  let extra depth k = Var (depth + size + k) in
+  let extra depth k = Term.Var (depth + size + k) in
   let filler =
     match domain with
     | `Interval -> None
     | `Fibrant domain ->
         let line =
-          VLam
-            (binder "i", { env = outer; body = quote_line st (size + 1) domain })
+          Term.VLam
+            ( binder "i",
+              { Term.env = outer; Term.body = quote_line st (size + 1) domain }
+            )
         in
         (* [i ∨ ~ j] under [λ i] and [λ j]. *)
         let point =
-          App (App (Def max, Var 1), App (Def names.negation, Var 0))
+          Term.App
+            ( Term.App (Term.Def max, Term.Var 1),
+              Term.App (Term.Def names.negation, Term.Var 0) )
         in
-        let along k = Lam (binder "j", App (extra 2 k, point)) in
+        let along k = Term.Lam (binder "j", Term.App (extra 2 k, point)) in
         Some
-          (VLam
+          (Term.VLam
              ( binder "i",
                {
-                 env = outer @ [ line; face; argument; domain_level ];
-                 body =
-                   applied (Def id)
+                 Term.env = outer @ [ line; face; argument; domain_level ];
+                 Term.body =
+                   applied (Term.Def id)
                      [
                        along 3;
                        along 0;
-                       App (App (Def max, extra 1 1), Var 0);
+                       Term.App (Term.App (Term.Def max, extra 1 1), Term.Var 0);
                        extra 1 2;
                      ];
                } ))
@@ -3212,27 +3488,29 @@ and transport_function st id names size level levels face base domain codomain
      Share completed reads as for field lines. The codomain is under
      the interval point and the function argument. *)
   let codomain =
-    Lam
+    Term.Lam
       ( binder "x",
         quote_line st (size + 2)
-          (instantiate st codomain (VRigid (size + 1, []))) )
+          (instantiate st codomain (Term.VRigid (size + 1, []))) )
   in
   let line, start =
     match filler with
     | None ->
-        ( VLam
-            ( binder "i",
-              { env = outer @ [ argument ]; body = App (codomain, extra 1 0) }
-            ),
-          argument )
-    | Some filler ->
-        ( VLam
+        ( Term.VLam
             ( binder "i",
               {
-                env = outer @ [ filler ];
-                body = App (codomain, App (extra 1 0, Var 0));
+                Term.env = outer @ [ argument ];
+                Term.body = Term.App (codomain, extra 1 0);
               } ),
-          apply st filler (VDef (zero, [])) )
+          argument )
+    | Some filler ->
+        ( Term.VLam
+            ( binder "i",
+              {
+                Term.env = outer @ [ filler ];
+                Term.body = Term.App (codomain, Term.App (extra 1 0, Term.Var 0));
+              } ),
+          apply st filler (Term.VDef (zero, [])) )
   in
   apply_global st id [ codomain_level; line; face; apply st base start ]
 
@@ -3242,7 +3520,7 @@ and rigid_bound st value = variable_bound st false value
 (* Only the line being opened can refer to the fresh point. Keep the
    full traversal for uniform face tests, which inspect existing levels. *)
 and transport_bound st family =
-  let live = st.operand_capture = None && not (rewriting_active st) in
+  let live = st.Term.operand_capture = None && not (rewriting_active st) in
   variable_bound st live family
 
 and variable_bound st live value =
@@ -3250,8 +3528,8 @@ and variable_bound st live value =
      running maximum. To share across traversals, store its own bound
      computed from zero, never the maximum of preceding siblings. *)
   let remaining = ref 256 and seen = ref [||] and levels = ref [||] in
-  let cache = st.scope in
-  (if live && cache.opening_at = st.solved then
+  let cache = st.Term.scope in
+  (if live && cache.Term.opening_at = st.solved then
      match cache.bounds with
      | Some (keys, bounds) ->
          remaining := 0;
@@ -3264,17 +3542,19 @@ and variable_bound st live value =
         match cache.bounds with
         | Some pair -> pair
         | None ->
-            let pair = (Array.make 256 (VLit (Nat 0)), Array.make 256 0) in
+            let pair =
+              (Array.make 256 (Term.VLit (Term.Nat 0)), Array.make 256 0)
+            in
             cache.bounds <- Some pair;
             pair
       in
       seen := keys;
       levels := bounds)
-    else seen := Array.make 256 (VLit (Nat 0))
+    else seen := Array.make 256 (Term.VLit (Term.Nat 0))
   in
   let rec go bound value =
-    tick st;
-    enter st;
+    Term.tick st;
+    Term.enter st;
     let bound =
       if !remaining > 0 then (
         decr remaining;
@@ -3301,31 +3581,39 @@ and variable_bound st live value =
     (* The original transport and its eliminations bound every free
        variable in the projected function. Keep the body suspended. *)
     let value =
-      match value with VField_transport _ -> value | _ -> force st value
+      match value with Term.VField_transport _ -> value | _ -> force st value
     in
     match value with
-    | VCall _ -> assert false
-    | VField_transport (_, spine) -> spine_bound bound spine
-    | VRigid (level, spine) -> spine_bound (Int.max bound (level + 1)) spine
-    | VFlex (_, spine) | VDef (_, spine) | VBlocked (_, spine, _) ->
+    | Term.VCall _ -> assert false
+    | Term.VField_transport (_, spine) -> spine_bound bound spine
+    | Term.VRigid (level, spine) ->
+        spine_bound (Int.max bound (level + 1)) spine
+    | Term.VFlex (_, spine) | Term.VDef (_, spine) | Term.VBlocked (_, spine, _)
+      ->
         spine_bound bound spine
-    | VCon (_, fields) -> List.fold_left go bound fields
-    | VLam (binder, closure) -> captured bound binder closure
-    | VPi (binder, domain, closure) -> captured (go bound domain) binder closure
-    | VSort (VUniverse level | VProposition level | VStrict level) ->
+    | Term.VCon (_, fields) -> List.fold_left go bound fields
+    | Term.VLam (binder, closure) -> captured bound binder closure
+    | Term.VPi (binder, domain, closure) ->
+        captured (go bound domain) binder closure
+    | Term.VSort
+        (Term.VUniverse level | Term.VProposition level | Term.VStrict level) ->
         go bound level
-    | VSort
-        ( VOmega _ | VStrict_omega _ | VProposition_omega _ | VInterval_universe
-        | VLevel_universe | VSize_universe )
-    | VLit _ ->
+    | Term.VSort
+        ( Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
+        | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe
+          )
+    | Term.VLit _ ->
         bound
-    | VLevel (_, atoms) ->
+    | Term.VLevel (_, atoms) ->
         List.fold_left (fun bound (atom, _) -> go bound atom) bound atoms
   and captured bound binder closure =
     if
-      live && binder.tactic = None
-      && match binder.transport_levels with Open_levels _ -> false | _ -> true
-    then slots bound (closure_slots closure.body) closure.env
+      live && binder.Term.tactic = None
+      &&
+      match binder.transport_levels with
+      | Term.Open_levels _ -> false
+      | _ -> true
+    then slots bound (closure_slots closure.Term.body) closure.env
     else List.fold_left go bound closure.env
   and slots bound mask env =
     match (mask, env) with
@@ -3336,7 +3624,9 @@ and variable_bound st live value =
         slots bound (mask lsr 1) tail
   and spine_bound bound spine =
     List.fold_left
-      (fun bound -> function EApp value -> go bound value | EProj _ -> bound)
+      (fun bound -> function
+        | Term.EApp value -> go bound value
+        | Term.EProj _ -> bound)
       bound spine
   in
   go 0 value
@@ -3345,123 +3635,129 @@ and variable_bound st live value =
    metavariable, so it runs again once that is solved. *)
 and interval_stuck id arguments operands =
   let rec waiting = function
-    | [] -> VDef (id, spine_of arguments)
-    | (VFlex (meta, _) | VBlocked (_, _, meta)) :: _ when meta <> rigid ->
-        VBlocked (id, spine_of arguments, meta)
+    | [] -> Term.VDef (id, Term.spine_of arguments)
+    | (Term.VFlex (meta, _) | Term.VBlocked (_, _, meta)) :: _
+      when meta <> Term.rigid ->
+        Term.VBlocked (id, Term.spine_of arguments, meta)
     | _ :: rest -> waiting rest
   in
   waiting operands
 
 and interval_endpoint st value =
   match value with
-  | VDef (id, []) -> (
-      match st.globals.(id).definition with
-      | Primitive ((Interval_zero | Interval_one) as endpoint) -> Some endpoint
+  | Term.VDef (id, []) -> (
+      match st.Term.globals.(id).Term.definition with
+      | Term.Primitive ((Term.Interval_zero | Term.Interval_one) as endpoint) ->
+          Some endpoint
       | _ -> None)
   | _ -> None
 
 (* The outermost operation of an interval value that is already forced. *)
 and interval_view st value =
   match value with
-  | VDef (id, spine) | VBlocked (id, spine, _) -> (
-      match (st.globals.(id).definition, spine) with
-      | Primitive ((Interval_zero | Interval_one) as endpoint), [] ->
+  | Term.VDef (id, spine) | Term.VBlocked (id, spine, _) -> (
+      match (st.Term.globals.(id).Term.definition, spine) with
+      | ( Term.Primitive ((Term.Interval_zero | Term.Interval_one) as endpoint),
+          [] ) ->
           Interval_endpoint endpoint
-      | Primitive Interval_min, [ EApp right; EApp left ] ->
+      | Term.Primitive Term.Interval_min, [ Term.EApp right; Term.EApp left ] ->
           Interval_meet (left, right)
-      | Primitive Interval_max, [ EApp right; EApp left ] ->
+      | Term.Primitive Term.Interval_max, [ Term.EApp right; Term.EApp left ] ->
           Interval_join (left, right)
-      | Primitive (Interval_negation _), [ EApp operand ] ->
+      | Term.Primitive (Term.Interval_negation _), [ Term.EApp operand ] ->
           Interval_complement operand
       | _ -> Interval_atom)
   | _ -> Interval_atom
 
 and blocked_primitive id arguments = function
-  | VFlex (meta, _) | VBlocked (_, _, meta) ->
-      VBlocked (id, spine_of arguments, meta)
-  | _ -> VBlocked (id, spine_of arguments, rigid)
+  | Term.VFlex (meta, _) | Term.VBlocked (_, _, meta) ->
+      Term.VBlocked (id, Term.spine_of arguments, meta)
+  | _ -> Term.VBlocked (id, Term.spine_of arguments, Term.rigid)
 
-and string_from_list st { nil; cons } value =
+and string_from_list st { Term.nil; Term.cons } value =
   (* A known neutral tail prevents conversion even if every unknown
      character is solved. Expose that rigidity to comparison, retaining
      the first character blocker when this list could still reduce.
      Only inspect the available spine, without forcing more elements. *)
   let rec blocker head = function
-    | VRigid _ as tail -> tail
-    | VBlocked (_, _, reason) as tail when reason = rigid -> tail
-    | VCon (constructor, [ tail; _ ]) when constructor = cons ->
-        tick st;
+    | Term.VRigid _ as tail -> tail
+    | Term.VBlocked (_, _, reason) as tail when reason = Term.rigid -> tail
+    | Term.VCon (constructor, [ tail; _ ]) when constructor = cons ->
+        Term.tick st;
         blocker head tail
     | _ -> head
   in
   let rec write output value =
-    tick st;
+    Term.tick st;
     match force st value with
-    | VCon (constructor, []) when constructor = nil ->
+    | Term.VCon (constructor, []) when constructor = nil ->
         Ok (Buffer.contents output)
-    | VCon (constructor, [ tail; head ]) when constructor = cons -> (
+    | Term.VCon (constructor, [ tail; head ]) when constructor = cons -> (
         match force st head with
-        | VLit (Character scalar) ->
-            charge st 4;
+        | Term.VLit (Term.Character scalar) ->
+            Term.charge st 4;
             if Buffer.length output > Sys.max_string_length - 4 then
-              raise (Resource_exhausted Literal);
+              raise (Term.Resource_exhausted Term.Literal);
             Buffer.add_utf_8_uchar output (Uchar.of_int scalar);
             write output tail
-        | (VFlex (meta, _) | VBlocked (_, _, meta)) as head when meta >= 0 ->
+        | (Term.VFlex (meta, _) | Term.VBlocked (_, _, meta)) as head
+          when meta >= 0 ->
             Error (blocker head tail)
         | stuck -> Error stuck)
     | stuck -> Error stuck
   in
   match value with
-  | VCon (constructor, []) when constructor = nil -> Ok ""
-  | VCon (constructor, [ _; _ ]) when constructor = cons ->
+  | Term.VCon (constructor, []) when constructor = nil -> Ok ""
+  | Term.VCon (constructor, [ _; _ ]) when constructor = cons ->
       write (Buffer.create 64) value
   | stuck -> Error stuck
 
 and builtin_nat st id builtin arguments =
   let boolean value =
-    if st.bool_true < 0 || st.bool_false < 0 then Null
-    else This (VCon ((if value then st.bool_true else st.bool_false), []))
+    if st.Term.bool_true < 0 || st.bool_false < 0 then Null
+    else This (Term.VCon ((if value then st.bool_true else st.bool_false), []))
   in
   match (builtin, arguments) with
-  | (Nat_plus | Nat_minus | Nat_times | Nat_equal | Nat_less), [ left; right ]
-    -> (
+  | ( ( Term.Nat_plus | Term.Nat_minus | Term.Nat_times | Term.Nat_equal
+      | Term.Nat_less ),
+      [ left; right ] ) -> (
       match (force st left, force st right) with
-      | ( VLit ((Nat _ | Wide_nat _) as left),
-          VLit ((Nat _ | Wide_nat _) as right) ) -> (
+      | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as left),
+          Term.VLit ((Term.Nat _ | Term.Wide_nat _) as right) ) -> (
           match builtin with
-          | Nat_plus -> This (VLit (natural_add left right))
-          | Nat_minus -> This (VLit (natural_sub left right))
-          | Nat_times -> This (VLit (natural_mul left right))
-          | Nat_equal -> boolean (equal_literals left right)
-          | Nat_less -> boolean (compare_literals left right < 0)
-          | Nat_div_helper | Nat_mod_helper -> Null)
+          | Term.Nat_plus -> This (Term.VLit (Term.natural_add left right))
+          | Term.Nat_minus -> This (Term.VLit (Term.natural_sub left right))
+          | Term.Nat_times -> This (Term.VLit (Term.natural_mul left right))
+          | Term.Nat_equal -> boolean (Term.equal_literals left right)
+          | Term.Nat_less -> boolean (Term.compare_literals left right < 0)
+          | Term.Nat_div_helper | Term.Nat_mod_helper -> Null)
       (* Keep small numerals in their usual constructor form. Beyond the
          eager prefix, retain a saturated call until a consumer needs the
          next constructor. Rigid tails cannot later become literals. *)
-      | VLit ((Nat _ | Wide_nat _) as count), (VRigid _ as tail)
-        when builtin = Nat_plus
-             && compare_literals count (Nat 64) > 0
+      | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as count),
+          (Term.VRigid _ as tail) )
+        when builtin = Term.Nat_plus
+             && Term.compare_literals count (Term.Nat 64) > 0
              && left_addition st id ->
           This (offset id count tail)
       | _ -> Null)
-  | (Nat_div_helper | Nat_mod_helper), [ k; m; n; j ] -> (
+  | (Term.Nat_div_helper | Term.Nat_mod_helper), [ k; m; n; j ] -> (
       match (force st k, force st m, force st n, force st j) with
-      | ( VLit ((Nat _ | Wide_nat _) as k),
-          VLit ((Nat _ | Wide_nat _) as m),
-          VLit ((Nat _ | Wide_nat _) as n),
-          VLit ((Nat _ | Wide_nat _) as j) ) ->
+      | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as k),
+          Term.VLit ((Term.Nat _ | Term.Wide_nat _) as m),
+          Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n),
+          Term.VLit ((Term.Nat _ | Term.Wide_nat _) as j) ) ->
           let result =
-            if compare_literals n j > 0 then
-              let remaining = natural_pred (natural_sub n j) in
-              let quotient, remainder = natural_div_mod remaining m in
-              if builtin = Nat_div_helper then
-                natural_add k (natural_add quotient (Nat 1))
+            if Term.compare_literals n j > 0 then
+              let remaining = Term.natural_pred (Term.natural_sub n j) in
+              let quotient, remainder = Term.natural_div_mod remaining m in
+              if builtin = Term.Nat_div_helper then
+                Term.natural_add k (Term.natural_add quotient (Term.Nat 1))
               else remainder
-            else if builtin = Nat_div_helper then k
-            else natural_add k n
+            else if builtin = Term.Nat_div_helper then k
+            else Term.natural_add k n
           in
-          This (VLit result)
+          This (Term.VLit result)
       | _ -> Null)
   | _ -> Null
 
@@ -3470,110 +3766,123 @@ and builtin_nat st id builtin arguments =
    Trace checked binary calls to a point, then read the selected branch.
    No partial constructor or placeholder field escapes this traversal. *)
 and observe_binary_call st observer producer x y =
-  let open Constructor_tag in
   (* The third argument is the result of the with-expression. Prefix
      bindings can reconstruct patterns but cannot select a branch. *)
   let observe fn =
     let rec skip n = function
-      | Bound ((Var _ | App (Con _, Var _)), t) when n > 0 ->
-          tick st;
+      | Term.Bound ((Term.Var _ | Term.App (Term.Con _, Term.Var _)), t)
+        when n > 0 ->
+          Term.tick st;
           skip (n - 1) t
-      | Split { slot = 2; data; branches; _ } ->
-          ignore (ordinary st data);
+      | Term.Split { slot = 2; data; branches; _ } ->
+          ignore (Constructor_tag.ordinary st data);
           (data, branches)
-      | _ -> raise Unknown
+      | _ -> raise Constructor_tag.Unknown
     in
-    match root st fn with
-    | Bind (Bind (Bind t)) -> skip 16 t
-    | _ -> raise Unknown
+    match Constructor_tag.root st fn with
+    | Term.Bind (Term.Bind (Term.Bind t)) -> skip 16 t
+    | _ -> raise Constructor_tag.Unknown
   in
   let rec walk depth result env size args t =
-    if depth = 0 then raise Unknown;
-    tick st;
+    if depth = 0 then raise Constructor_tag.Unknown;
+    Term.tick st;
     let next = walk (depth - 1) result in
     match (t, args) with
-    | Bind t, a :: rest -> next (a :: env) (size + 1) rest t
-    | Bound (Var i, t), _ -> next (lookup env i :: env) (size + 1) args t
-    | Split { slot; data; branches; _ }, _ -> (
-        match force st (lookup env (size - 1 - slot)) with
-        | VCon (c, fields)
-          when (constructor_info st c).datatype = data
-               && (not (global st data).sealed)
-               && not (global st c).sealed -> (
-            match Iarray.get branches (constructor_info st c).ordinal with
+    | Term.Bind t, a :: rest -> next (a :: env) (size + 1) rest t
+    | Term.Bound (Term.Var i, t), _ ->
+        next (Term.lookup env i :: env) (size + 1) args t
+    | Term.Split { slot; data; branches; _ }, _ -> (
+        match force st (Term.lookup env (size - 1 - slot)) with
+        | Term.VCon (c, fields)
+          when (Term.constructor_info st c).Term.datatype = data
+               && (not (Term.global st data).Term.sealed)
+               && not (Term.global st c).Term.sealed -> (
+            match
+              Iarray.get branches (Term.constructor_info st c).Term.ordinal
+            with
             | Some (n, t)
-              when n = (constructor_info st c).fields
+              when n = (Term.constructor_info st c).Term.fields
                    && n <= 8
                    && List.compare_length_with fields n = 0 ->
                 next (fields @ env) (size + n) args t
-            | _ -> raise Unknown)
-        | _ -> raise Unknown)
-    | Body (App (Con c, _)), []
-      when (constructor_info st c).datatype = result
-           && (constructor_info st c).fields = 1
-           && not (global st c).sealed ->
+            | _ -> raise Constructor_tag.Unknown)
+        | _ -> raise Constructor_tag.Unknown)
+    | Term.Body (Term.App (Term.Con c, _)), []
+      when (Term.constructor_info st c).Term.datatype = result
+           && (Term.constructor_info st c).Term.fields = 1
+           && not (Term.global st c).Term.sealed ->
         c
     (* A nested observer can change the tag while wrapping the proof. *)
-    | ( Body
-          (App
-            (App (App (Def map, Var _), Var _), App (App (Def fn, Var a), Var b))),
+    | ( Term.Body
+          (Term.App
+            ( Term.App (Term.App (Term.Def map, Term.Var _), Term.Var _),
+              Term.App (Term.App (Term.Def fn, Term.Var a), Term.Var b) )),
         [] ) ->
         let data, branches = observe map in
         let c =
-          walk (depth - 1) data [] 0 [ lookup env a; lookup env b ] (root st fn)
+          walk (depth - 1) data [] 0
+            [ Term.lookup env a; Term.lookup env b ]
+            (Constructor_tag.root st fn)
         in
-        select ~through_apply:true st data branches c 0 result
+        Constructor_tag.select ~through_apply:true st data branches c 0 result
     (* Preserve the evaluation order of two explicit decisions. Both
        are real values. A blocked decision leaves normal reduction in charge. *)
-    | ( Body
-          (App
-            ( App
-                ( App (App (Def fn, Var a), Var b),
-                  (App (App (Def _, Var _), Var _) as l) ),
-              (App (App (Def _, Var _), Var _) as r) )),
+    | ( Term.Body
+          (Term.App
+            ( Term.App
+                ( Term.App (Term.App (Term.Def fn, Term.Var a), Term.Var b),
+                  (Term.App (Term.App (Term.Def _, Term.Var _), Term.Var _) as l)
+                ),
+              (Term.App (Term.App (Term.Def _, Term.Var _), Term.Var _) as r) )),
         [] ) ->
         let right = eval st env r in
         let left = eval st env l in
-        next [] 0 [ lookup env a; lookup env b; left; right ] (root st fn)
-    | _ -> raise Unknown
+        next [] 0
+          [ Term.lookup env a; Term.lookup env b; left; right ]
+          (Constructor_tag.root st fn)
+    | _ -> raise Constructor_tag.Unknown
   in
   try
     let data, branches = observe observer in
-    match target st 3 (global st observer).type_ with
-    | Def d ->
-        let output = ordinary st d in
-        require (output.parameters = 0 && output.indices = 0);
-        let c = walk 48 data [] 0 [ x; y ] (root st producer) in
-        let result = select st data branches c 0 d in
-        require ((constructor_info st result).fields = 0);
-        This (eval st [] (Con result))
+    match Constructor_tag.target st 3 (Term.global st observer).Term.type_ with
+    | Term.Def d ->
+        let output = Constructor_tag.ordinary st d in
+        Constructor_tag.require
+          (output.Term.parameters = 0 && output.indices = 0);
+        let c = walk 48 data [] 0 [ x; y ] (Constructor_tag.root st producer) in
+        let result = Constructor_tag.select st data branches c 0 d in
+        Constructor_tag.require
+          ((Term.constructor_info st result).Term.fields = 0);
+        This (eval st [] (Term.Con result))
     | _ -> Null
-  with Unknown -> Null
+  with Constructor_tag.Unknown -> Null
 
 and case_body st body env arguments =
-  tick st;
+  Term.tick st;
   match (body, arguments) with
-  | ( App
-        ( App (App (Def observer, Var 1), Var 0),
-          App (App (Def producer, Var 1), Var 0) ),
+  | ( Term.App
+        ( Term.App (Term.App (Term.Def observer, Term.Var 1), Term.Var 0),
+          Term.App (Term.App (Term.Def producer, Term.Var 1), Term.Var 0) ),
       [] )
-    when st.operand_capture = None && st.call_inference = Unique
+    when st.Term.operand_capture = None
+         && st.call_inference = Term.Unique
          && not (rewriting_active st) -> (
       match
-        observe_binary_call st observer producer (lookup env 1) (lookup env 0)
+        observe_binary_call st observer producer (Term.lookup env 1)
+          (Term.lookup env 0)
       with
       | This v -> v
       | Null -> eval st env body)
-  | App (prefix, _), record :: rest
+  | Term.App (prefix, _), record :: rest
     when st.operand_capture = None && not (rewriting_active st) -> (
       match pending_field st 1 prefix with
-      | Field_call plan ->
+      | Term.Field_call plan ->
           (* The partial call and its immediate resumption enter at the same
              depth. Only the resumed body ticks. Release its depth before
              applying any arguments of the projected function. *)
           field_parameters st env body;
-          enter st;
-          tick st;
+          Term.enter st;
+          Term.tick st;
           let value = project st record plan.field plan.projection in
           st.depth <- st.depth - 1;
           apply_all st value rest
@@ -3583,7 +3892,7 @@ and case_body st body env arguments =
 (* Preserve the right-to-left order, failures and cost of the parameter
    terms. The verified field body reads only the missing record. *)
 and field_parameters st env = function
-  | App (fn, arg) ->
+  | Term.App (fn, arg) ->
       ignore (eval st env arg);
       field_parameters st env fn
   | _ -> ()
@@ -3591,10 +3900,10 @@ and field_parameters st env = function
 and has_path_branch st constructors branches i =
   if i = Array.length constructors then false
   else (
-    tick st;
+    Term.tick st;
     match Iarray.get branches i with
-    | Some (count, _) when count > (constructor_info st constructors.(i)).fields
-      ->
+    | Some (count, _)
+      when count > (Term.constructor_info st constructors.(i)).Term.fields ->
         true
     | _ -> has_path_branch st constructors branches (i + 1))
 
@@ -3603,15 +3912,24 @@ and has_path_branch st constructors branches i =
    addition to the constructor fields. For a constant motive, map the
    function over the sides and base, keeping any trailing argument fixed. *)
 and split_composition st fn data comp face sides base rest slot env projection =
-  let root = global st fn in
+  let root = Term.global st fn in
   match
-    ((global st comp).definition, (global st data).definition, root.definition)
+    ( (Term.global st comp).Term.definition,
+      (Term.global st data).Term.definition,
+      root.Term.definition )
   with
-  | ( Primitive (Kan (Homogeneous_composition, _)),
-      Datatype { indices = 0; record = false; defined = true; constructors; _ },
-      Function { tree = Some tree; _ } )
+  | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)),
+      Term.Datatype
+        {
+          Term.indices = 0;
+          Term.record = false;
+          Term.defined = true;
+          Term.constructors;
+          _;
+        },
+      Term.Function { Term.tree = Some tree; _ } )
     when (not root.sealed)
-         && (not (global st data).sealed)
+         && (not (Term.global st data).Term.sealed)
          && (not (rewriting_active st))
          && (slot = 0 || rest = []) -> (
       (* A recursor can take its result type and its point and line
@@ -3619,22 +3937,22 @@ and split_composition st fn data comp face sides base rest slot env projection =
          first split. Their values stay fixed over the composition. *)
       let prefix = if slot = 0 then [] else List.rev (List.tl env) in
       let rec locate tree type_ args =
-        tick st;
+        Term.tick st;
         match (tree, force st type_, args) with
-        | Bind next, VPi (_, _, codomain), arg :: more ->
+        | Term.Bind next, Term.VPi (_, _, codomain), arg :: more ->
             locate next (instantiate st codomain arg) more
-        | ( Bind
-              (Split
+        | ( Term.Bind
+              (Term.Split
                 {
                   slot = split;
                   data = owner;
                   branches;
                   index_refinements = None;
                 }),
-            VPi (_, VDef (input, _), codomain),
+            Term.VPi (_, Term.VDef (input, _), codomain),
             [] )
           when split = slot && owner = data && input = data
-               && (not (free_in 0 codomain.body))
+               && (not (Term.free_in 0 codomain.Term.body))
                && has_path_branch st constructors branches 0 ->
             This codomain
         | _ -> Null
@@ -3643,25 +3961,27 @@ and split_composition st fn data comp face sides base rest slot env projection =
       | Null -> Null
       | This codomain -> (
           let map level target =
-            let open Build in
-            let builder = create () in
+            let builder = Build.create () in
             let call =
-              applied (global fn) (List.map (capture builder) prefix)
+              Build.applied (Build.global fn)
+                (List.map (Build.capture builder) prefix)
             in
-            let u = capture builder sides in
-            let args = List.map (capture builder) rest in
+            let u = Build.capture builder sides in
+            let args = List.map (Build.capture builder) rest in
             let term =
-              lambda "i"
+              Build.lambda "i"
                 (fun i ->
-                  lambda ~irrelevant:true "o" (fun o ->
-                      let image = applied call ((u <@> i <@> o) :: args) in
+                  Build.lambda ~irrelevant:true "o" (fun o ->
+                      let image =
+                        Build.applied call ((u <@> i <@> o) :: args)
+                      in
                       match projection with
                       | None -> image
                       | Some (field, id) ->
-                          fun depth -> Proj (image depth, field, id)))
+                          fun depth -> Term.Proj (image depth, field, id)))
                 0
             in
-            let mapped = eval st (environment builder) term in
+            let mapped = eval st (Build.environment builder) term in
             let start = apply_global st fn (prefix @ (base :: rest)) in
             let start =
               match projection with
@@ -3669,66 +3989,74 @@ and split_composition st fn data comp face sides base rest slot env projection =
               | Some (field, id) -> project st start field id
             in
             This
-              (VDef
+              (Term.VDef
                  ( comp,
                    [
-                     EApp start; EApp mapped; EApp face; EApp target; EApp level;
+                     Term.EApp start;
+                     Term.EApp mapped;
+                     Term.EApp face;
+                     Term.EApp target;
+                     Term.EApp level;
                    ] ))
           in
           let result = force st (instantiate st codomain base) in
           let closed = function
-            | VDef (id, []) as target -> (
+            | Term.VDef (id, []) as target -> (
                 match
-                  ((global st id).definition, (global st id).type_value)
+                  ( (Term.global st id).Term.definition,
+                    (Term.global st id).Term.type_value )
                 with
-                | ( Datatype
+                | ( Term.Datatype
                       {
-                        record = false;
-                        indices = 0;
-                        parameters = 0;
-                        defined = true;
+                        Term.record = false;
+                        Term.indices = 0;
+                        Term.parameters = 0;
+                        Term.defined = true;
                         _;
                       },
-                    VSort (VUniverse level) )
-                  when not (global st id).sealed ->
+                    Term.VSort (Term.VUniverse level) )
+                  when not (Term.global st id).Term.sealed ->
                     map level target
                 | _ -> Null)
             | _ -> Null
           in
           match (projection, result, rest) with
-          | Some (field, proj), VDef (head, params), []
-            when head >= 0 && not (global st head).sealed -> (
+          | Some (field, proj), Term.VDef (head, params), []
+            when head >= 0 && not (Term.global st head).Term.sealed -> (
               (* Project only independent fields of an eta record. A
                  dependent second field needs the first field's filler. *)
-              match (global st head).definition with
-              | Datatype info
-                when info.record && info.defined && info.eta && field >= 0
+              match (Term.global st head).Term.definition with
+              | Term.Datatype info
+                when info.Term.record && info.defined && info.eta && field >= 0
                      && field < Array.length info.transport_parameters
                      && field < Array.length info.projections
                      && info.projections.(field) = proj
                      && List.compare_length_with params info.parameters = 0
                      && List.for_all
-                          (function EApp _ -> true | _ -> false)
+                          (function Term.EApp _ -> true | _ -> false)
                           params -> (
                   let parameter pos =
                     force st (List.nth (arguments_of params) pos)
                   in
                   match info.transport_parameters.(field) with
-                  | Type_parameter pos -> closed (parameter pos)
-                  | Family_parameter { position; _ } -> (
+                  | Term.Type_parameter pos -> closed (parameter pos)
+                  | Term.Family_parameter { position; _ } -> (
                       match parameter position with
-                      | VLam (_, body) when not (free_in 0 body.body) ->
+                      | Term.VLam (_, body)
+                        when not (Term.free_in 0 body.Term.body) ->
                           closed
-                            (force st (instantiate st body (VDef (erased, []))))
+                            (force st
+                               (instantiate st body
+                                  (Term.VDef (Term.erased, []))))
                       | _ -> Null)
                   | _ -> Null)
               | _ -> Null)
           | Some _, _, _ -> Null
-          | None, VSort (VUniverse level), [] ->
+          | None, Term.VSort (Term.VUniverse level), [] ->
               map (level_successor st level) result
           | _ when slot <> 0 -> Null
-          | None, VPi (_, VDef (id, []), body), [ arg ]
-            when id = data && not (free_in 0 body.body) ->
+          | None, Term.VPi (_, Term.VDef (id, []), body), [ arg ]
+            when id = data && not (Term.free_in 0 body.Term.body) ->
               closed (force st (instantiate st body arg))
           | None, result, [] -> closed result
           | _ -> Null))
@@ -3738,27 +4066,35 @@ and split_composition st fn data comp face sides base rest slot env projection =
    Check the universe telescope too. The level will be passed to Kan
    operations, so the shape of the indices alone is insufficient. *)
 and identity_family st data con =
-  let relevant (b : binder) = not (b.erased || b.irrelevant) in
-  match ((global st data).type_, (global st con).type_) with
-  | ( Pi
+  let relevant (b : Term.binder) = not (b.Term.erased || b.irrelevant) in
+  match ((Term.global st data).Term.type_, (Term.global st con).Term.type_) with
+  | ( Term.Pi
         ( a,
-          Def l,
-          Pi
+          Term.Def l,
+          Term.Pi
             ( b,
-              Sort (Universe (Var 0)),
-              Pi (c, Var 0, Pi (d, Var 1, Sort (Universe (Var 3)))) ) ),
-      Pi
+              Term.Sort (Term.Universe (Term.Var 0)),
+              Term.Pi
+                ( c,
+                  Term.Var 0,
+                  Term.Pi (d, Term.Var 1, Term.Sort (Term.Universe (Term.Var 3)))
+                ) ) ),
+      Term.Pi
         ( e,
-          Def l',
-          Pi
+          Term.Def l',
+          Term.Pi
             ( f,
-              Sort (Universe (Var 0)),
-              Pi
+              Term.Sort (Term.Universe (Term.Var 0)),
+              Term.Pi
                 ( g,
-                  Var 0,
-                  App (App (App (App (Def id, Var 2), Var 1), Var 0), Var 0) )
-            ) ) ) ->
-      id = data && l = level_type && l' = l
+                  Term.Var 0,
+                  Term.App
+                    ( Term.App
+                        ( Term.App
+                            (Term.App (Term.Def id, Term.Var 2), Term.Var 1),
+                          Term.Var 0 ),
+                      Term.Var 0 ) ) ) ) ) ->
+      id = data && l = Term.level_type && l' = l
       && List.for_all relevant [ a; b; c; d; e; f; g ]
   | _ -> false
 
@@ -3766,37 +4102,39 @@ and identity_family st data con =
    with plain binders through the proof argument, is eligible. *)
 and identity_split st data fn =
   let rec walk i tree ty =
-    tick st;
+    Term.tick st;
     match (tree, force st ty) with
-    | Bind next, VPi (b, domain, c) when not (b.irrelevant || b.erased) -> (
-        let result = instantiate st c (VRigid (i, [])) in
+    | Term.Bind next, Term.VPi (b, domain, c)
+      when not (b.Term.irrelevant || b.erased) -> (
+        let result = instantiate st c (Term.VRigid (i, [])) in
         match (next, force st domain) with
-        | ( Split { slot; data = d; branches; _ },
-            VDef
+        | ( Term.Split { slot; data = d; branches; _ },
+            Term.VDef
               ( id,
                 [
-                  EApp (VRigid (y, []));
-                  EApp (VRigid (x, []));
-                  EApp (VRigid (a, []));
-                  EApp l;
+                  Term.EApp (Term.VRigid (y, []));
+                  Term.EApp (Term.VRigid (x, []));
+                  Term.EApp (Term.VRigid (a, []));
+                  Term.EApp l;
                 ] ) )
           when i = slot && slot >= 3 && d = data && id = d
                && x + 1 = y
                && a < x
                &&
                match force st l with
-               | VRigid (v, []) -> v < a
-               | VLevel (_, []) -> true
+               | Term.VRigid (v, []) -> v < a
+               | Term.VLevel (_, []) -> true
                | _ -> false -> (
             match Iarray.get branches 0 with
-            | Some (0, body) -> Some (slot, x, a, c.body, force st result, body)
+            | Some (0, body) ->
+                Some (slot, x, a, c.Term.body, force st result, body)
             | _ -> None)
         | _ -> walk (i + 1) next result)
     | _ -> None
   in
-  let root = global st fn in
-  match root.definition with
-  | Function { tree = Some tree; _ } when not root.sealed ->
+  let root = Term.global st fn in
+  match root.Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } when not root.sealed ->
       walk 0 tree root.type_value
   | _ -> None
 
@@ -3805,12 +4143,11 @@ and identity_split st data fn =
    index along the incoming line. Keep each resulting empty composition
    in the count until the target of elimination is known. *)
 and identity_line st names level carrier base kind =
-  let open Build in
-  let b = create () in
-  let cap = capture b in
+  let b = Build.create () in
+  let cap = Build.capture b in
   let l = cap level and a = cap carrier and x = cap base in
-  let side v = lambda ~irrelevant:true "o" (fun _ -> v) in
-  let neg v = global names.negation <@> v in
+  let side v = Build.lambda ~irrelevant:true "o" (fun _ -> v) in
+  let neg v = Build.global names.Term.negation <@> v in
   let bottom, walls =
     match kind with
     | `Correct y ->
@@ -3827,53 +4164,68 @@ and identity_line st names level carrier base kind =
         ((fun i -> p <@> i), fun j -> (x, y <@> j))
   in
   let body =
-    lambda "i"
+    Build.lambda "i"
       (fun i ->
-        let face = applied (global names.endpoints.max) [ neg i; i ] in
+        let face =
+          Build.applied (Build.global names.endpoints.max) [ neg i; i ]
+        in
         let wall =
-          lambda "j" (fun j ->
+          Build.lambda "j" (fun j ->
               let u, v = walls j in
-              applied (global st.faces.union)
+              Build.applied
+                (Build.global st.Term.faces.union)
                 [ l; neg i; i; side a; side u; side v ])
         in
-        applied (global st.faces.hcomp) [ l; a; face; wall; bottom i ])
+        Build.applied
+          (Build.global st.faces.hcomp)
+          [ l; a; face; wall; bottom i ])
       0
   in
-  eval st (environment b) body
+  eval st (Build.environment b) body
 
 (* Only admit closed point or type constants as endpoints. In particular,
    avoid comparing unrelated arguments of an arbitrary stuck application
    by record eta before inspecting its signature. *)
 and same_endpoint st u v =
   match (force st u, force st v) with
-  | VCon (a, []), VCon (b, []) | VDef (a, []), VDef (b, []) -> a = b
+  | Term.VCon (a, []), Term.VCon (b, []) | Term.VDef (a, []), Term.VDef (b, [])
+    ->
+      a = b
   | _ -> false
 
 and identity_index st names data con endpoint proof =
   let same = same_endpoint st in
   let eq a x y = function
-    | VDef
+    | Term.VDef
         ( d,
           [
-            EApp (VRigid (r, []));
-            EApp (VRigid (l, []));
-            EApp (VRigid (t, []));
+            Term.EApp (Term.VRigid (r, []));
+            Term.EApp (Term.VRigid (l, []));
+            Term.EApp (Term.VRigid (t, []));
             _;
           ] ) ->
         d = data && a = t && l = x && r = y
     | _ -> false
   in
   let rec view fuel v =
-    tick st;
+    Term.tick st;
     if fuel = 0 then None
     else
       match force st v with
-      | VDef (head, [ EApp base; EApp face; EApp family; EApp _ ])
-        when head = st.faces.transport
-             && interval_endpoint st (force st face) = Some Interval_zero -> (
+      | Term.VDef
+          ( head,
+            [ Term.EApp base; Term.EApp face; Term.EApp family; Term.EApp _ ] )
+        when head = st.Term.faces.transport
+             && interval_endpoint st (force st face) = Some Term.Interval_zero
+        -> (
           let #(size, line) = open_record_line st family in
           match (line, force st base) with
-          | VDef (id, [ EApp y; EApp x; EApp carrier; EApp level ]), VCon (c, [])
+          | ( Term.VDef
+                ( id,
+                  [
+                    Term.EApp y; Term.EApp x; Term.EApp carrier; Term.EApp level;
+                  ] ),
+              Term.VCon (c, []) )
             when id = data && c = con
                  && rigid_bound st level = 0
                  && rigid_bound st x = 0
@@ -3883,14 +4235,15 @@ and identity_index st names data con endpoint proof =
                  match transport_line st names size (force st carrier) with
                  | `Base -> true
                  | _ -> false ->
-              charge st size;
+              Term.charge st size;
               let make = identity_line st names level carrier x in
               Some (make, make (`Correct (abstract_line st size y)), 0)
           | _ -> None)
-      | VBlocked (fn, spine, blocker) when blocker = rigid && fn >= 0 -> (
+      | Term.VBlocked (fn, spine, blocker) when blocker = Term.rigid && fn >= 0
+        -> (
           match (identity_split st data fn, spine) with
-          | ( Some (n, x, a, _, result, Body (Con constructor)),
-              EApp p :: EApp r :: EApp l :: rest )
+          | ( Some (n, x, a, _, result, Term.Body (Term.Con constructor)),
+              Term.EApp p :: Term.EApp r :: Term.EApp l :: rest )
             when n = x + 2
                  && constructor = con
                  && eq a (x + 1) x result
@@ -3899,13 +4252,24 @@ and identity_index st names data con endpoint proof =
               match view (fuel - 1) p with
               | Some (make, k, 0) -> Some (make, make (`Reverse k), 0)
               | _ -> None)
-          | ( Some (n, x, a, _, VPi (b, dom, c), Bind (Body (Var 0))),
-              EApp q :: EApp p :: EApp z :: EApp r :: EApp l :: rest )
+          | ( Some
+                ( n,
+                  x,
+                  a,
+                  _,
+                  Term.VPi (b, dom, c),
+                  Term.Bind (Term.Body (Term.Var 0)) ),
+              Term.EApp q
+              :: Term.EApp p
+              :: Term.EApp z
+              :: Term.EApp r
+              :: Term.EApp l
+              :: rest )
             when n = x + 3
-                 && (not (b.erased || b.irrelevant))
+                 && (not (b.Term.erased || b.irrelevant))
                  && eq a (x + 1) (x + 2) (force st dom)
                  && eq a x (x + 2)
-                      (force st (instantiate st c (VRigid (n + 1, []))))
+                      (force st (instantiate st c (Term.VRigid (n + 1, []))))
                  && List.compare_length_with rest x = 0
                  && same z endpoint && same l endpoint && same r endpoint -> (
               match (view (fuel - 1) p, view (fuel - 1) q) with
@@ -3915,7 +4279,7 @@ and identity_index st names data con endpoint proof =
                   let rec repeat n p =
                     if n = 0 then p
                     else (
-                      tick st;
+                      Term.tick st;
                       repeat (n - 1) (shift p))
                   in
                   (* Each outer composition transports the right proof in,
@@ -3934,92 +4298,110 @@ and identity_index st names data con endpoint proof =
    by Agda's index transport clauses. Follow just that ordinal through
    constructor-producing splits. Never construct intermediate values. *)
 and observed_tag st id data slot scrutinee =
-  let open Constructor_tag in
   (* Check the head on neutral inputs. A result family computing
      by case analysis on the transported value is not sufficient. *)
   let rec codomain i n result value =
-    tick st;
+    Term.tick st;
     match force st value with
-    | VPi (_, _, c) when n > 0 ->
-        codomain (i + 1) (n - 1) result (instantiate st c (VRigid (i, [])))
-    | VDef (d, _) when n = 0 && d = result -> ()
-    | _ -> raise Unknown
+    | Term.VPi (_, _, c) when n > 0 ->
+        codomain (i + 1) (n - 1) result (instantiate st c (Term.VRigid (i, [])))
+    | Term.VDef (d, _) when n = 0 && d = result -> ()
+    | _ -> raise Constructor_tag.Unknown
   in
   let rec tag depth moved d v =
-    if depth = 0 then raise Unknown;
-    tick st;
+    if depth = 0 then raise Constructor_tag.Unknown;
+    Term.tick st;
     match force st v with
-    | VCon (c, xs)
+    | Term.VCon (c, xs)
       when moved
-           && (constructor_info st c).datatype = d
-           && List.compare_length_with xs (constructor_info st c).fields = 0 ->
+           && (Term.constructor_info st c).Term.datatype = d
+           && List.compare_length_with xs
+                (Term.constructor_info st c).Term.fields
+              = 0 ->
         c
-    | VDef (f, [ EApp base; EApp face; EApp line; EApp _ ])
-      when f = st.faces.transport -> (
-        require (interval_endpoint st (force st face) = Some Interval_zero);
+    | Term.VDef
+        (f, [ Term.EApp base; Term.EApp face; Term.EApp line; Term.EApp _ ])
+      when f = st.Term.faces.transport -> (
+        Constructor_tag.require
+          (interval_endpoint st (force st face) = Some Term.Interval_zero);
         (* A neutral base has no observable tag. Look for the point
            before opening any families or codomains along the way. *)
         let c = tag (depth - 1) true d base in
-        indexed st d;
+        Constructor_tag.indexed st d;
         let size = transport_bound st line in
-        match force st (apply st line (VRigid (size, []))) with
-        | VDef (head, EApp _ :: EApp _ :: params) when head = d ->
-            require
+        match force st (apply st line (Term.VRigid (size, []))) with
+        | Term.VDef (head, Term.EApp _ :: Term.EApp _ :: params) when head = d
+          ->
+            Constructor_tag.require
               (List.for_all
                  (function
-                   | EApp v -> not (mentions_parent st size v) | _ -> false)
+                   | Term.EApp v -> not (mentions_parent st size v) | _ -> false)
                  params);
             c
-        | _ -> raise Unknown)
-    | VBlocked (f, sp, k) when k = rigid && f >= 0 ->
-        let count, src, branches = split st 0 (root st f) in
-        require
-          ((ordinary st src).indices = 2
+        | _ -> raise Constructor_tag.Unknown)
+    | Term.VBlocked (f, sp, k) when k = Term.rigid && f >= 0 ->
+        let count, src, branches =
+          Constructor_tag.split st 0 (Constructor_tag.root st f)
+        in
+        Constructor_tag.require
+          ((Constructor_tag.ordinary st src).Term.indices = 2
           && List.compare_length_with sp 65 <= 0
-          && List.for_all (function EApp _ -> true | _ -> false) sp);
+          && List.for_all (function Term.EApp _ -> true | _ -> false) sp);
         let n = List.length sp in
-        require (n = count || n = count + 1);
+        Constructor_tag.require (n = count || n = count + 1);
         (* Spines store the latest argument first. *)
         let arg =
-          match List.nth sp (n - count) with EApp v -> v | _ -> raise Unknown
+          match List.nth sp (n - count) with
+          | Term.EApp v -> v
+          | _ -> raise Constructor_tag.Unknown
         in
         let c = tag (depth - 1) moved src arg in
-        indexed st src;
-        codomain 0 n d (global st f).type_value;
-        select st src branches c (n - count) d
-    | _ -> raise Unknown
+        Constructor_tag.indexed st src;
+        codomain 0 n d (Term.global st f).Term.type_value;
+        Constructor_tag.select st src branches c (n - count) d
+    | _ -> raise Constructor_tag.Unknown
   in
   try
-    let n, src, branches = split st 0 (root st id) in
-    require (n = slot + 1 && src = data);
-    match target st n (global st id).type_ with
-    | Def d ->
-        let info = ordinary st d in
-        require
-          (info.parameters = 0 && info.indices = 0
+    let n, src, branches =
+      Constructor_tag.split st 0 (Constructor_tag.root st id)
+    in
+    Constructor_tag.require (n = slot + 1 && src = data);
+    match Constructor_tag.target st n (Term.global st id).Term.type_ with
+    | Term.Def d ->
+        let info = Constructor_tag.ordinary st d in
+        Constructor_tag.require
+          (info.Term.parameters = 0 && info.indices = 0
           && Array.length info.constructors <= 32
           && Array.for_all
-               (fun c -> (constructor_info st c).fields = 0)
+               (fun c -> (Term.constructor_info st c).Term.fields = 0)
                info.constructors
           &&
-          match (global st d).type_value with
-          | VSort (VUniverse _) -> true
+          match (Term.global st d).Term.type_value with
+          | Term.VSort (Term.VUniverse _) -> true
           | _ -> false);
         let c = tag 32 false data scrutinee in
-        points st d info;
-        let source = ordinary st data in
-        if source.indices = 0 then points st data source;
-        let out = select st data branches c 0 d in
-        This (eval st [] (Con out))
+        Constructor_tag.points st d info;
+        let source = Constructor_tag.ordinary st data in
+        if source.Term.indices = 0 then Constructor_tag.points st data source;
+        let out = Constructor_tag.select st data branches c 0 d in
+        This (eval st [] (Term.Con out))
     | _ -> Null
-  with Unknown -> Null
+  with Constructor_tag.Unknown -> Null
 
 and split_index_transport st fn data slot env args =
-  let root = global st fn in
-  let info = datatype_info st data in
-  match ((global st st.faces.transport).definition, env, info.constructors) with
-  | Primitive (Kan (Transport, names)), proof :: y :: x :: _, [| con |]
-    when (not ((global st data).sealed || (global st con).sealed))
+  let root = Term.global st fn in
+  let info = Term.datatype_info st data in
+  match
+    ( (Term.global st st.Term.faces.transport).Term.definition,
+      env,
+      info.Term.constructors )
+  with
+  | ( Term.Primitive (Term.Kan (Term.Transport, names)),
+      proof :: y :: x :: _,
+      [| con |] )
+    when (not
+            ((Term.global st data).Term.sealed
+           || (Term.global st con).Term.sealed))
          && (not (rewriting_active st))
          && info.defined && (not info.record) && info.indices = 1
          && info.parameters = 3
@@ -4032,7 +4414,7 @@ and split_index_transport st fn data slot env args =
           | Some (make, index, depth) ->
               eliminate_index st root fn slot a env args branch result codomain
                 names make x index
-                (VCon (con, []))
+                (Term.VCon (con, []))
                 depth
           | None -> Null)
       | _ -> Null)
@@ -4043,16 +4425,19 @@ and split_index_transport st fn data slot env args =
    other targets until full composition on datatypes is available. *)
 and closed_point st v =
   match force st v with
-  | VCon (id, fields) ->
-      let info = constructor_info st id in
-      let ty = datatype_info st info.datatype in
-      (not ((global st id).sealed || (global st info.datatype).sealed))
-      && ty.defined && (not ty.record) && ty.indices = 0 && ty.parameters = 0
+  | Term.VCon (id, fields) ->
+      let info = Term.constructor_info st id in
+      let ty = Term.datatype_info st info.Term.datatype in
+      (not
+         ((Term.global st id).Term.sealed
+        || (Term.global st info.datatype).Term.sealed))
+      && ty.Term.defined && (not ty.record) && ty.indices = 0
+      && ty.parameters = 0
       && List.compare_length_with fields info.fields = 0
       && List.for_all
            (fun f ->
              match force st f with
-             | VLit (Nat _ | Wide_nat _) -> true
+             | Term.VLit (Term.Nat _ | Term.Wide_nat _) -> true
              | _ -> false)
            fields
   | _ -> false
@@ -4060,39 +4445,45 @@ and closed_point st v =
 and eliminate_index st root fn slot a env args branch result codomain names make
     x index base depth =
   match (result, branch, env, args) with
-  | ( Pi (_, App (Var 3, Var 2), App (Var 4, Var 2)),
-      Bind (Body (Var 0)),
+  | ( Term.Pi
+        (_, Term.App (Term.Var 3, Term.Var 2), Term.App (Term.Var 4, Term.Var 2)),
+      Term.Bind (Term.Body (Term.Var 0)),
       _ :: _ :: _ :: motive :: prefix,
       arg :: rest ) -> (
       let rec target type_ = function
         | [] -> (
             match force st type_ with
-            | VPi (_, VPi (_, _, c), _) when not (free_in 0 c.body) -> (
+            | Term.VPi (_, Term.VPi (_, _, c), _)
+              when not (Term.free_in 0 c.Term.body) -> (
                 match force st (instantiate st c x) with
-                | VSort (VUniverse l) -> This l
+                | Term.VSort (Term.VUniverse l) -> This l
                 | _ -> Null)
             | _ -> Null)
         | a :: more -> (
-            tick st;
+            Term.tick st;
             match force st type_ with
-            | VPi (_, _, c) -> target (instantiate st c a) more
+            | Term.VPi (_, _, c) -> target (instantiate st c a) more
             | _ -> Null)
       in
-      match target root.type_value (List.rev prefix) with
+      match target root.Term.type_value (List.rev prefix) with
       | Null -> Null
       | This l ->
-          let zero = VDef (names.endpoints.zero, []) in
-          let const v = VLam (explicit "i", { env = [ v ]; body = Var 1 }) in
+          let zero = Term.VDef (names.Term.endpoints.zero, []) in
+          let const v =
+            Term.VLam
+              (Term.explicit "i", { Term.env = [ v ]; Term.body = Term.Var 1 })
+          in
           let line =
-            VLam
-              ( explicit "i",
+            Term.VLam
+              ( Term.explicit "i",
                 {
-                  env = [ motive; index ];
-                  body = App (Var 1, App (Var 2, Var 0));
+                  Term.env = [ motive; index ];
+                  Term.body =
+                    Term.App (Term.Var 1, Term.App (Term.Var 2, Term.Var 0));
                 } )
           in
           let tr line v =
-            apply_global st st.faces.transport [ const l; line; zero; v ]
+            apply_global st st.Term.faces.transport [ const l; line; zero; v ]
           in
           let value = tr line (tr (const (apply st motive x)) arg) in
           (* Here P x and P y coincide. On a concrete ordinary
@@ -4101,14 +4492,21 @@ and eliminate_index st root fn slot a env args branch result codomain names make
           if depth = 0 || closed_point st value then
             This (apply_all st value rest)
           else Null)
-  | App (App (_, Var 2), Var 1), _, _ :: _ :: _ :: prefix, _
+  | Term.App (Term.App (_, Term.Var 2), Term.Var 1), _, _ :: _ :: _ :: prefix, _
     when depth = 0 && a = slot - 3 ->
       let path =
         match codomain with
-        | VDef (p, [ EApp (VRigid (r, [])); EApp (VRigid (l, [])); EApp fam; _ ])
+        | Term.VDef
+            ( p,
+              [
+                Term.EApp (Term.VRigid (r, []));
+                Term.EApp (Term.VRigid (l, []));
+                Term.EApp fam;
+                _;
+              ] )
           when p = st.faces.path && l = slot - 2 && r = slot - 1 -> (
-            match force st (apply st fam (VRigid (slot + 1, []))) with
-            | VRigid (v, []) -> v = a
+            match force st (apply st fam (Term.VRigid (slot + 1, []))) with
+            | Term.VRigid (v, []) -> v = a
             | _ -> false)
         | _ -> false
       in
@@ -4117,7 +4515,9 @@ and eliminate_index st root fn slot a env args branch result codomain names make
         let start =
           apply_global st fn (List.rev_append prefix [ x; x; base ])
         in
-        let i = VRigid (max (rigid_bound st start) (rigid_bound st x), []) in
+        let i =
+          Term.VRigid (max (rigid_bound st start) (rigid_bound st x), [])
+        in
         if same_endpoint st (apply st start i) x then
           This (apply_all st (make (`Correct index)) args)
         else Null
@@ -4125,40 +4525,49 @@ and eliminate_index st root fn slot a env args branch result codomain names make
 
 and run st id tree env size arguments all =
   match tree with
-  | Body body -> case_body st body env arguments
-  | Bind rest -> (
+  | Term.Body body -> case_body st body env arguments
+  | Term.Bind rest -> (
       match arguments with
       | argument :: remaining ->
           let #(tree, env, size, surplus) =
             bind_call rest (argument :: env) (size + 1) remaining
           in
           run st id tree env size surplus all
-      | [] -> stuck_run st id all (VDef (id, spine_of all)))
-  | Bound (term, rest) ->
+      | [] -> stuck_run st id all (Term.VDef (id, Term.spine_of all)))
+  | Term.Bound (term, rest) ->
       run st id rest (eval st env term :: env) (size + 1) arguments all
-  | Unreachable | Copattern _ ->
-      stuck_run st id all (VBlocked (id, spine_of all, rigid))
-  | Split_literal { slot; cases; fallback } ->
+  | Term.Unreachable | Term.Copattern _ ->
+      stuck_run st id all (Term.VBlocked (id, Term.spine_of all, Term.rigid))
+  | Term.Split_literal { slot; cases; fallback } ->
       run_literal st id slot cases fallback env size arguments all
-  | Split { slot; data; branches; _ } -> (
-      let scrutinee = force st (lookup env (size - 1 - slot)) in
+  | Term.Split { slot; data; branches; _ } -> (
+      let scrutinee = force st (Term.lookup env (size - 1 - slot)) in
       (* A higher inductive split observes the point of a transported
          path. Open it here so a resulting composition reaches the same
          branches as an explicit one. Keep ordinary path application lazy. *)
       let scrutinee =
         match scrutinee with
-        | VDef
-            (elim, [ EApp point; EApp (VDef (head, spine) as path); _; _; _; _ ])
-          when elim >= 0 && elim = st.faces.path_elim && head >= 0
-               && head = st.faces.transport
+        | Term.VDef
+            ( elim,
+              [
+                Term.EApp point;
+                Term.EApp (Term.VDef (head, spine) as path);
+                _;
+                _;
+                _;
+                _;
+              ] )
+          when elim >= 0
+               && elim = st.Term.faces.path_elim
+               && head >= 0 && head = st.faces.transport
                && size = slot + 1
-               && (not (global st data).sealed)
+               && (not (Term.global st data).Term.sealed)
                && st.operand_capture = None
                && (not (rewriting_active st))
-               && has_path_branch st (datatype_info st data).constructors
-                    branches 0
+               && has_path_branch st
+                    (Term.datatype_info st data).Term.constructors branches 0
                && path_transport st head spine ->
-            enter st;
+            Term.enter st;
             let result = force st (apply st path point) in
             st.depth <- st.depth - 1;
             result
@@ -4166,68 +4575,79 @@ and run st id tree env size arguments all =
       in
       let branch ordinal fields =
         match Iarray.get branches ordinal with
-        | Some (_, Bound (Var 0, Body body)) ->
+        | Some (_, Term.Bound (Term.Var 0, Term.Body body)) ->
             (* Bind the newest value before charging the body. A nullary
                branch takes it from the environment surrounding the split. *)
             let value =
-              match fields with field :: _ -> field | [] -> lookup env 0
+              match fields with field :: _ -> field | [] -> Term.lookup env 0
             in
-            tick st;
+            Term.tick st;
             let result =
               match body with
-              | Var 0 | Var 1 -> value
-              | Con _ | Def _ | Lit _ | Meta _ -> eval st [] body
-              | App (App (Def target, Var 0), Var 2) when target = id -> (
+              | Term.Var 0 | Term.Var 1 -> value
+              | Term.Con _ | Term.Def _ | Term.Lit _ | Term.Meta _ ->
+                  eval st [] body
+              | Term.App (Term.App (Term.Def target, Term.Var 0), Term.Var 2)
+                when target = id -> (
                   match all with
-                  | VLit (Nat m) :: VLit (Nat n) :: _
+                  | Term.VLit (Term.Nat m) :: Term.VLit (Term.Nat n) :: _
                     when m > 0 && n > 0 && diagonal_leaf st id body ->
                       let pairs = min m n in
                       apply_global st id
-                        [ VLit (Nat (m - pairs)); VLit (Nat (n - pairs)) ]
+                        [
+                          Term.VLit (Term.Nat (m - pairs));
+                          Term.VLit (Term.Nat (n - pairs));
+                        ]
                   | _ -> eval st (value :: (fields @ env)) body)
               | _ -> eval st (value :: (fields @ env)) body
             in
             apply_all st result arguments
         | Some (count, subtree) ->
             run st id subtree (fields @ env) (size + count) arguments all
-        | None -> stuck_run st id all (VBlocked (id, spine_of all, rigid))
+        | None ->
+            stuck_run st id all
+              (Term.VBlocked (id, Term.spine_of all, Term.rigid))
       in
       match scrutinee with
-      | VCon (constructor, fields) ->
-          branch (constructor_info st constructor).ordinal fields
-      | VLit ((Nat _ | Wide_nat _) as number) when st.nat_zero >= 0 ->
-          if natural_zero number then
-            branch (constructor_info st st.nat_zero).ordinal []
+      | Term.VCon (constructor, fields) ->
+          branch (Term.constructor_info st constructor).Term.ordinal fields
+      | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+        when st.nat_zero >= 0 ->
+          if Term.natural_zero number then
+            branch (Term.constructor_info st st.nat_zero).Term.ordinal []
           else
-            branch (constructor_info st st.nat_suc).ordinal
-              [ VLit (natural_pred number) ]
-      | _ when eta_record st data ->
-          let info = datatype_info st data in
+            branch (Term.constructor_info st st.nat_suc).Term.ordinal
+              [ Term.VLit (Term.natural_pred number) ]
+      | _ when Term.eta_record st data ->
+          let info = Term.datatype_info st data in
           let fields = ref [] in
           Array.iteri
             (fun field projection ->
               fields :=
-                (if irrelevant_field info field then VDef (erased, [])
+                (if Term.irrelevant_field info field then
+                   Term.VDef (Term.erased, [])
                  else project st scrutinee field projection)
                 :: !fields)
-            info.projections;
+            info.Term.projections;
           branch 0 !fields
-      | VFlex (meta, _) ->
-          stuck_run st id all (VBlocked (id, spine_of all, meta))
-      | (VDef (head, _) | VBlocked (head, _, _))
+      | Term.VFlex (meta, _) ->
+          stuck_run st id all (Term.VBlocked (id, Term.spine_of all, meta))
+      | (Term.VDef (head, _) | Term.VBlocked (head, _, _))
         when st.faces.transport >= 0
              && size = slot + 1
              && slot >= 3
              && (head = st.faces.transport
                 ||
                 match scrutinee with
-                | VBlocked (_, _, k) -> k = rigid
+                | Term.VBlocked (_, _, k) -> k = Term.rigid
                 | _ -> false)
-             && (datatype_info st data).indices = 1 -> (
+             && (Term.datatype_info st data).Term.indices = 1 -> (
           match split_index_transport st id data slot env arguments with
           | This result -> result
-          | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
-      | (VBlocked _ | VDef _) as v
+          | Null ->
+              stuck_run st id all
+                (Term.VBlocked (id, Term.spine_of all, Term.rigid)))
+      | (Term.VBlocked _ | Term.VDef _) as v
         when st.faces.transport >= 0 && id >= 0 && slot < 64
              && size = slot + 1
              && arguments = [] && st.operand_capture = None
@@ -4235,45 +4655,60 @@ and run st id tree env size arguments all =
              && Constructor_tag.candidate st data v -> (
           match observed_tag st id data slot v with
           | This result -> result
-          | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
-      | VBlocked (_, _, blocker) ->
-          stuck_run st id all (VBlocked (id, spine_of all, blocker))
-      | VDef
+          | Null ->
+              stuck_run st id all
+                (Term.VBlocked (id, Term.spine_of all, Term.rigid)))
+      | Term.VBlocked (_, _, blocker) ->
+          stuck_run st id all (Term.VBlocked (id, Term.spine_of all, blocker))
+      | Term.VDef
           ( comp,
-            [ EApp base; EApp sides; EApp face; EApp (VDef (carrier, _)); _ ] )
+            [
+              Term.EApp base;
+              Term.EApp sides;
+              Term.EApp face;
+              Term.EApp (Term.VDef (carrier, _));
+              _;
+            ] )
         when size = slot + 1 && data = carrier -> (
           match
             split_composition st id data comp face sides base arguments slot env
               None
           with
           | This value -> value
-          | Null -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
-      | VDef _ -> (
+          | Null ->
+              stuck_run st id all
+                (Term.VBlocked (id, Term.spine_of all, Term.rigid)))
+      | Term.VDef _ -> (
           match path_constructor st scrutinee with
           | Some (constructor, fields, _)
-            when (constructor_info st constructor).datatype = data ->
-              branch (constructor_info st constructor).ordinal fields
-          | _ -> stuck_run st id all (VBlocked (id, spine_of all, rigid)))
-      | VRigid _ -> stuck_run st id all (VBlocked (id, spine_of all, rigid))
-      | _ -> raise (Internal "split on a non-data value"))
+            when (Term.constructor_info st constructor).Term.datatype = data ->
+              branch (Term.constructor_info st constructor).Term.ordinal fields
+          | _ ->
+              stuck_run st id all
+                (Term.VBlocked (id, Term.spine_of all, Term.rigid)))
+      | Term.VRigid _ ->
+          stuck_run st id all
+            (Term.VBlocked (id, Term.spine_of all, Term.rigid))
+      | _ -> raise (Term.Internal "split on a non-data value"))
 
 and[@inline never] run_literal st id slot cases fallback env size arguments all
     =
-  match force st (lookup env (size - 1 - slot)) with
-  | VLit literal ->
+  match force st (Term.lookup env (size - 1 - slot)) with
+  | Term.VLit literal ->
       let branch =
         literal_branch st cases fallback literal 0 (Iarray.length cases)
       in
       run st id branch env size arguments all
-  | VFlex (meta, _) -> stuck_run st id all (VBlocked (id, spine_of all, meta))
-  | VBlocked (_, _, blocker) ->
-      stuck_run st id all (VBlocked (id, spine_of all, blocker))
-  | VRigid _ | VDef _ ->
-      stuck_run st id all (VBlocked (id, spine_of all, rigid))
-  | _ -> raise (Internal "split on a non-literal value")
+  | Term.VFlex (meta, _) ->
+      stuck_run st id all (Term.VBlocked (id, Term.spine_of all, meta))
+  | Term.VBlocked (_, _, blocker) ->
+      stuck_run st id all (Term.VBlocked (id, Term.spine_of all, blocker))
+  | Term.VRigid _ | Term.VDef _ ->
+      stuck_run st id all (Term.VBlocked (id, Term.spine_of all, Term.rigid))
+  | _ -> raise (Term.Internal "split on a non-literal value")
 
 and instantiate st closure argument =
-  instantiate_body st closure.env closure.body argument
+  instantiate_body st closure.Term.env closure.body argument
 
 and instantiate_body st env body argument = apply_body st env body argument []
 
@@ -4283,120 +4718,141 @@ and apply_all st fn = function
 
 and apply_from st fn argument rest =
   match fn with
-  | VLam (_, { env; body }) -> apply_body st env body argument rest
+  | Term.VLam (_, { Term.env; Term.body }) ->
+      apply_body st env body argument rest
   | _ -> apply_all st (apply st fn argument) rest
 
 (* Consecutive lambdas share one depth slot until the final body returns.
    A variable body selects an existing value. Other bodies need the environment
    extended with exactly the consumed prefix, including for partial application. *)
 and apply_body st env body argument rest =
-  enter st;
+  Term.enter st;
   let #(value, surplus) =
     match (body, rest) with
-    | Lam (_, inner), next :: more ->
+    | Term.Lam (_, inner), next :: more ->
         let #(leaf, last, tail, distance) = curried_leaf inner next more 1 in
         (* [distance] is the index of the outermost supplied binder. The
            intervening arguments occur in reverse de Bruijn order in [rest]. *)
         let value =
           match leaf with
-          | Var 0 -> last
-          | Var i when i = distance -> argument
-          | Var i when i > distance -> lookup env (i - distance - 1)
-          | Var i when i > 0 -> lookup rest (distance - i - 1)
+          | Term.Var 0 -> last
+          | Term.Var i when i = distance -> argument
+          | Term.Var i when i > distance -> Term.lookup env (i - distance - 1)
+          | Term.Var i when i > 0 -> Term.lookup rest (distance - i - 1)
           | leaf -> eval st (bind_prefix (argument :: env) rest tail) leaf
         in
         #(value, tail)
     | _ ->
         let value =
           match body with
-          | Var 0 -> argument
-          | Var index -> lookup env (index - 1)
+          | Term.Var 0 -> argument
+          | Term.Var index -> Term.lookup env (index - 1)
           | body -> eval st (argument :: env) body
         in
         #(value, rest)
   in
-  st.depth <- st.depth - 1;
+  st.Term.depth <- st.depth - 1;
   apply_all st value surplus
 
 (* The ordinary argument after an interval belongs to the branch.
    Its two faces are the endpoint functions at that same argument. *)
 and path_constructor st = function
-  | VDef
+  | Term.VDef
       ( head,
-        [ EApp arg; EApp i; EApp (VCon (id, fields)); EApp y; EApp x; _; _ ] )
-    when st.globals.(head).definition = Primitive Path_apply ->
+        [
+          Term.EApp arg;
+          Term.EApp i;
+          Term.EApp (Term.VCon (id, fields));
+          Term.EApp y;
+          Term.EApp x;
+          _;
+          _;
+        ] )
+    when st.Term.globals.(head).Term.definition = Term.Primitive Term.Path_apply
+    ->
       Some
         (id, arg :: i :: fields, Line_faces (i, apply st x arg, apply st y arg))
   | value -> direct_path_constructor st value
 
 and apply st fn argument =
   match fn with
-  | VField_transport (id, spine) -> VField_transport (id, EApp argument :: spine)
-  | VCall (id, spine, result) ->
-      remember_call st id (EApp argument :: spine) (apply st result argument)
-  | VLam (_, closure) -> instantiate st closure argument
-  | VRigid (level, spine) -> VRigid (level, EApp argument :: spine)
-  | VCon (constructor, fields) ->
-      if constructor = st.nat_suc then
+  | Term.VField_transport (id, spine) ->
+      Term.VField_transport (id, Term.EApp argument :: spine)
+  | Term.VCall (id, spine, result) ->
+      remember_call st id
+        (Term.EApp argument :: spine)
+        (apply st result argument)
+  | Term.VLam (_, closure) -> instantiate st closure argument
+  | Term.VRigid (level, spine) ->
+      Term.VRigid (level, Term.EApp argument :: spine)
+  | Term.VCon (constructor, fields) ->
+      if constructor = st.Term.nat_suc then
         match force st argument with
-        | VLit ((Nat _ | Wide_nat _) as n) -> VLit (natural_add n (Nat 1))
-        | _ -> VCon (constructor, [ argument ])
-      else VCon (constructor, argument :: fields)
-  | VDef (id, spine) -> (
-      match st.globals.(id).definition with
-      | Primitive Path_apply when List.compare_length_with spine 6 >= 0 ->
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n) ->
+            Term.VLit (Term.natural_add n (Term.Nat 1))
+        | _ -> Term.VCon (constructor, [ argument ])
+      else Term.VCon (constructor, argument :: fields)
+  | Term.VDef (id, spine) -> (
+      match st.globals.(id).Term.definition with
+      | Term.Primitive Term.Path_apply
+        when List.compare_length_with spine 6 >= 0 ->
           (* A neutral path at an interior point stays neutral under
              further eliminations, including a projected function. *)
-          VDef (id, EApp argument :: spine)
-      | Primitive (Kan _ | Partial_union _ | Sub_out _)
-        when List.exists (function EProj _ -> true | EApp _ -> false) spine ->
+          Term.VDef (id, Term.EApp argument :: spine)
+      | Term.Primitive (Term.Kan _ | Term.Partial_union _ | Term.Sub_out _)
+        when List.exists
+               (function Term.EProj _ -> true | Term.EApp _ -> false)
+               spine ->
           (* The argument belongs to a field of the neutral result. Replaying
              it as an argument to the primitive would lose the projection. *)
-          VDef (id, EApp argument :: spine)
-      | Function _ | Primitive _ ->
-          apply_global st id (arguments_of (EApp argument :: spine))
-      | Axiom
+          Term.VDef (id, Term.EApp argument :: spine)
+      | Term.Function _ | Term.Primitive _ ->
+          apply_global st id (arguments_of (Term.EApp argument :: spine))
+      | Term.Axiom
         when rewriting_active st
              && List.for_all
-                  (function EApp _ -> true | EProj _ -> false)
+                  (function Term.EApp _ -> true | Term.EProj _ -> false)
                   spine ->
-          apply_global st id (arguments_of (EApp argument :: spine))
-      | _ -> VDef (id, EApp argument :: spine))
-  | VFlex _ | VBlocked _ -> (
+          apply_global st id (arguments_of (Term.EApp argument :: spine))
+      | _ -> Term.VDef (id, Term.EApp argument :: spine))
+  | Term.VFlex _ | Term.VBlocked _ -> (
       match force st fn with
-      | VFlex (meta, spine) -> VFlex (meta, EApp argument :: spine)
-      | VBlocked (id, spine, blocker) ->
-          VBlocked (id, EApp argument :: spine, blocker)
+      | Term.VFlex (meta, spine) ->
+          Term.VFlex (meta, Term.EApp argument :: spine)
+      | Term.VBlocked (id, spine, blocker) ->
+          Term.VBlocked (id, Term.EApp argument :: spine, blocker)
       | reduced -> apply st reduced argument)
-  | VPi _ | VSort _ | VLit _ | VLevel _ ->
-      raise (Internal "applied a value that is not a function")
+  | Term.VPi _ | Term.VSort _ | Term.VLit _ | Term.VLevel _ ->
+      raise (Term.Internal "applied a value that is not a function")
 
 (* A TC continuation receives a checked operand along with its ordinary
    value. Key its syntax by the fresh environment cell, so equal values
    in different bindings never share syntax. *)
 and apply_with_operand st fn argument operand =
-  match st.operand_capture with
+  match st.Term.operand_capture with
   | None -> apply st fn argument
   | Some capture -> (
       match force st fn with
-      | VLam (_, closure) ->
-          let env = argument :: closure.env in
-          remember_operand st capture (Bound_operand env) operand;
-          enter st;
+      | Term.VLam (_, closure) ->
+          let env = argument :: closure.Term.env in
+          remember_operand st capture (Term.Bound_operand env) operand;
+          Term.enter st;
           let value = eval st env closure.body in
           st.depth <- st.depth - 1;
           value
-      | VDef (id, spine) as fn when captures_continuation st capture id spine ->
+      | Term.VDef (id, spine) as fn
+        when captures_continuation st capture id spine ->
           let computation = apply st fn argument in
-          remember_operand st capture (Application_operand computation) operand;
+          remember_operand st capture (Term.Application_operand computation)
+            operand;
           computation
       | fn -> apply st fn argument)
 
 and arguments_of spine =
   List.rev_map
     (function
-      | EApp value -> value
-      | EProj _ -> raise (Internal "projection in an argument spine"))
+      | Term.EApp value -> value
+      | Term.EProj _ -> raise (Term.Internal "projection in an argument spine"))
     spine
 
 (* A constructor under a few transports is worth projecting now. Keeping
@@ -4405,84 +4861,97 @@ and arguments_of spine =
    This chooses when to evaluate. Both routes use the same field rule. *)
 and constructor_argument st id spine =
   let rec concrete remaining = function
-    | VCon _ -> true
-    | VDef (op, [ EApp base; EApp _; EApp _; EApp _ ])
-    | VBlocked (op, [ EApp base; EApp _; EApp _; EApp _ ], _)
+    | Term.VCon _ -> true
+    | Term.VDef (op, [ Term.EApp base; Term.EApp _; Term.EApp _; Term.EApp _ ])
+    | Term.VBlocked
+        (op, [ Term.EApp base; Term.EApp _; Term.EApp _; Term.EApp _ ], _)
       when op = id && remaining > 0 ->
-        tick st;
+        Term.tick st;
         concrete (remaining - 1) base
     | _ -> false
   in
-  match spine with EApp argument :: _ -> concrete 8 argument | _ -> false
+  match spine with Term.EApp argument :: _ -> concrete 8 argument | _ -> false
 
 and project st record field projection =
   match record with
-  | VField_transport (id, spine)
-    when st.call_inference = Unique && st.operand_capture = None
+  | Term.VField_transport (id, spine)
+    when st.Term.call_inference = Term.Unique
+         && st.operand_capture = None
          && (not (rewriting_active st))
          && not (constructor_argument st id spine) ->
-      VField_transport (id, EProj (field, projection) :: spine)
-  | VField_transport (id, spine) ->
+      Term.VField_transport (id, Term.EProj (field, projection) :: spine)
+  | Term.VField_transport (id, spine) ->
       project st (force_field_transport st id spine) field projection
-  | VCall (_, _, result) -> project st result field projection
-  | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
-  | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)
-  | VDef
+  | Term.VCall (_, _, result) -> project st result field projection
+  | Term.VCon (_, fields) ->
+      Term.field_at fields (List.length fields - 1 - field)
+  | Term.VRigid (level, spine) ->
+      Term.VRigid (level, Term.EProj (field, projection) :: spine)
+  | Term.VDef
       ( id,
-        (( [ EProj _; EApp base; EApp face; EApp family; EApp _ ]
-         | [ EApp base; EApp face; EApp family; EApp _ ] ) as spine) )
-    when match st.globals.(id).definition with
-         | Primitive (Kan (Transport, _)) -> true
+        (( [
+             Term.EProj _;
+             Term.EApp base;
+             Term.EApp face;
+             Term.EApp family;
+             Term.EApp _;
+           ]
+         | [ Term.EApp base; Term.EApp face; Term.EApp family; Term.EApp _ ] )
+         as spine) )
+    when match st.globals.(id).Term.definition with
+         | Term.Primitive (Term.Kan (Term.Transport, _)) -> true
          | _ -> false ->
-      enter st;
+      Term.enter st;
       let result =
         project_transport st ~defer:true id spine family face base field
           projection
       in
       st.depth <- st.depth - 1;
       result
-  | VDef
+  | Term.VDef
       ( id,
         ([
-           EApp base;
-           EApp sides;
-           EApp face;
-           EApp (VDef (head, parameters));
-           EApp _;
+           Term.EApp base;
+           Term.EApp sides;
+           Term.EApp face;
+           Term.EApp (Term.VDef (head, parameters));
+           Term.EApp _;
          ] as spine) )
     when id >= 0 && id = st.faces.hcomp && head >= 0
-         && (not st.globals.(head).sealed)
+         && (not st.globals.(head).Term.sealed)
          && st.operand_capture = None
          && not (rewriting_active st) ->
-      enter st;
+      Term.enter st;
       let result =
         project_composition st id spine head parameters face sides base field
           projection
       in
       st.depth <- st.depth - 1;
       result
-  | VDef (id, spine) -> VDef (id, EProj (field, projection) :: spine)
-  | VFlex _ | VBlocked _ -> (
+  | Term.VDef (id, spine) ->
+      Term.VDef (id, Term.EProj (field, projection) :: spine)
+  | Term.VFlex _ | Term.VBlocked _ -> (
       match force st record with
-      | VFlex (meta, spine) -> VFlex (meta, EProj (field, projection) :: spine)
-      | VBlocked (id, spine, blocker) -> (
+      | Term.VFlex (meta, spine) ->
+          Term.VFlex (meta, Term.EProj (field, projection) :: spine)
+      | Term.VBlocked (id, spine, blocker) -> (
           let mapped =
             match spine with
             | [
-             EApp
-               (VDef
+             Term.EApp
+               (Term.VDef
                  ( comp,
                    [
-                     EApp base;
-                     EApp sides;
-                     EApp face;
-                     EApp (VDef (data, _));
-                     EApp _;
+                     Term.EApp base;
+                     Term.EApp sides;
+                     Term.EApp face;
+                     Term.EApp (Term.VDef (data, _));
+                     Term.EApp _;
                    ] ));
             ]
-              when blocker = rigid && id >= 0 && comp >= 0 && data >= 0
+              when blocker = Term.rigid && id >= 0 && comp >= 0 && data >= 0
                    && comp = st.faces.hcomp && st.operand_capture = None ->
-                enter st;
+                Term.enter st;
                 let result =
                   split_composition st id data comp face sides base [] 0 []
                     (Some (field, projection))
@@ -4495,39 +4964,41 @@ and project st record field projection =
           | This value -> value
           | Null -> (
               match
-                if blocker = rigid then project_copattern st id spine field
+                if blocker = Term.rigid then project_copattern st id spine field
                 else None
               with
               | Some value -> value
               | None ->
-                  VBlocked (id, EProj (field, projection) :: spine, blocker)))
+                  Term.VBlocked
+                    (id, Term.EProj (field, projection) :: spine, blocker)))
       | reduced -> project st reduced field projection)
-  | _ -> raise (Internal "projected a value that is not a record")
+  | _ -> raise (Term.Internal "projected a value that is not a record")
 
 (* Project a homogeneous composition at a universe-valued record field.
    A direct parameter supplies its level. Project the partial element
    at its original interval and face witness as well as the base. *)
 and project_composition st id spine head parameters face sides base field
     projection =
-  let stuck () = VDef (id, EProj (field, projection) :: spine) in
+  let stuck () = Term.VDef (id, Term.EProj (field, projection) :: spine) in
   let rec follow remaining type_ args =
-    tick st;
+    Term.tick st;
     match (force st type_, args) with
-    | VPi (_, domain, c), arg :: rest -> (
+    | Term.VPi (_, domain, c), arg :: rest -> (
         if remaining > 0 then follow (remaining - 1) (instantiate st c arg) rest
         else
           match (force st domain, force st arg) with
-          | VSort (VUniverse level), VSort (VUniverse _) ->
+          | Term.VSort (Term.VUniverse level), Term.VSort (Term.VUniverse _) ->
               let wall =
-                VLam
-                  ( explicit "i",
+                Term.VLam
+                  ( Term.explicit "i",
                     {
-                      env = [ sides ];
-                      body =
-                        Lam
-                          ( { (explicit "o") with irrelevant = true },
-                            Proj
-                              ( App (App (Var 2, Var 1), Var 0),
+                      Term.env = [ sides ];
+                      Term.body =
+                        Term.Lam
+                          ( { (Term.explicit "o") with Term.irrelevant = true },
+                            Term.Proj
+                              ( Term.App
+                                  (Term.App (Term.Var 2, Term.Var 1), Term.Var 0),
                                 field,
                                 projection ) );
                     } )
@@ -4537,16 +5008,18 @@ and project_composition st id spine head parameters face sides base field
           | _ -> stuck ())
     | _ -> stuck ()
   in
-  match st.globals.(head).definition with
-  | Datatype info
-    when info.record && info.defined && info.eta
+  match st.Term.globals.(head).Term.definition with
+  | Term.Datatype info
+    when info.Term.record && info.defined && info.eta
          && field < Array.length info.transport_parameters
          && info.projections.(field) = projection
          && List.compare_length_with parameters info.parameters = 0
-         && List.for_all (function EApp _ -> true | _ -> false) parameters -> (
+         && List.for_all
+              (function Term.EApp _ -> true | _ -> false)
+              parameters -> (
       match info.transport_parameters.(field) with
-      | Type_parameter pos ->
-          follow pos st.globals.(head).type_value (arguments_of parameters)
+      | Term.Type_parameter pos ->
+          follow pos st.globals.(head).Term.type_value (arguments_of parameters)
       | _ -> stuck ())
   | _ -> stuck ()
 
@@ -4554,12 +5027,12 @@ and project_composition st id spine head parameters face sides base field
    open the same record family. Reuse only the opened type. Each field
    must still pass the record, telescope and dependency checks below. *)
 and remember_line st family size line =
-  let cache = st.scope in
+  let cache = st.Term.scope in
   match line with
-  | VDef (head, _) when can_reuse_opening st -> (
-      match st.globals.(head).definition with
-      | Datatype { record = true; _ } ->
-          let index = cache.line_count mod Array.length cache.lines in
+  | Term.VDef (head, _) when can_reuse_opening st -> (
+      match st.globals.(head).Term.definition with
+      | Term.Datatype { Term.record = true; _ } ->
+          let index = cache.Term.line_count mod Array.length cache.lines in
           cache.lines.(index) <- Some (family, size, line);
           cache.line_count <- cache.line_count + 1
       | _ -> ())
@@ -4568,18 +5041,18 @@ and remember_line st family size line =
 and open_record_line st family =
   let open_line () =
     let size = transport_bound st family in
-    let line = force st (apply st family (VRigid (size, []))) in
+    let line = force st (apply st family (Term.VRigid (size, []))) in
     remember_line st family size line;
     #(size, line)
   in
-  let cache = st.scope in
+  let cache = st.Term.scope in
   if can_reuse_opening st then
     let rec find i =
       if i < 0 then open_line ()
       else
-        match cache.lines.(i) with
+        match cache.Term.lines.(i) with
         | Some (original, size, line) when original == family ->
-            tick st;
+            Term.tick st;
             #(size, line)
         | _ -> find (i - 1)
     in
@@ -4590,27 +5063,39 @@ and open_record_line st family =
    At i its type is B i (transp (λ j → A (i ∧ j)) (~ i) a).
    Close the three open lines before capturing the base. Its free
    variables need not be among those of the type family. *)
-and transport_second st id (names : kan_names) size face la a lb b first second
-    =
-  charge st size;
-  let env = List.init size (fun i -> VRigid (size - 1 - i, [])) in
+and transport_second st id (names : Term.kan_names) size face la a lb b first
+    second =
+  Term.charge st size;
+  let env = List.init size (fun i -> Term.VRigid (size - 1 - i, [])) in
   let line value =
-    VLam (explicit "i", { env; body = quote_line st (size + 1) value })
+    Term.VLam
+      ( Term.explicit "i",
+        { Term.env; Term.body = quote_line st (size + 1) value } )
   in
-  let point = App (App (Def names.endpoints.min, Var 1), Var 0) in
-  let along index = Lam (explicit "j", App (Var index, point)) in
+  let point =
+    Term.App
+      (Term.App (Term.Def names.Term.endpoints.min, Term.Var 1), Term.Var 0)
+  in
+  let along index =
+    Term.Lam (Term.explicit "j", Term.App (Term.Var index, point))
+  in
   let filler =
     List.fold_left
-      (fun f x -> App (f, x))
-      (Def id)
-      [ along 2; along 3; App (Def names.negation, Var 0); Var 4 ]
+      (fun f x -> Term.App (f, x))
+      (Term.Def id)
+      [
+        along 2;
+        along 3;
+        Term.App (Term.Def names.negation, Term.Var 0);
+        Term.Var 4;
+      ]
   in
   let family =
-    VLam
-      ( explicit "i",
+    Term.VLam
+      ( Term.explicit "i",
         {
-          env = [ line la; line a; line b; first ];
-          body = App (App (Var 3, Var 0), filler);
+          Term.env = [ line la; line a; line b; first ];
+          Term.body = Term.App (Term.App (Term.Var 3, Term.Var 0), filler);
         } )
   in
   apply_global st id [ line lb; family; face; second ]
@@ -4621,14 +5106,14 @@ and transport_second st id (names : kan_names) size face la a lb b first second
 and project_transport st ~defer id spine family face base field projection =
   let parent =
     match spine with
-    | EProj (index, name) :: _ -> Some (index, name)
+    | Term.EProj (index, name) :: _ -> Some (index, name)
     | _ -> None
   in
-  let stuck () = VDef (id, EProj (field, projection) :: spine) in
+  let stuck () = Term.VDef (id, Term.EProj (field, projection) :: spine) in
   let #(size, record) = open_record_line st family in
   let move type_ arg =
     match force st type_ with
-    | VSort (VUniverse level) ->
+    | Term.VSort (Term.VUniverse level) ->
         let base =
           match parent with
           | None -> base
@@ -4639,15 +5124,18 @@ and project_transport st ~defer id spine family face base field projection =
     | _ -> stuck ()
   in
   let dependent first a codomain arg =
-    match (first, st.globals.(id).definition) with
-    | Some (fst, level, args), Primitive (Kan (Transport, names))
-      when names.negation >= 0 && names.endpoints.min >= 0
+    match (first, st.Term.globals.(id).Term.definition) with
+    | Some (fst, level, args), Term.Primitive (Term.Kan (Term.Transport, names))
+      when names.Term.negation >= 0 && names.endpoints.min >= 0
            && st.operand_capture = None
            && (not (rewriting_active st))
-           && interval_endpoint st (force st face) = Some Interval_zero -> (
-        match force st (instantiate st codomain (VDef (erased, []))) with
-        | VSort (VUniverse lb) ->
-            charge st (List.length args);
+           && interval_endpoint st (force st face) = Some Term.Interval_zero
+      -> (
+        match
+          force st (instantiate st codomain (Term.VDef (Term.erased, [])))
+        with
+        | Term.VSort (Term.VUniverse lb) ->
+            Term.charge st (List.length args);
             let la = eval st (List.rev args) level in
             transport_second st id names size face la a lb arg
               (project st base 0 fst)
@@ -4656,20 +5144,21 @@ and project_transport st ~defer id spine family face base field projection =
     | _ -> stuck ()
   in
   let rec follow first remaining type_ args =
-    tick st;
+    Term.tick st;
     match (force st type_, args) with
-    | VPi (_, domain, _), arg :: _ when remaining = 0 -> (
+    | Term.VPi (_, domain, _), arg :: _ when remaining = 0 -> (
         match force st domain with
-        | VPi (_, a, codomain) when not (free_in 0 codomain.body) -> (
+        | Term.VPi (_, a, codomain) when not (Term.free_in 0 codomain.Term.body)
+          -> (
             match force st arg with
-            | VLam (_, body) when not (free_in 0 body.body) ->
-                let unused = VDef (erased, []) in
+            | Term.VLam (_, body) when not (Term.free_in 0 body.Term.body) ->
+                let unused = Term.VDef (Term.erased, []) in
                 move
                   (instantiate st codomain unused)
                   (instantiate st body unused)
             | _ -> dependent first a codomain arg)
         | domain -> move domain arg)
-    | VPi (_, _, closure), arg :: rest ->
+    | Term.VPi (_, _, closure), arg :: rest ->
         follow first (remaining - 1) (instantiate st closure arg) rest
     | _ -> stuck ()
   in
@@ -4679,70 +5168,76 @@ and project_transport st ~defer id spine family face base field projection =
   let target =
     match (parent, record) with
     | None, _ -> record
-    | Some (index, outer), VDef (head, params) when not st.globals.(head).sealed
-      -> (
-        match st.globals.(head).definition with
-        | Datatype info
-          when info.record && info.eta && info.defined
+    | Some (index, outer), Term.VDef (head, params)
+      when not st.globals.(head).Term.sealed -> (
+        match st.globals.(head).Term.definition with
+        | Term.Datatype info
+          when info.Term.record && info.eta && info.defined
                && index < Array.length info.transport_parameters
                && info.projections.(index) = outer
                && List.compare_length_with params info.parameters = 0
-               && List.for_all (function EApp _ -> true | _ -> false) params ->
+               && List.for_all
+                    (function Term.EApp _ -> true | _ -> false)
+                    params ->
             let rec instantiate_args t = function
               | [] -> force st t
               | a :: rest -> (
-                  tick st;
+                  Term.tick st;
                   match force st t with
-                  | VPi (_, _, c) -> instantiate_args (instantiate st c a) rest
-                  | _ -> VDef (erased, []))
+                  | Term.VPi (_, _, c) ->
+                      instantiate_args (instantiate st c a) rest
+                  | _ -> Term.VDef (Term.erased, []))
             in
-            instantiate_args st.globals.(outer).type_value
-              (arguments_of params @ [ VRigid (size + 1, []) ])
-        | _ -> VDef (erased, []))
-    | _ -> VDef (erased, [])
+            instantiate_args st.globals.(outer).Term.type_value
+              (arguments_of params @ [ Term.VRigid (size + 1, []) ])
+        | _ -> Term.VDef (Term.erased, []))
+    | _ -> Term.VDef (Term.erased, [])
   in
   match target with
-  | VDef (head, parameters) when not st.globals.(head).sealed -> (
-      match st.globals.(head).definition with
-      | Datatype info
-        when info.record && info.defined
+  | Term.VDef (head, parameters) when not st.globals.(head).Term.sealed -> (
+      match st.globals.(head).Term.definition with
+      | Term.Datatype info
+        when info.Term.record && info.defined
              && field < Array.length info.transport_parameters
              && (info.eta
                 || parent = None
                    &&
                    match info.transport_parameters.(field) with
-                   | Function_field _ -> true
+                   | Term.Function_field _ -> true
                    | _ -> false)
-             && info.transport_parameters.(field) <> Needs_filler
+             && info.transport_parameters.(field) <> Term.Needs_filler
              && info.projections.(field) = projection
              && List.compare_length_with parameters info.parameters = 0
-             && List.for_all (function EApp _ -> true | _ -> false) parameters
-        -> (
+             && List.for_all
+                  (function Term.EApp _ -> true | _ -> false)
+                  parameters -> (
           match info.transport_parameters.(field) with
-          | Needs_filler -> stuck ()
-          | (Family_parameter _ | Type_parameter _) when parent <> None ->
+          | Term.Needs_filler -> stuck ()
+          | (Term.Family_parameter _ | Term.Type_parameter _)
+            when parent <> None ->
               stuck ()
-          | Family_parameter { position; first_level } ->
+          | Term.Family_parameter { position; first_level } ->
               let args = arguments_of parameters in
               let first = Some (info.projections.(0), first_level, args) in
-              follow first position st.globals.(head).type_value args
-          | Type_parameter position ->
-              follow None position st.globals.(head).type_value
+              follow first position st.globals.(head).Term.type_value args
+          | Term.Type_parameter position ->
+              follow None position st.globals.(head).Term.type_value
                 (arguments_of parameters)
-          | Function_field _
-            when defer && parent = None && st.call_inference = Unique
+          | Term.Function_field _
+            when defer && parent = None
+                 && st.call_inference = Term.Unique
                  && st.operand_capture = None
                  && not (rewriting_active st) ->
-              VField_transport (id, EProj (field, projection) :: spine)
-          | Independent_field { level; domain }
-          | Function_field { level; domain } ->
-              charge st info.parameters;
+              Term.VField_transport (id, Term.EProj (field, projection) :: spine)
+          | Term.Independent_field { level; domain }
+          | Term.Function_field { level; domain } ->
+              Term.charge st info.parameters;
               let env =
-                VDef (erased, [])
+                Term.VDef (Term.erased, [])
                 :: List.map
                      (function
-                       | EApp arg -> arg
-                       | _ -> raise (Internal "record argument"))
+                       | Term.EApp arg -> arg
+                       | _ -> raise (Term.Internal "record argument"))
                      parameters
               in
               let level, domain = (eval st env level, eval st env domain) in
@@ -4751,34 +5246,36 @@ and project_transport st ~defer id spine family face base field projection =
                 && (mentions_parent st (size + 1) level
                    || mentions_parent st (size + 1) domain)
               then stuck ()
-              else move (VSort (VUniverse level)) domain)
+              else move (Term.VSort (Term.VUniverse level)) domain)
       | _ -> stuck ())
   | _ -> stuck ()
 
 (* A definition by copatterns applied to all of its arguments is stuck until
    it is projected; the projection runs the function of that field. *)
 and project_copattern st id spine field =
-  match st.globals.(id).definition with
-  | Function { tree = Some tree; _ } -> (
+  match st.Term.globals.(id).Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } -> (
       let rec reach tree = function
         | [] -> (
-            match tree with Copattern { fields; _ } -> Some fields | _ -> None)
-        | EApp _ :: rest -> (
-            match tree with Bind tree -> reach tree rest | _ -> None)
-        | EProj _ :: _ -> None
+            match tree with
+            | Term.Copattern { fields; _ } -> Some fields
+            | _ -> None)
+        | Term.EApp _ :: rest -> (
+            match tree with Term.Bind tree -> reach tree rest | _ -> None)
+        | Term.EProj _ :: _ -> None
       in
       match reach tree (List.rev spine) with
       | Some fields when field < Iarray.length fields ->
-          tick st;
+          Term.tick st;
           let auxiliary = Iarray.get fields field in
-          if auxiliary = erased then Some (VDef (erased, []))
+          if auxiliary = Term.erased then Some (Term.VDef (Term.erased, []))
           else Some (apply_global st auxiliary (arguments_of spine))
       | _ -> None)
   | _ -> None
 
 and apply_elim st value = function
-  | EApp argument -> apply st value argument
-  | EProj (field, projection) -> project st value field projection
+  | Term.EApp argument -> apply st value argument
+  | Term.EProj (field, projection) -> project st value field projection
 
 and apply_spine st value spine =
   match spine with
@@ -4788,7 +5285,7 @@ and apply_spine st value spine =
 and reapply st id spine =
   (* Run a stuck function again: leading applications, then the remainder. *)
   let rec split arguments = function
-    | EApp value :: rest -> split (value :: arguments) rest
+    | Term.EApp value :: rest -> split (value :: arguments) rest
     | rest -> (List.rev arguments, rest)
   in
   let arguments, rest = split [] (List.rev spine) in
@@ -4799,75 +5296,80 @@ and reapply st id spine =
    source order and disable deferral of this particular projection. *)
 and force_field_transport st id spine =
   let rec replay rest = function
-    | EProj (field, projection)
-      :: ([ EApp base; EApp face; EApp family; EApp _ ] as prefix) ->
-        enter st;
+    | Term.EProj (field, projection)
+      :: ([ Term.EApp base; Term.EApp face; Term.EApp family; Term.EApp _ ] as
+          prefix) ->
+        Term.enter st;
         let fn =
           project_transport st ~defer:false id prefix family face base field
             projection
         in
         let result = List.fold_left (apply_elim st) fn rest in
-        st.depth <- st.depth - 1;
+        st.Term.depth <- st.depth - 1;
         result
     | elim :: tail ->
-        tick st;
+        Term.tick st;
         replay (elim :: rest) tail
-    | [] -> raise (Internal "malformed transported field")
+    | [] -> raise (Term.Internal "malformed transported field")
   in
-  tick st;
+  Term.tick st;
   replay [] spine
 
 and force st value =
   match value with
-  | VField_transport (id, spine) -> force st (force_field_transport st id spine)
-  | VCall (_, _, result) -> force st result
-  | VDef
+  | Term.VField_transport (id, spine) ->
+      force st (force_field_transport st id spine)
+  | Term.VCall (_, _, result) -> force st result
+  | Term.VDef
       ( id,
-        [ EApp (VRigid _ as tail); EApp (VLit ((Nat _ | Wide_nat _) as count)) ]
-      )
+        [
+          Term.EApp (Term.VRigid _ as tail);
+          Term.EApp (Term.VLit ((Term.Nat _ | Term.Wide_nat _) as count));
+        ] )
     when left_addition st id ->
-      tick st;
-      if natural_zero count then tail
-      else VCon (st.nat_suc, [ offset id (natural_pred count) tail ])
+      Term.tick st;
+      if Term.natural_zero count then tail
+      else
+        Term.VCon (st.Term.nat_suc, [ offset id (Term.natural_pred count) tail ])
   (* Agda's fast reducer handles zero and suc before constructor rewriting. *)
-  | VCon (id, fields)
+  | Term.VCon (id, fields)
     when st.rewriting.constructor_heads && id <> st.nat_suc && id <> st.nat_zero
     -> (
-      match rewrite_rules_for st id with
+      match Term.rewrite_rules_for st id with
       | [] -> value
       (* Agda 2.8.0's matcher requires a complete substitution. The
          constructor's parameters are absent from its fields. *)
-      | _ when (constructor_info st id).parameters <> 0 -> value
+      | _ when (Term.constructor_info st id).Term.parameters <> 0 -> value
       | rules ->
-          try_rewrite st (List.rev fields) (List.length fields) value rigid
+          try_rewrite st (List.rev fields) (List.length fields) value Term.rigid
             rules)
-  | VSort VLevel_universe when not st.level_universe -> set_zero
-  | VFlex (meta, spine) -> (
-      match st.metas.(meta).solution with
+  | Term.VSort Term.VLevel_universe when not st.level_universe -> Term.set_zero
+  | Term.VFlex (meta, spine) -> (
+      match st.metas.(meta).Term.solution with
       | Some solution -> force st (apply_spine st solution spine)
       | None -> value)
-  | VBlocked (id, spine, blocker) ->
+  | Term.VBlocked (id, spine, blocker) ->
       (* Run the match again only once what it waited for has arrived, so
          every repetition makes progress; each one also costs a step. *)
       if blocker >= 0 then
-        if st.metas.(blocker).solution = None then value
+        if st.metas.(blocker).Term.solution = None then value
         else (
-          tick st;
+          Term.tick st;
           force st (reapply st id spine))
-      else if is_undefined blocker then
-        match st.globals.(undefined_function blocker).definition with
-        | Function { tree = Some _; _ } ->
-            tick st;
+      else if Term.is_undefined blocker then
+        match st.globals.(Term.undefined_function blocker).Term.definition with
+        | Term.Function { Term.tree = Some _; _ } ->
+            Term.tick st;
             force st (reapply st id spine)
         | _ -> value
       else value
-  | VLevel (constant, atoms) ->
+  | Term.VLevel (constant, atoms) ->
       if List.for_all (fun (atom, _) -> force st atom == atom) atoms then value
       else
         List.fold_left
           (fun level (atom, offset) ->
             level_maximum st level (level_shift st (force st atom) offset))
-          (VLevel (constant, []))
+          (Term.VLevel (constant, []))
           atoms
   | _ -> value
 
@@ -4877,7 +5379,7 @@ and level_view st value =
 
 and level_parts st value =
   match force st value with
-  | VLevel (constant, atoms) -> #(constant, atoms)
+  | Term.VLevel (constant, atoms) -> #(constant, atoms)
   | atom -> #(0, [ (atom, 0) ])
 
 and level_make constant atoms =
@@ -4889,17 +5391,17 @@ and level_make constant atoms =
   in
   match atoms with
   | [ (atom, 0) ] when constant = 0 -> atom
-  | _ -> VLevel (constant, atoms)
+  | _ -> Term.VLevel (constant, atoms)
 
 and level_shift st value offset =
   if offset = 0 then value
   else
     match force st value with
-    | VLevel (constant, atoms) ->
+    | Term.VLevel (constant, atoms) ->
         level_make (constant + offset)
           (List.map (fun (atom, existing) -> (atom, existing + offset)) atoms)
     (* The shifted atom already dominates the shifted zero constant. *)
-    | atom -> VLevel (0, [ (atom, offset) ])
+    | atom -> Term.VLevel (0, [ (atom, offset) ])
 
 and level_successor st value = level_shift st value 1
 
@@ -4937,34 +5439,38 @@ and same_atom st left right =
   left == right
   ||
   match (left, right) with
-  | VRigid (left, []), VRigid (right, []) | VFlex (left, []), VFlex (right, [])
-    ->
-      tick st;
+  | Term.VRigid (left, []), Term.VRigid (right, [])
+  | Term.VFlex (left, []), Term.VFlex (right, []) ->
+      Term.tick st;
       left = right
-  | (VRigid (_, []) | VFlex (_, [])), (VRigid _ | VFlex _)
-  | (VRigid _ | VFlex _), (VRigid (_, []) | VFlex (_, [])) ->
-      tick st;
+  | (Term.VRigid (_, []) | Term.VFlex (_, [])), (Term.VRigid _ | Term.VFlex _)
+  | (Term.VRigid _ | Term.VFlex _), (Term.VRigid (_, []) | Term.VFlex (_, []))
+    ->
+      Term.tick st;
       false
   | _ ->
-      equal_terms (quote st unknown_level left) (quote st unknown_level right)
+      Term.equal_terms
+        (quote st Term.unknown_level left)
+        (quote st Term.unknown_level right)
 
 (* A transported function alone can be read back from its source spine.
    A projection after its applications observes the returned record. Expose
    the field before quoting it even when more arguments follow it. *)
 and field_result st = function
-  | EProj _ :: [ EApp _; EApp _; EApp _; EApp _ ] -> false
-  | EProj _ :: _ -> true
-  | EApp _ :: rest ->
-      tick st;
+  | Term.EProj _ :: [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ] ->
+      false
+  | Term.EProj _ :: _ -> true
+  | Term.EApp _ :: rest ->
+      Term.tick st;
       field_result st rest
-  | [] -> raise (Internal "malformed transported field")
+  | [] -> raise (Term.Internal "malformed transported field")
 
 (* Keep the unevaluated literal prefix for readback. Constructor
    consumers use [force] and expose one successor at a time. *)
 and force_for_quote st = function
-  | VField_transport (_, spine) as value when field_result st spine ->
+  | Term.VField_transport (_, spine) as value when field_result st spine ->
       force st value
-  | (VField_transport _ | VDef _) as value -> value
+  | (Term.VField_transport _ | Term.VDef _) as value -> value
   | value -> force st value
 
 and quote st level value = quote_part st None level value
@@ -4973,66 +5479,79 @@ and quote st level value = quote_part st None level value
    Quotation shifts the index under binders, but the parent's rigid
    level stays fixed. Include the terms on Pi binders as [free_in] does. *)
 and mentions_parent st parent value =
-  if st.operand_capture = None && not (rewriting_active st) then
+  if st.Term.operand_capture = None && not (rewriting_active st) then
     let query = Parent parent in
     let rec visit level value = readback_occurs st query visit level value in
     visit (parent + 1) value
-  else free_in 0 (quote st (parent + 1) value)
+  else Term.free_in 0 (quote st (parent + 1) value)
 
 and readback_occurs st query visit level value =
-  enter st;
+  Term.enter st;
   let occurs value = visit level value in
-  let argument = function EApp arg -> occurs arg | EProj _ -> false in
+  let argument = function
+    | Term.EApp arg -> occurs arg
+    | Term.EProj _ -> false
+  in
   let body closure =
-    visit (level + 1) (instantiate st closure (VRigid (level, [])))
+    visit (level + 1) (instantiate st closure (Term.VRigid (level, [])))
   in
   let found =
     match force_for_quote st value with
-    | VCall _ -> assert false
-    | VRigid (i, spine) ->
+    | Term.VCall _ -> assert false
+    | Term.VRigid (i, spine) ->
         (match query with
         | Parent parent -> i = parent
         | Pending _ | Calls _ -> false)
         || List.exists argument spine
-    | VFlex (id, spine) ->
+    | Term.VFlex (id, spine) ->
         (match query with
         | Pending p -> p id
         | Parent _ -> false
         | Calls _ -> true)
         || List.exists argument spine
-    | VDef (id, spine) | VField_transport (id, spine) | VBlocked (id, spine, _)
-      ->
+    | Term.VDef (id, spine)
+    | Term.VField_transport (id, spine)
+    | Term.VBlocked (id, spine, _) ->
         (match query with Calls member -> member id | _ -> false)
         || List.exists argument spine
-    | VCon (_, fields) -> List.exists occurs fields
-    | VLam (_, closure) -> body closure
-    | VPi (binder, domain, closure) ->
+    | Term.VCon (_, fields) -> List.exists occurs fields
+    | Term.VLam (_, closure) -> body closure
+    | Term.VPi (binder, domain, closure) ->
         (match query with
         | Parent _ ->
-            binder_uses (fun term -> occurs (eval st closure.env term)) binder
+            Term.binder_uses
+              (fun term -> occurs (eval st closure.Term.env term))
+              binder
         | Pending _ | Calls _ -> false)
         || occurs domain || body closure
-    | VSort (VUniverse v | VProposition v | VStrict v) -> occurs v
-    | VLevel (_, atoms) -> List.exists (fun (atom, _) -> occurs atom) atoms
-    | VSort
-        ( VOmega _ | VStrict_omega _ | VProposition_omega _ | VInterval_universe
-        | VLevel_universe | VSize_universe )
-    | VLit _ ->
+    | Term.VSort (Term.VUniverse v | Term.VProposition v | Term.VStrict v) ->
+        occurs v
+    | Term.VLevel (_, atoms) -> List.exists (fun (atom, _) -> occurs atom) atoms
+    | Term.VSort
+        ( Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
+        | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe
+          )
+    | Term.VLit _ ->
         false
   in
-  st.depth <- st.depth - 1;
+  st.Term.depth <- st.depth - 1;
   found
 
 and quote_line st level value =
-  if st.operand_capture = None && not (rewriting_active st) then
+  if st.Term.operand_capture = None && not (rewriting_active st) then
     quote_part st (Some (Recent.create ())) level value
   else quote st level value
 
 and quote_part st recent level value =
-  enter st;
+  Term.enter st;
   let term =
     match (recent, value) with
-    | None, _ | _, (VRigid (_, []) | VLit _ | VDef (_, []) | VCon (_, [])) ->
+    | None, _
+    | ( _,
+        ( Term.VRigid (_, [])
+        | Term.VLit _
+        | Term.VDef (_, [])
+        | Term.VCon (_, []) ) ) ->
         quote_node st recent level value
     | Some table, _ when table.remaining > 0 ->
         table.remaining <- table.remaining - 1;
@@ -5050,59 +5569,65 @@ and quote_part st recent level value =
             Recent.remember table bucket level value term;
             term)
   in
-  st.depth <- st.depth - 1;
+  st.Term.depth <- st.depth - 1;
   term
 
 and quote_node st recent level value =
   match force_for_quote st value with
-  | VCall _ -> assert false
-  | VRigid (variable, _)
+  | Term.VCall _ -> assert false
+  | Term.VRigid (variable, _)
     when (variable < 0 || variable >= level)
          &&
          match recent with
          | Some table -> table.Recent.solution >= 0
          | None -> false ->
       raise Exit
-  | VFlex (meta, _)
+  | Term.VFlex (meta, _)
     when match recent with
          | Some table -> table.Recent.solution = meta
          | None -> false ->
       raise Exit
-  | VRigid (variable, spine) ->
-      quote_spine st recent level (var (level - variable - 1)) spine
-  | VFlex (meta, spine) -> quote_spine st recent level (Meta meta) spine
-  | VDef (id, spine) | VField_transport (id, spine) | VBlocked (id, spine, _) ->
-      quote_spine st recent level (Def id) spine
-  | VCon (constructor, fields) ->
+  | Term.VRigid (variable, spine) ->
+      quote_spine st recent level (Term.var (level - variable - 1)) spine
+  | Term.VFlex (meta, spine) ->
+      quote_spine st recent level (Term.Meta meta) spine
+  | Term.VDef (id, spine)
+  | Term.VField_transport (id, spine)
+  | Term.VBlocked (id, spine, _) ->
+      quote_spine st recent level (Term.Def id) spine
+  | Term.VCon (constructor, fields) ->
       List.fold_right
-        (fun field head -> App (head, quote_part st recent level field))
-        fields (Con constructor)
-  | VLam (binder, closure) ->
-      Lam
+        (fun field head -> Term.App (head, quote_part st recent level field))
+        fields (Term.Con constructor)
+  | Term.VLam (binder, closure) ->
+      Term.Lam
         ( binder,
           quote_part st recent (level + 1)
-            (instantiate st closure (VRigid (level, []))) )
-  | VPi (binder, type_, closure) ->
-      Pi
-        ( map_binder_terms
+            (instantiate st closure (Term.VRigid (level, []))) )
+  | Term.VPi (binder, type_, closure) ->
+      Term.Pi
+        ( Term.map_binder_terms
             (fun tactic ->
-              quote_part st recent level (eval st closure.env tactic))
+              quote_part st recent level (eval st closure.Term.env tactic))
             binder,
           quote_part st recent level type_,
           quote_part st recent (level + 1)
-            (instantiate st closure (VRigid (level, []))) )
-  | VSort (VUniverse sort) -> Sort (Universe (quote_part st recent level sort))
-  | VSort (VProposition sort) ->
-      Sort (Proposition (quote_part st recent level sort))
-  | VSort (VOmega sort) -> Sort (Omega sort)
-  | VSort (VStrict sort) -> Sort (Strict (quote_part st recent level sort))
-  | VSort (VStrict_omega sort) -> Sort (Strict_omega sort)
-  | VSort (VProposition_omega sort) -> Sort (Proposition_omega sort)
-  | VSort VInterval_universe -> Sort Interval_universe
-  | VSort VLevel_universe -> Sort Level_universe
-  | VSort VSize_universe -> Sort Size_universe
-  | VLit literal -> Lit literal
-  | VLevel (constant, atoms) ->
+            (instantiate st closure (Term.VRigid (level, []))) )
+  | Term.VSort (Term.VUniverse sort) ->
+      Term.Sort (Term.Universe (quote_part st recent level sort))
+  | Term.VSort (Term.VProposition sort) ->
+      Term.Sort (Term.Proposition (quote_part st recent level sort))
+  | Term.VSort (Term.VOmega sort) -> Term.Sort (Term.Omega sort)
+  | Term.VSort (Term.VStrict sort) ->
+      Term.Sort (Term.Strict (quote_part st recent level sort))
+  | Term.VSort (Term.VStrict_omega sort) -> Term.Sort (Term.Strict_omega sort)
+  | Term.VSort (Term.VProposition_omega sort) ->
+      Term.Sort (Term.Proposition_omega sort)
+  | Term.VSort Term.VInterval_universe -> Term.Sort Term.Interval_universe
+  | Term.VSort Term.VLevel_universe -> Term.Sort Term.Level_universe
+  | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
+  | Term.VLit literal -> Term.Lit literal
+  | Term.VLevel (constant, atoms) ->
       level_term constant
         (List.map
            (fun (atom, offset) -> (quote_part st recent level atom, offset))
@@ -5111,11 +5636,11 @@ and quote_node st recent level value =
 and quote_spine st recent level head spine =
   match spine with
   | [] -> head
-  | EApp argument :: rest ->
+  | Term.EApp argument :: rest ->
       let fn = quote_spine st recent level head rest in
-      App (fn, quote_part st recent level argument)
-  | EProj (field, projection) :: rest ->
-      Proj (quote_spine st recent level head rest, field, projection)
+      Term.App (fn, quote_part st recent level argument)
+  | Term.EProj (field, projection) :: rest ->
+      Term.Proj (quote_spine st recent level head rest, field, projection)
 
 (* For the identity substitution, a well-scoped readback without the
    target meta is already the solution body. On either failed check let
@@ -5123,9 +5648,9 @@ and quote_spine st recent level head spine =
    optional transport levels. Only this read owns any completed subterms. *)
 let quote_full_solution st meta level value =
   match value with
-  | (VCon _ | VDef (_, _ :: _))
-    when st.faces.path >= 0 && st.operand_capture = None
-         && st.call_inference <> Lossy
+  | (Term.VCon _ | Term.VDef (_, _ :: _))
+    when st.Term.faces.path >= 0 && st.operand_capture = None
+         && st.call_inference <> Term.Lossy
          && not (rewriting_active st) -> (
       let depth = st.depth in
       try
@@ -5152,8 +5677,8 @@ module Quoted = struct
     | Discard
     | Last of {
         mutable level : int;
-        mutable value : value;
-        mutable term : term;
+        mutable value : Term.value;
+        mutable term : Term.term;
       }
     | Rotate of Recent.t
 
@@ -5161,8 +5686,8 @@ module Quoted = struct
     overflow : overflow;
     (* -1 marks an empty slot. *)
     mutable levels : int array;
-    mutable values : value array;
-    mutable terms : term array;
+    mutable values : Term.value array;
+    mutable terms : Term.term array;
     mutable count : int;
   }
 
@@ -5183,14 +5708,15 @@ module Quoted = struct
     let overflow =
       match policy with
       | Primary -> Discard
-      | Siblings -> Last { level = -1; value = VLit (Nat 0); term = Var 0 }
+      | Siblings ->
+          Last { level = -1; value = Term.VLit (Term.Nat 0); term = Term.Var 0 }
       | Faces -> Rotate (Recent.create ())
     in
     {
       overflow;
       levels = Array.make initial_capacity (-1);
-      values = Array.make initial_capacity (VLit (Nat 0));
-      terms = Array.make initial_capacity (Var 0);
+      values = Array.make initial_capacity (Term.VLit (Term.Nat 0));
+      terms = Array.make initial_capacity (Term.Var 0);
       count = 0;
     }
 
@@ -5225,8 +5751,8 @@ module Quoted = struct
       and values = table.values
       and terms = table.terms in
       table.levels <- Array.make (2 * capacity) (-1);
-      table.values <- Array.make (2 * capacity) (VLit (Nat 0));
-      table.terms <- Array.make (2 * capacity) (Var 0);
+      table.values <- Array.make (2 * capacity) (Term.VLit (Term.Nat 0));
+      table.terms <- Array.make (2 * capacity) (Term.Var 0);
       table.count <- 0;
       Array.iteri
         (fun index level ->
@@ -5307,20 +5833,22 @@ let readback_matches st level query value =
   in
   let rec visit level value =
     match value with
-    | VDef (id, []) -> (
+    | Term.VDef (id, []) -> (
         match query with Calls member -> member id | _ -> false)
-    | VRigid (_, [])
-    | VCon (_, [])
-    | VLit _
-    | VSort
-        ( VOmega _ | VStrict_omega _ | VProposition_omega _ | VInterval_universe
-        | VLevel_universe | VSize_universe ) ->
+    | Term.VRigid (_, [])
+    | Term.VCon (_, [])
+    | Term.VLit _
+    | Term.VSort
+        ( Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
+        | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe
+          ) ->
         false
     | _ ->
         share_read quotation level value
           (fun () -> readback_occurs st query visit level value)
           (fun table hash found ->
-            if not found then Quoted.add table ~hash value level (Def erased))
+            if not found then
+              Quoted.add table ~hash value level (Term.Def Term.erased))
           (fun _ -> false)
   in
   visit level value
@@ -5335,28 +5863,29 @@ let readback_may_call st level member value =
 (* The binder of a [VPi] for a [Pi] over a context of [level] slots: its
    tactic and transport levels are scoped in the environment of [closure]. *)
 let quote_binder st level binder closure =
-  map_binder_terms
-    (fun tactic -> quote st level (eval st closure.env tactic))
+  Term.map_binder_terms
+    (fun tactic -> quote st level (eval st closure.Term.env tactic))
     binder
 
 exception Escaping_argument
 
 let rec quote_shared st quotation level value =
   match value with
-  | VRigid (variable, _)
+  | Term.VRigid (variable, _)
     when quotation.retain_calls && (variable < 0 || variable >= level) ->
       raise Escaping_argument
-  | VRigid (variable, []) -> var (level - variable - 1)
-  | VCon (constructor, []) when not st.rewriting.constructor_heads ->
-      Con constructor
-  | VDef (id, []) -> Def id
-  | VSort (VOmega sort) -> Sort (Omega sort)
-  | VSort (VStrict_omega sort) -> Sort (Strict_omega sort)
-  | VSort (VProposition_omega sort) -> Sort (Proposition_omega sort)
-  | VSort VInterval_universe -> Sort Interval_universe
-  | VSort VLevel_universe -> Sort Level_universe
-  | VSort VSize_universe -> Sort Size_universe
-  | VLit literal -> Lit literal
+  | Term.VRigid (variable, []) -> Term.var (level - variable - 1)
+  | Term.VCon (constructor, []) when not st.Term.rewriting.constructor_heads ->
+      Term.Con constructor
+  | Term.VDef (id, []) -> Term.Def id
+  | Term.VSort (Term.VOmega sort) -> Term.Sort (Term.Omega sort)
+  | Term.VSort (Term.VStrict_omega sort) -> Term.Sort (Term.Strict_omega sort)
+  | Term.VSort (Term.VProposition_omega sort) ->
+      Term.Sort (Term.Proposition_omega sort)
+  | Term.VSort Term.VInterval_universe -> Term.Sort Term.Interval_universe
+  | Term.VSort Term.VLevel_universe -> Term.Sort Term.Level_universe
+  | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
+  | Term.VLit literal -> Term.Lit literal
   | _ ->
       share_read quotation level value
         (fun () -> read_back st quotation level value)
@@ -5364,78 +5893,83 @@ let rec quote_shared st quotation level value =
         Fun.id
 
 and read_back st quotation level value =
-  enter st;
+  Term.enter st;
   let term =
     match
       match value with
-      | VCall _ when quotation.retain_calls -> value
+      | Term.VCall _ when quotation.retain_calls -> value
       | _ -> force_for_quote st value
     with
-    | VCall (id, spine, _) ->
-        tick st;
-        quote_elims st quotation level (Def id) spine
-    | VRigid (variable, spine) ->
+    | Term.VCall (id, spine, _) ->
+        Term.tick st;
+        quote_elims st quotation level (Term.Def id) spine
+    | Term.VRigid (variable, spine) ->
         if quotation.retain_calls && (variable < 0 || variable >= level) then
           raise Escaping_argument;
-        quote_elims st quotation level (var (level - variable - 1)) spine
-    | VFlex (meta, spine) -> quote_elims st quotation level (Meta meta) spine
-    | VDef (id, spine) | VField_transport (id, spine) | VBlocked (id, spine, _)
-      ->
-        quote_elims st quotation level (Def id) spine
-    | VCon (constructor, fields) ->
+        quote_elims st quotation level (Term.var (level - variable - 1)) spine
+    | Term.VFlex (meta, spine) ->
+        quote_elims st quotation level (Term.Meta meta) spine
+    | Term.VDef (id, spine)
+    | Term.VField_transport (id, spine)
+    | Term.VBlocked (id, spine, _) ->
+        quote_elims st quotation level (Term.Def id) spine
+    | Term.VCon (constructor, fields) ->
         List.fold_right
-          (fun field head -> App (head, quote_shared st quotation level field))
-          fields (Con constructor)
-    | VLam (binder, closure) ->
-        Lam
+          (fun field head ->
+            Term.App (head, quote_shared st quotation level field))
+          fields (Term.Con constructor)
+    | Term.VLam (binder, closure) ->
+        Term.Lam
           ( binder,
             quote_shared st quotation (level + 1)
-              (instantiate st closure (VRigid (level, []))) )
-    | VPi (binder, type_, closure) ->
-        Pi
-          ( map_binder_terms
+              (instantiate st closure (Term.VRigid (level, []))) )
+    | Term.VPi (binder, type_, closure) ->
+        Term.Pi
+          ( Term.map_binder_terms
               (fun tactic ->
-                quote_shared st quotation level (eval st closure.env tactic))
+                quote_shared st quotation level
+                  (eval st closure.Term.env tactic))
               binder,
             quote_shared st quotation level type_,
             quote_shared st quotation (level + 1)
-              (instantiate st closure (VRigid (level, []))) )
-    | VSort (VUniverse sort) ->
-        Sort (Universe (quote_shared st quotation level sort))
-    | VSort (VProposition sort) ->
-        Sort (Proposition (quote_shared st quotation level sort))
-    | VSort (VOmega sort) -> Sort (Omega sort)
-    | VSort (VStrict sort) ->
-        Sort (Strict (quote_shared st quotation level sort))
-    | VSort (VStrict_omega sort) -> Sort (Strict_omega sort)
-    | VSort (VProposition_omega sort) -> Sort (Proposition_omega sort)
-    | VSort VInterval_universe -> Sort Interval_universe
-    | VSort VLevel_universe -> Sort Level_universe
-    | VSort VSize_universe -> Sort Size_universe
-    | VLit literal -> Lit literal
-    | VLevel (constant, atoms) ->
+              (instantiate st closure (Term.VRigid (level, []))) )
+    | Term.VSort (Term.VUniverse sort) ->
+        Term.Sort (Term.Universe (quote_shared st quotation level sort))
+    | Term.VSort (Term.VProposition sort) ->
+        Term.Sort (Term.Proposition (quote_shared st quotation level sort))
+    | Term.VSort (Term.VOmega sort) -> Term.Sort (Term.Omega sort)
+    | Term.VSort (Term.VStrict sort) ->
+        Term.Sort (Term.Strict (quote_shared st quotation level sort))
+    | Term.VSort (Term.VStrict_omega sort) -> Term.Sort (Term.Strict_omega sort)
+    | Term.VSort (Term.VProposition_omega sort) ->
+        Term.Sort (Term.Proposition_omega sort)
+    | Term.VSort Term.VInterval_universe -> Term.Sort Term.Interval_universe
+    | Term.VSort Term.VLevel_universe -> Term.Sort Term.Level_universe
+    | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
+    | Term.VLit literal -> Term.Lit literal
+    | Term.VLevel (constant, atoms) ->
         level_term constant
           (List.map
              (fun (atom, offset) ->
                (quote_shared st quotation level atom, offset))
              atoms)
   in
-  st.depth <- st.depth - 1;
+  st.Term.depth <- st.depth - 1;
   term
 
 and quote_elims st quotation level head spine =
   match spine with
   | [] -> head
-  | EApp argument :: rest ->
+  | Term.EApp argument :: rest ->
       let fn = quote_elims st quotation level head rest in
-      App (fn, quote_shared st quotation level argument)
-  | EProj (field, projection) :: rest ->
-      Proj (quote_elims st quotation level head rest, field, projection)
+      Term.App (fn, quote_shared st quotation level argument)
+  | Term.EProj (field, projection) :: rest ->
+      Term.Proj (quote_elims st quotation level head rest, field, projection)
 
 let quote st level value =
   let table =
     if
-      st.faces.path >= 0 && st.operand_capture = None
+      st.Term.faces.path >= 0 && st.operand_capture = None
       && not (rewriting_active st)
     then Below_threshold Siblings
     else Below_threshold Primary
@@ -5450,7 +5984,8 @@ let quote st level value =
    without sharing entries from the speculative traversal. *)
 let quote_signature st level value =
   if
-    st.call_inference = Lossy && st.operand_capture = None
+    st.Term.call_inference = Term.Lossy
+    && st.operand_capture = None
     && not (rewriting_active st)
   then (
     let depth = st.depth in
@@ -5483,43 +6018,50 @@ let quote_faces st level value =
 let apply_tactic st env source hole =
   let fn = eval st env source in
   let ordinary () = apply st fn hole in
-  match (st.operand_capture, fn) with
-  | Some capture, VDef (id, (_ :: _ as spine)) -> (
+  match (st.Term.operand_capture, fn) with
+  | Some capture, Term.VDef (id, (_ :: _ as spine)) -> (
       let alias head =
-        match st.globals.(head).definition with
-        | Function { tree = Some (Body (Def target)); builtin = None; _ } ->
-            target = id && rewrite_rules_for st head = []
+        match st.globals.(head).Term.definition with
+        | Term.Function
+            {
+              Term.tree = Some (Term.Body (Term.Def target));
+              Term.builtin = None;
+              _;
+            } ->
+            target = id && Term.rewrite_rules_for st head = []
         | _ -> false
       in
       let rec aligned source spine tree =
         match (source, spine, tree) with
-        | App (head, _), EApp _ :: rest, Bind tree ->
-            tick st;
+        | Term.App (head, _), Term.EApp _ :: rest, Term.Bind tree ->
+            Term.tick st;
             aligned head rest tree
-        | Def head, [], Bind (Body body) when head = id || alias head ->
+        | Term.Def head, [], Term.Bind (Term.Body body)
+          when head = id || alias head ->
             Some body
         | _ -> None
       in
       let rec remember source cells =
         match (source, cells) with
-        | App (head, body), _ :: rest ->
-            remember_operand st capture (Bound_operand cells) { env; body };
+        | Term.App (head, body), _ :: rest ->
+            remember_operand st capture (Term.Bound_operand cells)
+              { Term.env; Term.body };
             remember head rest
         | _ -> ()
       in
-      match st.globals.(id).definition with
-      | Function { tree = Some tree; builtin = None; _ }
-        when rewrite_rules_for st id = [] -> (
+      match st.globals.(id).Term.definition with
+      | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+        when Term.rewrite_rules_for st id = [] -> (
           match aligned source spine tree with
           | None -> ordinary ()
           | Some body ->
               let cells =
                 List.map
-                  (function EApp x -> x | EProj _ -> assert false)
+                  (function Term.EApp x -> x | Term.EProj _ -> assert false)
                   spine
               in
               remember source cells;
-              enter st;
+              Term.enter st;
               let result = case_body st body (hole :: cells) [] in
               st.depth <- st.depth - 1;
               result)

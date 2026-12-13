@@ -1,6 +1,3 @@
-open Term
-open Eval
-
 (* Renamings map variables to positions; compare their keys as integers. *)
 let[@zero_alloc strict] rec position key (map : (int * int) list @ local) =
   match map with
@@ -67,7 +64,8 @@ let frozen_key meta = min_int + meta
    Recognize only raw variables; every other spine keeps the general path. *)
 let[@zero_alloc strict] rec full_context size = function
   | [] -> size = 0
-  | EApp (VRigid (variable, [])) :: rest when size > 0 && variable = size - 1 ->
+  | Term.EApp (Term.VRigid (variable, [])) :: rest
+    when size > 0 && variable = size - 1 ->
       full_context (size - 1) rest
   | _ -> false
 
@@ -76,47 +74,51 @@ let[@zero_alloc strict] rec full_context size = function
 let rec invert_spine st spine = exclave_
   match spine with
   | [] -> Some (0, [])
-  | EApp argument :: rest -> (
+  | Term.EApp argument :: rest -> (
       match invert_spine st rest with
       | None -> None
       | Some (domain, map) -> (
-          match force st argument with
-          | VRigid (variable, [])
+          match Eval.force st argument with
+          | Term.VRigid (variable, [])
             when (not (mapped variable map)) && not (projected variable map) ->
               Some (domain + 1, (variable, domain) :: map)
-          | VFlex (frozen, _)
-            when st.metas.(frozen).frozen
+          | Term.VFlex (frozen, _)
+            when st.Term.metas.(frozen).Term.frozen
                  && not (mapped (frozen_key frozen) map) ->
               (* A frozen metavariable is a fixed unknown: as an argument it
                  is as good as a variable. *)
               Some (domain + 1, (frozen_key frozen, domain) :: map)
-          | VRigid (variable, []) when not (projected variable map) ->
+          | Term.VRigid (variable, []) when not (projected variable map) ->
               (* The same variable again. Which of its positions a solution
                  would mean cannot be told, so it may not mention the
                  variable at all; then the positions do not matter. *)
               Some (domain + 1, (variable, repeated) :: map)
-          | VRigid (variable, [ EProj (field, _) ])
+          | Term.VRigid (variable, [ Term.EProj (field, _) ])
             when field < field_limit
                  && (not (mapped variable map))
                  && (not (mapped (projected_key variable field) map))
                  && not (nested_under variable field map) ->
               Some (domain + 1, (projected_key variable field, domain) :: map)
-          | VRigid (variable, [ EProj (outer, _); EProj (inner, _) ])
+          | Term.VRigid
+              (variable, [ Term.EProj (outer, _); Term.EProj (inner, _) ])
             when inner < field_limit && outer < field_limit
                  && (not (mapped variable map))
                  && (not (mapped (projected_key variable inner) map))
                  && not (mapped (nested_key variable inner outer) map) ->
               Some (domain + 1, (nested_key variable inner outer, domain) :: map)
-          | VCon (constructor, fields)
-            when let data = (constructor_info st constructor).datatype in
-                 eta_record st data
-                 && not (Array.exists Fun.id (datatype_info st data).irrelevant)
-            -> (
+          | Term.VCon (constructor, fields)
+            when let data =
+                   (Term.constructor_info st constructor).Term.datatype
+                 in
+                 Term.eta_record st data
+                 && not
+                      (Array.exists Fun.id
+                         (Term.datatype_info st data).Term.irrelevant) -> (
               match invert_fields st map domain fields with
               | Some map ->
                   Some (domain + 1, (record_key domain, constructor) :: map)
               | None -> None)
-          | VDef (head, _) when head = erased ->
+          | Term.VDef (head, _) when head = Term.erased ->
               (* An irrelevant argument cannot be matched on and any value
                  can stand for it, so it is not inverted: the solution
                  ignores it. Upstream also keeps an irrelevant variable for
@@ -124,7 +126,7 @@ let rec invert_spine st spine = exclave_
                  solution escapes the scope and stays unsolved. *)
               Some (domain + 1, map)
           | _ -> None))
-  | EProj _ :: _ -> None
+  | Term.EProj _ :: _ -> None
 
 (* The fields of a record constructor in the parameter at [domain], last
    field first: each a distinct variable, or a projection or a projection
@@ -139,19 +141,19 @@ and invert_fields st (map @ local) domain fields = exclave_
         let next key = exclave_
           go ((key, field_position domain index) :: map) (index - 1) rest
         in
-        match force st field with
-        | VCon (id, [])
-          when let info = constructor_info st id in
-               info.fields = 0
+        match Eval.force st field with
+        | Term.VCon (id, [])
+          when let info = Term.constructor_info st id in
+               info.Term.fields = 0
                &&
-               match (global st info.datatype).definition with
-               | Datatype
+               match (Term.global st info.datatype).Term.definition with
+               | Term.Datatype
                    {
-                     record = true;
-                     eta = true;
-                     defined = true;
-                     constructors = [| only |];
-                     projections = [||];
+                     Term.record = true;
+                     Term.eta = true;
+                     Term.defined = true;
+                     Term.constructors = [| only |];
+                     Term.projections = [||];
                      _;
                    } ->
                    only = id
@@ -159,22 +161,23 @@ and invert_fields st (map @ local) domain fields = exclave_
             (* In [lift tt], the declaration of [tt] guarantees eta.
                Skip its empty inverse but keep the other field positions. *)
             go map (index - 1) rest
-        | VRigid (variable, [])
+        | Term.VRigid (variable, [])
           when (not (mapped variable map)) && not (projected variable map) ->
             next variable
-        | VRigid (variable, [ EProj (inner, _) ])
+        | Term.VRigid (variable, [ Term.EProj (inner, _) ])
           when inner < field_limit
                && (not (mapped variable map))
                && (not (mapped (projected_key variable inner) map))
                && not (nested_under variable inner map) ->
             next (projected_key variable inner)
-        | VRigid (variable, [ EProj (outer, _); EProj (inner, _) ])
+        | Term.VRigid
+            (variable, [ Term.EProj (outer, _); Term.EProj (inner, _) ])
           when inner < field_limit && outer < field_limit
                && (not (mapped variable map))
                && (not (mapped (projected_key variable inner) map))
                && not (mapped (nested_key variable inner outer) map) ->
             next (nested_key variable inner outer)
-        | VRigid (variable, EProj _ :: _)
+        | Term.VRigid (variable, Term.EProj _ :: _)
           when match position variable map with
                | This at -> at >= 0
                | Null -> false ->
@@ -198,7 +201,7 @@ let max_dense_width = 4096
    anything that needs reduction or uses a projected key takes the slow path. *)
 let[@zero_alloc strict] rec dense_width level width = function
   | [] -> if width >= min_dense_width && level <= 4 * width then width else 0
-  | EApp (VRigid (variable, [])) :: rest
+  | Term.EApp (Term.VRigid (variable, [])) :: rest
     when width < max_dense_width && variable >= 0 && variable < level ->
       dense_width level (width + 1) rest
   | _ -> 0
@@ -209,11 +212,11 @@ external make_positions : int -> int -> int array @ local @@ portable
 let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
   function
   | [] -> ()
-  | EApp (VRigid (variable, [])) :: rest ->
+  | Term.EApp (Term.VRigid (variable, [])) :: rest ->
       positions.(variable) <-
         (if positions.(variable) = absent then slot else repeated);
       fill_positions positions (slot - 1) rest
-  | _ -> raise (Internal "non-variable argument in a dense inverse")
+  | _ -> raise (Term.Internal "non-variable argument in a dense inverse")
 
 type inverse =
   | Identity
@@ -245,32 +248,33 @@ let extend domain codomain (inverse @ local) @ local =
 (* The variables of a context of [level] slots that a term mentions. *)
 let free_variables level term =
   let rec go depth found = function
-    | Var index ->
+    | Term.Var index ->
         if index >= depth then
           let variable = level - 1 - (index - depth) in
           if List.mem variable found then found else variable :: found
         else found
-    | Def _ | Con _ | Meta _ | Lit _ -> found
-    | Lam (_, body) -> go (depth + 1) found body
-    | Pi (binder, domain, body) ->
+    | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _ -> found
+    | Term.Lam (_, body) -> go (depth + 1) found body
+    | Term.Pi (binder, domain, body) ->
         let found =
-          match binder.tactic with
+          match binder.Term.tactic with
           | Some tactic -> go depth found tactic
           | None -> found
         in
         let found =
           match binder.transport_levels with
-          | Open_levels (d, c) -> go depth (go depth found d) c
+          | Term.Open_levels (d, c) -> go depth (go depth found d) c
           | _ -> found
         in
         go (depth + 1) (go depth found domain) body
-    | App (fn, argument) -> go depth (go depth found fn) argument
-    | Proj (record, _, _) -> go depth found record
-    | Sort (Universe level | Proposition level | Strict level) ->
+    | Term.App (fn, argument) -> go depth (go depth found fn) argument
+    | Term.Proj (record, _, _) -> go depth found record
+    | Term.Sort
+        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
         go depth found level
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         found
   in
   go 0 [] term
@@ -278,7 +282,7 @@ let free_variables level term =
 (* The solution's term for an argument at [position]: its parameter, or
    the projection of a field of a record constructor there. *)
 let parameter st domain (inverse @ local) at =
-  if at > repeated then Var (domain - at - 1)
+  if at > repeated then Term.Var (domain - at - 1)
   else
     let code = -at - 3 in
     let slot = code / field_limit and field = code mod field_limit in
@@ -286,36 +290,38 @@ let parameter st domain (inverse @ local) at =
     | Sparse map | Eta_pair (map, _, _) -> (
         match position (record_key slot) map with
         | This constructor ->
-            let data = (constructor_info st constructor).datatype in
-            Proj
-              ( Var (domain - slot - 1),
+            let data = (Term.constructor_info st constructor).Term.datatype in
+            Term.Proj
+              ( Term.Var (domain - slot - 1),
                 field,
-                (datatype_info st data).projections.(field) )
-        | Null -> raise (Internal "record argument without its constructor"))
-    | Identity | Dense _ -> raise (Internal "record argument in a full inverse")
+                (Term.datatype_info st data).Term.projections.(field) )
+        | Null ->
+            raise (Term.Internal "record argument without its constructor"))
+    | Identity | Dense _ ->
+        raise (Term.Internal "record argument in a full inverse")
 
 (* A solution cannot contain its own metavariable. An occurrence through
    a projection can disappear when a later equation supplies a constructor,
    even if the projected field is then applied. Leave the original equation
    for retry in that case. *)
 let rec reject_occurrence st = function
-  | [] -> raise Mismatch
-  | EProj _ :: _ -> raise Exit
-  | EApp _ :: rest ->
-      tick st;
+  | [] -> raise Term.Mismatch
+  | Term.EProj _ :: _ -> raise Exit
+  | Term.EApp _ :: rest ->
+      Term.tick st;
       reject_occurrence st rest
 
 (* Quote [value] from a context of [codomain] variables into the body of a
    solution with [domain] parameters. [Exit] asks the caller to wait. *)
 let rec rename_with st meta domain codomain (inverse @ local) value =
-  enter st;
+  Term.enter st;
   let term =
     match
       match value with
-      | VCall _ when st.call_inference <> Unique -> value
-      | _ -> force_for_quote st value
+      | Term.VCall _ when st.Term.call_inference <> Term.Unique -> value
+      | _ -> Eval.force_for_quote st value
     with
-    | VRigid (variable, spine) -> (
+    | Term.VRigid (variable, spine) -> (
         match rigid_position domain codomain inverse variable with
         | This position when position = repeated -> raise Exit
         | This position ->
@@ -333,10 +339,12 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                    blocked call. Preserve all eliminations on the record. *)
                 let field index =
                   match position (projected_key source index) map with
-                  | This slot when slot >= 0 -> Var (domain - slot - 1)
+                  | This slot when slot >= 0 -> Term.Var (domain - slot - 1)
                   | _ -> raise Exit
                 in
-                let pair = App (App (Con constructor, field 0), field 1) in
+                let pair =
+                  Term.App (Term.App (Term.Con constructor, field 0), field 1)
+                in
                 rename_spine st meta domain codomain inverse pair spine
             | Sparse map | Eta_pair (map, _, _) -> (
                 let argument key rest =
@@ -349,72 +357,81 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                   | Null -> raise Exit
                 in
                 match List.rev spine with
-                | EProj (inner, _) :: EProj (outer, _) :: rest
+                | Term.EProj (inner, _) :: Term.EProj (outer, _) :: rest
                   when inner < field_limit && outer < field_limit
                        && not (mapped (projected_key variable inner) map) ->
                     argument (nested_key variable inner outer) rest
-                | EProj (field, _) :: outer when field < field_limit ->
+                | Term.EProj (field, _) :: outer when field < field_limit ->
                     argument (projected_key variable field) outer
                 | _ -> raise Exit)))
-    | VFlex (other, spine) -> (
+    | Term.VFlex (other, spine) -> (
         if other = meta then reject_occurrence st spine;
         match
           match inverse with
-          | (Sparse map | Eta_pair (map, _, _)) when st.metas.(other).frozen ->
+          | (Sparse map | Eta_pair (map, _, _))
+            when st.metas.(other).Term.frozen ->
               position (frozen_key other) map
           | _ -> Null
         with
-        | This position -> Var (domain - position - 1)
-        | Null -> flexible st meta domain codomain inverse (Meta other) spine)
+        | This position -> Term.Var (domain - position - 1)
+        | Null ->
+            flexible st meta domain codomain inverse (Term.Meta other) spine)
     (* A pattern lambda can bind a field by a local function that also
        receives the enclosing parameters. Pruning may drop those unused
        parameters while retaining the record. Retry only the actual rigid
        projection, which must itself fit the same inverse substitution. *)
-    | VCall (id, spine, (VRigid (_, EProj _ :: _) as field)) -> (
+    | Term.VCall (id, spine, (Term.VRigid (_, Term.EProj _ :: _) as field)) -> (
         let depth = st.depth in
-        try flexible st meta domain codomain inverse (Def id) spine
+        try flexible st meta domain codomain inverse (Term.Def id) spine
         with Exit ->
           st.depth <- depth;
           rename_with st meta domain codomain inverse field)
-    | VCall (id, spine, _) | VBlocked (id, spine, _) ->
-        flexible st meta domain codomain inverse (Def id) spine
-    | VDef (id, spine)
-      when st.faces.path >= 0 && id <> erased && awaits_arguments st id ->
+    | Term.VCall (id, spine, _) | Term.VBlocked (id, spine, _) ->
+        flexible st meta domain codomain inverse (Term.Def id) spine
+    | Term.VDef (id, spine)
+      when st.faces.path >= 0 && id <> Term.erased
+           && Eval.awaits_arguments st id ->
         (* A checked definition waiting for an interval can discard
            arguments when eta comparison supplies the point. *)
-        flexible st meta domain codomain inverse (Def id) spine
-    | VDef (id, spine) | VField_transport (id, spine) ->
-        rename_spine st meta domain codomain inverse (Def id) spine
-    | VCon (constructor, fields) ->
+        flexible st meta domain codomain inverse (Term.Def id) spine
+    | Term.VDef (id, spine) | Term.VField_transport (id, spine) ->
+        rename_spine st meta domain codomain inverse (Term.Def id) spine
+    | Term.VCon (constructor, fields) ->
         rename_fields st meta domain codomain inverse constructor fields
-    | VLam (binder, closure) ->
-        Lam
+    | Term.VLam (binder, closure) ->
+        Term.Lam
           ( binder,
             rename_with st meta (domain + 1) (codomain + 1)
               (extend domain codomain inverse)
-              (instantiate st closure (VRigid (codomain, []))) )
-    | VPi (binder, type_, closure) ->
-        Pi
+              (Eval.instantiate st closure (Term.VRigid (codomain, []))) )
+    | Term.VPi (binder, type_, closure) ->
+        Term.Pi
           ( rename_binder st meta domain codomain inverse binder closure,
             rename_with st meta domain codomain inverse type_,
             rename_with st meta (domain + 1) (codomain + 1)
               (extend domain codomain inverse)
-              (instantiate st closure (VRigid (codomain, []))) )
-    | VSort (VUniverse level) ->
-        Sort (Universe (rename_with st meta domain codomain inverse level))
-    | VSort (VProposition level) ->
-        Sort (Proposition (rename_with st meta domain codomain inverse level))
-    | VSort (VOmega level) -> Sort (Omega level)
-    | VSort (VStrict level) ->
-        Sort (Strict (rename_with st meta domain codomain inverse level))
-    | VSort (VStrict_omega level) -> Sort (Strict_omega level)
-    | VSort (VProposition_omega level) -> Sort (Proposition_omega level)
-    | VSort VInterval_universe -> Sort Interval_universe
-    | VSort VLevel_universe -> Sort Level_universe
-    | VSort VSize_universe -> Sort Size_universe
-    | VLit literal -> Lit literal
-    | VLevel (constant, atoms) ->
-        level_term constant (rename_atoms st meta domain codomain inverse atoms)
+              (Eval.instantiate st closure (Term.VRigid (codomain, []))) )
+    | Term.VSort (Term.VUniverse level) ->
+        Term.Sort
+          (Term.Universe (rename_with st meta domain codomain inverse level))
+    | Term.VSort (Term.VProposition level) ->
+        Term.Sort
+          (Term.Proposition (rename_with st meta domain codomain inverse level))
+    | Term.VSort (Term.VOmega level) -> Term.Sort (Term.Omega level)
+    | Term.VSort (Term.VStrict level) ->
+        Term.Sort
+          (Term.Strict (rename_with st meta domain codomain inverse level))
+    | Term.VSort (Term.VStrict_omega level) ->
+        Term.Sort (Term.Strict_omega level)
+    | Term.VSort (Term.VProposition_omega level) ->
+        Term.Sort (Term.Proposition_omega level)
+    | Term.VSort Term.VInterval_universe -> Term.Sort Term.Interval_universe
+    | Term.VSort Term.VLevel_universe -> Term.Sort Term.Level_universe
+    | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
+    | Term.VLit literal -> Term.Lit literal
+    | Term.VLevel (constant, atoms) ->
+        Eval.level_term constant
+          (rename_atoms st meta domain codomain inverse atoms)
   in
   st.depth <- st.depth - 1;
   term
@@ -425,35 +442,37 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
    or fall back to structural transport, never a dangling index. *)
 and rename_binder st meta domain codomain (inverse @ local) binder closure =
   let rename term =
-    rename_with st meta domain codomain inverse (eval st closure.env term)
+    rename_with st meta domain codomain inverse
+      (Eval.eval st closure.Term.env term)
   in
   let binder =
-    match binder.tactic with
+    match binder.Term.tactic with
     | None -> binder
-    | Some tactic -> { binder with tactic = Some (rename tactic) }
+    | Some tactic -> { binder with Term.tactic = Some (rename tactic) }
   in
-  match binder.transport_levels with
-  | Open_levels (d, c) ->
-      let depth = st.depth in
+  match binder.Term.transport_levels with
+  | Term.Open_levels (d, c) ->
+      let depth = st.Term.depth in
       let transport_levels =
-        try Open_levels (rename d, rename c) with
+        try Term.Open_levels (rename d, rename c) with
         | Exit ->
             st.depth <- depth;
             (* A level meta can still shed the extra argument when its
                enclosing application discharges its type obligations.
                Retry before discarding the Pi's transport evidence. *)
             let waiting term =
-              match force st (eval st closure.env term) with
-              | VFlex (id, _ :: _) -> id <> meta && not st.metas.(id).frozen
+              match Eval.force st (Eval.eval st closure.env term) with
+              | Term.VFlex (id, _ :: _) ->
+                  id <> meta && not st.metas.(id).Term.frozen
               | _ -> false
             in
             if st.faces.path >= 0 && (waiting d || waiting c) then raise Exit;
-            Unknown_levels
-        | Mismatch ->
+            Term.Unknown_levels
+        | Term.Mismatch ->
             st.depth <- depth;
-            Unknown_levels
+            Term.Unknown_levels
       in
-      { binder with transport_levels }
+      { binder with Term.transport_levels }
   | _ -> binder
 
 (* Upstream's occurs check fails only for a strongly rigid occurrence. Under
@@ -461,28 +480,28 @@ and rename_binder st meta domain codomain (inverse @ local) binder closure =
    the equation waits instead. *)
 and flexible st meta domain codomain (inverse @ local) head spine =
   try rename_spine st meta domain codomain inverse head spine
-  with Mismatch -> raise Exit
+  with Term.Mismatch -> raise Exit
 
 and rename_spine st meta domain codomain (inverse @ local) head spine =
   match spine with
   | [] -> head
-  | EApp argument :: rest ->
+  | Term.EApp argument :: rest ->
       let fn = rename_spine st meta domain codomain inverse head rest in
-      App (fn, rename_with st meta domain codomain inverse argument)
-  | EProj (field, projection) :: rest ->
-      Proj
+      Term.App (fn, rename_with st meta domain codomain inverse argument)
+  | Term.EProj (field, projection) :: rest ->
+      Term.Proj
         ( rename_spine st meta domain codomain inverse head rest,
           field,
           projection )
 
 and rename_fields st meta domain codomain (inverse @ local) constructor =
   function
-  | [] -> Con constructor
+  | [] -> Term.Con constructor
   | field :: rest ->
       let head =
         rename_fields st meta domain codomain inverse constructor rest
       in
-      App (head, rename_with st meta domain codomain inverse field)
+      Term.App (head, rename_with st meta domain codomain inverse field)
 
 and rename_atoms st meta domain codomain (inverse @ local) = function
   | [] -> []
@@ -502,7 +521,7 @@ let rename_pair st meta domain codomain (map @ local) ~source ~constructor value
 let rename_full st meta level value =
   rename_with st meta level level Identity value
 
-type solution = { arity : int; body : term @@ global }
+type solution = { arity : int; body : Term.term @@ global }
 
 let rename_pattern st meta level spine value @ local =
   let width =

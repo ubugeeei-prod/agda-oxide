@@ -1,5 +1,3 @@
-open Term
-
 (* Display. Operators print in mixfix form when fully applied. *)
 let subscript number =
   let digits = string_of_int number in
@@ -9,8 +7,8 @@ let subscript number =
          Printf.sprintf "\xe2\x82%c" (Char.chr (0x80 + digit))))
 
 let rec closed_level = function
-  | Def id when id = level_zero -> Some 0
-  | App (Def id, level) when id = level_suc ->
+  | Term.Def id when id = Term.level_zero -> Some 0
+  | Term.App (Term.Def id, level) when id = Term.level_suc ->
       Option.map (fun level -> level + 1) (closed_level level)
   | _ -> None
 
@@ -18,10 +16,10 @@ type precedence = Binder | Operator | Application | Atom
 type projection_style = Prefix | Postfix
 
 let path_application st term =
-  match spine_view [] term with
-  | Def id, _ :: _ :: _ :: _ :: _ :: _ :: _ -> (
-      match (global st id).definition with
-      | Primitive Path_apply -> true
+  match Term.spine_view [] term with
+  | Term.Def id, _ :: _ :: _ :: _ :: _ :: _ :: _ -> (
+      match (Term.global st id).Term.definition with
+      | Term.Primitive Term.Path_apply -> true
       | _ -> false)
   | _ -> false
 
@@ -41,62 +39,70 @@ let print ?(projections = Prefix) ?(meta_name = fun _ -> None) st names term =
       choose 1
   in
   let named_meta term =
-    match fst (spine_view [] term) with Meta id -> meta_name id | _ -> None
+    match fst (Term.spine_view [] term) with
+    | Term.Meta id -> meta_name id
+    | _ -> None
   in
   let rec go names precedence term =
     if Buffer.length buffer > 65536 then add "…"
     else
       match term with
-      | Var index -> (
+      | Term.Var index -> (
           match List.nth_opt names index with
           | Some name -> add name
           | None -> add ("@" ^ string_of_int index))
-      | Def id | Con id -> add (short_name (global st id).name)
-      | Meta id -> (
+      | Term.Def id | Term.Con id ->
+          add (Term.short_name (Term.global st id).Term.name)
+      | Term.Meta id -> (
           match meta_name id with
           | Some name -> add name
           | None -> add ("_" ^ string_of_int id))
-      | Lit (Nat number) -> add (string_of_int number)
-      | Lit (Wide_nat number) -> add (Wide.to_string number)
-      | Lit (Float x) -> add (float_text x)
-      | Lit (Text (bytes, start)) ->
-          add (Printf.sprintf "%S" (text_contents bytes start))
-      | Lit (Character code) -> add (Printf.sprintf "'\\x%x'" code)
-      | Lit (Word { high; low }) -> add ("word64[" ^ word_text ~high ~low ^ "]")
-      | Lit (Name (Defined_name id | Refixed_name (id, _))) ->
-          add ("quote " ^ short_name (global st id).name)
-      | Lit (Name (Copied_name { spelling; _ })) ->
-          add ("quote " ^ short_name spelling)
-      | Lit (Metavariable id) -> add ("_" ^ string_of_int id)
-      | Sort (Universe level) -> sort names precedence "Set" level
-      | Sort (Proposition level) -> sort names precedence "Prop" level
-      | Sort (Omega level) ->
+      | Term.Lit (Term.Nat number) -> add (string_of_int number)
+      | Term.Lit (Term.Wide_nat number) -> add (Term.Wide.to_string number)
+      | Term.Lit (Term.Float x) -> add (Term.float_text x)
+      | Term.Lit (Term.Text (bytes, start)) ->
+          add (Printf.sprintf "%S" (Term.text_contents bytes start))
+      | Term.Lit (Term.Character code) -> add (Printf.sprintf "'\\x%x'" code)
+      | Term.Lit (Term.Word { high; low }) ->
+          add ("word64[" ^ Term.word_text ~high ~low ^ "]")
+      | Term.Lit (Term.Name (Term.Defined_name id | Term.Refixed_name (id, _)))
+        ->
+          add ("quote " ^ Term.short_name (Term.global st id).Term.name)
+      | Term.Lit (Term.Name (Term.Copied_name { spelling; _ })) ->
+          add ("quote " ^ Term.short_name spelling)
+      | Term.Lit (Term.Metavariable id) -> add ("_" ^ string_of_int id)
+      | Term.Sort (Term.Universe level) -> sort names precedence "Set" level
+      | Term.Sort (Term.Proposition level) -> sort names precedence "Prop" level
+      | Term.Sort (Term.Omega level) ->
           add "Setω";
           if level > 0 then add (subscript level)
-      | Sort (Strict level) -> sort names precedence "SSet" level
-      | Sort (Strict_omega level) ->
+      | Term.Sort (Term.Strict level) -> sort names precedence "SSet" level
+      | Term.Sort (Term.Strict_omega level) ->
           add "SSetω";
           if level > 0 then add (subscript level)
-      | Sort (Proposition_omega level) ->
+      | Term.Sort (Term.Proposition_omega level) ->
           add "Propω";
           if level > 0 then add (subscript level)
-      | Sort Interval_universe -> add "IUniv"
-      | Sort Level_universe -> add "LevelUniv"
-      | Sort Size_universe -> add "SizeUniv"
-      | Lam (binder, body) ->
-          let name = fresh names binder.name in
+      | Term.Sort Term.Interval_universe -> add "IUniv"
+      | Term.Sort Term.Level_universe -> add "LevelUniv"
+      | Term.Sort Term.Size_universe -> add "SizeUniv"
+      | Term.Lam (binder, body) ->
+          let name = fresh names binder.Term.name in
           parenthesize precedence Binder (fun () ->
               add "λ ";
-              if binder.visibility = Implicit then add "{";
+              if binder.visibility = Term.Implicit then add "{";
               add name;
-              if binder.visibility = Implicit then add "}";
+              if binder.visibility = Term.Implicit then add "}";
               add " → ";
               go (name :: names) Binder body)
-      | Pi (binder, domain, codomain) ->
+      | Term.Pi (binder, domain, codomain) ->
           parenthesize precedence Binder (fun () ->
-              if binder.irrelevant then add ".";
+              if binder.Term.irrelevant then add ".";
               if binder.erased then add "@0 ";
-              if binder.visibility = Explicit && not (free_in 0 codomain) then (
+              if
+                binder.visibility = Term.Explicit
+                && not (Term.free_in 0 codomain)
+              then (
                 go names Operator domain;
                 add " → ";
                 go ("_" :: names) Binder codomain)
@@ -104,9 +110,9 @@ let print ?(projections = Prefix) ?(meta_name = fun _ -> None) st names term =
                 let name = fresh names binder.name in
                 let opening, closing =
                   match binder.visibility with
-                  | Explicit -> ("(", ")")
-                  | Implicit -> ("{", "}")
-                  | Instance -> ("⦃ ", " ⦄")
+                  | Term.Explicit -> ("(", ")")
+                  | Term.Implicit -> ("{", "}")
+                  | Term.Instance -> ("⦃ ", " ⦄")
                 in
                 add opening;
                 add name;
@@ -115,8 +121,8 @@ let print ?(projections = Prefix) ?(meta_name = fun _ -> None) st names term =
                 add closing;
                 add " → ";
                 go (name :: names) Binder codomain)
-      | Proj (record, _, projection) ->
-          let field = short_name (global st projection).name in
+      | Term.Proj (record, _, projection) ->
+          let field = Term.short_name (Term.global st projection).Term.name in
           parenthesize precedence Application (fun () ->
               match projections with
               | Postfix when not (String.contains field '_') ->
@@ -127,21 +133,24 @@ let print ?(projections = Prefix) ?(meta_name = fun _ -> None) st names term =
                   add field;
                   add " ";
                   go names Atom record)
-      | App (Def id, _) when id = erased -> add (short_name (global st id).name)
-      | App _ when path_application st term ->
+      | Term.App (Term.Def id, _) when id = Term.erased ->
+          add (Term.short_name (Term.global st id).Term.name)
+      | Term.App _ when path_application st term ->
           (* A path application is written as an application. *)
-          let _, arguments = spine_view [] term in
+          let _, arguments = Term.spine_view [] term in
           go names precedence
             (match List.filteri (fun index _ -> index >= 4) arguments with
-            | path :: rest -> List.fold_left (fun fn x -> App (fn, x)) path rest
+            | path :: rest ->
+                List.fold_left (fun fn x -> Term.App (fn, x)) path rest
             | [] -> term)
-      | App _ when Option.is_some (named_meta term) ->
+      | Term.App _ when Option.is_some (named_meta term) ->
           add (Option.get (named_meta term))
-      | App _ -> (
-          let head, arguments = spine_view [] term in
+      | Term.App _ -> (
+          let head, arguments = Term.spine_view [] term in
           let name =
             match head with
-            | Def id | Con id -> Some (short_name (global st id).name)
+            | Term.Def id | Term.Con id ->
+                Some (Term.short_name (Term.global st id).Term.name)
             | _ -> None
           in
           match name with
