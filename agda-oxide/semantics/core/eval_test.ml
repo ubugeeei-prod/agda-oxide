@@ -4203,6 +4203,127 @@ let () =
       in
       List.iter check
         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it "should keep the record family suspended until a field is projected"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, transp = transport_fixture st in
+        let binder = Term.explicit "i" in
+        let record =
+          add st "R"
+            (Term.Pi (binder, set, set))
+            (datatype ~record:true ~eta:true ~parameters:1 ())
+        in
+        let field = add st "get" set Term.Axiom in
+        complete st record [||] [| field |];
+        (Term.datatype_info st record).transport_parameters <-
+          [| Term.Type_parameter 0 |];
+        let a = add st "A" set (datatype ()) in
+        complete st a [||] [||];
+        let family_id = add st "F" set (function_ ()) in
+        let body = Term.App (Term.Def record, Term.Var 1) in
+        install st family_id (Term.Bind (Term.Bind (Term.Body body)));
+        let ty = Term.VDef (a, []) in
+        let named = Term.VDef (family_id, [ Term.EApp ty ]) in
+        let lambda = Term.VLam (binder, { Term.env = [ ty ]; body }) in
+        let level =
+          Eval.eval st [] (Term.Lam (binder, Term.Def Term.level_zero))
+        in
+        let base = Term.VRigid (2, []) in
+        let zero = Term.VDef (names.Term.endpoints.zero, []) in
+        let one = Term.VDef (names.endpoints.one, []) in
+        let args family face = [ level; family; face; base ] in
+        let move st family face =
+          Eval.apply_global st transp (args family face)
+        in
+        List.iter
+          (fun family ->
+            let before = st.fuel in
+            let value = move st family zero in
+            equal_int ~expected:1 (before - st.fuel);
+            assert_eq
+              ~expected:(Term.VDef (transp, Term.spine_of (args family zero)))
+              value;
+            assert_eq
+              ~expected:(Term.VRigid (2, [ Term.EProj (0, field) ]))
+              (Eval.project st value 0 field);
+            assert_eq ~expected:base (move st family one);
+            let meta = Term.fresh_meta st in
+            let face = Term.VFlex (meta, []) in
+            assert_eq
+              ~expected:
+                (Term.VBlocked (transp, Term.spine_of (args family face), meta))
+              (move st family face);
+            let captured =
+              Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+                (fun () ->
+                  let before = st.fuel in
+                  let value = move st family zero in
+                  require (before - st.fuel > 1) "skipped operand capture";
+                  value)
+            in
+            assert_eq ~expected:value captured;
+            equal_int ~expected:0 (Term.depth st))
+          [ lambda; named ];
+        let limited = Term.fork st ~fuel:0 in
+        raises ~expected:"transport budget"
+          ~matches:(function
+            | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+          (fun () -> ignore (move limited named zero));
+        let rule =
+          Term.add_rewrite_rule st
+            {
+              Term.proof = Term.erased;
+              Term.head = record;
+              Term.uninvertible = true;
+              Term.patterns = [ Term.Rewrite_variable 0 ];
+              Term.arity = 1;
+              Term.variables = 1;
+              Term.rhs = Term.Def a;
+            }
+        in
+        Term.activate_rewrite_rules st [ rule ];
+        assert_eq ~expected:base (move st lambda zero);
+        assert_eq ~expected:base (move st named zero)
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+
+  it "should require an exact record application after the final binder"
+    (fun () ->
+      let st = Term.create () in
+      let record = add st "R" set (datatype ~record:true ~parameters:1 ()) in
+      let id = add st "F" set (function_ ()) in
+      let app = Term.EApp (Term.VRigid (0, [])) in
+      let accepts spine =
+        Eval.applied_record_family st (Term.VDef (id, spine))
+      in
+      let body = Term.App (Term.Def record, Term.Var 0) in
+      let rec bind n =
+        if n = 0 then Term.Body body else Term.Bind (bind (n - 1))
+      in
+      install st id (bind 2);
+      assert_eq ~expected:false (accepts [ app ]);
+      complete st record [||] [||];
+      assert_eq ~expected:true (accepts [ app ]);
+      assert_eq ~expected:false (accepts []);
+      assert_eq ~expected:false (accepts [ app; app ]);
+      assert_eq ~expected:false (accepts [ Term.EProj (0, record) ]);
+      (Term.global st record).sealed <- true;
+      assert_eq ~expected:false (accepts [ app ]);
+      (Term.global st record).sealed <- false;
+      install st id (Term.Bind (Term.Bound (set, bind 1)));
+      assert_eq ~expected:false (accepts [ app ]);
+      install st id (Term.Bind (Term.Body (Term.Def record)));
+      assert_eq ~expected:false (accepts []);
+      install st id (Term.Bind (Term.Body (Term.App (body, Term.Var 0))));
+      assert_eq ~expected:false (accepts []);
+      let check n =
+        install st id (bind n);
+        accepts (List.init (n - 1) (fun _ -> app))
+      in
+      assert_eq ~expected:true (check 32);
+      assert_eq ~expected:false (check 33));
   it "should open a transport above the live levels of nested closures"
     (fun () ->
       let st = Term.create ~eval_mode:Term.Native () in

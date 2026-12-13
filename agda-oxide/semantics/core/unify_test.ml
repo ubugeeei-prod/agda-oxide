@@ -3456,7 +3456,7 @@ let () =
      lambda pair. The sides have different code, and each copy has a
      newly constructed environment. *)
   let inspect_lambdas st ?(lossy = false) ?(path = true) ?(first = Fun.id)
-      ?(wrap = Fun.id) build =
+      ?(wrap = Fun.id) ?(height = 13) build =
     let rec tree n leaf =
       if n = 0 then leaf
       else
@@ -3464,7 +3464,7 @@ let () =
         Term.VRigid (0, [ Term.EApp x; Term.EApp x ])
     in
     let prefix () =
-      let root = tree 13 (variable (Sys.opaque_identity 1)) in
+      let root = tree height (variable (Sys.opaque_identity 1)) in
       List.init 9 (fun _ -> Term.EApp root)
     in
     let binder = Term.explicit "x" in
@@ -3475,7 +3475,7 @@ let () =
       Term.VLam
         (binder, { Term.body = Term.Var 2; Term.env = [ variable 1; v ] })
     in
-    let x, y, z = build (tree 13) in
+    let x, y, z = build (tree height) in
     let arguments f a b =
       Term.EApp (wrap (f b)) :: Term.EApp (first (f a)) :: prefix ()
     in
@@ -3529,6 +3529,18 @@ let () =
               equal_int ~expected:(-1) st.Term.scope.opening_at)
             [ true; false ])
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should reuse shorter inspections and still check a changed capture"
+    (fun () ->
+      let build last tree =
+        let capture i = Term.VRigid (0, [ Term.EApp (tree (variable i)) ]) in
+        let x = capture 1 in
+        (x, capture 1, if last = 1 then x else capture last)
+      in
+      let st = Term.create ~max_steps:22_000 () in
+      assert_eq ~expected:true (inspect_lambdas st ~height:10 (build 1));
+      equal_int ~expected:0 (Term.depth st);
+      assert_eq ~expected:false
+        (inspect_lambdas (Term.create ()) ~height:10 (build 2)));
   it "should distinguish changed captures and preserve the depth limit"
     (fun () ->
       let st = Term.create () in

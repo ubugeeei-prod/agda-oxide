@@ -774,6 +774,41 @@ let term_slots depth body =
 
 let closure_slots body = term_slots 1 body
 
+(* An applied record has no head reduction for transport. Follow only
+   plain binders up to the fresh point, without inspecting any operand.
+   A later projection still opens the original family. *)
+let applied_record_family st family =
+  let rec record arity = function
+    | Term.App (fn, _) when arity < 32 -> record (arity + 1) fn
+    | Term.Def id
+      when arity > 0 && id >= 0 && id < st.Term.global_count
+           && id <> st.faces.path -> (
+        let global = st.globals.(id) in
+        match global.Term.definition with
+        | Term.Datatype data ->
+            data.record && data.defined && (not global.sealed)
+            && data.parameters = arity
+        | _ -> false)
+    | _ -> false
+  in
+  let rec bind remaining spine tree =
+    match (spine, tree) with
+    | [], Term.Bind (Term.Body body) -> record 0 body
+    | Term.EApp _ :: rest, Term.Bind subtree when remaining > 0 ->
+        bind (remaining - 1) rest subtree
+    | _ -> false
+  in
+  match family with
+  | Term.VLam (_, closure) -> record 0 closure.body
+  | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (
+      let global = st.globals.(id) in
+      match global.Term.definition with
+      | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+        when not global.sealed ->
+          bind 31 spine tree
+      | _ -> false)
+  | _ -> false
+
 (* Select a generated eta field only while its source and both helpers
    are visible. The helper takes the same arguments as the producer. *)
 let pair_field st id spine field projection =
@@ -2726,6 +2761,11 @@ and transport st id names level family face base rest arguments =
   | Some Term.Interval_one -> apply_all st base rest
   | _ -> (
       match force st family with
+      | family
+        when st.operand_capture = None
+             && (not (rewriting_active st))
+             && applied_record_family st family ->
+          stuck family
       | family
         when match family with
              | Term.VLam _ -> true

@@ -2873,6 +2873,36 @@ module SuccessorWall where
              → ∀ side → wall side ≡ base
   compatible base wall agrees side = peel (agrees side)
 
+-- For a body known to produce an applied record, transport keeps its
+-- original arguments and any face blocker. Show that the supplied spine
+-- and the fresh point reach that body with no leftover eliminations.
+module RecordTransport (V Result : Set)
+  (body : List V → V) (transport : V → Result) (stuck : Result)
+  (record-head : ∀ env → transport (body env) ≡ stuck) where
+  open CaseBindPrefix V using (Stop; stop; single; paired; agrees)
+
+  observe : Stop → Maybe Result
+  observe (stop zero env _ []) = just (transport (body env))
+  observe _ = nothing
+
+  binders : List V → ℕ
+  binders [] = suc zero
+  binders (_ ∷ xs) = suc (binders xs)
+
+  supply : List V → V → List V
+  supply [] i = i ∷ []
+  supply (x ∷ xs) i = x ∷ supply xs i
+
+  exact : ∀ xs env n i →
+    observe (single (binders xs) env n (supply xs i)) ≡ just stuck
+  exact [] env n i rewrite record-head (i ∷ env) = refl
+  exact (x ∷ xs) env n i = exact xs (x ∷ env) (suc n) i
+
+  suspend : ∀ xs env n i →
+    observe (paired (binders xs) env n (supply xs i)) ≡ just stuck
+  suspend xs env n i rewrite agrees (binders xs) env n (supply xs i) =
+    exact xs env n i
+
 -- The projection and field number must select the same field.
 -- Model the result of checking the record head and its application spine.
 -- Only a defined, unsealed eta record with a complete application spine
