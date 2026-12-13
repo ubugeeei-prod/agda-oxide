@@ -52,7 +52,7 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Where the standard library fixture stands
 
-The [standard library run at `14b8bc83`](../.x/bench/history/2026_12_13_package_coverage_14b8bc83/standard_library.json)
+The [standard library run at `014ef8eb`](../.x/bench/history/2026_12_13_package_coverage_014ef8eb/standard_library.json)
 accepted all 1,187 modules with their imports.
 [Upstream Agda](../.x/bench/history/2026_12_12_package_coverage_9cc34da5/upstream.md)
 also accepted every module. The [last four changes](../.x/bench/history/2026_12_13_package_coverage_6271f06f/README.md#standard-library-v24)
@@ -61,7 +61,7 @@ and generalized predicates in pattern lambdas.
 [Internal checks on dependencies](../.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#source-checks-against-agda-280)
 and equivalence of elaborated terms remain open.
 
-The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_14b8bc83/cubical.json)
+The [Cubical run at the same revision](../.x/bench/history/2026_12_13_package_coverage_014ef8eb/cubical.json)
 accepted 171 of 1,091 modules with no incomplete checks. The
 [local face comparison change](../.x/bench/history/2026_12_13_package_coverage_b15d08d6/README.md#cubical-gains)
 allows Foundations.HLevels.Extend to check. Of the 920
@@ -72,14 +72,13 @@ distinguishes the two endpoints. Another 173 checks encounter
 `--lossy-unification`. Slice.Base now checks all 126 definitions.
 On the [corner-only copy](../.x/bench/history/2026_12_13_generated_swaps/README.md#direct-importers),
 all 21 checks that stopped at Functions.Embedding now advance. Two pass.
-The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_81e9a119/README.md#cubical-after-the-upstream-correction)
-accepted 323 of 1,257 modules. Those 323 and 26 more passed the
-[follow-up check](../.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics).
-At the earlier revision, 527 roots first reached Algebra.AbGroup.Base
-line 128. [Qualified field operators](../.x/decisions/0950_qualified_operator_fields.md)
-now work there. [Sharing projected reads](../.x/decisions/0983_projected_reads.md)
-brought the first 220 lines within budget in native mode. The complete
-module still exceeds the limit.
+The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_014ef8eb/README.md#upstream-cubical)
+accepted 373 of 1,257 modules, up from 323. Those 373 and nine more
+passed the [follow-up check](../.x/bench/history/2026_12_13_localization/README.md).
+The full run still had 527 resource limits and ten timeouts.
+[Native evaluation](../.x/bench/history/2026_12_13_transport_lines/README.md)
+now checks Algebra.AbGroup.Base within the step budget. Its
+73.70-second run exceeds the 30-second corpus deadline.
 [Woset.Simulation](../.x/decisions/0939_woset_projection.md) is also open.
 
 - [x] Operator sections, notations from `syntax` declarations, instance
