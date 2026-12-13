@@ -85,9 +85,9 @@ In a [separate copy without the option](.x/bench/history/2026_12_13_package_cove
 172 of those 173 reached the same square endpoint.
 
 On **upstream Cubical `f92da774`**, which includes the endpoint fix,
-[agx and Agda 2.8.0 checked at least 475 / 1,257 modules (37.79%)](.x/bench/history/2026_12_13_circle_composition/README.md).
+[agx and Agda 2.8.0 checked at least 477 / 1,257 modules (37.95%)](.x/bench/history/2026_12_13_recursive_fin/README.md).
 That includes all [349 earlier successes](.x/bench/history/2026_12_13_package_coverage_14b8bc83/README.md#cubical-diagnostics)
-and 126 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
+and 128 more, including `Tactics.NatSolver.Examples`, `Axiom.Omniscience`,
 `HITs.Nullification.Base`, `HITs.Localization.Properties`, `Data.Nat.Mod`,
 `Data.Nat.BinarySearch`, `HITs.FiniteMultiset.Properties`,
 `HITs.FreeComMonoids.Properties`, `Data.Fin.Properties`,
@@ -96,7 +96,7 @@ and `HITs.Join.Base`.
 The [last full run](.x/bench/history/2026_12_13_package_coverage_014ef8eb/README.md#upstream-cubical)
 improved from **323 to 373** with no lost successes. It recorded 347
 rejections, 527 resource limits and 10 timeouts. Later checks
-confirmed those 373 plus 102 additions.
+confirmed those 373 plus 104 additions.
 [Individual checks](.x/bench/history/2026_12_13_abgroup_readback/README.md#independent-checks)
 of `Algebra.AbGroup.Base`, `Instances.DirectProduct` and `Instances.Hom`
 finished in 28.25, 28.02 and 28.57 seconds respectively. Concurrent

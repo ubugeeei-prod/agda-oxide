@@ -4,6 +4,29 @@ open Source_cases
 
 let () =
   describe "auxiliary" @@ fun it ->
+  it "should settle hidden indices before abstracting a dependent scrutinee"
+    (fun () ->
+      let source branch =
+        {|
+open import Agda.Builtin.Nat
+data Unit : Set where
+  unit : Unit
+D : Nat → Set
+D zero = Unit
+D (suc n) = Nat
+Cover : Nat → Set
+Cover zero = Unit
+Cover (suc n) = Nat
+module _ (up : {m n : Nat} → D m → D (m + n))
+         (split : {n : Nat} (m : Nat) → D (m + n) → Nat)
+         (hyp : {n : Nat} (m : Nat) (i : D m) → Cover (split {n} m (up i))) where
+  law : {n : Nat} (m : Nat) (i : D m) → Cover (split {n} m (up i))
+  law {n} m i with split {n} m (up i) | hyp {n} m i
+  ... | zero | unit = |}
+        ^ branch ^ "\n  ... | suc k | x = x\n"
+      in
+      accepts ~bare:true (source "unit");
+      rejects ~bare:true (source "zero") "Nat !=< Unit");
   let lemmas =
     {|
 +-zero : ∀ n → n + 0 ≡ n

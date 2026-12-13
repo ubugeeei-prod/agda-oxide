@@ -4,6 +4,44 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should infer projected path domains from a later local use" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source ?(second = "J (λ { one q → refl ≡ q }) refl p i") boundary =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+data One : Set where
+  one : One
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+J : {A : Set} {x : A} (P : (y : A) → x ≡ y → Set) → P x refl → {y : A} (p : x ≡ y) → P y p
+J P d p = primTransp (λ i → P (p i) (λ j → p (primIMin i j))) i0 d
+data Other : Set where
+  one : Other
+pt : One
+pt = one
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Unit
+Box : {A : Set} → A → Set
+Box x = Σ ⊤ (λ _ → x ≡ x)
+law : (p : Box pt) → |}
+        ^ boundary ^ "\nlaw = use where\n  f : (p : Box one) → " ^ boundary
+        ^ {|
+  f (tt , p) i .fst = tt
+|}
+        ^ (if second = "" then "" else "  f (tt , p) i .snd = " ^ second ^ "\n")
+        ^ "  use : (p : Box pt) → " ^ boundary ^ "\n  use = f\n"
+      in
+      accepts ~bare:true ~options (source "(tt , refl) ≡ p");
+      rejects ~bare:true ~options
+        (source ~second:"" "(tt , refl) ≡ p")
+        "no clause defines the field snd";
+      rejects ~bare:true ~options
+        (source ~second:"use (tt , p) i .snd" "(tt , refl) ≡ p")
+        "not in scope: use";
+      rejects ~bare:true ~options
+        (source "p ≡ (tt , refl)")
+        "at the endpoint i0");
   it "should pass generalized predicates to a signature's pattern lambda"
     (fun () ->
       let family =

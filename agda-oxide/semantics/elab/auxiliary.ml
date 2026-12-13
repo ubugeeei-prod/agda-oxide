@@ -101,6 +101,10 @@ let with_item e ctx ~prefix (with_ : Parse.with_expr) =
       Fun.protect ~finally:(fun () -> e.erasing <- outer) infer
   in
   settle e;
+  (* As for rewrite, settle blocked implicit arguments before the
+     abstraction compares this scrutinee with occurrences in later
+     types. Fresh goals are still checked at the declaration boundary. *)
+  if Core.postponed e.core <> [] then settle_pending ~defer:true e;
   let equation =
     match with_.binder with
     | None -> Plain

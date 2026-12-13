@@ -4,6 +4,29 @@ open Source_cases
 
 let () =
   describe "definitions" @@ fun it ->
+  it "should infer the carrier of a local path before applying its motive"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source boundary =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+data One : Set where
+  one : One
+data Other : Set where
+  one : Other
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+J : {A : Set} {x : A} (P : (y : A) → x ≡ y → Set) → P x refl → {y : A} (p : x ≡ y) → P y p
+J P d p = primTransp (λ i → P (p i) (λ j → p (primIMin i j))) i0 d
+pt : One
+pt = one
+law : (p : pt ≡ pt) → |}
+        ^ boundary ^ "\nlaw = f where\n  f : (p : one ≡ one) → " ^ boundary
+        ^ "\n  f p i = J (λ { one q → refl ≡ q }) refl p i\n"
+      in
+      accepts ~bare:true ~options (source "refl ≡ p");
+      rejects ~bare:true ~options (source "p ≡ refl") "at the endpoint i0");
   it "should infer a local split motive before checking its fibrancy" (fun () ->
       let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
       let source target first rest =

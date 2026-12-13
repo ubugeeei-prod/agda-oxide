@@ -2069,6 +2069,24 @@ and apply_with_instances e ctx token pending term type_ arguments =
             in
             apply_with_instances e ctx token pending term type_ arguments
           else fail e argument_token "unexpected hidden argument"
+      | VFlex (meta, _)
+        when argument.arg_visibility = Explicit
+             && Options.cubical e.options <> `None
+             && List.exists
+                  (fun obligation ->
+                    Core.tick e.core;
+                    obligation.constructor_meta = meta
+                    &&
+                    match obligation.constructor_operands with
+                    | Postponed_lambda _ -> true
+                    | _ -> false)
+                  e.constructor_obligations
+             && settle_constructors e
+             && Core.meta_solved e.core meta ->
+          (* Later operands may have fixed the domain of a delayed motive.
+             Its result can be a path, so inspect the checked motive before
+             committing to a Pi for the next argument. *)
+          apply_with_instances e ctx token pending term type_ arguments
       | VFlex _ as flexible when argument.arg_visibility = Explicit -> (
           match
             refine_to_function ~guard:true e ctx argument_token

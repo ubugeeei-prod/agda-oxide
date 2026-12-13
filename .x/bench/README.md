@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Recursive finite indices](history/2026_12_13_recursive_fin/README.md)
+checks 477 upstream roots including recursive finite indices.
+
 [Nested torus faces](history/2026_12_13_torus_face/README.md)
 checks the three changed feature outcomes and two unchanged workloads.
 

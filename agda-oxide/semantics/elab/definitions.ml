@@ -324,6 +324,12 @@ let in_scope e (written : written_scope) run =
       e.fixities <- current.scope_fixities;
       e.scoped_instances <- current.scope_instances)
 
+let pending_path_domain e ctx domain body =
+  Options.cubical e.options = `Full
+  && Option.is_some
+       (path_type e (Core.instantiate e.core body (VRigid (ctx.level, []))))
+  && term_has_meta e (quote e ctx domain)
+
 (* [written_in]: a postponed definition is checked again in the scope its
    clauses are written in. *)
 let rec define_function ?(trailing = As_written) ?written_in ?field_modules
@@ -357,6 +363,15 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
     &&
     match Core.force e.core !target with
     | VFlex _ -> true
+    | VPi ({ visibility = Explicit; _ }, domain, body)
+      when (match nodes with
+           | { patterns = _ :: _ :: _; _ } :: _ -> true
+           | _ -> false)
+           && pending_path_domain e ctx domain body ->
+        (* A path clause may use a field of this argument to determine
+           whether an application in its body eliminates a path or a Pi.
+           Let the enclosing use constrain the domain before splitting. *)
+        true
     | VPi ({ visibility = Explicit; _ }, domain, _)
       when Options.cubical e.options = `Full -> (
         match nodes with

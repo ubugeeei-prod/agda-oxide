@@ -264,6 +264,20 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
   e.delayed_syntax <- [];
   let ctx = ref ctx in
   let hidden = ref [] in
+  (* A projected path is checked as a group, before its interval
+     binders become ordinary field arguments. A later use may supply
+     the domain of a record pattern in a local path. *)
+  let waiting_paths = ref [] in
+  let local_path (ctx : ctx) id =
+    let target = ref (Core.global e.core id).type_value in
+    for slot = 0 to ctx.level - 1 do
+      target := instantiate_pi e !target (slot_value ctx slot)
+    done;
+    match Core.force e.core !target with
+    | VPi ({ visibility = Explicit; _ }, domain, body) ->
+        pending_path_domain e ctx domain body
+    | _ -> false
+  in
   let outer_postponed = e.postponed_definitions in
   e.postponed_definitions <- Some [];
   let step token =
@@ -344,7 +358,26 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
                     clauses ->
             use !ctx
         | _ -> ());
-        define_clauses e !ctx clauses on_anonymous;
+        (match (before_final_clauses, rest, e.pending) with
+        | Some _, _ :: _, [ ((id, _) as entry) ]
+          when e.defer_local_types && (not e.shadowing)
+               && (not e.irrelevant_body) && e.compile_time = 0 && clauses <> []
+               && List.for_all
+                    (fun ((_, (source : Parse.clause), lhs) as clause) ->
+                      Copatterns.projected clause
+                      && source.where_ = None
+                      &&
+                      match lhs_root lhs with
+                      | Some (name, _) ->
+                          name <> "_" && function_of e name = Some id
+                      | None -> false)
+                    clauses
+               && local_path !ctx id ->
+            waiting_paths :=
+              (entry, !ctx, current_scope e, e.field_notations, clauses)
+              :: !waiting_paths;
+            e.pending <- []
+        | _ -> define_clauses e !ctx clauses on_anonymous);
         (match clauses with (token, _, _) :: _ -> step token | [] -> ());
         loop rest on_anonymous
     | { decl = Parse.Pragma; token }
@@ -383,6 +416,21 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
          asks for the inferred motive's sort. *)
       if Options.two_level e.options then retry_equations e
   | _ -> ());
+  (match !waiting_paths with
+  | [] -> ()
+  | waiting ->
+      Option.iter (fun use -> use !ctx) before_retry;
+      List.iter
+        (fun (entry, inner, written, notations, clauses) ->
+          let outer = e.field_notations in
+          e.field_notations <- notations;
+          e.pending <- entry :: e.pending;
+          Fun.protect
+            ~finally:(fun () -> e.field_notations <- outer)
+            (fun () ->
+              in_scope e written (fun () ->
+                  define_clauses e inner clauses ignore_anonymous)))
+        (List.rev waiting));
   retry_postponed_definitions ~final:true e;
   e.postponed_definitions <- outer_postponed;
   e.fixities <- fixities;

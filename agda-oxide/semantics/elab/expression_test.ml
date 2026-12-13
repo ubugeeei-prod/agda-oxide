@@ -3,6 +3,26 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should check a delayed motive before applying its result to an interval"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source endpoint point =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+data One : Set where
+  one : One
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+elim : {A : Set} (P : A → Set) → (x : A) → P x → P x
+elim P x p = p
+law : zero ≡ |}
+        ^ endpoint ^ "\nlaw i = elim (λ { one → zero ≡ zero }) one refl "
+        ^ point ^ "\n"
+      in
+      accepts ~bare:true ~options (source "zero" "i");
+      rejects ~bare:true ~options (source "zero" "zero") "Nat !=< I";
+      rejects ~bare:true ~options (source "suc zero" "i") "0 != 1");
   it "should restrict the interval bound by a path constructor" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source endpoint =
