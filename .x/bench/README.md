@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Instance scope measurements](history/2026_12_14_instance_modules/README.md) accompany [20 additions](history/2026_12_14_library_instance_scopes/README.md) in standard-library-classes and standard-library-meta.
+
 [Squares inside constructor fields](history/2026_12_14_nested_squares/README.md) add four Cubical modules, bringing the total to 782 of 1,257.
 
 [Reading final LaTeX blocks](history/2026_12_14_library_literate_end/README.md) adds 20 TypeTopology files.

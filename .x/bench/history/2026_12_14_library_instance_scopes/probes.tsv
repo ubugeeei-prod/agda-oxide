@@ -1,0 +1,25 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/standard_library_classes/Class/Default/Instances.agda	0	26	yes	-
+.x/fixtures/git/standard_library_classes/Class/Semigroup/Instances.agda	0	51	yes	-
+.x/fixtures/git/standard_library_classes/Class/Applicative/Instances.agda	0	35	yes	-
+.x/fixtures/git/standard_library_meta/Class/MonadError.agda	0	28	yes	-
+.x/fixtures/git/standard_library_meta/Reflection/Utils/Debug.agda	1	-	yes	.x/fixtures/git/standard_library_classes/Class/Traversable/Instances.agda:22:22: typing: not in scope: go
+.x/fixtures/git/standard_library_classes/Class/Semigroup.agda	0	0	no	-
+.x/fixtures/git/standard_library_classes/Class/Applicative.agda	0	0	no	-
+.x/fixtures/git/standard_library_classes/Class/Default.agda	0	0	no	-
+.x/fixtures/git/standard_library_classes/Class/Pointed/Instances.agda	0	5	no	-
+.x/fixtures/git/standard_library_meta/Class/MonadReader.agda	0	31	no	-
+.x/fixtures/git/standard_library_meta/Class/MonadError/Instances.agda	0	3	no	-
+.x/fixtures/git/standard_library_classes/Class/Monoid/Core.agda	1	-	no	.x/fixtures/git/standard_library_classes/Class/Monoid/Core.agda:26:43: typing: Failed to solve the following constraints: Resolve instance argument of type Semigroup ℓ A; candidates _, Semigroup-List, Semigroup-List⁺, Semigroup-∃Vec, Semigroup-String, Semigroup-Maybe, Semigroup-×
+.x/fixtures/git/standard_library_classes/Class/Pointed.agda	0	0	no	-
+.x/fixtures/git/standard_library_classes/Class/Monad/Instances.agda	0	26	no	-
+.x/fixtures/git/standard_library_classes/Class/Show/Instances.agda	0	39	no	-
+.x/fixtures/git/standard_library_meta/Class/MonadTC.agda	1	-	no	.x/fixtures/git/standard_library_classes/Class/Traversable/Instances.agda:22:22: typing: not in scope: go
+.x/fixtures/git/standard_library_meta/Class/MonadReader/Instances.agda	0	3	no	-
+.x/fixtures/git/standard_library_classes/Class/Monad.agda	0	0	no	-
+.x/fixtures/git/standard_library_classes/Class/Show.agda	0	0	no	-
+.x/fixtures/git/standard_library_classes/Class/Traversable/Instances.agda	1	-	no	.x/fixtures/git/standard_library_classes/Class/Traversable/Instances.agda:22:22: typing: not in scope: go
+.x/fixtures/git/standard_library_classes/Class/PartialSemigroup/Core.agda	0	27	no	-
+.x/fixtures/git/standard_library_classes/Test/Show.agda	0	24	no	-
+.x/fixtures/git/standard_library_classes/Test/Monad.agda	0	20	no	-
+.x/fixtures/git/standard_library_classes/Class/PartialSemigroup.agda	0	0	no	-
