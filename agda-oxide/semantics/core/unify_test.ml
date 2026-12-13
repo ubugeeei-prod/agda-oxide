@@ -2606,6 +2606,90 @@ let () =
         equal_int ~expected:0 (depth st)
       in
       List.iter check [ Reference; Projection; Cached; Native ]);
+  (* A partial call with a large prefix followed by two copies of a
+     lambda pair. The sides have different code, and each copy has a
+     newly constructed environment. *)
+  let inspect_lambdas st ?(first = Fun.id) ?(wrap = Fun.id) build =
+    let rec tree n leaf =
+      if n = 0 then leaf
+      else
+        let x = tree (n - 1) leaf in
+        VRigid (0, [ EApp x; EApp x ])
+    in
+    let prefix () =
+      let root = tree 13 (variable (Sys.opaque_identity 1)) in
+      List.init 9 (fun _ -> EApp root)
+    in
+    let binder = explicit "x" in
+    let left v = VLam (binder, { body = Var 1; env = [ v ] }) in
+    let right v = VLam (binder, { body = Var 2; env = [ variable 1; v ] }) in
+    let x, y, z = build (tree 13) in
+    let arguments f a b =
+      EApp (wrap (f b)) :: EApp (first (f a)) :: prefix ()
+    in
+    let ls = arguments left x x and rs = arguments right y z in
+    st.faces <-
+      {
+        st.faces with
+        path = add_global st ~name:"Path" ~type_:set ~type_value:set_value Axiom;
+      };
+    Eval.with_record_lines st (fun () ->
+        Unify.compare_partial_spine st Solve 3 ls rs)
+  in
+  let copies tree =
+    let fresh () = tree (variable (Sys.opaque_identity 1)) in
+    let right = fresh () in
+    (fresh (), right, right)
+  in
+  it "should inspect repeated lambda pairs once at a stable depth" (fun () ->
+      List.iter
+        (fun eval_mode ->
+          let st = create ~eval_mode ~max_steps:170_000 () in
+          assert_eq ~expected:true (inspect_lambdas st copies);
+          equal_int ~expected:0 (depth st))
+        [ Reference; Cached; Projection; Native ]);
+  it "should distinguish changed captures and preserve the depth limit"
+    (fun () ->
+      let st = create () in
+      let changed tree =
+        let x, y, _ = copies tree in
+        (x, y, tree (variable 2))
+      in
+      assert_eq ~expected:false (inspect_lambdas st changed);
+      equal_int ~expected:0 (depth st);
+      let st = create ~max_depth:15 () in
+      let wrap arg = VRigid (0, [ EApp arg ]) in
+      raises ~expected:"deeper second call"
+        ~matches:(function Resource_exhausted Depth -> true | _ -> false)
+        (fun () -> ignore (inspect_lambdas st ~wrap copies));
+      assert_eq ~expected:(-1) st.scope.opening_at);
+  it "should charge a fresh read under another binder at the same depth"
+    (fun () ->
+      let st = create ~max_steps:170_000 () in
+      let first arg = VRigid (0, [ EApp arg ]) in
+      let wrap arg = VLam (explicit "outer", { body = Var 1; env = [ arg ] }) in
+      raises ~expected:"step budget"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () -> ignore (inspect_lambdas st ~first ~wrap copies));
+      assert_eq ~expected:(-1) st.scope.opening_at);
+  it "should keep the solving replay requested inside a reused lambda"
+    (fun () ->
+      let st = create () in
+      let m = fresh_meta st in
+      mark_irrelevant_goal st m;
+      let witness = VLit (Nat 4) in
+      let hole = VFlex (m, []) in
+      let witnesses tree =
+        let put graph v =
+          VRigid (0, [ EApp (VDef (erased, [ EApp v ])); EApp graph ])
+        in
+        let x, y, _ = copies tree in
+        let expected = put y witness in
+        (put x hole, expected, expected)
+      in
+      assert_eq ~expected:true (inspect_lambdas st witnesses);
+      assert_eq ~expected:witness (Eval.force st hole);
+      assert_eq ~expected:[] (postponed st));
   it "should retain replay during operand capture and active rewriting"
     (fun () ->
       let st = create ~eval_mode:Native () in

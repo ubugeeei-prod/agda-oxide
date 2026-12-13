@@ -58,6 +58,31 @@ module SpineReplay (State : Set) where
   replay-unnecessary : ∀ w s → inspect w ≡ just true → run true w s ≡ just s
   replay-unnecessary w s = independent true w s true
 
+  -- Assume the key identifies the same ordered walk at the same state.
+  -- A completed read can replace a later occurrence during inspection.
+  -- If a query has been observed, the original walk is still required
+  -- at the solving boundary, including any assignments in the condition.
+  data Seen (w : Walk) (s : State) : Bool → Set where
+    quiet     : inspect w ≡ just true → Seen w s false
+    requested : run false w s ≡ just s → Seen w s true
+
+  read-success : ∀ w s {flag} → Seen w s flag → run false w s ≡ just s
+  read-success w s (quiet ok)     = independent false w s true ok
+  read-success w s (requested ok) = ok
+
+  skip-read : ∀ w yes no s {flag} → Seen w s flag →
+              run false (branch w yes no) s ≡ run false yes s
+  skip-read w yes no s seen rewrite read-success w s seen = refl
+
+  resume : Bool → Walk → Walk → State → Maybe State
+  resume true  original _         s = run true original s
+  resume false _        shortened s = run true shortened s
+
+  preserve-replay : ∀ w yes no s {flag} → Seen w s flag →
+                    resume flag (branch w yes no) yes s ≡ run true (branch w yes no) s
+  preserve-replay w yes no s (quiet ok) rewrite replay-unnecessary w s ok = refl
+  preserve-replay w yes no s (requested ok) = refl
+
 -- During an interval of stable solutions the same open readback can be
 -- evaluated at every face. Each map still supplies its own endpoints.
 -- The runtime must establish stability again after a successful solve.

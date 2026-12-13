@@ -1153,10 +1153,26 @@ let same_transport_line st level ~nested (l : closure) (r : closure) =
     term depth (quote l) (quote r)
   else false
 
+type lambda_read = {
+  left_binder : binder;
+  left_closure : closure;
+  right_binder : binder;
+  right_closure : closure;
+  level_at : int;
+  depth_at : int;
+}
+
 (* A read can certify that solving would follow exactly the same branches.
    Any decision depending on the mode invalidates that certificate, even
    when the read later succeeds through another branch. *)
-type comparison = Read | Solve | Inspect of { mutable replay : bool }
+type comparison =
+  | Read
+  | Solve
+  | Inspect of {
+      mutable replay : bool;
+      mutable after : int;
+      mutable lambdas : lambda_read option array;
+    }
 
 let[@inline] can_solve (mode @ local) =
   match mode with
@@ -1171,11 +1187,11 @@ let[@inline] can_solve (mode @ local) =
    bodies. Never force a value, consult a solution or compare modulo erasure
    here. The table records only exact, completed pairs for this conversion.
    A different capture or a local limit leaves ordinary unification in charge. *)
-let same_captures st (left : closure) (right : closure) =
+let matching_captures st budget (left : closure) (right : closure) =
   let scope = st.scope in
   let start = st.fuel in
   let step () =
-    if start - st.fuel >= 65_536 then false
+    if start - st.fuel >= budget then false
     else (
       tick st;
       true)
@@ -1243,9 +1259,56 @@ let same_captures st (left : closure) (right : closure) =
   and closure depth (c : closure) d =
     c.body == d.body && values depth c.env d.env
   in
-  let equal = closure (min 256 (st.max_depth - st.depth)) left right in
-  if not equal then scope.capture_after <- st.fuel - 256;
+  closure (min 256 (st.max_depth - st.depth)) left right
+
+let same_captures st left right =
+  let equal = matching_captures st 65_536 left right in
+  if not equal then st.scope.capture_after <- st.fuel - 256;
   equal
+
+(* A completed lambda inspection is evidence for this ordered pair only.
+   Require the same code and exact captured graphs at this binder level.
+   A shallower caller has at least the depth available on the first visit.
+   The enclosing inspection keeps any replay request, including one from a
+   child of a failed comparison. No entry crosses into a solving walk. *)
+let lambda_buckets = 32
+let lambda_ways = 4
+
+let lambda_slot (left : closure) =
+  let bucket = Hashtbl.hash_param 16 48 left land (lambda_buckets - 1) in
+  bucket * lambda_ways
+
+let seen_lambda st table level a (l : closure) b (r : closure) =
+  let slot = lambda_slot l in
+  let rec find i =
+    if i = lambda_ways then false
+    else
+      match table.(slot + i) with
+      | None -> false
+      | Some p ->
+          p.level_at = level && st.depth <= p.depth_at && a == p.left_binder
+          && b == p.right_binder
+          && l.body == p.left_closure.body
+          && r.body == p.right_closure.body
+          && (l == p.left_closure || matching_captures st 512 l p.left_closure)
+          && (r == p.right_closure || matching_captures st 512 r p.right_closure)
+          || find (i + 1)
+  in
+  find 0
+
+let save_lambda st table level a l b r =
+  let slot = lambda_slot l in
+  Array.blit table slot table (slot + 1) (lambda_ways - 1);
+  table.(slot) <-
+    Some
+      {
+        left_binder = a;
+        left_closure = l;
+        right_binder = b;
+        right_closure = r;
+        level_at = level;
+        depth_at = st.depth;
+      }
 
 (* Keep products factored until a complete clause is ready. Appending a
    list at each meet or join copies the same prefix quadratically on a
@@ -1503,14 +1566,24 @@ and unify st (mode @ local) level left right =
            && st.fuel <= st.scope.capture_after
            && can_reuse_opening st && same_captures st l r ->
         ()
-    | VLam (a, left), VLam (b, right) ->
-        let fresh =
-          if a.irrelevant && b.irrelevant then VDef (erased, [])
-          else VRigid (level, [])
-        in
-        unify st mode (level + 1)
-          (instantiate st left fresh)
-          (instantiate st right fresh)
+    | VLam (a, l), VLam (b, r) -> (
+        match mode with
+        | Inspect p when st.fuel <= p.after && can_reuse_opening st ->
+            let start = st.fuel in
+            if
+              Array.length p.lambdas = 0
+              || not (seen_lambda st p.lambdas level a l b r)
+            then (
+              (* Pay for an unsuccessful graph comparison with at least
+                 as much ordinary work before the next probe. *)
+              let before = st.fuel in
+              p.after <- before - (start - before);
+              unify_lambdas st mode level a l b r;
+              if before - st.fuel >= 4096 then (
+                if Array.length p.lambdas = 0 then
+                  p.lambdas <- Array.make (lambda_buckets * lambda_ways) None;
+                save_lambda st p.lambdas level a l b r))
+        | _ -> unify_lambdas st mode level a l b r)
     | VLam _, VDef (id, spine) when partial_element st id spine ->
         unify_on_faces st mode level id spine left
     | VDef (id, spine), VLam _ when partial_element st id spine ->
@@ -1798,6 +1871,15 @@ and unify st (mode @ local) level left right =
         unify st mode level other (path_unfold st spine)
     | _ -> raise Mismatch);
     st.depth <- st.depth - 1)
+
+and unify_lambdas st (mode @ local) level a left b right =
+  let fresh =
+    if a.irrelevant && b.irrelevant then VDef (erased, [])
+    else VRigid (level, [])
+  in
+  unify st mode (level + 1)
+    (instantiate st left fresh)
+    (instantiate st right fresh)
 
 (* Preserve the order of [unify_spine], including its projection checks.
    The family is the only operand whose comparison may be discharged
@@ -2871,13 +2953,13 @@ and compare_partial_spine st (mode @ local) level left right =
   | Solve ->
       let read =
         if st.operand_capture = None && not (rewriting_active st) then stack_
-          Inspect { replay = false }
+          Inspect { replay = false; after = st.fuel - 65_536; lambdas = [||] }
         else Read
       in
       if not (check_spine st read level left right) then false
       else (
         (match read with
-        | Inspect { replay = false } -> ()
+        | Inspect { replay = false; _ } -> ()
         | _ -> unify_spine st Solve level left right);
         true)
 
