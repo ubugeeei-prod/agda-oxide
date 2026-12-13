@@ -57,6 +57,23 @@ main : N.Nat → N.Nat
 main n = N._+_ (sum 0 (N._-_ n 1)) (count n)
 |}
 
+let recursive_seed =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat → N.Nat
+sum a N.zero = a
+sum a (N.suc n) = sum (N._+_ a (N.suc n)) n
+
+add : N.Nat → N.Nat → N.Nat
+add a N.zero = sum 0 a
+add a (N.suc k) = N.suc (add a k)
+
+main : N.Nat → N.Nat
+main n = add (N._-_ n 1) n
+|}
+
 let guarded =
   Source.of_string
     {|module sample where
@@ -116,6 +133,7 @@ let () =
     | _ :: "--seed" :: args -> (offset "sum n (N._-_ n 1)", args)
     | _ :: "--resume" :: args -> (offset "N._+_ n (sum 0 (N._-_ n 1))", args)
     | _ :: "--chain" :: args -> (chain, args)
+    | _ :: "--recursive-seed" :: args -> (recursive_seed, args)
     | _ :: "--guarded" :: args -> (guarded, args)
     | _ :: "--wrapped" :: args -> (wrapped, args)
     | _ :: "--partial" :: args -> (partial, args)
@@ -178,5 +196,5 @@ let () =
   | _ ->
       invalid_arg
         "usage: tail_calls \
-         [--primitive|--fixed|--partial|--seed|--resume|--wrapped|--chain|--guarded] \
+         [--primitive|--fixed|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--guarded] \
          [--check]"

@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Recursive initial values](history/2026_12_14_recursive_seeds/README.md) use the remaining loop budget. The two-loop control saved 312 OCaml bytes per preparation.
+
 [Record indices](history/2026_12_14_record_indices/README.md) let 14 more Graded Type Theory modules pass. Median instructions rose 0.49% on the declaration control.
 
 [Dotted constructor heads](history/2026_12_14_forced_heads/README.md) unlock 13 HoTT-Intro files. The multi-clause control used 0.33% more instructions.

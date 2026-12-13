@@ -625,6 +625,73 @@ main (N.suc (N.suc n)) = N._*_ n n
         ~expected:
           (Error (Scalar.Limit "expected at most 8 recursive helper calls"))
         (prepare true (pick 8)));
+  it "should finish a recursive seed before starting a direct fold" (fun () ->
+      both
+        (count
+       ^ "main : N.Nat → N.Nat\n\
+          main N.zero = count 1\n\
+          main (N.suc n) = N.suc (main n)\n") (fun code ->
+          assert_eq
+            ~expected:(Ok [| 1; 4096; 6 |])
+            (Nat_jit.batch code [| 0; 4095; 5 |]);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 4096)));
+  it "should pass a fixed parameter through nested seeds and resume the caller"
+    (fun () ->
+      both
+        (count
+       ^ "inner : N.Nat → N.Nat → N.Nat\n\
+          inner a N.zero = count a\n\
+          inner a (N.suc n) = N.suc (inner a n)\n\
+          outer : N.Nat → N.Nat → N.Nat\n\
+          outer a N.zero = N._+_ (inner a 2) (count 1)\n\
+          outer a (N.suc n) = N.suc (outer a n)\n"
+        ^ main "N._+_ (outer (count x) 3) (count 2)")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 8; 9; 2052 |])
+            (Nat_jit.batch code [| 0; 1; 2044 |]);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 2045)));
+  it "should guard every level of a conditional seed" (fun () ->
+      let huge = string_of_int max_int in
+      let body =
+        count ^ "initial : N.Nat → N.Nat\ninitial N.zero = count (N.suc " ^ huge
+        ^ ")\n\
+           initial (N.suc n) = count n\n\
+           outer : N.Nat → N.Nat → N.Nat\n\
+           outer a N.zero = initial a\n\
+           outer a (N.suc n) = N.suc (outer a n)\n\
+           main : N.Nat → N.Nat\n\
+           main N.zero = 17\n\
+           main (N.suc n) = outer n 1\n"
+      in
+      both body (fun code ->
+          assert_eq
+            ~expected:(Ok [| 17; 1; 4096; 17 |])
+            (Nat_jit.batch code [| 0; 2; 4097; 0 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 4098)));
+  it "should count the seed and its consumer against the same loop limit"
+    (fun () ->
+      let rec nest n = if n = 0 then "1" else "count (" ^ nest (n - 1) ^ ")" in
+      let source n =
+        count ^ "outer : N.Nat → N.Nat\nouter N.zero = " ^ nest n
+        ^ "\nouter (N.suc n) = N.suc (outer n)\n" ^ main "outer x"
+      in
+      both (source 7) (fun code ->
+          assert_eq ~expected:(Ok 4090) (Nat_jit.call code 4089));
+      assert_eq
+        ~expected:
+          (Error (Scalar.Limit "expected at most 8 recursive helper calls"))
+        (prepare true (source 8)));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -632,10 +699,6 @@ main (N.suc (N.suc n)) = N._*_ n n
           | Error (Scalar.Unsupported_entry _) -> ()
           | _ -> Test.fail ("unexpected runtime entry in " ^ body))
         [
-          count
-          ^ "outer : N.Nat → N.Nat\n\
-             outer N.zero = count 1\n\
-             outer (N.suc n) = N.suc (outer n)\n" ^ main "outer x";
           count
           ^ "outer : N.Nat → N.Nat\n\
              outer N.zero = 1\n\

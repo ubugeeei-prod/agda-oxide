@@ -288,7 +288,38 @@ main (N.suc k) = pow 3 k
 For inputs 0, 1 and 3 the results are 8, 1 and 9. Only the selected
 arm spends steps or reports overflow. A split can use the result of
 an earlier loop. Both arms count toward the eight calls and 256 visits
-allowed at compilation. A recursive body cannot start a separate loop.
+allowed at compilation.
+
+### Computing a recursive initial value
+
+A primitive recursion can start with a value computed by an earlier
+recursive helper. Save the following as `seed.agda`.
+
+```agda
+module seed where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat
+sum N.zero = 0
+sum (N.suc k) = N._+_ (N.suc k) (sum k)
+
+main : N.Nat → N.Nat
+main N.zero = sum 3
+main (N.suc k) = N.suc (main k)
+```
+
+```sh
+ag2o run --nat 0,5,4093 seed.agda
+ag2o build --nat -o seed seed.agda
+./seed 0,5,4093
+```
+
+Both runs print 6, 11 and 4099. The initial sum uses three steps once
+per input. The remaining 4,093 steps suffice for the last input.
+At 4094 the batch exits with status 3 and prints no results.
+A loop cannot start another recursive helper on each iteration.
+
+[Initial value checks and measurements](../../.x/bench/history/2026_12_14_recursive_seeds/README.md)
 
 [Branch measurements](../../.x/bench/history/2026_12_14_guarded_calls/README.md)
 

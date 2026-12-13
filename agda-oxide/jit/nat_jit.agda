@@ -681,3 +681,85 @@ active-first {fuel} (end (stopped (represented n))) stage next .n
 active-first {fuel} (end (stopped (represented n))) stage next .n
   out-of-fuel E.refl bad =
   stop-exhausted (stage fuel n) next bad
+
+-- Meter a fold with early exit. An overflowing step takes no backedge.
+meter-fold : Step → (fuel left k : N.Nat) → Registers → Run fuel
+meter-fold _ _ N.zero _ acc = end (stopped (finish acc))
+meter-fold step N.zero (N.suc _) k acc =
+  end (timeout (finish (advance step k acc)))
+meter-fold step (N.suc fuel) (N.suc left) k acc with advance step k acc
+... | pair B.true _ = end (stopped overflow)
+... | pair B.false a = paid (meter-fold step fuel left (N.suc k) (pair B.false a))
+
+fold-outcome : (step : Step) (fuel left k : N.Nat) (acc : Registers) →
+  E._≡_ (outcome (meter-fold step fuel left k acc))
+         (countdown step fuel left k acc)
+fold-outcome _ _ N.zero _ _ = E.refl
+fold-outcome _ N.zero (N.suc _) _ _ = E.refl
+fold-outcome step (N.suc fuel) (N.suc left) k acc with advance step k acc
+... | pair B.true a
+  rewrite countdown-failed step fuel left (N.suc k) (pair B.true a) E.refl = E.refl
+... | pair B.false a = fold-outcome step fuel left (N.suc k) (pair B.false a)
+
+fold-cost : (step : Step) (fuel left k : N.Nat) (acc : Registers) (y : N.Nat) →
+  E._≡_ (outcome (meter-fold step fuel left k acc)) (stopped (represented y)) →
+  E._≡_ (spent (meter-fold step fuel left k acc)) left
+fold-cost _ _ N.zero _ _ _ _ = E.refl
+fold-cost step N.zero (N.suc _) k acc y ok
+  with finish (advance step k acc) | ok
+... | overflow | ()
+... | represented _ | ()
+fold-cost step (N.suc fuel) (N.suc left) k acc y ok with advance step k acc | ok
+... | pair B.true _ | ()
+... | pair B.false a | good
+  rewrite fold-cost step fuel left (N.suc k) (pair B.false a) y good = E.refl
+
+-- The helper supplies the accumulator, not the iteration count. Both
+-- stages inherit the enclosing arm's guard and share one entry budget.
+module Seeded (helper : Stage) (step : Step) (n fuel x : N.Nat) where
+  fold : Stage
+  fold left z = meter-fold step left n N.zero (pair B.false z)
+
+  run : B.Bool → Run fuel
+  run selected = chain (guarded selected helper) (guarded selected fold) fuel x
+
+  skipped : E._≡_ (run B.false) (end (stopped (represented N.zero)))
+  skipped = E.refl
+
+  seed : Run fuel
+  seed = helper fuel x
+
+  failed : {fault : LoopOutcome} → Failure fault →
+    E._≡_ (outcome seed) fault → E._≡_ (run B.true) seed
+  failed too-large = stop-overflow seed fold
+  failed out-of-fuel = stop-exhausted seed fold
+
+  module _ (z : N.Nat) (ok : E._≡_ (outcome seed) (stopped (represented z))) where
+    shared : E._≡_ (N._+_ (spent (run B.true))
+                           (remaining (fold (remaining seed) z))) fuel
+    shared = active-accounted seed fold z ok
+
+    initialized : E._≡_ (outcome (run B.true))
+                         (bottom-up (result z) step (remaining seed) n)
+    initialized rewrite handoff seed (guarded B.true fold) z ok =
+      fold-outcome step (remaining seed) n N.zero (pair B.false z)
+
+    enough : AtMost n (remaining seed) →
+      E._≡_ (outcome (run B.true)) (stopped (recursive (result z) step n))
+    enough fits rewrite initialized =
+      bottom-up-preserves (result z) step (remaining seed) n fits
+
+    short : AtMost (N.suc (remaining seed)) n →
+      E._≡_ (outcome (run B.true))
+             (timeout (recursive (result z) step (N.suc (remaining seed))))
+    short less rewrite initialized =
+      bottom-up-short (result z) step (remaining seed) n less
+
+    cost : (y : N.Nat) →
+      E._≡_ (outcome (run B.true)) (stopped (represented y)) →
+      E._≡_ (spent (run B.true)) (N._+_ (spent seed) n)
+    cost y success
+      rewrite handoff seed (guarded B.true fold) z ok
+            | spent-together seed (guarded B.true fold) z ok
+            | fold-cost step (remaining seed) n N.zero (pair B.false z) y success
+      = E.refl

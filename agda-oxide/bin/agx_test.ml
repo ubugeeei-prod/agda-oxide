@@ -1070,6 +1070,14 @@ choose : N.Nat → N.Nat → N.Nat
 choose n N.zero = sum 0 n
 choose n (N.suc k) = finish (sum 0 (N._-_ 3 k))
 
+seeded : N.Nat → N.Nat → N.Nat
+seeded a N.zero = sum 0 a
+seeded a (N.suc k) = N.suc (seeded a k)
+
+pick : N.Nat → N.Nat → N.Nat
+pick n N.zero = seeded 2 n
+pick n (N.suc k) = seeded (N.suc k) 0
+
 main : N.Nat → N.Nat
 main n = |}
           ^ body ^ "\n"
@@ -1121,6 +1129,10 @@ main n = |}
       check "choose n (N._-_ n 4097)"
         [ (0, 0); (4096, 8390656); (4099, max_int); (max_int, max_int - 3) ]
         4098;
+      (* The selected seed spends two steps at 4094 and all 4096 at 8191. *)
+      check ~exhausted:4095 "pick n (N._-_ n 4095)"
+        [ (0, 3); (5, 8); (4094, 4097); (4096, 1); (4105, 55); (8191, 8390656) ]
+        max_int;
       check "N.suc (series n)" [ (0, 1); (10, 66); (4096, 8394753) ] max_int;
       check "finish (sum 0 n)" [ (0, max_int - 3); (2, max_int) ] 3;
       check "N._*_ (sum 0 n) 0" [ (0, 0); (4096, 0) ] max_int);

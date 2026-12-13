@@ -367,54 +367,64 @@ let build checked entry targets =
     let body = block (fun () -> compile base) in
     Loop { setup; base; initial; body; resume }
   in
-  let compile_loop active id initial resume =
+  let rec compile_loop active id initial resume =
     let arity = Array.length initial in
     if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";
     match split id arity 0 (natural_tree checked ~datatype ~arity id) with
-    | Some (bound, slot, z, s) ->
+    | Some (bound, slot, z, s) -> (
         for _ = 1 to bound + 1 do
           visit ()
         done;
-        let branch = clause id initial bound slot in
+        (* The base clause runs once, before the loop, and can itself
+           suspend. Keep its own calls between the caller's prefix and
+           this header. Inactive arms must skip the entire seed chain. *)
+        site := Entry None;
+        let initialize () = clause id initial bound slot (Literal 0) None z in
         let seed =
           match active with
-          | Literal 1 -> branch (Literal 0) None z
-          | _ ->
-              under active false (block (fun () -> branch (Literal 0) None z))
+          | Literal 1 -> initialize ()
+          | _ -> under active false (branch active false initialize)
         in
+        let seeds = !site in
+        site := Nested;
         (* At the header the answer is f(index), with index + remaining
              equal to the initial argument. Only a checked occurrence of
              f(index) may reuse it. No runtime call stack is needed. *)
-        loop active resume
-          [| initial.(slot); Literal 0; seed |]
-          (fun base ->
-            let test = Register base
-            and index = Register (base + 1)
-            and answer = Register (base + 2) in
-            let zero = { steps = [||]; output = answer } in
-            let successor =
-              block (fun () ->
-                  let rest = emit Scalar.Minus test (Literal 1) in
-                  let next = emit Scalar.Plus index (Literal 1) in
-                  let expected = Array.copy initial in
-                  expected.(slot) <- index;
-                  previous := Some (id, expected, answer);
-                  let value = branch next (Some index) s in
-                  previous := None;
-                  let args = [| rest; next; value |] in
-                  assign (fun dst -> Repeat { dst; base; args }))
-            in
-            assign (fun dst -> Split { dst; test; zero; successor }))
+        let code =
+          loop active resume
+            [| initial.(slot); Literal 0; seed |]
+            (fun base ->
+              let test = Register base
+              and index = Register (base + 1)
+              and answer = Register (base + 2) in
+              let zero = { steps = [||]; output = answer } in
+              let successor =
+                block (fun () ->
+                    let rest = emit Scalar.Minus test (Literal 1) in
+                    let next = emit Scalar.Plus index (Literal 1) in
+                    let expected = Array.copy initial in
+                    expected.(slot) <- index;
+                    previous := Some (id, expected, answer);
+                    let value =
+                      clause id initial bound slot next (Some index) s
+                    in
+                    previous := None;
+                    let args = [| rest; next; value |] in
+                    assign (fun dst -> Repeat { dst; base; args }))
+              in
+              assign (fun dst -> Split { dst; test; zero; successor }))
+        in
+        match seeds with
+        | Entry (Some last) -> assemble (Some (last.slot, code)) last
+        | Entry None | Nested -> code)
     | None ->
         loop active resume initial (fun base ->
             let formals = List.init arity (fun i -> Register (base + i)) in
             let state = (base, ref [], Array.make arity true) in
             invoke ~loop:state id formals)
-  in
-  (* Read calls in evaluation order, then assemble from the last call
-     backwards. All operands already have distinct slots. The base clause
-     of each fold is compiled into that call's own setup. *)
-  let rec assemble resume call =
+  (* Read calls in evaluation order and assemble from the last call
+     backwards. A seed's inner calls use the same counter and slots. *)
+  and assemble resume call =
     instructions := call.setup;
     let code = compile_loop call.active call.fn call.args resume in
     match call.prior with
@@ -424,7 +434,9 @@ let build checked entry targets =
   let code =
     match targets with
     | [] -> Straight (block (fun () -> invoke entry [ Input ]))
-    | [ id ] when id = entry -> compile_loop (Literal 1) id [| Input |] None
+    | _ when List.mem entry targets ->
+        calls := 1;
+        compile_loop (Literal 1) entry [| Input |] None
     | _ -> (
         site := Entry None;
         let output = invoke entry [ Input ] in
