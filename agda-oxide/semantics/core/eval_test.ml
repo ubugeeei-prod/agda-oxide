@@ -2976,9 +2976,15 @@ let () =
         let before = remaining_steps st in
         let result = Eval.apply_global st path_elim args in
         equal_int ~expected:1 (before - remaining_steps st);
+        let spine = List.rev_map (fun v -> EApp v) args in
+        assert_eq ~expected:(VDef (path_elim, spine)) result;
+        let field = add st "fst" set Axiom in
+        let before = remaining_steps st in
+        let projected = Eval.project st result 0 field in
+        equal_int ~expected:0 (before - remaining_steps st);
         assert_eq
-          ~expected:(VDef (path_elim, List.rev_map (fun v -> EApp v) args))
-          result;
+          ~expected:(VDef (path_elim, EProj (0, field) :: spine))
+          projected;
         equal_int ~expected:0 (depth st)
       in
       List.iter check [ Reference; Cached; Native; Projection ]);

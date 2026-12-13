@@ -2241,6 +2241,35 @@ and transport st id names level family face base rest arguments =
              variable there is fresh, and quotation at [size + 1] abstracts
              it. *)
           let #(size, line) = open_record_line st family in
+          (* A path projection can expose a composition of universes. Demand
+             the transported point only when it supplies the type line.
+             Ordinary projections keep the path's endpoints for conversion. *)
+          let line =
+            match line with
+            | VDef
+                ( elim,
+                  [
+                    EProj (field, projection);
+                    EApp point;
+                    EApp (VDef (head, spine) as path);
+                    EApp _;
+                    EApp _;
+                    EApp _;
+                    EApp _;
+                  ] )
+              when elim >= 0 && elim = st.faces.path_elim && head >= 0
+                   && st.operand_capture = None
+                   && (not (rewriting_active st))
+                   && interval_endpoint st face = Some Interval_zero
+                   && path_transport st head spine ->
+                enter st;
+                let projected =
+                  project st (apply st path point) field projection
+                in
+                st.depth <- st.depth - 1;
+                projected
+            | _ -> line
+          in
           match transport_line st names size line with
           | `Base -> apply_all st base rest
           | `Glue (kit, la, lt, a, side, equiv)
@@ -3734,24 +3763,6 @@ and project st record field projection =
       let result =
         project_transport st id spine family face base field projection
       in
-      st.depth <- st.depth - 1;
-      result
-  | VDef
-      ( id,
-        [
-          EApp j;
-          EApp (VDef (head, spine) as path);
-          EApp _;
-          EApp _;
-          EApp _;
-          EApp _;
-        ] )
-    when id >= 0 && id = st.faces.path_elim && head >= 0
-         && st.operand_capture = None
-         && (not (rewriting_active st))
-         && path_transport st head spine ->
-      enter st;
-      let result = project st (apply st path j) field projection in
       st.depth <- st.depth - 1;
       result
   | VDef
