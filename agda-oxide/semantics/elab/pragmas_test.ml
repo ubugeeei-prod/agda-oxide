@@ -211,6 +211,55 @@ pt {zero} {p} = snd p
 pt {suc n} = zero
 |}
       in
+      let generalized domain arg =
+        source
+        ^ {|private variable pp : P
+use : (A : F pp (suc zero) → Set) (x : |}
+        ^ domain
+        ^ {|) → A x → Nat
+use A x a = zero
+goal : (p : P) → Nat
+goal p = use {p} (λ _ → Nat) |}
+        ^ arg ^ " zero\n"
+      in
+      accepts ~bare:true ~options:lossy (generalized "_" "pt");
+      accepts ~bare:true ~options:lossy (generalized "F pp (suc zero)" "pt");
+      rejects ~bare:true ~options:"{-# OPTIONS --safe #-}\n"
+        (generalized "_" "pt") "unsolved metavariable";
+      rejects ~bare:true ~options:lossy
+        (generalized "_" "(pt {zero} {p})")
+        "!=< Nat";
+      rejects ~bare:true ~options:lossy (generalized "_" "_")
+        "unsolved metavariable";
+      let after =
+        {|test : (p : P) (n : Nat) (A : F p (suc zero) → Set) → Set
+test p zero A = Nat
+test p (suc n) A = A |}
+      in
+      let before =
+        {|test : (p : P) (A : F p (suc zero) → Set) (n : Nat) → Set
+test p A zero = Nat
+test p A (suc n) = A |}
+      in
+      let exported =
+        {|test : (p : P) (n : Nat) → F p (suc zero) → Set
+test p zero a = Nat
+test p (suc n) a = helper
+  module _ where
+  helper : Set
+  helper = Nat
+goal : (p : P) → Set
+goal p = helper p zero |}
+      in
+      List.iter
+        (fun split ->
+          let check arg = source ^ split ^ arg ^ "\n" in
+          accepts ~bare:true ~options:lossy (check "pt");
+          rejects ~bare:true ~options:"{-# OPTIONS --safe #-}\n" (check "pt")
+            "unsolved metavariable";
+          rejects ~bare:true ~options:lossy (check "(pt {zero} {p})") "!=< Nat";
+          rejects ~bare:true ~options:lossy (check "_") "unsolved metavariable")
+        [ before; after; exported ];
       let test = source ^ "test : (p : P) (n : Nat) → F p n\ntest p n = pt" in
       let ends =
         {|

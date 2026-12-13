@@ -3007,6 +3007,22 @@ let () =
     let transp = add st "transp" set (Primitive (Kan (Transport, names))) in
     (names, transp)
   in
+  it "should keep only in-scope family calls in a lossy signature" (fun () ->
+      let st = create () in
+      let id = add st "constant" set (function_ ()) in
+      install st id (Bind (Body (Lit (Nat 4))));
+      let call = VCall (id, [ EApp (VRigid (0, [])) ], VLit (Nat 4)) in
+      let ordinary = Lit (Nat 4) in
+      assert_eq ~expected:ordinary (Eval.quote_signature st 1 call);
+      st.call_inference <- Lossy;
+      assert_eq ~expected:(App (Def id, Var 0)) (Eval.quote_signature st 1 call);
+      assert_eq ~expected:ordinary (Eval.quote st 1 call);
+      assert_eq ~expected:ordinary (Eval.quote_signature st 0 call);
+      equal_int ~expected:0 (depth st);
+      let limited = fork st ~fuel:0 in
+      raises ~expected:"signature quotation budget"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () -> ignore (Eval.quote_signature limited 1 call)));
   it "should share transported domains and codomains at their own binder levels"
     (fun () ->
       let check eval_mode =

@@ -4,6 +4,31 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should abstract a matched clause module in pattern order" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source body args =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+pick : (k n : Nat) (P : n ≡ k) (x : Nat) → Nat
+pick k zero P x = zero
+pick k (suc n) P zero = zero
+pick zero (suc n) P (suc x) = zero
+pick (suc k) (suc n) P (suc x) = aux
+  module _ where
+  aux : Nat
+  aux = |}
+        ^ body
+        ^ {|
+goal : (k n : Nat) → suc n ≡ suc k → Nat → Nat
+goal k n p x = aux |}
+        ^ args ^ "\n"
+      in
+      let check = source "k + n + x" in
+      accepts ~bare:true ~options (check "k n p x");
+      let reject = rejects ~bare:true ~options in
+      reject (check "n k p x") "!=< PathP";
+      reject (check "k n x p") "Nat !=< PathP";
+      reject (source "P" "k n p x") "!=< Nat");
   it "should infer projected path domains from a later local use" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source ?(second = "J (λ { one q → refl ≡ q }) refl p i") boundary =

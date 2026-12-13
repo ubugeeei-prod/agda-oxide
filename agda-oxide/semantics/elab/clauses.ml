@@ -809,6 +809,11 @@ let declared_path_argument e (p : problem) =
   in
   reach 0 (Core.global e.core p.owner).type_value
 
+(* A split substitutes in the remaining telescope. Preserve calls that
+   later arguments can use for lossy inference, just as in the slot types. *)
+let refresh_target e ctx target =
+  Core.eval e.core ctx.env (Core.quote_signature e.core ctx.level target)
+
 let rec compile e (p : problem) =
   let normalized, bounds = normalize e p [] in
   let tree =
@@ -1056,7 +1061,7 @@ and precomputed_cover e p variable =
               | Refined (ctx, value) ->
                   let ctx = refine e ctx ~flexible:p.flexible variable value in
                   empty_telescope e
-                    { p with ctx; target = refresh e ctx p.target })
+                    { p with ctx; target = refresh_target e ctx p.target })
             cases)
 
 (* Whether an argument of the case has an empty type, including the
@@ -1125,7 +1130,7 @@ and split_literal e p variable token =
     let rows = List.map snd (List.merge order (List.rev rows) fallback) in
     let rows = mark_inexact e p.ctx variable rows in
     let ctx = refine e p.ctx ~flexible:p.flexible variable (VLit literal) in
-    let target = refresh e ctx p.target in
+    let target = refresh_target e ctx p.target in
     (literal, compile e { p with ctx; rows; target })
   in
   let cases =
@@ -1492,7 +1497,7 @@ and split e p (row : row) variable absurd token =
                   else ctx
                 in
                 let ctx = refine e ctx ~flexible:p.flexible variable value in
-                let target = refresh e ctx p.target in
+                let target = refresh_target e ctx p.target in
                 (* Agda splits a record with eta lazily. *)
                 let rows =
                   match datatype_of e data with

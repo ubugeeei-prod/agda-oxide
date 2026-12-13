@@ -210,7 +210,7 @@ let abstract_metas ?(depth = 0) ~arity metas term =
 
 (* A term with the metavariables that are solved replaced by what they were
    solved to. Only what stands under such a metavariable is normalized. *)
-let zonk e (ctx : ctx) term =
+let zonk ?(quote = Core.quote) e (ctx : ctx) term =
   let core = e.core in
   let rec go level env term =
     match term with
@@ -218,7 +218,7 @@ let zonk e (ctx : ctx) term =
     | Meta _ | App _ -> (
         match (fst (spine term []), term) with
         | Meta meta, _ when Core.meta_solved core meta ->
-            Core.quote core level (Core.eval core env term)
+            quote core level (Core.eval core env term)
         | _, App (fn, argument) -> App (go level env fn, go level env argument)
         | _ -> term)
     | Lam (binder, body) ->
@@ -281,7 +281,7 @@ let rescope e (ctx : ctx) ~mark generalized term =
   let outer meta = Core.eval core ctx.env (Context.meta_term ctx meta) in
   let arguments = List.rev_map (fun meta -> EApp (outer meta)) generalized in
   let rec go seen term =
-    let term = zonk e ctx term in
+    let term = zonk ~quote:Core.quote_signature e ctx term in
     match
       find_meta e
         (fun meta ->

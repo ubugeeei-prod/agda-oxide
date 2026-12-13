@@ -4,6 +4,31 @@ open Source_cases
 
 let () =
   describe "definitions" @@ fun it ->
+  it
+    "should wait for a local path's second binder before checking its endpoints"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source ?(right = "f j") ?(use = "test") domain body =
+        let result = "f ≡ (λ j → " ^ right ^ ")" in
+        {|open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+outer : (f : |}
+        ^ domain ^ ") → " ^ result
+        ^ {|
+outer f = use
+  module _ where
+  test : (λ i → f i) ≡ (λ j → |}
+        ^ right ^ ")\n  test i j = " ^ body ^ "\n  use : " ^ result
+        ^ "\n  use = " ^ use ^ "\n"
+      in
+      accepts ~bare:true ~options (source "I → Nat" "f j");
+      accepts ~bare:true ~options (source "zero ≡ zero" "f j");
+      let reject = rejects ~bare:true ~options in
+      reject (source ~use:"λ i → f" "I → Nat" "f j") "too many arguments";
+      reject (source "I → Nat" "zero") "at the endpoint i0";
+      reject (source ~right:"zero" "I → Nat" "f j") "at the endpoint i1";
+      reject (source "zero ≡ zero" "_") "unsolved metavariable");
   it "should learn a projected path family before checking a nested helper"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

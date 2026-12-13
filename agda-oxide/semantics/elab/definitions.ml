@@ -455,6 +455,17 @@ let rec define_function ?(trailing = As_written) ?written_in ?field_modules
     &&
     match Core.force e.core !target with
     | VFlex _ -> true
+    | VDef _ as path when Options.cubical e.options = `Full -> (
+        (* Untyped lambda endpoints leave the carrier open. A later use
+           can decide whether the next pattern binds an ordinary argument
+           or another interval. Retry the whole clause with its boundaries. *)
+        match (nodes, path_type e path) with
+        | { patterns = first :: second :: _; _ } :: _, Some (_, family, _, _)
+          when first.visibility = Explicit && second.visibility = Explicit -> (
+            Core.tick e.core;
+            let result = Core.apply e.core family (VRigid (ctx.level, [])) in
+            match Core.force e.core result with VFlex _ -> true | _ -> false)
+        | _ -> false)
     | VPi ({ visibility = Explicit; _ }, domain, body)
       when (match nodes with
            | { patterns = _ :: _ :: _; _ } :: _ -> true

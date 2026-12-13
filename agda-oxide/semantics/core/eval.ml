@@ -5229,7 +5229,12 @@ module Quoted = struct
 end
 
 type quote_table = Below_threshold of Quoted.policy | Sharing of Quoted.t
-type quotation = { mutable remaining : int; mutable table : quote_table }
+
+type quotation = {
+  retain_calls : bool;
+  mutable remaining : int;
+  mutable table : quote_table;
+}
 
 (* Both full readback and a predicate can share completed visits. The
    caller owns the table and decides which results to publish. *)
@@ -5261,7 +5266,11 @@ let[@inline always] share_read quotation level value (read @ local)
    absence only, so no syntax for the observed value is retained. *)
 let readback_matches st level query value =
   let quotation =
-    { remaining = Quoted.threshold; table = Below_threshold Siblings }
+    {
+      retain_calls = false;
+      remaining = Quoted.threshold;
+      table = Below_threshold Siblings;
+    }
   in
   let rec visit level value =
     match value with
@@ -5297,8 +5306,13 @@ let quote_binder st level binder closure =
     (fun tactic -> quote st level (eval st closure.env tactic))
     binder
 
+exception Escaping_argument
+
 let rec quote_shared st quotation level value =
   match value with
+  | VRigid (variable, _)
+    when quotation.retain_calls && (variable < 0 || variable >= level) ->
+      raise Escaping_argument
   | VRigid (variable, []) -> var (level - variable - 1)
   | VCon (constructor, []) when not st.rewriting.constructor_heads ->
       Con constructor
@@ -5319,9 +5333,17 @@ let rec quote_shared st quotation level value =
 and read_back st quotation level value =
   enter st;
   let term =
-    match force_for_quote st value with
-    | VCall _ -> assert false
+    match
+      match value with
+      | VCall _ when quotation.retain_calls -> value
+      | _ -> force_for_quote st value
+    with
+    | VCall (id, spine, _) ->
+        tick st;
+        quote_elims st quotation level (Def id) spine
     | VRigid (variable, spine) ->
+        if quotation.retain_calls && (variable < 0 || variable >= level) then
+          raise Escaping_argument;
         quote_elims st quotation level (var (level - variable - 1)) spine
     | VFlex (meta, spine) -> quote_elims st quotation level (Meta meta) spine
     | VDef (id, spine) | VField_transport (id, spine) | VBlocked (id, spine, _)
@@ -5385,11 +5407,40 @@ let quote st level value =
     then Below_threshold Siblings
     else Below_threshold Primary
   in
-  quote_shared st { remaining = Quoted.threshold; table } level value
+  quote_shared st
+    { retain_calls = false; remaining = Quoted.threshold; table }
+    level value
+
+(* Re-evaluate signatures after a split without losing the family
+   calls used by lossy inference. A discarded argument can mention a
+   level outside the telescope. In that case restart ordinary readback
+   without sharing entries from the speculative traversal. *)
+let quote_signature st level value =
+  if
+    st.call_inference = Lossy && st.operand_capture = None
+    && not (rewriting_active st)
+  then (
+    let depth = st.depth in
+    try
+      quote_shared st
+        {
+          retain_calls = true;
+          remaining = Quoted.threshold;
+          table = Below_threshold Siblings;
+        }
+        level value
+    with Escaping_argument ->
+      st.depth <- depth;
+      quote st level value)
+  else quote st level value
 
 let quote_faces st level value =
   quote_shared st
-    { remaining = Quoted.threshold; table = Below_threshold Faces }
+    {
+      retain_calls = false;
+      remaining = Quoted.threshold;
+      table = Below_threshold Faces;
+    }
     level value
 
 (* A named tactic is evaluated before it receives the reflected hole.

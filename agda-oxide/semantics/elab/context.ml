@@ -67,7 +67,7 @@ let context_binder (binder : binder) =
 
 (* A variable: the new slot evaluates to itself. An inaccessible slot keeps
    its de Bruijn position but is excluded from the scope of new metavariables. *)
-let bind ?(accessible = true) core ctx name binder type_ =
+let bind ?(accessible = true) ?(quote = Core.quote) core ctx name binder type_ =
   let binder = context_binder binder in
   {
     level = ctx.level + 1;
@@ -76,7 +76,7 @@ let bind ?(accessible = true) core ctx name binder type_ =
     names = name :: ctx.names;
     name_indices = push_name ctx.level name ctx.names ctx.name_indices;
     binders = binder :: ctx.binders;
-    telescope = lazy (Core.quote core ctx.level type_) :: ctx.telescope;
+    telescope = lazy (quote core ctx.level type_) :: ctx.telescope;
     bound = accessible :: ctx.bound;
   }
 
@@ -204,11 +204,13 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
     if keep_bound then ctx.bound
     else List.mapi (fun i b -> if i = index then false else b) ctx.bound
   in
-  let renew value = Core.eval core env (Core.quote core ctx.level value) in
   let recent = ctx.level - flexible in
-  let renew_recent skip values =
+  let renew_recent quote skip values =
     List.mapi
-      (fun i value -> if i < recent && i <> skip then renew value else value)
+      (fun i value ->
+        if i < recent && i <> skip then
+          Core.eval core env (quote core ctx.level value)
+        else value)
       values
   in
   (* A partial refinement can still refer to projections of the old slot.
@@ -216,8 +218,8 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
   let keep = if keep_bound then index else -1 in
   {
     ctx with
-    env = renew_recent keep env;
-    types = renew_recent (-1) ctx.types;
+    env = renew_recent Core.quote keep env;
+    types = renew_recent Core.quote_signature (-1) ctx.types;
     bound;
   }
 

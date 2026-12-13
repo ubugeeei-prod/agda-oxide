@@ -1352,15 +1352,47 @@ let export_clause_module e ~outer original token contents =
         unsupported e token
           "a named where module with a reordered dependent telescope"
     in
-    for slot = outer to original.level - 1 do
-      if slot_bound original slot then (
+    (* A case tree may split an earlier argument last, allocating its
+       fields after later binders that depend on them. Visit constructor
+       arguments in source order and abstract each live slot only once. *)
+    let seen = Array.make (original.level - outer) false in
+    let bind_slot slot =
+      if
+        slot >= outer && slot < original.level
+        && (not seen.(slot - outer))
+        && slot_bound original slot
+      then (
+        seen.(slot - outer) <- true;
         let binder = slot_binder original slot in
         let current = !selected in
         let type_ =
           Core.eval e.core current.env (rename (slot_type original slot))
         in
-        selected := Context.bind e.core current binder.name binder type_;
+        (* This telescope becomes the public signature of the helper.
+           Keep the same family calls as in the refined slot types. *)
+        selected :=
+          Context.bind ~quote:Core.quote_signature e.core current binder.name
+            binder type_;
         positions := (slot, current.level) :: !positions)
+    in
+    let rec visit = function
+      | [] -> ()
+      | value :: rest -> (
+          Core.tick e.core;
+          match value with
+          | VRigid (slot, []) ->
+              bind_slot slot;
+              visit rest
+          | VCon (_, fields) -> visit (List.rev_append fields rest)
+          | _ -> visit rest)
+    in
+    for slot = outer to original.level - 1 do
+      Core.tick e.core;
+      if slot_bound original slot then bind_slot slot
+      else
+        match slot_value original slot with
+        | VCon (_, fields) -> visit (List.rev fields)
+        | _ -> ()
     done;
     let selected = !selected in
     let arguments =
