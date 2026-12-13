@@ -85,6 +85,7 @@ type graph = {
   mutable count : int;
   edges : (int * int, edge) Hashtbl.t;
   infinity : int;
+  first_open : int;
 }
 
 (* Where the scan stands: the target node, the label so far, the argument
@@ -274,6 +275,30 @@ let rec constructor_head = function
   | Con _ -> true
   | _ -> false
 
+(* Agda's CompiledClause.Match returns a lambda for an underapplied
+   Done clause. A predicate partially applied to a record can use its
+   projections at different polarities. Normalise under the last binder
+   before scanning a constructor type. Never cross a split or unfold a
+   definition from the open block, including a signature introduced
+   before the first datatype that is absent from the dependency graph. *)
+let partial_clause e g head args =
+  let rec remaining tree args =
+    Core.tick e.core;
+    match (tree, args) with
+    | Bind (Body _), [] -> true
+    | Bind tree, _ :: rest -> remaining tree rest
+    | _ -> false
+  in
+  match head with
+  | Def id
+    when id >= 0 && id < g.first_open
+         && List.exists constructor_head args
+         && Core.rewrite_rules_for e.core id = [] -> (
+      match analysable_function e id with
+      | Some ({ builtin = None; _ }, tree) -> remaining tree args
+      | _ -> false)
+  | _ -> false
+
 (* How argument [i] of [id] occurs in it, for a definition outside the
    block being scanned. Like upstream, a projection keeps its record value
    strictly positive, and anything without known occurrences, such as a postulate or an abstract definition
@@ -353,7 +378,22 @@ and scan e g owner ctx size at term =
       scan e g owner ctx size at point
   | Var _ | Def _ | Con _ | Meta _ | App _ | Proj _ ->
       let head, arguments = Core.spine_view [] term in
-      spine e g owner ctx size at head arguments []
+      if at.site >= 0 && partial_clause e g head arguments then (
+        let depth = Core.depth e.core in
+        Core.enter e.core;
+        Fun.protect
+          ~finally:(fun () -> Core.restore_depth e.core depth)
+          (fun () ->
+            let env =
+              List.init size (fun i ->
+                  Core.tick e.core;
+                  VRigid (size - i - 1, []))
+            in
+            let fn = Core.eval e.core env term in
+            let body = Core.apply e.core fn (VRigid (size, [])) in
+            scan e g owner (Other :: ctx) (size + 1) at
+              (Core.quote e.core (size + 1) body)))
+      else spine e g owner ctx size at head arguments []
 
 and occur e g owner at = function
   | Argument position -> emit e g (node g (owner, position)) at
@@ -571,9 +611,9 @@ and scan_datatype e g id (info : datatype) written =
       match target with
       | App (App (App (App (Def path, _), family), left), right)
         when path <> id && Session.builtin e "PATHP" = Some path ->
-          (* The only admitted indices under a path are bare constructor
-             fields. Their domains were scanned above. Inspect both endpoints
-             in that context and leave the result family out. *)
+          (* Path indices are fixed fields or projections and applications
+             of earlier parameters to those fields. Their domains were
+             scanned above. Inspect both endpoints in that context. *)
           (* A function-valued line introduces a field after its interval.
              Open even a named family before checking this field, just as
              the constructor target check does. *)
@@ -778,11 +818,12 @@ and solve e members =
       Ids.replace e.session.occurrences id occurrences)
     (closure e g (List.map (fun id -> (id, arity e id)) members))
 
-and graph e members =
+and graph ?(first_open = 0) e members =
   let table = Hashtbl.create 16 in
   List.iter (fun id -> Hashtbl.replace table id ()) members;
   {
     members = table;
+    first_open;
     nodes = Hashtbl.create 64;
     keys = [||];
     count = 0;
@@ -1159,7 +1200,10 @@ let check_group e start group =
         else None)
       window
   in
-  let g = graph e (datatypes @ List.map (fun (id, _, _) -> id) functions) in
+  let g =
+    graph ~first_open:start e
+      (datatypes @ List.map (fun (id, _, _) -> id) functions)
+  in
   (* Upstream normalises constructor types before the functions of the
      group are known to terminate, so it unfolds none of them there. *)
   List.iter (fun (_, (fn : function_), _) -> fn.tree <- None) functions;

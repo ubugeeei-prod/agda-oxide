@@ -226,6 +226,63 @@ wall p r i j (i = i1) = r j
            {|wall {A} p r i j = primPOr (~ i) i {A = λ _ → A} (λ _ → p (~ j)) (λ _ → r j)
 |})
         "T is not strictly positive");
+  it
+    "should normalise an underapplied predicate before checking its record \
+     argument" (fun () ->
+      let source domain clauses =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+record R : Set₁ where
+  no-eta-equality
+  field A : Set
+        op : A → A
+open R
+module _ (r : R) where
+  Cond : %s → Set
+  %s
+  Pack : Set
+  Pack = Σ (%s) Cond
+data D : Set where
+  step : D → D
+  box : let s : R
+            s = record { A = D ; op = step }
+        in Pack s → D
+|}
+          domain clauses domain
+      in
+      accepts ~bare:true (source "A r" "Cond x = op r x ≡ x");
+      rejects ~bare:true
+        (source "A r" "Cond x = A r → Bool")
+        "to the left of an arrow in the 4th argument of Σ";
+      rejects ~bare:true
+        (source "Bool" "Cond true = Bool\n  Cond false = A r → Bool")
+        "in the first argument of Cond in the 4th argument of Σ");
+  it "should keep a predicate defined before its datatype in the mutual block"
+    (fun () ->
+      rejects ~bare:true
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+record R : Set₁ where
+  field A : Set
+        op : A → A
+open R
+mutual
+  Cond : (r : R) → A r → Set
+  Cond r x = op r x ≡ x
+  data D : Set where
+    step : D → D
+    box : let s : R
+              s = record { A = D ; op = step }
+          in Σ D (Cond s) → D
+|}
+        "in the first argument of Cond");
   it "should keep negative occurrences in a path family negative" (fun () ->
       rejects ~bare:true
         {|{-# OPTIONS --safe --cubical #-}
