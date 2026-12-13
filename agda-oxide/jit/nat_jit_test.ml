@@ -383,13 +383,68 @@ main (N.suc (N.suc n)) = N._*_ n n
           assert_eq
             ~expected:(Ok [| 3; 48; 6 |])
             (Nat_jit.batch code [| 0; 4; 1 |])));
+  let count =
+    "count : N.Nat → N.Nat\n\
+     count N.zero = 0\n\
+     count (N.suc k) = N.suc (count k)\n"
+  in
+  it "should retain earlier operands and the input across a fold" (fun () ->
+      let source =
+        count
+        ^ "choose : N.Nat → N.Nat → N.Nat\n\
+           choose N.zero y = N._-_ 10 y\n\
+           choose (N.suc k) y = N._+_ k y\n"
+        ^ main "N._+_ (N._*_ x x) (choose (count x) (N.suc x))"
+      in
+      both source (fun code ->
+          assert_eq
+            ~expected:(Ok [| 9; 15; 16785408; 3; 9 |])
+            (Nat_jit.batch code [| 0; 3; 4096; 1; 0 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code max_int)));
+  it "should only resume a successful recurrence" (fun () ->
+      let exhausted =
+        Error (Scalar.Limit "natural recursion budget exhausted")
+      in
+      both
+        ("down : N.Nat → N.Nat\ndown N.zero = 0\ndown (N.suc n) = down n\n"
+       ^ main "N.suc (down x)")
+        (fun code ->
+          assert_eq ~expected:(Ok 1) (Nat_jit.call code 4096);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4097));
+      let limit = string_of_int max_int in
+      both
+        (count ^ main ("N._+_ (count x) " ^ limit))
+        (fun code ->
+          assert_eq ~expected:(Ok max_int) (Nat_jit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4097));
+      both
+        (count ^ "discard : N.Nat → N.Nat\ndiscard _ = 12\n"
+       ^ main "discard (count x)")
+        (fun code ->
+          assert_eq ~expected:(Ok 12) (Nat_jit.call code 4096);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4097));
+      both
+        ("twice : N.Nat → N.Nat\n\
+          twice N.zero = 1\n\
+          twice (N.suc k) = N._*_ 2 (twice k)\n" ^ main "N._*_ (twice x) 0")
+        (fun code ->
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.batch code [| 61; 62 |])));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
           match prepare true body with
           | Error (Scalar.Unsupported_entry _) -> ()
-          | _ -> Test.fail "unexpected runtime entry")
+          | _ -> Test.fail ("unexpected runtime entry in " ^ body))
         [
+          count ^ main "N._+_ (count x) (count 1)";
+          count ^ main "count (count x)";
+          count
+          ^ "outer : N.Nat → N.Nat\n\
+             outer N.zero = 1\n\
+             outer (N.suc n) = count n\n" ^ main "outer x";
           "move : N.Nat → N.Nat → N.Nat\n\
            move a N.zero = a\n\
            move a (N.suc k) = N.suc (move (N.suc a) k)\n" ^ main "move 0 x";
@@ -412,8 +467,6 @@ main (N.suc (N.suc n)) = N._*_ n n
            main N.zero = main 0\n\
            main (N.suc x) = N.suc (main x)\n";
           "{-# NON_TERMINATING #-}\nmain : N.Nat → N.Nat\nmain n = main n\n";
-          "down : N.Nat → N.Nat\ndown N.zero = 0\ndown (N.suc n) = down n\n"
-          ^ main "N.suc (down x)";
           "postulate unknown : N.Nat\n\
            main : N.Nat → N.Nat\n\
            main N.zero = 0\n\

@@ -19,6 +19,8 @@ let () =
         [
           [ "--check" ];
           [ "--partial"; "--check" ];
+          [ "--seed"; "--check" ];
+          [ "--resume"; "--check" ];
           [ "--primitive"; "--check" ];
           [ "--fixed"; "--check" ];
         ]);

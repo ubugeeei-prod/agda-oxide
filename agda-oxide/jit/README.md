@@ -229,6 +229,26 @@ Both backends supply the exponent at runtime. The same commands then
 print 1, 4, 8 and 32768. The forms `main n = pow 2 n` and
 `main = λ n → pow 2 n` produce [the same code](../../.x/bench/history/2026_12_14_unary_bodies/README.md).
 
+### Using a recursive result
+
+The entry can continue computing after one direct call to a recursive
+helper. For example, replace the last clause of `power.agda` with
+
+```agda
+main n = N._+_ n (pow 2 n)
+```
+
+Both `ag2o run --nat 0,2,10 power.agda` and the executable from
+`ag2o build --nat -o power power.agda` on `0,2,10` print 1, 6 and 1034.
+The entry can use the original input, earlier arithmetic results and
+the helper's answer together. It can also call an earlier nonrecursive
+function with that answer. If the loop exhausts its budget or overflows,
+execution skips the remaining expression and rejects the batch. Two
+recursive calls in the entry and calls inside a helper's case split
+remain unsupported.
+
+[Exit model](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_loop_result/README.md)
+
 ## Generating code during checking
 
 `ag2o check --eval-mode reference|cached|native|projection FILE` selects an

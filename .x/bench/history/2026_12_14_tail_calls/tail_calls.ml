@@ -11,6 +11,19 @@ main : N.Nat → N.Nat
 main n = sum 0 n
 |}
 
+let offset call =
+  Source.of_string
+    ({|module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat → N.Nat
+sum a N.zero = a
+sum a (N.suc n) = sum (N._+_ a (N.suc n)) n
+
+main : N.Nat → N.Nat
+main n = |}
+   ^ call ^ "\n")
+
 let partial =
   Source.of_string
     {|module sample where
@@ -50,6 +63,8 @@ main n = series 1 n 0
 let () =
   let source, args =
     match Array.to_list Sys.argv with
+    | _ :: "--seed" :: args -> (offset "sum n (N._-_ n 1)", args)
+    | _ :: "--resume" :: args -> (offset "N._+_ n (sum 0 (N._-_ n 1))", args)
     | _ :: "--partial" :: args -> (partial, args)
     | _ :: "--primitive" :: args -> (primitive, args)
     | _ :: "--fixed" :: args -> (fixed, args)
@@ -108,4 +123,6 @@ let () =
           [ true; false ]
       done
   | _ ->
-      invalid_arg "usage: tail_calls [--primitive|--fixed|--partial] [--check]"
+      invalid_arg
+        "usage: tail_calls [--primitive|--fixed|--partial|--seed|--resume] \
+         [--check]"

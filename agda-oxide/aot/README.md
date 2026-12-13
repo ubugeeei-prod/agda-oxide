@@ -40,7 +40,9 @@ and unary AOT entry share the same lowering, including nested cases.
 Exceeding the per-input recursion limit returns −2. See the
 [Fibonacci](../jit/README.md#runtime-tail-calls),
 [factorial](../jit/README.md#primitive-recursion) and
-[power](../jit/README.md#fixed-parameters) examples.
+[power](../jit/README.md#fixed-parameters) examples. The entry can also
+[use a recursive result](../jit/README.md#using-a-recursive-result) in
+further arithmetic or a call to a nonrecursive helper.
 Use `ag2o dump clif --nat cases.agda` to inspect the verified unary function.
 
 [Batch measurements](../../.x/bench/history/2026_12_14_unary_object/README.md)

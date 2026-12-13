@@ -1010,6 +1010,61 @@ int main(void) {
          agx_entry_nat(INT64_MAX) != -1 || agx_entry_nat(INT64_MAX / 2) != -1;
 }
 |});
+  it "should preserve loop results and failures through scalar continuations"
+    (fun () ->
+      let check body successes overflow =
+        let input =
+          {|module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat → N.Nat
+sum a N.zero = a
+sum a (N.suc n) = sum (N._+_ a (N.suc n)) n
+
+finish : N.Nat → N.Nat
+finish x = N._+_ 4611686018427387900 x
+
+main : N.Nat → N.Nat
+main n = |}
+          ^ body ^ "\n"
+        in
+        Exec.with_directory (fun directory ->
+            let program = Filename.concat directory "continuation" in
+            ignore
+              (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+            let batch code args expected =
+              let jit =
+                run_with_exit ~input code [ "run"; "--nat"; args; "-" ]
+              in
+              let aot = Exec.run [ program; args ] in
+              require (aot.status = Exec.Exited code) aot.stderr;
+              equal_string ~expected jit.stdout;
+              equal_string ~expected aot.stdout
+            in
+            batch 0
+              (String.concat ","
+                 (List.map (fun (n, _) -> string_of_int n) successes))
+              (String.concat ""
+                 (List.map (fun (_, x) -> Printf.sprintf "%d\n" x) successes));
+            batch 1 ("0," ^ string_of_int overflow) "";
+            batch 3 "0,4097" "");
+        let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
+        let checks =
+          List.map
+            (fun (n, x) ->
+              Printf.sprintf "  if (agx_entry_nat(%d) != %d) return 1;\n" n x)
+            ((4097, -2) :: (overflow, -1) :: successes)
+        in
+        check_object obj.stdout
+          ("#include <stdint.h>\n\
+            extern int64_t agx_entry_nat(int64_t);\n\
+            int main(void) {\n" ^ String.concat "" checks ^ "  return 0;\n}\n")
+      in
+      check "N._+_ n (sum 0 n)"
+        [ (0, 0); (1, 2); (4096, 8394752); (10, 65) ]
+        max_int;
+      check "finish (sum 0 n)" [ (0, max_int - 3); (2, max_int) ] 3;
+      check "N._*_ (sum 0 n) 0" [ (0, 0); (4096, 0) ] max_int);
   it "should discard overflow in an unselected nested natural case" (fun () ->
       let input =
         {|{-# OPTIONS --safe --without-K #-}

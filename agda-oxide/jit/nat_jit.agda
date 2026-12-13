@@ -450,3 +450,83 @@ module Power = Fixed (push 3 empty) empty (λ _ → result 1)
 power-example : E._≡_ (bottom-up Power.seed Power.update 3 3)
                        (stopped (represented 27))
 power-example = E.refl
+
+-- A scalar suffix consumes a successful helper result. Expose the control
+-- decision so a skipped suffix is distinct from running it and ignoring it.
+Suffix : Set
+Suffix = N.Nat → Trace
+
+data Exit : Set where
+  return-overflow return-exhausted : Exit
+  enter : Trace → Exit
+
+dispatch : Suffix → LoopOutcome → Exit
+dispatch _ (stopped overflow) = return-overflow
+dispatch _ exhausted = return-exhausted
+dispatch suffix (stopped (represented n)) = enter (suffix n)
+
+retire : Exit → LoopOutcome
+retire return-overflow = stopped overflow
+retire return-exhausted = exhausted
+retire (enter t) = stopped (finish (collect B.false t))
+
+after-call : Suffix → LoopOutcome → LoopOutcome
+after-call _ (stopped overflow) = stopped overflow
+after-call _ exhausted = exhausted
+after-call suffix (stopped (represented n)) = stopped (reference (suffix n))
+
+suffix-preserves : (suffix : Suffix) (out : LoopOutcome) →
+  E._≡_ (retire (dispatch suffix out)) (after-call suffix out)
+suffix-preserves _ (stopped overflow) = E.refl
+suffix-preserves _ exhausted = E.refl
+suffix-preserves suffix (stopped (represented n))
+  rewrite initial (suffix n) = E.refl
+
+tail-suffix : (suffix : Suffix) (fuel : N.Nat) (step : Args → Transfer)
+              (emit : Args → TailRegisters) → Agrees step emit → (args : Args) →
+  E._≡_ (retire (dispatch suffix (tail-native fuel emit args)))
+         (after-call suffix (tail-reference fuel step args))
+tail-suffix suffix fuel step emit agrees args
+  rewrite tail-preserves fuel step emit agrees args =
+  suffix-preserves suffix (tail-reference fuel step args)
+
+fold-suffix : (suffix : Suffix) (z : Trace) (step : Step) (fuel n : N.Nat) →
+  AtMost n fuel →
+  E._≡_ (retire (dispatch suffix (bottom-up z step fuel n)))
+         (after-call suffix (stopped (recursive z step n)))
+fold-suffix suffix z step fuel n fits
+  rewrite bottom-up-preserves z step fuel n fits =
+  suffix-preserves suffix (stopped (recursive z step n))
+
+-- Even when the last step overflows, a short run never enters the suffix.
+skip-timeout : (suffix : Suffix) (out : Outcome) →
+  E._≡_ (retire (dispatch suffix (timeout out))) (timeout out)
+skip-timeout _ overflow = E.refl
+skip-timeout _ (represented _) = E.refl
+
+short-suffix : (suffix : Suffix) (z : Trace) (step : Step) (fuel n : N.Nat) →
+  AtMost (N.suc fuel) n →
+  E._≡_ (retire (dispatch suffix (bottom-up z step fuel n)))
+         (timeout (recursive z step (N.suc fuel)))
+short-suffix suffix z step fuel n short
+  rewrite bottom-up-short z step fuel n short =
+  skip-timeout suffix (recursive z step (N.suc fuel))
+
+-- Neither early exit reaches the suffix, even for a suffix like 0 * x
+-- that would discard its input. Failure has priority over a pending repeat.
+skip-overflow : (suffix : Suffix) (fuel : N.Nat) (emit : Args → TailRegisters)
+                (next : Args) (n : N.Nat) (repeat : B.Bool) →
+  E._≡_ (dispatch suffix (loop fuel emit (frame next n B.true repeat)))
+         return-overflow
+skip-overflow suffix fuel emit next n repeat
+  rewrite failure-first fuel emit next n repeat = E.refl
+
+skip-exhausted : (suffix : Suffix) (emit : Args → TailRegisters)
+                 (next : Args) (n : N.Nat) →
+  E._≡_ (dispatch suffix (loop N.zero emit (frame next n B.false B.true)))
+         return-exhausted
+skip-exhausted _ _ _ _ = E.refl
+
+increment-power : E._≡_ (retire (dispatch (λ x → result (N.suc x))
+  (bottom-up Power.seed Power.update 3 3))) (stopped (represented 28))
+increment-power = E.refl
