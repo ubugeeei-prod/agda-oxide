@@ -401,6 +401,7 @@ Cubical/HITs/Wedge/Base.agda
 Cubical/HITs/Wedge/Properties.agda
 Cubical/Homotopy/Base.agda
 Cubical/Homotopy/Loopspace.agda
+Cubical/Homotopy/MayerVietorisCofiber.agda
 Cubical/Homotopy/Prespectrum.agda
 Cubical/Homotopy/Serre/PointedHITs.agda
 Cubical/Homotopy/Serre/Pullback/IsPullback.agda
