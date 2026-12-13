@@ -5,6 +5,9 @@
 [Projected paths](history/2026_12_13_projected_paths/README.md)
 checks 413 upstream roots including queues, James and M-types.
 
+[Sharing dependent arguments in Woset](history/2026_12_13_woset_arguments/README.md)
+compares fresh and original arguments before the first costly assignment.
+
 [Queues and coalgebras](history/2026_12_13_queue_coalg/README.md)
 checks 403 upstream sources including six new roots.
 

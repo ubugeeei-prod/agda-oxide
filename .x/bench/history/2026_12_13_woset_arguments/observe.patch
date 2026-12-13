@@ -1,0 +1,227 @@
+diff --git a/agda-oxide/semantics/elab/heads.ml b/agda-oxide/semantics/elab/heads.ml
+index 89841429..779c618f 100644
+--- a/agda-oxide/semantics/elab/heads.ml
++++ b/agda-oxide/semantics/elab/heads.ml
+@@ -476,10 +476,222 @@ let check_fixed_parameters e ctx token fixed expected =
+   in
+   go fixed expected
+
++(* Disposable observation of WosetPath at Simulation.agda:694.
++   Do not install an assignment. Only evaluate inside private forks. *)
++let observe_domain e ctx input ty expected =
++  let core = e.core in
++  let shape label live value =
++    let buckets = Array.make 16384 [] and nodes = ref 0 and visits = ref 0 in
++    let closures = ref 0
++    and slots = ref 0
++    and used = ref 0
++    and fallback = ref 0 in
++    let rec go depth value =
++      incr visits;
++      if !visits > 1_000_000 || depth > 2048 then failwith "graph limit";
++      let slot = Hashtbl.hash_param 240 256 value land 16383 in
++      let chain = buckets.(slot) in
++      if not (List.exists (fun v -> v == value) chain) then (
++        if List.length chain >= 8192 then failwith "bucket limit";
++        buckets.(slot) <- value :: chain;
++        incr nodes;
++        let visit = go (depth + 1) in
++        let spine = List.iter (function EApp v -> visit v | EProj _ -> ()) in
++        let env (b : binder) (c : closure) =
++          incr closures;
++          let mask =
++            match (b.tactic, b.transport_levels) with
++            | None, (Unknown_levels | Closed_levels _) ->
++                Core.closure_slots c.body
++            | _ -> -1
++          in
++          if mask = -1 then incr fallback;
++          List.iteri
++            (fun i v ->
++              incr slots;
++              if mask = -1 || (i < Sys.int_size - 1 && mask land (1 lsl i) <> 0)
++              then (
++                incr used;
++                visit v)
++              else if not live then visit v)
++            c.env
++        in
++        match value with
++        | VRigid (_, s) | VDef (_, s) | VFlex (_, s) | VBlocked (_, s, _) ->
++            spine s
++        | VCon (_, fs) -> List.iter visit fs
++        | VLam (b, c) -> env b c
++        | VPi (b, t, c) ->
++            visit t;
++            env b c
++        | VLevel (_, xs) -> List.iter (fun (v, _) -> visit v) xs
++        | VSort (VUniverse v | VProposition v | VStrict v) -> visit v
++        | VSort _ | VLit _ -> ())
++    in
++    go 0 value;
++    Printf.eprintf "graph,%s,%d,%d,%d,%d,%d,%d\n%!" label !nodes !visits
++      !closures !slots !used !fallback
++  in
++  let probe name action =
++    let cap = 1_000_000 in
++    let st = Core.fork core ~fuel:cap in
++    let result =
++      try Core.with_record_lines st (fun () -> action st) with
++      | Resource_exhausted Steps -> "steps"
++      | Resource_exhausted Depth -> "depth"
++    in
++    Printf.eprintf "probe,%s,%s,%d\n%!" name result
++      (cap - Core.remaining_steps st)
++  in
++  let rec peel n = function
++    | Bind t when n > 0 -> peel (n - 1) t
++    | Body t when n = 0 -> t
++    | _ -> failwith "unexpected case tree"
++  in
++  let body id n =
++    match Core.global core id with
++    | {
++     sealed = false;
++     definition = Function { tree = Some t; builtin = None; _ };
++     _;
++    } ->
++        peel n t
++    | _ -> failwith "unavailable tree"
++  in
++  let rec size = function
++    | App (f, x) -> 1 + size f + size x
++    | Def _ | Var _ | Meta _ -> 1
++    | _ -> failwith "unexpected syntax"
++  in
++  match (input, ty, expected) with
++  | ( App
++        ( App
++            ( App (App (Def id, l), l'),
++              (App ((App (App (App (Def down, _), _), _) as prefix), q) as m) ),
++          n ),
++      VDef
++        ( _,
++          _
++          :: EApp
++               (VPi
++                 ( _,
++                   (VDef
++                      ( _,
++                        EApp
++                          (VLam
++                            ( _,
++                              { body = lam; env = n0 :: m0 :: l20 :: l10 :: _ }
++                            ))
++                        :: _ ) as domain),
++                   _ ))
++          :: _ ),
++      VDef (_, _ :: EApp (VPi (_, VFlex (meta, spine), _)) :: _) )
++    when Core.short_name (Core.global core id).name = "WosetPath"
++         && Core.full_context ctx.level spine ->
++      let a =
++        match (Core.global core id).type_ with
++        | Pi (_, _, Pi (_, _, Pi (_, _, Pi (_, _, App (App (_, a), _))))) -> a
++        | _ -> failwith "signature"
++      in
++      let owner =
++        match a with
++        | App
++            ( App
++                ( App (App (App (App (Def head, Var 3), Var 2), Var 3), Var 2),
++                  Var 1 ),
++              Var 0 ) ->
++            head
++        | _ -> failwith "template"
++      in
++      (match body owner 6 with
++      | App (_, Lam (_, source)) when source == lam -> ()
++      | _ -> failwith "domain closure");
++      let q0 =
++        match (m0, body down 4) with
++        | ( VCon
++              (_, [ _; VDef (_, EApp (VLam (_, { body; env = q0 :: _ })) :: _) ]),
++            App (App (Con _, App (_, Lam (_, source))), _) )
++          when body == source ->
++            q0
++        | _ -> failwith "initial segment closure"
++      in
++      let args = [ n; m; l'; l ] in
++      let rec replace = function
++        | Var i -> List.nth args i
++        | Def _ as t -> t
++        | App (f, x) -> App (replace f, replace x)
++        | _ -> failwith "unexpected binder"
++      in
++      let compact = replace a in
++      Printf.eprintf "site,%d,%d,%d,%d,%d,%d\n%!" meta ctx.level
++        (Core.solved_count core) (size input) (size a) (size compact);
++      shape "domain" false domain;
++      shape "live" true domain;
++      shape "M" false m0;
++      shape "N" false n0;
++      shape "q" false q0;
++      let run name f =
++        probe name (fun st ->
++            ignore (f st);
++            "done")
++      in
++      let instantiate st env = Core.force st (Core.eval st env a) in
++      let compare st v =
++        string_of_bool (Core.convertible st ctx.level domain v)
++      in
++      let rebuild st = Core.eval_application st ctx.env prefix q0 [] in
++      run "q" (fun st -> Core.eval st ctx.env q);
++      run "M" (fun st -> Core.eval st ctx.env m);
++      run "N" (fun st -> Core.eval st ctx.env n);
++      run "M_from_q" rebuild;
++      let ready = ref [] in
++      run "args" (fun st -> ready := List.map (Core.eval st ctx.env) args);
++      let n1, m1, l21, l11 =
++        match !ready with
++        | [ a; b; c; d ] -> (a, b, c, d)
++        | _ -> failwith "arguments"
++      in
++      run "instantiate" (fun st -> instantiate st !ready);
++      let test name env =
++        probe name (fun st -> compare st (instantiate st env))
++      in
++      test "fresh" !ready;
++      test "keep_levels" [ n1; m1; l20; l10 ];
++      test "keep_N" [ n0; m1; l21; l11 ];
++      test "keep_M" [ n1; m0; l21; l11 ];
++      test "keep_M_N" [ n0; m0; l21; l11 ];
++      test "keep_all" [ n0; m0; l20; l10 ];
++      probe "keep_q" (fun st ->
++          compare st (instantiate st [ n1; rebuild st; l21; l11 ]));
++      probe "same_inputs" (fun st ->
++          let first = instantiate st !ready in
++          let second = instantiate st !ready in
++          string_of_bool (Core.convertible st ctx.level first second));
++      let rec wrap n t =
++        if n = 0 then t else wrap (n - 1) (Lam (Core.solution_binder, t))
++      in
++      let wrapped = wrap ctx.level compact in
++      let apply st =
++        Core.force st
++          (Core.apply_all st (Core.eval st [] wrapped) (List.rev ctx.env))
++      in
++      run "apply" apply;
++      probe "apply_read" (fun st -> compare st (apply st));
++      probe "pending" (fun st ->
++          string_of_bool
++            (Core.readback_has_meta st ctx.level
++               (fun m -> not (Ids.mem e.session.kept_types m))
++               domain));
++      run "quote" (fun st -> Core.quote st ctx.level domain);
++      run "rename" (fun st -> Core.rename_full st meta ctx.level domain)
++  | _ -> ()
++
+ let check_implicit e ctx token term type_ expected =
+   let #(term, type_, pending) =
+     insert_hidden ~delay_erased:true e ctx [] term type_
+   in
++  if token = 11776 && Core.meta_count e.core > 60000 then
++    observe_domain e ctx term type_ expected;
+   Sizes.subtype ~value:(lazy (eval e ctx term)) e ctx token type_ expected;
+   (match pending with
+   | [] -> ()
