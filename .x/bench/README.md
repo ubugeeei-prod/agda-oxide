@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Ordinal.Base](history/2026_12_14_ordinal_base/README.md) brings Cubical to 774 of 1,257 files after checking all 76 definitions in four modes.
+
 [Sequences and arithmetic](history/2026_12_14_library_sequences/README.md) added 99 checked files, bringing the 47-project total to 2,205.
 
 [Infixes inside reasoning steps](history/2026_12_14_infix_steps/README.md) let all 112 definitions of `order-theory.join-semilattices` check.

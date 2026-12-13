@@ -488,10 +488,8 @@ let check_fibrant_split e (p : Session.problem) variable data token =
          | Core.VUniverse _ | Core.VOmega _ -> true
          | _ -> false)
   then (
-    let permitted ~domain type_ =
-      match
-        Option.map (Core.force e.core) (Session.type_of e p.Session.ctx type_)
-      with
+    let permitted ctx ~domain type_ =
+      match Option.map (Core.force e.core) (Session.type_of e ctx type_) with
       | Some
           (Core.VSort
             ( Core.VUniverse _ | Core.VOmega _ | Core.VProposition _
@@ -548,12 +546,28 @@ let check_fibrant_split e (p : Session.problem) variable data token =
              ^ Session.show e p.ctx (Context.slot_type p.ctx variable)
              ^ " unless " ^ target ^ " is also fibrant" ))
     in
-    if not (permitted ~domain:false p.target || pending_binder ()) then
-      reject "target type";
+    (* A level metavariable in the codomain can block the exact sort of
+       a Pi. Two ordinary fibrant sorts still form a fibrant function
+       type at every level, including a dependent omega. The interval
+       domain exception does not extend to an unknown codomain level. *)
+    let fibrant_function () =
+      match Core.force e.core p.target with
+      | Core.VPi (binder, domain, body)
+        when permitted p.ctx ~domain:false domain ->
+          let inner = Session.bind e p.ctx "" binder domain in
+          permitted inner ~domain:false
+            (Core.instantiate e.core body (Core.VRigid (p.ctx.level, [])))
+      | _ -> false
+    in
+    if
+      not
+        (permitted p.ctx ~domain:false p.target
+        || pending_binder () || fibrant_function ())
+    then reject "target type";
     let rec check count = function
       | ty :: rest when count > 0 ->
           Core.tick e.core;
-          if not (permitted ~domain:true ty) then
+          if not (permitted p.ctx ~domain:true ty) then
             reject ("context type " ^ Session.show e p.ctx ty);
           check (count - 1) rest
       | _ -> ()

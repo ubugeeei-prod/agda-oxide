@@ -154,6 +154,32 @@ law : (p : pt ≡ pt) → |}
       in
       accepts ~bare:true ~options (source "refl ≡ p");
       rejects ~bare:true ~options (source "p ≡ refl") "at the endpoint i0");
+  it "should split into a fibrant function before inferring its result level"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source sort domain =
+        Printf.sprintf
+          {|import Agda.Primitive as P
+open import Agda.Builtin.Bool using (Bool; true; false)
+
+data Box (ℓ : P.Level) : %s ℓ where
+  box : Box ℓ
+
+use : ∀ {ℓ} → (Bool → %s → Box ℓ) → Bool
+use f = true
+
+small : Box P.lzero
+small = box
+
+test : Bool
+test = use (λ { true → λ _ → small ; false → λ _ → small })
+|}
+          sort domain
+      in
+      accepts ~bare:true ~options (source "Set" "Bool");
+      List.iter
+        (fun s -> rejects ~bare:true ~options s "Cannot eliminate fibrant type")
+        [ source "P.SSet" "Bool"; source "Set" "P.SSet" ]);
   it "should infer a local split motive before checking its fibrancy" (fun () ->
       let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
       let source target first rest =
