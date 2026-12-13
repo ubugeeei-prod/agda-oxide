@@ -71,6 +71,7 @@ let solution_erasure ~index e ctx position expected solution =
     Core.tick core;
     Core.enter core;
     (match Core.force core value with
+    | VCall _ -> assert false
     | VDef (id, _) when id = Core.erased -> ()
     | VDef (id, spine) ->
         name ~position id;

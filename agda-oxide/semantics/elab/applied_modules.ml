@@ -189,7 +189,7 @@ let alias e token ~namespace contents =
   in
   copy (qualified e namespace) contents
 
-let register_copy e ~member ~copy =
+let register_copy e ~member ~copy ~prefix ~consumed ~(last_variable @ local) =
   record_copy e.session copy member;
   (match record_origin e member with
   | Some record -> Ids.replace e.session.applied_records copy record
@@ -206,7 +206,20 @@ let register_copy e ~member ~copy =
   if
     (not (Options.projection_like e.options))
     || Ids.mem e.session.not_projection_like member
-  then Ids.replace e.session.not_projection_like copy ()
+  then Ids.replace e.session.not_projection_like copy ();
+  if not (Ids.mem e.session.irrelevant copy || Ids.mem e.session.seals copy)
+  then
+    (* [copyDef] keeps a projection until its principal argument is
+       consumed, including when that argument is the very last variable
+       we abstract again. Otherwise consider the copy's new telescope. *)
+    (Core.global e.core copy).projection_status <-
+      (match Core.projection_position e.core member with
+      | Some position
+        when consumed <= position
+             || (consumed = position + 1 && prefix > 0 && last_variable ()) ->
+          Core.Projection_at (prefix + position - consumed)
+      | _ when Ids.mem e.session.not_projection_like copy -> Core.No_projection
+      | _ -> Core.Projection_candidate)
 
 (* A named application puts the copy in its new namespace. Renaming changes
    the spelling in scope, while quotation shows the copied member's original
@@ -355,7 +368,9 @@ let instance_application e namespace (ctx : ctx) token
               if count = 0 then tree else bound (count - 1) (Bind tree)
             in
             install e copy (bound ctx.level (Body term));
-            register_copy e ~member ~copy;
+            let consumed = min member_prefix ctx.level in
+            register_copy e ~member ~copy ~prefix:ctx.level ~consumed
+              ~last_variable:(fun () -> ctx.level = consumed);
             Instances.register_copy e token ~prefix:ctx.level ~member ~copy;
             (* The record value is an instance argument: the copy projects. *)
             (match projection_site e member with
@@ -594,7 +609,10 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                  including inside a local block that hides the pending list. *)
               if e.pending <> [] || e.nesting > 0 then
                 e.group <- (copy, token) :: e.group;
-              register_copy e ~member ~copy;
+              register_copy e ~member ~copy ~prefix:ctx.level ~consumed
+                ~last_variable:(fun () ->
+                  if count = 0 then ctx.level = consumed
+                  else List.nth_opt given (count - 1) = Some (Var 0));
               Instances.register_copy e token ~prefix:ctx.level ~member ~copy;
               (match (site, Ids.find_opt e.session.field_scoped member) with
               | Some (origin, position), _ when position >= consumed ->

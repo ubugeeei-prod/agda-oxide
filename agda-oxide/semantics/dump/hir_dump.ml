@@ -270,6 +270,7 @@ let rec value out depth (node : Core.value) =
   visit out depth;
   let child = depth + 1 in
   match node with
+  | VCall (_, _, result) -> value out child result
   | VRigid (level, spine) ->
       numbered out "^" level;
       eliminations out child spine

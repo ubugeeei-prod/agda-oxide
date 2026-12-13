@@ -1,8 +1,8 @@
-ex01_same_head	accept	unsupported	ch39_lossy_unification/ex01_same_head.agda:1:1: typing: unsupported: option --lossy-unification
-ex02_constant_function	accept	unsupported	ch39_lossy_unification/ex02_constant_function.agda:1:1: typing: unsupported: option --lossy-unification
+ex01_same_head	accept	accepted
+ex02_constant_function	accept	accepted
 ex03_constant_function_default	reject	rejected	ch39_lossy_unification/ex03_constant_function_default.agda:19:10: typing: unsolved metavariable: this implicit argument cannot be inferred
-ex04_lossy_commits_early	reject	unsupported	ch39_lossy_unification/ex04_lossy_commits_early.agda:1:1: typing: unsupported: option --lossy-unification
+ex04_lossy_commits_early	reject	rejected	ch39_lossy_unification/ex04_lossy_commits_early.agda:21:14: typing: 1 ≡ 1 !=< 1 ≡ 2
 ex05_default_finds_solution	accept	accepted
 ex06_injective_for_inference	accept	unsupported	ch39_lossy_unification/ex06_injective_for_inference.agda:15:1: typing: unsupported: pragma INJECTIVE_FOR_INFERENCE
-ex07_bit_vectors	accept	unsupported	ch39_lossy_unification/ex07_bit_vectors.agda:1:1: typing: unsupported: option --lossy-unification
+ex07_bit_vectors	accept	accepted
 ex08_bit_vectors_default	reject	rejected	ch39_lossy_unification/ex08_bit_vectors_default.agda:30:7: typing: unsolved metavariable: this implicit argument cannot be inferred

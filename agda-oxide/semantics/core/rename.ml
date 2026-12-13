@@ -290,7 +290,11 @@ let rec reject_occurrence st = function
 let rec rename_with st meta domain codomain (inverse @ local) value =
   enter st;
   let term =
-    match force_for_quote st value with
+    match
+      match value with
+      | VCall _ when st.lossy -> value
+      | _ -> force_for_quote st value
+    with
     | VRigid (variable, spine) -> (
         match rigid_position domain codomain inverse variable with
         | This position when position = repeated -> raise Exit
@@ -342,7 +346,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         with
         | This position -> Var (domain - position - 1)
         | Null -> flexible st meta domain codomain inverse (Meta other) spine)
-    | VBlocked (id, spine, _) ->
+    | VCall (id, spine, _) | VBlocked (id, spine, _) ->
         flexible st meta domain codomain inverse (Def id) spine
     | VDef (id, spine)
       when st.faces.path >= 0 && id <> erased && awaits_arguments st id ->

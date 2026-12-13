@@ -519,6 +519,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
     | Some _ -> Parse.preamble file
     | None -> Parse.declarations file);
   e.core.level_universe <- Options.level_universe e.options;
+  e.core.lossy <- Options.lossy_unification e.options;
   e.core.max_inversion_depth <- Options.inversion_max_depth e.options;
   (if Options.import_sorts e.options then
      (* The implicit open gives access to the full qualified module and only
@@ -617,6 +618,7 @@ and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
   let origin = Core.origin core in
   (* The imported module shares the core but reduces sorts in its own mode. *)
   let level_universe = core.level_universe in
+  let lossy = core.lossy in
   let rewriting = core.rewriting in
   core.rewriting <- Core.no_rewriting;
   let max_inversion_depth = core.max_inversion_depth in
@@ -641,6 +643,7 @@ and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
         session.view <- outer;
         core.postponed <- pending;
         core.level_universe <- level_universe;
+        core.lossy <- lossy;
         (* After the check, the root module's rules stay in use. *)
         if not root then core.rewriting <- rewriting;
         core.max_inversion_depth <- max_inversion_depth;
@@ -814,6 +817,7 @@ let check session ~load ?solve ?observe ?(library = No_library) ~path
   in
   Hashtbl.replace session.modules name (Checked interface);
   session.core.level_universe <- Options.level_universe interface.options;
+  session.core.lossy <- Options.lossy_unification interface.options;
   session.core.max_inversion_depth <-
     Options.inversion_max_depth interface.options;
   interface.warnings

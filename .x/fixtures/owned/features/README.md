@@ -54,7 +54,7 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch36_modalities`](ch36_modalities/README.md) — Modalities | 11 | 6 | 5 | 2 | 1 | 8 |  |  |  |  |
 | [`ch37_polarity`](ch37_polarity/README.md) — Polarity Annotations | 14 | 5 | 9 |  |  | 14 |  |  |  |  |
 | [`ch38_instancearguments`](ch38_instancearguments/README.md) — Instance Arguments | 22 | 13 | 9 | 13 | 9 |  |  |  |  |  |
-| [`ch39_lossy_unification`](ch39_lossy_unification/README.md) — Lossy Unification | 8 | 5 | 3 | 1 | 2 | 5 |  |  |  |  |
+| [`ch39_lossy_unification`](ch39_lossy_unification/README.md) — Lossy Unification | 8 | 5 | 3 | 4 | 3 | 1 |  |  |  |  |
 | [`ch40_rewriting`](ch40_rewriting/README.md) — Rewriting | 16 | 9 | 7 | 7 | 6 | 3 |  |  |  |  |
 | [`ch41_pragmas`](ch41_pragmas/README.md) — Pragmas | 19 | 10 | 9 | 6 | 7 | 6 |  |  |  |  |
 | [`ch42_coinduction`](ch42_coinduction/README.md) — Coinduction | 20 | 12 | 8 | 12 | 8 |  |  |  |  |  |
@@ -66,7 +66,7 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch48_flat`](ch48_flat/README.md) — Flat Modality | 12 | 7 | 5 |  |  | 12 |  |  |  |  |
 | [`ch49_reflection`](ch49_reflection/README.md) — Reflection | 34 | 19 | 15 | 18 | 13 | 3 |  |  |  |  |
 | [`ch50_foreign_function_interface`](ch50_foreign_function_interface/README.md) — Foreign Function Interface | 16 | 14 | 2 | 14 | 2 |  |  |  |  |  |
-| **Total** | 1067 | 606 | 461 | 554 | 427 | 84 |  |  | 2 |  |
+| **Total** | 1067 | 606 | 461 | 557 | 428 | 80 |  |  | 2 |  |
 
 ## Wrongly accepted (known)
 

@@ -55,6 +55,7 @@ val auto_inline : t -> bool
 (** Whether to inline nonduplicating single bodies with unused parameters. *)
 
 val level_universe : t -> bool
+val lossy_unification : t -> bool
 val universe_polymorphism : t -> bool
 
 val import_sorts : t -> bool

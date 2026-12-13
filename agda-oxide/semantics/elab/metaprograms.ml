@@ -1384,6 +1384,7 @@ and mentions_stand_in r value =
   let rec go value =
     tick e.core;
     match Core.force e.core value with
+    | VCall _ -> assert false
     | VDef (id, _) when id = Core.erased -> true
     | VRigid (_, spine)
     | VFlex (_, spine)

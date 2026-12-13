@@ -186,7 +186,7 @@ let () =
       assert_eq ~expected:None (unsupported [ "--no-import-sorts" ]);
       assert_eq ~expected:(Some "--no-load-primitives")
         (unsupported [ "--no-load-primitives" ]);
-      assert_eq ~expected:(Some "--lossy-unification")
+      assert_eq ~expected:None
         (unsupported [ "--experimental-lossy-unification" ]);
       assert_eq ~expected:None (unsupported [ "--cubical" ]);
       assert_eq ~expected:None (unsupported [ "--erased-cubical --two-level" ]);
@@ -215,7 +215,7 @@ let () =
       assert_eq ~expected:(Some "--erase-record-parameters")
         (unsupported [ "--erase-record-parameters" ]);
       assert_eq ~expected:(Some "--cohesion") (unsupported [ "--flat-split" ]);
-      assert_eq ~expected:(Some "--lossy-unification")
+      assert_eq ~expected:None
         (unsupported
            [ "--no-require-unique-meta-solutions --lossy-unification" ]);
       assert_eq ~expected:None (unsupported [ "--instance-search-depth 10" ]);
@@ -254,6 +254,7 @@ let () =
           ("auto-inline", false);
           ("level-universe", false);
           ("require-unique-meta-solutions", true);
+          ("lossy-unification", false);
           ("prop", false);
           ("universe-polymorphism", true);
           ("import-sorts", true);
@@ -290,7 +291,6 @@ let () =
           ("eta-equality", true);
           ("forcing", true);
           ("guarded", false);
-          ("lossy-unification", false);
           ("double-check", false);
           ("fast-reduce", true);
           ("call-by-name", false);

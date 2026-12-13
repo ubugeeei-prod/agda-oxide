@@ -964,13 +964,14 @@ let rec eval st env term =
       let arg = eval st env x in
       eval_application_from st env env 0 fn arg [ arg ]
   | App (App (head, Var previous), Var index)
-    when previous = index + 1 && st.operand_capture = None -> (
+    when previous = index + 1 && st.operand_capture = None && not st.lossy -> (
       let supplied = drop_variables env index in
       match supplied with
       | _ :: _ :: tail -> eval_variable_call st env supplied tail index head
       | _ -> raise (Internal "unbound variable"))
   | App ((App (App (Def id, a), b) as fn), (App _ as arg))
-    when st.operand_capture = None && not (rewriting_active st) -> (
+    when (not st.lossy) && st.operand_capture = None
+         && not (rewriting_active st) -> (
       let result = descending_result st id in
       if result < 0 then eval_application st env fn (eval st env arg) []
       else
@@ -1187,6 +1188,7 @@ and eval_application_from st env tail next head first rest =
   | Def id -> (
       let global = st.globals.(id) in
       match global.definition with
+      | Function _ when st.lossy -> apply_global st id (first :: rest)
       | Function { tree = Some (Bind tree); builtin = None; _ }
         when direct_case_entry st.evaluation global.call_plan rest ->
           (* The collector already holds [first] outside [rest]. A body can
@@ -1264,8 +1266,21 @@ and global_value st id =
   | Axiom when rewriting_active st -> rewrite st id [] (VDef (id, []))
   | _ -> VDef (id, [])
 
+and remember_call st id spine result =
+  if st.lossy then (
+    tick st;
+    let result = match result with VCall (_, _, v) -> v | _ -> result in
+    VCall (id, spine, result))
+  else result
+
 and apply_global st id arguments =
-  apply_definition st id st.globals.(id).definition arguments
+  let definition = st.globals.(id).definition in
+  let value = apply_definition st id definition arguments in
+  match definition with
+  | Function _ when st.lossy && arguments <> [] && st.operand_capture = None ->
+      charge st (List.length arguments);
+      remember_call st id (spine_of arguments) value
+  | _ -> value
 
 and apply_definition st id definition arguments =
   match definition with
@@ -1660,6 +1675,7 @@ and apply_strict st id strict arguments =
       let input = force st input in
       let blocker =
         match input with
+        | VCall _ -> assert false
         | VFlex (meta, _) -> Some meta
         | VBlocked (_, _, blocker) -> Some blocker
         | VDef (head, _) -> (
@@ -2928,6 +2944,7 @@ and variable_bound st live value =
     bound
   and visit bound value =
     match force st value with
+    | VCall _ -> assert false
     | VRigid (level, spine) -> spine_bound (Int.max bound (level + 1)) spine
     | VFlex (_, spine) | VDef (_, spine) | VBlocked (_, spine, _) ->
         spine_bound bound spine
@@ -3683,6 +3700,8 @@ and apply_body st env body argument rest =
 
 and apply st fn argument =
   match fn with
+  | VCall (id, spine, result) ->
+      remember_call st id (EApp argument :: spine) (apply st result argument)
   | VLam (_, closure) -> instantiate st closure argument
   | VRigid (level, spine) -> VRigid (level, EApp argument :: spine)
   | VCon (constructor, fields) ->
@@ -3750,6 +3769,7 @@ and arguments_of spine =
 
 and project st record field projection =
   match record with
+  | VCall (_, _, result) -> project st result field projection
   | VCon (_, fields) -> field_at fields (List.length fields - 1 - field)
   | VRigid (level, spine) -> VRigid (level, EProj (field, projection) :: spine)
   | VDef
@@ -4086,6 +4106,7 @@ and reapply st id spine =
 
 and force st value =
   match value with
+  | VCall (_, _, result) -> force st result
   | VDef
       ( id,
         [ EApp (VRigid _ as tail); EApp (VLit ((Nat _ | Wide_nat _) as count)) ]
@@ -4240,6 +4261,7 @@ and readback_occurs st query visit level value =
   in
   let found =
     match force_for_quote st value with
+    | VCall _ -> assert false
     | VRigid (i, spine) ->
         (match query with
         | Parent parent -> i = parent
@@ -4305,6 +4327,7 @@ and quote_part st recent level value =
 
 and quote_node st recent level value =
   match force_for_quote st value with
+  | VCall _ -> assert false
   | VRigid (variable, _)
     when (variable < 0 || variable >= level)
          &&
@@ -4601,6 +4624,7 @@ and read_back st quotation level value =
   enter st;
   let term =
     match force_for_quote st value with
+    | VCall _ -> assert false
     | VRigid (variable, spine) ->
         quote_elims st quotation level (var (level - variable - 1)) spine
     | VFlex (meta, spine) -> quote_elims st quotation level (Meta meta) spine

@@ -243,6 +243,7 @@ let prop options = value options Prop
 let guardedness options = value options Guardedness
 let auto_inline options = value options Auto_inline
 let level_universe options = value options Level_universe
+let lossy_unification options = value options Lossy_unification
 let universe_polymorphism options = value options Universe_polymorphism
 let import_sorts options = value options Import_sorts
 let cubical_compatible options = value options Cubical_compatible
@@ -547,7 +548,7 @@ let unsafe options =
    the warning mode and remains unsafe. Unsolved goals and constraints
    always fail elaboration independently of warning settings. *)
 let honoured = function
-  | Auto_inline -> true
+  | Auto_inline | Lossy_unification -> true
   | Safe | Allow_unsolved_metas | Without_k | Cubical_compatible | Sized_types
   | Guardedness | Level_universe | Universe_polymorphism | Import_sorts
   | Exact_split | Postfix_projections | Hidden_argument_puns | Show_implicit
@@ -559,8 +560,8 @@ let honoured = function
       true
   | Require_unique_meta_solutions ->
       (* In Agda 2.8.0, Conversion.compareAs consults this setting only for
-         functions marked by INJECTIVE_FOR_INFERENCE (Rules.Decl). We refuse
-         that pragma and the independent global --lossy-unification shortcut. *)
+         functions marked by INJECTIVE_FOR_INFERENCE (Rules.Decl). The
+         global lossy shortcut is independent of that pragma. *)
       true
   | _ -> false
 

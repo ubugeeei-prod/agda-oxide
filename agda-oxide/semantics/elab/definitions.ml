@@ -40,7 +40,18 @@ let end_group e =
     e.session.shown <- disclosed @ e.session.shown;
     Fun.protect
       ~finally:(fun () -> conceal e)
-      (fun () -> Termination.check e group));
+      (fun () -> Termination.check e group);
+    (* Agda's [checkProjectionLikeness_] examines only a completed
+       singleton group. The kernel can then inspect its checked clauses. *)
+    match group with
+    | [ (id, _) ]
+      when Options.projection_like e.options
+           && not
+                (Ids.mem e.session.seals id
+                || Ids.mem e.session.irrelevant id
+                || Ids.mem e.session.not_projection_like id) ->
+        (Core.global e.core id).projection_status <- Core.Projection_candidate
+    | _ -> ());
   Positivity.close e;
   (* Observe coinductive clauses only after checking all recursive
      calls, including calls through an enclosing where block. *)

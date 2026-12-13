@@ -476,6 +476,11 @@ let record ~body:elaborate ~between e ctx token name params signature body =
             Option.map reflected_fixity
               (Names.find_opt spelling record_fixities);
           projections.(index) <- projection;
+          (* Proper projections retain their status even when projection-like
+             optimisation is disabled. Irrelevant projections keep parameters. *)
+          if not binder.irrelevant then
+            (Core.global e.core projection).projection_status <-
+              Core.Projection_at inner.level;
           if List.mem spelling !instances then
             Ids.replace e.session.instance_projections projection ();
           if List.mem spelling !overlapping then

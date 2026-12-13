@@ -1847,9 +1847,8 @@ let usage_warning e ctx token body =
           ("Not in scope: " ^ String.concat "." (path @ [ name ]))
 
 (* Agda's [NOT_PROJECTION_LIKE]: the function is never made projection-like,
-   nor is a copy that applying a module makes of it. agx drops no parameters,
-   so the pragma changes only which copies resolve as projections and which
-   functions may head a rewrite rule. *)
+   nor is a copy that applying a module makes of it. Also clear eligibility
+   when the pragma follows an already checked definition. *)
 let not_projection_like e ctx token name =
   let expects () =
     warn e token PragmaExpectsUnambiguousProjectionOrFunction
@@ -1865,7 +1864,9 @@ let not_projection_like e ctx token name =
         match (Core.global e.core id).definition with
         | Function _ when Ids.mem e.session.fields id ->
             unsupported e token "NOT_PROJECTION_LIKE for a record projection"
-        | Function _ -> Ids.replace e.session.not_projection_like id ()
+        | Function _ ->
+            Ids.replace e.session.not_projection_like id ();
+            (Core.global e.core id).projection_status <- Core.No_projection
         | _ ->
             warn e token UselessPragma
               "NOT_PROJECTION_LIKE directive only applies to functions")

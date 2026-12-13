@@ -36,9 +36,9 @@ in a dependency shared by 919 of the 920 failing v0.9 modules.
 
 <!-- feature-matrix:start -->
 The [feature suite](.x/fixtures/owned/features/README.md) agrees with Agda 2.8.0
-on **981 / 1067 cases (91.94%)** across 50 chapters.
-agx accepts 554 of 606 positive cases and rejects 427 of 461 negative cases.
-There are 84 unsupported cases, 0 exhausted, 2 other mismatches,
+on **985 / 1067 cases (92.31%)** across 50 chapters.
+agx accepts 557 of 606 positive cases and rejects 428 of 461 negative cases.
+There are 80 unsupported cases, 0 exhausted, 2 other mismatches,
 0 known wrong acceptances and 0 unrecorded cases.
 <!-- feature-matrix:end -->
 

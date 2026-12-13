@@ -184,6 +184,7 @@ type value =
   | VFlex of int * spine
   | VDef of int * spine
   | VBlocked of int * spine * int
+  | VCall of int * spine * value
   | VCon of int * value list
   | VLam of binder * closure
   | VPi of binder * value * closure
@@ -471,8 +472,18 @@ let compile_call = function
       scan 0 after_first
   | _ -> Ordinary_call
 
+(* [Projection_at n] stores the zero-based principal argument of a
+   proper projection or one retained by applying a module. *)
+type projection_status =
+  | No_projection
+  | Projection_candidate
+  | Projection_at of int
+
 type global = {
   mutable call_plan : call_plan;
+  (* Declaration-site eligibility for the projection-like shape test.
+     The importing module may use different options from the defining one. *)
+  mutable projection_status : projection_status;
   name : string;
   mutable declared_fixity : declared_fixity option;
   mutable type_ : term;
@@ -706,6 +717,7 @@ type t = {
   mutable bool_true : int;
   mutable bool_false : int;
   mutable level_universe : bool;
+  mutable lossy : bool;
   mutable faces : faces;
   mutable transp_proof : bool;
   (* Every rewrite rule checked in this state, by number, and the rules of
@@ -746,6 +758,7 @@ let dummy_global () =
     name = "";
     declared_fixity = None;
     call_plan = Ordinary_call;
+    projection_status = No_projection;
     type_ = Var 0;
     type_value = VLit (Nat 0);
     definition = Axiom;
@@ -817,6 +830,7 @@ let add_global st ~name ~type_ ~type_value definition =
       name;
       declared_fixity = None;
       call_plan = Ordinary_call;
+      projection_status = No_projection;
       type_;
       type_value;
       definition;
@@ -857,6 +871,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       bool_true = -1;
       bool_false = -1;
       level_universe = false;
+      lossy = false;
       faces = no_faces;
       transp_proof = false;
       rewrite_rules = [||];
@@ -958,6 +973,7 @@ let fork st ~fuel =
     bool_true = st.bool_true;
     bool_false = st.bool_false;
     level_universe = st.level_universe;
+    lossy = st.lossy;
     faces = st.faces;
     transp_proof = st.transp_proof;
     rewrite_rules = Array.copy st.rewrite_rules;

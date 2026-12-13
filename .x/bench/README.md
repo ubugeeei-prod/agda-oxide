@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Lossy unification and path inference](history/2026_12_13_lossy_unification/README.md)
+records the default conversion cost and pinned module replays.
+
 [Three type theory projects](history/2026_12_13_type_theories/README.md) adds
 338 files and records [1,292 checked paths](history/2026_12_13_type_theories/accepted.txt).
 

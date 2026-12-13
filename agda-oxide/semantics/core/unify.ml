@@ -729,6 +729,85 @@ let clause_inverse st id =
           else Some (List.rev !clauses))
   | _ -> None
 
+(* A lossy comparison must not infer the parameters Agda drops from a
+   projection-like function. Mirror [makeProjection] on the checked tree:
+   a principal argument [D x₁ ... xₙ] determines the preceding parameters,
+   and only that argument can be matched, once. *)
+let projection_position st id =
+  let rec principal count index = function
+    | App (fn, Var i) when i = index && index < count ->
+        tick st;
+        principal count (index + 1) fn
+    | Def head when index = count && head >= 0 -> (
+        match (global st head).definition with
+        | Datatype _ | Axiom -> true
+        | _ -> false)
+    | _ -> false
+  in
+  let rec independent count depth term =
+    tick st;
+    match term with
+    | Var index -> index < depth - count || index >= depth
+    | Def head -> head <> id
+    | App (fn, arg) -> independent count depth fn && independent count depth arg
+    | Proj (record, _, _) -> independent count depth record
+    | Lam (_, body) -> independent count (depth + 1) body
+    | Pi (_, domain, body) ->
+        independent count depth domain && independent count (depth + 1) body
+    | Sort (Universe l | Strict l | Proposition l) -> independent count depth l
+    | Con _ | Meta _ | Lit _ | Sort _ -> true
+  in
+  let rec shallow count depth matched tree =
+    tick st;
+    match tree with
+    | Bind rest -> shallow count (depth + 1) matched rest
+    | Bound (value, rest) ->
+        independent count depth value && shallow count (depth + 1) matched rest
+    | Split { slot; branches; _ } when (not matched) && slot = count ->
+        Iarray.for_all
+          (function
+            | None -> true
+            | Some (fields, branch) ->
+                shallow count (depth + fields) true branch)
+          branches
+    | Split_literal { slot; cases; fallback } when (not matched) && slot = count
+      ->
+        shallow count depth true fallback
+        && Iarray.for_all
+             (fun (_, branch) -> shallow count depth true branch)
+             cases
+    | Body term -> depth >= count && independent count depth term
+    | Split _ | Split_literal _ | Copattern _ | Unreachable -> false
+  in
+  (* As in Agda, prefer the last eligible principal argument. *)
+  let rec candidate tree count found = function
+    | Pi (_, domain, body) ->
+        tick st;
+        let found =
+          if count > 0 && principal count 0 domain && shallow count 0 false tree
+          then Some count
+          else found
+        in
+        candidate tree (count + 1) found body
+    | _ -> found
+  in
+  match global st id with
+  | { projection_status = Projection_at position; _ } -> Some position
+  | {
+   projection_status = Projection_candidate;
+   sealed = false;
+   definition = Function { tree = Some tree; _ };
+   type_;
+   _;
+  } -> (
+      match candidate tree 0 None type_ with
+      | Some _ as position when Option.is_none (clause_inverse st id) ->
+          position
+      | _ -> None)
+  | _ -> None
+
+let may_be_projection_like st id = Option.is_some (projection_position st id)
+
 (* Roll back assignments, new metavariables, and delayed constraints unless
    a caller commits a successful run. [run] raises [Mismatch] for a definite
    failure. The work spent stays in the step budget. *)
@@ -950,6 +1029,7 @@ let restrict_face_lambda st names level map value =
               if before - st.fuel >= 4 && List.length bucket < 8 then
                 !seen.(i) <- value :: bucket)
       and node depth = function
+        | VCall (_, _, result) -> independent depth result
         | VRigid (_, sp) | VFlex (_, sp) | VDef (_, sp) | VBlocked (_, sp, _) ->
             List.iter
               (function EApp x -> independent depth x | EProj _ -> step ())
@@ -1558,7 +1638,10 @@ and postpone st (mode @ local) level left right =
   else raise Mismatch
 
 and unify st (mode @ local) level left right =
-  if left != right then (
+  if
+    left != right
+    && not (st.lossy && mode = Solve && lossy_compare st level left right)
+  then (
     tick st;
     enter st;
     (match (force_record st left, force_record st right) with
@@ -1936,6 +2019,34 @@ and unify st (mode @ local) level left right =
         unify st mode level other (path_unfold st spine)
     | _ -> raise Mismatch);
     st.depth <- st.depth - 1)
+
+(* Compare the unreduced application before ordinary conversion. Any
+   delay or disagreement, including in the final read-only check of the
+   images, restores all assignments before falling back. *)
+and lossy_compare st level left right =
+  tick st;
+  enter st;
+  let expose = function
+    | VFlex (meta, spine) as v -> (
+        match st.metas.(meta).solution with
+        | None -> v
+        | Some solution -> apply_spine st solution spine)
+    | v -> v
+  in
+  let result =
+    match (expose left, expose right) with
+    | VCall (id, xs, a), VCall (other, ys, b)
+      when id = other && not (may_be_projection_like st id) ->
+        trial ~commit:true st (fun () ->
+            unify_stuck_spines st Solve level id xs ys;
+            unify st Read level a b)
+        = Fits
+    | VFlex (m, sp), (VCall _ as v) | (VCall _ as v), VFlex (m, sp) ->
+        assign st level m sp v
+    | _ -> false
+  in
+  st.depth <- st.depth - 1;
+  result
 
 and unify_lambdas st (mode @ local) level a left b right =
   let fresh =
@@ -2770,6 +2881,7 @@ and invert_successor_sum st level id spine result =
    head yet. *)
 and value_head st value =
   match force st value with
+  | VCall _ -> assert false
   | VBlocked (id, _, blocker) when settled st blocker = rigid ->
       Some (Head_constant id)
   | VDef (id, _) when id <> erased -> Some (Head_constant id)
@@ -3781,6 +3893,7 @@ and rigid_outside st level mentioned value =
     enter st;
     let found =
       match force st value with
+      | VCall _ -> assert false
       | VRigid (head, spine) ->
           (head < level && not (contains st head mentioned))
           || forbidden_spine scope spine

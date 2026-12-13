@@ -93,6 +93,115 @@ Action A = IO A
       rejects ~options
         (family ^ "{-# INJECTIVE_FOR_INFERENCE F #-}\n" ^ use ^ "x\n")
         "unsupported: pragma INJECTIVE_FOR_INFERENCE");
+  let plain = "{-# OPTIONS --safe #-}\n" in
+  let lossy = "{-# OPTIONS --safe --lossy-unification #-}\n" in
+  let sum = "sum : 3 + 4 ≡ _ + _\nsum = refl\n" in
+  let later =
+    {|require : {m n : ℕ} → m + n ≡ 3 + 4 → m ≡ 2 → n ≡ 5 → ℕ
+require {m} _ _ _ = m
+result : ℕ
+result = require refl refl refl
+|}
+  in
+  it "should compare unreduced arguments only in lossy mode" (fun () ->
+      accepts ~options:lossy sum;
+      List.iter
+        (fun options -> rejects ~options sum "unsolved metavariable")
+        [
+          plain;
+          "{-# OPTIONS --safe --lossy-unification --no-lossy-unification #-}\n";
+          "{-# OPTIONS --safe --no-require-unique-meta-solutions #-}\n";
+        ]);
+  it "should preserve nested applications and solved hidden endpoints"
+    (fun () ->
+      let nested = "sum : (3 + 4) + 5 ≡ (_ + _) + _\nsum = refl\n" in
+      let hidden =
+        "again : {x : ℕ} → x ≡ x\nagain = refl\n"
+        ^ "sum : 3 + 4 ≡ _ + _\nsum = again\n"
+      in
+      List.iter
+        (fun source ->
+          accepts ~options:lossy source;
+          rejects ~options:plain source "unsolved metavariable")
+        [ nested; hidden ]);
+  it "should roll back a partial argument match before reducing the sum"
+    (fun () ->
+      let source expected =
+        "require : {m : ℕ} → m + 0 ≡ 3 + 4 → m ≡ " ^ expected ^ " → ℕ\n"
+        ^ "require {m} _ _ = m\nresult : ℕ\nresult = require refl refl\n"
+      in
+      (* The first argument gives m = 3, but 0 and 4 disagree. *)
+      accepts ~options:lossy (source "7");
+      rejects ~options:lossy (source "3") "!=<");
+  it "should retain a successful lossy choice when a later proof disagrees"
+    (fun () ->
+      accepts ~options:plain later;
+      rejects ~options:lossy later "!=<");
+  it "should distinguish applications returning the same argument" (fun () ->
+      let pick = {|pick : ℕ → ℕ → ℕ
+pick zero x = x
+pick (suc _) x = x
+|} in
+      accepts ~options:lossy
+        (pick ^ "same : (x : ℕ) → pick 5 x ≡ pick _ x\nsame x = refl\n");
+      rejects ~options:lossy
+        (pick
+       ^ {|require : (x : ℕ) {n : ℕ} → pick 5 x ≡ x → x ≡ pick n x → ℕ
+require x {n} _ _ = n
+result : ℕ → ℕ
+result x = require x refl refl
+|}
+        )
+        "unsolved metavariable");
+  it "should leave an unused argument undetermined in lossy mode" (fun () ->
+      rejects ~options:lossy
+        {|drop : ℕ → ℕ → ℕ
+drop zero n = 0
+drop (suc m) n = m
+same : drop 5 2 ≡ drop 5 _
+same = refl
+|}
+        "unsolved metavariable");
+  it "should respect projection-like functions during lossy inference"
+    (fun () ->
+      let projected =
+        {|data Tag (A : Set) : Set where
+  c d : ℕ → Tag A
+value : {A : Set} → Tag A → ℕ
+value (c n) = n
+value (d n) = n
+same : value {ℕ} (c 5) ≡ value {ℕ} _
+same = refl
+|}
+      in
+      rejects ~options:lossy projected "unsolved metavariable";
+      accepts
+        ~options:
+          "{-# OPTIONS --safe --lossy-unification --no-projection-like #-}\n"
+        projected;
+      (* The same telescope alone does not make the function a projection. *)
+      accepts ~options:lossy
+        {|data Tag (A : Set) : Set where
+  c d : Tag A
+value : {A : Set} → Tag A → ℕ
+value c = 0
+value d = 0
+same : value {ℕ} c ≡ value {ℕ} _
+same = refl
+|});
+  it "should restore the caller's lossy mode after checking an import"
+    (fun () ->
+      let modules =
+        [
+          ("Plain", plain ^ "module Plain where\n" ^ prelude ^ later);
+          ("Lossy", lossy ^ "module Lossy where\n" ^ prelude ^ sum);
+        ]
+      in
+      accepts ~modules ~options:lossy ("import Plain\n" ^ sum);
+      rejects ~modules ~options:lossy ("import Plain\n" ^ later) "!=<";
+      accepts ~modules ~options:plain ("import Lossy\n" ^ later);
+      rejects ~modules ~options:plain ("import Lossy\n" ^ sum)
+        "unsolved metavariable");
   it "should erase equality proofs only when their endpoints normalize alike"
     (fun () ->
       let erase = "open import Agda.Builtin.Equality.Erase\n" in
@@ -483,6 +592,66 @@ identity-check = refl
       rejects
         (mark ^ "data Bad : Set where\n")
         "unsupported: pragma NON_TERMINATING");
+  it
+    "should use projection eligibility from the defining module during lossy \
+     comparison" (fun () ->
+      let tags ?(pragma = "") flags =
+        [
+          ( "Tags",
+            "{-# OPTIONS --safe " ^ flags ^ " #-}\n"
+            ^ {|module Tags where
+open import Agda.Builtin.Nat
+data Tag (A : Set) : Set where
+  c d : Nat → Tag A
+value : {A : Set} → Tag A → Nat
+value (c n) = n
+value (d n) = n
+|}
+            ^ pragma );
+        ]
+      in
+      let check =
+        {|module Test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+open import Tags
+test : value {Nat} (c 5) ≡ value {Nat} _
+test = refl
+|}
+      in
+      let options = "{-# OPTIONS --safe --lossy-unification #-}\n" in
+      accepts ~bare:true ~options ~modules:(tags "--no-projection-like") check;
+      accepts ~bare:true ~options
+        ~modules:(tags ~pragma:"{-# NOT_PROJECTION_LIKE value #-}\n" "")
+        check;
+      rejects ~bare:true ~modules:(tags "")
+        ~options:
+          "{-# OPTIONS --safe --lossy-unification --no-projection-like #-}\n"
+        check "unsolved");
+  it "should retain the principal argument of a copied projection" (fun () ->
+      let options = "{-# OPTIONS --safe --lossy-unification #-}\n" in
+      let source ?(pragma = "") copy name =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+data Tag (A : Set) : Set where
+  c d : Nat → Tag A
+module M (A : Set) where
+  value : Tag A → Nat
+  value (c n) = n
+  value (d n) = n
+|}
+        ^ pragma ^ copy ^ "\ntest : " ^ name ^ " (c 5) ≡ " ^ name
+        ^ " _\ntest = refl\n"
+      in
+      let copy = "module N = M Nat" in
+      rejects ~bare:true ~options (source copy "N.value") "unsolved";
+      rejects ~bare:true ~options
+        (source "module N (X : Set) = M X" "N.value Nat")
+        "unsolved";
+      accepts ~bare:true ~options
+        (source ~pragma:"  {-# NOT_PROJECTION_LIKE value #-}\n" copy "N.value");
+      accepts ~bare:true ~options
+        (source "value' : Tag Nat → Nat\nvalue' = M.value Nat" "value'"));
   it "should mark a function as never projection-like" (fun () ->
       let header =
         "module test where\n\
