@@ -1023,8 +1023,11 @@ and project_application st env fn arg i p j q =
   let fn = eval st env fn in
   let finish value = if j < 0 then value else project st value j q in
   let ordinary () = finish (project st (apply st fn arg) i p) in
+  (* Applying a retained call wraps the result again, and the immediate
+     projection removes that wrapper. Select a visible helper on the image
+     while preserving the original function on every fallback. *)
   match fn with
-  | VDef (id, spine) ->
+  | VDef (id, spine) | VCall (_, _, VDef (id, spine)) ->
       let select first =
         let args = arguments_of (EApp arg :: spine) in
         let second = if j < 0 then -1 else pair_field st first spine j q in

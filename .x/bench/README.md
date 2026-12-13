@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Singletons in iterative sets](history/2026_12_13_singletons/README.md)
+bring upstream Cubical to 709 confirmed modules.
+
 [Colimits and Eilenberg–Mac Lane types](history/2026_12_13_path_helpers/README.md)
 bring upstream Cubical to 706 confirmed modules.
 

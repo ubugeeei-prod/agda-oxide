@@ -771,6 +771,28 @@ let () =
         equal_int ~expected:0 (depth st);
         let forward head x y = App (App (Def head, Var x), Var y) in
         let wrapper, source = helper "wrapper" (forward outer 1 0) in
+        let retained state =
+          state.call_inference <- Lossy;
+          let call = VCall (wrapper, spine, VDef (outer, spine)) in
+          let env = [ VCon (ctor, [ y; call ]); y ] in
+          Eval.eval state env (Proj (left, 0, fst))
+        in
+        let selected = fork st ~fuel:100 in
+        let expected = VCall (a, [ EApp y; EApp x ], x) in
+        assert_eq ~expected (retained selected);
+        equal_int ~expected:0 (depth selected);
+        let selected_steps = 100 - remaining_steps selected in
+        (global st b).sealed <- true;
+        let ordinary = fork st ~fuel:100 in
+        assert_eq ~expected (retained ordinary);
+        require
+          (selected_steps < 100 - remaining_steps ordinary)
+          "evaluated the hidden sibling";
+        (global st b).sealed <- false;
+        let limited = fork st ~fuel:(selected_steps - 1) in
+        raises ~expected:"retained helper step budget"
+          ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+          (fun () -> ignore (retained limited));
         let wrapped st =
           let env = [ VCon (ctor, [ y; VDef (wrapper, spine) ]); y ] in
           Eval.eval st env (Proj (left, 0, fst))
