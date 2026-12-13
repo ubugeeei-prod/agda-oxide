@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Three type theory projects](history/2026_12_13_type_theories/README.md) adds
+338 files and records [1,292 checked paths](history/2026_12_13_type_theories/accepted.txt).
+
 [Conversion without a path builtin](history/2026_12_13_non_cubical_conversion/README.md)
 measures the full truncations module at two work budgets.
 
