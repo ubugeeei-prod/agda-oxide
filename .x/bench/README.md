@@ -2,6 +2,12 @@
 
 ## Project coverage
 
+[Projecting transported results](../decisions/1158_project_transport_results.md)
+restores Sets and FinSet.Base under the default checking limits.
+
+[Hopf and the normalization example](history/2026_12_14_hopf/README.md)
+bring upstream Cubical to [771 confirmed modules](history/2026_12_14_hopf/checked.txt).
+
 [Indexed squares in James](history/2026_12_14_indexed_square/README.md)
 bring upstream Cubical to [769 confirmed modules](history/2026_12_14_indexed_square/checked.txt).
 
