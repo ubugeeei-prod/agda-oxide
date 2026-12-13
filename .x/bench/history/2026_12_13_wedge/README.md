@@ -38,3 +38,15 @@ gave identical output in [eight pairs](pairs.csv). Median wall time
 went from 885 to 880 ms. User time stayed at 850 ms. Median peak
 RSS fell from 130,842,624 to 96,067,584 bytes and retired instructions
 from 7.544 to 7.512 billion. Other checks ran concurrently.
+
+## Whole-list replay after the lambda fix
+
+The first 514-file replay exposed stale Pi metadata in Data.Nat.Triangular.
+After the [fix](../../../decisions/1058_reclosed_lambda.md), all 514 paths
+in checked.txt passed in one process with eight jobs and compact diagnostics.
+The development build included the literate reader and had executable SHA-256
+`999cc6b2ddd1b09438e72d76b8a3601605e1584347c38a453b63f76a99cbc0a4`.
+The 514 output lines had SHA-256
+`23d8a1359139cfd0ad178e51d3175e51e7f1af82bc284e8c4a9b300ab7c91269`
+with the checkout at `/private/tmp/agx_delivery_4ea3/.tools/official97`.
+This correctness run shared the host with other work.

@@ -1,5 +1,10 @@
 # Allocation and timing measurements
 
+## Project coverage
+
+[Forty more projects](history/2026_12_13_expanded_corpus/README.md) adds
+7,647 regular and literate sources to the compatibility inventory.
+
 ## Cubical evaluation
 
 [Literate imports](history/2026_12_13_literate/README.md) measures the cost
