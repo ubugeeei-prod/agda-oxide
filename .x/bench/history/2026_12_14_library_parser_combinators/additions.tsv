@@ -1,0 +1,6 @@
+file	definitions
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda	158
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Char.agda	104
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Numbers.agda	80
+.x/fixtures/git/agdarsec/src/Text/Parser/JSON.agda	97
+.x/fixtures/git/agdarsec/src/Text/Parser/Monad.agda	162

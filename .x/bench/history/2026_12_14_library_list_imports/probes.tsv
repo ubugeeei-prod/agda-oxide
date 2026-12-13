@@ -1,0 +1,53 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/type_topology/source/MLTT/List.lagda	0	142	yes	-
+.x/fixtures/git/type_topology/source/Games/TypeTrees.lagda	0	42	no	-
+.x/fixtures/git/type_topology/source/MLTT/Fin.lagda	0	22	no	-
+.x/fixtures/git/type_topology/source/MonadOnTypes/NonEmptyList.lagda	1	-	no	.x/fixtures/git/type_topology/source/MonadOnTypes/NonEmptyList.lagda:156:7: typing: No instance of type Canonical-Map 𝓤 (𝓤 ⊔ _64419 X Y xs ys) (Σ 𝓤 𝓤 (List 𝓤 (Σ 𝓤 𝓤 X (λ x → Y x))) (λ xs₁ → is-non-empty 𝓤 (Σ 𝓤 𝓤 X (λ x → Y x)) xs₁)) (List (𝓤 ⊔ _64419 X Y xs ys) (Σ 𝓤 (_64419 X Y xs ys) X (λ x → Y x))) was found in scope.
+.x/fixtures/git/type_topology/source/InductiveBars/Sequences.lagda	0	26	no	-
+.x/fixtures/git/type_topology/source/DiscreteGraphicMonoids/ListsWithoutRepetitions.lagda	0	125	no	-
+.x/fixtures/git/type_topology/source/MLTT/List-Properties.lagda	0	98	no	-
+.x/fixtures/git/type_topology/source/MonadOnTypes/List.lagda	0	5	no	-
+.x/fixtures/git/type_topology/source/UF/SetsExamples.lagda	0	7	no	-
+.x/fixtures/git/type_topology/source/gist/remove-swap.lagda	0	12	no	-
+.x/fixtures/git/type_topology/source/gist/Hydra.lagda	0	41	no	-
+.x/fixtures/git/type_topology/source/Various/NatIsSetWithoutUniverse.lagda	0	26	no	-
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda	0	104	no	-
+.x/fixtures/git/type_topology/source/InductiveBars/Basics.lagda	0	55	no	-
+.x/fixtures/git/type_topology/source/DiscreteGraphicMonoids/LWRDGM.lagda	0	52	no	-
+.x/fixtures/git/type_topology/source/MLTT/Vector.lagda	0	15	no	-
+.x/fixtures/git/type_topology/source/gist/DependentlyTypedTensors.lagda	0	23	no	-
+.x/fixtures/git/type_topology/source/DiscreteGraphicMonoids/ListsWithoutRepetitionsMore.lagda	0	83	no	-
+.x/fixtures/git/type_topology/source/MLTT/Athenian.lagda	0	0	no	-
+.x/fixtures/git/type_topology/source/Games/OptimalPlays.lagda	0	72	no	-
+.x/fixtures/git/type_topology/source/Games/Constructor.lagda	0	80	no	-
+.x/fixtures/git/type_topology/source/DiscreteGraphicMonoids/Free.lagda	1	-	no	.x/fixtures/git/type_topology/source/DiscreteGraphicMonoids/Free.lagda:302:8: typing: not in scope: ⟨
+.x/fixtures/git/type_topology/source/Games/SequenceJ-via-SequenceK.lagda	0	26	no	-
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentMonadic.lagda	0	155	no	-
+.x/fixtures/git/type_topology/source/Games/Alternative.lagda	0	83	no	-
+.x/fixtures/git/type_topology/source/ContinuityAxiom/False.lagda	0	41	no	-
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda	1	-	no	.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda:446:21: typing: unsolved metavariable: this implicit argument cannot be inferred
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Continuity.lagda	0	18	no	-
+.x/fixtures/git/type_topology/source/Unsafe/Haskell.lagda	0	37	no	-
+.x/fixtures/git/type_topology/source/MLTT/index.lagda	0	0	no	-
+.x/fixtures/git/type_topology/source/ContinuityAxiom/index.lagda	0	0	no	-
+.x/fixtures/git/type_topology/source/Games/Examples.lagda	0	68	no	-
+.x/fixtures/git/type_topology/source/Games/TicTacToe2.lagda	0	109	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/SystemT.lagda	0	39	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Dialogue.lagda	0	28	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/ContinuityProperties.lagda	0	182	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/CombinatoryT.lagda	0	24	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/Internal/SystemT.lagda	1	-	no	.x/fixtures/git/type_topology/source/EffectfulForcing/Internal/SystemT.lagda:166:30: typing: (λ xs → λ x → ⟦ (x ‚ _61163 Γ σ τ _ α) ⟧) ＝ (λ xs → λ x → ⟦ (x ‚ _61163 Γ σ τ _ α) ⟧') !=< (⟦ ƛ Γ σ τ _ ⟧) ＝ (⟦ α ⟧')
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Church.lagda	0	30	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/Internal/ExtensionalEquality.lagda	0	2	no	-
+.x/fixtures/git/type_topology/source/InductiveBars/Continuity.lagda	0	36	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/LambdaCalculusVersionOfMFPS.lagda	0	57	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/MFPS-XXIX.lagda	0	57	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Dialogue-to-Brouwer.lagda	0	15	no	-
+.x/fixtures/git/type_topology/source/InductiveBars/BrouwersThesis.lagda	0	29	no	-
+.x/fixtures/git/type_topology/source/InductiveBars/ModifiedBarRecursion.lagda	0	30	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/WithoutOracle.lagda	0	14	no	-
+.x/fixtures/git/type_topology/source/InductiveBars/SpectorBarRecursion.lagda	0	46	no	-
+.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Internal.lagda	3	-	no	.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Internal.lagda:1:1: resource: checking resource budget exhausted
+.x/fixtures/git/type_topology/source/InductiveBars/ContinuityOnBaireSpace.lagda	0	27	no	-
+.x/fixtures/git/type_topology/source/InductiveBars/BarContinuousModuli.lagda	0	71	no	-
+.x/fixtures/git/type_topology/source/InductiveBars/index.lagda	0	0	no	-

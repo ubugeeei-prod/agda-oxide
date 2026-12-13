@@ -1,0 +1,11 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/agdarsec/src/Text/Parser/Monad.agda	0	162	yes	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda	0	158	yes	.x/fixtures/git/agdarsec/src/Text/Parser/Combinators.agda:258:43: warning: [UserWarning] Warning: any was deprecated in v2.3.\u{A}Please use Data.Bool.ListAction.any instead.
+.x/fixtures/git/equality/src/Equality.agda	1	-	yes	.x/fixtures/git/equality/src/Equality.agda:630:26: typing: P !=< P
+.x/fixtures/git/agda_calf/src/Calf/Prelude.agda	1	-	yes	.x/fixtures/git/agda_calf/src/Calf/Prelude.agda:13:52: typing: Prop !=< Set (_13 A B f g)
+.x/fixtures/git/type_topology/source/Dominance/Lifting.lagda	1	-	yes	.x/fixtures/git/type_topology/source/Dominance/Lifting.lagda:47:15: typing: LevelUniv !=< Set (_54731 𝓣 𝓚 𝓣-ua d isd)
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Numbers.agda	0	80	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Combinators/Char.agda	0	104	no	-
+.x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic.agda	1	-	no	.x/fixtures/git/agdarsec/src/Text/Parser/Polymorphic.agda:16:1: typing: the module takes 4 arguments, hidden ones included, but is given 6
+.x/fixtures/git/agdarsec/src/Text/Parser.agda	1	-	no	.x/fixtures/git/agdarsec/src/Text/Parser.agda:56:3: typing: the module takes 4 arguments, hidden ones included, but is given 6
+.x/fixtures/git/agdarsec/src/Text/Parser/JSON.agda	0	97	no	-
