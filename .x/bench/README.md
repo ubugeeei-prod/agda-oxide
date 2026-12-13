@@ -2,6 +2,12 @@
 
 ## Project coverage
 
+[The 150-file sample](history/2026_12_14_library_natural_numbers/README.md)
+checked 147 more modules across four batches and brought the total to 1,686.
+
+[Monoids and further dependencies](history/2026_12_14_library_monoids/README.md)
+bring the total to 1,639.
+
 [GroupStructure](history/2026_12_14_cubical_group/README.md) passed all 78
 definitions at the default limits. The Cubical total is now 773 modules.
 [Instance dependency measurements](history/2026_12_14_instance_blockers/README.md)
@@ -431,6 +437,9 @@ the correctness suite. Compare against upstream Agda once both tools complete
 the same workload.
 
 ## Native execution
+
+[Runtime helpers with up to 64 arguments](../decisions/1174_runtime_helper_arguments.md)
+kept the existing 4,096-input batch at a median of 0.02 s.
 
 [Shared natural calls](../decisions/1167_portable_natural_calls.md) let
 `ag2o run` execute decreasing calls. Median CPU time on existing multiplication
