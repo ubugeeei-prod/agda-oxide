@@ -1,0 +1,14 @@
+scope,counter,count
+guard,case_body,7651289
+guard,datatype_29_applications,4275281
+guard,distinct_argument_objects,9582176
+guard,inspected_29_pairs,1278473
+guard,recent_left,372656
+guard,recent_right,566190
+guard,recent_pair,1818
+origin_11452,relation_samples,99
+origin_11452,Unify.substitute_faces.read,93
+origin_11452,Unify.force_record,5
+origin_11452,Unify.assign,1
+origin_11452,projection_0_reads_over_40,34972
+origin_11452,projection_1_reads_over_40,34972

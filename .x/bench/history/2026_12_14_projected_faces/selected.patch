@@ -1,0 +1,27 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2647,10 +2647,19 @@
+         || not (expensive_face st)
+       then read value
+       else
+-        let branch = face_branch st names level map value in
+-        match restrict_face_operand st ~nested:false names level map branch with
+-        | Some restricted -> restricted
+-        | None -> read branch)
++        let restrict branch =
++          match restrict_face_operand st ~nested:false names level map branch with
++          | Some restricted -> restricted
++          | None -> read branch in
++        match value with
++        | Term.VLam (b, ({ Term.env = (Term.VDef (id, _) as system) :: rest;
++                            body = Term.Proj (Term.App (Term.Var 1, Term.App (Term.Def erased, Term.Var 0)), _, _) } as c))
++          when erased = Term.erased && id = st.faces.union && id >= 0
++               && st.call_inference = Term.Unique && Eval.can_reuse_opening st ->
++            let selected = face_branch st names level map system in
++            if selected == system then restrict value else
++            Term.VLam (b, {c with Term.env = read selected :: rest})
++        | _ -> restrict (face_branch st names level map value))
+-
++
+ (* Agda maps a split on a higher inductive type over composition.
+    Require the last argument to be the scrutinee, with no refinement

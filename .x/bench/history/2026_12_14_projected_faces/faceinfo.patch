@@ -1,0 +1,54 @@
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1491,6 +1491,22 @@
+   | Parent of int
+   | Pending of (int -> bool)
+   | Calls of (int -> bool)
++
++let leaves = Atomic.make 0
++let built = Atomic.make 0
++let rec show n t =
++  if n = 0 then "_" else
++  let part = show (n-1) in
++  match t with
++  | Term.Var i -> "v" ^ string_of_int i
++  | Term.Def i -> "d" ^ string_of_int i
++  | Term.Meta i -> "m" ^ string_of_int i
++  | Term.Con i -> "c" ^ string_of_int i
++  | Term.Lam (_, t) -> "L." ^ part t
++  | Term.Pi (_, t, u) -> "P." ^ part t ^ "." ^ part u
++  | Term.Proj (t, i, j) -> Printf.sprintf "%s#%d.%d" (part t) i j
++  | Term.App (x,y) -> part x ^ "(" ^ part y ^ ")"
++  | _ -> "?"
+-
++
+ let rec eval st env term =
+   match term with
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2639,7 +2639,24 @@
+   | _ -> (
+       let read value =
+         let env = face_environment names level map in
+-        Eval.eval st env (Eval.quote st level value)
++        let f0 = st.Term.fuel in
++        let term = Eval.quote st level value in
++        let f1 = st.fuel in
++        let v = Eval.eval st env term in
++        let f2 = st.fuel in
++        (if st.origin = 11452 && f0-f1 > 40 then (
++          let show = function
++          | Term.VLam (_, c) -> Printf.sprintf "L%d.%s" (List.length c.env) (Eval.show 5 c.body)
++          | Term.VRigid (i,_) -> "v" ^ string_of_int i
++          | Term.VDef (i,xs) -> Printf.sprintf "d%d/%d" i (List.length xs)
++          | Term.VCon (i,_) -> "c" ^ string_of_int i
++          | _ -> "_" in
++          let slots = match value with
++          | Term.VLam (_,c) -> String.concat "," (List.map show (List.take 9 c.env))
++          | _ -> "none" in
++          Printf.eprintf "READ %d %d %d %d %d %b %s %s %s\n" (f0-f1) (f1-f2) level
++          (List.length map) (fst (List.hd map)) (snd (List.hd map)) (show value) slots (Eval.show 4 term)));
++        v
+       in
+       if
+         st.Term.operand_capture <> None

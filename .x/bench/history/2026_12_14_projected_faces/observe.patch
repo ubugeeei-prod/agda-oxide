@@ -1,0 +1,122 @@
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1492,6 +1492,22 @@
+   | Pending of (int -> bool)
+   | Calls of (int -> bool)
+-
++
++let leaves = Atomic.make 0
++let built = Atomic.make 0
++let rec show n t =
++  if n = 0 then "_" else
++  let part = show (n-1) in
++  match t with
++  | Term.Var i -> "v" ^ string_of_int i
++  | Term.Def i -> "d" ^ string_of_int i
++  | Term.Meta i -> "m" ^ string_of_int i
++  | Term.Con i -> "c" ^ string_of_int i
++  | Term.Lam (_, t) -> "L." ^ part t
++  | Term.Pi (_, t, u) -> "P." ^ part t ^ "." ^ part u
++  | Term.Proj (t, i, j) -> Printf.sprintf "%s#%d.%d" (part t) i j
++  | Term.App (x,y) -> part x ^ "(" ^ part y ^ ")"
++  | _ -> "?"
++
+ let rec eval st env term =
+   match term with
+   | Term.Var index -> Term.lookup env index
+@@ -1829,6 +1845,9 @@
+       | (Term.Axiom | Term.Datatype _) as definition when rewriting_active st ->
+           apply_definition st id definition (first :: rest)
+       | Term.Axiom | Term.Datatype _ ->
++          if id = 29 && Atomic.fetch_and_add built 1 land 1023 = 0 then
++            Printf.eprintf "BUILD %d %d\n%s" st.origin (List.length rest)
++              (Printexc.raw_backtrace_to_string (Printexc.get_callstack 9));
+           (* Without rewrite rules, nothing is live across the spine. *)
+           Term.VDef
+             ( id,
+@@ -4288,6 +4307,8 @@
+   with Constructor_tag.Unknown -> Null
+-
++
+ and case_body st body env arguments =
++  if Atomic.fetch_and_add leaves 1 land 2047 = 0 then
++    Printf.eprintf "BODY %d %d %s\n" st.origin (List.length arguments) (show 9 body);
+   Term.tick st;
+   match (body, arguments) with
+   | ( Term.App
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1448,5 +1448,6 @@
+   | Inspect of {
+       mutable replay : bool;
+       mutable after : int;
++      mutable recent : (Term.value * Term.value) list;
+       mutable lambdas : lambda_read option array;
+     }
+@@ -1456,7 +1457,7 @@
+    backoff independent of the admission cost. *)
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||] }
++    exclave_ Inspect { replay = false; after = st.fuel - 4096; recent = []; lambdas = [||] }
+   else Read
+-
++
+ let[@inline] can_solve (mode @ local) =
+@@ -1948,6 +1949,11 @@
+       | _ -> false)
+   | _ -> false
+-
++
++let arguments_seen = Atomic.make 0
++let types_seen = Atomic.make 0
++let left_hits = Atomic.make 0
++let right_hits = Atomic.make 0
++let pair_hits = Atomic.make 0
+ let rec same st level left right =
+   let depth = st.Term.depth in
+   try
+@@ -4160,6 +4166,32 @@
+ (* [compareElims] starts a new problem for each compared argument.
+    Siblings share the parent depth. Nested inversion has its own limit. *)
+ and unify_argument st (mode @ local) level left right =
++  (if left != right && Atomic.fetch_and_add arguments_seen 1 land 2047 = 0 then
++    let rec show n value =
++      let call prefix id xs =
++        let elem = function
++          | Term.EApp v -> show (n-1) v
++          | Term.EProj (i,p) -> Printf.sprintf "#%d.%d" i p in
++        let suffix = if n > 0 then String.concat "," (List.map elem (List.take 12 xs))
++        else string_of_int (List.length xs) in
++        Printf.sprintf "%s%d[%s]" prefix id suffix in
++      match value with
++      | Term.VLam (_,c) -> if n > 0 then "L." ^ Eval.show 8 c.body else "L"
++      | Term.VRigid (i,xs) -> call "v" i xs
++      | Term.VDef (i,xs) -> call "d" i xs
++      | Term.VBlocked (i,xs,_) -> call "b" i xs
++      | Term.VCon (i,_) -> "c" ^ string_of_int i
++      | _ -> "_" in
++    Printf.eprintf "ARG %d %d %s %s\n" st.origin level (show 1 left) (show 1 right));
++  (match mode, left, right with
++   | Inspect p, Term.VDef (29,_), Term.VDef (29,_) when left != right ->
++       let inc cell = ignore (Atomic.fetch_and_add cell 1) in
++       inc types_seen;
++       if List.exists (fun (l,_) -> l == left) p.recent then inc left_hits;
++       if List.exists (fun (_,r) -> r == right) p.recent then inc right_hits;
++       if List.exists (fun (l,r) -> l == left && r == right) p.recent then inc pair_hits
++       else p.recent <- (left,right) :: List.take 15 p.recent
++   | _ -> ());
+   let depth = st.Term.argument_depth in
+   st.argument_depth <- depth + 1;
+   match unify st mode level left right with
+@@ -5711,6 +5743,10 @@
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      Printf.eprintf "REPEAT %d %d %d %d %d %d %d\n"
++        (Atomic.get Eval.leaves) (Atomic.get Eval.built) (Atomic.get arguments_seen)
++        (Atomic.get types_seen) (Atomic.get left_hits) (Atomic.get right_hits)
++        (Atomic.get pair_hits);
+       Gc.full_major ();
+       Printf.eprintf "live %d\n%!" ((Gc.stat ()).live_words * (Sys.word_size / 8));
+       ignore (Sys.opaque_identity st);

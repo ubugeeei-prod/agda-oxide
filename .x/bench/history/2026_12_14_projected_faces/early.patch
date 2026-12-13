@@ -1,0 +1,30 @@
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -6131,6 +6131,6 @@
+   (* Quotations below this many nodes do not build a table. *)
+   let threshold = 4096
+-  let initial_capacity = 1024
++  let initial_capacity = 128
+   let max_capacity = 1 lsl 20
+-
++
+   (* Keep the first reads even when complex values hash alike. In a
+@@ -6423,7 +6423,7 @@
+     else Below_threshold Primary
+   in
+   quote_shared st
+-    { retain_calls = false; remaining = Quoted.threshold; table }
++    { retain_calls = false; remaining = (if can_reuse_opening st then 64 else Quoted.threshold); table }
+     level value
+-
++
+ (* Re-evaluate signatures after a split without losing the family
+@@ -6454,7 +6454,7 @@
+   quote_shared st
+     {
+       retain_calls = false;
+-      remaining = Quoted.threshold;
++      remaining = 64;
+       table = Below_threshold Faces;
+     }
+     level value

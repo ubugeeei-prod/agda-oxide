@@ -1,0 +1,54 @@
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1491,6 +1491,22 @@
+   | Parent of int
+   | Pending of (int -> bool)
+   | Calls of (int -> bool)
++
++let leaves = Atomic.make 0
++let built = Atomic.make 0
++let rec show n t =
++  if n = 0 then "_" else
++  let part = show (n-1) in
++  match t with
++  | Term.Var i -> "v" ^ string_of_int i
++  | Term.Def i -> "d" ^ string_of_int i
++  | Term.Meta i -> "m" ^ string_of_int i
++  | Term.Con i -> "c" ^ string_of_int i
++  | Term.Lam (_, t) -> "L." ^ part t
++  | Term.Pi (_, t, u) -> "P." ^ part t ^ "." ^ part u
++  | Term.Proj (t, i, j) -> Printf.sprintf "%s#%d.%d" (part t) i j
++  | Term.App (x,y) -> part x ^ "(" ^ part y ^ ")"
++  | _ -> "?"
+-
++
+ let rec eval st env term =
+   match term with
+@@ -4288,6 +4304,16 @@
+   with Constructor_tag.Unknown -> Null
+-
++
+ and case_body st body env arguments =
++  (match body with
++  | Term.App (Term.App (Term.App (Term.App (Term.Def 4891, _), _),_),Term.App (_,Term.Var ix)) ->
++      let n = Atomic.fetch_and_add leaves 1 in
++      if n land 8191 = 0 then
++        Printf.eprintf "REL %d %d %s\n%s" st.origin (List.length arguments)
++          (match Term.lookup env ix with
++           | Term.VRigid (i, xs) -> Printf.sprintf "v%d/%d" i (List.length xs)
++           | _ -> "other")
++          (Printexc.raw_backtrace_to_string (Printexc.get_callstack 400))
++  | _ -> ());
+   Term.tick st;
+   match (body, arguments) with
+   | ( Term.App
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5711,6 +5711,7 @@
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      Printf.eprintf "TOTAL %d %d\n" (Atomic.get Eval.built) (Atomic.get Eval.leaves);
+       Gc.full_major ();
+       Printf.eprintf "live %d\n%!" ((Gc.stat ()).live_words * (Sys.word_size / 8));
+       ignore (Sys.opaque_identity st);

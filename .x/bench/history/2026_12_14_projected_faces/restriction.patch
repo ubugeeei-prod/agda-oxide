@@ -1,0 +1,38 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1243,6 +1243,34 @@
+         | _ -> Some (visit depth value)
+       with Full -> None)
+   | _ -> None
++
++(* Disposable one-worker experiment at the last sampled solver count. *)
++let face_totals = Iarray.init 12 (fun _ -> Iarray.init 6 (fun _ -> Atomic.make 0))
++let () =
++  at_exit (fun () -> Iarray.iteri (fun i totals ->
++    Printf.eprintf "RESTRICT %d" i;
++    Iarray.iter (fun cell -> Printf.eprintf " %d" (Atomic.get cell)) totals;
++    Printf.eprintf "\n%!") face_totals)
++
++let restrict_face_operand st ~nested names level map value =
++  if st.Term.origin <> 11452 || st.solved <> 64894 then
++    restrict_face_operand st ~nested names level map value
++  else
++    let before = st.fuel in
++    let r = restrict_face_operand st ~nested names level map value in
++    let spent = before - st.fuel in
++    let route = if nested then 6 else 0 in
++    let kind = match value with Term.VLam _ -> 0 | _ -> 3 in
++    let outcome = match r with None -> 0 | Some v when v == value -> 1 | Some _ -> 2 in
++    let totals = Iarray.get face_totals (route + kind + outcome) in
++    let add slot n = ignore (Atomic.fetch_and_add (Iarray.get totals slot) n) in
++    add 0 1;
++    add 1 spent;
++    if spent = 0 then add 2 1;
++    if spent >= 64 then add 3 1;
++    if spent >= 4096 then add 4 1;
++    if spent >= 32768 then add 5 1;
++    r
+-
++
+ (* A projected partial element can close over an entire binary system.
+    Select the branch before quoting its field. Like [Eval.partial_union],

@@ -1,0 +1,13 @@
+route,operand,result,calls,steps,zero_steps,at_least_64,at_least_4096,at_least_32768
+substitute,lambda,fallback,0,0,0,0,0,0
+substitute,lambda,same,0,0,0,0,0,0
+substitute,lambda,changed,1311050,72196596,0,238834,0,0
+substitute,other,fallback,0,0,0,0,0,0
+substitute,other,same,0,0,0,0,0,0
+substitute,other,changed,0,0,0,0,0,0
+compare,lambda,fallback,1686,5728554,0,1686,0,0
+compare,lambda,same,0,0,0,0,0,0
+compare,lambda,changed,3710,3340300,0,1540,52,0
+compare,other,fallback,4,0,4,0,0,0
+compare,other,same,0,0,0,0,0,0
+compare,other,changed,6,29226,0,6,4,0

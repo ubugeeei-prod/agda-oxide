@@ -1,0 +1,18 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1601,5 +1601,6 @@
+    A shallower caller has at least the depth available on the first visit.
+    The enclosing inspection keeps any replay request, including one from a
+    child of a failed comparison. No entry crosses into a solving walk. *)
++let admission = int_of_string (Sys.getenv "ADMIT")
+ let lambda_buckets = 32
+ let lambda_ways = 4
+@@ -2081,7 +2082,7 @@
+               let before = st.fuel in
+               p.after <- before - (start - before);
+               unify_lambdas st mode level a l b r;
+-              if before - st.fuel >= 192 then (
++              if before - st.fuel >= admission then (
+                 if Array.length p.lambdas = 0 then
+                   p.lambdas <- Array.make (lambda_buckets * lambda_ways) None;
+                 save_lambda st p.lambdas level a l b r))

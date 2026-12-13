@@ -1,0 +1,12 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2658,7 +2658,7 @@
+                && st.call_inference = Term.Unique && Eval.can_reuse_opening st ->
+             let selected = face_branch st names level map system in
+             if selected == system then restrict value else
+-            Term.VLam (b, {c with Term.env = read selected :: rest})
++            Term.VLam (b, {c with Term.env = restrict selected :: rest})
+         | _ -> restrict (face_branch st names level map value))
+-
++
+ (* Agda maps a split on a higher inductive type over composition.

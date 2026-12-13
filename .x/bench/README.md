@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Projected partial elements](history/2026_12_14_projected_faces/README.md) cut Woset steps by 20.8% and CPU time by 11.0% through the later assignment. Six completed checks used 10,008 more bytes.
+
 [Chains of unary points](history/2026_12_14_point_chains/README.md) checked through depth 65. The two-constructor control stayed at 10 ms.
 
 [Recursive constructor inputs](history/2026_12_14_recursive_index/README.md) let logrel-mltt check substitution with an increased diagnostic budget. Median peak RSS rose by 320 KiB on the control.
