@@ -4399,10 +4399,29 @@ and arguments_of spine =
       | EProj _ -> raise (Internal "projection in an argument spine"))
     spine
 
+(* A constructor under a few transports is worth projecting now. Keeping
+   the record intact there can repeat the whole reduction at each use of
+   a field. Inspect only the latest argument and never force a blocker.
+   This chooses when to evaluate. Both routes use the same field rule. *)
+and constructor_argument st id spine =
+  let rec concrete remaining = function
+    | VCon _ -> true
+    | VDef (op, [ EApp base; EApp _; EApp _; EApp _ ])
+    | VBlocked (op, [ EApp base; EApp _; EApp _; EApp _ ], _)
+      when op = id && remaining > 0 ->
+        tick st;
+        concrete (remaining - 1) base
+    | _ -> false
+  in
+  match spine with EApp argument :: _ -> concrete 8 argument | _ -> false
+
 and project st record field projection =
   match record with
-  (* A projection observes the result of the function. Replay its
-     applications first, so readback sees the computed record field. *)
+  | VField_transport (id, spine)
+    when st.call_inference = Unique && st.operand_capture = None
+         && (not (rewriting_active st))
+         && not (constructor_argument st id spine) ->
+      VField_transport (id, EProj (field, projection) :: spine)
   | VField_transport (id, spine) ->
       project st (force_field_transport st id spine) field projection
   | VCall (_, _, result) -> project st result field projection
@@ -4929,9 +4948,22 @@ and same_atom st left right =
   | _ ->
       equal_terms (quote st unknown_level left) (quote st unknown_level right)
 
-(* Read back an unevaluated literal prefix as the original application.
-   Constructor consumers use [force] and expose one successor at a time. *)
+(* A transported function alone can be read back from its source spine.
+   A projection after its applications observes the returned record. Expose
+   the field before quoting it even when more arguments follow it. *)
+and field_result st = function
+  | EProj _ :: [ EApp _; EApp _; EApp _; EApp _ ] -> false
+  | EProj _ :: _ -> true
+  | EApp _ :: rest ->
+      tick st;
+      field_result st rest
+  | [] -> raise (Internal "malformed transported field")
+
+(* Keep the unevaluated literal prefix for readback. Constructor
+   consumers use [force] and expose one successor at a time. *)
 and force_for_quote st = function
+  | VField_transport (_, spine) as value when field_result st spine ->
+      force st value
   | (VField_transport _ | VDef _) as value -> value
   | value -> force st value
 

@@ -3079,7 +3079,18 @@ let () =
         let binder = explicit "i" in
         let result = add st "Pair" set (datatype ~record:true ~eta:true ()) in
         let fst = add st "fst" set Axiom and snd = add st "snd" set Axiom in
-        complete st result [||] [| fst; snd |];
+        let mk =
+          add st "mk" set
+            (Constructor
+               {
+                 datatype = result;
+                 ordinal = 0;
+                 parameters = 0;
+                 fields = 2;
+                 index_fields = None;
+               })
+        in
+        complete st result [| mk |] [| fst; snd |];
         let codomain = if pair then Def result else set in
         let domain =
           Pi
@@ -3121,10 +3132,42 @@ let () =
           List.iteri
             (fun index projection ->
               let expected = Eval.project st forced index projection in
+              let before = remaining_steps st in
               let observed = Eval.project st applied index projection in
+              equal_int ~expected:0 (before - remaining_steps st);
+              assert_eq
+                ~expected:
+                  (VField_transport (transp, EProj (index, projection) :: spine))
+                observed;
+              assert_eq ~expected (Eval.force st observed);
+              let second = Eval.project st observed 0 fst in
+              assert_eq
+                ~expected:(Eval.project st expected 0 fst)
+                (Eval.force st second);
               assert_eq ~expected:(Eval.quote st 3 expected)
-                (Eval.quote st 3 observed))
+                (Eval.quote st 3 observed);
+              let next = Eval.apply st observed j in
+              assert_eq
+                ~expected:(Eval.quote st 3 (Eval.apply st expected j))
+                (Eval.quote st 3 next))
             [ fst; snd ];
+        let wrap value = VDef (transp, EApp value :: List.tl (spine_of args)) in
+        let rec chain n arg = if n = 0 then arg else chain (n - 1) (wrap arg) in
+        let ready arg =
+          Eval.constructor_argument st transp (EApp arg :: spine)
+        in
+        let pair_value = VCon (mk, [ i; j ]) in
+        assert_eq ~expected:true (ready pair_value);
+        assert_eq ~expected:true (ready (chain 8 pair_value));
+        assert_eq ~expected:false (ready (chain 9 pair_value));
+        assert_eq ~expected:false (ready (wrap (VFlex (fresh_meta st, []))));
+        let exhausted = fork st ~fuel:0 in
+        raises ~expected:"projection step limit"
+          ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+          (fun () ->
+            ignore
+              (Eval.constructor_argument exhausted transp
+                 (EApp (wrap pair_value) :: spine)));
         equal_int ~expected:0 (depth st)
       in
       List.iter
