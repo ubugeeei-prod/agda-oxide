@@ -1088,3 +1088,12 @@ module IndexedApplication where
 
   lambda-computes : consume-indexed 1 (λ x → x) ≡ zero
   lambda-computes = refl
+
+  open import Agda.Builtin.Nat using (mod-helper)
+
+  remainder : ℕ → ℕ → ℕ
+  remainder x zero = 0
+  remainder x (suc n) = mod-helper zero n x n
+
+  inferred-divisor : (x n : ℕ) → remainder x _ ≡ mod-helper zero n x n
+  inferred-divisor x n = refl

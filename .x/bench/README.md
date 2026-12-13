@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Remainder and binary search](history/2026_12_13_remainder/README.md)
+checks 384 upstream sources and measures an ordering and a quotient proof.
+
 [Numeral instances in lambda domains](history/2026_12_13_lambda_instance/README.md)
 checks the quotient proof and compares two ordering modules.
 

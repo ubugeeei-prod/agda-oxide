@@ -545,6 +545,49 @@ and body_head st slots term arguments =
   | Sort _ -> Head_sort
   | Lam _ | Meta _ | Proj _ -> Head_unknown
 
+(* Numeric notation applies a projected method to a literal and its
+   evidence. One public alias can stand for the projection. Only the
+   computed result identifies a constructor: a user instance may map
+   the literal to a completely different number. *)
+let numeral_projection st id =
+  let projection = function
+    | Function
+        {
+          builtin = None;
+          tree = Some (Bind (Bind (Bind (Body (Proj (Var 0, _, _))))));
+          _;
+        } ->
+        true
+    | _ -> false
+  in
+  match (global st id).definition with
+  | Function { builtin = None; tree = Some (Body (Def target)); _ }
+    when target <> erased ->
+      projection (global st target).definition
+  | definition -> projection definition
+
+let clause_head st slots body =
+  match (body_head st slots body [], body) with
+  | ( Head_unknown,
+      App
+        ( App
+            (App (App (App (Def converter, _), _), _), Lit (Nat _ | Wide_nat _)),
+          _ ) )
+    when converter <> erased && st.operand_capture = None
+         && (not (rewriting_active st))
+         && numeral_projection st converter -> (
+      let env =
+        List.mapi
+          (fun index _ ->
+            tick st;
+            VRigid (index, []))
+          slots
+      in
+      match force st (eval st env body) with
+      | VLit lit -> literal_head st lit
+      | _ -> Head_unknown)
+  | head, _ -> head
+
 (* Upstream [checkInjectivity]: the clauses by result head, or [None]. A
    function needs a clause with a proper match, that is on a datatype other
    than an eta record or on a literal, and at most one clause whose head is
@@ -563,7 +606,7 @@ let clause_inverse st id =
       let rec walk slots arguments matching = function
         | Body body ->
             if matching then proper := true;
-            record arguments (body_head st slots body [])
+            record arguments (clause_head st slots body)
         | Bind rest ->
             let cell = ref Hole in
             walk

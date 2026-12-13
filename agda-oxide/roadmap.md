@@ -73,8 +73,8 @@ distinguishes the two endpoints. Another 173 checks encounter
 On the [corner-only copy](../.x/bench/history/2026_12_13_generated_swaps/README.md#direct-importers),
 all 21 checks that stopped at Functions.Embedding now advance. Two pass.
 The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_014ef8eb/README.md#upstream-cubical)
-accepted 373 of 1,257 modules, up from 323. Those 373 and nine more
-passed the [follow-up check](../.x/bench/history/2026_12_13_localization/README.md).
+accepted 373 of 1,257 modules, up from 323. Those 373 and 11 more
+passed the [follow-up check](../.x/bench/history/2026_12_13_remainder/README.md).
 The full run still had 527 resource limits and ten timeouts.
 [Native evaluation](../.x/bench/history/2026_12_13_transport_lines/README.md)
 now checks Algebra.AbGroup.Base within the step budget. Its

@@ -56,6 +56,31 @@ test = use |}
       rejects ~bare:true (source numbers "0")
         "a lambda cannot have the type Nat";
       rejects ~bare:true (source "" "1") "No instance of type");
+  it "should use the computed numeral for clause inversion" (fun () ->
+      let source instance_ step result =
+        indexed instance_
+        ^ {|
+open import Agda.Builtin.Equality
+rem : Nat → Nat → Nat
+rem x zero = 0
+rem x (suc n) = |}
+        ^ step ^ "\ntest : (x n : Nat) → rem x _ ≡ " ^ result
+        ^ "\ntest x n = refl\n"
+      in
+      let helper = "mod-helper zero n x n" in
+      accepts ~bare:true (source numbers helper helper);
+      rejects ~bare:true (source numbers helper "zero") "unsolved metavariable";
+      let shifted =
+        {|
+instance
+  numbers : Number Nat
+  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → suc n }
+|}
+      in
+      accepts ~bare:true (source shifted "zero" "suc zero");
+      rejects ~bare:true
+        (source shifted helper "suc zero")
+        "unsolved metavariable");
   it "should compare constant instance witnesses and check the chosen premises"
     (fun () ->
       let prefix =

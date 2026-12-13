@@ -641,6 +641,19 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
       let mark = Core.meta_count e.core in
       let infer ctx =
         match arguments with
+        | []
+          when e.defer_local_types && (not e.shadowing)
+               && Options.cubical e.options = `Full
+               &&
+               match rhs.form with
+               | Parse.Lambda
+                   ( { type_ = None; visibility = Explicit; pattern = None; _ }
+                     :: _,
+                     _ ) ->
+                   true
+               | _ -> false ->
+            let expected = eval e ctx (fresh_meta e ctx) in
+            (Expression.check e ctx rhs expected, expected)
         | [] -> Expression.infer e ctx rhs
         | arguments ->
             Expression.infer_lambda e ctx token

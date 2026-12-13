@@ -4,6 +4,27 @@ open Source_cases
 
 let () =
   describe "definitions" @@ fun it ->
+  it "should check a local untyped lambda against the enclosing path" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source body =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+open import Agda.Primitive.Cubical
+|}
+        ^ body
+      in
+      let path end_ =
+        source ("p : zero ≡ " ^ end_ ^ "\np = f where\n  f = λ i → zero\n")
+      in
+      accepts ~bare:true ~options (path "zero");
+      rejects ~bare:true ~options (path "suc zero") "0 != 1";
+      rejects ~bare:true ~options
+        (source "f : I → Nat\nf i = zero\np : zero ≡ zero\np = f\n")
+        "I → Nat !=<";
+      rejects ~bare:true ~options
+        (source "p : zero ≡ zero\np i = zero where\n  f = λ i → ?\n")
+        "unsolved");
   it "should check both nested point endpoints after terminating the recursor"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
