@@ -1,0 +1,37 @@
+module	options	agda_exit	agx_exit
+Agda.Builtin.Bool		0	0
+Agda.Builtin.Char		0	0
+Agda.Builtin.Char.Properties		0	0
+Agda.Builtin.Coinduction	--guardedness	0	0
+Agda.Builtin.Cubical.Equiv	--cubical	0	0
+Agda.Builtin.Cubical.Glue	--cubical	0	0
+Agda.Builtin.Cubical.HCompU	--cubical	0	0
+Agda.Builtin.Cubical.Path	--cubical	0	0
+Agda.Builtin.Cubical.Sub	--cubical	0	0
+Agda.Builtin.Equality		0	0
+Agda.Builtin.Equality.Erase		0	0
+Agda.Builtin.Equality.Rewrite	--rewriting	0	0
+Agda.Builtin.Float		0	0
+Agda.Builtin.Float.Properties		0	0
+Agda.Builtin.FromNat		0	0
+Agda.Builtin.FromNeg		0	0
+Agda.Builtin.FromString		0	0
+Agda.Builtin.IO		0	0
+Agda.Builtin.Int		0	0
+Agda.Builtin.List		0	0
+Agda.Builtin.Maybe		0	0
+Agda.Builtin.Nat		0	0
+Agda.Builtin.Reflection		0	0
+Agda.Builtin.Reflection.External		0	0
+Agda.Builtin.Reflection.Properties		0	0
+Agda.Builtin.Sigma		0	0
+Agda.Builtin.Size	--sized-types	0	0
+Agda.Builtin.Strict		0	0
+Agda.Builtin.String		0	0
+Agda.Builtin.String.Properties		0	0
+Agda.Builtin.TrustMe		0	0
+Agda.Builtin.Unit		0	0
+Agda.Builtin.Word		0	0
+Agda.Builtin.Word.Properties		0	0
+Agda.Primitive		0	0
+Agda.Primitive.Cubical	--cubical	0	0

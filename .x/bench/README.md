@@ -159,6 +159,9 @@ measure the existing paths after adding dispatch for file notifications.
 
 ## Compatibility collection
 
+[Categories and primitive modules](history/2026_12_13_category_and_primitive_checks/README.md)
+records the 30-second run, separate deadline retries and builtin import checks.
+
 Run `./x corpus` to sample the full pinned corpus with the development
 checker. Use `./x corpus --fixture agda --jobs 4 --output path/to/new-report`
 to select one fixture, adjust concurrency, or retain the snapshot outside
