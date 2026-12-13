@@ -280,6 +280,9 @@ measures skipping a dependent prefix when a later argument prevents a read.
 [Sparse solutions](history/2026_12_14_sparse_solutions/README.md)
 separates repeated bound searches from rebuilding a shared solution.
 
+[Completed retries](history/2026_12_14_completed_retries/README.md)
+measures repeated comparisons and samples the remaining Woset work.
+
 [Lambda inspection](history/2026_12_13_lambda_inspection/README.md)
 measures partial application retries and the live heap of pending equations.
 

@@ -114,6 +114,32 @@ module BlockedRead {Pair : Set} (read witness : Pair → Bool)
   ... | true  rewrite sound p seen = stop (spine ps)
   ... | false rewrite skip-read n ps hit = refl
 
+-- A retry includes its original context. State includes the solution
+-- store and pending equations. This argument concerns semantic results,
+-- with the runtime charging a separate step for each reuse.
+module QuietRetries {Equation State : Set}
+                    (retry : Equation → State → Maybe State) where
+  run : List Equation → State → Maybe State
+  run []       s = just s
+  run (q ∷ qs) s with retry q s
+  ... | nothing = nothing
+  ... | just t  = run qs t
+
+  data Quiet (s : State) : List Equation → Set where
+    empty : Quiet s []
+    step : ∀ {q qs} → retry q s ≡ just s → Quiet s qs → Quiet s (q ∷ qs)
+
+  prepend : List Equation → List Equation → List Equation
+  prepend []       rest = rest
+  prepend (q ∷ qs) rest = q ∷ prepend qs rest
+
+  skip-repeat : ∀ q s between rest →
+                retry q s ≡ just s → Quiet s between →
+                run (prepend between (q ∷ rest)) s ≡ run (prepend between rest) s
+  skip-repeat q s [] rest ok empty rewrite ok = refl
+  skip-repeat q s (p ∷ ps) rest ok (step same tail)
+    rewrite same = skip-repeat q s ps rest ok tail
+
 -- During an interval of stable solutions the same open readback can be
 -- evaluated at every face. Each map still supplies its own endpoints.
 -- The runtime must establish stability again after a successful solve.

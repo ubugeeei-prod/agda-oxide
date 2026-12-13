@@ -1,0 +1,30 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5536,5 +5536,14 @@
+ let equate_retried st (eq : Term.postponed) =
++  let hits () =
++    match st.Term.evaluation with
++    | Term.Families cache -> (cache.hits, cache.native_hits)
++    | _ -> (0, 0)
++  in
++  let family, native = hits () in
+   let before = st.Term.fuel and pending = List.length st.postponed in
+   let solved = st.solved and bytes = Gc.allocated_bytes () in
+   let record result =
++    let f, n = hits () in
++    if st.origin = 11452 && (before - st.fuel > 100_000 || pending = 11) then
++      Printf.eprintf "hits %d %d %d %d %d\n%!" before f n (f - family) (n - native);
+     let steps = before - st.fuel and after = List.length st.postponed in
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -1119,3 +1119,10 @@
+ let tick st =
++  (if st.fuel land 0x3fffff = 0 then (
++     let f, n = match st.evaluation with
++       | Families cache -> (cache.hits, cache.native_hits)
++       | _ -> (0, 0) in
++     Printf.eprintf "sample %d %d %d %d %d %d %d\n%s%!" st.fuel st.origin
++       st.solved st.meta_count (List.length st.postponed) f n
++       (Printexc.raw_backtrace_to_string (Printexc.get_callstack 64))));
+   if st.fuel = 0 then raise (Resource_exhausted Steps);
+   st.fuel <- st.fuel - 1

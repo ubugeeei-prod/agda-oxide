@@ -5591,24 +5591,66 @@ let wake ?(awake = fun _ -> true) st =
 let retry st =
   let failed = ref None in
   let progress = ref true in
+  (* The entries belong to one pass. Each intervening comparison must
+     leave the store and queue unchanged. The level, checking context and
+     both operand identities must match, even for the same solved meta. *)
+  let capacity = 8 in
+  let rec seen (eq : Term.postponed) completed i =
+    if i < 0 then false
+    else
+      let last : Term.postponed = completed.(i) in
+      last.left == eq.left && last.right == eq.right && last.level = eq.level
+      && last.origin = eq.origin
+      && last.inversion = eq.inversion
+      && last.arguments = eq.arguments
+      || seen eq completed (i - 1)
+  in
+  let rec pass completed cursor = function
+    | [] -> ()
+    | (equation : Term.postponed) :: rest ->
+        if waits_on_guard st equation then (
+          st.postponed <- equation :: st.postponed;
+          pass completed 0 rest)
+        else if !failed <> None then pass completed 0 rest
+        else if waits_on_path st equation then (
+          Term.tick st;
+          st.postponed <- equation :: st.postponed;
+          pass completed 0 rest)
+        else if
+          cursor > 0 && (not equation.guarded)
+          && seen equation completed (min capacity cursor - 1)
+        then (
+          Term.tick st;
+          pass completed cursor rest)
+        else
+          let origin = st.origin and fuel = st.fuel in
+          let before = st.solved
+          and count = st.meta_count
+          and queue = st.postponed in
+          st.origin <- equation.origin;
+          (try resume st equation (fun () -> equate_retried st equation)
+           with Term.Mismatch -> failed := Some equation);
+          st.origin <- origin;
+          if
+            before <> st.solved || count <> st.meta_count
+            || queue != st.postponed || equation.guarded
+            || st.operand_capture <> None || Eval.rewriting_active st
+            || !failed <> None
+          then pass completed 0 rest
+          else if fuel - st.fuel < 4096 then pass completed cursor rest
+          else
+            let completed =
+              if Array.length completed = 0 then Array.make capacity equation
+              else completed
+            in
+            completed.(cursor mod capacity) <- equation;
+            pass completed (cursor + 1) rest
+  in
   while !progress && !failed = None && st.Term.postponed <> [] do
     let pending = List.rev st.postponed in
     let solved = st.solved in
     st.postponed <- [];
-    List.iter
-      (fun (equation : Term.postponed) ->
-        if waits_on_guard st equation then
-          st.postponed <- equation :: st.postponed
-        else if !failed = None && waits_on_path st equation then (
-          Term.tick st;
-          st.postponed <- equation :: st.postponed)
-        else if !failed = None then (
-          let origin = st.origin in
-          st.origin <- equation.Term.origin;
-          (try resume st equation (fun () -> equate_retried st equation)
-           with Term.Mismatch -> failed := Some equation);
-          st.origin <- origin))
-      pending;
+    pass [||] 0 pending;
     progress :=
       st.solved <> solved || List.length st.postponed < List.length pending
   done;
