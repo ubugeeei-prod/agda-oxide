@@ -1096,6 +1096,85 @@ let glue_image_field st id =
       binders 5 tree
   | _ -> Term.Ordinary_call
 
+(* [transport_bound] already covered live captures of the family, including
+   the fields of a captured pair. Look through one forwarding lambda.
+   A new or unrecognised input needs ordinary readback. *)
+let glue_inputs family size inputs =
+  let source =
+    match family with
+    | Term.VLam (_, { Term.env; body = Term.App (Term.Var n, Term.Var 0) })
+      when n > 0 && n <= 16 ->
+        Term.lookup env (n - 1)
+    | _ -> family
+  in
+  match source with
+  | Term.VLam (_, closure) ->
+      let live = closure_slots closure.body in
+      let rec captured value mask limit = function
+        | x :: xs when limit > 0 && mask <> 0 ->
+            mask land 1 <> 0
+            && (value == x
+               ||
+               match x with
+               | Term.VCon (_, [ a; b ]) -> value == a || value == b
+               | _ -> false)
+            || captured value (mask asr 1) (limit - 1) xs
+        | _ -> false
+      in
+      let rec check limit = function
+        | [] -> true
+        | value :: rest ->
+            limit > 0
+            && (match value with
+               | Term.VRigid (i, []) -> i >= 0 && i < size
+               | Term.VDef (_, []) -> true
+               | _ -> captured value live 16 closure.env)
+            && check (limit - 1) rest
+      in
+      check 8 inputs
+  | _ -> false
+
+(* At the two endpoints [primPOr (~ i) i] selects its left and right
+   branches respectively. The partial element receives the canonical
+   erased proof. Only the first environment cell may depend on [i]. *)
+let glue_branches st names size family snd equiv =
+  let branches = function
+    | Term.VDef
+        ( head,
+          [
+            Term.EApp (Term.VLam (_, right));
+            Term.EApp (Term.VLam (_, left));
+            Term.EApp _;
+            Term.EApp (Term.VRigid (j, []));
+            Term.EApp (Term.VDef (neg, [ Term.EApp (Term.VRigid (i, [])) ]));
+            Term.EApp _;
+          ] )
+      when head >= 0 && head = st.Term.faces.union && neg >= 0
+           && neg = names.Term.negation && i = size && j = size
+           && left.env == right.env -> (
+        let union = Term.global st head and complement = Term.global st neg in
+        match (left.env, union.definition, complement.definition) with
+        | ( Term.VRigid (k, []) :: inputs,
+            Term.Primitive (Term.Partial_union u),
+            Term.Primitive (Term.Interval_negation n) )
+          when k = size && (not union.sealed) && (not complement.sealed)
+               && u = names.endpoints && n = names.endpoints
+               && glue_inputs family size inputs ->
+            #(This left.body, This right.body, inputs)
+        | _ -> #(Null, Null, []))
+    | _ -> #(Null, Null, [])
+  in
+  match equiv with
+  | Term.VLam
+      ( _,
+        {
+          Term.env = system :: _;
+          body = Term.Proj (Term.App (Term.Var 1, _), 1, projection);
+        } )
+    when projection = snd ->
+      branches system
+  | _ -> #(Null, Null, [])
+
 (* If f 0 (suc m) p returns a constructor and f (suc n) (suc m) p
    tail-calls f n m with any third argument, then f n m p returns the
    same constructor whenever n < m. The proof argument is never observed.
@@ -2867,7 +2946,8 @@ and transport st id names level family face base rest arguments =
             when interval_endpoint st face = Some Term.Interval_zero ->
               Term.enter st;
               let result =
-                transport_glue st id names size kit la lt a side equiv base
+                transport_glue st id names size kit family la lt a side equiv
+                  base
               in
               st.depth <- st.depth - 1;
               apply_all st result rest
@@ -3134,36 +3214,50 @@ and transport_universe st id names size la sides a base =
 (* On the two endpoint faces the uniform part of the system is empty.
    At extent zero, Agda's gcomp is ordinary transport and equivProof
    selects the centre of the fibre of the final equivalence. *)
-and transport_glue st id names size kit la lt a side equiv base =
+and transport_glue st id names size kit family la lt a side equiv base =
   let line = abstract_line st size in
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in
-  let levels = line la and types = line a and equivalences = line equiv in
-  let image =
+  let levels = line la and types = line a in
+  let move image = apply_global st id [ levels; types; zero; image ] in
+  let erased = Term.VDef (Term.erased, []) in
+  let at line point = apply st (apply st line point) erased in
+  let #(transported, final) =
     match glue_image_field st kit.Term.equiv_fun with
-    | Term.Field_call plan ->
-        (* The base line is still needed for the move. Only the source
-           equivalence and element are demanded by its image. *)
-        let e =
-          apply st (apply st equivalences zero) (Term.VDef (Term.erased, []))
+    | Term.Field_call plan -> (
+        let forward e =
+          Term.enter st;
+          Term.tick st;
+          let f = project_field_call st e plan.field plan.projection in
+          let image = apply st f base in
+          st.depth <- st.depth - 1;
+          move image
         in
-        Term.enter st;
-        Term.tick st;
-        let f = project_field_call st e plan.field plan.projection in
-        let image = apply st f base in
-        st.depth <- st.depth - 1;
-        image
+        match glue_branches st names size family kit.snd equiv with
+        | #(This left, This right, inputs) ->
+            let select body point =
+              Term.tick st;
+              let pair = apply_body st (point :: inputs) body erased [] in
+              project st pair 1 kit.snd
+            in
+            let transported = forward (select left zero) in
+            #(transported, select right one)
+        | _ ->
+            let equivalences = line equiv in
+            let transported = forward (at equivalences zero) in
+            #(transported, at equivalences one))
     | _ ->
-        glue_image st kit.Term.equiv_fun (apply st levels zero)
-          (apply st (line lt) zero)
-          (apply st types zero)
-          (apply st (line side) zero)
-          (apply st equivalences zero)
-          base
-  in
-  let transported = apply_global st id [ levels; types; zero; image ] in
-  let final =
-    apply st (apply st equivalences one) (Term.VDef (Term.erased, []))
+        let equivalences = line equiv in
+        let image =
+          glue_image st kit.equiv_fun (apply st levels zero)
+            (apply st (line lt) zero)
+            (apply st types zero)
+            (apply st (line side) zero)
+            (apply st equivalences zero)
+            base
+        in
+        let transported = move image in
+        #(transported, at equivalences one)
   in
   let proof = project st (project st final 1 kit.snd) 0 kit.proof in
   let centre = project st (apply st proof transported) 0 kit.fst in

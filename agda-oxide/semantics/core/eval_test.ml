@@ -3629,30 +3629,139 @@ let () =
     in
     (names, transp)
   in
+  it "should restrict Glue branch inputs to earlier levels and live captures"
+    (fun () ->
+      let binder = Term.explicit "i" in
+      let lam env body = Term.VLam (binder, { Term.env; body }) in
+      let held = Term.VRigid (0, [ Term.EApp (Term.VRigid (1, [])) ]) in
+      let dead = Term.VRigid (1, [ Term.EApp (Term.VRigid (2, [])) ]) in
+      let pair = Term.VCon (0, [ held; Term.VLit (Term.Nat 1) ]) in
+      let source = lam [ dead; pair ] (Term.Var 2) in
+      let forward = lam [ source ] (Term.App (Term.Var 1, Term.Var 0)) in
+      let accepts xs = Eval.glue_inputs forward 2 xs in
+      assert_eq ~expected:true (accepts [ held; pair; Term.VRigid (1, []) ]);
+      assert_eq ~expected:false (accepts [ dead ]);
+      assert_eq ~expected:false (accepts [ Term.VRigid (2, []) ]);
+      let copy =
+        Term.VRigid (Sys.opaque_identity 0, [ Term.EApp (Term.VRigid (1, [])) ])
+      in
+      require (copy != held) "merged the independent capture";
+      assert_eq ~expected:held copy;
+      assert_eq ~expected:false (accepts [ copy ]);
+      let copies = List.init 8 (fun _ -> held) in
+      assert_eq ~expected:true (accepts copies);
+      assert_eq ~expected:false (accepts (held :: copies));
+      let at n = lam (List.init n (fun _ -> held)) (Term.Var n) in
+      assert_eq ~expected:true (Eval.glue_inputs (at 16) 2 [ held ]);
+      assert_eq ~expected:false (Eval.glue_inputs (at 17) 2 [ held ]));
+
+  let glue_fixture st =
+    let a = add st "A" set (datatype ()) in
+    complete st a [||] [||];
+    let sigma = add st "Pair" set (datatype ~record:true ()) in
+    let ctor =
+      add st "pair" set
+        (Term.Constructor
+           {
+             Term.datatype = sigma;
+             ordinal = 0;
+             parameters = 0;
+             fields = 2;
+             index_fields = None;
+           })
+    in
+    let fst = add st "fst" set (function_ ()) in
+    let snd = add st "snd" set Term.Axiom in
+    complete st sigma [| ctor |] [| fst; snd |];
+    let equiv_fun = add st "forward" set (function_ ()) in
+    let kit = { Term.equiv_fun; fst; snd; proof = fst } in
+    (a, ctor, kit)
+  in
+  it "should rebind the shared partial union at both Glue endpoints" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, transp = transport_fixture st in
+        let a, ctor, ({ Term.equiv_fun; fst; snd; _ } as kit) =
+          glue_fixture st
+        in
+        let tree = Term.Bind (Term.Body (Term.Proj (Term.Var 0, 0, fst))) in
+        install st fst tree;
+        (Term.global st fst).call_plan <- Term.compile_call tree;
+        let body = Term.App (Term.Def fst, Term.Var 0) in
+        install st equiv_fun
+          (Term.Bind
+             (Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Body body))))));
+        let glue =
+          add st "Glue" set
+            (Term.Primitive (Term.Kan (Term.Glue_type kit, names)))
+        in
+        let union =
+          add st "union" set
+            (Term.Primitive (Term.Partial_union names.endpoints))
+        in
+        let b = Term.explicit "x" in
+        let lam body = Term.Lam (b, body) in
+        let app head args =
+          List.fold_left (fun f x -> Term.App (f, x)) (Term.Def head) args
+        in
+        let pair x y = Term.App (Term.App (Term.Con ctor, x), y) in
+        let point = Term.Var 0 and level = Term.Def Term.level_zero in
+        let neg = app names.negation [ point ] in
+        let face = app names.endpoints.max [ neg; point ] in
+        let mark = pair (Term.Var 0) (Term.Var 2) in
+        let branch image centre =
+          let proof = lam (pair (pair centre set) set) in
+          lam (pair (Term.Def a) (pair (lam image) (pair proof set)))
+        in
+        let left = branch mark (Term.Var 0)
+        and right = branch (Term.Var 0) mark in
+        let system = app union [ level; neg; point; lam set; left; right ] in
+        let project =
+          lam (Term.Proj (Term.App (Term.Var 1, Term.Var 0), 1, snd))
+        in
+        let equiv = Term.App (lam project, system) in
+        let family =
+          Eval.eval st []
+            (lam
+               (app glue
+                  [ level; level; Term.Def a; face; lam (Term.Def a); equiv ]))
+        in
+        let zero = Term.VDef (names.endpoints.zero, []) in
+        let one = Term.VDef (names.endpoints.one, []) in
+        let base = Term.VRigid (0, []) in
+        let expected =
+          Term.VCon (ctor, [ one; Term.VCon (ctor, [ zero; base ]) ])
+        in
+        let move st =
+          let start = Term.remaining_steps st in
+          assert_eq ~expected
+            (Eval.apply_global st transp
+               [ Term.zero_level; family; zero; base ]);
+          equal_int ~expected:0 (Term.depth st);
+          start - Term.remaining_steps st
+        in
+        let ordinary = move st in
+        st.faces <- { st.faces with union };
+        let direct = move st in
+        require (direct < ordinary) "read back both partial branches";
+        (Term.global st union).sealed <- true;
+        equal_int ~expected:ordinary (move st);
+        (Term.global st union).sealed <- false;
+        let limited = Term.fork st ~fuel:(direct - 1) in
+        raises ~expected:"Glue branch step limit"
+          ~matches:(function
+            | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+          (fun () -> ignore (move limited))
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+
   it "should demand only the image field of a checked Glue equivalence"
     (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
         let names, transp = transport_fixture st in
-        let a = add st "A" set (datatype ()) in
-        complete st a [||] [||];
-        let sigma = add st "Pair" set (datatype ~record:true ()) in
-        let ctor =
-          add st "pair" set
-            (Term.Constructor
-               {
-                 Term.datatype = sigma;
-                 ordinal = 0;
-                 parameters = 0;
-                 fields = 2;
-                 index_fields = None;
-               })
-        in
-        let fst = add st "fst" set (function_ ()) in
-        let snd = add st "snd" set Term.Axiom in
-        complete st sigma [| ctor |] [| fst; snd |];
-        let equiv_fun = add st "forward" set (function_ ()) in
-        let kit = { Term.equiv_fun; fst; snd; proof = fst } in
+        let a, ctor, ({ Term.equiv_fun; fst; _ } as kit) = glue_fixture st in
         let tree =
           Term.Bind (Term.Bind (Term.Body (Term.Proj (Term.Var 0, 0, fst))))
         in
@@ -3691,7 +3800,7 @@ let () =
         let run st side =
           let before = Term.remaining_steps st in
           assert_eq ~expected
-            (Eval.transport_glue st transp names 0 kit Term.zero_level
+            (Eval.transport_glue st transp names 0 kit side Term.zero_level
                Term.zero_level
                (Term.VDef (a, []))
                side equiv base);

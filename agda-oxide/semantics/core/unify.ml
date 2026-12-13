@@ -1451,9 +1451,9 @@ type comparison =
       mutable lambdas : lambda_read option array;
     }
 
-(* Suspended record families make a repeated lambda body cheaper. Start
-   probing after the same initial work as capture comparison and admit a
-   shorter completed body. The per-probe limits and backoff still apply. *)
+(* Direct Glue reductions shorten repeated inspections. Admit a completed
+   body after 256 steps, keeping the initial delay, table size and probe
+   backoff independent of the admission cost. *)
 let[@inline] inspect st @ local =
   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
     exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||] }
@@ -1950,7 +1950,7 @@ and unify st (mode @ local) level left right =
               let before = st.fuel in
               p.after <- before - (start - before);
               unify_lambdas st mode level a l b r;
-              if before - st.fuel >= 2048 then (
+              if before - st.fuel >= 256 then (
                 if Array.length p.lambdas = 0 then
                   p.lambdas <- Array.make (lambda_buckets * lambda_ways) None;
                 save_lambda st p.lambdas level a l b r))

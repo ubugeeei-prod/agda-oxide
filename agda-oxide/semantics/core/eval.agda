@@ -2852,6 +2852,45 @@ module TransportScope where
   merge-fresh previous {xs = xs} live refl =
     ≤-trans (fresh live) (second previous (bound xs))
 
+-- A partial union on (~ i) and i uses only one branch at each endpoint.
+-- Model a branch as a function of its explicit coordinate and a level
+-- environment. Its other reads must come from the opened family's live
+-- values or directly from levels below the fresh one.
+module GlueEndpoints (V Pair E : Set) (project : Pair → E)
+                     (slots : List (Maybe ℕ)) where
+  open FaceSystems using (Position; inside; at0; at1; is0; is1; T; or; pick)
+  open TransportScope using (Live; bound; fresh)
+
+  data Covered (i : ℕ) : Set where
+    inherited : Live i slots → Covered i
+    earlier : suc i ≤ bound slots → Covered i
+
+  below : ∀ {i} → Covered i → suc i ≤ bound slots
+  below (inherited live) = fresh live
+  below (earlier lt) = lt
+
+  Env = ℕ → V
+  Branch = Position → Env → Pair
+
+  Reads : Branch → Set
+  Reads b = ∀ p ρ σ → (∀ i → Covered i → ρ i ≡ σ i) →
+            b p ρ ≡ b p σ
+
+  module _ (env : Position → Env)
+           (fixed : ∀ p i → suc i ≤ bound slots → env p i ≡ env inside i)
+           (left right : Branch) where
+    readback : ∀ p → T (or (is0 p) (is1 p)) → E
+    readback p t = project
+      (pick (is0 p) (is1 p) (λ _ → left p (env p)) (λ _ → right p (env p)) t)
+
+    source : Reads left → ∀ t → readback at0 t ≡ project (left at0 (env inside))
+    source reads t rewrite reads at0 (env at0) (env inside)
+      (λ i ok → fixed at0 i (below ok)) = refl
+
+    target : Reads right → ∀ t → readback at1 t ≡ project (right at1 (env inside))
+    target reads t rewrite reads at1 (env at1) (env inside)
+      (λ i ok → fixed at1 i (below ok)) = refl
+
 -- A composition wall opens a coordinate and then a proof argument.
 -- At quotation depth size + 2, a level x has index suc size - x.
 -- The two new slots occupy 0 and 1, even when the extent variable

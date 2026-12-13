@@ -3574,11 +3574,15 @@ let () =
         let x = capture 1 in
         (x, capture 1, if last = 1 then x else capture last)
       in
-      let st = Term.create ~max_steps:22_000 () in
-      assert_eq ~expected:true (inspect_lambdas st ~height:10 (build 1));
-      equal_int ~expected:0 (Term.depth st);
-      assert_eq ~expected:false
-        (inspect_lambdas (Term.create ()) ~height:10 (build 2)));
+      let check height max_steps equal =
+        let st = Term.create ~max_steps () in
+        assert_eq ~expected:true (inspect_lambdas st ~height equal);
+        equal_int ~expected:0 (Term.depth st);
+        assert_eq ~expected:false
+          (inspect_lambdas (Term.create ()) ~height (build 2))
+      in
+      check 8 5_400 copies;
+      check 10 22_000 (build 1));
   it "should distinguish changed captures and preserve the depth limit"
     (fun () ->
       let st = Term.create () in
