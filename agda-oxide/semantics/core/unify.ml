@@ -1777,9 +1777,18 @@ and unify st (mode @ local) level left right =
         then raise Mismatch;
         unify st mode level left_domain right_domain;
         let fresh = VRigid (level, []) in
+        let pending = st.postponed in
         unify st mode (level + 1)
           (instantiate st left fresh)
-          (instantiate st right fresh)
+          (instantiate st right fresh);
+        if
+          st.postponed != pending && left.body == right.body
+          && left_binder.visibility = Explicit
+          && (not (left_binder.irrelevant || left_binder.erased))
+          && st.faces.path >= 0 && st.operand_capture = None
+          && (not (rewriting_active st))
+          && can_solve mode
+        then recover_function_line st level pending left.env right.env
     | VSort left, VSort right -> unify_sort st mode level left right
     | (VLevel _ as left), right | left, (VLevel _ as right) ->
         unify_level st mode level left right
@@ -2826,6 +2835,65 @@ and assign_path st level blocked rhs =
           = Fits
       | _ -> false)
   | _ -> collect (level - 1) [] [] blocked
+
+(* Comparing two copies of the same Pi body can expose [(?p @ i) x]
+   only after evaluating [(q @ i) x] to a stuck helper. Recover [q]
+   from the other closure only if the new equations actually compare
+   these lines at the fresh argument. The captured type, including both
+   faces, must agree. Leave all constraints for the ordinary retry. *)
+and recover_function_line st level pending left right =
+  let recover flex named =
+    match (force st flex, force st named) with
+    | ( VBlocked
+          (elim, (EApp (VRigid (i, [])) :: EApp path :: boundary as line), _),
+        VDef (fn, EApp (VRigid (j, [])) :: prefix) )
+      when elim = st.faces.path_elim && i = j
+           && i = level - 1
+           && List.compare_length_with boundary 4 = 0
+           && fn >= 0 && awaits_argument st fn -> (
+        let observes a b =
+          match (a, b) with
+          | ( VBlocked (id, EApp (VRigid (x, [])) :: args, _),
+              VBlocked
+                (_, EApp (VRigid (y, [])) :: EApp (VRigid (k, [])) :: _, reason)
+            ) ->
+              id = elim && args == line && x = level && y = level && k = i
+              && reason = rigid
+          | _ -> false
+        in
+        let rec find = function
+          | (eq : postponed) :: rest as all when all != pending ->
+              tick st;
+              if
+                (not eq.guarded)
+                && eq.level = level + 1
+                && (observes eq.left eq.right || observes eq.right eq.left)
+              then Some eq
+              else find rest
+          | _ -> None
+        in
+        match (force st path, find st.postponed) with
+        | VFlex (meta, args), Some eq
+          when List.for_all
+                 (fun arg ->
+                   tick st;
+                   match arg with EApp (VRigid (k, [])) -> k < i | _ -> false)
+                 args ->
+            ignore
+              (trial ~commit:true st (fun () ->
+                   let declared = applied_type st (global st fn) prefix in
+                   unify st Read level declared (VDef (st.faces.path, boundary));
+                   if not (assign st level meta args (VDef (fn, prefix))) then
+                     raise Mismatch;
+                   unify st Read eq.level eq.left eq.right))
+        | _ -> ())
+    | _ -> ()
+  in
+  match (left, right) with
+  | [ (VBlocked _ as flex) ], [ (VDef _ as named) ]
+  | [ (VDef _ as named) ], [ (VBlocked _ as flex) ] ->
+      recover flex named
+  | _ -> ()
 
 (* A neutral path application against something else. Eta for paths
    applies the other side to a fresh variable as a function, so compare

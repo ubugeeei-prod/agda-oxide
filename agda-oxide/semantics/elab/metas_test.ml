@@ -47,6 +47,42 @@ test x = choose x _ refl refl
       accepts ~bare:true ~options (delayed "edge x");
       rejects ~bare:true ~options (delayed "other x") "!=<";
       rejects ~bare:true ~options (delayed "_") "unsolved metavariable");
+  it "should recover a captured function line after a with-split" (fun () ->
+      let source ?(ends = "f ≡ g") predicate =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+G : Bool → Bool → Set
+G true false = Nat
+G _ _ = Bool
+F : (Nat → Bool) → Set
+F f = (x : Nat) → %s
+data D : (I → Set) → Set₁ where
+  wrap : (f : I → Set) → D f
+module _ (f g : Nat → Bool) where
+  line : Bool → f ≡ g → f ≡ g → f ≡ g
+  line b p q i x with b
+  ... | true = p i x
+  ... | false = q i x
+  consume : {r : %s} → D (λ i → F (r i)) → Bool
+  consume _ = true
+  test : (b : Bool) (p q : f ≡ g) → D (λ i → F (line b p q i)) → Bool
+  test b p q z = consume z
+|}
+          predicate ends
+      in
+      let observed = "G (f x) (f (suc x))" in
+      accepts ~bare:true (source observed);
+      accepts ~bare:true (source "f x ≡ f (suc x)");
+      let open_goal body = rejects ~bare:true body "unsolved metavariable" in
+      open_goal (source ~ends:"g ≡ g" observed);
+      open_goal (source ~ends:"f ≡ f" observed);
+      open_goal (source "Bool");
+      open_goal (source "f zero ≡ f zero"));
   it "should abstract a path point before the argument of a stuck call"
     (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
