@@ -68,6 +68,21 @@ sum-three p = let a , rest = p
 sum-three-example : sum-three (1 , (2 , 3)) ≡ 6
 sum-three-example = refl
 
+-- A synonym exposes the same dependent field as two projections.
+infixr 3 _∙_
+pattern _∙_ x y = x , y
+
+middle : ∀ {A : Set} {B : A → Set} {C : (a : A) → B a → Set}
+         (p : Σ A (λ a → Σ (B a) (C a))) → B (fst p)
+middle p = let (_ ∙ rest) = p
+               (b ∙ _) = rest
+           in b
+
+middle-projection : ∀ {A : Set} {B : A → Set} {C : (a : A) → B a → Set}
+                    (p : Σ A (λ a → Σ (B a) (C a))) →
+                    middle {B = B} {C = C} p ≡ fst (snd p)
+middle-projection p = refl
+
 record Bag : Set where
   constructor bag
   field contents : ℕ

@@ -1080,13 +1080,16 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
     e.group <- (id, head) :: e.group;
     end_group e
 
-let let_pattern e ctx name (clause : Parse.clause) =
+let let_pattern e ctx name lhs (clause : Parse.clause) =
   e.Session.shadowing && clause.withs = [] && clause.rewrites = []
   && clause.using_ = [] && clause.with_patterns = [] && clause.where_ = None
   && clause.rhs <> None
   &&
-  match Scope.find e.scope name with
-  | Some { entity = Session.Constructors _; _ } -> Context.lookup ctx name < 0
+  (* A bare name can shadow a pattern synonym in a local definition. *)
+  match (Scope.find e.scope name, lhs) with
+  | Some { entity = Session.Constructors _; _ }, _
+  | Some { entity = Session.Synonym _; _ }, Patterns.Lhs_name (_, _, _ :: _) ->
+      Context.lookup ctx name < 0
   | _ -> false
 
 (* Scope declarations are prepended to [defined]. Hide only the new names
@@ -1160,8 +1163,9 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
       let before = e.Session.defined in
       match Patterns.lhs_root first with
       | None -> Session.fail e token "an ellipsis needs a preceding with clause"
-      | Some (name, head) when let_pattern e ctx name clause ->
-          (* Consecutive bindings can destructure with the same constructor. *)
+      | Some (name, head) when let_pattern e ctx name first clause ->
+          (* Each binding expands its own pattern synonyms before the
+             record and relevance checks, even with the same head. *)
           pattern_binding e ctx head clause;
           if following <> [] then
             define_clauses e

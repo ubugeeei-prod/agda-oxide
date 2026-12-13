@@ -101,6 +101,61 @@ w = refl
       rejects
         (product ^ "bad : ℕ × ℕ → ℕ\nbad p = a\n  where\n  a , b = p\n")
         "missing type signature for _,_");
+  it "should destructure consecutive let patterns through a synonym" (fun () ->
+      let product =
+        {|
+open import Agda.Builtin.Sigma using (Σ) renaming (_,_ to pair)
+infixr 3 _,_
+pattern _,_ x y = pair x y
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+|}
+      in
+      let sum =
+        product
+        ^ {|
+sum : ℕ × (ℕ × ℕ) → ℕ
+sum p =
+  let (x , y , _) = p
+      (a , b , _) = (y , x , 0)
+  in a + b
+|}
+      in
+      accepts (sum ^ "ok : sum (1 , 2 , 3) ≡ 3\nok = refl\n");
+      rejects (sum ^ "bad : sum (1 , 2 , 3) ≡ 4\nbad = refl\n") "!=<";
+      rejects
+        (product ^ "bad : ℕ × ℕ → ℕ\nbad p = let (x , x) = p in x\n")
+        "repeated pattern variable";
+      rejects
+        (product ^ "bad : ℕ × ℕ → ℕ\nbad p = x\n  where\n  x , y = p\n")
+        "missing type signature for _,_");
+  it "should let a bare local name shadow a pattern synonym" (fun () ->
+      accepts
+        {|
+pattern z = zero
+local : ℕ → ℕ
+local n = let z = n in z
+ok : local 3 ≡ 3
+ok = refl
+|});
+  it "should reject refutable let patterns after expanding synonyms" (fun () ->
+      let error =
+        "a pattern binder needs the constructor of a record with eta"
+      in
+      rejects
+        "pattern next x = suc x\nbad : ℕ → ℕ\nbad n = let next x = n in x\n"
+        error;
+      rejects
+        {|
+record R : Set where
+  no-eta-equality
+  constructor mk
+  field value : ℕ
+pattern wrap x = mk x
+bad : R → ℕ
+bad r = let wrap x = r in x
+|}
+        error);
   it "should bind selected record fields in the rest of a let" (fun () ->
       let options = "{-# OPTIONS --safe #-}\n" in
       let source =

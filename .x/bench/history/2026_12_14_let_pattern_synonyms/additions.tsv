@@ -1,0 +1,4 @@
+file	definitions
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/addition-integers.lagda.md	49
+.x/fixtures/git/agda_unimath/src/foundation/types-with-decidable-dependent-pair-types.lagda.md	76
+.x/fixtures/git/agda_unimath/src/set-theory/countable-sets.lagda.md	80
