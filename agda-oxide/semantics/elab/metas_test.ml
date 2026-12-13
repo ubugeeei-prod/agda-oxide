@@ -1055,6 +1055,44 @@ test v = ψ true
 |}
         )
         "unsolved metavariable");
+  it "should infer an omitted domain in Setω from a signature or record value"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source rest =
+        {|
+open import Agda.Primitive using (Level; lsuc; Setω)
+record R (l : Level) : Set (lsuc l) where
+  field A : Set l
+record E (r : (l : Level) → R l) : Set where
+|}
+        ^ rest
+      in
+      accepts ~options
+        (source
+           {|
+test : ∀ {l r} → E r → R l
+test {l} {r} _ = r l
+
+record P : Setω where
+  field T : (l : Level) → Set l
+pack : ∀ t → P
+pack t = record { T = t }
+|});
+      rejects ~options
+        (source "small : Set₁\nsmall = ∀ r → E r")
+        "Setω !=< Set₁";
+      rejects ~options
+        (source "record Small : Set₁ where\n  field f : ∀ r → E r")
+        "Setω !=< Set";
+      rejects ~options
+        (source "test : ∀ {l} (r : Set) → E r → R l\ntest _ _ = _")
+        "Set !=<";
+      rejects ~options
+        (source "test : ∀ {l r} → E r → R l\ntest {l} {r} _ = r")
+        "!=< R";
+      rejects ~options
+        (source "test : ∀ {l r} → R l → R l\ntest x = x")
+        "unsolved metavariable");
   it "should preserve a rigid level among open codomain levels" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       (* Reduced from agda-unimath's universal-property-truncation. The

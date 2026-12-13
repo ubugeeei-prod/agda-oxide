@@ -490,6 +490,9 @@ type obligation = {
   (* The type of an unannotated binder, as in [∀ i → …]. Upstream gives it
      a sort metavariable, so under Cubical Agda it may be the interval. *)
   obligation_binder : bool;
+  (* A signature can discard a Pi sort. An omitted domain still has
+     to be a type, but its sort need not be a finite Set level. *)
+  obligation_unused_sort : bool;
 }
 
 type scoped_instance = {

@@ -8,7 +8,8 @@ let fresh_universe_level e ctx =
 (* A metavariable inserted for an argument of a known type. Once it is solved,
    the type of its solution must agree with that type; this is what determines
    universe levels such as the [a] in [{A : Set a}]. *)
-let expect_meta_type ?(binder = false) e ctx token meta type_ =
+let expect_meta_type ?(binder = false) ?(unused_domain_sort = false) e ctx token
+    meta type_ =
   let mode =
     if e.Session.compile_time > 0 then Session.Compile_time
     else if Options.erasure e.options then Session.Run_time_with_erasure
@@ -23,6 +24,7 @@ let expect_meta_type ?(binder = false) e ctx token meta type_ =
       Session.obligation_mode = mode;
       Session.obligation_irrelevant = e.erasing > 0;
       Session.obligation_binder = binder;
+      Session.obligation_unused_sort = unused_domain_sort;
     }
     :: e.obligations;
   Sizes.bounded_meta e ctx token meta type_
@@ -33,9 +35,10 @@ let fresh_argument e ctx =
   if Options.erasure e.Session.options then Context.fresh_meta e.core ctx
   else Session.fresh_meta e ctx
 
-let typed_meta e ctx token type_ =
+let typed_meta ?unused_domain_sort e ctx token type_ =
   let term = fresh_argument e ctx in
-  expect_meta_type e ctx token (Session.eval e ctx term) type_;
+  expect_meta_type ?unused_domain_sort e ctx token (Session.eval e ctx term)
+    type_;
   term
 
 let needs_erasure_check obligation =
@@ -304,7 +307,7 @@ let irrelevant_meta e ctx token ~erased type_ =
    function type its body can be examined under the bound variable: that is
    how [λ x → B x] tells the level of [B]. [false] when nothing could be
    read. *)
-let rec conform e ctx token solution expected =
+let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
   match Core.force e.Session.core solution with
   | Core.VLam _ as solution -> (
       match Core.force e.core expected with
@@ -358,8 +361,18 @@ let rec conform e ctx token solution expected =
   | solution -> (
       match Session.type_of e ctx solution with
       | Some inferred ->
-          if not (Sizes.size_sort e ctx inferred expected) then
-            Session.unify e ctx token inferred expected;
+          (* Only an omitted domain in a discarded signature sort owns
+             this fresh level. A Setω solution has no finite level to
+             infer. Close the unused placeholder without equating the
+             domain's actual sort with a finite universe. *)
+          (match (inferred, expected) with
+          | ( Core.VSort (Core.VOmega _),
+              Core.VSort (Core.VUniverse (Core.VFlex (meta, _) as level)) )
+            when unused_domain_sort && not (Core.meta_solved e.core meta) ->
+              Session.unify e ctx token level Core.zero_level
+          | _ ->
+              if not (Sizes.size_sort e ctx inferred expected) then
+                Session.unify e ctx token inferred expected);
           true
       | None -> false)
 
@@ -499,6 +512,7 @@ let adopt_record_fields e ~covered obligation solution =
           {
             obligation with
             Session.obligation_meta = value;
+            Session.obligation_unused_sort = false;
             Session.obligation_type = expected;
           }
         in
@@ -650,9 +664,10 @@ let settle e =
               in
               if
                 (not
-                   (conform e obligation.obligation_ctx
-                      obligation.obligation_token solution
-                      obligation.obligation_type))
+                   (conform
+                      ~unused_domain_sort:obligation.obligation_unused_sort e
+                      obligation.obligation_ctx obligation.obligation_token
+                      solution obligation.obligation_type))
                 (* Not readable yet when the solution still has unsolved
                    parts, or when it is a function type whose sort waits
                    for the level of a variable's type, as the [B → A] of

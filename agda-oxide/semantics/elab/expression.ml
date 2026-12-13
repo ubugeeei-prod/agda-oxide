@@ -1933,7 +1933,10 @@ and pi_type ?(shared = None) e ctx names body =
             (term, None, Session.eval e ctx term, None)
         | None ->
             let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
-            let term = Metas.typed_meta e ctx name (Core.VSort sort) in
+            let term =
+              Metas.typed_meta ~unused_domain_sort:e.sorts_unused e ctx name
+                (Core.VSort sort)
+            in
             (term, Some sort, Session.eval e ctx term, None)
       in
       let irrelevant =

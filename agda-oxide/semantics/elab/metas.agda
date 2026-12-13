@@ -6,6 +6,29 @@ open import Agda.Builtin.Nat using (zero; suc; _+_) renaming (Nat to ℕ)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 
+module InferredLargeDomains where
+  open import Agda.Primitive using (Level; lsuc; Setω)
+
+  record Carrier (l : Level) : Set (lsuc l) where
+    field A : Set l
+
+  record Witness (r : (l : Level) → Carrier l) : Set where
+
+  at-level : ∀ {l r} → Witness r → Carrier l
+  at-level {l} {r} _ = r l
+
+  at-level-β : ∀ {l r} (w : Witness r) → at-level {l} w ≡ r l
+  at-level-β w = refl
+
+  record Packed : Setω where
+    field contents : (l : Level) → Set l
+
+  pack : ∀ t → Packed
+  pack t = record { contents = t }
+
+  pack-β : ∀ (t : (l : Level) → Set l) l → Packed.contents (pack t) l ≡ t l
+  pack-β t l = refl
+
 module NominalEnum where
   data Kind : Set where first second : Kind
   data Flag : Set where on off : Flag
