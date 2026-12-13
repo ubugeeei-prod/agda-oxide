@@ -1,0 +1,14 @@
+Cubical/Categories/Instances/Functors/Endo.agda
+Cubical/Categories/Instances/Lift.agda
+Cubical/Categories/Instances/FullSubcategory.agda
+Cubical/Categories/Displayed/Instances/TotalCategory.agda
+Cubical/Categories/Displayed/Instances/LeftAdjointToReindex.agda
+Cubical/Categories/Displayed/Instances/Reindex/Base.agda
+Cubical/Categories/Displayed/Instances/StructureOver/Properties.agda
+Cubical/Data/Graph/Displayed.agda
+Cubical/Data/Quiver/Base.agda
+Cubical/Categories/Equivalence/Properties.agda
+Cubical/Categories/Instances/EssentialImage.agda
+Cubical/Categories/Instances/Vertical.agda
+Cubical/Categories/Displayed/Instances/StructureOver.agda
+Cubical/Categories/Equivalence.agda
