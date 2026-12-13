@@ -540,10 +540,14 @@ type constructor_operand = {
   constructor_binders : Parse.expr list;
 }
 
-type constructor_operands =
+type constructor_head =
+  | Direct_constructor of constructor_use
+  | Synonym_constructor of int * synonym * Parse.expr Mixfix.tree
+
+and constructor_operands =
   | Bare_constructor of constructor_use
   | Written_constructor of {
-      use : constructor_use;
+      head : constructor_head;
       operands : constructor_operand list;
       operand_scope : entity Scope.t;
       operand_fixities : Mixfix.fixity Names.t;
@@ -1378,7 +1382,7 @@ let reflected_fixity (fixity : Mixfix.fixity) =
   in
   (assoc, fixity.level)
 
-let declare e name entity =
+let declare ?(hide = true) e name entity =
   let fixity = Names.find_opt name e.fixities in
   let entry =
     Scope.entry entity (Option.value ~default:Mixfix.default_fixity fixity)
@@ -1418,7 +1422,7 @@ let declare e name entity =
   | _ ->
       e.scope <- Scope.add e.scope name entry;
       if not e.private_ then e.exports <- Scope.add e.exports name entry);
-  e.defined <- name :: e.defined;
+  if hide then e.defined <- name :: e.defined;
   e.declared <- Spellings.add name e.declared;
   if e.delayed_syntax <> [] then
     let ready, waiting =

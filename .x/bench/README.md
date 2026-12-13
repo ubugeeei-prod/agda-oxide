@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Local synonyms and typed lets](history/2026_12_14_local_synonyms/README.md) add 35 logrel-mltt files. The control used 48 KiB more peak RSS.
+
 [Sequential let bindings](history/2026_12_14_let_shadowing/README.md) allow nine more logrel-mltt files to pass. Median instructions rose 0.21% on distinct names.
 
 [Congruence endpoints](history/2026_12_14_congruence_endpoints/README.md) let logrel-mltt check its weakening and substitution laws. The control used 0.25% more instructions.

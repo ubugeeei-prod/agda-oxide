@@ -468,6 +468,22 @@ name-proof = refl
       Source_cases.rejects
         (source ^ "wrong : from-pattern 4 ≡ 4\nwrong = refl\n")
         "!=<");
+  it "should keep a pattern variable visible inside its typed replacement"
+    (fun () ->
+      let source =
+        {|
+increment : ℕ → ℕ
+increment x =
+  let x : ℕ
+      x = suc x
+      y = x
+  in y
+|}
+      in
+      accepts (source ^ "good : (n : ℕ) → increment n ≡ suc n\ngood n = refl\n");
+      rejects (source ^ "bad : increment 0 ≡ 0\nbad = refl\n") "!=<";
+      rejects "f : Bool → ℕ\nf x = let x : ℕ\n          x = suc x\n      in x\n"
+        "Bool !=< Nat");
   it "should use the preceding let value when rebinding its name" (fun () ->
       let local lines value =
         "v : ℕ\nv = let "

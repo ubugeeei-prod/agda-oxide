@@ -30,6 +30,31 @@ fold step base xs = base
         )
         "no constructor of this name builds Bool";
       rejects (fold ^ body) "ambiguous constructor");
+  it "should resolve an overloaded synonym from a later use of a local"
+    (fun () ->
+      let source =
+        {|
+record R : Set where
+  constructor pack
+  field a b c : ℕ
+data Wrap : Set where
+  pack : Bool → R → Wrap
+pattern build w x y z = pack w (pack x y z)
+take : Wrap → ℕ
+take (pack w (pack x y z)) = y
+|}
+      in
+      let local = "test : ℕ → ℕ\ntest x = let t = build true 0 x 2 in " in
+      accepts
+        (source ^ local ^ "(let x = 0 in take t)\n"
+       ^ "ok : (n : ℕ) → test n ≡ n\nok n = refl\n");
+      accepts
+        (source ^ "test : ℕ → Wrap\ntest = let t = build true 0 1 in t\n"
+       ^ "ok : take (test 2) ≡ 1\nok = refl\n");
+      rejects (source ^ local ^ "0\n") "ambiguous constructor";
+      rejects
+        (source ^ "bad : ℕ\nbad = let t = build true 0 false 2 in take t\n")
+        "Bool !=< Nat");
   it "should use the result of cong to choose a synonym constructor" (fun () ->
       let prefix =
         {|

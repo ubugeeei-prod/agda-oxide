@@ -139,8 +139,8 @@ let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
   in
   under ctx given missing expected
 
-(* Without a type to check against, the constructor at the top of the
-   pattern gives one, provided it is the only constructor of its name. *)
+(* A unique outer constructor supplies a type immediately. Local
+   bindings with several candidates can wait for the type at a use. *)
 let infer_synonym ~apply ~check e ctx place ~reference
     (synonym : Session.synonym) arguments =
   let token = Operators.tree_token e place in
@@ -153,6 +153,18 @@ let infer_synonym ~apply ~check e ctx place ~reference
         Heads.constructor_fields ~check e ctx id [] operands
       in
       apply e ctx token (Core.Con id) type_ operands
+  | _, Session.P_con ((_ :: _ :: _ as ids), _, _)
+    when e.Session.defer_local_types ->
+      (* A local use can determine the outer constructor. Save the
+         written arguments before expansion creates operand checkers.
+         Recheck the entire pattern when the result type is known. *)
+      let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
+      let term =
+        Heads.postpone_constructor e ctx token
+          ~head:(Session.Synonym_constructor (reference, synonym, place))
+          ids arguments expected
+      in
+      (term, expected)
   | (_, []), Session.P_literal (literal, _) -> (
       match Session.type_of e ctx (Core.VLit literal) with
       | Some type_ -> (Core.Lit literal, type_)

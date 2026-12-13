@@ -1321,6 +1321,7 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                  match Scope.find own name with
                  | Some entry ->
                      register_let e id;
+                     e.defined <- name :: e.defined;
                      e.scope <- Scope.add e.scope name entry
                  | None -> ());
               if name = "_" then on_anonymous head id
@@ -1428,7 +1429,12 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
     if limit > mark then e.deferred <- (id, mark, limit) :: e.deferred);
   (* [_ : T] followed by [_ = e] checks a term without naming it. *)
   if not anonymous then
-    Session.declare e spelling (Session.global_entity id ctx.level 0);
+    (* A let signature names the upcoming clause, but the old context
+       variable remains visible until the right-hand side is checked. *)
+    Session.declare
+      ~hide:((not e.shadowing) || postulate)
+      e spelling
+      (Session.global_entity id ctx.level 0);
   declared id
 
 let declare_variable e (ctx : Session.ctx) ~visibility ~irrelevant ~erased name

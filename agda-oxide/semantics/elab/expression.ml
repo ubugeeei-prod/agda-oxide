@@ -2662,7 +2662,8 @@ and infer_tree_now e ctx tree =
           let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
           let term =
             Heads.postpone_constructor e ctx token
-              ~use:(Session.Written_use reference) ids arguments expected
+              ~head:(Session.Direct_constructor (Session.Written_use reference))
+              ids arguments expected
           in
           (term, expected)
       | None ->
@@ -3878,7 +3879,7 @@ and resolve_written_constructor e obligation =
         | Session.Bare_constructor use -> check use []
         | Session.Written_constructor
             {
-              use;
+              head;
               operands;
               operand_scope;
               operand_fixities;
@@ -3912,7 +3913,13 @@ and resolve_written_constructor e obligation =
             e.erasing <- operand_erasing;
             e.compile_time <- operand_compile_time;
             Fun.protect
-              (fun () -> check use arguments)
+              (fun () ->
+                match head with
+                | Session.Direct_constructor use -> check use arguments
+                | Session.Synonym_constructor (reference, synonym, tree) ->
+                    Synonym_terms.check_synonym ~apply:apply_arguments
+                      ~check:check_argument ~path_boundary e ctx tree ~reference
+                      synonym arguments obligation.constructor_type)
               ~finally:(fun () ->
                 e.scope <- scope;
                 e.fixities <- fixities;

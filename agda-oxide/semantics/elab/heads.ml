@@ -2152,7 +2152,12 @@ let rec constructor_result_head e level type_ =
 
 (* Later operands or local uses can determine which datatype this builds.
    The deferred work owns syntax and lexical data only. *)
-let postpone_constructor e ctx token ~use ids arguments expected =
+let postpone_constructor e ctx token ~head ids arguments expected =
+  let applied =
+    match head with
+    | Session.Direct_constructor _ -> arguments <> []
+    | Session.Synonym_constructor _ -> true
+  in
   let no_instance_arguments id =
     let rec fields parameters type_ =
       Core.tick e.Session.core;
@@ -2161,7 +2166,7 @@ let postpone_constructor e ctx token ~use ids arguments expected =
       | Core.Pi ({ Core.visibility = Core.Instance; _ }, _, _) -> false
       | Core.Pi ({ Core.visibility = Core.Implicit; _ }, _, rest) ->
           fields 0 rest
-      | Core.Pi (_, _, rest) when arguments <> [] -> fields 0 rest
+      | Core.Pi (_, _, rest) when applied -> fields 0 rest
       | _ -> true
     in
     let constructor = Session.constructor_of e id in
@@ -2177,12 +2182,12 @@ let postpone_constructor e ctx token ~use ids arguments expected =
     Session.fail e token
       "ambiguous constructor: the expected type is not yet known";
   let operands =
-    match arguments with
-    | [] -> Session.Bare_constructor use
-    | arguments ->
+    match (head, arguments) with
+    | Session.Direct_constructor use, [] -> Session.Bare_constructor use
+    | _ ->
         Session.Written_constructor
           {
-            use;
+            head;
             operands =
               List.map
                 (fun argument ->
@@ -2322,7 +2327,9 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
                      | Core.VFlex _ | Core.VPi _ -> true
                      | Core.VBlocked (_, _, blocker) -> blocker >= 0
                      | _ -> Option.is_some (Session.path_type e type_) ->
-                  postpone_constructor e ctx token ~use ids arguments expected
+                  postpone_constructor e ctx token
+                    ~head:(Session.Direct_constructor use) ids arguments
+                    expected
               | None ->
                   Session.fail e token
                     "ambiguous constructor: the expected type is not yet known")

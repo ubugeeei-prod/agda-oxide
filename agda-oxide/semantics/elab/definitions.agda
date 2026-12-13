@@ -187,3 +187,18 @@ module NestedPoint {T A : Set} (node : T → T) (step : A → A)
   nested : ∀ n x → fold (iter node n x) ≡ iter step n (fold x)
   nested zero x = refl
   nested (suc n) x = compose (point (iter node n x)) (nested n x)
+
+-- A typed let may change the type of an enclosing variable. Its own
+-- right-hand side still refers to that variable. The next binding
+-- receives the result, including when it shadows the same name again.
+module SequentialLet {A B C : Set} (f : A → B) (g : B → C) where
+  run : A → C
+  run x =
+    let x : B
+        x = f x
+        x : C
+        x = g x
+    in x
+
+  composed : (x : A) → run x ≡ g (f x)
+  composed x = refl

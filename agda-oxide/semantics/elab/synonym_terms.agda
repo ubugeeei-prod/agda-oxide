@@ -71,3 +71,30 @@ pattern sz<ss {n} = s≤s (z<s {n})
 
 nested : sz<ss {1} ≡ s≤s (s≤s (z≤n {1}))
 nested = refl
+
+-- Both constructors have the same spelling. The use of the local
+-- result determines the outer owner and hence the inner owner.
+module LaterUse where
+  record Fields : Set where
+    constructor pack
+    field left middle right : ℕ
+
+  data Row : Set where
+    pack : Bool → Fields → Row
+
+  pattern tagged bit x y z = pack bit (pack x y z)
+
+  read : Row → ℕ
+  read (pack _ (pack _ y _)) = y
+
+  select : Bool → ℕ → ℕ → ℕ → ℕ
+  select bit x y z = let row = tagged bit x y z in read row
+
+  middle-field : ∀ bit x y z → select bit x y z ≡ y
+  middle-field bit x y z = refl
+
+  partial : Bool → ℕ → ℕ → ℕ → Row
+  partial bit x y = let finish = tagged bit x y in finish
+
+  complete : ∀ bit x y z → read (partial bit x y z) ≡ y
+  complete bit x y z = refl
