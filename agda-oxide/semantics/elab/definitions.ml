@@ -492,8 +492,18 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
            && e.nesting = 0 && e.deferred = [] && defer = None
            && not (Ids.mem e.session.seals id) ->
         let rec higher = function
-          | Bind rest -> higher rest
-          | Split { data; _ } -> Ids.mem e.session.higher_inductive data
+          | Bind rest | Bound (_, rest) -> higher rest
+          | Split { data; branches; _ } ->
+              (* The coordinate may live in a record field. Its first
+                 face can wait for a split on the next field. *)
+              Ids.mem e.session.higher_inductive data
+              || Iarray.exists
+                   (function
+                     | Some (_, branch) ->
+                         Core.tick e.core;
+                         higher branch
+                     | None -> false)
+                   branches
           | _ -> false
         in
         if higher tree then Some id else None

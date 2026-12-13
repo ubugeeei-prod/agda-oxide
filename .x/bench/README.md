@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Nested torus faces](history/2026_12_13_torus_face/README.md)
+checks the three changed feature outcomes and two unchanged workloads.
+
 [Circle composition and nested faces](history/2026_12_13_circle_composition/README.md)
 checks 475 upstream roots including the circle and suspension.
 
