@@ -1081,3 +1081,10 @@ module IndexedApplication where
 
   computes : apply 1 zero ≡ suc zero
   computes = refl
+
+  consume-indexed : (n : ℕ) → Family n → ℕ
+  consume-indexed zero x = x
+  consume-indexed (suc n) f = f zero
+
+  lambda-computes : consume-indexed 1 (λ x → x) ≡ zero
+  lambda-computes = refl

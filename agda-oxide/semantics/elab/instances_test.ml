@@ -4,20 +4,31 @@ open Source_cases
 
 let () =
   describe "instances" @@ fun it ->
-  it "should resolve a numeral instance before applying its indexed result"
-    (fun () ->
-      let source instance_ n =
-        {|
+  let numbers =
+    {|
+instance
+  numbers : Number Nat
+  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
+|}
+  in
+  let indexed instance_ =
+    {|
 open import Agda.Builtin.Nat
 open import Agda.Builtin.FromNat
 open import Agda.Builtin.Unit
 |}
-        ^ instance_
-        ^ {|
+    ^ instance_
+    ^ {|
 Family : Nat → Set
 Family zero = Nat
 Family (suc n) = Nat → Nat
-
+|}
+  in
+  it "should resolve a numeral instance before applying its indexed result"
+    (fun () ->
+      let source instance_ n =
+        indexed instance_
+        ^ {|
 apply : (n : Nat) → Family n
 apply zero = zero
 apply (suc n) = suc
@@ -26,15 +37,24 @@ test : Nat
 test = apply |}
         ^ n ^ " zero\n"
       in
-      let numbers =
-        {|
-instance
-  numbers : Number Nat
-  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
-|}
-      in
       accepts ~bare:true (source numbers "1");
       rejects ~bare:true (source numbers "0") "Nat is not a function type";
+      rejects ~bare:true (source "" "1") "No instance of type");
+  it "should resolve the instance blocking a lambda's expected type" (fun () ->
+      let source instance_ n =
+        indexed instance_
+        ^ {|
+use : (n : Nat) → Family n → Nat
+use zero x = x
+use (suc n) f = f zero
+
+test : Nat
+test = use |}
+        ^ n ^ " (λ x → x)\n"
+      in
+      accepts ~bare:true (source numbers "1");
+      rejects ~bare:true (source numbers "0")
+        "a lambda cannot have the type Nat";
       rejects ~bare:true (source "" "1") "No instance of type");
   it "should compare constant instance witnesses and check the chosen premises"
     (fun () ->

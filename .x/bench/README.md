@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Numeral instances in lambda domains](history/2026_12_13_lambda_instance/README.md)
+checks the quotient proof and compares two ordering modules.
+
 [Localization recursor](history/2026_12_13_localization/README.md)
 checks 382 upstream sources and measures the base modules.
 

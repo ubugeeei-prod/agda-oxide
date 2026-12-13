@@ -416,6 +416,9 @@ and check_lambda ?continuation ?(shared = None) e ctx token names body expected
                   (Core.instantiate e.core closure (VRigid (ctx.level, []))) )
           else
             fail e name "this binder is hidden but the expected argument is not"
+      | VBlocked (_, _, blocker)
+        when blocker >= 0 && Instances.resolve_blocker e blocker ->
+          check_lambda ?continuation ~shared e ctx token names body expected
       | VFlex _ when Option.is_some argument ->
           fail e name "a named lambda binder needs a known function type"
       | VFlex _ as flexible -> (
