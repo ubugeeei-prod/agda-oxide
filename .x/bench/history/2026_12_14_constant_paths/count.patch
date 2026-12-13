@@ -1,0 +1,74 @@
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1098,6 +1098,14 @@
+ (* Project the captured pair before computing a fresh bound. The field
+    plan reads only its receiver. Neither the implicit parameters nor the
+    other component can contribute a variable to the selected line. *)
++let transports = Atomic.make 0
++let direct = Atomic.make 0
++let compact = Atomic.make 0
++let projected = Atomic.make 0
++let quotes = Atomic.make 0
++let track st counter =
++  if st.Term.origin = 11452 then Atomic.incr counter
++
+ let projected_family st family =
+   match family with
+   | Term.VLam (_, { Term.env; body = Term.App (parameters, receiver) })
+@@ -1111,8 +1119,8 @@
+           | Term.Function { tree = Some tree; builtin = None; _ }
+             when constant_path 31 spine tree -> (
+               match pending_field st 0 parameters with
+-              | Term.Field_call { field = 0; _ } -> constant_line fst
+-              | Term.Field_call { field = 1; _ } -> constant_line snd
++              | Term.Field_call { field = 0; _ } -> track st projected; constant_line fst
++              | Term.Field_call { field = 1; _ } -> track st projected; constant_line snd
+               | _ -> family)
+           | _ -> family)
+       | _ -> family)
+@@ -3259,6 +3267,7 @@
+    At extent zero, Agda's gcomp is ordinary transport and equivProof
+    selects the centre of the fibre of the final equivalence. *)
+ and transport_glue st id names size kit family la lt a side equiv base =
++  track st transports;
+   let zero = Term.VDef (names.Term.endpoints.zero, []) in
+   let one = Term.VDef (names.endpoints.one, []) in
+   let base_lines () =
+@@ -3284,6 +3293,7 @@
+         in
+         match glue_branches st names size family kit.snd equiv with
+         | #(This left, This right, inputs) ->
++            track st direct;
+             let select body point =
+               Term.tick st;
+               let pair = apply_body st (point :: inputs) body erased [] in
+@@ -3293,7 +3303,7 @@
+                and level already in that tail are constant along the line. *)
+             let #(levels, types) =
+               if List.memq la inputs && List.memq a inputs then
+-                #(constant_line la, constant_line a)
++                (track st compact; #(constant_line la, constant_line a))
+               else
+                 let #(levels, types, _) = base_lines () in
+                 #(levels, types)
+@@ -5906,6 +5916,7 @@
+           raise error)
+-
++
+ and quote_part st recent level value =
++  track st quotes;
+   Term.enter st;
+   let term =
+     match recent with
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5631,6 +5631,9 @@
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      Printf.eprintf "TRACE %d %d %d %d %d\n%!"
++        (Atomic.get Eval.transports) (Atomic.get Eval.direct)
++        (Atomic.get Eval.compact) (Atomic.get Eval.projected) (Atomic.get Eval.quotes);
+       Gc.full_major ();
+       Printf.eprintf "live %d\n%!" ((Gc.stat ()).live_words * (Sys.word_size / 8));
+       ignore (Sys.opaque_identity st);

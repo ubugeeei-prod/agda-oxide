@@ -1,0 +1,72 @@
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1099,6 +1099,11 @@
+ (* [transport_bound] already covered live captures of the family, including
+    the fields of a captured pair. Look through one forwarding lambda.
+    A new or unrecognised input needs ordinary readback. *)
++let param name n = match Sys.getenv_opt name with None -> n | Some s -> int_of_string s
++let width = param "WAYS" 1
++let buckets = param "BUCKETS" 256
++let cost = param "COST" 0
++let bits = param "BITS" 10
+ let glue_inputs family size inputs =
+   let source =
+     match family with
+@@ -1117,6 +1122,7 @@
+                ||
+                match x with
+                | Term.VCon (_, [ a; b ]) -> value == a || value == b
++               | Term.VDef (_, Term.EApp last :: _) -> value == last
+                | _ -> false)
+             || captured value (mask asr 1) (limit - 1) xs
+         | _ -> false
+@@ -3801,7 +3807,7 @@
+         | Some pair -> pair
+         | None ->
+             let pair =
+-              (Array.make 256 (Term.VLit (Term.Nat 0)), Array.make 256 0)
++              (Array.make (width*buckets) (Term.VLit (Term.Nat 0)), Array.make (width*buckets) 0)
+             in
+             cache.bounds <- Some pair;
+             pair
+@@ -3819,19 +3825,29 @@
+         visit bound value)
+       else (
+         if Array.length !seen = 0 then start ();
+-        let index = Hashtbl.hash value land 255 in
+         if Array.length !levels <> 0 then (
+-          if !seen.(index) == value then Int.max bound !levels.(index)
+-          else
+-            let result = visit 0 value in
+-            !seen.(index) <- value;
+-            !levels.(index) <- result;
+-            Int.max bound result)
+-        else if !seen.(index) == value then bound
++          let index = (Hashtbl.hash_param bits 100 value land (buckets-1)) * width in
++          let rec find i =
++            if i >= index + width then (
++              let before = st.fuel in
++              let result = visit 0 value in
++              if before - st.fuel >= cost then (
++                if width > 1 then (
++                  Array.blit !seen index !seen (index+1) (width-1);
++                  Array.blit !levels index !levels (index+1) (width-1));
++                !seen.(index) <- value;
++                !levels.(index) <- result);
++              Int.max bound result)
++            else if !seen.(i) == value then Int.max bound !levels.(i)
++            else find (i+1)
++          in find index)
+         else
+-          let result = visit bound value in
+-          !seen.(index) <- value;
+-          result)
++          let index = Hashtbl.hash value land 255 in
++          if !seen.(index) == value then bound
++          else
++            let result = visit bound value in
++            !seen.(index) <- value;
++            result)
+     in
+     st.depth <- st.depth - 1;
+     bound

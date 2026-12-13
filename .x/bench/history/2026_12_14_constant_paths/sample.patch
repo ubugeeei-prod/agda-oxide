@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -1121,3 +1121,6 @@
+ let tick st =
++  if st.fuel land 0x1ffff = 0 then
++    Printf.eprintf "sample %d %d %d\n%s%!" st.fuel st.origin st.solved
++      (Printexc.raw_backtrace_to_string (Printexc.get_callstack 40));
+   if st.fuel = 0 then raise (Resource_exhausted Steps);
+   st.fuel <- st.fuel - 1

@@ -357,6 +357,10 @@ separates repeated bound searches from rebuilding a shared solution.
 [Completed retries](history/2026_12_14_completed_retries/README.md)
 measures repeated comparisons and samples the remaining Woset work.
 
+[Constant path fields and transport bounds](history/2026_12_14_constant_paths/README.md)
+reduce steps by 8.3% and live data by 4.3% at the later Woset assignment.
+All five completed Cubical controls use fewer steps and allocate less.
+
 [Glue endpoints and lambda inspection](history/2026_12_14_glue_opening/README.md)
 reduce steps by 10.1% and allocation by 17.0% through the later Woset
 assignment. Six completed inputs take 532 more steps in total.

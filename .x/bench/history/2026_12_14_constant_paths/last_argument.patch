@@ -1,0 +1,10 @@
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1117,6 +1117,7 @@
+                ||
+                match x with
+                | Term.VCon (_, [ a; b ]) -> value == a || value == b
++               | Term.VDef (_, Term.EApp last :: _) -> value == last
+                | _ -> false)
+             || captured value (mask asr 1) (limit - 1) xs
+         | _ -> false
