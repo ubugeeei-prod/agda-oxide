@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[New Cubical checks](history/2026_12_14_poset_patterns/README.md) bring the upstream inventory to 790 of 1,257 files.
+
 [New Cubical checks](history/2026_12_14_binary_universe/README.md) bring the upstream inventory to 788 of 1,257 files.
 
 [Partial applications](history/2026_12_14_applied_producer/README.md) unlock [13 reflection modules](history/2026_12_14_library_reflection_tci/README.md) in standard-library-meta.

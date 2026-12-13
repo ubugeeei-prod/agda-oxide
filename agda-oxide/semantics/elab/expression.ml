@@ -251,12 +251,49 @@ let pending_square e ctx i j args =
   && ((match args with fn :: x :: y :: _ -> candidate fn x y | _ -> false)
      || List.exists operand args)
 
+(* In [λ x ((a , b) , c) → …], the first component of the outer pair
+   can be a projection of a still unknown package. Its type determines
+   which constructor the inner pattern denotes. A later argument or the
+   result can supply that package before we split. *)
+let projected_carrier e type_ =
+  match Core.force e.Session.core type_ with
+  | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, _) -> (
+      match Core.force e.core domain with
+      | Core.VDef (sigma, [ _; Core.EApp carrier; _; _ ])
+        when Session.builtin e "SIGMA" = Some sigma -> (
+          match Core.force e.core carrier with
+          | Core.VFlex (_, Core.EProj _ :: _) -> true
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p
    determines whether [p i] computes at the endpoints. A later path
    argument can supply it. Do not delay ordinary record families whose
    result is needed to split the following arguments. *)
 let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
   match expr.form with
+  | Parse.Lambda
+      ([ { visibility = Explicit; type_ = None; pattern = Some _; _ } ], _) ->
+      projected_carrier e expected
+  | Parse.Lambda
+      ( [
+          {
+            visibility = Explicit;
+            names = [ _ ];
+            type_ = None;
+            pattern = None;
+            _;
+          };
+          { visibility = Explicit; type_ = None; pattern = Some _; _ };
+        ],
+        _ ) -> (
+      match Core.force e.Session.core expected with
+      | Core.VPi ({ Core.visibility = Core.Explicit; _ }, _, codomain) ->
+          projected_carrier e
+            (Core.instantiate e.core codomain
+               (Core.VRigid (ctx.Context.level, [])))
+      | _ -> false)
   | Parse.Lambda
       ( [
           {
@@ -3697,6 +3734,9 @@ let rec resolve_lambda ~force e obligation =
                 true
             | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
                 waits_for_telescope e ctx obligation.constructor_type
+                || Options.cubical e.options <> `None
+                   && waits_for_lambda_domain e ctx lambda
+                        obligation.constructor_type
             | Parse.Lambda _ when Options.cubical e.options <> `None ->
                 waits_for_lambda_domain e ctx lambda obligation.constructor_type
             | _ -> waits_for_domain e ctx clauses obligation.constructor_type)

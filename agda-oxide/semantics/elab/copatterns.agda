@@ -10,6 +10,22 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 
 data ⊥ : Set where
 
+module OperatorPattern where
+  data Choice : Set where
+    [_] : ℕ → Choice
+    none : Choice
+
+  pair : ℕ → Choice → Σ ℕ (λ _ → ℕ)
+  fst (pair n [ x ]) = x
+  snd (pair n [ x ]) = n
+  pair n none = n , n
+
+  point : ∀ n x → pair n [ x ] ≡ (x , n)
+  point n x = refl
+
+  other : ∀ n → pair n none ≡ (n , n)
+  other n = refl
+
 module HiddenArguments where
   record Box : Set where
     field get : ℕ

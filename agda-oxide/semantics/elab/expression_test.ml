@@ -3,6 +3,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should defer a nested pair binder until a later operand fixes its carrier"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source carrier hidden body =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+Pair : Set
+Pair = Σ Nat (λ _ → Nat)
+Box : Set₁
+Box = Σ Set (λ _ → Nat)
+data Head : Box → Set₁ where
+  at : Head (%s , 0)
+use : %s(b : Box) → (Nat → Σ (fst b) (λ _ → Nat) → Nat) → Head b → Nat
+use b f h = 0
+data Other : Set where
+  _,_ : Nat → Nat → Other
+works : Nat
+works = use _ (%s) at
+|}
+          carrier hidden body
+      in
+      let grouped = "λ x ((y , z) , t) → y" in
+      accepts ~bare:true ~options (source "Pair" "" grouped);
+      accepts ~bare:true ~options (source "Pair" "" "λ x → λ ((y , z) , t) → y");
+      rejects ~bare:true ~options (source "Nat" "" grouped)
+        "a pattern binder needs the constructor of a record with eta";
+      rejects ~bare:true ~options
+        (source "Pair" "" "λ x ((y , z) , t) → Pair")
+        "Set !=< Nat";
+      rejects ~bare:true ~options
+        (source "Pair" "{u : Nat} → " grouped)
+        "unsolved metavariable");
   it "should check a grouped path constructor against its result datatype"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

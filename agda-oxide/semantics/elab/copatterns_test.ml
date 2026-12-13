@@ -3,6 +3,39 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "copatterns" @@ fun it ->
+  it "should group mixed copatterns on matching operator patterns" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(extra = "") second =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+data Choice : Set where
+  [_] : Nat → Choice
+|}
+        ^ extra
+        ^ {|
+  none : Choice
+
+pair : Nat → Choice → Σ Nat (λ _ → Nat)
+fst (pair n [ x ]) = x
+|}
+        ^ second
+        ^ {|
+pair n none = n , n
+point : ∀ n x → pair n [ x ] ≡ (x , n)
+point n x = refl
+|}
+      in
+      accepts ~bare:true ~options (source "snd (pair n [ x ]) = n");
+      rejects ~bare:true ~options (source "") "no clause defines the field snd";
+      rejects ~bare:true ~options (source "snd (pair n [ x ]) = x") "!=<";
+      rejects ~bare:true ~options
+        (source "snd (pair n [ snd ]) = n")
+        "a mixed projection clause in this form";
+      rejects ~bare:true ~options
+        (source ~extra:"  ⟨_⟩ : Nat → Choice" "snd (pair n ⟨ x ⟩) = n")
+        "no clause defines the field snd");
   let pair =
     {|
 record _×_ (A B : Set) : Set where

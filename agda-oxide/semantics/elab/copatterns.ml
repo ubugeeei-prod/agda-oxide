@@ -29,7 +29,7 @@ let projected (_, _, lhs) =
    lambda checked at the refined branch type. Keep all field patterns
    and bodies for the ordinary projection planner. *)
 let mixed_branches e ctx clauses =
-  let same left right =
+  let rec same left right =
     match (left, right) with
     | Mixfix.Leaf (a : Parse.expr), Mixfix.Leaf (b : Parse.expr)
       when a.last - a.first = b.last - b.first ->
@@ -42,9 +42,14 @@ let mixed_branches e ctx clauses =
             && tokens (i + 1))
         in
         tokens a.first
+    | Mixfix.Operator (f, a, xs), Mixfix.Operator (g, b, ys) ->
+        Core.tick e.Session.core;
+        String.equal f g
+        && same (Mixfix.Leaf a) (Mixfix.Leaf b)
+        && List.equal same xs ys
     | _ -> false
   in
-  let mentions spelling = function
+  let rec mentions spelling = function
     | Mixfix.Leaf (expr : Parse.expr) ->
         let rec mentions i =
           i <= expr.last
@@ -53,6 +58,10 @@ let mixed_branches e ctx clauses =
            String.equal (Session.text e i) spelling || mentions (i + 1))
         in
         mentions expr.first
+    | Mixfix.Operator (_, atom, args) ->
+        Core.tick e.core;
+        mentions spelling (Mixfix.Leaf atom)
+        || List.exists (mentions spelling) args
     | _ -> true
   in
   let field args (clause : Parse.clause) ids (atom : Parse.expr) after =
