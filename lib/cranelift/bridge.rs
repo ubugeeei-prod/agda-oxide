@@ -15,6 +15,7 @@ use cranelift_object::{ObjectBuilder, ObjectModule};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 const MAX_WORDS: usize = 1_000_000;
+const MAX_UNARY_LOOPS: usize = 8;
 const SUB: i64 = 2;
 const AND: i64 = 4;
 
@@ -111,56 +112,92 @@ impl Function {
         if let [only] = self.blocks.as_slice() {
             return matches!(only.instructions.last(), Some(Return(_)));
         }
-        let [start, header, body, exit, returns @ ..] = self.blocks.as_slice() else {
-            return false;
-        };
-        // A guarded continuation may branch once after leaving the loop.
-        // Neither terminal block can call or jump back to the header.
-        match (exit.instructions.last(), returns) {
-            (Some(Return(_)), []) => {}
-            (Some(Branch(_, 4, 5)), [_, _])
-                if returns.iter().all(|block| {
-                    block.parameters.is_empty()
-                        && matches!(block.instructions.last(), Some(Return(_)))
-                }) => {}
-            _ => return false,
+        let mut incoming = None;
+        for stage in 0..MAX_UNARY_LOOPS {
+            // The success arm doubles as the next start. The error arm
+            // always returns, so no path can retry an earlier loop.
+            let first = 5 * stage;
+            let [start, header, body, exit, tail @ ..] = &self.blocks[first..] else {
+                return false;
+            };
+            let Some(fuel) = Self::loop_fuel(first + 1, start, header, body, incoming) else {
+                return false;
+            };
+            if !exit.parameters.is_empty() {
+                return false;
+            }
+            match (exit.instructions.last(), tail) {
+                (Some(Return(_)), []) => return true,
+                (Some(Branch(_, error_id, success_id)), [error, success, rest @ ..])
+                    if *error_id == first + 4
+                        && *success_id == first + 5
+                        && error.parameters.is_empty()
+                        && matches!(error.instructions.last(), Some(Return(_)))
+                        && success.parameters.is_empty() =>
+                {
+                    if rest.is_empty() {
+                        return matches!(success.instructions.last(), Some(Return(_)));
+                    }
+                    incoming = Some(fuel);
+                }
+                _ => return false,
+            }
         }
-        let Some(Jump(1, initial)) = start.instructions.last() else {
-            return false;
+        false
+    }
+
+    // A loop can pass only its header's remaining fuel to the next one.
+    // The first loop alone may initialize fuel from a local constant.
+    fn loop_fuel(
+        id: usize,
+        start: &Block,
+        header: &Block,
+        body: &Block,
+        incoming: Option<usize>,
+    ) -> Option<usize> {
+        use Instruction::*;
+        let Jump(entry, initial) = start.instructions.last()? else {
+            return None;
         };
-        let Some(Branch(test, 2, 3)) = header.instructions.last() else {
-            return false;
+        let Branch(test, repeat, exit) = header.instructions.last()? else {
+            return None;
         };
-        let Some(Jump(1, next)) = body.instructions.last() else {
-            return false;
+        let Jump(back, next) = body.instructions.last()? else {
+            return None;
         };
-        let Some(&fuel) = header.parameters.first() else {
-            return false;
-        };
+        let fuel = *header.parameters.first()?;
         let arity = header.parameters.len();
-        if initial.len() != arity
+        if *entry != id
+            || *back != id
+            || *repeat != id + 1
+            || *exit != id + 2
+            || initial.len() != arity
             || next.len() != arity
             || !body.parameters.is_empty()
-            || !exit.parameters.is_empty()
-            || !matches!(start.producer(initial[0]), Some(Constant(_, 1..=4096)))
         {
-            return false;
+            return None;
+        }
+        match incoming {
+            None if matches!(start.producer(initial[0]), Some(Constant(_, 1..=4096))) => {}
+            Some(previous) if initial[0] == previous => {}
+            _ => return None,
         }
         // Only keep & (fuel != 0) can reach the backedge. No other
         // argument controls fuel, and the decrement cannot wrap.
-        let Some(Binary(AND, _, _, nonzero)) = header.producer(*test) else {
-            return false;
+        let Binary(AND, _, _, nonzero) = header.producer(*test)? else {
+            return None;
         };
-        let Some(Compare(_, IntCC::NotEqual, left, zero)) = header.producer(*nonzero) else {
-            return false;
+        let Compare(_, IntCC::NotEqual, left, zero) = header.producer(*nonzero)? else {
+            return None;
         };
-        let Some(Binary(SUB, _, old, one)) = body.producer(next[0]) else {
-            return false;
+        let Binary(SUB, _, old, one) = body.producer(next[0])? else {
+            return None;
         };
-        *left == fuel
+        (*left == fuel
             && *old == fuel
             && matches!(header.producer(*zero), Some(Constant(_, 0)))
-            && matches!(body.producer(*one), Some(Constant(_, 1)))
+            && matches!(body.producer(*one), Some(Constant(_, 1))))
+        .then_some(fuel)
     }
 }
 
@@ -664,7 +701,7 @@ mod tests {
     }
 
     #[test]
-    fn unary_loop_exit_accepts_only_two_terminal_arms() {
+    fn single_loop_guard_requires_two_terminal_arms() {
         let guarded = |yes, no, first: &[i64], second: &[i64]| {
             let mut words = countdown(7);
             words.truncate(words.len() - 4);
@@ -694,20 +731,91 @@ mod tests {
         }
     }
 
+    // Repeat the input countdown, carrying the prior header's fuel.
+    // Each new start also defines an unused constant to test fuel resets.
+    fn countdowns(count: usize, guarded: bool) -> Vec<i64> {
+        let mut words = countdown(4096);
+        let mut fuel = 2;
+        for _ in 1..count {
+            let h = words[6] + 2;
+            let f = words[5];
+            words.truncate(words.len() - 4);
+            words.extend([0, 1, 10, fuel + 3, h - 2, h - 1]);
+            words.extend([0, 1, 11, fuel + 1]);
+            words.extend([0, 2, 0, f + 9, 4096, 9, h, 2, fuel, 0]);
+            words.extend([2, 5, f, f + 1, 0, f + 2, 0]);
+            words.extend([7, f + 3, 1, f + 1, f + 2]);
+            words.extend([7, f + 4, 1, f, f + 2]);
+            words.extend([AND, f + 5, f + 3, f + 4, 10, f + 5, h + 1, h + 2]);
+            words.extend([0, 4, 0, f + 6, 1]);
+            words.extend([SUB, f + 7, f, f + 6, SUB, f + 8, f + 1, f + 6]);
+            words.extend([9, h, 2, f + 7, f + 8]);
+            words.extend([0, 1, 11, f + 1]);
+            words[5] += 10;
+            words[6] += 5;
+            fuel = f;
+        }
+        if guarded {
+            let error = words[6];
+            words.truncate(words.len() - 4);
+            words.extend([0, 1, 10, fuel + 3, error, error + 1]);
+            words.extend([0, 1, 11, fuel + 1, 0, 1, 11, fuel]);
+            words[6] += 2;
+        }
+        words[3] = words.len() as i64;
+        words
+    }
+
+    #[test]
+    fn sequential_loops_share_one_budget_in_all_unary_modes() {
+        for mode in UNARY {
+            for guarded in [false, true] {
+                for count in [2, 8] {
+                    assert!(
+                        !compile(&countdowns(count, guarded), mode)
+                            .unwrap()
+                            .is_empty()
+                    );
+                }
+                assert!(Program::read(&countdowns(9, guarded), mode).is_err());
+            }
+        }
+    }
+
+    fn reject_edit(mut words: Vec<i64>, before: &[i64], after: &[i64]) {
+        let start = words
+            .windows(before.len())
+            .position(|w| w == before)
+            .unwrap();
+        words.splice(start..start + before.len(), after.iter().copied());
+        words[3] = words.len() as i64;
+        for mode in UNARY {
+            assert!(Program::read(&words, mode).is_err(), "accepted {after:?}");
+        }
+    }
+
+    #[test]
+    fn sequential_loops_refuse_fuel_resets_and_cross_loop_jumps() {
+        let reject = |before: &[i64], after: &[i64]| {
+            reject_edit(countdowns(3, true), before, after);
+        };
+        // No reset from the original constant, unrelated state or local constant.
+        for replacement in [1, 3, 22] {
+            reject(&[9, 6, 2, 2, 0], &[9, 6, 2, replacement, 0]);
+        }
+        // The third loop cannot reuse the first header's remaining fuel.
+        reject(&[9, 11, 2, 13, 0], &[9, 11, 2, 2, 0]);
+        reject(&[9, 6, 2, 2, 0], &[9, 1, 2, 2, 0]);
+        reject(&[10, 18, 7, 8], &[10, 18, 2, 8]);
+        reject(&[10, 16, 9, 10], &[10, 16, 9, 5]);
+        reject(&[9, 6, 2, 20, 21], &[9, 1, 2, 20, 21]);
+        reject(&[2, 20, 13, 19], &[2, 20, 2, 19]);
+        reject(&[7, 17, 1, 13, 15], &[7, 17, 1, 2, 15]);
+    }
+
     #[test]
     fn unary_loop_checks_exact_operands_and_all_control_transfers() {
-        let reject = |before: &[i64], after: &[i64]| {
-            let mut words = countdown(7);
-            let start = words
-                .windows(before.len())
-                .position(|w| w == before)
-                .unwrap();
-            words.splice(start..start + before.len(), after.iter().copied());
-            words[3] = words.len() as i64;
-            for mode in UNARY {
-                assert!(Program::read(&words, mode).is_err(), "accepted {after:?}");
-            }
-        };
+        let reject = |before: &[i64], after: &[i64]| reject_edit(countdown(7), before, after);
         // The first jump must supply a literal and exactly the header's arity.
         reject(&[9, 1, 2, 1, 0], &[9, 1, 2, 0, 1]);
         reject(&[9, 1, 2, 1, 0], &[9, 1, 0]);

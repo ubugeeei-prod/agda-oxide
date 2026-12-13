@@ -17,17 +17,21 @@ owns its immutable executable mapping. Traps and external relocations
 are forbidden. An unavailable mapping returns
 `None`. Builder and verification errors raise `Cranelift.Error`.
 
-All three unary targets accept a single block ending in return or a
-[four-block loop](../../.x/decisions/1190_bounded_unary_loops.md).
-The start passes a constant fuel in 1 to 4,096 as the first header
+All three unary targets accept a single block ending in return or up to
+eight sequential [four-block loops](../../.x/decisions/1190_bounded_unary_loops.md).
+The first start passes a constant fuel in 1 to 4,096 as the first header
 argument. The header branches on `keep & (fuel != 0)` with the body
 as the true target and the exit as the false target. The body passes
 `fuel - 1` back in the first slot. The header and body must define
-their own comparison, decrement and respective constants. The exit
-returns a caller-chosen value or branches once to [two terminal blocks](../../.x/decisions/1215_loop_result.md).
-Both must return without taking block parameters. This lets the caller
-skip further work when fuel runs out or arithmetic fails. The verifier checks the
-producer of each required operand and rejects all other control flow.
+their own comparison, decrement and respective constants.
+
+An exit returns a caller-chosen value or branches to [two parameterless
+blocks](../../.x/decisions/1215_loop_result.md). The first must return,
+so callers can stop on exhaustion or arithmetic failure. The second either
+returns or starts the next loop. Its jump must pass the preceding header's
+remaining fuel unchanged. The verifier checks the producer of each required
+operand and rejects all other control flow. The entire chain shares one
+budget of at most 4,096 backedges per input.
 
 The builder records a bounded command buffer. The C stub copies the buffer
 before releasing the domain lock. The Rust bridge builds and verifies each
