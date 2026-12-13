@@ -392,3 +392,32 @@ module TransportLevels where
   recover σ (levels d c) q eq with invert σ d in left | invert σ c in right
   recover σ (levels d c) .(levels i j) refl | just i | just j
     rewrite invert-sound σ d i left | invert-sound σ c j right = refl
+
+-- A fieldless record contributes no coordinates to an inverse
+-- substitution. The remaining projection still refers to its original
+-- field. Pointwise agreement on the reduced arguments suffices.
+module EmptyField (A B : Set) where
+  open import Agda.Builtin.Unit using (⊤; tt)
+
+  record Payload : Set where
+    constructor pack
+    field
+      tag : ⊤
+      contents : A
+  open Payload
+
+  restore : (p : Payload) → pack tt (contents p) ≡ p
+  restore p = refl
+
+  agree : (f g : Payload → B)
+        → ((x : A) → f (pack tt x) ≡ g (pack tt x))
+        → (p : Payload) → f p ≡ g p
+  agree f g same p = same (contents p)
+
+  module Inverse (read : Payload → A)
+                 (on-pack : (x : A) → read (pack tt x) ≡ x) where
+    result = read
+  open Inverse _ (λ x → refl)
+
+  computes : (p : Payload) → result p ≡ contents p
+  computes p = refl

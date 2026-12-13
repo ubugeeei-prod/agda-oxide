@@ -128,7 +128,8 @@ let rec invert_spine st spine = exclave_
 
 (* The fields of a record constructor in the parameter at [domain], last
    field first: each a distinct variable, or a projection or a projection
-   of a projection of one, that no other argument mentions. *)
+   of a projection of one, that no other argument mentions. The unique
+   constructor of a fieldless eta record contributes no variables. *)
 and invert_fields st (map @ local) domain fields = exclave_
   let count = List.length fields in
   let rec go (map @ local) index fields = exclave_
@@ -139,6 +140,25 @@ and invert_fields st (map @ local) domain fields = exclave_
           go ((key, field_position domain index) :: map) (index - 1) rest
         in
         match force st field with
+        | VCon (id, [])
+          when let info = constructor_info st id in
+               info.fields = 0
+               &&
+               match (global st info.datatype).definition with
+               | Datatype
+                   {
+                     record = true;
+                     eta = true;
+                     defined = true;
+                     constructors = [| only |];
+                     projections = [||];
+                     _;
+                   } ->
+                   only = id
+               | _ -> false ->
+            (* In [lift tt], the declaration of [tt] guarantees eta.
+               Skip its empty inverse but keep the other field positions. *)
+            go map (index - 1) rest
         | VRigid (variable, [])
           when (not (mapped variable map)) && not (projected variable map) ->
             next variable

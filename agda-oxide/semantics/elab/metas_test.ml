@@ -210,6 +210,42 @@ test x y = proof _ y
           rejects ~bare:true (definition body ^ equality) "!=<";
           accepts ~bare:true (definition body ^ hole))
         [ "let m = a in m"; "second n a" ]);
+  it "should omit an empty eta field while inverting a record argument"
+    (fun () ->
+      let lifted declaration type_ value =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+record Lift (A : Set) : Set where
+  constructor lift
+  field lower : A
+|}
+        ^ declaration ^ "\nU = Lift " ^ type_
+        ^ {|
+module Paste (g : U → Bool) (p : g (lift |} ^ value
+        ^ {|) ≡ true) where
+  apply = g
+open Paste _ refl
+test : (u : U) → apply u ≡ true
+test u = refl
+|}
+      in
+      let full =
+        "record One : Set where\n  constructor one\n  field value : Bool"
+      in
+      accepts ~bare:true
+        (lifted "record One : Set where\n  constructor one" "One" "one");
+      let blocked declaration type_ value =
+        rejects ~bare:true
+          (lifted declaration type_ value)
+          "unsolved metavariable"
+      in
+      blocked "record One : Set where\n  no-eta-equality\n  constructor one"
+        "One" "one";
+      blocked "data One : Set where\n  one : One" "One" "one";
+      blocked "" "Bool" "true";
+      blocked full "One" "(one true)";
+      blocked full "(Bool → One)" "one");
   it "should infer a pruned index only for an empty record with eta" (fun () ->
       let indexed declaration binder =
         {|
