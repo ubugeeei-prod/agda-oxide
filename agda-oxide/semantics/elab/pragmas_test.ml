@@ -195,6 +195,42 @@ module M (C : Set) (G A : C → Set) where
       in
       accepts ~bare:true ~options (source "a");
       rejects ~bare:true ~options (source "g") "!=<");
+  it "should keep projected family calls through hidden argument insertion"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let source ?(codomain = "F p n") ?(plus = "plus") ?(rhs = "fst f zero")
+          body =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Cubical.Path
+P = Σ Set (λ A → A)
+F : P → Nat → Set
+F p zero = fst p
+F p (suc n) = Nat
+plus : {p : P} {n : Nat} → F p n → F p n → F p n
+plus x y = x
+abstract
+  s : {p : P} {n : Nat} (f : Σ (Nat → |}
+        ^ codomain ^ ") (λ _ → Nat)) → " ^ plus
+        ^ " (fst f zero) (fst f zero) ≡ " ^ rhs ^ "\n  s {n = n} f _ = " ^ body
+        ^ "\n"
+      in
+      let valid = source "fst f zero" in
+      accepts ~bare:true ~options valid;
+      rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n" valid
+        "Missing type signature";
+      let hidden index =
+        source
+          ~codomain:("{x : Nat} → F p " ^ index)
+          ~plus:"plus {p} {n}" ~rhs:"fst f zero {n}" "fst f zero {n}"
+      in
+      accepts ~bare:true ~options (hidden "x");
+      let reject = rejects ~bare:true ~options in
+      reject (hidden "(suc x)") "Nat !=< F p n";
+      reject (source ~plus:"plus {p} {suc n}" "fst f zero") "F p n !=< Nat";
+      reject (source "fst f (suc zero)") "at the endpoint i0";
+      reject (source ~rhs:"fst f (suc zero)" "fst f zero") "at the endpoint i1";
+      reject (source "_") "unsolved metavariable");
   it "should compare a blocked family at an inferred index in lossy mode"
     (fun () ->
       let source =

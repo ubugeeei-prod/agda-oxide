@@ -318,14 +318,26 @@ let constant_witness e term =
   in
   head 0 term
 
+(* A failed candidate or one that only solves its own fresh parameters
+   cannot wake an earlier equation. Discover dependencies only on the first
+   assignment to an older meta, after rolling back to the original state.
+   Keep eager readback when forcing can record operands or apply rewrites. *)
+exception Need_blockers
+
+let pending_blockers e =
+  if Core.postponed e.Session.core = [] then ref (Some [])
+  else if e.core.operand_capture <> None || Core.rewriting_active e.core then
+    ref (Some (blockers e))
+  else ref None
+
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
 let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
-  let blocked = match blocked with Some b -> b | None -> blockers e in
+  let blocked = match blocked with Some b -> b | None -> pending_blockers e in
   let first = Core.meta_count e.Session.core in
   let solution = ref None in
-  let trial =
+  let attempt () =
     Core.trial ~commit:false e.core (fun () ->
         let term, result, instances =
           instantiate e ctx ~fresh:(raw_meta e ctx) candidate
@@ -335,12 +347,22 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
            before the search may now fail and rule the candidate out. Only
            an equation that waited on a metavariable the comparison solved
            is woken: another one may still be decided otherwise later. *)
-        let awake equation =
-          match List.assq_opt equation blocked with
-          | Some metas -> List.exists (Core.meta_solved e.core) metas
-          | None -> false
-        in
-        Core.wake ~awake e.core;
+        (match !blocked with
+        | Some [] -> ()
+        | Some blocked ->
+            let awake equation =
+              match List.assq_opt equation blocked with
+              | Some metas -> List.exists (Core.meta_solved e.core) metas
+              | None -> false
+            in
+            Core.wake ~awake e.core
+        | None ->
+            let older (id, _) =
+              Core.tick e.core;
+              id < first
+            in
+            if List.exists older (Option.get e.core.solution_trail) then
+              raise Need_blockers);
         arguments instances;
         (* Inspect the applied candidate before normalizing. A record
            body can hide a fresh dependency under a field. Only a direct
@@ -356,6 +378,12 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
           solution :=
             Some (Core.quote e.core ctx.level (Session.eval e ctx term))
         else solution := constant_witness e term)
+  in
+  let trial =
+    try attempt ()
+    with Need_blockers ->
+      blocked := Some (blockers e);
+      attempt ()
   in
   (trial, !solution)
 
@@ -790,7 +818,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
       instances
   in
   let backtracking = Options.backtracking_instance_search e.options in
-  let blocked = blockers e in
+  let blocked = pending_blockers e in
   let check candidate =
     if not backtracking then check ~blocked e ctx candidate goal
     else

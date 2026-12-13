@@ -23,6 +23,37 @@ Family zero = Nat
 Family (suc n) = Nat → Nat
 |}
   in
+  it "should replay the first instance that assigns an older index" (fun () ->
+      (* A second Nat branch prevents family inversion from selecting zero
+         before comparison wakes the postponed equation. *)
+      let zero = "  cz : C zero\n  cz = z\n" in
+      let one = "  cs : C (suc zero)\n  cs = s\n" in
+      let source ?(other = "Bool") choices =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+data C : Nat → Set where
+  z : C zero
+  s : C (suc zero)
+instance
+|}
+        ^ choices ^ {|F : Nat → Set
+F zero = Nat
+F (suc zero) = |} ^ other
+        ^ {|
+F (suc (suc _)) = Nat
+run : {n : Nat} → F n → {{C n}} → Nat
+run {n} _ = n
+test : Nat
+test = run zero
+|}
+      in
+      accepts ~bare:true (source (zero ^ one));
+      accepts ~bare:true (source (one ^ zero));
+      rejects ~bare:true (source one) "No instance of type";
+      rejects ~bare:true
+        (source ~other:"Nat" (zero ^ one))
+        "Resolve instance argument");
   it "should select the overloaded constructor of an indexed family" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source index =

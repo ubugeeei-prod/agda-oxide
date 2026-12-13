@@ -428,10 +428,14 @@ let rec insert_hidden ~delay_erased e ctx pending term type_ =
         insert_instance e ctx (Core.origin e.core) term binder domain closure
       in
       insert_hidden ~delay_erased e ctx pending term type_
-  | type_ -> #(term, type_, pending)
+  | reduced ->
+      (* A projected function may still take hidden arguments. Retain its
+         final family call for checking, even if the last force exposed a
+         blocked head. Inference consumes just the reduced type. *)
+      #(term, reduced, type_, pending)
 
 let insert_implicit e ctx term type_ =
-  let #(term, type_, _) =
+  let #(term, type_, _, _) =
     insert_hidden ~delay_erased:false e ctx [] term type_
   in
   (term, type_)
@@ -584,12 +588,13 @@ let comparison_family e original reduced =
   | _ -> reduced
 
 let check_implicit e ctx token term type_ expected =
-  let #(term, type_, pending) =
+  let #(term, type_, original, pending) =
     insert_hidden ~delay_erased:true e ctx [] term type_
   in
   if
     e.Session.constructor_obligations <> [] && Options.cubical e.options = `Full
   then settle_law e ctx token type_ expected;
+  let type_ = comparison_family e original type_ in
   Sizes.subtype
     ~value:(lazy (Session.eval e ctx term))
     e ctx token type_ expected;
