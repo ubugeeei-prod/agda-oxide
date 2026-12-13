@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Infixes inside reasoning steps](history/2026_12_14_infix_steps/README.md) let all 112 definitions of `order-theory.join-semilattices` check.
+
 [Local record patterns](history/2026_12_14_let_pattern_synonyms/README.md) unlocked three more agda-unimath modules, including integer addition.
 
 [The next 100 dependency checks](history/2026_12_14_library_more_dependencies/README.md) added 97 more files, reaching 2,102 of 9,424.

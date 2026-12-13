@@ -27,7 +27,7 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [Cubical upstream `f92da774`](.x/bench/history/2026_12_14_cubical_group/README.md) | ≥773 / 1,257 | 61.50% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_13_ag2o_replay/README.md#categories) | ≥457 / 502 | 91.04% |
-| [47 additional projects](.x/bench/history/2026_12_14_let_pattern_synonyms/README.md) | ≥2,105 / 9,424 | 22.34% |
+| [47 additional projects](.x/bench/history/2026_12_14_infix_steps/README.md) | ≥2,106 / 9,424 | 22.35% |
 
 <details>
 <summary>How does Cubical v0.9 compare?</summary>

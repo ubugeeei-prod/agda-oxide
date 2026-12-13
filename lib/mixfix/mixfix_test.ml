@@ -12,6 +12,8 @@ let () =
       ("_*_", fixity Mixfix.Left 7.0);
       ("_∷_", fixity Mixfix.Right 5.0);
       ("_≡_", fixity Mixfix.Non 4.0);
+      ("_∨_", fixity Mixfix.Non 4.0);
+      ("_∩_", fixity Mixfix.Left 3.0);
       ("_≡_by_", fixity Mixfix.Left 0.0);
       ("_~_by_", fixity Mixfix.Left 0.0);
       ("begin_", fixity Mixfix.Left 1.0);
@@ -259,6 +261,27 @@ let () =
         (Result.is_error
            (Mixfix.resolve (tokens [ "begin"; "a"; "≡"; "b"; "by" ])))
         "a step without a proof parsed");
+  it "should parse a full infix expression in a reasoning step's inner hole"
+    (fun () ->
+      equal_string
+        ~expected:"[_≡_by_ [_≡_by_ [begin_ a] [_∨_ b c] p] [_∩_ d e] q]"
+        (resolve "begin a ≡ b ∨ c by p ≡ d ∩ e by q");
+      equal_string ~expected:"[begin_ [_∩_ [_≡_ a b] c]]"
+        (resolve "begin a ≡ b ∩ c");
+      equal_string ~expected:"[_≡_by_ a [begin_ [_∩_ [_≡_ b c] d]] p]"
+        (resolve "a ≡ begin b ≡ c ∩ d by p");
+      let chain =
+        tokens
+          ([ "begin"; "a" ]
+          @ List.concat
+              (List.init 100 (fun _ -> [ "≡"; "b"; "∨"; "c"; "by"; "p" ])))
+      in
+      raises ~expected:"Mixfix.Resource_exhausted"
+        ~matches:(function Mixfix.Resource_exhausted -> true | _ -> false)
+        (fun () -> ignore (Mixfix.resolve ~max_steps:100 chain));
+      require
+        (Result.is_ok (Mixfix.resolve ~max_steps:10_000 chain))
+        "a complete reasoning chain did not parse");
   it "should keep ordinary applications in source order within their budget"
     (fun () ->
       require (Mixfix.resolve [||] = Error (-1)) "the empty token array parsed";

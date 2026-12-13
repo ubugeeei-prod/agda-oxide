@@ -65,6 +65,49 @@ not false = true
 a : ⟦ not false ⟧ + ⟦ true ⟧ ≡ 2
 a = refl
 |});
+  it "should use the applied module's step around a private infix" (fun () ->
+      let source tail =
+        {|{-# OPTIONS --safe #-}
+module Demo where
+
+open import Agda.Builtin.Nat using (Nat; _+_; _*_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+module Reason (k : Nat) where
+  infixl 1 start_
+  infixl 0 step
+
+  start_ : Nat → Nat
+  start_ n = n
+
+  step : Nat → Nat → Nat → Nat
+  step n m p = (n * k) + m + p
+
+  syntax step u z v = u ≤ z by v
+
+private
+  _≤_ : Nat → Nat → Nat
+  x ≤ y = x * y
+  _∨_ : Nat → Nat → Nat
+  x ∨ y = x + y
+
+result : Nat
+result = let open Reason 10 using (start_; step) in |}
+        ^ tail ^ "\n"
+      in
+      let steps = "start 1 ≤ 2 ∨ 3 by 4 ≤ 5 ∨ 6 by 7" in
+      let proof n =
+        source steps ^ "verify : result ≡ " ^ n ^ "\nverify = refl\n"
+      in
+      accepts ~bare:true (proof "208");
+      rejects ~bare:true (proof "209") "!=<";
+      let malformed tail =
+        rejects ~bare:true (source tail)
+          "could not parse this operator application"
+      in
+      malformed "start 1 ≤ 2 ∨ 3 by 4 ≤ 5 ∨ 6 by";
+      malformed "start 1 ≤ 2 ∨ 3 ∨ 4 by 4";
+      malformed "start 1 ≤ 2 ∨ 3");
   it "should recover a unique delimiter that is also a standalone name"
     (fun () ->
       let signature =

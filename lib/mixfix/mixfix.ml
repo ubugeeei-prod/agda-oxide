@@ -252,15 +252,36 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
   let level (notation : notation) = notation.fixity.level in
   (* In [begin a = b by p], the tighter [_=_] in the operand of
      [begin_] would strand [by]. Leave [=] for the enclosing level's
-     [_=_by_] when the next token can only be a delimiter. A delimiter
-     awaited by the current hole is already accounted for. *)
-  let strands_delimiter ~stop floor position next =
+     [_=_by_] when the next token can only be a delimiter. The same
+     problem occurs earlier in [begin a = b ∨ c by p] when [_=_] and
+     [_∨_] cannot associate. If the remaining token names only tighter
+     one-part infixes, no enclosing level can consume it. *)
+  let strands_part ~stop floor position next =
     match tokens.(position) with
-    | Part (_, _, _ :: _ :: _) | Qualified_part (_, _, _ :: _ :: _) -> (
+    | Part (_, first, (_ :: _ :: _ as alternatives))
+    | Qualified_part (_, first, (_ :: _ :: _ as alternatives)) -> (
         next < count
         && (not (stops stop next))
         &&
         match tokens.(next) with
+        | Part (_, spelling, (op :: _ as candidates))
+          when Array.length op.parts = 1
+               && List.for_all
+                    (fun (op : notation) ->
+                      spend ();
+                      op.leading && op.trailing
+                      && Array.length op.parts = 1
+                      && op.parts.(0) = spelling
+                      && level op > floor)
+                    candidates ->
+            List.exists
+              (fun (op : notation) ->
+                spend ();
+                op.leading
+                && level op <= floor
+                && Array.length op.parts > 1
+                && op.parts.(0) = first)
+              alternatives
         | Part (_, spelling, candidates) ->
             List.exists
               (fun (op : notation) ->
@@ -367,16 +388,22 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
                 here true next
             else
               let finish right next chain =
+                (* A looser infix can extend this form before the
+                   delimiter becomes visible. Inspect the first token
+                   that the whole continuation could not consume. *)
+                let result =
+                  continue ~stop floor
+                    (Operator
+                       ( notation.name,
+                         origin position,
+                         tree :: List.rev_append arguments [ right ] ))
+                    here chain next
+                in
                 if
                   Array.length notation.parts = 1
-                  && strands_delimiter ~stop floor position next
-                then fail next;
-                continue ~stop floor
-                  (Operator
-                     ( notation.name,
-                       origin position,
-                       tree :: List.rev_append arguments [ right ] ))
-                  here chain next
+                  && strands_part ~stop floor position (snd result)
+                then fail (snd result);
+                result
               in
               match notation.fixity.associativity with
               | Left ->
