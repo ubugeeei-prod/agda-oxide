@@ -35,6 +35,10 @@ library. Preserve that attribution alongside the repository license and
 review both upstream notices before any redistribution. The manifest pins
 the digest of the credited source as well as the license.
 
+Kitcat is an external AGPL-3.0 fixture. Graded Type Theory, Equality and
+Cubical Categorical Logic carry MIT notices. Preserve the pinned notices
+and keep these four gitlinks outside release archives.
+
 ## Developer tools and the future native executable
 
 OxCaml's pinned `LICENSE` distinguishes the OCaml Core System's LGPL-2.1 terms

@@ -1220,6 +1220,132 @@
         "src"
       ],
       "flags": []
+    },
+    {
+      "name": "graded_type_theory",
+      "path": ".x/fixtures/git/graded_type_theory",
+      "upstream": "https://github.com/graded-type-theory/graded-type-theory",
+      "revision": "fbe73619ae020bee2ca5caabf97903d1eef5df7d",
+      "release": "fbe73619ae02",
+      "license": "MIT",
+      "notices": {
+        "LICENSE": "7e970ab881edb3acd55375f2eaf89f22e543f3fd7065741b65e70fc40315855d"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Tools/Unit.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/graded_type_theory",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "coverage_extensions": [
+        ".agda",
+        ".lagda.md"
+      ],
+      "flags": [
+        "--without-K",
+        "--safe",
+        "--hidden-argument-puns",
+        "--no-infer-absurd-clauses",
+        "-WnoUnsupportedIndexedMatch"
+      ]
+    },
+    {
+      "name": "kitcat",
+      "path": ".x/fixtures/git/kitcat",
+      "upstream": "https://github.com/biocini/kitcat",
+      "revision": "c8711ce5d28b88a74db32c11a3bb7d1d7b35dc37",
+      "release": "c8711ce5d28b",
+      "license": "AGPL-3.0",
+      "notices": {
+        "LICENSE": "bb1e5f1f3d2bb66b31ee083c9e16e2ec2ee544cdaecebbc46f162caf45171ef3"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/Core/Base.lagda.md"
+      ],
+      "include": [
+        ".x/fixtures/git/kitcat/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "coverage_extensions": [
+        ".lagda.md"
+      ],
+      "flags": [
+        "--no-import-sorts",
+        "--no-sized-types",
+        "--erasure",
+        "--auto-inline",
+        "--erased-matches",
+        "--exact-split",
+        "--hidden-argument-puns",
+        "--postfix-projections",
+        "--qualified-instances",
+        "-Werror",
+        "-WnoUnsupportedIndexedMatch"
+      ]
+    },
+    {
+      "name": "equality",
+      "path": ".x/fixtures/git/equality",
+      "upstream": "https://github.com/nad/equality",
+      "revision": "efb85fca746f2164fd345c0ef3345f0167980d3f",
+      "release": "efb85fca746f",
+      "license": "MIT",
+      "notices": {
+        "LICENCE": "64bf3ab548d798baf5a658f271aa7ac2a344240e3ae7d4b3d3ff8fd81175e3d4"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "src/Prelude.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/equality/src",
+        ".x/fixtures/git/standard_library/src"
+      ],
+      "coverage_roots": [
+        "src"
+      ],
+      "flags": [
+        "--no-import-sorts",
+        "--erasure",
+        "--hidden-argument-puns",
+        "--warning=noUnsupportedIndexedMatch"
+      ]
+    },
+    {
+      "name": "cubical_categorical_logic",
+      "path": ".x/fixtures/git/cubical_categorical_logic",
+      "upstream": "https://github.com/um-catlab/cubical-categorical-logic",
+      "revision": "add2d472778c51a4b16d781a1ab71c4fae0550a1",
+      "release": "add2d472778c",
+      "license": "MIT",
+      "notices": {
+        "LICENSE": "a03495f26a13499e8f84d7f78e4b660623f6c873fff8e88de9b651b89ef331a9"
+      },
+      "oracle_version": "2.8.0",
+      "entrypoints": [
+        "Cubical/Categories/LocallySmall/Variables/Base.agda"
+      ],
+      "include": [
+        ".x/fixtures/git/cubical_categorical_logic",
+        ".x/fixtures/git/cubical"
+      ],
+      "coverage_roots": [
+        "."
+      ],
+      "flags": [
+        "--cubical",
+        "--postfix-projections",
+        "--guardedness",
+        "-WnoUnsupportedIndexedMatch"
+      ]
     }
   ]
 }

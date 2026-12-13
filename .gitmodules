@@ -185,3 +185,19 @@
 	path = .x/fixtures/git/mech_type_theories
 	url = https://github.com/HuStmpHrrr/mech-type-theories.git
 	shallow = true
+[submodule ".x/fixtures/git/graded_type_theory"]
+	path = .x/fixtures/git/graded_type_theory
+	url = https://github.com/graded-type-theory/graded-type-theory.git
+	shallow = true
+[submodule ".x/fixtures/git/kitcat"]
+	path = .x/fixtures/git/kitcat
+	url = https://github.com/biocini/kitcat.git
+	shallow = true
+[submodule ".x/fixtures/git/equality"]
+	path = .x/fixtures/git/equality
+	url = https://github.com/nad/equality.git
+	shallow = true
+[submodule ".x/fixtures/git/cubical_categorical_logic"]
+	path = .x/fixtures/git/cubical_categorical_logic
+	url = https://github.com/um-catlab/cubical-categorical-logic.git
+	shallow = true
