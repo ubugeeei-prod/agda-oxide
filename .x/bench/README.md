@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Nested pushout paths](history/2026_12_13_nested_pushout/README.md)
+checks the pushout and wedge bases, bringing the upstream total to 481.
+
 [Bounded conaturals](history/2026_12_13_conatural_bounds/README.md)
 checks both projected endpoints in with-branches and brings the upstream total to 479.
 

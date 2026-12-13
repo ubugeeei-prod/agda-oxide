@@ -1395,6 +1395,10 @@ and unify st (mode @ local) level left right =
           | _ -> unify_spine st mode level left_spine right_spine
         else if can_solve mode then
           reuse_erased_evidence st level left_spine right_spine
+    | VDef (id, spine), (VCon _ as constructor)
+    | (VCon _ as constructor), VDef (id, spine)
+      when st.faces.path >= 0 && awaits_argument st id ->
+        unify_constructor_path st mode level id spine constructor
     | VDef (id, _), (VRigid _ | VBlocked _)
     | (VRigid _ | VBlocked _), VDef (id, _)
       when awaits_argument st id ->
@@ -1796,6 +1800,39 @@ and awaits_argument st id =
   | Function { tree = Some _; _ } -> true
   | _ -> false
 
+and applied_type st entry spine =
+  let consume type_ = function
+    | EApp argument -> (
+        tick st;
+        match force st type_ with
+        | VPi (_, _, closure) -> instantiate st closure argument
+        | VDef (id, [ _; _; EApp family; _ ]) when id = st.faces.path ->
+            apply st family argument
+        | _ -> raise Mismatch)
+    | EProj _ -> raise Mismatch
+  in
+  force st (List.fold_left consume entry.type_value (List.rev spine))
+
+(* A named path such as [cong f p] may reduce at a generic point to
+   a path constructor. Keep its boundary wrapper: applying a bare
+   constructor would append a field instead of opening the path. *)
+and unify_constructor_path st (mode @ local) level id spine constructor =
+  match applied_type st (global st id) spine with
+  | VDef (path, boundary) when path = st.faces.path -> (
+      let fresh = VRigid (level, []) in
+      match force st (apply st (VDef (id, spine)) fresh) with
+      | VDef (head, EApp (VRigid (i, [])) :: EApp (VCon _ as actual) :: faces)
+        when path_application st head && i = level
+             && List.compare_length_with faces 4 = 0 ->
+          unify_spine st mode (level + 1) boundary faces;
+          unify st mode (level + 1) actual constructor
+      | VBlocked (_, _, blocker) when blocker >= 0 ->
+          (* Retry the original path, preserving the constructor boundary
+             while an overloaded argument waits for its carrier. *)
+          postpone st mode level (VDef (id, spine)) constructor
+      | _ -> raise Mismatch)
+  | _ -> raise Mismatch
+
 (* Compare checked functions at a Pi type by applying them to a fresh
    argument. The applications can determine universes left open by the
    telescope equations. Distinct datatype heads remain nominal. *)
@@ -1808,20 +1845,10 @@ and unify_partial_functions st (mode @ local) level left left_spine right
   | Datatype { defined = true; _ }, Function { tree = Some _; _ } ->
       ()
   | _ -> raise Mismatch);
-  let consume type_ = function
-    | EApp argument -> (
-        tick st;
-        match force st type_ with
-        | VPi (_, _, closure) -> instantiate st closure argument
-        | VDef (id, [ _; _; EApp family; _ ]) when id = st.faces.path ->
-            apply st family argument
-        | _ -> raise Mismatch)
-    | EProj _ -> raise Mismatch
-  in
-  let applied entry spine =
-    force st (List.fold_left consume entry.type_value (List.rev spine))
-  in
-  match (applied left_entry left_spine, applied right_entry right_spine) with
+  match
+    ( applied_type st left_entry left_spine,
+      applied_type st right_entry right_spine )
+  with
   | VDef (id, l), VDef (other, r) when id = st.faces.path && other = id ->
       (* Both checked definitions still await an interval pattern. The
          fresh variable is neutral, so path application runs their clauses. *)

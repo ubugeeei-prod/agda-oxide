@@ -2062,9 +2062,19 @@ and path_apply st id left right path point rest arguments =
   | Some Interval_zero -> apply_all st left rest
   | Some _ -> apply_all st right rest
   | None -> (
+      let original = path in
       let path = force st path in
       match path_body st path point with
       | This value -> apply_all st value rest
+      | Null when path != original -> (
+          (* A solved constructor must remain visible to the path split.
+             Retaining the old meta here would make the wrapper rigid. *)
+          match (path, arguments) with
+          | VCon _, level :: family :: _ ->
+              interval_stuck id
+                (level :: family :: left :: right :: path :: point :: rest)
+                [ point; path ]
+          | _ -> interval_stuck id arguments [ point; path ])
       | Null -> interval_stuck id arguments [ point; path ])
 
 and path_body st path point =

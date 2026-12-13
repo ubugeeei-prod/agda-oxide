@@ -37,6 +37,28 @@ bad x y p q i = p
 |}
         )
         "at the endpoint i0");
+  it "should check both endpoints of a line inside a dependent pair" (fun () ->
+      let example body =
+        cubical
+        ^ {|  end : A → T A
+  line : (a : A) → point a ≡ end a
+open import Agda.Builtin.Sigma
+copy : Σ Bool (λ _ → T Bool) → T Bool
+copy (b , point x) = point x
+copy (b , end x) = end x
+copy (b , line x i) = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true
+        (example "line x i"
+       ^ {|
+inside : (b x : Bool) (i : I) → copy (b , line x i) ≡ line x i
+inside b x i j = line x i
+|}
+        );
+      rejects ~bare:true (example "end x") "at the endpoint i0";
+      rejects ~bare:true (example "point x") "at the endpoint i1";
+      rejects ~bare:true (example "line b i") "at the endpoint i0");
   it "should use the datatype to disambiguate overloaded path endpoints"
     (fun () ->
       let pair =

@@ -1405,11 +1405,7 @@ and split e p (row : row) variable absurd token =
                       recursive_boundary e p ctx fields i call
                       :: recursive_boundary e p ctx fields j call
                       :: p.boundaries
-                  | Some
-                      ( _,
-                        _,
-                        Line_faces
-                          (VRigid (slot, []), VCon (_, []), VCon (_, [])) )
+                  | Some (_, _, Line_faces (VRigid (slot, []), VCon _, VCon _))
                     when not (direct_argument p variable) ->
                       recursive_boundary e p ctx fields slot call
                       :: p.boundaries

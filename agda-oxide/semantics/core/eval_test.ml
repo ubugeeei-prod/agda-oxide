@@ -2954,6 +2954,38 @@ let () =
         equal_int ~expected:0 (depth st)
       in
       List.iter check [ Reference; Projection; Cached; Native ]);
+  it "should expose the constructor of a solved path to a split" (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let _, call, zero, one = path_fixture st in
+        let hole = fresh_meta st in
+        let point = VRigid (0, []) in
+        let term = call (Def level_zero) set zero one (Meta hole) (Var 0) in
+        let blocked = Eval.eval st [ point ] term in
+        let data = add st "D" set (datatype ()) in
+        let line =
+          add st "line" set
+            (Constructor
+               {
+                 datatype = data;
+                 ordinal = 0;
+                 parameters = 0;
+                 fields = 1;
+                 index_fields = None;
+               })
+        in
+        complete st data [| line |] [||];
+        let payload = VLit (Nat 7) in
+        st.metas.(hole).solution <- Some (VCon (line, [ payload ]));
+        let actual = Eval.path_constructor st (Eval.force st blocked) in
+        let endpoints =
+          Eval.Line_faces (point, Eval.eval st [] zero, Eval.eval st [] one)
+        in
+        assert_eq ~expected:(Some (line, [ point; payload ], endpoints)) actual;
+        st.metas.(hole).solution <- None;
+        assert_eq ~expected:term (Eval.quote st 1 blocked)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
   it "should open a transport above the live levels of nested closures"
     (fun () ->
       let st = create ~eval_mode:Native () in

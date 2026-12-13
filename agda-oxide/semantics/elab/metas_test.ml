@@ -4,6 +4,49 @@ open Source_cases
 
 let () =
   describe "metas" @@ fun it ->
+  it "should compare a named path with its constructor at a fresh point"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let prelude =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+data D : Set where
+  pt : D
+  edge other : Nat → pt ≡ pt
+reverse : (x : Nat) → pt ≡ pt
+reverse x i = edge x (primINeg i)
+cong : {A B : Set} {x y : A} (f : A → B) (p : x ≡ y) → f x ≡ f y
+cong f p i = f (p i)
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} _ = x
+|}
+      in
+      let source left right =
+        prelude ^ "test : (x : Nat) → " ^ left ^ " ≡ " ^ right
+        ^ "\ntest x = refl\n"
+      in
+      let named = "cong (λ x → x) (edge x)" in
+      accepts ~bare:true ~options (source named "edge x");
+      accepts ~bare:true ~options (source "edge x" named);
+      rejects ~bare:true ~options (source named "other x") "!=<";
+      rejects ~bare:true ~options (source "reverse x" "edge x") "!=<";
+      rejects ~bare:true ~options (source named "edge (suc x)") "!=<";
+      let delayed value =
+        prelude
+        ^ {|
+choose : (x : Nat) (p : pt ≡ pt) → cong (λ x → x) p ≡ edge x → p ≡ |}
+        ^ value
+        ^ {| → D
+choose _ _ _ _ = pt
+test : Nat → D
+test x = choose x _ refl refl
+|}
+      in
+      accepts ~bare:true ~options (delayed "edge x");
+      rejects ~bare:true ~options (delayed "other x") "!=<";
+      rejects ~bare:true ~options (delayed "_") "unsolved metavariable");
   it "should infer a path of function types only when both endpoints agree"
     (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in

@@ -1047,7 +1047,8 @@ let recursive_path_cases e (p : problem) variable token =
             let face value = closed || fresh value in
             let endpoint ~corner = function
               | VCon (id, values) ->
-                  (direct || (fields = 0 && parameters = [] && values = []))
+                  (direct || (not corner)
+                  || (fields = 0 && parameters = [] && values = []))
                   && (constructor_of e id).datatype = data
               | VRigid (slot, [ EApp arg ]) when direct ->
                   applied_field e ~corner ~first:p.ctx.level ~limit:ctx.level
