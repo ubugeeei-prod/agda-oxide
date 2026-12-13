@@ -2146,6 +2146,25 @@ let pragma e (ctx : Context.t) token =
   | [ "BUILTIN"; ("CHAR" | "STRING" | "WORD64"); _ ] when ctx.level <> 0 ->
       Session.fail e token
         "The BUILTIN pragma cannot appear inside a bound context"
+  (* Agda resolves the pragma argument, but the enclosing datatype
+     already owns the binding. Never replace it with this name. *)
+  | [ "BUILTIN"; (("REFL" | "ZERO" | "SUC" | "NIL" | "CONS") as old); name ] ->
+      if ctx.level <> 0 then
+        Session.unsupported e token "a legacy builtin in a bound context";
+      (match Scope.find e.scope name with
+      | Some { entity = Session.Global _ | Session.Constructors (_ :: _); _ } ->
+          ()
+      | Some _ -> Session.unsupported e token "a legacy builtin on an alias"
+      | None -> Session.fail e token ("not in scope: " ^ name));
+      let owner =
+        match old with
+        | "REFL" -> "EQUALITY"
+        | "ZERO" | "SUC" -> "NATURAL"
+        | _ -> "LIST"
+      in
+      Session.warn e token OldBuiltin
+        ("Builtin " ^ old ^ " no longer exists. It is now bound by BUILTIN "
+       ^ owner)
   | [ "BUILTIN"; "REWRITE"; name ] -> Rewriting.bind_relation e token name
   | [ "BUILTIN"; builtin; name ] -> bind_builtin e token builtin name
   | "POLARITY" :: _ ->

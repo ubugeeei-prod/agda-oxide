@@ -67,32 +67,6 @@ let rec instantiates ~already (declarations : Parse.declaration list) =
       | _ -> false)
     declarations
 
-(* The builtins that declare the name they bind, [isBuiltinNoDef]. *)
-let declaring_builtins =
-  [
-    "SIZEUNIV";
-    "SIZE";
-    "SIZELT";
-    "SIZESUC";
-    "SIZEINF";
-    "SIZEMAX";
-    "CUBEINTERVALUNIV";
-    "INTERVAL";
-    "PARTIAL";
-    "PARTIALP";
-    "ISONE";
-    "SUB";
-    "IZERO";
-    "IONE";
-    "PROP";
-    "TYPE";
-    "STRICTSET";
-    "PROPOMEGA";
-    "SETOMEGA";
-    "STRICTSETOMEGA";
-    "LEVELUNIV";
-  ]
-
 (* A pragma token is [{-#], its words, and [#-}]. *)
 let pragma_words e token =
   let text = Session.text e token in
@@ -133,7 +107,7 @@ let rec declared e (declarations : Parse.declaration list) =
       | Pragma -> (
           match pragma_words e declaration.token with
           | [ "BUILTIN"; builtin; name ]
-            when List.mem builtin declaring_builtins ->
+            when Warnings.builtin_declares_identifier builtin ->
               [ name ]
           | _ -> [])
       | _ -> [])

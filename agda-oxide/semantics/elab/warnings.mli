@@ -216,3 +216,7 @@ type report = { warning : name; token : int; message : string }
 
 val fold : (name -> 'a -> 'a) -> 'a -> 'a
 (** Visit every warning name in Agda's order. *)
+
+val builtin_declares_identifier : string -> bool
+(** Whether a BUILTIN pragma declares a new identifier. Only these names can
+    trigger [BuiltinDeclaresIdentifier] when the identifier exists. *)

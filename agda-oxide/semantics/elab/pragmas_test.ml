@@ -1068,6 +1068,34 @@ primitive
       rejects ~bare:true
         (declarations ^ "primStringType\n")
         "does not have the type of the primitive");
+  it "should resolve obsolete builtin names without changing the binding"
+    (fun () ->
+      List.iter
+        (fun (old, owner) ->
+          let source = nat ^ "{-# BUILTIN " ^ old ^ " s #-}\n" in
+          accepts ~bare:true source;
+          accepts ~bare:true ~options:"{-# OPTIONS -WnoOldBuiltin #-}\n" source;
+          rejects ~bare:true ~options:"{-# OPTIONS --warning=error #-}\n" source
+            ("[OldBuiltin] Builtin " ^ old
+           ^ " no longer exists. It is now bound by BUILTIN " ^ owner))
+        [
+          ("REFL", "EQUALITY");
+          ("ZERO", "NATURAL");
+          ("SUC", "NATURAL");
+          ("NIL", "LIST");
+          ("CONS", "LIST");
+        ];
+      accepts ~bare:true
+        (nat ^ "{-# BUILTIN ZERO s #-}\n" ^ equality
+       ^ "{-# BUILTIN EQUALITY _≡_ #-}\n\
+          {-# BUILTIN REFL s #-}\n\
+          proof : 0 ≡ z\n\
+          proof = refl\n");
+      rejects ~bare:true "{-# BUILTIN REFL missing #-}\n"
+        "not in scope: missing";
+      rejects ~bare:true
+        "data T : Set where\n  c : T\n{-# BUILTIN ZERO c #-}\nx : T\nx = 0\n"
+        "natural literals need the NATURAL builtin");
   it "should bind each builtin once among a module and its imports" (fun () ->
       let rebind = "data N : Set where\n  z : N\n  s : N → N\n" in
       rejects ~bare:true

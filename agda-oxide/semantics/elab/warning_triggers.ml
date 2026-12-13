@@ -156,7 +156,8 @@ let trigger options (warning : Warnings.name) =
   | InlineNoExactSplit -> Around (pragmas [ "INLINE" ])
   | UnsupportedIndexedMatch ->
       if Options.cubical_compatible options then Anywhere else Decided
-  | OldBuiltin | BuiltinDeclaresIdentifier -> Around (pragmas [ "BUILTIN" ])
+  | OldBuiltin -> Decided
+  | BuiltinDeclaresIdentifier -> Around (pragmas [ "BUILTIN" ])
   | PragmaCompileErased | PragmaCompileList | PragmaCompileMaybe
   | PragmaCompileUnparsable | PragmaCompileWrong ->
       Around (pragmas [ "COMPILE" ])
@@ -200,7 +201,12 @@ let marks tokens =
                 else ""))
           |> List.filter (fun word -> word <> "")
         in
-        match words with word :: _ -> add ("{-# " ^ word) index | [] -> ())
+        match words with
+        | "BUILTIN" :: name :: _
+          when not (Warnings.builtin_declares_identifier name) ->
+            ()
+        | word :: _ -> add ("{-# " ^ word) index
+        | [] -> ())
     | At -> add attribute index
     (* A dot inside a qualified name follows a name directly. *)
     | Dot when index = 0 || Lex.kind tokens (index - 1) <> Name -> add dot index

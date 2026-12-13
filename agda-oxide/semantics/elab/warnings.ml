@@ -800,3 +800,31 @@ let update flag mode =
                   --help=warning.")
           | Some warning ->
               Ok { mode with enabled = remove mode.enabled warning }))
+
+(* The builtins that declare the name they bind, [isBuiltinNoDef]. *)
+let declaring_builtins =
+  [
+    "SIZEUNIV";
+    "SIZE";
+    "SIZELT";
+    "SIZESUC";
+    "SIZEINF";
+    "SIZEMAX";
+    "CUBEINTERVALUNIV";
+    "INTERVAL";
+    "PARTIAL";
+    "PARTIALP";
+    "ISONE";
+    "SUB";
+    "IZERO";
+    "IONE";
+    "PROP";
+    "TYPE";
+    "STRICTSET";
+    "PROPOMEGA";
+    "SETOMEGA";
+    "STRICTSETOMEGA";
+    "LEVELUNIV";
+  ]
+
+let builtin_declares_identifier builtin = List.mem builtin declaring_builtins

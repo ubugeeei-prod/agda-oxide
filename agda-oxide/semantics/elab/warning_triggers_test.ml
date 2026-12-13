@@ -41,6 +41,9 @@ let () =
           ~expected:(Some (warning, expected))
           (refusal (only warning) source)
       in
+      named "BuiltinDeclaresIdentifier"
+        "{-# BUILTIN SUC s #-}\n{-# BUILTIN TYPE T #-}" "{-# BUILTIN TYPE T #-}";
+      assert_eq ~expected:None (refusal "-Werror" "{-# BUILTIN REFL r #-}");
       named "EmptyConstructor" "module M where\ndata _ where\n" "data";
       named "MisplacedAttributes" "module M where\nx : @0 Set\n" "@";
       named "WithClauseProjectionFixityMismatch"

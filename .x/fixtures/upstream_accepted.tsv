@@ -4,6 +4,7 @@
 # Use Code@line:column to require a warning starting at that source position.
 
 # Arithmetic and literals
+BuiltinSucWarning.agda		OldBuiltin@8:1,OldBuiltin@9:1
 Div.agda
 Div2.agda
 IntegerLiteral.agda
