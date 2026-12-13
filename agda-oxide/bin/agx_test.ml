@@ -837,6 +837,20 @@ main (N.suc n) = N._*_ n n
               [ String.make 81921 '0' ];
               [ String.concat "," (List.init 4097 (fun _ -> "0")) ];
             ]));
+  let check_object bytes driver_source =
+    Exec.with_directory (fun directory ->
+        let driver = Filename.concat directory "driver.c" in
+        let artifact = Filename.concat directory "main.o" in
+        let linked = Filename.concat directory "linked" in
+        write artifact bytes;
+        write driver driver_source;
+        let link = Exec.run [ "cc"; driver; artifact; "-o"; linked ] in
+        require (link.status = Exec.Exited 0) link.stderr;
+        let result = Exec.run [ linked ] in
+        require
+          (result.status = Exec.Exited 0)
+          ("unexpected result from the linked object: " ^ result.stderr))
+  in
   it "should discard overflow in an unselected nested natural case" (fun () ->
       let input =
         {|{-# OPTIONS --safe --without-K #-}
@@ -863,7 +877,33 @@ main n = branch n (N._-_ n 1000)
             (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
           let result = Exec.run [ program; values ] in
           require (result.status = Exec.Exited 0) result.stderr;
-          equal_string ~expected result.stdout));
+          equal_string ~expected result.stdout);
+      let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
+      check_object obj.stdout
+        {|#include <stdint.h>
+#include <assert.h>
+extern int64_t agx_entry_nat(int64_t);
+
+static int64_t expected(int64_t n) {
+  if (n <= 1000) return n * n;
+  if (n == 1001) return 1002;
+  if (n == 1002) return 0;
+  return n - 1003;
+}
+
+int main(void) {
+  const int64_t limit = INT64_MAX / 2;
+  assert(agx_entry_nat(INT64_MIN) == -1);
+  assert(agx_entry_nat(-1) == -1);
+  assert(agx_entry_nat(limit + 1) == -1);
+  assert(agx_entry_nat(INT64_MAX) == -1);
+  for (int64_t n = 0; n < 1000000; ++n) {
+    assert(agx_entry_nat(n) == expected(n));
+    assert(agx_entry_nat(limit - n) == expected(limit - n));
+  }
+  return 0;
+}
+|});
   it "should export a checked unary object with an independent ABI" (fun () ->
       let input =
         {|module test where
@@ -881,13 +921,8 @@ main (N.suc n) = N._+_ n 2
       equal_string ~expected:""
         (build "import Agda.Builtin.Nat as N\nmain : N.Nat\nmain = 2\n" 1)
           .stdout;
-      Exec.with_directory (fun directory ->
-          let driver = Filename.concat directory "driver.c" in
-          let artifact = Filename.concat directory "main.o" in
-          let linked = Filename.concat directory "linked" in
-          write artifact obj.stdout;
-          write driver
-            {|#include <stdint.h>
+      check_object obj.stdout
+        {|#include <stdint.h>
 extern int64_t agx_entry_nat(int64_t);
 int main(void) {
   int64_t limit = INT64_MAX / 2;
@@ -895,11 +930,7 @@ int main(void) {
          agx_entry_nat(limit - 1) != limit || agx_entry_nat(limit) != -1 ||
          agx_entry_nat(-1) != -1 || agx_entry_nat(limit + 1) != -1;
 }
-|};
-          let link = Exec.run [ "cc"; driver; artifact; "-o"; linked ] in
-          require (link.status = Exec.Exited 0) link.stderr;
-          let result = Exec.run [ linked ] in
-          require (result.status = Exec.Exited 0) "invalid unary entry result"));
+|});
   it "should emit a checked host object with a callable entry" (fun () ->
       let input = "open import Agda.Builtin.Nat\nmain : Nat\nmain = 6 * 7\n" in
       let object_ =
@@ -907,20 +938,11 @@ int main(void) {
           [ "build"; "object"; "-" ]
       in
       equal_string ~expected:"" object_.stderr;
-      Exec.with_directory (fun directory ->
-          let driver = Filename.concat directory "driver.c" in
-          let artifact = Filename.concat directory "main.o" in
-          let linked = Filename.concat directory "linked" in
-          write artifact object_.stdout;
-          write driver
-            {|#include <stdint.h>
+      check_object object_.stdout
+        {|#include <stdint.h>
 extern int64_t agx_entry(void);
 int main(void) { return agx_entry() == 42 ? 0 : 1; }
-|};
-          let link = Exec.run [ "cc"; driver; artifact; "-o"; linked ] in
-          require (link.status = Exec.Exited 0) link.stderr;
-          let result = Exec.run [ linked ] in
-          require (result.status = Exec.Exited 0) "the object did not return 42"));
+|});
   it "should withhold object bytes on checking and resource failures" (fun () ->
       let build input code arguments =
         let result =
