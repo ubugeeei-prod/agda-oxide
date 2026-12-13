@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Repeated pattern variables](history/2026_12_14_repeated_pattern_variables/README.md) unlock [12 more files](history/2026_12_14_library_repeated_patterns/README.md) across abstract-binding-trees, agda-unimath and TypeTopology.
+
 [Reconstructing pairs](history/2026_12_14_retained_pair/README.md) unlocks [15 agda-unimath modules](history/2026_12_14_library_decompositions/README.md), including decompositions of function and pair types.
 
 [Dependent record fields](history/2026_12_14_record_sorts/README.md) unlock [11 modules](history/2026_12_14_library_record_levels/README.md) in agdarsec and standard-library-classes.

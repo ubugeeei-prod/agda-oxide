@@ -1,0 +1,13 @@
+file	definitions
+.x/fixtures/git/abstract_binding_trees/src/ABTPredicate.agda	42
+.x/fixtures/git/abstract_binding_trees/src/AbstractBindingTree.agda	50
+.x/fixtures/git/abstract_binding_trees/src/GSubst.agda	37
+.x/fixtures/git/abstract_binding_trees/src/GenericSubstitution.agda	68
+.x/fixtures/git/abstract_binding_trees/src/Map.agda	51
+.x/fixtures/git/abstract_binding_trees/src/ScopedTuple.agda	34
+.x/fixtures/git/abstract_binding_trees/src/Structures.agda	83
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/bezouts-lemma-integers.lagda.md	41
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/greatest-common-divisor-integers.lagda.md	63
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/linear-congruence-theorem-integers.lagda.md	13
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/relatively-prime-integers.lagda.md	5
+.x/fixtures/git/type_topology/source/Ordinals/WellOrderArithmetic.lagda	160

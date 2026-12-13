@@ -1,0 +1,29 @@
+file	exit_code	definitions	prior_rejection	diagnostic
+.x/fixtures/git/abstract_binding_trees/src/ScopedTuple.agda	0	34	yes	-
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/greatest-common-divisor-integers.lagda.md	0	63	yes	-
+.x/fixtures/git/abstract_binding_trees/src/Structures.agda	0	83	no	-
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/bezouts-lemma-integers.lagda.md	0	41	no	-
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/relatively-prime-integers.lagda.md	0	5	no	-
+.x/fixtures/git/abstract_binding_trees/src/experimental/ABT.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/experimental/ABT.agda:7:1: typing: [InfectiveImport] Importing module Size using the --sized-types flag from a module which does not.
+.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/AbstractBindingTree.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/AbstractBindingTree.agda:66:31: typing: List lzero Nat !=< List lzero Sig
+.x/fixtures/git/abstract_binding_trees/src/experimental/AbstractBindingTree.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/experimental/AbstractBindingTree.agda:71:31: typing: List lzero Nat !=< List lzero Sig
+.x/fixtures/git/abstract_binding_trees/src/AbstractBindingTree.agda	0	50	no	-
+.x/fixtures/git/abstract_binding_trees/src/GSubst.agda	0	37	no	-
+.x/fixtures/git/abstract_binding_trees/src/rewriting/AbstractBindingTree.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/rewriting/AbstractBindingTree.agda:123:30: typing: (τ ⨟ 0) ≡ (τ ⨟ 0) !=< (τ ⨟ 0) ≡ sub ℓ Op sig τ M
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/linear-congruence-theorem-integers.lagda.md	0	13	no	-
+.x/fixtures/git/abstract_binding_trees/src/Map.agda	0	51	no	-
+.x/fixtures/git/abstract_binding_trees/src/ABTPredicate.agda	0	42	no	-
+.x/fixtures/git/abstract_binding_trees/src/experimental/ABTPredicate.agda	1	-	yes	.x/fixtures/git/abstract_binding_trees/src/experimental/ABTPredicate.agda:21:56: typing: List lzero Nat !=< List lzero Sig
+.x/fixtures/git/abstract_binding_trees/src/Map3.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/Map3.agda:97:25: typing: unsolved goal
+.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/Map.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/AbstractBindingTree.agda:66:31: typing: List lzero Nat !=< List lzero Sig
+.x/fixtures/git/abstract_binding_trees/src/experimental/Map.agda	1	-	no	/private/tmp/agx_delivery_4ea3/.x/fixtures/git/abstract_binding_trees/src/GSubst.agda:4:1: typing: [CoInfectiveImport] Importing module Structures not using the --without-K flag from a module which does.
+.x/fixtures/git/abstract_binding_trees/src/GenericSubstitution.agda	0	68	no	-
+.x/fixtures/git/abstract_binding_trees/src/Renaming.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/Renaming.agda:156:44: typing: cannot decide whether the constructor refl applies: 0 ≟ _102836 Op sig M .var→val (suc x)
+.x/fixtures/git/abstract_binding_trees/src/experimental/GenericSubstitution.agda	1	-	no	/private/tmp/agx_delivery_4ea3/.x/fixtures/git/abstract_binding_trees/src/GSubst.agda:4:1: typing: [CoInfectiveImport] Importing module Structures not using the --without-K flag from a module which does.
+.x/fixtures/git/abstract_binding_trees/src/experimental/Renaming.agda	1	-	no	/private/tmp/agx_delivery_4ea3/.x/fixtures/git/abstract_binding_trees/src/GSubst.agda:4:1: typing: [CoInfectiveImport] Importing module Structures not using the --without-K flag from a module which does.
+.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/GenericSubstitution.agda	1	-	yes	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/GenericSubstitution.agda:23:7: typing: this constructor does not fit in the universe of its datatype
+.x/fixtures/git/abstract_binding_trees/src/Fold.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/Fold.agda:81:6: typing: Failed to solve the following constraints: Resolve instance argument of type Equiv ℓ V₁ V₂; candidates Sim .rel .eq, EqV
+.x/fixtures/git/abstract_binding_trees/src/experimental/Fold.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/experimental/Fold.agda:10:1: typing: module not found: Environment
+.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/Renaming.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/GenericSubstitution.agda:23:7: typing: this constructor does not fit in the universe of its datatype
+.x/fixtures/git/abstract_binding_trees/src/OldMap.agda	1	-	no	.x/fixtures/git/abstract_binding_trees/src/OldMap.agda:19:8: typing: the module name Map does not match the file name .x/fixtures/git/abstract_binding_trees/src/OldMap.agda
+.x/fixtures/git/type_topology/source/Ordinals/WellOrderArithmetic.lagda	0	160	yes	-
