@@ -1,13 +1,11 @@
-open Core
-
 type t = {
   level : int;
-  env : value list;
-  types : value list;
+  env : Core.value list;
+  types : Core.value list;
   names : string list;
   name_indices : int Scope.Names.t list;
-  binders : binder list;
-  telescope : term Lazy.t list;
+  binders : Core.binder list;
+  telescope : Core.term Lazy.t list;
   bound : bool list;
 }
 
@@ -60,10 +58,15 @@ let with_names ctx names =
 
 (* Reclosing the context can change the codomain. Drop its level and the
    tactic, which only runs for omitted arguments of the original Pi. *)
-let context_binder (binder : binder) =
-  match (binder.tactic, binder.transport_levels) with
-  | None, Unknown_levels -> binder
-  | _ -> { binder with tactic = None; transport_levels = Unknown_levels }
+let context_binder (binder : Core.binder) =
+  match (binder.Core.tactic, binder.transport_levels) with
+  | None, Core.Unknown_levels -> binder
+  | _ ->
+      {
+        binder with
+        Core.tactic = None;
+        Core.transport_levels = Core.Unknown_levels;
+      }
 
 (* A variable: the new slot evaluates to itself. An inaccessible slot keeps
    its de Bruijn position but is excluded from the scope of new metavariables. *)
@@ -71,7 +74,7 @@ let bind ?(accessible = true) ?(quote = Core.quote) core ctx name binder type_ =
   let binder = context_binder binder in
   {
     level = ctx.level + 1;
-    env = VRigid (ctx.level, []) :: ctx.env;
+    env = Core.VRigid (ctx.level, []) :: ctx.env;
     types = type_ :: ctx.types;
     names = name :: ctx.names;
     name_indices = push_name ctx.level name ctx.names ctx.name_indices;
@@ -96,12 +99,15 @@ let define core ctx name binder type_ value =
 
 let eval core ctx term =
   match term with
-  | (App _ | Proj _) when core.faces.path >= 0 ->
+  | (Core.App _ | Core.Proj _) when core.Core.faces.path >= 0 ->
       Core.with_record_lines core (fun () -> Core.eval core ctx.env term)
   | _ -> Core.eval core ctx.env term
 
 let quote core ctx value = Core.quote core ctx.level value
-let display ctx = List.map (fun (binder : binder) -> binder.name) ctx.binders
+
+let display ctx =
+  List.map (fun (binder : Core.binder) -> binder.Core.name) ctx.binders
+
 let show core ctx value = Core.print core (display ctx) (quote core ctx value)
 let show_term core ctx term = Core.print core (display ctx) term
 let slot_value ctx slot = List.nth ctx.env (ctx.level - 1 - slot)
@@ -114,7 +120,7 @@ let slot_bound ctx slot = List.nth ctx.bound (ctx.level - 1 - slot)
 let meta_term ?(fresh = false) ctx id =
   let rec go index bound env =
     match (bound, env) with
-    | [], [] -> Meta id
+    | [], [] -> Core.Meta id
     | accessible :: rest, value :: values ->
         let fn = go (index + 1) rest values in
         if not accessible then fn
@@ -126,18 +132,18 @@ let meta_term ?(fresh = false) ctx id =
              Only choose arguments when creating a new meta. *)
           let argument =
             match value with
-            | VCon
+            | Core.VCon
                 ( _,
                   [
-                    (VBlocked _ | VLit _ | VDef _);
-                    VRigid (owner, [ EProj (0, projection) ]);
+                    (Core.VBlocked _ | Core.VLit _ | Core.VDef _);
+                    Core.VRigid (owner, [ Core.EProj (0, projection) ]);
                   ] )
               when fresh && owner = ctx.level - 1 - index ->
-                Proj (variable, 0, projection)
+                Core.Proj (variable, 0, projection)
             | _ -> variable
           in
-          App (fn, argument)
-    | _ -> raise (Internal "metavariable context")
+          Core.App (fn, argument)
+    | _ -> raise (Core.Internal "metavariable context")
   in
   go 0 ctx.bound ctx.env
 
@@ -149,19 +155,20 @@ let fresh_meta core ctx = meta_term ~fresh:true ctx (Core.fresh_meta core)
 let erase_from level ctx =
   let rec mark slot = function
     | [] -> []
-    | (binder : binder) :: rest ->
-        (if slot >= level then { binder with erased = true } else binder)
+    | (binder : Core.binder) :: rest ->
+        (if slot >= level then { binder with Core.erased = true } else binder)
         :: mark (slot - 1) rest
   in
   { ctx with binders = mark (ctx.level - 1) ctx.binders }
 
 let without_erased ctx =
-  if List.exists (fun (binder : binder) -> binder.erased) ctx.binders then
+  if List.exists (fun (binder : Core.binder) -> binder.Core.erased) ctx.binders
+  then
     {
       ctx with
       bound =
         List.map2
-          (fun bound (binder : binder) -> bound && not binder.erased)
+          (fun bound (binder : Core.binder) -> bound && not binder.Core.erased)
           ctx.bound ctx.binders;
     }
   else ctx
@@ -229,27 +236,29 @@ let mentions core ctx slot value =
 let (iter_free_levels @ portable) ?(record_slot = -1) ?(before_field = 0) size
     (visit @ local) term =
   let rec go depth = function
-    | Var index -> if index >= depth then visit (size - 1 - (index - depth))
-    | Def _ | Con _ | Meta _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var index -> if index >= depth then visit (size - 1 - (index - depth))
+    | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         ()
-    | Lam (_, body) -> go (depth + 1) body
-    | Pi (_, domain, body) ->
+    | Core.Lam (_, body) -> go (depth + 1) body
+    | Core.Pi (_, domain, body) ->
         go depth domain;
         go (depth + 1) body
-    | App (fn, argument) ->
+    | Core.App (fn, argument) ->
         go depth fn;
         go depth argument
-    | Proj (Var index, field, _)
+    | Core.Proj (Core.Var index, field, _)
       when field < before_field && index >= depth
            && size - 1 - (index - depth) = record_slot ->
         (* In an eta record telescope an earlier projection is independent
            of the field being solved, also under a local binder. *)
         ()
-    | Proj (record, _, _) -> go depth record
-    | Sort (Universe level | Proposition level | Strict level) -> go depth level
+    | Core.Proj (record, _, _) -> go depth record
+    | Core.Sort
+        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+        go depth level
   in
   go 0 term [@nontail]
 
@@ -279,7 +288,7 @@ let truncate ctx level =
 (* Abstract a type over every slot, outermost first. *)
 let close ctx term =
   List.fold_left2
-    (fun body binder type_ -> Pi (binder, Lazy.force type_, body))
+    (fun body binder type_ -> Core.Pi (binder, Lazy.force type_, body))
     term ctx.binders ctx.telescope
 
 (* Abstract a type over the slots from [level] up. *)
@@ -289,22 +298,23 @@ let close_above level ctx term =
     else
       match (binders, telescope) with
       | binder :: binders, type_ :: telescope ->
-          go (count - 1) binders telescope (Pi (binder, Lazy.force type_, term))
+          go (count - 1) binders telescope
+            (Core.Pi (binder, Lazy.force type_, term))
       | _ -> term
   in
   go (ctx.level - level) ctx.binders ctx.telescope term
 
 (* As in Agda's hideOrKeepInstance, ordinary parameters become implicit
    and instance parameters remain available to instance search. *)
-let hide_parameter (binder : binder) =
-  match binder.visibility with
-  | Explicit -> { binder with visibility = Implicit }
-  | Implicit | Instance -> binder
+let hide_parameter (binder : Core.binder) =
+  match binder.Core.visibility with
+  | Core.Explicit -> { binder with Core.visibility = Core.Implicit }
+  | Core.Implicit | Core.Instance -> binder
 
 let close_hidden ctx term =
   List.fold_left2
     (fun body binder type_ ->
-      Pi (hide_parameter binder, Lazy.force type_, body))
+      Core.Pi (hide_parameter binder, Lazy.force type_, body))
     term ctx.binders ctx.telescope
 
 (* As upstream's [addConstant] closes a copy that still projects: every
@@ -313,11 +323,11 @@ let close_hidden ctx term =
 let close_projection_copy ~keep_last ctx term =
   let _, closed =
     List.fold_left2
-      (fun (last, body) (binder : binder) type_ ->
+      (fun (last, body) (binder : Core.binder) type_ ->
         let binder =
           if last && keep_last then binder else hide_parameter binder
         in
-        (false, Pi (binder, Lazy.force type_, body)))
+        (false, Core.Pi (binder, Lazy.force type_, body)))
       (true, term) ctx.binders ctx.telescope
   in
   closed

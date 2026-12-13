@@ -1,28 +1,28 @@
-open Session
-
 (* The names of a module as they are seen from a context of [level] slots:
    what a definition took from the slots beyond it is now asked of whoever
    uses it, as parameters of the module. *)
 let retag level scope =
   let rec entity = function
-    | Global ({ prefix; parameters; _ } as entry) when prefix > level ->
-        Global
+    | Session.Global ({ prefix; parameters; _ } as entry) when prefix > level ->
+        Session.Global
           {
             entry with
             prefix = level;
             parameters = parameters + (prefix - level);
           }
-    | Notation notation ->
-        Notation { notation with target = entity notation.target }
-    | Erased_alias target -> erase_alias (entity target)
-    | Constructors uses
+    | Session.Notation notation ->
+        Session.Notation
+          { notation with Session.target = entity notation.Session.target }
+    | Session.Erased_alias target -> Session.erase_alias (entity target)
+    | Session.Constructors uses
       when List.exists
-             (fun (use : scoped_constructor) -> use.fixed <> None)
+             (fun (use : Session.scoped_constructor) ->
+               use.Session.fixed <> None)
              uses ->
-        Constructors
+        Session.Constructors
           (List.map
-             (fun (use : scoped_constructor) ->
-               { use with fixed = Option.map entity use.fixed })
+             (fun (use : Session.scoped_constructor) ->
+               { use with Session.fixed = Option.map entity use.Session.fixed })
              uses)
     | other -> other
   in
@@ -37,8 +37,10 @@ let retag level scope =
    every field a name can stand for. Copies of one projection stay distinct
    here too; where the name is used, they count as one candidate. *)
 let field_id e entity =
-  match alias_target entity with
-  | Global { id; _ } when Ids.mem e.session.field_names id -> Some id
+  match Session.alias_target entity with
+  | Session.Global { id; _ }
+    when Session.Ids.mem e.Session.session.field_names id ->
+      Some id
   | _ -> None
 
 let overloads_field e before after =
@@ -46,7 +48,9 @@ let overloads_field e before after =
   | None -> false
   | Some id ->
       let candidates =
-        match before with Ambiguous list -> list | entity -> [ entity ]
+        match before with
+        | Session.Ambiguous list -> list
+        | entity -> [ entity ]
       in
       List.for_all
         (fun candidate ->
@@ -58,40 +62,43 @@ let overloads_field e before after =
 (* An explicit fixity changes what quote reports, but cannot turn another
    opening of the same name into an ambiguous one. Module copies still
    have independent identities. *)
-let same_quotation (left : entity Scope.entry) (right : entity Scope.entry) =
+let same_quotation (left : Session.entity Scope.entry)
+    (right : Session.entity Scope.entry) =
   left.quoted == right.quoted
   || List.equal
        (fun a b -> Core.compare_names a b = 0)
-       (entry_names left) (entry_names right)
+       (Session.entry_names left)
+       (Session.entry_names right)
 
 (* Constructors and pattern synonyms of one name can be combined. A
    definition is the same binding however the name was reached. Fields with
    different projections stay side by side as an overloaded projection, as
    Agda gathers the candidates of a qualified name from every module of that
    name. *)
-let same_binding e (left : entity Scope.entry) (right : entity Scope.entry) =
+let same_binding e (left : Session.entity Scope.entry)
+    (right : Session.entity Scope.entry) =
   match (left.entity, right.entity) with
   | before, after when overloads_field e before after ->
       Some
         {
           Scope.entity =
-            Ambiguous
+            Session.Ambiguous
               ((match before with
-               | Ambiguous list -> list
+               | Session.Ambiguous list -> list
                | entity -> [ entity ])
               @ [ after ]);
           fixity = Scope.merge_fixity left.fixity right.fixity;
           quoted = [];
         }
-  | Global { id = left_id; _ }, Global { id = right_id; _ }
+  | Session.Global { id = left_id; _ }, Session.Global { id = right_id; _ }
     when left_id = right_id && same_quotation left right ->
       Some left
-  | Constructors existing, Constructors added ->
-      Some (merge_constructor_entries left right existing added)
-  | Synonym existing, Synonym added ->
+  | Session.Constructors existing, Session.Constructors added ->
+      Some (Session.merge_constructor_entries left right existing added)
+  | Session.Synonym existing, Session.Synonym added ->
       Some
         {
-          Scope.entity = Synonym (merge_synonyms existing added);
+          Scope.entity = Session.Synonym (Session.merge_synonyms existing added);
           fixity = Scope.merge_fixity left.fixity right.fixity;
           quoted = [];
         }
@@ -104,18 +111,20 @@ let same_binding e (left : entity Scope.entry) (right : entity Scope.entry) =
    in the module a file was imported as and in the module of the datatype
    that the file declares under the same name. *)
 let bind_module e ~public name contents =
-  e.scope <- Scope.join_module ~merge:(same_binding e) e.scope name contents;
+  e.Session.scope <-
+    Scope.join_module ~merge:(same_binding e) e.scope name contents;
   if public then
     e.exports <-
       Scope.join_module ~merge:(same_binding e) e.exports name contents
 
 let install_file e path contents =
-  e.scope <- Scope.import_file ~merge:(same_binding e) e.scope path contents
+  e.Session.scope <-
+    Scope.import_file ~merge:(same_binding e) e.scope path contents
 
 (* A qualified path can also contain a local module or another file.
    Replace it only while it points to this import's selected view. *)
 let points_to e path view =
-  List.iter (fun _ -> Core.tick e.core) path;
+  List.iter (fun _ -> Core.tick e.Session.core) path;
   match Scope.find_module e.scope path with
   | Some bound ->
       Option.fold ~none:false
@@ -129,25 +138,28 @@ let points_to e path view =
    more, such as one applied to them, passes its submodules on as they are: what
    their definitions still take are the submodules' own parameters, as a
    record module's. *)
-let foreign ~(from : entity Scope.t) scope =
+let foreign ~(from : Session.entity Scope.t) scope =
   let rec entity = function
-    | Global ({ parameters; _ } as entry) when parameters > 0 ->
-        Global { entry with parameters = 0; reexported = true }
-    | Notation notation ->
-        Notation { notation with target = entity notation.target }
-    | Erased_alias target -> erase_alias (entity target)
+    | Session.Global ({ parameters; _ } as entry) when parameters > 0 ->
+        Session.Global { entry with parameters = 0; reexported = true }
+    | Session.Notation notation ->
+        Session.Notation
+          { notation with Session.target = entity notation.Session.target }
+    | Session.Erased_alias target -> Session.erase_alias (entity target)
     | other -> other
   in
   let applied =
-    Scope.fold_names from None (fun _ (entry : entity Scope.entry) found ->
+    Scope.fold_names from None
+      (fun _ (entry : Session.entity Scope.entry) found ->
         match (entry.entity, found) with
-        | Global { parameters; reexported = false; _ }, (None | Some true) ->
+        | ( Session.Global { parameters; reexported = false; _ },
+            (None | Some true) ) ->
             Some (parameters = 0)
         | _ -> found)
   in
   if applied = Some true then
     Scope.rebind scope
-      ~names:(fun _ (entry : entity Scope.entry) ->
+      ~names:(fun _ (entry : Session.entity Scope.entry) ->
         { entry with entity = entity entry.entity })
       ~modules:(fun _ inner -> inner)
   else Scope.map scope entity
@@ -155,17 +167,18 @@ let foreign ~(from : entity Scope.t) scope =
 (* Whether two entries of one name are the same thing, or may stand side by
    side: a definition reached a second way is itself, constructors share a
    name with constructors, and fields with fields. *)
-let compatible e (left : entity) (right : entity) =
+let compatible e (left : Session.entity) (right : Session.entity) =
   let field = function
-    | Global { id; _ } -> Ids.mem e.session.field_names id
+    | Session.Global { id; _ } ->
+        Session.Ids.mem e.Session.session.field_names id
     | _ -> false
   in
   match (left, right) with
-  | Global { id = left_id; _ }, Global { id = right_id; _ } ->
+  | Session.Global { id = left_id; _ }, Session.Global { id = right_id; _ } ->
       left_id = right_id || (field left && field right)
-  | Constructors _, Constructors _
-  | Synonym _, Synonym _
-  | Notation _, Notation _ ->
+  | Session.Constructors _, Session.Constructors _
+  | Session.Synonym _, Session.Synonym _
+  | Session.Notation _, Session.Notation _ ->
       true
   | left, right -> left = right
 
@@ -175,7 +188,7 @@ let compatible e (left : entity) (right : entity) =
 let compatible_export e left right =
   let field entity = Option.is_some (field_id e entity) in
   let fields = function
-    | Ambiguous entries -> List.for_all field entries
+    | Session.Ambiguous entries -> List.for_all field entries
     | entity -> field entity
   in
   compatible e left right || (fields left && fields right)
@@ -184,20 +197,22 @@ let compatible_export e left right =
    Agda's scope keeps every binding a name reaches, so with [ℕ.zero],
    [Fin.zero], and a field [zero] in scope, a pattern [zero] still sees both
    constructors. Another binding that is already a candidate is kept. *)
-let join_candidate (added : entity Scope.entry) candidates =
+let join_candidate (added : Session.entity Scope.entry) candidates =
   match added.entity with
-  | Constructors uses ->
+  | Session.Constructors uses ->
       List.map
         (function
-          | Constructors before as candidate ->
+          | Session.Constructors before as candidate ->
               let existing = { added with entity = candidate; quoted = [] } in
-              (merge_constructor_entries added existing uses before).entity
+              (Session.merge_constructor_entries added existing uses before)
+                .entity
           | candidate -> candidate)
         candidates
-  | Synonym synonyms ->
+  | Session.Synonym synonyms ->
       List.map
         (function
-          | Synonym before -> Synonym (merge_synonyms synonyms before)
+          | Session.Synonym before ->
+              Session.Synonym (Session.merge_synonyms synonyms before)
           | candidate -> candidate)
         candidates
   | _ -> candidates
@@ -206,20 +221,24 @@ let join_candidate (added : entity Scope.entry) candidates =
    For other compatible entries the later binding is taken. Incompatible
    entries produce an ambiguous name, reported when the name is used unless
    it overloads a projection. *)
-let overlay e (existing : entity Scope.entry) (added : entity Scope.entry) =
-  let candidates = function Ambiguous list -> list | entity -> [ entity ] in
+let overlay e (existing : Session.entity Scope.entry)
+    (added : Session.entity Scope.entry) =
+  let candidates = function
+    | Session.Ambiguous list -> list
+    | entity -> [ entity ]
+  in
   match (existing.entity, added.entity) with
   | before, after when overloads_field e before after ->
       {
-        Scope.entity = Ambiguous (candidates before @ [ after ]);
+        Scope.entity = Session.Ambiguous (candidates before @ [ after ]);
         fixity = Scope.merge_fixity added.fixity existing.fixity;
         quoted = [];
       }
-  | Constructors before, Constructors after ->
-      merge_constructor_entries added existing after before
-  | Synonym before, Synonym after ->
+  | Session.Constructors before, Session.Constructors after ->
+      Session.merge_constructor_entries added existing after before
+  | Session.Synonym before, Session.Synonym after ->
       {
-        Scope.entity = Synonym (merge_synonyms after before);
+        Scope.entity = Session.Synonym (Session.merge_synonyms after before);
         fixity = Scope.merge_fixity added.fixity existing.fixity;
         quoted = [];
       }
@@ -227,24 +246,25 @@ let overlay e (existing : entity Scope.entry) (added : entity Scope.entry) =
     when compatible e before after && same_quotation existing added ->
       if existing.quoted == added.quoted then added
       else { added with quoted = existing.quoted }
-  | Ambiguous list, after when List.exists (compatible e after) list ->
-      { existing with entity = Ambiguous (join_candidate added list) }
+  | Session.Ambiguous list, after when List.exists (compatible e after) list ->
+      { existing with entity = Session.Ambiguous (join_candidate added list) }
   | before, after ->
       let combined =
         {
-          Scope.entity = Ambiguous (candidates before @ candidates after);
+          Scope.entity = Session.Ambiguous (candidates before @ candidates after);
           fixity = Scope.merge_fixity added.fixity existing.fixity;
           quoted = [];
         }
       in
       (match (before, after) with
-      | Global _, Global _ when Scope.is_conflicting combined.fixity ->
-          e.infix_pairs <-
+      | Session.Global _, Session.Global _
+        when Scope.is_conflicting combined.fixity ->
+          e.Session.infix_pairs <-
             {
-              combined;
-              earlier = existing;
-              later = added;
-              selections = Ids.create 2;
+              Session.combined;
+              Session.earlier = existing;
+              Session.later = added;
+              Session.selections = Session.Ids.create 2;
             }
             :: e.infix_pairs
       | _ -> ());
@@ -259,18 +279,18 @@ let bind_file e file path ~opened ~renamed ~exported selected =
     | [ name ] -> bind_module e ~public:false name contents
     | _ -> install_file e path contents
   in
-  if (not e.file_scope) || e.nesting <> 0 then
+  if (not e.Session.file_scope) || e.nesting <> 0 then
     bind (if opened then exported else selected)
   else
-    let previous = Names.find_opt file e.file_aliases in
+    let previous = Session.Names.find_opt file e.file_aliases in
     let view =
       match previous with
       | _ when opened -> exported
       | None -> selected
-      | Some { qualified_view; _ }
+      | Some { Session.qualified_view; _ }
         when qualified_view == exported && not renamed ->
           exported
-      | Some { qualified_view; _ } ->
+      | Some { Session.qualified_view; _ } ->
           Scope.union
             ~merge:(fun before after ->
               Core.tick e.core;
@@ -280,12 +300,13 @@ let bind_file e file path ~opened ~renamed ~exported selected =
     let paths =
       match previous with
       | None -> []
-      | Some previous when previous.qualified_view == view ->
+      | Some previous when previous.Session.qualified_view == view ->
           previous.alias_paths
       | Some previous ->
           List.filter
             (fun old ->
-              if not (points_to e old previous.qualified_view) then false
+              if not (points_to e old previous.Session.qualified_view) then
+                false
               else (
                 install_file e old view;
                 true))
@@ -298,26 +319,27 @@ let bind_file e file path ~opened ~renamed ~exported selected =
         if points_to e path view then path :: paths else paths)
     in
     e.file_aliases <-
-      Names.add file
-        { qualified_view = view; alias_paths = paths }
+      Session.Names.add file
+        { Session.qualified_view = view; Session.alias_paths = paths }
         e.file_aliases
 
 (* Bring the names of an opened module into scope. What is opened [public]
    becomes the module's own, so there a name that the module already exports
    as something else is declared twice. *)
-let merge_scope e token ~public (contents : entity Scope.t) =
-  let add scope name (entry : entity Scope.entry) =
+let merge_scope e token ~public (contents : Session.entity Scope.t) =
+  let add scope name (entry : Session.entity Scope.entry) =
     Scope.add scope name
       (match Scope.find scope name with
       | Some existing -> overlay e existing entry
       | None -> entry)
   in
-  Scope.fold_names contents () (fun name (entry : entity Scope.entry) () ->
+  Scope.fold_names contents ()
+    (fun name (entry : Session.entity Scope.entry) () ->
       (if public then
-         match Scope.find e.exports name with
+         match Scope.find e.Session.exports name with
          | Some existing
            when not (compatible_export e existing.entity entry.entity) ->
-             fail e token
+             Session.fail e token
                ("duplicate definition of " ^ name
               ^ ": the module already exports that name")
          | _ -> ());
@@ -330,12 +352,13 @@ let install_where e token name contents ~public =
   match name with
   | None -> merge_scope e token ~public contents
   | Some name ->
-      e.scope <- Scope.add_module e.scope [ name ] contents;
+      e.Session.scope <- Scope.add_module e.scope [ name ] contents;
       if public then e.exports <- Scope.add_module e.exports [ name ] contents
 
 (* A name that a directive mentions, with its token. [module x] is a
    different name from [x]. *)
-let mention e (item : Parse.item) = ((item.module_, text e item.name), item.name)
+let mention e (item : Parse.item) =
+  ((item.module_, Session.text e item.name), item.name)
 
 (* [using] may mention a name twice; Agda drops the repeats with a warning. *)
 let distinct_uses e (directive : Parse.directive) =
@@ -367,7 +390,7 @@ let distinct_uses e (directive : Parse.directive) =
         List.sort_uniq compare
           (List.map (fun item -> show (mention e item)) repeated)
       in
-      warn e first.name DuplicateUsing
+      Session.warn e first.name DuplicateUsing
         ("Duplicates in `using` directive: " ^ String.concat " " names));
   kept
 
@@ -394,7 +417,8 @@ let reject_repeats e what mentions =
       let show ((module_, name), _) =
         if module_ then "module " ^ name else name
       in
-      fail e token (what found ^ String.concat ", " (List.map show found))
+      Session.fail e token
+        (what found ^ String.concat ", " (List.map show found))
 
 (* Agda's [verifyImportDirective]: no name may be mentioned twice among
    [using], [hiding], and the sources of [renaming]. *)
@@ -417,16 +441,16 @@ let check_targets e (directive : Parse.directive) =
     (distinct_uses e directive
     @ List.map
         (fun (rename : Parse.rename) ->
-          ((rename.from.module_, text e rename.to_), rename.to_))
+          ((rename.from.module_, Session.text e rename.to_), rename.to_))
         directive.renaming)
 
-let select e (contents : entity Scope.t) (directive : Parse.directive) =
+let select e (contents : Session.entity Scope.t) (directive : Parse.directive) =
   (* Agda's [checkNoFixityInRenamingModule]. *)
   List.iter
     (fun (rename : Parse.rename) ->
       match rename.fixity with
       | Some fixity when rename.from.module_ ->
-          warn e fixity.token FixityInRenamingModule
+          Session.warn e fixity.token FixityInRenamingModule
             "Modules do not have fixity"
       | _ -> ())
     directive.renaming;
@@ -438,7 +462,9 @@ let select e (contents : entity Scope.t) (directive : Parse.directive) =
         List.exists
           (fun (other : Parse.item) ->
             (not other.module_)
-            && String.equal (text e other.name) (text e item.name))
+            && String.equal
+                 (Session.text e other.name)
+                 (Session.text e item.name))
           items
       in
       match
@@ -448,19 +474,20 @@ let select e (contents : entity Scope.t) (directive : Parse.directive) =
       with
       | [] -> ()
       | (first : Parse.item) :: _ as useless ->
-          warn e first.name UselessHiding
+          Session.warn e first.name UselessHiding
             ("Ignoring names in `hiding' directive: "
             ^ String.concat ", "
                 (List.map
                    (fun (item : Parse.item) ->
-                     (if item.module_ then "module " else "") ^ text e item.name)
+                     (if item.module_ then "module " else "")
+                     ^ Session.text e item.name)
                    useless)))
   | None -> ());
   (* Agda's [ModuleDoesntExport] is a warning: a name the module does not
      export is dropped from the directive, which then applies as written
      without it. *)
   let exported (item : Parse.item) =
-    let name = text e item.name in
+    let name = Session.text e item.name in
     if item.module_ then Scope.find_module contents [ name ] <> None
     else Scope.find contents name <> None
   in
@@ -476,12 +503,13 @@ let select e (contents : entity Scope.t) (directive : Parse.directive) =
     match missing with
     | [] -> directive
     | (first : Parse.item) :: _ ->
-        warn e first.name ModuleDoesntExport
+        Session.warn e first.name ModuleDoesntExport
           ("The module doesn't export the following: "
           ^ String.concat ", "
               (List.map
                  (fun (item : Parse.item) ->
-                   (if item.module_ then "module " else "") ^ text e item.name)
+                   (if item.module_ then "module " else "")
+                   ^ Session.text e item.name)
                  missing));
         {
           directive with
@@ -494,16 +522,19 @@ let select e (contents : entity Scope.t) (directive : Parse.directive) =
         }
   in
   let find (item : Parse.item) =
-    let name = text e item.name in
+    let name = Session.text e item.name in
     if item.module_ then (
       if Scope.find_module contents [ name ] = None then
-        fail e item.name ("the module does not export the module " ^ name))
+        Session.fail e item.name
+          ("the module does not export the module " ^ name))
     else if Scope.find contents name = None then
-      fail e item.name ("the module does not export " ^ name);
+      Session.fail e item.name ("the module does not export " ^ name);
     name
   in
   let hidden_modules =
-    List.map (fun (item : Parse.item) -> text e item.name) directive.hiding
+    List.map
+      (fun (item : Parse.item) -> Session.text e item.name)
+      directive.hiding
   in
   (* A name that is used or renamed takes the module of the same name with
      it, if there is one, unless that module is hidden; [module x] is the
@@ -521,19 +552,25 @@ let select e (contents : entity Scope.t) (directive : Parse.directive) =
         match fixity with
         | None -> entry
         | Some (fixity : Parse.rename_fixity) ->
-            let fixity = mixfix_fixity fixity.associativity fixity.level in
-            let override = reflected_fixity fixity in
+            let fixity =
+              Session.mixfix_fixity fixity.associativity fixity.level
+            in
+            let override = Session.reflected_fixity fixity in
             let refix = function
               | Core.Defined_name id | Core.Refixed_name (id, _) ->
                   Core.Refixed_name (id, override)
               | Core.Copied_name previous ->
                   Core.Copied_name { previous with refixed = Some override }
             in
-            { entry with fixity; quoted = List.map refix (entry_names entry) }
+            {
+              entry with
+              fixity;
+              quoted = List.map refix (Session.entry_names entry);
+            }
       in
       (match entry.entity with
-      | Global { id; _ } when not (String.equal name target) ->
-          note_literal_name e id target
+      | Session.Global { id; _ } when not (String.equal name target) ->
+          Session.note_literal_name e id target
       | _ -> ());
       (* A renamed name joins what is already there under its new name, as
          when opening: Agda reports the clash, and a use of an ambiguous
@@ -571,7 +608,7 @@ let select e (contents : entity Scope.t) (directive : Parse.directive) =
   let notations_of keep result =
     Scope.fold_names contents result (fun name entry result ->
         match entry.entity with
-        | Notation notation when keep notation.target_name ->
+        | Session.Notation notation when keep notation.Session.target_name ->
             Scope.add result name entry
         | _ -> result)
   in
@@ -581,7 +618,7 @@ let select e (contents : entity Scope.t) (directive : Parse.directive) =
         let chosen =
           List.filter_map
             (fun (item : Parse.item) ->
-              if item.module_ then None else Some (text e item.name))
+              if item.module_ then None else Some (Session.text e item.name))
             items
           @ List.map fst renamed
         in
@@ -589,21 +626,22 @@ let select e (contents : entity Scope.t) (directive : Parse.directive) =
           (fun target -> List.mem target chosen)
           (List.fold_left
              (fun result (item : Parse.item) ->
-               add result item (text e item.name) None)
+               add result item (Session.text e item.name) None)
              (Scope.with_telescope (Scope.empty ()) contents.Scope.telescope)
              items)
     | None ->
         Scope.filter contents
-          ~names:(fun name (entry : entity Scope.entry) ->
+          ~names:(fun name (entry : Session.entity Scope.entry) ->
             match entry.entity with
-            | Notation notation -> not (List.mem notation.target_name hidden)
+            | Session.Notation notation ->
+                not (List.mem notation.Session.target_name hidden)
             | _ -> not (List.mem name hidden || List.mem_assoc name renamed))
           ~modules:(fun name _ ->
             not (List.mem name hidden_modules || List.mem_assoc name renamed))
   in
   List.fold_left
     (fun result (_, (rename : Parse.rename)) ->
-      add result rename.from (text e rename.to_) rename.fixity)
+      add result rename.from (Session.text e rename.to_) rename.fixity)
     base renamed
 
 let apply_directive e _token contents (directive : Parse.directive) =

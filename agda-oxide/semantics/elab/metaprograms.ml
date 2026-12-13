@@ -1,7 +1,3 @@
-open Core
-open Context
-open Session
-
 (* Running metaprograms: Agda's [unquote] and its interpreter of the TC
    monad, [Agda.TypeChecking.Unquote]. A TC computation is a value whose
    head is one of the operations that Agda.Builtin.Reflection binds; the
@@ -37,16 +33,21 @@ type generation = {
    context of the definition. [slots] are the slots of the telescope's
    variables by Agda's index, found by name in the context [base] long where
    the term starts. *)
-type clause_scope = { slots : int option array; base : int; outer : ctx }
+type clause_scope = {
+  slots : int option array;
+  base : int;
+  outer : Session.ctx;
+}
+
 type quotation_origin = Other_context | Original_context | Inferred_hole
 
 type run = {
-  e : state;
+  e : Session.state;
   token : int;
   kit : Quotation.kit;
   (* The holes that this run gave the computation, by metavariable: their
      term, their type, and the environment they belong to. *)
-  holes : (term * value * value list) Generated.t ref;
+  holes : (Core.term * Core.value * Core.value list) Session.Generated.t ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
@@ -54,11 +55,12 @@ type run = {
      a type from [getContext]. *)
   withheld : bool ref;
   (* The withheld terms, by key: term, type, context size and origin. *)
-  stand_ins : (int, term * term Lazy.t * int * quotation_origin) Hashtbl.t;
+  stand_ins :
+    (int, Core.term * Core.term Lazy.t * int * quotation_origin) Hashtbl.t;
   (* [withNormalisation]'s setting for operations that process their result. *)
   normalising : bool ref;
   (* The context the computation started in: [inContext] extends it. *)
-  origin : ctx;
+  origin : Session.ctx;
   (* The slots of the hidden lambdas that unquoting a lambda inserted.
      Agda resolves a reflected variable before it inserts them, so they
      have no number. *)
@@ -76,36 +78,36 @@ type run = {
    would build from the unreduced term it holds and agx cannot. It is an
    application of the erased stand-in to a key, which no computation can
    take apart. Unquoted, it is the value it stands for. *)
-let withhold ?(inferred_hole = false) r (ctx : ctx) value type_ =
+let withhold ?(inferred_hole = false) r (ctx : Session.ctx) value type_ =
   let key = Hashtbl.length r.stand_ins in
   let core = r.e.core in
   Hashtbl.replace r.stand_ins key
-    ( Core.quote core ctx.level value,
+    ( Core.quote core ctx.Context.level value,
       lazy (Core.quote core ctx.level (Lazy.force type_)),
       ctx.level,
       if ctx.env != r.origin.env then Other_context
       else if inferred_hole then Inferred_hole
       else Original_context );
   r.withheld := true;
-  VDef (Core.erased, [ EApp (VLit (Metavariable key)) ])
+  Core.VDef (Core.erased, [ Core.EApp (Core.VLit (Core.Metavariable key)) ])
 
 (* A withheld value that is never unquoted, such as a function's clauses. *)
 let withheld_value r =
   r.withheld := true;
-  VDef (Core.erased, [])
+  Core.VDef (Core.erased, [])
 
 let need e token name =
-  match builtin e name with
+  match Session.builtin e name with
   | Some id -> id
   | None ->
-      fail e token
+      Session.fail e token
         ("unquote needs the " ^ name ^ " builtin (Agda.Builtin.Reflection)")
 
 (* A value with the fields of a constructor in order: the core keeps them
    last first. *)
 let view r value =
   match Core.force r.e.core value with
-  | VCon (id, fields) -> VCon (id, List.rev fields)
+  | Core.VCon (id, fields) -> Core.VCon (id, List.rev fields)
   | value -> value
 
 (* A value that is not canonical. One that waits for a metavariable is a
@@ -113,55 +115,60 @@ let view r value =
    it. *)
 let non_canonical r ?value what =
   if !(r.withheld) then
-    unsupported r.e r.token "a metaprogram that inspects a withheld reflection";
+    Session.unsupported r.e r.token
+      "a metaprogram that inspects a withheld reflection";
   (match value with
-  | Some (VFlex _) ->
-      unsupported r.e r.token "a metaprogram that waits for a metavariable"
-  | Some (VBlocked (_, _, blocker)) when blocker >= 0 ->
-      unsupported r.e r.token "a metaprogram that waits for a metavariable"
+  | Some (Core.VFlex _) ->
+      Session.unsupported r.e r.token
+        "a metaprogram that waits for a metavariable"
+  | Some (Core.VBlocked (_, _, blocker)) when blocker >= 0 ->
+      Session.unsupported r.e r.token
+        "a metaprogram that waits for a metavariable"
   | _ -> ());
-  fail r.e r.token ("Cannot unquote non-canonical " ^ what)
+  Session.fail r.e r.token ("Cannot unquote non-canonical " ^ what)
 
 let arguments r spine =
   List.rev_map
     (function
-      | EApp value -> value
-      | EProj _ -> non_canonical r "type checking computation")
+      | Core.EApp value -> value
+      | Core.EProj _ -> non_canonical r "type checking computation")
     spine
 
 (* The items of a reflected list. *)
 let rec items r value =
-  tick r.e.core;
+  Core.tick r.e.core;
   match view r value with
-  | VCon (nil, []) when nil = r.kit.nil -> []
-  | VCon (cons, [ item; rest ]) when cons = r.kit.cons -> item :: items r rest
+  | Core.VCon (nil, []) when nil = r.kit.nil -> []
+  | Core.VCon (cons, [ item; rest ]) when cons = r.kit.cons ->
+      item :: items r rest
   | value -> non_canonical r ~value "list"
 
 let natural r value =
   match view r value with
-  | VLit (Nat number) -> number
-  | VLit (Wide_nat _) -> raise (Resource_exhausted Literal)
+  | Core.VLit (Core.Nat number) -> number
+  | Core.VLit (Core.Wide_nat _) -> raise (Core.Resource_exhausted Core.Literal)
   | value -> non_canonical r ~value "natural number"
 
 (* A name literal's definition, which need not be declared yet. *)
 let declared_or_reserved r value =
   match view r value with
-  | VLit (Name name) -> Core.name_target name
+  | Core.VLit (Core.Name name) -> Core.name_target name
   | value -> non_canonical r ~value "name"
 
 let name r value =
   match view r value with
-  | VLit (Name (Defined_name id | Refixed_name (id, _)))
-    when match (Core.global r.e.core id).type_ with
-         | Def head -> head = Core.erased
+  | Core.VLit (Core.Name (Core.Defined_name id | Core.Refixed_name (id, _)))
+    when match (Core.global r.e.core id).Core.type_ with
+         | Core.Def head -> head = Core.erased
          | _ -> false ->
       (* Agda fails internally on a name it has not declared yet. *)
-      unsupported r.e r.token "a name that is not declared yet"
-  | VLit (Name name) ->
+      Session.unsupported r.e r.token "a name that is not declared yet"
+  | Core.VLit (Core.Name name) ->
       let e = r.e in
       (match name with
-      | Copied_name { erased = true; spelling; _ } when e.compile_time = 0 ->
-          fail e r.token
+      | Core.Copied_name { erased = true; spelling; _ }
+        when e.Session.compile_time = 0 ->
+          Session.fail e r.token
             ("[DefinitionIsErased] Identifier " ^ spelling
            ^ " is declared erased, so it cannot be used here")
       | _ -> ());
@@ -172,24 +179,24 @@ let name r value =
 
 let visibility r value =
   match view r value with
-  | VCon (id, []) when id = r.kit.visible -> Explicit
-  | VCon (id, []) when id = r.kit.hidden -> Implicit
-  | VCon (id, []) when id = r.kit.instance -> Instance
+  | Core.VCon (id, []) when id = r.kit.visible -> Core.Explicit
+  | Core.VCon (id, []) when id = r.kit.hidden -> Core.Implicit
+  | Core.VCon (id, []) when id = r.kit.instance -> Core.Instance
   | value -> non_canonical r ~value "visibility"
 
 (* The visibility of a reflected [arg-info]. agx checks relevant arguments
    of quantity ω only. *)
 let argument_info r value =
   match view r value with
-  | VCon (_, [ visibility_value; modality ]) -> (
+  | Core.VCon (_, [ visibility_value; modality ]) -> (
       match view r modality with
-      | VCon (_, [ relevance; quantity ]) -> (
+      | Core.VCon (_, [ relevance; quantity ]) -> (
           match (view r relevance, view r quantity) with
-          | VCon (relevant, []), VCon (omega, [])
+          | Core.VCon (relevant, []), Core.VCon (omega, [])
             when relevant = r.kit.relevant && omega = r.kit.quantity ->
               visibility r visibility_value
           | _ ->
-              unsupported r.e r.token
+              Session.unsupported r.e r.token
                 "unquoting an irrelevant or erased argument")
       | _ -> non_canonical r "modality")
   | _ -> non_canonical r "argument information"
@@ -199,15 +206,15 @@ let argument_info r value =
    that unquoting a lambda inserted. In a generated clause, the variables
    bound in its term come first, then those of its telescope, then those of
    the definition's context. *)
-let variable r (ctx : ctx) index =
+let variable r (ctx : Session.ctx) index =
   (* Among the first [limit] positions of [ctx]: [Left] the position of
      the variable numbered [remaining], or [Right] how many are numbered. *)
   let rec find limit remaining position count = function
     | value :: rest when position < limit -> (
         match value with
-        | VRigid (slot, [])
-          when slot = ctx.level - 1 - position && not (List.mem slot r.inserted)
-          ->
+        | Core.VRigid (slot, [])
+          when slot = ctx.Context.level - 1 - position
+               && not (List.mem slot r.inserted) ->
             if remaining = 0 then Either.Left position
             else find limit (remaining - 1) (position + 1) (count + 1) rest
         | _ -> find limit remaining (position + 1) count rest)
@@ -243,13 +250,13 @@ let placeholder token =
 let projection r pattern_proj value =
   let e = r.e in
   match view r value with
-  | VCon (id, [ info; item ]) when id = r.kit.arg -> (
+  | Core.VCon (id, [ info; item ]) when id = r.kit.arg -> (
       match view r item with
-      | VCon (tag, [ field ]) when tag = pattern_proj ->
-          if argument_info r info <> Explicit then
-            unsupported e r.token "a hidden generated projection";
+      | Core.VCon (tag, [ field ]) when tag = pattern_proj ->
+          if argument_info r info <> Core.Explicit then
+            Session.unsupported e r.token "a hidden generated projection";
           let field = name r field in
-          if not (Ids.mem e.session.fields field) then
+          if not (Session.Ids.mem e.Session.session.fields field) then
             raise (Failed "proj applied to a name that is not a field");
           Some field
       | _ -> None)
@@ -259,11 +266,12 @@ let define_projected r ctx id spelling clauses =
   let e = r.e in
   let clause ((before, fields), rhs) =
     if fields = [] then
-      unsupported e r.token "generated clauses with and without projections";
+      Session.unsupported e r.token
+        "generated clauses with and without projections";
     let rec project lhs = function
       | [] -> lhs
       | (field, after) :: rest ->
-          tick e.core;
+          Core.tick e.Session.core;
           let depth = Core.depth e.core in
           Core.enter e.core;
           let lhs =
@@ -297,26 +305,27 @@ let define_projected r ctx id spelling clauses =
    elaborator as Agda checks the abstract syntax it unquotes to. *)
 let rec unreflect ?(infer = false) r ctx value expected =
   let e = r.e and kit = r.kit in
-  tick e.core;
+  Core.tick e.Session.core;
   let typed term type_ =
     Session.unify e ctx r.token type_ expected;
     term
   in
   match view r value with
-  | VDef (id, [ EApp key ]) when id = Core.erased -> (
+  | Core.VDef (id, [ Core.EApp key ]) when id = Core.erased -> (
       match view r key with
-      | VLit (Metavariable key) when Option.is_some r.clause -> (
+      | Core.VLit (Core.Metavariable key) when Option.is_some r.clause -> (
           (* A projection-only clause can replay a quotation in its
              original context. Reflect and check the term again, without
              exposing its normalized shape to the metaprogram. *)
           let refuse () =
-            unsupported e r.token "a withheld term in a generated clause"
+            Session.unsupported e r.token
+              "a withheld term in a generated clause"
           in
           match (r.clause, Hashtbl.find_opt r.stand_ins key) with
           | ( Some { slots = [||]; _ },
               Some (term, type_, _, (Original_context | Inferred_hole)) )
-            when ctx.env == r.origin.env -> (
-              let type_ = lazy (eval e ctx (Lazy.force type_)) in
+            when ctx.Context.env == r.origin.env -> (
+              let type_ = lazy (Session.eval e ctx (Lazy.force type_)) in
               let reflect () =
                 match Quotation.reflect_tc_term e ctx kit term type_ with
                 | Some _ as result -> result
@@ -328,17 +337,17 @@ let rec unreflect ?(infer = false) r ctx value expected =
                     (* Solving a type argument can fix its universe only
                        when the solution's sort is checked. *)
                     Metas.settle e;
-                    let term = quote e ctx (eval e ctx term) in
+                    let term = Session.quote e ctx (Session.eval e ctx term) in
                     Quotation.reflect_tc_term e ctx kit
                       (Quotation.eta_contract ~paths:true e term)
                       type_
               in
               match reflect () with
               | Some reflected ->
-                  unreflect r ctx (eval e ctx reflected) expected
+                  unreflect r ctx (Session.eval e ctx reflected) expected
               | None -> refuse ())
           | _ -> refuse ())
-      | VLit (Metavariable key) when Hashtbl.mem r.stand_ins key -> (
+      | Core.VLit (Core.Metavariable key) when Hashtbl.mem r.stand_ins key -> (
           (* Like a reflected term, it is read by de Bruijn index in the
              context where it is unquoted. *)
           let term, type_, level, origin = Hashtbl.find r.stand_ins key in
@@ -350,159 +359,178 @@ let rec unreflect ?(infer = false) r ctx value expected =
             let env =
               List.init level (fun index ->
                   let target = ctx.level - 1 - index in
-                  if target >= 0 then VRigid (target, [])
-                  else VDef (Core.erased, []))
+                  if target >= 0 then Core.VRigid (target, [])
+                  else Core.VDef (Core.erased, []))
             in
             Core.eval e.core env term
           in
           let value = at term in
           match (origin, Core.force e.core expected) with
-          | Inferred_hole, (VSort _ as sort)
+          | Inferred_hole, (Core.VSort _ as sort)
             when ctx.env == r.origin.env
                  &&
                  match Core.force e.core value with
-                 | VFlex _ -> true
+                 | Core.VFlex _ -> true
                  | _ -> false ->
               (* An inferred macro result need not have a known sort yet.
                  Use the sort checked on the other side, including Setω,
                  and check the solution just like a typed hole. *)
               Metas.expect_meta_type e ctx r.token value sort;
-              quote e ctx value
-          | _ -> typed (quote e ctx value) (at (Lazy.force type_)))
+              Session.quote e ctx value
+          | _ -> typed (Session.quote e ctx value) (at (Lazy.force type_)))
       | value -> non_canonical r ~value "term")
-  | VCon (id, [ index; spine ]) when id = kit.var -> (
+  | Core.VCon (id, [ index; spine ]) when id = kit.var -> (
       match variable r ctx (natural r index) with
       | Some index ->
-          apply ~infer r ctx (var index) (List.nth ctx.types index) spine
+          apply ~infer r ctx (Core.var index) (List.nth ctx.types index) spine
             expected
       | None -> raise (Failed "a reflected variable is out of scope"))
-  | VCon (id, [ defined; spine ]) when id = kit.def ->
+  | Core.VCon (id, [ defined; spine ]) when id = kit.def ->
       let id = name r defined in
       if id = e.session.set_id then
         let arguments = List.map (argument r) (items r spine) in
         let term, type_ =
           Heads.sort_application ~check:Expression.check_tree e ctx r.token
-            Set_name arguments
+            Session.Set_name arguments
         in
         typed term type_
       else (
-        (match (Core.global e.core id).definition with
-        | Constructor _ -> raise (Failed "def applied to a constructor")
-        | Primitive (Kan _) ->
+        (match (Core.global e.core id).Core.definition with
+        | Core.Constructor _ -> raise (Failed "def applied to a constructor")
+        | Core.Primitive (Core.Kan _) ->
             (* Its side condition is checked only for written applications. *)
-            unsupported e r.token "a cubical Kan operation in a reflected term"
+            Session.unsupported e r.token
+              "a cubical Kan operation in a reflected term"
         | _ -> ());
         let term, type_ =
-          global_reference e ctx id
+          Session.global_reference e ctx id
             (Quotation.free_parameters e { kit with outer = ctx.level } id)
         in
         apply ~infer r ctx term type_ spine expected)
-  | VCon (id, [ constructor; spine ]) when id = kit.con -> (
+  | Core.VCon (id, [ constructor; spine ]) when id = kit.con -> (
       let id = name r constructor in
-      match (Core.global e.core id).definition with
-      | Constructor _ ->
+      match (Core.global e.core id).Core.definition with
+      | Core.Constructor _ ->
           Heads.check_constructor ~apply:Expression.apply_arguments
             ~check:Expression.check_argument e ctx r.token
-            ~use:(Written_use r.token) [ id ]
+            ~use:(Session.Written_use r.token) [ id ]
             (List.map (argument r) (items r spine))
             expected
       | _ -> raise (Failed "con applied to a name that is no constructor"))
-  | VCon (id, [ visibility_value; abstraction ]) when id = kit.lam -> (
+  | Core.VCon (id, [ visibility_value; abstraction ]) when id = kit.lam -> (
       let visibility = visibility r visibility_value in
       match (Core.force e.core expected, view r abstraction) with
-      | VPi (binder, domain, closure), _
-        when binder.visibility <> visibility && binder.visibility <> Explicit ->
+      | Core.VPi (binder, domain, closure), _
+        when binder.Core.visibility <> visibility
+             && binder.visibility <> Core.Explicit ->
           (* A hidden lambda is inserted, as for written lambdas. *)
-          let inner = bind e ctx "" binder domain in
-          Lam
+          let inner = Session.bind e ctx "" binder domain in
+          Core.Lam
             ( binder,
               unreflect
                 { r with inserted = ctx.level :: r.inserted }
                 inner value
-                (Core.instantiate e.core closure (VRigid (ctx.level, []))) )
-      | VPi (binder, domain, closure), VCon (_, [ text; body ])
-        when binder.visibility = visibility ->
-          let binder = { binder with name = text_of r text } in
-          let inner = bind e ctx binder.name binder domain in
-          Lam
+                (Core.instantiate e.core closure (Core.VRigid (ctx.level, [])))
+            )
+      | Core.VPi (binder, domain, closure), Core.VCon (_, [ text; body ])
+        when binder.Core.visibility = visibility ->
+          let binder = { binder with Core.name = text_of r text } in
+          let inner = Session.bind e ctx binder.Core.name binder domain in
+          Core.Lam
             ( binder,
               unreflect r inner body
-                (Core.instantiate e.core closure (VRigid (ctx.level, []))) )
-      | _, VCon (_, [ text; _ ]) ->
+                (Core.instantiate e.core closure (Core.VRigid (ctx.level, [])))
+            )
+      | _, Core.VCon (_, [ text; _ ]) ->
           (* Agda's [checkLambda] without a usable target type: the lambda
              has a function type of new metavariables, which must equal the
              expected type. *)
           let type_in inner =
             Metas.typed_meta e inner r.token
-              (VSort (Sizes.open_sort e (Metas.fresh_universe_level e inner)))
+              (Core.VSort
+                 (Sizes.open_sort e (Metas.fresh_universe_level e inner)))
           in
-          let binder = { (Core.explicit (text_of r text)) with visibility } in
+          let binder =
+            { (Core.explicit (text_of r text)) with Core.visibility }
+          in
           let domain = type_in ctx in
           let codomain =
-            type_in (bind e ctx binder.name binder (eval e ctx domain))
+            type_in
+              (Session.bind e ctx binder.Core.name binder
+                 (Session.eval e ctx domain))
           in
-          let function_type = eval e ctx (Pi (binder, domain, codomain)) in
+          let function_type =
+            Session.eval e ctx (Core.Pi (binder, domain, codomain))
+          in
           Session.unify e ctx r.token function_type expected;
           unreflect r ctx value function_type
       | _, value -> non_canonical r ~value "abstraction")
-  | VCon (id, [ _; _ ]) when id = kit.pi ->
+  | Core.VCon (id, [ _; _ ]) when id = kit.pi ->
       let term, sort = type_of r ctx value in
-      typed term (VSort sort)
-  | VCon (id, [ sort ]) when id = kit.sort -> (
+      typed term (Core.VSort sort)
+  | Core.VCon (id, [ sort ]) when id = kit.sort -> (
       match view r sort with
-      | VCon (id, [ level ]) when id = kit.sort_set ->
-          let level = unreflect r ctx level (VDef (Core.level_type, [])) in
-          typed (Sort (Universe level))
-            (VSort (VUniverse (Core.level_successor e.core (eval e ctx level))))
-      | VCon (id, [ number ]) when id = kit.sort_lit ->
+      | Core.VCon (id, [ level ]) when id = kit.sort_set ->
+          let level = unreflect r ctx level (Core.VDef (Core.level_type, [])) in
+          typed (Core.Sort (Core.Universe level))
+            (Core.VSort
+               (Core.VUniverse
+                  (Core.level_successor e.core (Session.eval e ctx level))))
+      | Core.VCon (id, [ number ]) when id = kit.sort_lit ->
           let number = natural r number in
           let rec level count =
-            if count = 0 then Def Core.level_zero
-            else App (Def Core.level_suc, level (count - 1))
+            if count = 0 then Core.Def Core.level_zero
+            else Core.App (Core.Def Core.level_suc, level (count - 1))
           in
-          if number > 1_000_000 then raise (Resource_exhausted Literal);
+          if number > 1_000_000 then
+            raise (Core.Resource_exhausted Core.Literal);
           typed
-            (Sort (Universe (level number)))
-            (VSort (VUniverse (VLevel (number + 1, []))))
-      | _ -> unsupported e r.token "unquoting this sort")
-  | VCon (id, [ literal ]) when id = kit.lit -> (
-      let literal_type builtin_name = VDef (need e r.token builtin_name, []) in
+            (Core.Sort (Core.Universe (level number)))
+            (Core.VSort (Core.VUniverse (Core.VLevel (number + 1, []))))
+      | _ -> Session.unsupported e r.token "unquoting this sort")
+  | Core.VCon (id, [ literal ]) when id = kit.lit -> (
+      let literal_type builtin_name =
+        Core.VDef (need e r.token builtin_name, [])
+      in
       match view r literal with
-      | VCon (id, [ value ]) -> (
+      | Core.VCon (id, [ value ]) -> (
           match view r value with
-          | VLit ((Nat _ | Wide_nat _) as literal) when id = kit.literal_nat ->
-              typed (Lit literal) (literal_type "NATURAL")
-          | VLit (Text _ as literal) when id = kit.literal_string ->
-              typed (Lit literal) (literal_type "STRING")
-          | VLit (Character _ as literal) when id = kit.literal_char ->
-              typed (Lit literal) (literal_type "CHAR")
-          | VLit (Name _ as literal) when id = kit.literal_name ->
-              typed (Lit literal) (literal_type "QNAME")
-          | VLit (Float _ as literal) when id = kit.literal_float ->
-              typed (Lit literal) (literal_type "FLOAT")
+          | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as literal)
+            when id = kit.literal_nat ->
+              typed (Core.Lit literal) (literal_type "NATURAL")
+          | Core.VLit (Core.Text _ as literal) when id = kit.literal_string ->
+              typed (Core.Lit literal) (literal_type "STRING")
+          | Core.VLit (Core.Character _ as literal) when id = kit.literal_char
+            ->
+              typed (Core.Lit literal) (literal_type "CHAR")
+          | Core.VLit (Core.Name _ as literal) when id = kit.literal_name ->
+              typed (Core.Lit literal) (literal_type "QNAME")
+          | Core.VLit (Core.Float _ as literal) when id = kit.literal_float ->
+              typed (Core.Lit literal) (literal_type "FLOAT")
           (* Agda 2.8.0 fails internally on a reflected word literal. *)
           | _
             when not
                    (id = kit.literal_nat || id = kit.literal_float
                   || id = kit.literal_string || id = kit.literal_char
                   || id = kit.literal_name) ->
-              unsupported e r.token "unquoting this literal"
+              Session.unsupported e r.token "unquoting this literal"
           | value -> non_canonical r ~value "literal")
       | value -> non_canonical r ~value "literal")
-  | VCon (id, [ meta; spine ]) when id = kit.meta -> (
+  | Core.VCon (id, [ meta; spine ]) when id = kit.meta -> (
       let hole =
         match (view r meta, items r spine) with
-        | VLit (Metavariable meta), [] -> Generated.find_opt meta !(r.holes)
+        | Core.VLit (Core.Metavariable meta), [] ->
+            Session.Generated.find_opt meta !(r.holes)
         | _ -> None
       in
       match hole with
       | Some (term, type_, env) when env == ctx.env -> typed term type_
       | _ ->
-          unsupported e r.token
+          Session.unsupported e r.token
             "unquoting a metavariable other than the hole of the tactic")
-  | VCon (id, []) when id = kit.unknown ->
+  | Core.VCon (id, []) when id = kit.unknown ->
       Metas.typed_meta e ctx r.token expected
-  | VCon (id, [ clauses; spine ]) when id = Lazy.force r.pattern_lambda ->
+  | Core.VCon (id, [ clauses; spine ]) when id = Lazy.force r.pattern_lambda ->
       pattern_lambda r ctx (items r clauses) (items r spine) expected
   | value -> non_canonical r ~value "term"
 
@@ -513,17 +541,18 @@ and pattern_lambda r ctx clauses spine expected =
   let absurd_clause = need e r.token "AGDACLAUSEABSURD"
   and absurd_pattern = need e r.token "AGDAPATABSURD" in
   match (List.map (view r) clauses, spine) with
-  | [ VCon (clause, [ _; patterns ]) ], [] when clause = absurd_clause -> (
+  | [ Core.VCon (clause, [ _; patterns ]) ], [] when clause = absurd_clause -> (
       match List.map (view r) (items r patterns) with
-      | [ VCon (arg, [ info; pattern ]) ] when arg = r.kit.arg -> (
+      | [ Core.VCon (arg, [ info; pattern ]) ] when arg = r.kit.arg -> (
           match view r pattern with
-          | VCon (id, [ _ ]) when id = absurd_pattern ->
+          | Core.VCon (id, [ _ ]) when id = absurd_pattern ->
               let absurd = { (placeholder r.token) with form = Parse.Absurd } in
               let pattern =
                 match argument_info r info with
-                | Explicit -> absurd
-                | Implicit -> { absurd with form = Parse.Braces absurd }
-                | Instance -> { absurd with form = Parse.Double_braces absurd }
+                | Core.Explicit -> absurd
+                | Core.Implicit -> { absurd with form = Parse.Braces absurd }
+                | Core.Instance ->
+                    { absurd with form = Parse.Double_braces absurd }
               in
               (* A written [λ { () }]: it waits for its domain as Agda's
                  postponed lambda does. *)
@@ -535,16 +564,19 @@ and pattern_lambda r ctx clauses spine expected =
                       (None, [ { patterns = [ pattern ]; body = None } ]);
                 }
                 expected
-          | _ -> unsupported e r.token "unquoting a pattern-matching lambda")
-      | _ -> unsupported e r.token "unquoting a pattern-matching lambda")
+          | _ ->
+              Session.unsupported e r.token
+                "unquoting a pattern-matching lambda")
+      | _ -> Session.unsupported e r.token "unquoting a pattern-matching lambda"
+      )
   | (_ :: _ as clauses), [] ->
       let refuse () =
-        unsupported e r.token "unquoting a pattern-matching lambda"
+        Session.unsupported e r.token "unquoting a pattern-matching lambda"
       in
       let clause = need e r.token "AGDACLAUSECLAUSE" in
       let proj = need e r.token "AGDAPATPROJ" in
       let fields = function
-        | VCon (id, [ telescope; patterns; body ])
+        | Core.VCon (id, [ telescope; patterns; body ])
           when id = clause && items r telescope = [] ->
             let field arg =
               match projection r proj arg with
@@ -558,31 +590,32 @@ and pattern_lambda r ctx clauses spine expected =
       in
       let clauses = List.map fields clauses in
       if !(r.catching) > 0 then
-        unsupported e r.token "a copattern lambda inside catchTC";
+        Session.unsupported e r.token "a copattern lambda inside catchTC";
       (* There are no telescope entries. Keep the exact ambient context,
          including any enclosing clause's de Bruijn numbering. Scope the
          callbacks to this auxiliary, even when checking a field fails. *)
-      let saved = e.generated in
+      let saved = e.Session.generated in
       Fun.protect ~finally:(fun () -> e.generated <- saved) @@ fun () ->
       let register key (path, body) =
         let check inner domain =
-          if inner.env != ctx.env then refuse ();
+          if inner.Context.env != ctx.Context.env then refuse ();
           unreflect r inner body domain
         in
-        e.generated <- Generated.add key (Generated_term check) e.generated;
+        e.generated <-
+          Session.Generated.add key (Session.Generated_term check) e.generated;
         ( ([], path),
           Some { (placeholder r.token) with form = Parse.Generated key } )
       in
       e.auxiliaries <- e.auxiliaries + 1;
       let name = Printf.sprintf "λ-%d" e.auxiliaries in
-      let id = add_function e ctx name (quote e ctx expected) in
+      let id = Session.add_function e ctx name (Session.quote e ctx expected) in
       define_projected r ctx id name (List.mapi register clauses);
-      fst (global_reference e ctx id ctx.level)
-  | _ -> unsupported e r.token "unquoting a pattern-matching lambda"
+      fst (Session.global_reference e ctx id ctx.level)
+  | _ -> Session.unsupported e r.token "unquoting a pattern-matching lambda"
 
 and text_of r value =
   match view r value with
-  | VLit (Text (bytes, start)) -> Core.text_contents bytes start
+  | Core.VLit (Core.Text (bytes, start)) -> Core.text_contents bytes start
   | value -> non_canonical r ~value "string"
 
 (* A dependent product can live in Setω even when both sides have
@@ -590,52 +623,60 @@ and text_of r value =
 and type_of r ctx value =
   let e = r.e and kit = r.kit in
   match view r value with
-  | VCon (id, [ domain; codomain ]) when id = kit.pi -> (
+  | Core.VCon (id, [ domain; codomain ]) when id = kit.pi -> (
       match (view r domain, view r codomain) with
-      | VCon (_, [ info; domain ]), VCon (_, [ text; codomain ]) ->
+      | Core.VCon (_, [ info; domain ]), Core.VCon (_, [ text; codomain ]) ->
           let binder =
             {
-              name = text_of r text;
-              visibility = argument_info r info;
-              irrelevant = false;
-              erased = false;
-              tactic = None;
-              transport_levels = Unknown_levels;
+              Core.name = text_of r text;
+              Core.visibility = argument_info r info;
+              Core.irrelevant = false;
+              Core.erased = false;
+              Core.tactic = None;
+              Core.transport_levels = Core.Unknown_levels;
             }
           in
           let domain, domain_sort = type_of r ctx domain in
-          let inner = bind e ctx binder.name binder (eval e ctx domain) in
+          let inner =
+            Session.bind e ctx binder.Core.name binder
+              (Session.eval e ctx domain)
+          in
           let codomain, codomain_sort = type_of r inner codomain in
           let sort =
-            try Core.pi_sort e.core ctx.level domain_sort codomain_sort
-            with Invalid_function_sort ->
+            try
+              Core.pi_sort e.Session.core ctx.Context.level domain_sort
+                codomain_sort
+            with Core.Invalid_function_sort ->
               raise
                 (Failed
                    (Metas.function_sort_error e ctx domain_sort codomain_sort))
           in
-          (Pi (binder, domain, codomain), sort)
+          (Core.Pi (binder, domain, codomain), sort)
       | _ -> non_canonical r "function type")
-  | VCon (id, _) when id = kit.def -> (
+  | Core.VCon (id, _) when id = kit.def -> (
       (* A descriptor such as [Desc ℓ a b] lives in Setω. Check the
          application before choosing its sort, as for a written type. *)
-      let expected = eval e ctx (fresh_meta e ctx) in
+      let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
       let term = unreflect r ctx value expected in
       match Core.force e.core expected with
-      | VSort sort -> (term, sort)
-      | VFlex _ ->
+      | Core.VSort sort -> (term, sort)
+      | Core.VFlex _ ->
           let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
-          Session.unify e ctx r.token expected (VSort sort);
+          Session.unify e ctx r.token expected (Core.VSort sort);
           (term, sort)
-      | VBlocked _ -> unsupported e r.token "a blocked reflected sort"
-      | other -> raise (Failed (show e ctx other ^ " is not a sort")))
+      | Core.VBlocked _ ->
+          Session.unsupported e r.token "a blocked reflected sort"
+      | other -> raise (Failed (Session.show e ctx other ^ " is not a sort")))
   | _ ->
-      let level = Metas.typed_meta e ctx r.token (VDef (Core.level_type, [])) in
-      let sort = VUniverse (eval e ctx level) in
-      (unreflect r ctx value (VSort sort), sort)
+      let level =
+        Metas.typed_meta e ctx r.token (Core.VDef (Core.level_type, []))
+      in
+      let sort = Core.VUniverse (Session.eval e ctx level) in
+      (unreflect r ctx value (Core.VSort sort), sort)
 
 and argument r value =
   match view r value with
-  | VCon (id, [ info; item ]) when id = r.kit.arg ->
+  | Core.VCon (id, [ info; item ]) when id = r.kit.arg ->
       {
         Operators.arg_visibility = argument_info r info;
         arg_name = None;
@@ -651,7 +692,7 @@ and argument r value =
    an underscore. *)
 and stand_in r item =
   match view r item with
-  | VCon (id, _) when id = Lazy.force r.pattern_lambda ->
+  | Core.VCon (id, _) when id = Lazy.force r.pattern_lambda ->
       { (placeholder r.token) with form = Parse.Ext_lambda (None, []) }
   | _ -> placeholder r.token
 
@@ -682,7 +723,8 @@ let new_generation ~tactic =
 
 (* A failed catchTC branch cannot undo a new global. *)
 let generating r what =
-  if !(r.catching) > 0 then unsupported r.e r.token (what ^ " inside catchTC");
+  if !(r.catching) > 0 then
+    Session.unsupported r.e r.token (what ^ " inside catchTC");
   Lazy.force r.generation
 
 (* A name for a definition that is not declared yet. Agda's [freshName] and
@@ -690,11 +732,13 @@ let generating r what =
    a global for each, which only a declaration of the metaprogram gives a
    type, and [name] refuses until then. *)
 let reserve e spelling =
-  Core.add_global e.core ~name:(qualified e spelling) ~type_:(Def Core.erased)
-    ~type_value:(VDef (Core.erased, []))
-    Axiom
+  Core.add_global e.Session.core
+    ~name:(Session.qualified e spelling)
+    ~type_:(Core.Def Core.erased)
+    ~type_value:(Core.VDef (Core.erased, []))
+    Core.Axiom
 
-let spelling_of r id = short_name (Core.global r.e.core id).name
+let spelling_of r id = short_name (Core.global r.e.core id).Core.name
 
 (* Agda's [declareDef] and [declarePostulate]: the reflected type is checked
    in the context the declaration runs in, as a written signature is. A
@@ -705,7 +749,7 @@ let declare_definition r ~postulate argument type_ =
     generating r (if postulate then "declarePostulate" else "declareDef")
   in
   match view r argument with
-  | VCon (arg, [ info; name_value ]) when arg = r.kit.arg ->
+  | Core.VCon (arg, [ info; name_value ]) when arg = r.kit.arg ->
       let visibility = argument_info r info in
       let id = declared_or_reserved r name_value in
       let spelling = spelling_of r id in
@@ -714,29 +758,32 @@ let declare_definition r ~postulate argument type_ =
         | Some token -> Option.value token ~default:r.token
         | None -> raise (Failed ("Multiple definitions of " ^ spelling ^ "."))
       in
-      if visibility = Implicit then
+      if visibility = Core.Implicit then
         raise (Failed ("Cannot declare hidden function " ^ spelling));
-      if visibility = Instance then
-        unsupported e r.token "declaring an instance";
-      if postulate && Options.safe e.options then
-        fail e r.token ("Cannot postulate " ^ spelling ^ " with safe flag");
+      if visibility = Core.Instance then
+        Session.unsupported e r.token "declaring an instance";
+      if postulate && Options.safe e.Session.options then
+        Session.fail e r.token
+          ("Cannot postulate " ^ spelling ^ " with safe flag");
       let ctx = r.origin in
       let mark = Core.meta_count e.core in
       let term, _ = type_of r ctx type_ in
       Metas.finish_declaration ~defer:(not postulate) e mark;
       let limit = Core.meta_count e.core in
       let global = Core.global e.core id in
-      let closed = close ctx term in
-      global.type_ <- closed;
+      let closed = Context.close ctx term in
+      global.Core.type_ <- closed;
       global.type_value <- Core.eval e.core [] closed;
-      if ctx.level > 0 then Ids.replace e.session.module_parameters id ctx.level;
+      if ctx.Context.level > 0 then
+        Session.Ids.replace e.session.module_parameters id ctx.level;
       if e.root then e.session.definitions <- e.session.definitions + 1;
       Hashtbl.remove generation.reserved id;
       generation.told <- id :: generation.told;
       if not postulate then (
         global.definition <-
-          Function { tree = None; constant = None; builtin = None };
-        seal e id;
+          Core.Function
+            { Core.tree = None; Core.constant = None; Core.builtin = None };
+        Session.seal e id;
         Hashtbl.replace generation.definable id ();
         e.pending <- (id, token) :: e.pending;
         if limit > mark then e.deferred <- (id, mark, limit) :: e.deferred)
@@ -749,7 +796,7 @@ let telescope_names r telescope =
   List.map
     (fun entry ->
       match view r entry with
-      | VCon (_, [ text; _ ]) ->
+      | Core.VCon (_, [ text; _ ]) ->
           let written = text_of r text in
           let base = if written = "" || written = "_" then "z" else written in
           let rec pick count =
@@ -776,9 +823,9 @@ let clause_node r generation value =
   and absurd_clause = need e r.token "AGDACLAUSEABSURD" in
   let telescope, patterns, body =
     match view r value with
-    | VCon (id, [ telescope; patterns; body ]) when id = clause ->
+    | Core.VCon (id, [ telescope; patterns; body ]) when id = clause ->
         (telescope, patterns, Some body)
-    | VCon (id, [ telescope; patterns ]) when id = absurd_clause ->
+    | Core.VCon (id, [ telescope; patterns ]) when id = absurd_clause ->
         (telescope, patterns, None)
     | value -> non_canonical r ~value "clause"
   in
@@ -787,26 +834,28 @@ let clause_node r generation value =
   let register item =
     let key = generation.next_key in
     generation.next_key <- key + 1;
-    e.generated <- Generated.add key item e.generated;
+    e.Session.generated <- Session.Generated.add key item e.generated;
     { Parse.first = r.token; last = r.token; form = Parse.Generated key }
   in
   let generated term =
-    let check (ctx : ctx) expected =
+    let check (ctx : Session.ctx) expected =
       let slots =
         Array.init count (fun index ->
             let found = Context.lookup ctx names.(count - 1 - index) in
-            if found < 0 || ctx.level - 1 - found < r.origin.level then None
+            if found < 0 || ctx.Context.level - 1 - found < r.origin.level then
+              None
             else Some (ctx.level - 1 - found))
       in
       let scope = { slots; base = ctx.level; outer = r.origin } in
       unreflect { r with clause = Some scope } ctx term expected
     in
-    register (Generated_term check)
+    register (Session.Generated_term check)
   in
   let bound = Array.make count false in
   let variable index =
     if index >= count then
-      unsupported e r.token "a pattern variable outside the clause telescope";
+      Session.unsupported e r.token
+        "a pattern variable outside the clause telescope";
     bound.(count - 1 - index) <- true;
     names.(count - 1 - index)
   in
@@ -817,64 +866,66 @@ let clause_node r generation value =
   and pattern_proj = need e r.token "AGDAPATPROJ"
   and pattern_absurd = need e r.token "AGDAPATABSURD" in
   let rec pattern value =
-    tick e.core;
+    Core.tick e.core;
     match view r value with
-    | VCon (id, [ constructor; arguments ]) when id = pattern_con -> (
+    | Core.VCon (id, [ constructor; arguments ]) when id = pattern_con -> (
         let constructor = name r constructor in
-        match (Core.global e.core constructor).definition with
-        | Constructor _ ->
-            P_con
+        match (Core.global e.core constructor).Core.definition with
+        | Core.Constructor _ ->
+            Session.P_con
               ([ constructor ], List.map argument (items r arguments), r.token)
         | _ -> raise (Failed "con applied to a name that is no constructor"))
-    | VCon (id, [ term ]) when id = pattern_dot -> P_dot (generated term)
-    | VCon (id, [ index ]) when id = pattern_var ->
-        P_var (variable (natural r index), r.token)
-    | VCon (id, [ index ]) when id = pattern_absurd ->
+    | Core.VCon (id, [ term ]) when id = pattern_dot ->
+        Session.P_dot (generated term)
+    | Core.VCon (id, [ index ]) when id = pattern_var ->
+        Session.P_var (variable (natural r index), r.token)
+    | Core.VCon (id, [ index ]) when id = pattern_absurd ->
         ignore (variable (natural r index));
-        P_absurd r.token
-    | VCon (id, [ literal ]) when id = pattern_lit -> literal_pattern literal
-    | VCon (id, [ _ ]) when id = pattern_proj ->
-        unsupported e r.token "a generated projection pattern"
+        Session.P_absurd r.token
+    | Core.VCon (id, [ literal ]) when id = pattern_lit ->
+        literal_pattern literal
+    | Core.VCon (id, [ _ ]) when id = pattern_proj ->
+        Session.unsupported e r.token "a generated projection pattern"
     | value -> non_canonical r ~value "pattern"
   and argument value =
     match view r value with
-    | VCon (id, [ info; item ]) when id = r.kit.arg ->
+    | Core.VCon (id, [ info; item ]) when id = r.kit.arg ->
         {
-          visibility = argument_info r info;
-          argument = None;
-          pattern = pattern item;
-          origin = r.token;
+          Session.visibility = argument_info r info;
+          Session.argument = None;
+          Session.pattern = pattern item;
+          Session.origin = r.token;
         }
     | value -> non_canonical r ~value "argument"
   and literal_pattern literal =
     match view r literal with
-    | VCon (id, [ value ]) -> (
+    | Core.VCon (id, [ value ]) -> (
         match view r value with
-        | VLit (Nat number) when id = r.kit.literal_nat -> (
-            match (builtin e "ZERO", builtin e "SUC") with
+        | Core.VLit (Core.Nat number) when id = r.kit.literal_nat -> (
+            match (Session.builtin e "ZERO", Session.builtin e "SUC") with
             | Some zero, Some suc when number <= 256 ->
                 let rec build count =
-                  if count = 0 then P_con ([ zero ], [], r.token)
+                  if count = 0 then Session.P_con ([ zero ], [], r.token)
                   else
-                    P_con
+                    Session.P_con
                       ( [ suc ],
                         [
                           {
-                            visibility = Explicit;
-                            argument = None;
-                            pattern = build (count - 1);
-                            origin = r.token;
+                            Session.visibility = Core.Explicit;
+                            Session.argument = None;
+                            Session.pattern = build (count - 1);
+                            Session.origin = r.token;
                           };
                         ],
                         r.token )
                 in
                 build number
-            | _ -> unsupported e r.token "this literal pattern")
-        | VLit ((Text _ | Character _ | Name _) as literal)
+            | _ -> Session.unsupported e r.token "this literal pattern")
+        | Core.VLit ((Core.Text _ | Core.Character _ | Core.Name _) as literal)
           when id = r.kit.literal_string || id = r.kit.literal_char
                || id = r.kit.literal_name ->
-            P_literal (literal, r.token)
-        | _ -> unsupported e r.token "this literal pattern")
+            Session.P_literal (literal, r.token)
+        | _ -> Session.unsupported e r.token "this literal pattern")
     | value -> non_canonical r ~value "literal"
   in
   let arguments = items r patterns in
@@ -882,13 +933,13 @@ let clause_node r generation value =
      copattern planner peels one field at a time and checks that segment
      against the field's type, retaining its telescope bindings. *)
   let projected arg =
-    let { visibility; pattern; _ } = argument arg in
-    let expr = register (Generated_pattern pattern) in
+    let { Session.visibility; Session.pattern; _ } = argument arg in
+    let expr = register (Session.Generated_pattern pattern) in
     Mixfix.Leaf
       (match visibility with
-      | Explicit -> expr
-      | Implicit -> { expr with form = Parse.Braces expr }
-      | Instance -> { expr with form = Parse.Double_braces expr })
+      | Core.Explicit -> expr
+      | Core.Implicit -> { expr with form = Parse.Braces expr }
+      | Core.Instance -> { expr with form = Parse.Double_braces expr })
   in
   let path, patterns =
     if
@@ -919,23 +970,23 @@ let clause_node r generation value =
               left-hand side.")));
   ( path,
     {
-      token = r.token;
-      catchall = Unmarked;
-      patterns;
-      with_patterns = [];
-      rewrites = [];
-      using_ = [];
-      withs = [];
-      body = Option.map generated body;
-      where_ = None;
-      children = [];
-      used = false;
+      Session.token = r.token;
+      Session.catchall = Session.Unmarked;
+      Session.patterns;
+      Session.with_patterns = [];
+      Session.rewrites = [];
+      Session.using_ = [];
+      Session.withs = [];
+      Session.body = Option.map generated body;
+      Session.where_ = None;
+      Session.children = [];
+      Session.used = false;
     } )
 
 type continuation =
   | Done
-  | Then of value * continuation
-  | Final_local of (ctx -> unit)
+  | Then of Core.value * continuation
+  | Final_local of (Session.ctx -> unit)
 
 (* Agda's [defineFun]: the clauses are checked as the written clauses of
    the function are, coverage and termination included. Only a function
@@ -947,42 +998,46 @@ let define_function r name_value clauses continuation =
   let spelling = spelling_of r id in
   if Hashtbl.mem generation.reserved id then
     raise (Failed ("Missing declaration for " ^ spelling));
-  if not (Hashtbl.mem generation.definable id && is_pending e id) then
-    unsupported e r.token "defining a function that the declaration does not";
-  if clauses = [] then fail e r.token ("Missing definition for " ^ spelling);
+  if not (Hashtbl.mem generation.definable id && Session.is_pending e id) then
+    Session.unsupported e r.token
+      "defining a function that the declaration does not";
+  if clauses = [] then
+    Session.fail e r.token ("Missing definition for " ^ spelling);
   let nodes = List.map (clause_node r generation) clauses in
   let projected ((_, fields), _) = fields <> [] in
   (* Just as for written copatterns, the enclosing expression may fix
      implicit arguments in the signature. Only the last operation of
      the last declaration may do this. A nested computation has its
      own continuation and never sees the enclosing expression. *)
-  (match (continuation, generation.scoped, e.pending) with
+  (match (continuation, generation.scoped, e.Session.pending) with
   | Final_local use, [ (local_id, token) ], [ (pending, _) ]
     when local_id = id && pending = id && !(r.withheld)
          && List.for_all projected nodes ->
-      declare e (text e token) (global_entity id r.origin.level 0);
+      Session.declare e (Session.text e token)
+        (Session.global_entity id r.origin.level 0);
       generation.scoped <- [];
       let generated = e.generated in
-      e.generated <- Generated.of_list [];
+      e.generated <- Session.Generated.of_list [];
       Fun.protect
         ~finally:(fun () -> e.generated <- generated)
         (fun () ->
-          use (hide e.defined r.origin);
+          use (Context.hide e.defined r.origin);
           (* The use can fix both ends of a quoted function. Check the
              patterns that are ready before replaying the field bodies. *)
           ignore (Metas.settle_constructors e))
   | _ -> ());
   let outer = e.irrelevant_body in
-  if Ids.mem e.session.irrelevant id then e.irrelevant_body <- true;
+  if Session.Ids.mem e.session.irrelevant id then e.irrelevant_body <- true;
   Fun.protect
     ~finally:(fun () -> e.irrelevant_body <- outer)
     (fun () ->
-      erased_position e (Ids.mem e.session.erased id) (fun () ->
+      Session.erased_position e (Session.Ids.mem e.session.erased id) (fun () ->
           Definitions.checking_body e id (fun () ->
               if List.exists projected nodes then
                 define_projected r r.origin id spelling
                   (List.map
-                     (fun (path, (node : node)) -> (path, node.body))
+                     (fun (path, (node : Session.node)) ->
+                       (path, node.Session.body))
                      nodes)
               else
                 (* A later bind in the tactic can still constrain the
@@ -1000,25 +1055,31 @@ let message r ctx parts =
     (List.map
        (fun part ->
          match view r part with
-         | VCon (_, [ value ]) -> (
+         | Core.VCon (_, [ value ]) -> (
              match view r value with
-             | VLit (Text (bytes, start)) -> Core.text_contents bytes start
-             | VLit (Name (Defined_name id | Refixed_name (id, _))) ->
-                 short_name (Core.global r.e.core id).name
-             | VLit (Name (Copied_name { spelling; _ })) -> short_name spelling
+             | Core.VLit (Core.Text (bytes, start)) ->
+                 Core.text_contents bytes start
+             | Core.VLit
+                 (Core.Name (Core.Defined_name id | Core.Refixed_name (id, _)))
+               ->
+                 short_name (Core.global r.e.core id).Core.name
+             | Core.VLit (Core.Name (Core.Copied_name { spelling; _ })) ->
+                 short_name spelling
              | _ when !(r.withheld) ->
-                 unsupported r.e r.token
+                 Session.unsupported r.e r.token
                    "an error that shows a term once a reflection is withheld"
-             | value -> show r.e ctx value)
+             | value -> Session.show r.e ctx value)
          | _ -> non_canonical r "error part")
        (items r parts))
 
 (* A type error of the elaborator, which [catchTC] recovers from, and not a
    refusal of something agx does not support. *)
-let recoverable (diagnostic : diagnostic) =
-  not (String.starts_with ~prefix:"unsupported:" diagnostic.message)
+let recoverable (diagnostic : Session.diagnostic) =
+  not (String.starts_with ~prefix:"unsupported:" diagnostic.Session.message)
 
-type returned = Evaluated of value | With_operand of value * closure
+type returned =
+  | Evaluated of Core.value
+  | With_operand of Core.value * Core.closure
 
 let returned_value = function
   | Evaluated value | With_operand (value, _) -> value
@@ -1026,23 +1087,26 @@ let returned_value = function
 let reflect_hole r ctx hole type_ =
   let meta =
     match Core.spine_view [] hole with
-    | Meta meta, _ -> meta
-    | _ -> raise (Internal "a tactic's hole is a metavariable")
+    | Core.Meta meta, _ -> meta
+    | _ -> raise (Core.Internal "a tactic's hole is a metavariable")
   in
-  r.holes := Generated.add meta (hole, type_, ctx.env) !(r.holes);
+  r.holes :=
+    Session.Generated.add meta (hole, type_, ctx.Context.env) !(r.holes);
   let reflected =
-    App (App (Con r.kit.meta, Lit (Metavariable meta)), Con r.kit.nil)
+    Core.App
+      ( Core.App (Core.Con r.kit.meta, Core.Lit (Core.Metavariable meta)),
+        Core.Con r.kit.nil )
   in
-  eval r.e ctx reflected
+  Session.eval r.e ctx reflected
 
 (* A constructor candidate can require a constant family to depend on a
    fresh binder. Fail that candidate before recursing on its arguments.
    Only a spine of bare variables gives an exact scope. *)
 let wake_branch e =
-  Core.wake e.core;
+  Core.wake e.Session.core;
   let escapes level flex value =
     match Core.force e.core flex with
-    | VFlex (_, spine) ->
+    | Core.VFlex (_, spine) ->
         let rec collect slots = function
           | [] ->
               (* A sealed function is a neutral head here. Its own
@@ -1050,14 +1114,14 @@ let wake_branch e =
                  genuine missing clauses and indirect blockers. *)
               let head =
                 match Core.force e.core value with
-                | VBlocked (id, spine, blocker)
+                | Core.VBlocked (id, spine, blocker)
                   when blocker = Core.undefined id
-                       && (Core.global e.core id).sealed ->
-                    VDef (id, spine)
+                       && (Core.global e.core id).Core.sealed ->
+                    Core.VDef (id, spine)
                 | value -> value
               in
               Core.rigid_outside e.core level slots head
-          | EApp (VRigid (slot, [])) :: rest ->
+          | Core.EApp (Core.VRigid (slot, [])) :: rest ->
               Core.tick e.core;
               collect (slot :: slots) rest
           | _ -> false
@@ -1069,16 +1133,16 @@ let wake_branch e =
     (fun (eq : Core.postponed) ->
       if
         (not (Core.waits_on_guard e.core eq))
-        && (escapes eq.level eq.left eq.right
+        && (escapes eq.Core.level eq.left eq.right
            || escapes eq.level eq.right eq.left)
-      then raise Mismatch)
+      then raise Core.Mismatch)
     e.core.postponed
 
 let rec run r ctx computation continuations =
   let e = r.e in
-  tick e.core;
+  Core.tick e.Session.core;
   match Core.force e.core computation with
-  | VDef (id, spine) -> (
+  | Core.VDef (id, spine) -> (
       match (List.assoc_opt id r.operations, arguments r spine) with
       | Some "AGDATCMRETURN", [ _; _; value ] -> (
           match Core.captured_operand e.core computation with
@@ -1090,20 +1154,20 @@ let rec run r ctx computation continuations =
       | Some "AGDATCMUNIFY", [ left; right ] ->
           unify r ctx left right;
           if !(r.catching) > 0 then wake_branch e;
-          proceed r ctx (VCon (r.unit, [])) continuations
+          proceed r ctx (Core.VCon (r.unit, [])) continuations
       | Some "AGDATCMTYPEERROR", [ _; _; parts ] ->
           raise (Failed (message r ctx parts))
       | Some "AGDATCMCATCHERROR", [ _; _; first; handler ] ->
           proceed_result r ctx (catch r ctx first handler) continuations
       | Some "AGDATCMGETCONTEXT", [] ->
-          proceed r ctx (eval e ctx (context r ctx)) continuations
+          proceed r ctx (Session.eval e ctx (context r ctx)) continuations
       | Some "AGDATCMINFERTYPE", [ term ] ->
           let normalising = !(r.normalising) && can_reflect r term in
           let type_ = inferred r ctx term in
           let sort = lazy (sort_of r ctx type_) in
           let result =
             match view r term with
-            | VCon (id, _) when id = r.kit.meta && not normalising ->
+            | Core.VCon (id, _) when id = r.kit.meta && not normalising ->
                 (* [inferred] has checked that this is a hole from this run. *)
                 withhold ~inferred_hole:true r ctx type_ sort
             | _ -> quote_value r ctx ~normalising type_ sort
@@ -1111,29 +1175,30 @@ let rec run r ctx computation continuations =
           proceed r ctx result continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ]
         when match (view r term, view r type_) with
-             | VCon (t, []), VCon (ty, []) ->
+             | Core.VCon (t, []), Core.VCon (ty, []) ->
                  t = r.kit.unknown && ty = r.kit.unknown
              | _ -> false ->
           (* The descriptor can live in Setω. Infer its type from use,
              and check the solution against that type like a tactic hole. *)
-          let domain = eval e ctx (fresh_meta e ctx) in
+          let domain = Session.eval e ctx (Session.fresh_meta e ctx) in
           let hole = Metas.typed_meta e ctx r.token domain in
           proceed r ctx (reflect_hole r ctx hole domain) continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ] ->
           let normalising = !(r.normalising) && can_reflect r term in
-          let type_ = eval e ctx (fst (type_of r ctx type_)) in
+          let type_ = Session.eval e ctx (fst (type_of r ctx type_)) in
           let term = unreflect r ctx term type_ in
           proceed r ctx
-            (quote_value r ctx ~normalising (eval e ctx term) (lazy type_))
+            (quote_value r ctx ~normalising (Session.eval e ctx term)
+               (lazy type_))
             continuations
       | Some (("AGDATCMNORMALISE" | "AGDATCMREDUCE") as operation), [ term ] ->
-          let type_ = eval e ctx (fresh_meta e ctx) in
+          let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
           (* Both operations infer the reflected expression. Leave
              trailing hidden binders available to the reducer. *)
           let term = unreflect ~infer:true r ctx term type_ in
           (* A withheld type can have a representable normal form. Check
              for stand-ins after unquoting it in the caller's context. *)
-          let value = eval e ctx term in
+          let value = Session.eval e ctx term in
           let normalising =
             operation = "AGDATCMNORMALISE" && can_reflect r value
           in
@@ -1149,15 +1214,15 @@ let rec run r ctx computation continuations =
                  form before retaining it. Only expose it on request. *)
               let normal =
                 match value with
-                | VLam _ ->
+                | Core.VLam _ ->
                     Quotation.reflect_normal_form e ctx r.kit value (lazy type_)
                 | _ -> None
               in
               match normal with
-              | Some term when !(r.normalising) -> eval e ctx term
+              | Some term when !(r.normalising) -> Session.eval e ctx term
               | Some _ -> withhold r ctx value (lazy type_)
               | None ->
-                  unsupported e r.token
+                  Session.unsupported e r.token
                     "quoteTC of a value that holds a withheld term"
             else if !(r.normalising) then
               quote_value r ctx ~normalising:true value (lazy type_)
@@ -1167,27 +1232,27 @@ let rec run r ctx computation continuations =
                   (fun operand ->
                     Quotation.reflect_operand
                       ~withhold:(fun v ty ->
-                        quote e ctx (withhold r ctx v (lazy ty)))
+                        Session.quote e ctx (withhold r ctx v (lazy ty)))
                       e ctx r.kit r.token operand
                       (lazy type_))
               with
-              | Some term -> eval e ctx term
+              | Some term -> Session.eval e ctx term
               | None -> withhold r ctx value (lazy type_)
           in
           proceed r ctx reflected continuations
       | Some "AGDATCMUNQUOTETERM", [ _; type_; term ] ->
           let has_syntax = can_reflect r term in
           let body = unreflect r ctx term type_ in
-          let value = eval e ctx body in
+          let value = Session.eval e ctx body in
           if has_syntax then
             proceed_result r ctx
-              (With_operand (value, { env = ctx.env; body }))
+              (With_operand (value, { Core.env = ctx.Context.env; Core.body }))
               continuations
           else proceed r ctx value continuations
       | Some "AGDATCMGETTYPE", [ name_value ] ->
           let id = name r name_value in
           let _, type_ =
-            global_reference e ctx id
+            Session.global_reference e ctx id
               (Quotation.free_parameters e { r.kit with outer = ctx.level } id)
           in
           proceed r ctx
@@ -1196,14 +1261,16 @@ let rec run r ctx computation continuations =
       | Some "AGDATCMGETDEFINITION", [ name_value ] ->
           proceed r ctx (definition r ctx (name r name_value)) continuations
       | Some "AGDATCMEXTENDCONTEXT", [ _; _; text; argument; computation ] ->
-          let (binder : binder), domain = context_entry r ctx text argument in
-          let inner = bind e ctx binder.name binder domain in
+          let (binder : Core.binder), domain =
+            context_entry r ctx text argument
+          in
+          let inner = Session.bind e ctx binder.Core.name binder domain in
           (* Agda normalises the result before checking for an escape. *)
           let value = returned_value (run r inner computation Done) in
           if mentions_level e value ctx.level then
             raise
               (Failed
-                 ("Local variable '" ^ (binder : binder).name
+                 ("Local variable '" ^ (binder : Core.binder).name
                 ^ "' escaping in result of extendContext"));
           proceed r ctx value continuations
       | Some "AGDATCMINCONTEXT", [ _; _; telescope; computation ] ->
@@ -1211,11 +1278,11 @@ let rec run r ctx computation continuations =
             List.fold_left
               (fun inner entry ->
                 match view r entry with
-                | VCon (_, [ text; argument ]) ->
-                    let (binder : binder), domain =
+                | Core.VCon (_, [ text; argument ]) ->
+                    let (binder : Core.binder), domain =
                       context_entry r inner text argument
                     in
-                    bind e inner binder.name binder domain
+                    Session.bind e inner binder.Core.name binder domain
                 | value -> non_canonical r ~value "telescope")
               r.origin
               (List.rev (items r telescope))
@@ -1234,7 +1301,8 @@ let rec run r ctx computation continuations =
           proceed r ctx (bool_value r !(r.normalising)) continuations
       | Some "AGDATCMISMACRO", [ name_value ] ->
           proceed r ctx
-            (bool_value r (Ids.mem e.session.macros (name r name_value)))
+            (bool_value r
+               (Session.Ids.mem e.session.macros (name r name_value)))
             continuations
       (* Agda's [NeedOptionAllowExec], which [catchTC] catches. agx refuses
          the option itself: the checker would run a program while it checks,
@@ -1245,24 +1313,25 @@ let rec run r ctx computation continuations =
                "Option --allow-exec needed to call external commands from \
                 macros")
       | Some "AGDATCMDEBUGPRINT", [ _; _; _ ] ->
-          proceed r ctx (VCon (r.unit, [])) continuations
+          proceed r ctx (Core.VCon (r.unit, [])) continuations
       | Some "AGDATCMFRESHNAME", [ text ] ->
           let generation = generating r "freshName" in
           let id = reserve e (text_of r text) in
           Hashtbl.replace generation.reserved id None;
-          proceed r ctx (VLit (Name (Defined_name id))) continuations
+          proceed r ctx (Core.VLit (Core.Name (Core.Defined_name id)))
+            continuations
       | Some "AGDATCMDECLAREDEF", [ argument; type_ ] ->
           declare_definition r ~postulate:false argument type_;
-          proceed r ctx (VCon (r.unit, [])) continuations
+          proceed r ctx (Core.VCon (r.unit, [])) continuations
       | Some "AGDATCMDECLAREPOSTULATE", [ argument; type_ ] ->
           declare_definition r ~postulate:true argument type_;
-          proceed r ctx (VCon (r.unit, [])) continuations
+          proceed r ctx (Core.VCon (r.unit, [])) continuations
       | Some "AGDATCMDEFINEFUN", [ name_value; clauses ] ->
           define_function r name_value (items r clauses) continuations;
-          proceed r ctx (VCon (r.unit, [])) continuations
+          proceed r ctx (Core.VCon (r.unit, [])) continuations
       | Some _, _ ->
-          unsupported e r.token
-            ("the TC operation " ^ short_name (Core.global e.core id).name)
+          Session.unsupported e r.token
+            ("the TC operation " ^ short_name (Core.global e.core id).Core.name)
       | None, _ -> non_canonical r "type checking computation")
   | value -> non_canonical r ~value "type checking computation"
 
@@ -1274,133 +1343,144 @@ and quote_value r ctx ~normalising value type_ =
     else None
   in
   match reflected with
-  | Some term -> eval r.e ctx term
+  | Some term -> Session.eval r.e ctx term
   | None -> withhold r ctx value type_
 
 (* Agda's [inferExpr] of a reflected term: its type. *)
 and inferred r ctx term =
   let e = r.e in
-  let type_ = eval e ctx (fresh_meta e ctx) in
+  let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
   ignore (unreflect ~infer:true r ctx term type_);
   type_
 
 and sort_of r ctx type_ =
-  reflected_sort r ctx (Core.quote r.e.core ctx.level type_)
+  reflected_sort r ctx (Core.quote r.e.core ctx.Context.level type_)
 
 and reflected_sort r ctx term =
-  try VSort (Kernel.core_sort r.e ctx term)
+  try Core.VSort (Kernel.core_sort r.e ctx term)
   with Kernel.Ill_typed reason ->
-    unsupported r.e r.token ("the sort of a reflected type: " ^ reason)
+    Session.unsupported r.e r.token ("the sort of a reflected type: " ^ reason)
 
 (* A name and a reflected [Arg Type] as a binder and its domain. *)
 and context_entry r ctx text argument =
   match view r argument with
-  | VCon (id, [ info; type_ ]) when id = r.kit.arg ->
+  | Core.VCon (id, [ info; type_ ]) when id = r.kit.arg ->
       let visibility = argument_info r info in
       let domain, _ = type_of r ctx type_ in
-      ({ (Core.explicit (text_of r text)) with visibility }, eval r.e ctx domain)
+      ( { (Core.explicit (text_of r text)) with Core.visibility },
+        Session.eval r.e ctx domain )
   | value -> non_canonical r ~value "argument"
 
 and boolean r value =
-  match (view r value, builtin r.e "TRUE", builtin r.e "FALSE") with
-  | VCon (id, []), Some found, _ when id = found -> true
-  | VCon (id, []), _, Some found when id = found -> false
+  match
+    (view r value, Session.builtin r.e "TRUE", Session.builtin r.e "FALSE")
+  with
+  | Core.VCon (id, []), Some found, _ when id = found -> true
+  | Core.VCon (id, []), _, Some found when id = found -> false
   | value, _, _ -> non_canonical r ~value "boolean"
 
 and bool_value r flag =
-  VCon (need r.e r.token (if flag then "TRUE" else "FALSE"), [])
+  Core.VCon (need r.e r.token (if flag then "TRUE" else "FALSE"), [])
 
 (* Agda's [getDefinition]. A function's clauses are withheld: agx's case
    trees are not the clauses Agda reflects. *)
 and definition r ctx id =
   let e = r.e in
-  let constructor name fields = VCon (need e r.token name, List.rev fields) in
-  let names ids =
-    eval e ctx
-      (Quotation.list r.kit
-         (List.map (fun id -> Lit (Name (Defined_name id))) ids))
+  let constructor name fields =
+    Core.VCon (need e r.token name, List.rev fields)
   in
-  match (Core.global e.core id).definition with
-  | Datatype _ -> (
+  let names ids =
+    Session.eval e ctx
+      (Quotation.list r.kit
+         (List.map (fun id -> Core.Lit (Core.Name (Core.Defined_name id))) ids))
+  in
+  match (Core.global e.Session.core id).Core.definition with
+  | Core.Datatype _ -> (
       let info = Core.datatype_info e.core id in
       let free =
-        Quotation.free_parameters e { r.kit with outer = ctx.level } id
+        Quotation.free_parameters e { r.kit with outer = ctx.Context.level } id
       in
-      match datatype_of e id with
-      | Some { record = true; _ } ->
-          let constructor_id = info.constructors.(0) in
+      match Session.datatype_of e id with
+      | Some { Core.record = true; _ } ->
+          let constructor_id = info.Core.constructors.(0) in
           let rec fields count type_ binders =
             if count = 0 then List.rev binders
             else
               match Core.force e.core type_ with
-              | VPi (binder, _, closure) ->
+              | Core.VPi (binder, _, closure) ->
                   fields (count - 1)
                     (Core.instantiate e.core closure Quotation.left_out)
                     (binder :: binders)
-              | _ -> raise (Internal "record constructor telescope")
+              | _ -> raise (Core.Internal "record constructor telescope")
           in
           let _, rest =
             Quotation.skip e info.parameters
-              (Core.global e.core constructor_id).type_value
+              (Core.global e.core constructor_id).Core.type_value
           in
           let binders = fields (Array.length info.projections) rest [] in
           let projections =
             List.mapi
-              (fun index (binder : binder) ->
+              (fun index (binder : Core.binder) ->
                 Quotation.arg r.kit binder
-                  (Lit (Name (Defined_name info.projections.(index)))))
+                  (Core.Lit
+                     (Core.Name (Core.Defined_name info.projections.(index)))))
               binders
           in
           constructor "AGDADEFINITIONRECORDDEF"
             [
-              VLit (Name (Defined_name constructor_id));
-              eval e ctx (Quotation.list r.kit projections);
+              Core.VLit (Core.Name (Core.Defined_name constructor_id));
+              Session.eval e ctx (Quotation.list r.kit projections);
             ]
       | _ ->
           constructor "AGDADEFINITIONDATADEF"
             [
-              VLit (Nat (info.parameters - free));
+              Core.VLit (Core.Nat (info.parameters - free));
               names (Array.to_list info.constructors);
             ])
-  | Constructor _ ->
+  | Core.Constructor _ ->
       let quantity =
-        if Ids.mem e.session.erased id then r.kit.quantity_zero
+        if Session.Ids.mem e.session.erased id then r.kit.quantity_zero
         else r.kit.quantity
       in
       constructor "AGDADEFINITIONDATACONSTRUCTOR"
         [
-          VLit (Name (Defined_name (constructor_of e id).datatype));
-          VCon (quantity, []);
+          Core.VLit
+            (Core.Name
+               (Core.Defined_name (Session.constructor_of e id).Core.datatype));
+          Core.VCon (quantity, []);
         ]
-  | Axiom -> constructor "AGDADEFINITIONPOSTULATE" []
-  | Function _ when id = e.session.set_id ->
+  | Core.Axiom -> constructor "AGDADEFINITIONPOSTULATE" []
+  | Core.Function _ when id = e.session.set_id ->
       constructor "AGDADEFINITIONPRIMITIVE" []
-  | Primitive _ -> constructor "AGDADEFINITIONPRIMITIVE" []
-  | Function _ -> constructor "AGDADEFINITIONFUNDEF" [ withheld_value r ]
+  | Core.Primitive _ -> constructor "AGDADEFINITIONPRIMITIVE" []
+  | Core.Function _ -> constructor "AGDADEFINITIONFUNDEF" [ withheld_value r ]
 
 (* Whether [value] holds a withheld term. *)
 and mentions_stand_in r value =
   let e = r.e in
   let rec go value =
-    tick e.core;
+    Core.tick e.Session.core;
     match Core.force e.core value with
-    | VCall _ | VField_transport _ -> assert false
-    | VDef (id, _) when id = Core.erased -> true
-    | VRigid (_, spine)
-    | VFlex (_, spine)
-    | VDef (_, spine)
-    | VBlocked (_, spine, _) ->
-        List.exists (function EApp value -> go value | EProj _ -> false) spine
-    | VCon (_, fields) -> List.exists go fields
-    | VLam (_, closure) -> List.exists go closure.env
-    | VPi (_, domain, closure) -> go domain || List.exists go closure.env
-    | VSort _ | VLit _ | VLevel _ -> false
+    | Core.VCall _ | Core.VField_transport _ -> assert false
+    | Core.VDef (id, _) when id = Core.erased -> true
+    | Core.VRigid (_, spine)
+    | Core.VFlex (_, spine)
+    | Core.VDef (_, spine)
+    | Core.VBlocked (_, spine, _) ->
+        List.exists
+          (function Core.EApp value -> go value | Core.EProj _ -> false)
+          spine
+    | Core.VCon (_, fields) -> List.exists go fields
+    | Core.VLam (_, closure) -> List.exists go closure.Core.env
+    | Core.VPi (_, domain, closure) ->
+        go domain || List.exists go closure.Core.env
+    | Core.VSort _ | Core.VLit _ | Core.VLevel _ -> false
   in
   go value
 
 (* Whether [value] mentions the variable at [level]. *)
 and mentions_level e value level =
-  let quoted = Core.quote e.core (level + 1) value in
+  let quoted = Core.quote e.Session.core (level + 1) value in
   Core.free_in 0 quoted
 
 and proceed r ctx value = function
@@ -1424,26 +1504,28 @@ and proceed_result r ctx result continuations =
 and context r ctx =
   let e = r.e in
   let pair =
-    (Core.datatype_info e.core (need e r.token "SIGMA")).constructors.(0)
+    (Core.datatype_info e.Session.core (need e r.token "SIGMA"))
+      .Core.constructors.(0)
   in
   let rec entries slot binders telescope env =
     match (binders, telescope, env) with
-    | ( (binder : binder) :: binders,
-        (type_ : term Lazy.t) :: telescope,
+    | ( (binder : Core.binder) :: binders,
+        (type_ : Core.term Lazy.t) :: telescope,
         value :: env ) -> (
-        tick e.core;
+        Core.tick e.core;
         let rest () = entries (slot - 1) binders telescope env in
         match value with
-        | VRigid (found, []) when found = slot ->
-            let name = if binder.name = "" then "_" else binder.name in
+        | Core.VRigid (found, []) when found = slot ->
+            let name = if binder.Core.name = "" then "_" else binder.name in
             let type_ = Lazy.force type_ in
             let inner = Context.truncate ctx slot in
             let sort = lazy (reflected_sort r inner type_) in
-            let stand = withhold r inner (eval e inner type_) sort in
+            let stand = withhold r inner (Session.eval e inner type_) sort in
             Quotation.construct pair
               [
-                Lit (Core.text name);
-                Quotation.arg r.kit binder (Core.quote e.core ctx.level stand);
+                Core.Lit (Core.text name);
+                Quotation.arg r.kit binder
+                  (Core.quote e.core ctx.Context.level stand);
               ]
             :: rest ()
         | _ -> rest ())
@@ -1457,14 +1539,14 @@ and context r ctx =
    the type supplied by the hole on the right in that case. *)
 and unify r ctx left right =
   let e = r.e in
-  let type_ = eval e ctx (fresh_meta e ctx) in
+  let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
   let left, right =
-    match Core.force e.core left with
-    | VCon (id, _)
+    match Core.force e.Session.core left with
+    | Core.VCon (id, _)
       when id = Lazy.force r.pattern_lambda
            &&
            match Core.force e.core right with
-           | VCon (tag, _) -> tag = r.kit.meta
+           | Core.VCon (tag, _) -> tag = r.kit.meta
            | _ -> false ->
         let right = unreflect r ctx right type_ in
         (unreflect r ctx left type_, right)
@@ -1472,22 +1554,26 @@ and unify r ctx left right =
         let left = unreflect r ctx left type_ in
         (left, unreflect r ctx right type_)
   in
-  (try Core.equate e.core ctx.level (eval e ctx left) (eval e ctx right)
-   with Mismatch ->
+  (try
+     Core.equate e.core ctx.Context.level (Session.eval e ctx left)
+       (Session.eval e ctx right)
+   with Core.Mismatch ->
      raise
        (Failed
-          (show e ctx (eval e ctx left) ^ " != " ^ show e ctx (eval e ctx right))));
+          (Session.show e ctx (Session.eval e ctx left)
+          ^ " != "
+          ^ Session.show e ctx (Session.eval e ctx right))));
   remember r ctx left right;
   remember r ctx right left
 
 (* Keep the term that [unify] gave a hole, for [quoteTerm]. *)
 and remember r ctx hole term =
   match Core.spine_view [] hole with
-  | Meta meta, _ -> (
-      match Generated.find_opt meta !(r.holes) with
+  | Core.Meta meta, _ -> (
+      match Session.Generated.find_opt meta !(r.holes) with
       | Some (written, _, _) when written == hole ->
           r.e.unquoted <-
-            (meta, (hole, term, ctx.level))
+            (meta, (hole, term, ctx.Context.level))
             :: List.remove_assoc meta r.e.unquoted
       | _ -> ())
   | _ -> ()
@@ -1505,7 +1591,7 @@ and settle_new r earlier constructors =
     | obligation :: rest -> obligation :: fresh earlier rest
     | [] -> []
   in
-  e.obligations <- fresh earlier e.obligations;
+  e.Session.obligations <- fresh earlier e.obligations;
   Fun.protect
     ~finally:(fun () -> e.obligations <- e.obligations @ earlier)
     (fun () -> Metas.settle e);
@@ -1524,7 +1610,7 @@ and catch r ctx first handler =
   let pending = ref [] in
   (* Nested alternatives can wake their parents' equations. Keep unrelated
      equations from the enclosing declaration outside the outermost trial. *)
-  let outer = e.core.postponed in
+  let outer = e.Session.core.postponed in
   let saved = if !(r.catching) = 0 then [] else outer in
   let holes = !(r.holes) and withheld = !(r.withheld) in
   let stand_ins = Hashtbl.length r.stand_ins in
@@ -1559,7 +1645,7 @@ and catch r ctx first handler =
             else
               match pending with
               | [] ->
-                  unsupported e r.token
+                  Session.unsupported e r.token
                     "catchTC across a changed constraint queue"
               | eq :: rest ->
                   Core.tick e.core;
@@ -1567,18 +1653,18 @@ and catch r ctx first handler =
           in
           e.core.postponed <- recent [] e.core.postponed;
           match Core.retry e.core with
-          | Some _ -> raise Mismatch
+          | Some _ -> raise Core.Mismatch
           | None ->
               (* A bound such as [a = a ⊔ b] can be settled by a later
                  [unify]. Preserve the exact queue tail required by the
                  trial, then return the bounds to its caller on success. *)
               let level_bound (p : Core.postponed) =
                 Core.tick e.core;
-                (not p.guarded)
+                (not p.Core.guarded)
                 &&
                 match (Core.force e.core p.left, Core.force e.core p.right) with
-                | VLevel _, (VFlex _ | VRigid _ | VLevel _)
-                | (VFlex _ | VRigid _), VLevel _ ->
+                | Core.VLevel _, (Core.VFlex _ | Core.VRigid _ | Core.VLevel _)
+                | (Core.VFlex _ | Core.VRigid _), Core.VLevel _ ->
                     true
                 | _ -> false
               in
@@ -1586,30 +1672,32 @@ and catch r ctx first handler =
                 pending := e.core.postponed;
                 e.core.postponed <- outer)
         with
-        | Failed _ -> raise Mismatch
-        | Error diagnostic when recoverable diagnostic -> raise Mismatch)
+        | Failed _ -> raise Core.Mismatch
+        | Session.Error diagnostic when recoverable diagnostic ->
+            raise Core.Mismatch)
   with
-  | Fits ->
+  | Core.Fits ->
       e.core.postponed <- !pending @ e.core.postponed;
       Option.get !result
-  | Different ->
+  | Core.Different ->
       restore ();
       run r ctx handler Done
-  | Waits ->
-      unsupported r.e r.token "catchTC of a computation that leaves constraints"
+  | Core.Waits ->
+      Session.unsupported r.e r.token
+        "catchTC of a computation that leaves constraints"
 
 let start e ctx token =
   let unit_type = need e token "UNIT" in
   {
     e;
     token;
-    kit = Quotation.kit e token ~outer:ctx.level;
-    holes = ref (Generated.of_list []);
-    unit = (Core.datatype_info e.core unit_type).constructors.(0);
+    kit = Quotation.kit e token ~outer:ctx.Context.level;
+    holes = ref (Session.Generated.of_list []);
+    unit = (Core.datatype_info e.Session.core unit_type).Core.constructors.(0);
     operations =
       List.filter_map
         (fun operation ->
-          Option.map (fun id -> (id, operation)) (builtin e operation))
+          Option.map (fun id -> (id, operation)) (Session.builtin e operation))
         Pragmas.reflection_operations;
     pattern_lambda = lazy (need e token "AGDATERMEXTLAM");
     withheld = ref false;
@@ -1623,12 +1711,12 @@ let start e ctx token =
   }
 
 let capture_operands e (execute @ local) =
-  match builtin e "AGDATCMQUOTETERM" with
+  match Session.builtin e "AGDATCMQUOTETERM" with
   | Some quotation ->
       Core.with_operand_capture
-        ?omega_quotation:(builtin e "AGDATCMQUOTEOMEGATERM")
-        e.core ~quotation
-        ~return:(builtin e "AGDATCMRETURN")
+        ?omega_quotation:(Session.builtin e "AGDATCMQUOTEOMEGATERM")
+        e.Session.core ~quotation
+        ~return:(Session.builtin e "AGDATCMRETURN")
         execute
   | None -> execute ()
 
@@ -1639,11 +1727,11 @@ let check_generated r generation =
     (fun id ->
       let spelling = spelling_of r id in
       if Hashtbl.mem generation.reserved id then
-        fail e token ("Unbound name: " ^ spelling)
+        Session.fail e token ("Unbound name: " ^ spelling)
       else
-        match (Core.global e.core id).definition with
-        | Function { tree = None; _ } when is_pending e id ->
-            fail e token ("Missing definition for " ^ spelling)
+        match (Core.global e.Session.core id).Core.definition with
+        | Core.Function { Core.tree = None; _ } when Session.is_pending e id ->
+            Session.fail e token ("Missing definition for " ^ spelling)
         | _ -> ())
     (List.rev generation.told)
 
@@ -1657,27 +1745,31 @@ let run_on_hole r ctx (tactic @ local) hole type_ =
     ignore (run r ctx computation Done);
     if Lazy.is_val r.generation then check_generated r (Lazy.force r.generation)
   in
-  let generated = e.generated in
+  let generated = e.Session.generated in
   Fun.protect
     ~finally:(fun () -> e.generated <- generated)
     (fun () ->
       try capture_operands e execute
-      with Failed message -> fail e r.token message) [@nontail]
+      with Failed message -> Session.fail e r.token message) [@nontail]
 
 (* The tactic of an omitted argument. *)
 let run_tactic e ctx token tactic hole type_ =
-  run_on_hole (start e ctx token) ctx (Core.apply e.core tactic) hole type_
+  run_on_hole (start e ctx token) ctx
+    (Core.apply e.Session.core tactic)
+    hole type_
 
 (* [unquote tactic] against [expected]: the tactic, of type [Term → TC ⊤], is
    run on a new hole of type [expected], which is the result. *)
 let unquote e ctx token tactic expected =
   let tactic =
     Expression.check_tree e ctx tactic
-      (eval e ctx (Quotation.tactic_type e token))
+      (Session.eval e ctx (Quotation.tactic_type e token))
   in
   let r = start e ctx token in
   let hole = Metas.typed_meta e ctx token expected in
-  run_on_hole r ctx (Core.apply_tactic e.core ctx.env tactic) hole expected;
+  run_on_hole r ctx
+    (Core.apply_tactic e.Session.core ctx.Context.env tactic)
+    hole expected;
   hole
 
 (* Agda's application of a macro: [m a₁ … aₙ] is [unquote (m a₁' … aₖ')]
@@ -1691,21 +1783,22 @@ let macro e ctx (atom : Parse.expr) trees expected =
   let entity = Option.get (Heads.macro_entity e ctx atom) in
   let id, prefix =
     match entity with
-    | Global { id; prefix; _ } -> (id, min prefix ctx.level)
-    | _ -> raise (Internal "a macro is a global")
+    | Session.Global { id; prefix; _ } -> (id, min prefix ctx.Context.level)
+    | _ -> raise (Core.Internal "a macro is a global")
   in
-  let term_type = builtin e "AGDATERM" and name_type = builtin e "QNAME" in
+  let term_type = Session.builtin e "AGDATERM"
+  and name_type = Session.builtin e "QNAME" in
   (* The telescope as written, after the parameters supplied from the
      context and without the hole. *)
   let rec telescope skip = function
-    | Pi (_, _, codomain) when skip > 0 -> telescope (skip - 1) codomain
-    | Pi (binder, domain, (Pi _ as codomain)) ->
+    | Core.Pi (_, _, codomain) when skip > 0 -> telescope (skip - 1) codomain
+    | Core.Pi (binder, domain, (Core.Pi _ as codomain)) ->
         (binder, domain) :: telescope 0 codomain
     | _ -> []
   in
-  let quoting (domain : term) (argument : Operators.argument) =
+  let quoting (domain : Core.term) (argument : Operators.argument) =
     match (domain, argument.arg_tree) with
-    | Def found, tree when Some found = term_type ->
+    | Core.Def found, tree when Some found = term_type ->
         {
           argument with
           arg_checker =
@@ -1718,7 +1811,7 @@ let macro e ctx (atom : Parse.expr) trees expected =
                 Session.unify e ctx token reflected_type expected;
                 reflected);
         }
-    | Def found, Mixfix.Leaf name when Some found = name_type ->
+    | Core.Def found, Mixfix.Leaf name when Some found = name_type ->
         {
           argument with
           arg_checker =
@@ -1726,10 +1819,10 @@ let macro e ctx (atom : Parse.expr) trees expected =
               (fun ctx expected ->
                 let literal, type_ = Heads.name_literal e ctx token name in
                 Session.unify e ctx token type_ expected;
-                Lit literal);
+                Core.Lit literal);
         }
-    | Def found, _ when Some found = name_type ->
-        fail e token "quote: not a defined name"
+    | Core.Def found, _ when Some found = name_type ->
+        Session.fail e token "quote: not a defined name"
     | _, Mixfix.Leaf atom ->
         (* A macro can determine both ends of a function through checkType
            on its hole. Checking a pair pattern too soon would fix the
@@ -1759,10 +1852,10 @@ let macro e ctx (atom : Parse.expr) trees expected =
   let rec split binders (trees : Parse.expr Mixfix.tree list) taken =
     match (binders, trees) with
     | [], _ | _, [] -> (List.rev taken, trees)
-    | ((binder : binder), domain) :: rest, tree :: later -> (
+    | ((binder : Core.binder), domain) :: rest, tree :: later -> (
         let argument = Operators.argument_of e tree in
         let fits =
-          argument.arg_visibility = binder.visibility
+          argument.arg_visibility = binder.Core.visibility
           &&
           match argument.arg_name with
           | None -> true
@@ -1771,21 +1864,21 @@ let macro e ctx (atom : Parse.expr) trees expected =
         if fits then split rest later (quoting domain argument :: taken)
         else
           match binder.visibility with
-          | Explicit -> (List.rev taken, trees)
-          | Implicit | Instance -> split rest trees taken)
+          | Core.Explicit -> (List.rev taken, trees)
+          | Core.Implicit | Core.Instance -> split rest trees taken)
   in
   let arguments, rest =
-    split (telescope prefix (Core.global e.core id).type_) trees []
+    split (telescope prefix (Core.global e.Session.core id).Core.type_) trees []
   in
   let head, head_type =
     match Heads.head_of_entity e ctx token entity with
     | Head_term (term, type_) -> (term, type_)
-    | _ -> raise (Internal "a macro is a global")
+    | _ -> raise (Core.Internal "a macro is a global")
   in
   let tactic =
     Heads.check_application ~check:Expression.check_argument
       ~apply:Expression.apply_arguments e ctx token head head_type arguments
-      (eval e ctx (Quotation.tactic_type e token))
+      (Session.eval e ctx (Quotation.tactic_type e token))
   in
   let r = start e ctx token in
   match (expected, rest) with
@@ -1798,22 +1891,28 @@ let macro e ctx (atom : Parse.expr) trees expected =
          arguments are checked against them, and then the tactic runs. *)
       let rest = List.map (Operators.argument_of e) rest in
       let rec telescope inner = function
-        | [] -> fresh_meta e inner
+        | [] -> Session.fresh_meta e inner
         | (argument : Operators.argument) :: later ->
             let binder =
-              { (Core.explicit "x") with visibility = argument.arg_visibility }
+              {
+                (Core.explicit "x") with
+                Core.visibility = argument.arg_visibility;
+              }
             in
             let domain =
               Metas.typed_meta e inner token
-                (VSort (Sizes.open_sort e (Metas.fresh_universe_level e inner)))
+                (Core.VSort
+                   (Sizes.open_sort e (Metas.fresh_universe_level e inner)))
             in
-            Pi
+            Core.Pi
               ( binder,
                 domain,
-                telescope (bind e inner "x" binder (eval e inner domain)) later
-              )
+                telescope
+                  (Session.bind e inner "x" binder
+                     (Session.eval e inner domain))
+                  later )
       in
-      let hole_type = eval e ctx (telescope ctx rest) in
+      let hole_type = Session.eval e ctx (telescope ctx rest) in
       let hole = Metas.typed_meta e ctx token hole_type in
       let applied, type_ =
         Expression.apply_arguments e ctx token hole hole_type rest
@@ -1826,9 +1925,9 @@ let macro e ctx (atom : Parse.expr) trees expected =
 
 (* [TC ⊤]. *)
 let tc_unit e token =
-  App
-    ( App (Def (need e token "AGDATCM"), Def Core.level_zero),
-      Def (need e token "UNIT") )
+  Core.App
+    ( Core.App (Core.Def (need e token "AGDATCM"), Core.Def Core.level_zero),
+      Core.Def (need e token "UNIT") )
 
 (* Agda's [unquoteDecl x₁ … xₙ = m] and [unquoteDef x₁ … xₙ = m]. In [m],
    checked in compile-time mode against [TC ⊤], each [xᵢ] stands for its
@@ -1840,27 +1939,27 @@ let tc_unit e token =
 let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
     value =
   (match kind with
-  | Parse.Unquote_data -> unsupported e token "unquoteDecl data"
+  | Parse.Unquote_data -> Session.unsupported e token "unquoteDecl data"
   | Parse.Unquote_decl | Parse.Unquote_def -> ());
   let generation = new_generation ~tactic:false in
   let ids =
     List.map
       (fun name_token ->
-        let spelling = text e name_token in
+        let spelling = Session.text e name_token in
         match kind with
         | Parse.Unquote_def -> (
             match Definitions.function_of e spelling with
             | Some id
-              when match (Core.global e.core id).definition with
-                   | Function { tree = None; _ } -> true
+              when match (Core.global e.Session.core id).Core.definition with
+                   | Core.Function { Core.tree = None; _ } -> true
                    | _ -> false ->
                 Hashtbl.replace generation.definable id ();
                 id
             | _ ->
-                fail e name_token
+                Session.fail e name_token
                   ("Missing type signatures for unquoteDef " ^ spelling))
         | Parse.Unquote_decl | Parse.Unquote_data ->
-            fresh e name_token spelling Definition;
+            Session.fresh e name_token spelling Session.Definition;
             let id = reserve e spelling in
             Hashtbl.replace generation.reserved id (Some name_token);
             generation.scoped <- (id, name_token) :: generation.scoped;
@@ -1868,32 +1967,34 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
       names
   in
   generation.told <- List.rev ids;
-  let name_type = VDef (need e token "QNAME", []) in
+  let name_type = Core.VDef (need e token "QNAME", []) in
   let inner =
     List.fold_left2
       (fun inner name_token id ->
-        let spelling = text e name_token in
+        let spelling = Session.text e name_token in
         Context.define e.core inner spelling (Core.explicit spelling) name_type
-          (VLit (Name (Defined_name id))))
+          (Core.VLit (Core.Name (Core.Defined_name id))))
       ctx names ids
   in
   let computation =
-    erased_position e true (fun () ->
-        Expression.check e inner value (eval e inner (tc_unit e token)))
+    Session.erased_position e true (fun () ->
+        Expression.check e inner value (Session.eval e inner (tc_unit e token)))
   in
   let r = { (start e ctx token) with generation = Lazy.from_val generation } in
   let continuation =
     match before_final_clauses with None -> Done | Some use -> Final_local use
   in
   Fun.protect
-    ~finally:(fun () -> e.generated <- Generated.of_list [])
+    ~finally:(fun () -> e.generated <- Session.Generated.of_list [])
     (fun () ->
       (try
          capture_operands e (fun () ->
-             ignore (run r ctx (eval e inner computation) continuation))
-       with Failed message -> fail e token message);
+             ignore (run r ctx (Session.eval e inner computation) continuation))
+       with Failed message -> Session.fail e token message);
       check_generated r generation);
   List.iter
     (fun (id, name_token) ->
-      declare e (text e name_token) (global_entity id ctx.level 0))
+      Session.declare e
+        (Session.text e name_token)
+        (Session.global_entity id ctx.Context.level 0))
     (List.rev generation.scoped)

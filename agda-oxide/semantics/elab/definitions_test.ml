@@ -1,6 +1,5 @@
 let describe, equal_int = Test.(describe, equal_int)
-
-open Source_cases
+let accepts, definitions, rejects = Source_cases.(accepts, definitions, rejects)
 
 let () =
   describe "definitions" @@ fun it ->

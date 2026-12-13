@@ -1,13 +1,9 @@
-open Core
-open Context
-open Session
-
 (* Operators. *)
 
 (* The operators a name part may belong to: those in scope, and local
    variables whose names have holes. *)
 let notations_of e ctx part =
-  let scoped = Scope.notations e.scope part in
+  let scoped = Scope.notations e.Session.scope part in
   match e.field_notations with
   | [] ->
       List.filter_map
@@ -19,7 +15,7 @@ let notations_of e ctx part =
                 Some notation
             | _ -> None
           else None)
-        ctx.names
+        ctx.Context.names
       @ scoped
   | fixed ->
       let mentions (notation : Mixfix.notation) =
@@ -56,7 +52,7 @@ let notations_of e ctx part =
               | _ -> visible found names tail
             else visible found names tail
         | [], [] -> found
-        | _ -> raise (Internal "operator telescope")
+        | _ -> raise (Core.Internal "operator telescope")
       in
       let locals = visible [] ctx.names ctx.telescope in
       let scoped =
@@ -71,7 +67,7 @@ let notations_of e ctx part =
    holes. *)
 let operator_name scope (notation : Mixfix.notation) =
   match Scope.find scope notation.name with
-  | Some { entity = Notation _; _ } -> false
+  | Some { entity = Session.Notation _; _ } -> false
   | _ -> true
 
 (* [_∙] and [∙_] are a part of an operator written with the hole on that side
@@ -88,7 +84,7 @@ let opening ?scope e ctx name =
       (fun (notation : Mixfix.notation) ->
         let parts = notation.parts in
         (Option.is_none scope || Array.length parts = 1)
-        && operator_name (Option.value scope ~default:e.scope) notation
+        && operator_name (Option.value scope ~default:e.Session.scope) notation
         &&
         match side with
         | Mixfix.Before -> notation.leading && String.equal parts.(0) part
@@ -147,7 +143,8 @@ let joined e ctx name =
       in
       match
         List.filter
-          (fun notation -> follows notation && operator_name e.scope notation)
+          (fun notation ->
+            follows notation && operator_name e.Session.scope notation)
           (notations_of e ctx first)
       with
       | [] -> None
@@ -190,27 +187,28 @@ let section_first_hole level name origin holes arguments =
         | rest -> Mixfix.Section_holes (name, origin, rest, arguments)
       in
       rest
-  | [] -> raise (Internal "a section without open holes")
+  | [] -> raise (Core.Internal "a section without open holes")
 
 let qualified_operator (expr : Parse.expr) =
   expr.first <> expr.last && match expr.form with Ident -> true | _ -> false
 
 let operator_scope e origin =
-  if qualified_operator origin then qualifier e origin else Some e.scope
+  if qualified_operator origin then Session.qualifier e origin
+  else Some e.Session.scope
 
 let constructor_notations e scope =
   List.filter (fun (notation : Mixfix.notation) ->
-      Core.tick e.core;
+      Core.tick e.Session.core;
       match Scope.find scope notation.name with
       | Some entry -> (
-          match alias_target entry.entity with
-          | Constructors _ | Synonym _ -> true
+          match Session.alias_target entry.entity with
+          | Session.Constructors _ | Session.Synonym _ -> true
           | _ -> false)
       | _ -> false)
 
 let scoped_notations ~constructors e ctx part =
   if constructors then
-    constructor_notations e e.scope (Scope.notations e.scope part)
+    constructor_notations e e.Session.scope (Scope.notations e.scope part)
   else notations_of e ctx part
 
 let qualified_notations ~constructors e scope name =
@@ -228,41 +226,43 @@ let (qualified_tails @ portable) ?(constructors = false) e
     (fun tails atom ->
       if not (qualified_operator atom) then tails
       else
-        match qualifier e atom with
+        match Session.qualifier e atom with
         | None -> tails
         | Some scope ->
             List.fold_left
               (fun tails (notation : Mixfix.notation) ->
                 let mutable found = tails in
                 for part = 1 to Array.length notation.parts - 1 do
-                  Core.tick e.core;
-                  found <- Spellings.add notation.parts.(part) found
+                  Core.tick e.Session.core;
+                  found <- Session.Spellings.add notation.parts.(part) found
                 done;
                 found)
               tails
-              (qualified_notations ~constructors e scope (text e atom.last)))
-    (Spellings.of_list []) atoms
+              (qualified_notations ~constructors e scope
+                 (Session.text e atom.last)))
+    (Session.Spellings.of_list [])
+    atoms
 
 let infix_pair e entry =
   List.find_opt
     (fun pair ->
-      Core.tick e.core;
-      pair.combined == entry)
+      Core.tick e.Session.core;
+      pair.Session.combined == entry)
     e.infix_pairs
 
-let selected_infix e token (entry : entity Scope.entry) =
+let selected_infix e token (entry : Session.entity Scope.entry) =
   match entry.entity with
-  | Ambiguous _ when Scope.is_conflicting entry.fixity -> (
+  | Session.Ambiguous _ when Scope.is_conflicting entry.fixity -> (
       match infix_pair e entry with
       | Some pair ->
           Option.value
-            (Ids.find_opt pair.selections token)
+            (Session.Ids.find_opt pair.Session.selections token)
             ~default:entry.entity
       | None -> entry.entity)
   | _ -> entry.entity
 
 let fixity_error e token name =
-  fail e token
+  Session.fail e token
     ("the operator part " ^ name
    ^ " belongs to declarations with different precedence levels or \
       associativity")
@@ -273,10 +273,11 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
     ~sections e ctx (atom : Parse.expr) =
   match atom.form with
   | Parse.Ident when atom.first = atom.last -> (
-      let name = text e atom.first in
-      if lookup ctx name >= 0 then Mixfix.Atom atom
-      else if Scope.find e.scope name <> None && not (List.memq atom parts) then
-        Mixfix.Atom atom
+      let name = Session.text e atom.first in
+      if Context.lookup ctx name >= 0 then Mixfix.Atom atom
+      else if
+        Scope.find e.Session.scope name <> None && not (List.memq atom parts)
+      then Mixfix.Atom atom
       else
         match scoped_notations ~constructors e ctx name with
         | notations
@@ -288,10 +289,11 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
             | [ notation ]
               when retry && notation.leading && notation.trailing
                    && Array.length notation.parts = 1
-                   && lookup ctx notation.name < 0 ->
+                   && Context.lookup ctx notation.name < 0 ->
                 Mixfix.Part (atom, name, notations)
             | _ -> fixity_error e atom.first name)
-        | [] when Spellings.mem name tails -> Mixfix.Part (atom, name, [])
+        | [] when Session.Spellings.mem name tails ->
+            Mixfix.Part (atom, name, [])
         | [] -> (
             match if sections then opening e ctx name else None with
             | Some (side, part, notations) ->
@@ -303,10 +305,10 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
                 | None -> Mixfix.Atom atom))
         | notations -> Mixfix.Part (atom, name, notations))
   | Parse.Ident -> (
-      match qualifier e atom with
+      match Session.qualifier e atom with
       | None -> Mixfix.Atom atom
       | Some scope -> (
-          let part = text e atom.last in
+          let part = Session.text e atom.last in
           if Scope.find scope part <> None && not (List.memq atom parts) then
             Mixfix.Atom atom
           else
@@ -317,7 +319,7 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
                     List.iter
                       (fun (notation : Mixfix.notation) ->
                         if Scope.is_conflicting notation.fixity then
-                          fail e atom.first
+                          Session.fail e atom.first
                             "conflicting fixities for a qualified operator")
                       notations;
                     Mixfix.Opening (side, atom, part, notations)
@@ -326,7 +328,7 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
                 List.iter
                   (fun (notation : Mixfix.notation) ->
                     if Scope.is_conflicting notation.fixity then
-                      fail e atom.first
+                      Session.fail e atom.first
                         "conflicting fixities for a qualified operator")
                   notations;
                 Mixfix.Qualified_part (atom, part, notations)))
@@ -338,10 +340,10 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
 let dual ~constructors ~tails e ctx (atom : Parse.expr) =
   match atom.form with
   | Parse.Ident when atom.first = atom.last ->
-      let name = text e atom.first in
-      lookup ctx name < 0
-      && Scope.find e.scope name <> None
-      && (Spellings.mem name tails
+      let name = Session.text e atom.first in
+      Context.lookup ctx name < 0
+      && Scope.find e.Session.scope name <> None
+      && (Session.Spellings.mem name tails
          ||
          if constructors then
            constructor_notations e e.scope (Scope.notations e.scope name) <> []
@@ -349,24 +351,24 @@ let dual ~constructors ~tails e ctx (atom : Parse.expr) =
            Scope.notations e.scope name <> []
            || (e.field_notations <> [] && notations_of e ctx name <> []))
   | Parse.Ident -> (
-      match qualifier e atom with
+      match Session.qualifier e atom with
       | None -> false
       | Some scope ->
-          let part = text e atom.last in
+          let part = Session.text e atom.last in
           Scope.find scope part <> None
           && qualified_notations ~constructors e scope part <> [])
   | _ -> false
 
 (* The other readings of a sequence: every way of taking at least one such
    token as a part of an operator that still parses. *)
-let (readings @ portable) ?(tails = Spellings.of_list [])
+let (readings @ portable) ?(tails = Session.Spellings.of_list [])
     ?(constructors = false) ~sections e ctx (atoms : Parse.expr list) =
   match List.filter (dual ~constructors ~tails e ctx) atoms with
   | [] -> []
   | duals when constructors && List.length duals > 4 ->
-      raise (Resource_exhausted Steps)
+      raise (Core.Resource_exhausted Core.Steps)
   | duals when List.length duals > 4 ->
-      fail e (List.hd duals).first
+      Session.fail e (List.hd duals).first
         "too many names here are also parts of operators"
   | duals ->
       let rec subsets = function
@@ -394,13 +396,14 @@ let (readings @ portable) ?(tails = Spellings.of_list [])
    can be shadowed by a variable in the local context. *)
 let operator_entry e ctx name origin =
   if qualified_operator origin then
-    Option.bind (qualifier e origin) (fun scope -> Scope.find scope name)
-  else if lookup ctx name < 0 then Scope.find e.scope name
+    Option.bind (Session.qualifier e origin) (fun scope ->
+        Scope.find scope name)
+  else if Context.lookup ctx name < 0 then Scope.find e.Session.scope name
   else None
 
 let notation_entry e ctx name origin =
   match operator_entry e ctx name origin with
-  | Some { Scope.entity = Notation _; _ } as entry -> entry
+  | Some { Scope.entity = Session.Notation _; _ } as entry -> entry
   | _ -> None
 
 (* A prefix part may itself be bound in [Σ[ ∂ ∈ A ] B]. Only accept
@@ -408,20 +411,20 @@ let notation_entry e ctx name origin =
 let syntax_binds e ctx atom tree =
   let binds name origin arguments =
     match notation_entry e ctx name origin with
-    | Some { entity = Notation notation; _ } ->
+    | Some { entity = Session.Notation notation; _ } ->
         let rec find index = function
           | [] -> false
           | Mixfix.Leaf token :: _ when token == atom ->
               List.exists
                 (fun (_, _, binders, _) -> List.mem index binders)
-                notation.plan
+                notation.Session.plan
           | _ :: rest -> find (index + 1) rest
         in
         find 0 arguments
     | _ -> false
   in
   let rec visit tree =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     Core.enter e.core;
     let found =
       match tree with
@@ -446,10 +449,12 @@ let syntax_binds e ctx atom tree =
 let resolve_infix e ctx tails atoms (atom : Parse.expr) name
     (notation : Mixfix.notation) =
   let conflict () = fixity_error e atom.first name in
-  match Option.bind (Scope.find e.scope notation.name) (infix_pair e) with
+  match
+    Option.bind (Scope.find e.Session.scope notation.name) (infix_pair e)
+  with
   | None -> conflict ()
   | Some pair -> (
-      let trial (entry : entity Scope.entry) =
+      let trial (entry : Session.entity Scope.entry) =
         let candidate =
           Option.get (Mixfix.notation notation.name entry.fixity)
         in
@@ -462,12 +467,12 @@ let resolve_infix e ctx tails atoms (atom : Parse.expr) name
         | Ok _ -> Some (tokens, entry.entity)
         | Error _ -> None
       in
-      match (trial pair.earlier, trial pair.later) with
+      match (trial pair.Session.earlier, trial pair.later) with
       | Some (tokens, chosen), None | None, Some (tokens, chosen) ->
-          (match Ids.find_opt pair.selections atom.first with
+          (match Session.Ids.find_opt pair.selections atom.first with
           | Some prior when prior != chosen -> conflict ()
           | Some _ -> ()
-          | None -> Ids.add pair.selections atom.first chosen);
+          | None -> Session.Ids.add pair.selections atom.first chosen);
           tokens
       | _ -> conflict ())
 
@@ -475,7 +480,7 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
     ctx (atoms : Parse.expr list) =
   let tails = qualified_tails ~constructors e atoms in
   let tokens =
-    let retry = sections && (not constructors) && e.infix_pairs <> [] in
+    let retry = sections && (not constructors) && e.Session.infix_pairs <> [] in
     let tokens =
       Array.of_list
         (List.map (classify ~retry ~constructors ~tails ~sections e ctx) atoms)
@@ -494,7 +499,7 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
       conflict 0
   in
   let ambiguous () =
-    fail e (List.hd atoms).first
+    Session.fail e (List.hd atoms).first
       "ambiguous: a name here is also a part of an operator, and the sequence \
        can be read either way"
   in
@@ -535,7 +540,7 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
       in
       match
         if
-          Spellings.is_empty tails
+          Session.Spellings.is_empty tails
           && (constructors || not (Array.exists multipart tokens))
         then []
         else readings ~tails ~constructors ~sections e ctx atoms
@@ -551,7 +556,7 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
             | Mixfix.Joined (atom, _, _) ->
                 atom
           in
-          fail e atom.first "could not parse this operator application"
+          Session.fail e atom.first "could not parse this operator application"
       | _ -> ambiguous ())
 
 let tree_of ?sections ?constructors e ctx (expr : Parse.expr) =
@@ -567,7 +572,7 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
     match atoms with
     | [] -> []
     | first :: _ ->
-        List.iter (fun _ -> Core.tick e.core) atoms;
+        List.iter (fun _ -> Core.tick e.Session.core) atoms;
         let head =
           { Parse.first = first.first; last = first.first; form = Underscore }
         in
@@ -575,12 +580,12 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
         let tails = qualified_tails ~constructors:true e atoms in
         let constructor_like atom =
           let constructor entity =
-            match alias_target entity with
-            | Constructors _ | Synonym _ -> true
+            match Session.alias_target entity with
+            | Session.Constructors _ | Session.Synonym _ -> true
             | _ -> false
           in
-          match find_entity e atom with
-          | Some (Ambiguous entries) -> List.exists constructor entries
+          match Session.find_entity e atom with
+          | Some (Session.Ambiguous entries) -> List.exists constructor entries
           | Some entity -> constructor entity
           | None -> false
         in
@@ -619,20 +624,22 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
               match selected with
               | Some arguments -> arguments
               | None ->
-                  fail e first.first "could not parse these lambda patterns")
+                  Session.fail e first.first
+                    "could not parse these lambda patterns")
           | tree :: rest -> (
               match (selected, choice tree) with
               | _, None -> choose selected rest
               | None, (Some _ as found) -> choose found rest
               | Some _, Some _ ->
-                  fail e first.first "ambiguous mixfix patterns in this lambda")
+                  Session.fail e first.first
+                    "ambiguous mixfix patterns in this lambda")
         in
         let selected =
           match primary with Ok tree -> choice tree | Error _ -> None
         in
         choose selected
           (readings ~constructors:true ~tails ~sections:false e ctx atoms)
-  with Mixfix.Resource_exhausted -> raise (Resource_exhausted Steps)
+  with Mixfix.Resource_exhausted -> raise (Core.Resource_exhausted Core.Steps)
 
 let rec first_token e = function
   | Mixfix.Leaf (atom : Parse.expr) | Mixfix.Section_operand (atom, _) ->
@@ -644,7 +651,7 @@ let rec first_token e = function
     | Mixfix.Section_holes (_, (origin : Parse.expr), _, arguments) ) as node
     -> (
       (* Allocated at the first operator, so sources without any pay nothing. *)
-      if Array.length e.first_tokens = 0 then
+      if Array.length e.Session.first_tokens = 0 then
         e.first_tokens <- Array.make 1024 None;
       let cache = e.first_tokens in
       let slot = origin.first land (Array.length cache - 1) in
@@ -662,10 +669,10 @@ let rec first_token e = function
 let tree_token e (tree : Parse.expr Mixfix.tree) = first_token e tree
 
 let nat_literal e token =
-  let number = Lex.natural e.tokens token in
-  if number >= 0 then Nat number
+  let number = Lex.natural e.Session.tokens token in
+  if number >= 0 then Core.Nat number
   else
-    let s = text e token in
+    let s = Session.text e token in
     let start = if Lex.kind e.tokens token = Lex.Negative then 1 else 0 in
     let radix, first =
       if String.length s > start + 2 && s.[start] = '0' then
@@ -678,10 +685,10 @@ let nat_literal e token =
     let digits =
       if first = 0 then s else String.sub s first (String.length s - first)
     in
-    natural_result (Wide.of_digits ~radix digits)
+    Core.natural_result (Core.Wide.of_digits ~radix digits)
 
 type argument = {
-  arg_visibility : visibility;
+  arg_visibility : Core.visibility;
   arg_name : string option;
   arg_tree : Parse.expr Mixfix.tree;
   (* Names that a notation binds in this argument, outermost first. *)
@@ -689,7 +696,7 @@ type argument = {
   (* An argument that is no syntax of this source, such as a part of a
      pattern synonym: how to check it against a type. [arg_tree] then only
      says where it stands. *)
-  arg_checker : (ctx -> value -> term) option;
+  arg_checker : (Session.ctx -> Core.value -> Core.term) option;
 }
 
 let argument_of e (tree : Parse.expr Mixfix.tree) =
@@ -698,15 +705,15 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
       match inner.form with
       | Parse.Named (name, value) ->
           {
-            arg_visibility = Implicit;
-            arg_name = Some (text e name);
+            arg_visibility = Core.Implicit;
+            arg_name = Some (Session.text e name);
             arg_tree = Mixfix.Leaf value;
             arg_binders = [];
             arg_checker = None;
           }
       | _ ->
           {
-            arg_visibility = Implicit;
+            arg_visibility = Core.Implicit;
             arg_name = None;
             arg_tree = Mixfix.Leaf inner;
             arg_binders = [];
@@ -716,15 +723,15 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
       match inner.form with
       | Parse.Named (name, value) ->
           {
-            arg_visibility = Instance;
-            arg_name = Some (text e name);
+            arg_visibility = Core.Instance;
+            arg_name = Some (Session.text e name);
             arg_tree = Mixfix.Leaf value;
             arg_binders = [];
             arg_checker = None;
           }
       | _ ->
           {
-            arg_visibility = Instance;
+            arg_visibility = Core.Instance;
             arg_name = None;
             arg_tree = Mixfix.Leaf inner;
             arg_binders = [];
@@ -732,7 +739,7 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
           })
   | _ ->
       {
-        arg_visibility = Explicit;
+        arg_visibility = Core.Explicit;
         arg_name = None;
         arg_tree = tree;
         arg_binders = [];
@@ -741,11 +748,12 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
 
 let closed_level_term level =
   let rec go term count =
-    if count = 0 then term else go (App (Def Core.level_suc, term)) (count - 1)
+    if count = 0 then term
+    else go (Core.App (Core.Def Core.level_suc, term)) (count - 1)
   in
-  go (Def Core.level_zero) level
+  go (Core.Def Core.level_zero) level
 
-let closed_level level = VLevel (level, [])
+let closed_level level = Core.VLevel (level, [])
 
 (* One binder for every name of every binding: its token, its spelling, its
    visibility, its type when written, whether it is irrelevant, and for
@@ -755,7 +763,7 @@ let lambda_names e (bindings : Parse.binding list) =
     (fun (binding : Parse.binding) ->
       (match binding.local with
       | Some (Local_open { token; _ } | Local_let (token, _)) ->
-          unsupported e token
+          Session.unsupported e token
             "a declaration in a telescope that is not a module's"
       | None -> ());
       match binding.pattern with
@@ -791,31 +799,36 @@ let lambda_names e (bindings : Parse.binding list) =
        ->
          let visibility =
            match visibility with
-           | Parse.Explicit -> Explicit
-           | Parse.Implicit -> Implicit
-           | Parse.Instance -> Instance
+           | Parse.Explicit -> Core.Explicit
+           | Parse.Implicit -> Core.Implicit
+           | Parse.Instance -> Core.Instance
          in
          let spelling =
-           if (not named) || (Lex.token e.tokens name).#kind = Lex.Underscore
+           if
+             (not named)
+             || (Lex.token e.Session.tokens name).#kind = Lex.Underscore
            then "_"
-           else text e name
+           else Session.text e name
          in
          (name, spelling, visibility, type_, irrelevant, erased, pattern, tactic))
 
 let visibility_of = function
-  | Parse.Explicit -> Explicit
-  | Parse.Implicit -> Implicit
-  | Parse.Instance -> Instance
+  | Parse.Explicit -> Core.Explicit
+  | Parse.Implicit -> Core.Implicit
+  | Parse.Instance -> Core.Instance
 
 let binder_spelling e name =
-  if (Lex.token e.tokens name).#kind = Lex.Underscore then "_" else text e name
+  if (Lex.token e.Session.tokens name).#kind = Lex.Underscore then "_"
+  else Session.text e name
 
 (* Lift each application with [pure] and [_<*>_], then combine alternatives
    with [_<|>_] from the right. The enclosing scope supplies these names. *)
 let idiom e ctx (origin : Parse.expr) alternatives =
   let require name =
-    if lookup ctx name < 0 && Scope.find e.scope name = None then
-      fail e origin.first (name ^ " needs to be in scope to use idiom brackets")
+    if Context.lookup ctx name < 0 && Scope.find e.Session.scope name = None
+    then
+      Session.fail e origin.first
+        (name ^ " needs to be in scope to use idiom brackets")
   in
   let call name arguments = Mixfix.Operator (name, origin, arguments) in
   let lift (branch : Parse.expr) =
@@ -826,7 +839,8 @@ let idiom e ctx (origin : Parse.expr) alternatives =
       | Mixfix.Operator (name, operator, arguments) ->
           (Mixfix.Operator (name, operator, []), arguments)
       | Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _ ->
-          fail e branch.first "naked sections are not allowed in idiom brackets"
+          Session.fail e branch.first
+            "naked sections are not allowed in idiom brackets"
       | tree -> (tree, [])
     in
     List.fold_left
@@ -834,7 +848,8 @@ let idiom e ctx (origin : Parse.expr) alternatives =
         (match argument with
         | Mixfix.Leaf
             { Parse.first; form = Parse.Braces _ | Parse.Double_braces _; _ } ->
-            fail e first "only regular arguments are allowed in idiom brackets"
+            Session.fail e first
+              "only regular arguments are allowed in idiom brackets"
         | _ -> ());
         call "_<*>_" [ left; argument ])
       (call "pure" [ head ]) arguments

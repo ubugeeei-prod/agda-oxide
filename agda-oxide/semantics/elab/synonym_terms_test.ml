@@ -1,6 +1,5 @@
 let describe = Test.describe
-
-open Source_cases
+let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "synonym_terms" @@ fun it ->

@@ -1,6 +1,5 @@
 let describe = Test.describe
-
-open Source_cases
+let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "termination" @@ fun it ->
@@ -513,18 +512,17 @@ Bad = T
          down (suc n) = compose suc down n\n");
   it "should keep the subterms that shifting and substitution leave unchanged"
     (fun () ->
-      let open Core in
-      let x = explicit "x" in
+      let x = Core.explicit "x" in
       let closed =
         [
-          Def 7;
-          Lam (x, App (Var 0, Def 7));
-          Pi (x, Def 7, Var 0);
-          Proj (Def 7, 0, 9);
-          Sort (Universe (Def 7));
-          Sort (Proposition (Def 7));
-          Sort (Strict (Def 7));
-          Sort Level_universe;
+          Core.Def 7;
+          Core.Lam (x, Core.App (Core.Var 0, Core.Def 7));
+          Core.Pi (x, Core.Def 7, Core.Var 0);
+          Core.Proj (Core.Def 7, 0, 9);
+          Core.Sort (Core.Universe (Core.Def 7));
+          Core.Sort (Core.Proposition (Core.Def 7));
+          Core.Sort (Core.Strict (Core.Def 7));
+          Core.Sort Core.Level_universe;
         ]
       in
       List.iter
@@ -533,66 +531,87 @@ Bad = T
             (Termination.shift 0 2 term == term)
             "shifting a closed term copied it";
           Test.require
-            (Termination.substitute 1 [| Def 3 |] term == term)
+            (Termination.substitute 1 [| Core.Def 3 |] term == term)
             "substituting into a closed term copied it")
         closed;
-      let open_ = Var 0 in
+      let open_ = Core.Var 0 in
       List.iter
         (fun (term, shifted, substituted) ->
           Test.assert_eq ~expected:shifted (Termination.shift 0 2 term);
           Test.assert_eq ~expected:substituted
-            (Termination.substitute 1 [| Def 3 |] term))
+            (Termination.substitute 1 [| Core.Def 3 |] term))
         [
-          (Lam (x, Var 1), Lam (x, Var 3), Lam (x, Def 3));
-          (Pi (x, open_, Var 0), Pi (x, Var 2, Var 0), Pi (x, Def 3, Var 0));
-          (Pi (x, Def 7, Var 1), Pi (x, Def 7, Var 3), Pi (x, Def 7, Def 3));
-          (App (Def 7, open_), App (Def 7, Var 2), App (Def 7, Def 3));
-          (App (open_, Def 7), App (Var 2, Def 7), App (Def 3, Def 7));
-          (Proj (open_, 0, 9), Proj (Var 2, 0, 9), Proj (Def 3, 0, 9));
-          ( Sort (Universe open_),
-            Sort (Universe (Var 2)),
-            Sort (Universe (Def 3)) );
-          ( Sort (Proposition open_),
-            Sort (Proposition (Var 2)),
-            Sort (Proposition (Def 3)) );
-          (Sort (Strict open_), Sort (Strict (Var 2)), Sort (Strict (Def 3)));
+          ( Core.Lam (x, Core.Var 1),
+            Core.Lam (x, Core.Var 3),
+            Core.Lam (x, Core.Def 3) );
+          ( Core.Pi (x, open_, Core.Var 0),
+            Core.Pi (x, Core.Var 2, Core.Var 0),
+            Core.Pi (x, Core.Def 3, Core.Var 0) );
+          ( Core.Pi (x, Core.Def 7, Core.Var 1),
+            Core.Pi (x, Core.Def 7, Core.Var 3),
+            Core.Pi (x, Core.Def 7, Core.Def 3) );
+          ( Core.App (Core.Def 7, open_),
+            Core.App (Core.Def 7, Core.Var 2),
+            Core.App (Core.Def 7, Core.Def 3) );
+          ( Core.App (open_, Core.Def 7),
+            Core.App (Core.Var 2, Core.Def 7),
+            Core.App (Core.Def 3, Core.Def 7) );
+          ( Core.Proj (open_, 0, 9),
+            Core.Proj (Core.Var 2, 0, 9),
+            Core.Proj (Core.Def 3, 0, 9) );
+          ( Core.Sort (Core.Universe open_),
+            Core.Sort (Core.Universe (Core.Var 2)),
+            Core.Sort (Core.Universe (Core.Def 3)) );
+          ( Core.Sort (Core.Proposition open_),
+            Core.Sort (Core.Proposition (Core.Var 2)),
+            Core.Sort (Core.Proposition (Core.Def 3)) );
+          ( Core.Sort (Core.Strict open_),
+            Core.Sort (Core.Strict (Core.Var 2)),
+            Core.Sort (Core.Strict (Core.Def 3)) );
         ]);
   it "should substitute inlined arguments without capture or escape" (fun () ->
       (* Conformance with `substitute-weakened` and `substitute-scoped` in
          termination.agda, on terms with every binder shape. *)
-      let open Core in
-      let x = explicit "x" in
-      let level = Sort (Universe (Var 0)) in
+      let x = Core.explicit "x" in
+      let level = Core.Sort (Core.Universe (Core.Var 0)) in
       let terms =
         [
-          Var 0;
-          Var 3;
-          Def 7;
-          Lam (x, App (Var 0, Var 1));
-          Pi (x, Var 2, Lam (x, App (Var 1, Var 4)));
-          App (Proj (Var 1, 0, 9), level);
-          Lam (x, Pi (x, Var 1, Sort (Proposition (Var 2))));
+          Core.Var 0;
+          Core.Var 3;
+          Core.Def 7;
+          Core.Lam (x, Core.App (Core.Var 0, Core.Var 1));
+          Core.Pi
+            (x, Core.Var 2, Core.Lam (x, Core.App (Core.Var 1, Core.Var 4)));
+          Core.App (Core.Proj (Core.Var 1, 0, 9), level);
+          Core.Lam
+            ( x,
+              Core.Pi (x, Core.Var 1, Core.Sort (Core.Proposition (Core.Var 2)))
+            );
         ]
       in
       let rec free_below bound depth = function
-        | Var index -> index < depth + bound
-        | Def _ | Con _ | Meta _ | Lit _
-        | Sort
-            ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-            | Level_universe | Size_universe ) ->
+        | Core.Var index -> index < depth + bound
+        | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+        | Core.Sort
+            ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+            | Core.Interval_universe | Core.Level_universe | Core.Size_universe
+              ) ->
             true
-        | Lam (_, body) -> free_below bound (depth + 1) body
-        | Pi (_, domain, body) ->
+        | Core.Lam (_, body) -> free_below bound (depth + 1) body
+        | Core.Pi (_, domain, body) ->
             free_below bound depth domain && free_below bound (depth + 1) body
-        | App (fn, argument) ->
+        | Core.App (fn, argument) ->
             free_below bound depth fn && free_below bound depth argument
-        | Proj (record, _, _) -> free_below bound depth record
-        | Sort (Universe level | Proposition level | Strict level) ->
+        | Core.Proj (record, _, _) -> free_below bound depth record
+        | Core.Sort
+            (Core.Universe level | Core.Proposition level | Core.Strict level)
+          ->
             free_below bound depth level
       in
       for count = 0 to 3 do
         let arguments =
-          Array.init count (fun slot -> App (Var slot, Lam (x, Var 0)))
+          Array.init count (fun slot ->
+              Core.App (Core.Var slot, Core.Lam (x, Core.Var 0)))
         in
         List.iter
           (fun term ->
@@ -611,33 +630,42 @@ Bad = T
       (* Conformance with `substitute-keeps` and `substitute-ignores` in
          termination.agda: each argument is a distinct marker, so it is in
          the result exactly when `occurs` holds for its index. *)
-      let open Core in
-      let x = explicit "x" in
+      let x = Core.explicit "x" in
       let terms =
         [
-          Var 0;
-          Var 2;
-          Lam (x, App (Var 1, Var 3));
-          Pi (x, Var 0, Lam (x, App (Var 2, Var 0)));
-          App (Proj (Var 1, 0, 9), Sort (Universe (Var 2)));
+          Core.Var 0;
+          Core.Var 2;
+          Core.Lam (x, Core.App (Core.Var 1, Core.Var 3));
+          Core.Pi
+            (x, Core.Var 0, Core.Lam (x, Core.App (Core.Var 2, Core.Var 0)));
+          Core.App
+            ( Core.Proj (Core.Var 1, 0, 9),
+              Core.Sort (Core.Universe (Core.Var 2)) );
         ]
       in
       let rec mentions marker = function
-        | Def id -> id = marker
-        | Var _ | Con _ | Meta _ | Lit _
-        | Sort
-            ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-            | Level_universe | Size_universe ) ->
+        | Core.Def id -> id = marker
+        | Core.Var _ | Core.Con _ | Core.Meta _ | Core.Lit _
+        | Core.Sort
+            ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+            | Core.Interval_universe | Core.Level_universe | Core.Size_universe
+              ) ->
             false
-        | Lam (_, body) -> mentions marker body
-        | Pi (_, domain, body) -> mentions marker domain || mentions marker body
-        | App (fn, argument) -> mentions marker fn || mentions marker argument
-        | Proj (record, _, _) -> mentions marker record
-        | Sort (Universe level | Proposition level | Strict level) ->
+        | Core.Lam (_, body) -> mentions marker body
+        | Core.Pi (_, domain, body) ->
+            mentions marker domain || mentions marker body
+        | Core.App (fn, argument) ->
+            mentions marker fn || mentions marker argument
+        | Core.Proj (record, _, _) -> mentions marker record
+        | Core.Sort
+            (Core.Universe level | Core.Proposition level | Core.Strict level)
+          ->
             mentions marker level
       in
       for count = 1 to 3 do
-        let arguments = Array.init count (fun index -> Def (100 + index)) in
+        let arguments =
+          Array.init count (fun index -> Core.Def (100 + index))
+        in
         List.iter
           (fun term ->
             let result = Termination.substitute count arguments term in

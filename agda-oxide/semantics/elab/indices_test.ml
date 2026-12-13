@@ -1,6 +1,5 @@
 let describe = Test.describe
-
-open Source_cases
+let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let () =
   describe "indices" @@ fun it ->

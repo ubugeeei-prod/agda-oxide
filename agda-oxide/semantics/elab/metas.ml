@@ -1,31 +1,28 @@
-open Core
-open Context
-open Session
-
 (* In monomorphic modules an inferred universe level cannot depend on any
    local variable. Ordinary term metavariables keep their scope. *)
 let fresh_universe_level e ctx =
-  if Options.universe_polymorphism e.options then eval e ctx (fresh_meta e ctx)
-  else VFlex (Core.fresh_meta e.core, [])
+  if Options.universe_polymorphism e.Session.options then
+    Session.eval e ctx (Session.fresh_meta e ctx)
+  else Core.VFlex (Core.fresh_meta e.core, [])
 
 (* A metavariable inserted for an argument of a known type. Once it is solved,
    the type of its solution must agree with that type; this is what determines
    universe levels such as the [a] in [{A : Set a}]. *)
 let expect_meta_type ?(binder = false) e ctx token meta type_ =
   let mode =
-    if e.compile_time > 0 then Compile_time
-    else if Options.erasure e.options then Run_time_with_erasure
-    else Run_time
+    if e.Session.compile_time > 0 then Session.Compile_time
+    else if Options.erasure e.options then Session.Run_time_with_erasure
+    else Session.Run_time
   in
   e.obligations <-
     {
-      obligation_ctx = ctx;
-      obligation_meta = meta;
-      obligation_type = type_;
-      obligation_token = token;
-      obligation_mode = mode;
-      obligation_irrelevant = e.erasing > 0;
-      obligation_binder = binder;
+      Session.obligation_ctx = ctx;
+      Session.obligation_meta = meta;
+      Session.obligation_type = type_;
+      Session.obligation_token = token;
+      Session.obligation_mode = mode;
+      Session.obligation_irrelevant = e.erasing > 0;
+      Session.obligation_binder = binder;
     }
     :: e.obligations;
   Sizes.bounded_meta e ctx token meta type_
@@ -33,16 +30,16 @@ let expect_meta_type ?(binder = false) e ctx token meta type_ =
 (* A typed hole has a quantity obligation. Keep erased locals in
    scope so the solution can pass them to erased arguments. *)
 let fresh_argument e ctx =
-  if Options.erasure e.options then Context.fresh_meta e.core ctx
-  else fresh_meta e ctx
+  if Options.erasure e.Session.options then Context.fresh_meta e.core ctx
+  else Session.fresh_meta e ctx
 
 let typed_meta e ctx token type_ =
   let term = fresh_argument e ctx in
-  expect_meta_type e ctx token (eval e ctx term) type_;
+  expect_meta_type e ctx token (Session.eval e ctx term) type_;
   term
 
 let needs_erasure_check obligation =
-  obligation.obligation_mode = Run_time_with_erasure
+  obligation.Session.obligation_mode = Session.Run_time_with_erasure
 
 type erasure_position = Strong | Weak | Undetermined
 type erasure_check = Usable | Waiting | Erasure_constraint
@@ -56,12 +53,12 @@ exception Erased_head
 exception Erased_variable
 
 let solution_erasure ~index e ctx position expected solution =
-  let core = e.core in
+  let core = e.Session.core in
   let status = ref Usable in
   let wait () = if !status = Usable then status := Waiting in
   let depth = Core.depth core in
   let name ~position id =
-    if Ids.mem e.session.erased id then
+    if Session.Ids.mem e.session.erased id then
       match position with
       | Strong -> raise Erased_head
       | Weak -> status := Erasure_constraint
@@ -71,73 +68,82 @@ let solution_erasure ~index e ctx position expected solution =
     Core.tick core;
     Core.enter core;
     (match Core.force core value with
-    | VCall _ | VField_transport _ -> assert false
-    | VDef (id, _) when id = Core.erased -> ()
-    | VDef (id, spine) ->
+    | Core.VCall _ | Core.VField_transport _ -> assert false
+    | Core.VDef (id, _) when id = Core.erased -> ()
+    | Core.VDef (id, spine) ->
         name ~position id;
         let global = Core.global core id in
         let position =
-          match global.definition with
-          | Datatype _ -> position
+          match global.Core.definition with
+          | Core.Datatype _ -> position
           | _ -> weaken position
         in
         check_spine ctx ~position
-          (VDef (id, []))
+          (Core.VDef (id, []))
           (Some global.type_value) (List.rev spine)
-    | VBlocked (id, spine, blocker) ->
+    | Core.VBlocked (id, spine, blocker) ->
         let position =
           if blocker = Core.rigid then position else Undetermined
         in
         name ~position id;
         check_spine ctx ~position:(weaken position)
-          (VBlocked (id, [], blocker))
-          (Some (Core.global core id).type_value) (List.rev spine)
-    | VCon (id, fields) ->
+          (Core.VBlocked (id, [], blocker))
+          (Some (Core.global core id).Core.type_value) (List.rev spine)
+    | Core.VCon (id, fields) ->
         name ~position id;
-        let info = constructor_of e id in
-        let signature = (Core.global core id).type_value in
+        let info = Session.constructor_of e id in
+        let signature = (Core.global core id).Core.type_value in
         let type_ =
-          if info.parameters = 0 then Some signature
+          if info.Core.parameters = 0 then Some signature
           else
             match Option.map (Core.force core) expected with
-            | Some (VDef (data, spine)) when data = info.datatype ->
+            | Some (Core.VDef (data, spine)) when data = info.datatype ->
                 Some
-                  (List.fold_left (instantiate_pi e) signature
-                     (take info.parameters (arguments_of_spine spine)))
+                  (List.fold_left (Session.instantiate_pi e) signature
+                     (Context.take info.parameters
+                        (Session.arguments_of_spine spine)))
             | _ -> None
         in
         check_spine ctx ~position
-          (VCon (id, []))
+          (Core.VCon (id, []))
           type_
-          (List.rev_map (fun field -> EApp field) fields)
-    | VRigid (level, spine) ->
+          (List.rev_map (fun field -> Core.EApp field) fields)
+    | Core.VRigid (level, spine) ->
         let type_ =
-          if level >= 0 && level < ctx.level then (
-            if (slot_binder ctx level).erased then raise Erased_variable;
-            Some (slot_type ctx level))
+          if level >= 0 && level < ctx.Context.level then (
+            if (Context.slot_binder ctx level).Core.erased then
+              raise Erased_variable;
+            Some (Context.slot_type ctx level))
           else None
         in
         check_spine ctx ~position:(weaken position)
-          (VRigid (level, []))
+          (Core.VRigid (level, []))
           type_ (List.rev spine)
-    | VLam (binder, closure) ->
+    | Core.VLam (binder, closure) ->
         let domain, body_type =
           match Option.map (Core.force core) expected with
-          | Some (VPi (_, domain, body)) ->
+          | Some (Core.VPi (_, domain, body)) ->
               ( domain,
-                Some (Core.instantiate core body (VRigid (ctx.level, []))) )
-          | _ -> (VDef (Core.erased, []), None)
+                Some (Core.instantiate core body (Core.VRigid (ctx.level, [])))
+              )
+          | _ -> (Core.VDef (Core.erased, []), None)
         in
-        let body = Core.instantiate core closure (VRigid (ctx.level, [])) in
-        check (bind e ctx binder.name binder domain) ~position body_type body
-    | VPi (binder, domain, closure) ->
-        if not binder.erased then
+        let body =
+          Core.instantiate core closure (Core.VRigid (ctx.level, []))
+        in
+        check
+          (Session.bind e ctx binder.Core.name binder domain)
+          ~position body_type body
+    | Core.VPi (binder, domain, closure) ->
+        if not binder.Core.erased then
           check ctx
             ~position:(if binder.irrelevant then weaken position else position)
             None domain;
-        let body = Core.instantiate core closure (VRigid (ctx.level, [])) in
-        check (bind e ctx binder.name binder domain) ~position None body
-    | VFlex (meta, spine) ->
+        let body =
+          Core.instantiate core closure (Core.VRigid (ctx.level, []))
+        in
+        check (Session.bind e ctx binder.name binder domain) ~position None body
+    | Core.VFlex (meta, spine) ->
         (* A run-time hole already has a pending quantity check. Check
            its actual arguments here and leave the solution to that
            original obligation. A compile-time hole has no such guard. *)
@@ -147,25 +153,29 @@ let solution_erasure ~index e ctx position expected solution =
                (fun obligation ->
                  needs_erasure_check obligation
                  &&
-                 match obligation.obligation_meta with
-                 | VFlex (id, _) -> id = meta
+                 match obligation.Session.obligation_meta with
+                 | Core.VFlex (id, _) -> id = meta
                  | _ -> false)
                e.obligations
-        then check_spine ctx ~position (VFlex (meta, [])) None (List.rev spine)
+        then
+          check_spine ctx ~position
+            (Core.VFlex (meta, []))
+            None (List.rev spine)
         else if not (Core.meta_frozen core meta) then wait ()
-    | VSort (VUniverse level | VProposition level | VStrict level) ->
+    | Core.VSort
+        (Core.VUniverse level | Core.VProposition level | Core.VStrict level) ->
         check ctx ~position None level
-    | VLevel (_, atoms) ->
+    | Core.VLevel (_, atoms) ->
         List.iter (fun (atom, _) -> check ctx ~position None atom) atoms
-    | VSort _ | VLit _ -> ());
+    | Core.VSort _ | Core.VLit _ -> ());
     Core.restore_depth core (Core.depth core - 1)
   and check_spine ctx ~position head type_ = function
     | [] -> ()
-    | EApp argument :: rest -> (
+    | Core.EApp argument :: rest -> (
         Core.tick core;
         match Option.map (Core.force core) type_ with
-        | Some (VPi (binder, domain, codomain)) ->
-            if not binder.erased then
+        | Some (Core.VPi (binder, domain, codomain)) ->
+            if not binder.Core.erased then
               check ctx
                 ~position:
                   (if binder.irrelevant then weaken position else position)
@@ -178,12 +188,13 @@ let solution_erasure ~index e ctx position expected solution =
         | _ ->
             check ctx ~position:Undetermined None argument;
             check_spine ctx ~position head None rest)
-    | (EProj (_, projection) as field) :: rest ->
+    | (Core.EProj (_, projection) as field) :: rest ->
         Core.tick core;
         name ~position projection;
         if rest <> [] then
           let type_ =
-            Option.bind type_ (fun type_ -> spine_type e type_ head [ field ])
+            Option.bind type_ (fun type_ ->
+                Session.spine_type e type_ head [ field ])
           in
           check_spine ctx ~position (Core.apply_elim core head field) type_ rest
   in
@@ -193,23 +204,23 @@ let solution_erasure ~index e ctx position expected solution =
   !status
 
 let usable_index_solution ?expected e ctx slot value =
-  e.compile_time > 0
+  e.Session.compile_time > 0
   || (not (Options.erasure e.options))
-  || (slot_binder ctx slot).erased
+  || (Context.slot_binder ctx slot).Core.erased
   ||
   try
     let type_ =
-      match expected with Some t -> t | None -> slot_type ctx slot
+      match expected with Some t -> t | None -> Context.slot_type ctx slot
     in
     solution_erasure ~index:true e ctx Strong type_ value = Usable
   with Erased_head | Erased_variable -> false
 
 let unsolved_argument e token =
-  fail e token
+  Session.fail e token
     "unsolved metavariable: this implicit argument cannot be inferred"
 
 let check_solution_erasure e obligation solution =
-  let ctx = obligation.obligation_ctx in
+  let ctx = obligation.Session.obligation_ctx in
   let position = if obligation.obligation_irrelevant then Weak else Strong in
   try
     solution_erasure ~index:false e ctx position obligation.obligation_type
@@ -217,18 +228,18 @@ let check_solution_erasure e obligation solution =
   with
   | Erased_variable -> unsolved_argument e obligation.obligation_token
   | Erased_head ->
-      fail e obligation.obligation_token
+      Session.fail e obligation.obligation_token
         (Printf.sprintf
            "[MetaErasedSolution] Cannot instantiate a run-time metavariable to \
             %s because the solution uses an erased definition"
-           (show e ctx solution))
+           (Session.show e ctx solution))
 
 let finish_solution_erasure e obligation =
-  let solution = obligation.obligation_meta in
+  let solution = obligation.Session.obligation_meta in
   match check_solution_erasure e obligation solution with
   | Usable -> ()
   | Waiting ->
-      fail e obligation.obligation_token
+      Session.fail e obligation.obligation_token
         "cannot determine the erasure of this metavariable solution"
   | Erasure_constraint ->
       let message =
@@ -238,38 +249,39 @@ let finish_solution_erasure e obligation =
           Printf.sprintf
             "[UnsolvedConstraints] Cannot solve erasure constraint: the \
              solution %s uses an erased definition"
-            (show e obligation.obligation_ctx solution)
+            (Session.show e obligation.obligation_ctx solution)
       in
-      fail e obligation.obligation_token message
+      Session.fail e obligation.obligation_token message
 
 (* Agda's [scopeCheckTactic]: a tactic on an explicit or instance binder is
    ignored with a warning. *)
 let hidden_tactic e visibility tactic =
   match tactic with
-  | Some (tactic : Parse.expr) when visibility <> Implicit ->
-      warn e tactic.first Warnings.UselessTactic
+  | Some (tactic : Parse.expr) when visibility <> Core.Implicit ->
+      Session.warn e tactic.first Warnings.UselessTactic
         "Ignoring `tactic' attribute for non-hidden (explicit or instance) \
          binder";
       None
   | tactic -> tactic
 
 (* agx runs tactics on relevant arguments only. *)
-let refuse_tactic_binder e token (binder : binder) =
-  if Option.is_some binder.tactic && binder.irrelevant then
-    unsupported e token "a tactic on an irrelevant argument"
+let refuse_tactic_binder e token (binder : Core.binder) =
+  if Option.is_some binder.Core.tactic && binder.irrelevant then
+    Session.unsupported e token "a tactic on an irrelevant argument"
 
 (* An omitted hidden argument: a metavariable of its type. When the binder
    has a tactic, Agda's [implicitNamedArgs] runs it on the metavariable at
    once, under the argument's modality. Only a relevant hidden binder keeps
    a tactic. *)
-let omitted_meta e ctx token (binder : binder) (closure : closure) type_ =
-  erased_position e binder.erased (fun () ->
+let omitted_meta e ctx token (binder : Core.binder) (closure : Core.closure)
+    type_ =
+  Session.erased_position e binder.Core.erased (fun () ->
       let meta = typed_meta e ctx token type_ in
       (match binder.tactic with
       | None -> ()
       | Some tactic ->
-          e.hooks.run_tactic e ctx token
-            (Core.eval e.core closure.env tactic)
+          e.Session.hooks.run_tactic e ctx token
+            (Core.eval e.core closure.Core.env tactic)
             meta type_);
       meta)
 
@@ -278,14 +290,14 @@ let omitted_meta e ctx token (binder : binder) (closure : closure) type_ =
    even though its value is erased. Conversion can solve it from erased
    evidence that it meets. *)
 let irrelevant_meta e ctx token ~erased type_ =
-  let id = Core.meta_count e.core in
+  let id = Core.meta_count e.Session.core in
   e.erasing <- e.erasing + 1;
   let meta =
-    erased_position e erased (fun () -> typed_meta e ctx token type_)
+    Session.erased_position e erased (fun () -> typed_meta e ctx token type_)
   in
   e.erasing <- e.erasing - 1;
   Core.mark_irrelevant_goal e.core id;
-  App (Def Core.erased, meta)
+  Core.App (Core.Def Core.erased, meta)
 
 (* Make the type of a solution agree with the type its position demands.
    A solution that is a function has no type to read off, but against a
@@ -293,21 +305,21 @@ let irrelevant_meta e ctx token ~erased type_ =
    how [λ x → B x] tells the level of [B]. [false] when nothing could be
    read. *)
 let rec conform e ctx token solution expected =
-  match Core.force e.core solution with
-  | VLam _ as solution -> (
+  match Core.force e.Session.core solution with
+  | Core.VLam _ as solution -> (
       match Core.force e.core expected with
-      | VPi (binder, domain, closure)
-        when binder.irrelevant && e.core.faces.is_one >= 0
+      | Core.VPi (binder, domain, closure)
+        when binder.Core.irrelevant && e.core.faces.is_one >= 0
              && Option.is_some (Core.is_one_type e.core domain)
              && Option.is_some
-                  (path_type e
-                     (Core.instantiate e.core closure (VDef (Core.erased, []))))
-        ->
+                  (Session.path_type e
+                     (Core.instantiate e.core closure
+                        (Core.VDef (Core.erased, [])))) ->
           (* A solution taken from a subtype can be well typed only where
              its face holds. Specialize both the body and its expected
              type, just as conversion specializes partial elements. *)
           let face = Option.get (Core.is_one_type e.core domain) in
-          let proof = VDef (Core.erased, []) in
+          let proof = Core.VDef (Core.erased, []) in
           let endpoints = e.core.faces.endpoints in
           let maps =
             Option.value ~default:[ [] ] (Core.face_maps e.core face)
@@ -318,20 +330,23 @@ let rec conform e ctx token solution expected =
                 List.fold_left
                   (fun ctx (slot, positive) ->
                     let point =
-                      if positive then endpoints.one else endpoints.zero
+                      if positive then endpoints.Core.one else endpoints.zero
                     in
-                    refine e ctx ~flexible:slot slot (VDef (point, [])))
+                    Session.refine e ctx ~flexible:slot slot
+                      (Core.VDef (point, [])))
                   ctx map
               in
               conform e restricted token
-                (refresh e restricted (Core.apply e.core solution proof))
-                (refresh e restricted (Core.instantiate e.core closure proof))
+                (Session.refresh e restricted
+                   (Core.apply e.core solution proof))
+                (Session.refresh e restricted
+                   (Core.instantiate e.core closure proof))
               && checked)
             true maps
-      | VPi (binder, domain, closure) ->
-          let variable = VRigid (ctx.level, []) in
+      | Core.VPi (binder, domain, closure) ->
+          let variable = Core.VRigid (ctx.Context.level, []) in
           conform e
-            (bind e ctx "" binder domain)
+            (Session.bind e ctx "" binder domain)
             token
             (Core.apply e.core solution variable)
             (Core.instantiate e.core closure variable)
@@ -341,10 +356,10 @@ let rec conform e ctx token solution expected =
          constraint ([Sizes.bounded_meta]). *)
       true
   | solution -> (
-      match type_of e ctx solution with
+      match Session.type_of e ctx solution with
       | Some inferred ->
           if not (Sizes.size_sort e ctx inferred expected) then
-            unify e ctx token inferred expected;
+            Session.unify e ctx token inferred expected;
           true
       | None -> false)
 
@@ -354,13 +369,15 @@ let rec conform e ctx token solution expected =
    [_ : ⊤] is known. A generalizable record instead stands for the whole
    implicit argument. Expanding it would leave unrelated field metas. *)
 let expand_eta e meta obligation =
-  let ctx = obligation.obligation_ctx in
+  let ctx = obligation.Session.obligation_ctx in
   let token = obligation.obligation_token in
   let eta_record type_ =
-    match Core.force e.core type_ with
-    | VDef (data, spine) -> (
-        match datatype_of e data with
-        | Some ({ record = true; eta = true; defined = true; _ } as info) ->
+    match Core.force e.Session.core type_ with
+    | Core.VDef (data, spine) -> (
+        match Session.datatype_of e data with
+        | Some
+            ({ Core.record = true; Core.eta = true; Core.defined = true; _ } as
+             info) ->
             Some (info, spine)
         | _ -> None)
     | _ -> None
@@ -368,30 +385,31 @@ let expand_eta e meta obligation =
   (* The record's constructor applied to a fresh metavariable per field. *)
   let record_value inner (info : Core.datatype) spine =
     Core.tick e.core;
-    let constructor = info.constructors.(0) in
+    let constructor = info.Core.constructors.(0) in
     let type_ =
       ref
-        (List.fold_left (instantiate_pi e)
-           (Core.global e.core constructor).type_value
-           (take info.parameters (arguments_of_spine spine)))
+        (List.fold_left (Session.instantiate_pi e)
+           (Core.global e.core constructor).Core.type_value
+           (Context.take info.parameters (Session.arguments_of_spine spine)))
     in
-    let term = ref (Con constructor) in
-    for _ = 1 to (constructor_of e constructor).fields do
+    let term = ref (Core.Con constructor) in
+    for _ = 1 to (Session.constructor_of e constructor).Core.fields do
       match Core.force e.core !type_ with
-      | VPi (binder, domain, closure) ->
+      | Core.VPi (binder, domain, closure) ->
           let field =
             let erased =
-              binder.erased || obligation.obligation_mode = Compile_time
+              binder.Core.erased
+              || obligation.obligation_mode = Session.Compile_time
             in
             if binder.irrelevant then
               irrelevant_meta e inner token ~erased domain
             else
-              erased_position e erased (fun () ->
+              Session.erased_position e erased (fun () ->
                   typed_meta e inner token domain)
           in
-          term := App (!term, field);
-          type_ := Core.instantiate e.core closure (eval e inner field)
-      | _ -> raise (Internal "record constructor arity")
+          term := Core.App (!term, field);
+          type_ := Core.instantiate e.core closure (Session.eval e inner field)
+      | _ -> raise (Core.Internal "record constructor arity")
     done;
     !term
   in
@@ -401,9 +419,9 @@ let expand_eta e meta obligation =
   let equate solution =
     let depth = Core.depth e.core in
     (try
-       Core.equate e.core ctx.level obligation.obligation_meta
-         (eval e ctx solution)
-     with Mismatch -> Core.restore_depth e.core depth);
+       Core.equate e.core ctx.Context.level obligation.obligation_meta
+         (Session.eval e ctx solution)
+     with Core.Mismatch -> Core.restore_depth e.core depth);
     Core.adopt_metas e.core ~first meta
   in
   (* A function into an eta record is a function to the constructor applied
@@ -416,22 +434,22 @@ let expand_eta e meta obligation =
         Core.tick e.core;
         let projects value =
           match Core.force e.core value with
-          | VFlex (found, spine) ->
+          | Core.VFlex (found, spine) ->
               Int.equal found meta
               && List.exists
-                   (function EProj _ -> true | EApp _ -> false)
+                   (function Core.EProj _ -> true | Core.EApp _ -> false)
                    spine
           | _ -> false
         in
-        projects equation.left || projects equation.right)
+        projects equation.Core.left || projects equation.right)
       (Core.postponed e.core)
   in
   let rec function_value inner binders type_ =
     match Core.force e.core type_ with
-    | VPi (binder, domain, closure) ->
-        let variable = VRigid (inner.level, []) in
+    | Core.VPi (binder, domain, closure) ->
+        let variable = Core.VRigid (inner.Context.level, []) in
         function_value
-          (bind e inner binder.name binder domain)
+          (Session.bind e inner binder.Core.name binder domain)
           (binder :: binders)
           (Core.instantiate e.core closure variable)
     | result -> (
@@ -440,17 +458,17 @@ let expand_eta e meta obligation =
             let body = record_value inner info spine in
             Some
               (List.fold_left
-                 (fun body binder -> Lam (binder, body))
+                 (fun body binder -> Core.Lam (binder, body))
                  body binders)
         | None -> None)
   in
-  if not (Ids.mem e.session.kept_types meta) then
+  if not (Session.Ids.mem e.session.kept_types meta) then
     match Core.force e.core obligation.obligation_type with
-    | VDef _ as type_ -> (
+    | Core.VDef _ as type_ -> (
         match eta_record type_ with
         | Some (info, spine) -> equate (record_value ctx info spine)
         | None -> ())
-    | VPi _ as type_ -> (
+    | Core.VPi _ as type_ -> (
         match Core.singleton_term e.core ctx.level type_ with
         | Some solution -> equate solution
         | None when projected () -> (
@@ -474,39 +492,42 @@ let adopt_record_fields e ~covered obligation solution =
   let added = ref false in
   let known meta = Hashtbl.mem covered meta in
   let rec adopt value expected =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match (Core.force e.core value, Core.force e.core expected) with
-    | VFlex (meta, _), _ when not (known meta) ->
+    | Core.VFlex (meta, _), _ when not (known meta) ->
         let adopted =
           {
             obligation with
-            obligation_meta = value;
-            obligation_type = expected;
+            Session.obligation_meta = value;
+            Session.obligation_type = expected;
           }
         in
         Hashtbl.replace covered meta adopted;
         e.obligations <- adopted :: e.obligations;
         added := true
-    | VCon (constructor, fields), VDef (data, spine)
-      when (constructor_of e constructor).datatype = data -> (
-        match datatype_of e data with
-        | Some ({ record = true; eta = true; defined = true; _ } as info) ->
+    | Core.VCon (constructor, fields), Core.VDef (data, spine)
+      when (Session.constructor_of e constructor).Core.datatype = data -> (
+        match Session.datatype_of e data with
+        | Some
+            ({ Core.record = true; Core.eta = true; Core.defined = true; _ } as
+             info) ->
             let type_ =
               ref
-                (List.fold_left (instantiate_pi e)
-                   (Core.global e.core constructor).type_value
-                   (take info.parameters (arguments_of_spine spine)))
+                (List.fold_left (Session.instantiate_pi e)
+                   (Core.global e.core constructor).Core.type_value
+                   (Context.take info.Core.parameters
+                      (Session.arguments_of_spine spine)))
             in
             List.iter
               (fun field ->
                 match Core.force e.core !type_ with
-                | VPi (_, domain, closure) ->
+                | Core.VPi (_, domain, closure) ->
                     adopt field domain;
                     type_ := Core.instantiate e.core closure field
-                | _ -> raise (Internal "record constructor arity"))
+                | _ -> raise (Core.Internal "record constructor arity"))
               (List.rev fields)
         | _ -> ())
-    | VFlex (meta, _), _ -> (
+    | Core.VFlex (meta, _), _ -> (
         (* A metavariable with an obligation already has a type, such as
            the [Set a] of a generalized [A]. That obligation may come from
            an enclosing context, as a generalized variable's comes from
@@ -514,16 +535,17 @@ let adopt_record_fields e ~covered obligation solution =
            the same metavariable application. *)
         match Hashtbl.find_opt covered meta with
         | Some other
-          when other.obligation_ctx.level <= obligation.obligation_ctx.level
+          when other.Session.obligation_ctx.level
+               <= obligation.Session.obligation_ctx.level
                &&
                let level = obligation.obligation_ctx.level in
                Core.equal_terms
                  (Core.quote e.core level value)
                  (Core.quote e.core level other.obligation_meta) ->
-            unify e obligation.obligation_ctx obligation.obligation_token
-              other.obligation_type expected
+            Session.unify e obligation.obligation_ctx
+              obligation.obligation_token other.obligation_type expected
         | _ -> ())
-    | VCon _, _ -> ()
+    | Core.VCon _, _ -> ()
     | _ ->
         (* A pattern variable stood for this part, so its type was never
            compared with the field's: that fixes levels such as the [l] of
@@ -533,7 +555,7 @@ let adopt_record_fields e ~covered obligation solution =
              expected)
   in
   (match Core.force e.core solution with
-  | VCon _ -> adopt solution obligation.obligation_type
+  | Core.VCon _ -> adopt solution obligation.obligation_type
   | _ -> ());
   !added
 
@@ -541,55 +563,56 @@ let adopt_record_fields e ~covered obligation solution =
    Its type can become known later. For an empty eta record the unique
    constructor needs no new fields in the smaller context. *)
 let pruned_unit e original found type_ =
-  Core.meta_birth e.core found = original
-  && (not (Ids.mem e.session.kept_types original))
+  Core.meta_birth e.Session.core found = original
+  && (not (Session.Ids.mem e.session.kept_types original))
   &&
   match Core.force e.core type_ with
-  | VDef (data, _) -> (
-      match datatype_of e data with
+  | Core.VDef (data, _) -> (
+      match Session.datatype_of e data with
       | Some
           {
-            record = true;
-            defined = true;
-            eta = true;
-            constructors = [| id |];
+            Core.record = true;
+            Core.defined = true;
+            Core.eta = true;
+            Core.constructors = [| id |];
             _;
           } ->
-          (constructor_of e id).fields = 0
+          (Session.constructor_of e id).Core.fields = 0
       | _ -> false)
   | _ -> false
 
 (* A solved value may still contain unsolved metas. Generalizable
    variables kept by the session do not delay the obligation. *)
 let solution_has_meta e level solution =
-  if e.core.operand_capture = None && not (Core.rewriting_active e.core) then
+  if e.Session.core.operand_capture = None && not (Core.rewriting_active e.core)
+  then
     Core.readback_has_meta e.core level
-      (fun id -> not (Ids.mem e.session.kept_types id))
+      (fun id -> not (Session.Ids.mem e.session.kept_types id))
       solution
-  else term_has_meta e (Core.quote e.core level solution)
+  else Session.term_has_meta e (Core.quote e.core level solution)
 
 let settle e =
   let progress = ref true in
   while !progress do
     let adopted = ref false in
-    let solved = Core.solved_count e.core in
+    let solved = Core.solved_count e.Session.core in
     let pending = List.rev e.obligations in
     (* The unsolved metavariables that an obligation already covers. *)
     let covered = Hashtbl.create 16 in
     List.iter
       (fun obligation ->
-        match Core.force e.core obligation.obligation_meta with
-        | VFlex (meta, _) -> Hashtbl.replace covered meta obligation
+        match Core.force e.core obligation.Session.obligation_meta with
+        | Core.VFlex (meta, _) -> Hashtbl.replace covered meta obligation
         | _ -> ())
       pending;
     e.obligations <- [];
     List.iter
       (fun obligation ->
         match
-          ( Core.force e.core obligation.obligation_meta,
+          ( Core.force e.core obligation.Session.obligation_meta,
             obligation.obligation_meta )
         with
-        | VFlex (found, _), VFlex (original, _)
+        | Core.VFlex (found, _), Core.VFlex (original, _)
           when Int.equal found original
                || pruned_unit e original found obligation.obligation_type ->
             expand_eta e found obligation;
@@ -609,14 +632,14 @@ let settle e =
               match
                 (Core.force e.core solution, obligation.obligation_type)
               with
-              | VDef (id, []), VSort (VUniverse level)
-                when (Core.global e.core id).definition
-                     = Primitive Interval_type -> (
+              | Core.VDef (id, []), Core.VSort (Core.VUniverse level)
+                when (Core.global e.core id).Core.definition
+                     = Core.Primitive Core.Interval_type -> (
                   try
                     Core.equate e.core obligation.obligation_ctx.level level
                       Core.zero_level;
                     true
-                  with Mismatch -> false)
+                  with Core.Mismatch -> false)
               | _ -> false
             in
             if interval then ()
@@ -639,7 +662,7 @@ let settle e =
                 && (solution_has_meta e obligation.obligation_ctx.level solution
                    ||
                    match Core.force e.core solution with
-                   | VPi _ -> true
+                   | Core.VPi _ -> true
                    | _ -> false)
                 || waiting_for_erasure
               then e.obligations <- obligation :: e.obligations;
@@ -657,24 +680,26 @@ let settle e =
 let expand_projected e ctx left right =
   let projected = ref [] in
   let rec visit = function
-    | Proj (record, _, _) ->
+    | Core.Proj (record, _, _) ->
         (match fst (Core.spine_view [] record) with
-        | Meta meta when not (List.mem meta !projected) ->
+        | Core.Meta meta when not (List.mem meta !projected) ->
             projected := meta :: !projected
         | _ -> ());
         visit record
-    | App (fn, argument) | Pi (_, fn, argument) ->
+    | Core.App (fn, argument) | Core.Pi (_, fn, argument) ->
         visit fn;
         visit argument
-    | Lam (_, body) | Sort (Universe body | Proposition body | Strict body) ->
+    | Core.Lam (_, body)
+    | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body)
+      ->
         visit body
-    | Var _ | Def _ | Con _ | Lit _ | Meta _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _ | Core.Meta _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         ()
   in
-  visit (Core.quote e.core ctx.level left);
+  visit (Core.quote e.Session.core ctx.Context.level left);
   visit (Core.quote e.core ctx.level right);
   match !projected with
   | [] -> false
@@ -683,10 +708,10 @@ let expand_projected e ctx left right =
       List.iter
         (fun obligation ->
           match
-            ( Core.force e.core obligation.obligation_meta,
+            ( Core.force e.core obligation.Session.obligation_meta,
               obligation.obligation_meta )
           with
-          | VFlex (found, _), VFlex (original, _)
+          | Core.VFlex (found, _), Core.VFlex (original, _)
             when Int.equal found original && List.mem found metas ->
               expand_eta e found obligation
           | _ -> ())
@@ -701,15 +726,15 @@ let expand_projected e ctx left right =
    metavariables are applied to every variable in scope; it is equated with
    one that cannot mention it. *)
 let used_function_sort e ctx domain codomain =
-  let core = e.core in
+  let core = e.Session.core in
   (* Only a level that could mention the bound variable is in question: a
      metavariable made outside the binder cannot. *)
   let open_level = function
-    | VUniverse level | VProposition level | VStrict level ->
-        let term = Core.quote core (ctx.level + 1) level in
-        term_has_meta e term && Core.free_in 0 term
-    | VOmega _ | VStrict_omega _ | VProposition_omega _ | VInterval_universe
-    | VLevel_universe | VSize_universe ->
+    | Core.VUniverse level | Core.VProposition level | Core.VStrict level ->
+        let term = Core.quote core (ctx.Context.level + 1) level in
+        Session.term_has_meta e term && Core.free_in 0 term
+    | Core.VOmega _ | Core.VStrict_omega _ | Core.VProposition_omega _
+    | Core.VInterval_universe | Core.VLevel_universe | Core.VSize_universe ->
         false
   in
   if open_level codomain then settle e;
@@ -718,26 +743,28 @@ let used_function_sort e ctx domain codomain =
      an atom cannot be strengthened, even if another atom is still open. *)
   let rigid_summand level =
     match Core.force core level with
-    | VLevel (_, atoms) ->
+    | Core.VLevel (_, atoms) ->
         List.exists
           (fun (atom, _) ->
             Core.tick core;
-            match atom with VRigid (slot, []) -> slot = ctx.level | _ -> false)
+            match atom with
+            | Core.VRigid (slot, []) -> slot = ctx.level
+            | _ -> false)
           atoms
     | _ -> false
   in
   let codomain =
     match codomain with
-    | (VUniverse level | VProposition level)
+    | (Core.VUniverse level | Core.VProposition level)
       when open_level codomain && not (rigid_summand level) -> (
         let outer = fresh_universe_level e ctx in
         let depth = Core.depth core in
         match Core.equate core (ctx.level + 1) level outer with
         | () -> (
             match codomain with
-            | VProposition _ -> VProposition outer
-            | _ -> VUniverse outer)
-        | exception Mismatch ->
+            | Core.VProposition _ -> Core.VProposition outer
+            | _ -> Core.VUniverse outer)
+        | exception Core.Mismatch ->
             Core.restore_depth core depth;
             codomain)
     | codomain -> codomain
@@ -748,17 +775,18 @@ let used_function_sort e ctx domain codomain =
    including the index of a type family. Leave that level unconstrained. *)
 let function_sort_error e ctx domain codomain =
   Printf.sprintf "funSort %s %s is not a valid sort"
-    (show e ctx (VSort domain))
-    (show e ctx (VSort codomain))
+    (Session.show e ctx (Core.VSort domain))
+    (Session.show e ctx (Core.VSort codomain))
 
 let function_sort e ctx token domain codomain =
-  if e.sorts_unused && not e.core.level_universe then VOmega 0
+  if e.Session.sorts_unused && not e.core.level_universe then Core.VOmega 0
   else
     try
-      if e.sorts_unused then Core.pi_sort e.core ctx.level domain codomain
+      if e.sorts_unused then
+        Core.pi_sort e.core ctx.Context.level domain codomain
       else used_function_sort e ctx domain codomain
-    with Invalid_function_sort ->
-      fail e token (function_sort_error e ctx domain codomain)
+    with Core.Invalid_function_sort ->
+      Session.fail e token (function_sort_error e ctx domain codomain)
 
 (* Within a nested definition, a metavariable that stands in for one born
    before [first] belongs to the enclosing declaration, which checks it. *)
@@ -766,14 +794,14 @@ let unsolved e first limit =
   for meta = first to limit - 1 do
     if
       not
-        (Core.meta_solved e.core meta
+        (Core.meta_solved e.Session.core meta
         || Core.meta_frozen e.core meta
         || (e.nesting > 0 && Core.meta_birth e.core meta < first))
     then unsolved_argument e (Core.meta_origin e.core meta)
   done
 
 let settle_constructors e =
-  match e.constructor_obligations with
+  match e.Session.constructor_obligations with
   | [] -> false
   | pending ->
       let progressed = ref false in
@@ -791,7 +819,7 @@ let settle_constructors e =
 
 (* Oldest first, so that an instance found earlier can inform a later one. *)
 let settle_instances e =
-  match e.instance_obligations with
+  match e.Session.instance_obligations with
   | [] -> false
   | pending ->
       let progressed = ref false in
@@ -807,14 +835,14 @@ let settle_instances e =
       e.instance_obligations <- e.instance_obligations @ List.rev waiting;
       !progressed
 
-let instance_meta (obligation : instance_obligation) =
-  match obligation.instance_meta with
-  | VFlex (meta, _) -> meta
-  | _ -> raise (Internal "instance obligation without a metavariable")
+let instance_meta (obligation : Session.instance_obligation) =
+  match obligation.Session.instance_meta with
+  | Core.VFlex (meta, _) -> meta
+  | _ -> raise (Core.Internal "instance obligation without a metavariable")
 
 (* Report the first instance due now that its search still cannot settle. *)
 let finish_instances e due =
-  let pending = List.rev e.instance_obligations in
+  let pending = List.rev e.Session.instance_obligations in
   List.iter
     (fun obligation ->
       if due (instance_meta obligation) then
@@ -826,31 +854,31 @@ let finish_instances e due =
     pending
 
 let ambiguous_constructor e obligation =
-  match obligation.constructor_operands with
-  | Postponed_lambda _
-    when match Core.force e.core obligation.constructor_type with
-         | VFlex _ -> true
+  match obligation.Session.constructor_operands with
+  | Session.Postponed_lambda _
+    when match Core.force e.Session.core obligation.constructor_type with
+         | Core.VFlex _ -> true
          | _ -> false ->
       (* No use fixed even that the lambda is a function. Agda leaves its
          check postponed and reports the constraint. *)
-      fail e obligation.constructor_token "unsolved constraint"
-  | Postponed_lambda _ ->
+      Session.fail e obligation.constructor_token "unsolved constraint"
+  | Session.Postponed_lambda _ ->
       (* Nothing settled its type: check it as it stands, which reports
          what it cannot match on. *)
       e.constructor_obligations <-
         List.filter (fun other -> other != obligation) e.constructor_obligations;
       e.hooks.force_lambda e obligation
-  | Postponed_record _ ->
-      fail e obligation.constructor_token
+  | Session.Postponed_record _ ->
+      Session.fail e obligation.constructor_token
         "ambiguous record expression: the fields match multiple records"
-  | Bare_constructor _ | Written_constructor _ ->
-      fail e obligation.constructor_token
+  | Session.Bare_constructor _ | Session.Written_constructor _ ->
+      Session.fail e obligation.constructor_token
         "ambiguous constructor: the expected type is not yet known"
 
 (* When checking a saved variable type, the constructor tokens only belong
    to that source. Settle its choices before returning to the caller's file. *)
 let rec finish_constructor_scope e =
-  match e.constructor_obligations with
+  match e.Session.constructor_obligations with
   | [] -> ()
   | obligation :: _ ->
       settle e;
@@ -860,14 +888,14 @@ let rec finish_constructor_scope e =
         finish_constructor_scope e)
 
 let retry_equations e =
-  match Core.retry e.core with
+  match Core.retry e.Session.core with
   | Some equation ->
-      let names = generic_names equation.level in
-      fail e equation.origin
+      let names = Context.generic_names equation.Core.level in
+      Session.fail e equation.origin
         (Printf.sprintf "%s !=< %s"
-           (render_term e names
+           (Session.render_term e names
               (Core.quote e.core equation.level equation.left))
-           (render_term e names
+           (Session.render_term e names
               (Core.quote e.core equation.level equation.right)))
   | None -> ()
 
@@ -877,7 +905,7 @@ let settle_pending ~defer e =
      equation through: both are repeated until neither changes anything. *)
   let rec settle_and_retry () =
     settle e;
-    let solved = Core.solved_count e.core in
+    let solved = Core.solved_count e.Session.core in
     let resolved = settle_constructors e in
     let found = settle_instances e in
     retry_equations e;
@@ -887,7 +915,7 @@ let settle_pending ~defer e =
       || (not defer)
          && Core.postponed e.core <> []
          && Core.try_stuck_family
-              ~projection:(Ids.find_opt e.session.fields)
+              ~projection:(Session.Ids.find_opt e.session.fields)
               e.core
     then settle_and_retry ()
   in
@@ -903,7 +931,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
   if not defer then (
     (* Size metavariables are solved once the declaration is checked;
        outside a local block, those left unconstrained become ∞. *)
-    if !(e.size_constraints) <> [] || Sizes.active e then (
+    if !(e.Session.size_constraints) <> [] || Sizes.active e then (
       Sizes.solve
         ~due:(fun meta -> meta >= mark)
         e
@@ -919,7 +947,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
       settle_and_retry ());
     (* Ranges left open by an earlier signature are due now as well. *)
     let due_obligation obligation =
-      let meta = obligation.constructor_meta in
+      let meta = obligation.Session.constructor_meta in
       meta >= mark
       || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
     in
@@ -931,9 +959,10 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
           (fun obligation ->
             due_obligation obligation
             &&
-            match obligation.constructor_operands with
-            | Postponed_lambda _ -> true
-            | Postponed_record _ | Bare_constructor _ | Written_constructor _ ->
+            match obligation.Session.constructor_operands with
+            | Session.Postponed_lambda _ -> true
+            | Session.Postponed_record _ | Session.Bare_constructor _
+            | Session.Written_constructor _ ->
                 false)
           (List.rev e.constructor_obligations)
       with
@@ -965,7 +994,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
       match Core.postponed e.core with
       | equation :: _ as pending ->
           let blocked = function
-            | VBlocked (_, _, blocker) -> (
+            | Core.VBlocked (_, _, blocker) -> (
                 match wait_for with
                 | Some id -> blocker = Core.undefined id
                 | None -> false)
@@ -973,10 +1002,10 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
           in
           let waits (eq : Core.postponed) =
             Core.tick e.core;
-            (not eq.guarded) && (blocked eq.left || blocked eq.right)
+            (not eq.Core.guarded) && (blocked eq.left || blocked eq.right)
           in
           if not (List.for_all waits pending) then
-            fail e equation.origin "unsolved constraint"
+            Session.fail e equation.Core.origin "unsolved constraint"
       | [] -> ()))
 
 (* Refine a type that is still a metavariable to a function type. The new
@@ -991,21 +1020,24 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
    until something else determines that type, and refines the type of a
    lambda at once. *)
 let refine_to_function ?(guard = false) e ctx token binder type_ =
-  let core = e.core in
+  let core = e.Session.core in
   match Core.force core type_ with
-  | VFlex (_, spine)
-    when List.for_all (function EApp _ -> true | EProj _ -> false) spine ->
+  | Core.VFlex (_, spine)
+    when List.for_all
+           (function Core.EApp _ -> true | Core.EProj _ -> false)
+           spine ->
       let arguments level =
         List.rev_map
           (function
-            | EApp value -> Core.quote core level value
-            | EProj _ -> raise (Internal "projection in a metavariable spine"))
+            | Core.EApp value -> Core.quote core level value
+            | Core.EProj _ ->
+                raise (Core.Internal "projection in a metavariable spine"))
           spine
       in
       let apply meta level =
         List.fold_left
-          (fun fn argument -> App (fn, argument))
-          (Meta meta) (arguments level)
+          (fun fn argument -> Core.App (fn, argument))
+          (Core.Meta meta) (arguments level)
       in
       (* Over a spine of distinct variables the new metavariables take the
          same spine. Over another spine they could never be solved from it,
@@ -1013,32 +1045,34 @@ let refine_to_function ?(guard = false) e ctx token binder type_ =
       let pattern =
         let rec distinct seen = function
           | [] -> true
-          | EApp value :: rest -> (
+          | Core.EApp value :: rest -> (
               match Core.force core value with
-              | VRigid (level, []) when not (List.mem level seen) ->
+              | Core.VRigid (level, []) when not (List.mem level seen) ->
                   distinct (level :: seen) rest
               | _ -> false)
-          | EProj _ :: _ -> false
+          | Core.EProj _ :: _ -> false
         in
         distinct [] spine
       in
       let domain, codomain =
         if pattern then
-          ( Core.eval core ctx.env (apply (Core.fresh_meta core) ctx.level),
-            App (apply (Core.fresh_meta core) (ctx.level + 1), Var 0) )
+          ( Core.eval core ctx.Context.env
+              (apply (Core.fresh_meta core) ctx.level),
+            Core.App (apply (Core.fresh_meta core) (ctx.level + 1), Core.Var 0)
+          )
         else
-          let domain = Core.eval core ctx.env (fresh_meta e ctx) in
-          (domain, fresh_meta e (bind e ctx "" binder domain))
+          let domain = Core.eval core ctx.env (Session.fresh_meta e ctx) in
+          (domain, Session.fresh_meta e (Session.bind e ctx "" binder domain))
       in
       let function_type =
-        VPi (binder, domain, { env = ctx.env; body = codomain })
+        Core.VPi (binder, domain, { Core.env = ctx.env; Core.body = codomain })
       in
       if guard then (
         Core.set_origin core token;
         Core.postpone_guarded core ctx.level type_ function_type)
-      else unify e ctx token type_ function_type;
+      else Session.unify e ctx token type_ function_type;
       Some
         (match Core.force core type_ with
-        | VPi _ as solved -> solved
+        | Core.VPi _ as solved -> solved
         | _ -> function_type)
   | _ -> None

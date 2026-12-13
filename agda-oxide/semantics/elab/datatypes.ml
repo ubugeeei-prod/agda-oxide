@@ -1,10 +1,3 @@
-open Core
-open Context
-open Session
-open Operators
-open Metas
-open Telescopes
-
 let rec flatten_instances (declarations : Parse.declaration list) =
   List.concat_map
     (fun (declaration : Parse.declaration) ->
@@ -19,31 +12,33 @@ let rec flatten_instances (declarations : Parse.declaration list) =
    sort cannot depend on the indices, so it is valid under all of them. *)
 let index_sorts e inner token type_ sort =
   let sort =
-    match sort with VProposition level -> VUniverse level | sort -> sort
+    match sort with
+    | Core.VProposition level -> Core.VUniverse level
+    | sort -> sort
   in
   let rec check ctx type_ =
-    match Core.force e.core type_ with
-    | VPi (binder, domain, closure) ->
+    match Core.force e.Session.core type_ with
+    | Core.VPi (binder, domain, closure) ->
         let index_sort =
-          try Kernel.core_sort e ctx (quote e ctx domain)
+          try Kernel.core_sort e ctx (Session.quote e ctx domain)
           with Kernel.Ill_typed reason ->
-            fail e token
-              ("the sort of the index " ^ show e ctx domain ^ " is not known: "
-             ^ reason)
+            Session.fail e token
+              ("the sort of the index " ^ Session.show e ctx domain
+             ^ " is not known: " ^ reason)
         in
         (* Size indices are allowed (Agda's [checkIndexSorts]). *)
         if
-          (match index_sort with VSize_universe -> false | _ -> true)
-          && not (Core.sort_leq e.core ctx.level index_sort sort)
+          (match index_sort with Core.VSize_universe -> false | _ -> true)
+          && not (Core.sort_leq e.core ctx.Context.level index_sort sort)
         then
-          fail e token
-            ("without K, the index " ^ show e ctx domain ^ " of sort "
-            ^ show e ctx (VSort index_sort)
-            ^ " does not fit in the datatype's sort " ^ show e ctx (VSort sort)
-            );
+          Session.fail e token
+            ("without K, the index " ^ Session.show e ctx domain ^ " of sort "
+            ^ Session.show e ctx (Core.VSort index_sort)
+            ^ " does not fit in the datatype's sort "
+            ^ Session.show e ctx (Core.VSort sort));
         check
-          (bind e ctx binder.name binder domain)
-          (Core.instantiate e.core closure (VRigid (ctx.level, [])))
+          (Session.bind e ctx binder.Core.name binder domain)
+          (Core.instantiate e.core closure (Core.VRigid (ctx.level, [])))
     | _ -> ()
   in
   check inner type_
@@ -65,10 +60,11 @@ let instance_constructors (declarations : Parse.declaration list) =
 
 let data_header ?(is_record = false) e ctx token name params
     (signature : Parse.expr) =
-  let mark = Core.meta_count e.core in
+  let mark = Core.meta_count e.Session.core in
   let inner =
-    if is_record then bind_parameters ~generalize:true ~signature e ctx params
-    else bind_parameters ~generalize:true e ctx params
+    if is_record then
+      Telescopes.bind_parameters ~generalize:true ~signature e ctx params
+    else Telescopes.bind_parameters ~generalize:true e ctx params
   in
   let written =
     List.fold_left
@@ -80,7 +76,7 @@ let data_header ?(is_record = false) e ctx token name params
       (* The telescope already includes variables from the sort. Check it
          at the same quantity as a datatype signature without generalizing
          it a second time. *)
-      erased_position e true (fun () ->
+      Session.erased_position e true (fun () ->
           fst (Expression.check_type e inner signature))
     else
       (* Generalization after the parameter telescope introduces indices. *)
@@ -90,28 +86,33 @@ let data_header ?(is_record = false) e ctx token name params
   (* Count the indices and find the sort the datatype lives in. *)
   let rec peel level count type_ =
     match Core.force e.core type_ with
-    | VPi (_, _, closure) ->
+    | Core.VPi (_, _, closure) ->
         peel (level + 1) (count + 1)
-          (Core.instantiate e.core closure (VRigid (level, [])))
-    | VSort VSize_universe ->
-        fail e signature.first
-          ("The universe SizeUniv of " ^ text e name
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+    | Core.VSort Core.VSize_universe ->
+        Session.fail e signature.first
+          ("The universe SizeUniv of " ^ Session.text e name
          ^ " does not admit data or record declarations")
-    | VSort sort -> (count, level, sort)
+    | Core.VSort sort -> (count, level, sort)
     | other ->
-        fail e signature.first
-          (render_term e (generic_names level) (Core.quote e.core level other)
+        Session.fail e signature.first
+          (Session.render_term e
+             (Context.generic_names level)
+             (Core.quote e.core level other)
           ^ " is not a sort")
   in
-  let indices, level, sort = peel inner.level 0 (eval e inner term) in
-  if sort = VLevel_universe then
-    fail e signature.first "LevelUniv does not admit data or record definitions";
+  let indices, level, sort =
+    peel inner.Context.level 0 (Session.eval e inner term)
+  in
+  if sort = Core.VLevel_universe then
+    Session.fail e signature.first
+      "LevelUniv does not admit data or record definitions";
   if is_record && indices <> 0 then
-    fail e signature.first "a record type cannot have indices";
-  let sort_term = Core.quote e.core level (VSort sort) in
+    Session.fail e signature.first "a record type cannot have indices";
+  let sort_term = Core.quote e.core level (Core.VSort sort) in
   for index = 0 to indices - 1 do
     if Core.free_in index sort_term then
-      fail e signature.first
+      Session.fail e signature.first
         "the sort of a datatype cannot depend on its indices"
   done;
   (* Constructors can determine an omitted parameter type or a shared
@@ -130,42 +131,45 @@ let data_header ?(is_record = false) e ctx token name params
            Option.fold ~none:true ~some:inferred binding.type_)
          params
   in
-  finish_declaration ~defer e mark;
+  Metas.finish_declaration ~defer e mark;
   let limit = Core.meta_count e.core in
   (* A later constructor can fix the universe of an untyped parameter.
      Check its indices when the same header range is discharged in [data]. *)
   let deferred = defer && limit > mark in
   if Options.without_k e.options && not deferred then
-    index_sorts e inner signature.first (eval e inner term) sort;
-  let spelling = text e name in
-  fresh e name spelling Definition;
-  let closed = close inner term in
+    index_sorts e inner signature.first (Session.eval e inner term) sort;
+  let spelling = Session.text e name in
+  Session.fresh e name spelling Session.Definition;
+  let closed = Context.close inner term in
   let id =
-    Core.add_global e.core ~name:(qualified e spelling) ~type_:closed
+    Core.add_global e.core
+      ~name:(Session.qualified e spelling)
+      ~type_:closed
       ~type_value:(Core.eval e.core [] closed)
-      (Datatype
+      (Core.Datatype
          {
-           parameters = inner.level;
-           indices;
-           constructors = [||];
-           record = is_record;
-           eta = false;
-           projections = [||];
-           transport_parameters = [||];
-           irrelevant = [||];
-           positive = [||];
-           defined = false;
+           Core.parameters = inner.level;
+           Core.indices;
+           Core.constructors = [||];
+           Core.record = is_record;
+           Core.eta = false;
+           Core.projections = [||];
+           Core.transport_parameters = [||];
+           Core.irrelevant = [||];
+           Core.positive = [||];
+           Core.defined = false;
          })
   in
   if e.root then e.session.definitions <- e.session.definitions + 1;
-  Ids.replace e.session.datatype_sections id e.sections;
-  if e.compile_time > 0 then Ids.replace e.session.erased id ();
+  Session.Ids.replace e.session.datatype_sections id e.sections;
+  if e.compile_time > 0 then Session.Ids.replace e.session.erased id ();
   if deferred then e.deferred <- (id, mark, limit) :: e.deferred;
   (* An abstract datatype hides its constructors; an opaque block leaves it
      transparent. *)
-  if e.sealing = Sealing_abstract then seal e id;
-  Ids.replace e.session.generalized id (inner.level - ctx.level - written);
-  declare e spelling (global_entity id ctx.level 0);
+  if e.sealing = Session.Sealing_abstract then Session.seal e id;
+  Session.Ids.replace e.session.generalized id
+    (inner.level - ctx.Context.level - written);
+  Session.declare e spelling (Session.global_entity id ctx.level 0);
   ignore token;
   id
 
@@ -176,17 +180,19 @@ let untyped_parameters e (params : Parse.binding list) =
     (fun (binding : Parse.binding) ->
       match binding.names with
       | name :: _ when Option.is_some binding.type_ ->
-          fail e name ("unexpected type signature for parameter " ^ text e name)
+          Session.fail e name
+            ("unexpected type signature for parameter " ^ Session.text e name)
       | name :: _ when binding.irrelevant || Option.is_some binding.erasure ->
-          fail e name
-            ("unexpected modality annotation in parameter " ^ text e name)
+          Session.fail e name
+            ("unexpected modality annotation in parameter "
+           ^ Session.text e name)
       | _ -> ())
     params
 
-let instantiate_parameters e (ctx : ctx) id =
-  let type_ = ref (Core.global e.core id).type_value in
-  for slot = 0 to ctx.level - 1 do
-    type_ := instantiate_pi e !type_ (slot_value ctx slot)
+let instantiate_parameters e (ctx : Session.ctx) id =
+  let type_ = ref (Core.global e.Session.core id).Core.type_value in
+  for slot = 0 to ctx.Context.level - 1 do
+    type_ := Session.instantiate_pi e !type_ (Context.slot_value ctx slot)
   done;
   !type_
 
@@ -195,23 +201,24 @@ let instantiate_parameters e (ctx : ctx) id =
    visibility, a hidden parameter that is not written is bound without a
    name, and every visible parameter must be written, by a name or [_]. *)
 let reopen_parameters e ctx id (params : Parse.binding list) token =
-  let info = Option.get (datatype_of e id) in
+  let info = Option.get (Session.datatype_of e id) in
   let names =
     List.concat_map
       (fun (binding : Parse.binding) ->
-        let visibility : visibility =
+        let visibility : Core.visibility =
           match binding.visibility with
-          | Parse.Explicit -> Explicit
-          | Parse.Implicit -> Implicit
-          | Parse.Instance -> Instance
+          | Parse.Explicit -> Core.Explicit
+          | Parse.Implicit -> Core.Implicit
+          | Parse.Instance -> Core.Instance
         in
         let label =
           match binding.pattern with
-          | Some { form = Parse.Named (label, _); _ } -> Some (text e label)
+          | Some { form = Parse.Named (label, _); _ } ->
+              Some (Session.text e label)
           | _ -> None
         in
         List.map
-          (fun name -> (binder_spelling e name, visibility, label))
+          (fun name -> (Operators.binder_spelling e name, visibility, label))
           binding.names)
       params
   in
@@ -221,16 +228,17 @@ let reopen_parameters e ctx id (params : Parse.binding list) token =
   (* Parameters that came from generalizable variables keep those names; the
      names written here are for the parameters that were written there. *)
   let generalized =
-    Option.value ~default:0 (Ids.find_opt e.session.generalized id)
+    Option.value ~default:0
+      (Session.Ids.find_opt e.Session.session.generalized id)
   in
   let no_parameter label =
-    fail e token ("[NoParameterOfName] No parameter of name " ^ label)
+    Session.fail e token ("[NoParameterOfName] No parameter of name " ^ label)
   in
-  for position = ctx.level to info.parameters - 1 do
+  for position = ctx.Context.level to info.Core.parameters - 1 do
     match Core.force e.core !type_ with
-    | VPi (binder, domain, closure) ->
+    | Core.VPi (binder, domain, closure) ->
         let name =
-          if position - ctx.level < generalized then binder.name
+          if position - ctx.level < generalized then binder.Core.name
           else
             match !names with
             | (name, visibility, label) :: rest
@@ -241,54 +249,59 @@ let reopen_parameters e ctx id (params : Parse.binding list) token =
                    | Some label -> String.equal label binder.name ->
                 names := rest;
                 name
-            | _ when binder.visibility <> Explicit -> "_"
+            | _ when binder.visibility <> Core.Explicit -> "_"
             | (_, _, Some label) :: _ -> no_parameter label
             | _ ->
-                fail e token
+                Session.fail e token
                   (Printf.sprintf
                      "[ExpectedBindingForParameter] Expected binding for \
                       parameter %s : %s"
-                     binder.name (show e !inner domain))
+                     binder.name
+                     (Session.show e !inner domain))
         in
-        let variable = VRigid (!inner.level, []) in
-        inner := bind e !inner (if name = "_" then "" else name) binder domain;
+        let variable = Core.VRigid (!inner.Context.level, []) in
+        inner :=
+          Session.bind e !inner (if name = "_" then "" else name) binder domain;
         type_ := Core.instantiate e.core closure variable
-    | _ -> raise (Internal "datatype parameter telescope")
+    | _ -> raise (Core.Internal "datatype parameter telescope")
   done;
   (match !names with
   | [] -> ()
   | (_, _, Some label) :: _ -> no_parameter label
-  | _ -> fail e token "too many parameters in this definition");
+  | _ -> Session.fail e token "too many parameters in this definition");
   !inner
 
-let data_sort e (inner : ctx) id =
+let data_sort e (inner : Session.ctx) id =
   (* The datatype's sort, as a value over its parameters. *)
-  let info = Option.get (datatype_of e id) in
+  let info = Option.get (Session.datatype_of e id) in
   let type_ = ref (instantiate_parameters e inner id) in
-  let level = ref inner.level in
-  for _ = 1 to info.indices do
-    type_ := instantiate_pi e !type_ (VRigid (!level, []));
+  let level = ref inner.Context.level in
+  for _ = 1 to info.Core.indices do
+    type_ := Session.instantiate_pi e !type_ (Core.VRigid (!level, []));
     incr level
   done;
   let drop_indices sort =
-    let term = Core.quote e.core !level sort in
+    let term = Core.quote e.Session.core !level sort in
     let rec dummies count env =
       if count = 0 then env else dummies (count - 1) (Core.zero_level :: env)
     in
     Core.eval e.core (dummies info.indices inner.env) term
   in
   match Core.force e.core !type_ with
-  | VSort (VUniverse sort) -> VUniverse (drop_indices sort)
-  | VSort (VProposition sort) -> VProposition (drop_indices sort)
-  | VSort (VStrict sort) -> VStrict (drop_indices sort)
-  | VSort ((VOmega _ | VProposition_omega _ | VStrict_omega _) as sort) -> sort
-  | _ -> raise (Internal "datatype sort")
+  | Core.VSort (Core.VUniverse sort) -> Core.VUniverse (drop_indices sort)
+  | Core.VSort (Core.VProposition sort) -> Core.VProposition (drop_indices sort)
+  | Core.VSort (Core.VStrict sort) -> Core.VStrict (drop_indices sort)
+  | Core.VSort
+      ((Core.VOmega _ | Core.VProposition_omega _ | Core.VStrict_omega _) as
+       sort) ->
+      sort
+  | _ -> raise (Core.Internal "datatype sort")
 
 let existing_datatype e name =
-  match Scope.find e.scope (text e name) with
-  | Some { entity = Global { id; _ }; _ } -> (
-      match datatype_of e id with
-      | Some info when not info.defined -> Some id
+  match Scope.find e.Session.scope (Session.text e name) with
+  | Some { entity = Session.Global { id; _ }; _ } -> (
+      match Session.datatype_of e id with
+      | Some info when not info.Core.defined -> Some id
       | _ -> None)
   | _ -> None
 
@@ -297,36 +310,41 @@ let existing_datatype e name =
    constructor's own indices fix, as [n] in [_∷_ {n} x xs], are determined
    by its other arguments and are skipped. Repeated fields, parameters
    and arbitrary applications require more than this first-order criterion. *)
-let linear_index_fields e data (info : datatype) fields type_ =
-  if info.indices = 0 then None
+let linear_index_fields e data (info : Core.datatype) fields type_ =
+  if info.Core.indices = 0 then None
   else
     let seen = Array.make fields false in
-    let rec target = function Pi (_, _, body) -> target body | term -> term in
+    let rec target = function
+      | Core.Pi (_, _, body) -> target body
+      | term -> term
+    in
     let rec application term args =
       match term with
-      | App (fn, arg) -> application fn (arg :: args)
+      | Core.App (fn, arg) -> application fn (arg :: args)
       | _ -> (term, args)
     in
     let rec linear term =
-      Core.tick e.core;
+      Core.tick e.Session.core;
       match application term [] with
-      | Var index, [] when index < fields && not seen.(index) ->
+      | Core.Var index, [] when index < fields && not seen.(index) ->
           seen.(index) <- true;
           true
-      | Lit (Nat _ | Wide_nat _), [] -> true
-      | Con id, arguments -> (
-          let constructor = constructor_of e id in
+      | Core.Lit (Core.Nat _ | Core.Wide_nat _), [] -> true
+      | Core.Con id, arguments -> (
+          let constructor = Session.constructor_of e id in
           let count = List.length arguments in
           let forced position =
-            match constructor.index_fields with
+            match constructor.Core.index_fields with
             | Some fields when Array.length fields = count ->
                 fields.(count - 1 - position)
             | _ -> false
           in
-          match datatype_of e constructor.datatype with
-          | Some { record = false; indices; _ } ->
+          match Session.datatype_of e constructor.datatype with
+          | Some { Core.record = false; Core.indices; _ } ->
               (indices = 0 || Option.is_some constructor.index_fields)
-              && (not (Ids.mem e.session.higher_inductive constructor.datatype))
+              && (not
+                    (Session.Ids.mem e.session.higher_inductive
+                       constructor.datatype))
               && count = constructor.fields
               && List.for_all Fun.id
                    (List.mapi
@@ -340,17 +358,17 @@ let linear_index_fields e data (info : datatype) fields type_ =
        successors. Only strip at an index root, never as a constructor
        argument. Reuse the linearity check across all indices. *)
     let index = function
-      | App (Def _, _) as term when Sizes.active e -> (
+      | Core.App (Core.Def _, _) as term when Sizes.active e -> (
           match Sizes.size_index e term with
-          | Some field -> linear (Var field)
+          | Some field -> linear (Core.Var field)
           | None -> false)
       | term -> linear term
     in
     let head, arguments = application (target type_) [] in
-    let indices = drop info.parameters arguments in
+    let indices = Context.drop info.parameters arguments in
     (* The four arguments of PathP are never datatype indices. *)
     if
-      head = Def data
+      head = Core.Def data
       && List.length indices = info.indices
       && List.for_all index indices
     then Some seen
@@ -359,17 +377,17 @@ let linear_index_fields e data (info : datatype) fields type_ =
 (* Test a path defined by interval clauses (such as refl) or by
    lambdas at fresh interior coordinates until we reach a point. *)
 let rec constant_face e data slot type_ value =
-  Core.tick e.core;
-  match path_type e type_ with
+  Core.tick e.Session.core;
+  match Session.path_type e type_ with
   | None -> (
       match Core.force e.core value with
-      | VCon (id, []) ->
-          let info = constructor_of e id in
-          info.datatype = data && info.fields = 0
+      | Core.VCon (id, []) ->
+          let info = Session.constructor_of e id in
+          info.Core.datatype = data && info.fields = 0
       | _ -> false)
   | Some (level, family, x, y) -> (
-      let point = VRigid (slot, []) in
-      match builtin e "PATHAPPLY" with
+      let point = Core.VRigid (slot, []) in
+      match Session.builtin e "PATHAPPLY" with
       | None -> false
       | Some apply ->
           let value =
@@ -381,10 +399,11 @@ let rec constant_face e data slot type_ value =
 (* A successor prefix preserves the dependency of its tail. Require
    the tail itself to be a field bound before the first interval. *)
 let rec fixed_natural e ~first ~limit value =
-  Core.tick e.core;
+  Core.tick e.Session.core;
   match Core.force e.core value with
-  | VRigid (i, []) -> first <= i && i < limit
-  | VCon (c, [ n ]) when c = e.core.nat_suc -> fixed_natural e ~first ~limit n
+  | Core.VRigid (i, []) -> first <= i && i < limit
+  | Core.VCon (c, [ n ]) when c = e.core.nat_suc ->
+      fixed_natural e ~first ~limit n
   | _ -> false
 
 (* Positivity inspects the two outer boundaries. Inside the family
@@ -392,24 +411,24 @@ let rec fixed_natural e ~first ~limit value =
    The signature checker has already compared the four corners. *)
 let constructor_square e data ~first slot family left right x y =
   let earlier constructor args =
-    let info = constructor_of e constructor in
-    info.datatype = data && List.compare_length_with args info.fields = 0
+    let info = Session.constructor_of e constructor in
+    info.Core.datatype = data && List.compare_length_with args info.fields = 0
   in
   let boundary name value =
-    match Core.force e.core value with
-    | VCon (id, args) -> (slot <> 0 || args = []) && earlier id args
+    match Core.force e.Session.core value with
+    | Core.VCon (id, args) -> (slot <> 0 || args = []) && earlier id args
     | _ when slot <> 0 -> false
     | _ -> (
-        match builtin e name with
+        match Session.builtin e name with
         | Some side ->
             constant_face e data slot
-              (Core.apply e.core family (VDef (side, [])))
+              (Core.apply e.core family (Core.VDef (side, [])))
               value
         | None -> false)
   in
   let point value =
     match Core.force e.core value with
-    | VCon (id, args) ->
+    | Core.VCon (id, args) ->
         earlier id args && Indices.square_fields e ~first ~limit:slot args
     | _ -> false
   in
@@ -420,7 +439,7 @@ let constructor_square e data ~first slot family left right x y =
     let fixed arg =
       Core.tick e.core;
       match Core.force e.core arg with
-      | VRigid (i, ([] | [ EProj _ ])) when i < first -> true
+      | Core.VRigid (i, ([] | [ Core.EProj _ ])) when i < first -> true
       | arg -> fixed_natural e ~first ~limit:slot arg
     in
     let rec fields moving = function
@@ -428,7 +447,7 @@ let constructor_square e data ~first slot family left right x y =
       | arg :: rest -> (
           Core.tick e.core;
           match Core.force e.core arg with
-          | VCon (id, args) when earlier id args ->
+          | Core.VCon (id, args) when earlier id args ->
               if List.for_all fixed args then fields moving rest else None
           | arg when fixed arg -> fields moving rest
           | arg
@@ -438,7 +457,7 @@ let constructor_square e data ~first slot family left right x y =
           | _ -> None)
     in
     match Core.force e.core value with
-    | VCon (id, args) when earlier id args -> fields false args
+    | Core.VCon (id, args) when earlier id args -> fields false args
     | _ -> None
   in
   let x_line = Indices.line_side e data ~first ~limit:slot x
@@ -457,34 +476,36 @@ let constructor_square e data ~first slot family left right x y =
    may occur in the faces hidden inside the path family. *)
 let constructor_cube e data slot left right edge x y =
   let fixed value =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match Core.force e.core value with
-    | VRigid (i, ([] | [ EProj _ ])) -> i < slot
+    | Core.VRigid (i, ([] | [ Core.EProj _ ])) -> i < slot
     | _ -> false
   in
   let earlier id args =
-    let info = constructor_of e id in
-    info.datatype = data
+    let info = Session.constructor_of e id in
+    info.Core.datatype = data
     && List.compare_length_with args info.fields = 0
     && List.for_all fixed args
   in
   let face value =
     match Core.force e.core value with
-    | VCon (id, args) -> earlier id args
+    | Core.VCon (id, args) -> earlier id args
     | _ -> false
   in
   let side value =
     match Core.path_constructor e.core (Core.force e.core value) with
-    | Some (id, VRigid (i, []) :: args, Line_faces _) ->
+    | Some (id, Core.VRigid (i, []) :: args, Core.Line_faces _) ->
         i = slot && earlier id args
     | _ -> face value
   in
   if face left && face right && side x && side y then
-    match path_type e (Core.apply e.core edge (VRigid (slot + 1, []))) with
+    match
+      Session.path_type e (Core.apply e.core edge (Core.VRigid (slot + 1, [])))
+    with
     | Some (_, family, a, b) when face a && face b -> (
-        let carrier = Core.apply e.core family (VRigid (slot + 2, [])) in
+        let carrier = Core.apply e.core family (Core.VRigid (slot + 2, [])) in
         match Core.force e.core carrier with
-        | VDef (id, _) when id = data -> Some carrier
+        | Core.VDef (id, _) when id = data -> Some carrier
         | _ -> None)
     | _ -> None
   else None
@@ -495,43 +516,47 @@ let data e ctx token name params signature constructors =
     | Some signature, None ->
         let id = data_header e ctx token name params signature in
         (id, reopen_parameters e ctx id params token)
-    | Some _, Some id when List.mem id e.headers ->
+    | Some _, Some id when List.mem id e.Session.headers ->
         (* A mutual block declared this header ahead of the declaration. *)
         e.headers <- List.filter (fun other -> other <> id) e.headers;
         (id, reopen_parameters e ctx id params token)
-    | Some _, Some _ -> fail e name ("duplicate definition of " ^ text e name)
+    | Some _, Some _ ->
+        Session.fail e name ("duplicate definition of " ^ Session.text e name)
     | None, Some id ->
         untyped_parameters e params;
         (id, reopen_parameters e ctx id params token)
     | None, None ->
-        fail e name ("the datatype " ^ text e name ^ " has no signature")
+        Session.fail e name
+          ("the datatype " ^ Session.text e name ^ " has no signature")
   in
   match constructors with
   | None ->
       (* A signature alone: the constructors must follow in this block. *)
-      if not (is_pending e id) then e.pending <- (id, name) :: e.pending
+      if not (Session.is_pending e id) then e.pending <- (id, name) :: e.pending
   | Some constructors ->
       e.pending <- List.filter (fun (other, _) -> other <> id) e.pending;
-      let info = Option.get (datatype_of e id) in
-      if info.record then fail e name "a record cannot be defined as a datatype";
+      let info = Option.get (Session.datatype_of e id) in
+      if info.Core.record then
+        Session.fail e name "a record cannot be defined as a datatype";
       let sort = data_sort e inner id in
       let pending_sorts = ref [] in
       let check_constructor_sort ~defer origin constructor_sort =
-        if not (Core.sort_leq e.core inner.level constructor_sort sort) then
+        if not (Core.sort_leq e.core inner.Context.level constructor_sort sort)
+        then
           if
             defer
             && List.exists (fun (other, _, _) -> other = id) e.deferred
-            && (sort_has_meta e inner.level constructor_sort
-               || sort_has_meta e inner.level sort)
+            && (Session.sort_has_meta e inner.level constructor_sort
+               || Session.sort_has_meta e inner.level sort)
           then pending_sorts := (origin, constructor_sort) :: !pending_sorts
           else
-            fail e origin
+            Session.fail e origin
               "this constructor does not fit in the universe of its datatype"
       in
       let ids = ref [] in
       let count = ref 0 in
       let names = ref [] in
-      let spellings = ref (Spellings.of_list []) in
+      let spellings = ref (Session.Spellings.of_list []) in
       let origins = ref [] in
       let written = ref [] in
       let instance_names = instance_constructors constructors in
@@ -551,12 +576,12 @@ let data e ctx token name params signature constructors =
                   (* A higher inductive type: a constructor whose type
                      names an earlier constructor, or builds a path. *)
                   let higher_inductive () =
-                    unsupported e constructor_name
+                    Session.unsupported e constructor_name
                       "higher inductive types (path constructors)"
                   in
                   let signature () =
                     let earlier token =
-                      List.mem (text e token) !names
+                      List.mem (Session.text e token) !names
                       && Lex.kind e.tokens token = Lex.Name
                     in
                     let rec mentions token =
@@ -569,7 +594,7 @@ let data e ctx token name params signature constructors =
                         e inner type_
                     with
                     | result -> result
-                    | exception (Error _ as error)
+                    | exception (Session.Error _ as error)
                       when Options.cubical e.options <> `None
                            && mentions type_.first ->
                         ignore error;
@@ -583,22 +608,23 @@ let data e ctx token name params signature constructors =
                            Include their domains in the universe check. *)
                         try (term, Kernel.core_sort e inner term)
                         with Kernel.Ill_typed reason ->
-                          fail e constructor_name
+                          Session.fail e constructor_name
                             ("the constructor type is not well-formed after \
                               generalization: " ^ reason))
                   in
-                  let value = eval e inner term in
+                  let value = Session.eval e inner term in
                   let rec peel level fields type_ =
                     match Core.force e.core type_ with
-                    | VPi (_, _, closure) ->
+                    | Core.VPi (_, _, closure) ->
                         peel (level + 1) (fields + 1)
-                          (Core.instantiate e.core closure (VRigid (level, [])))
-                    | VDef (target, spine) when target = id ->
-                        let arguments = arguments_of_spine spine in
+                          (Core.instantiate e.core closure
+                             (Core.VRigid (level, [])))
+                    | Core.VDef (target, spine) when target = id ->
+                        let arguments = Session.arguments_of_spine spine in
                         List.iteri
                           (fun slot argument ->
                             if slot < info.parameters then
-                              let parameter = slot_value inner slot in
+                              let parameter = Context.slot_value inner slot in
                               if
                                 not
                                   (Core.convertible e.core level argument
@@ -606,20 +632,20 @@ let data e ctx token name params signature constructors =
                                   || Core.try_equate e.core level argument
                                        parameter)
                               then
-                                fail e type_position
+                                Session.fail e type_position
                                   "a constructor must target its datatype \
                                    applied to the declared parameters")
                           arguments;
                         fields
-                    | other when path_type e other <> None -> (
+                    | other when Session.path_type e other <> None -> (
                         (* Examine the family at a fresh point, not just
                            at its endpoints. Only a constant application
                            of the declared type is a target here. *)
                         let _, family, left, right =
-                          Option.get (path_type e other)
+                          Option.get (Session.path_type e other)
                         in
                         let field_endpoint = function
-                          | VRigid (slot, []) ->
+                          | Core.VRigid (slot, []) ->
                               slot >= inner.level && slot < level
                           | _ -> false
                         in
@@ -631,9 +657,11 @@ let data e ctx token name params signature constructors =
                           let rec visit pending value =
                             Core.tick e.core;
                             match Core.force e.core value with
-                            | VCon (constructor, fields) ->
-                                let point = constructor_of e constructor in
-                                point.datatype = id
+                            | Core.VCon (constructor, fields) ->
+                                let point =
+                                  Session.constructor_of e constructor
+                                in
+                                point.Core.datatype = id
                                 && List.compare_length_with fields point.fields
                                    = 0
                                 && ((not corner)
@@ -642,12 +670,12 @@ let data e ctx token name params signature constructors =
                                    | [ child ] -> visit pending child
                                    | _ -> next (List.rev_append fields pending)
                                    )
-                            | VRigid (slot, [ EProj _ ])
+                            | Core.VRigid (slot, [ Core.EProj _ ])
                               when corner && slot < inner.level ->
                                 (* A projection of a datatype parameter is
                                    fixed before any path coordinate opens. *)
                                 next pending
-                            | VRigid (slot, EApp arg :: projections)
+                            | Core.VRigid (slot, Core.EApp arg :: projections)
                               when Indices.field_access ~corner projections ->
                                 Indices.applied_field e ~corner
                                   ~first:inner.level ~limit:level slot arg
@@ -661,14 +689,14 @@ let data e ctx token name params signature constructors =
                         in
                         let rec open_path depth family left right =
                           let target =
-                            Core.apply e.core family (VRigid (depth, []))
+                            Core.apply e.core family (Core.VRigid (depth, []))
                           in
                           match Core.force e.core target with
-                          | VPi
+                          | Core.VPi
                               ( {
-                                  visibility = Explicit;
-                                  irrelevant = false;
-                                  erased = false;
+                                  Core.visibility = Core.Explicit;
+                                  Core.irrelevant = false;
+                                  Core.erased = false;
                                   _;
                                 },
                                 _,
@@ -678,19 +706,19 @@ let data e ctx token name params signature constructors =
                                       (Core.free_in 0
                                          (Core.quote e.core (depth + 1) target))
                             ->
-                              let arg = VRigid (depth + 1, []) in
+                              let arg = Core.VRigid (depth + 1, []) in
                               let point fn =
                                 match
                                   Core.force e.core (Core.apply e.core fn arg)
                                 with
-                                | VCon _ as pt -> endpoint ~corner:false pt
+                                | Core.VCon _ as pt -> endpoint ~corner:false pt
                                 | _ -> false
                               in
                               if not (point left && point right) then
                                 higher_inductive ();
                               (depth + 2, Core.instantiate e.core body arg)
                           | _ -> (
-                              match path_type e target with
+                              match Session.path_type e target with
                               | None ->
                                   if
                                     not
@@ -709,7 +737,7 @@ let data e ctx token name params signature constructors =
                                 ->
                                   ( depth + 2,
                                     Core.apply e.core edge
-                                      (VRigid (depth + 1, [])) )
+                                      (Core.VRigid (depth + 1, [])) )
                               | Some (_, edge, x, y) -> (
                                   let cube =
                                     if
@@ -743,32 +771,33 @@ let data e ctx token name params signature constructors =
                                       then
                                         ( depth + 2,
                                           Core.apply e.core edge
-                                            (VRigid (depth + 1, [])) )
+                                            (Core.VRigid (depth + 1, [])) )
                                       else higher_inductive ()))
                         in
                         let level, target = open_path level family left right in
                         match Core.force e.core target with
-                        | VDef (data, spine) when data = id ->
+                        | Core.VDef (data, spine) when data = id ->
                             (* A field bound before the first interval stays
                                fixed, including under a parameter application.
                                Keep the whole application for index unification.
                                The parameter need not be injective. *)
                             (if info.indices > 0 then
                                let indices =
-                                 drop info.parameters (arguments_of_spine spine)
+                                 Context.drop info.parameters
+                                   (Session.arguments_of_spine spine)
                                in
                                (* Projections do not introduce a coordinate.
                                   Each application must still use a bare
                                   field bound before the path. *)
                                let fixed = function
-                                 | VRigid (slot, (_ :: _ as spine))
+                                 | Core.VRigid (slot, (_ :: _ as spine))
                                    when slot < inner.level ->
                                      List.for_all
                                        (fun elim ->
                                          Core.tick e.core;
                                          match elim with
-                                         | EProj _ -> true
-                                         | EApp field ->
+                                         | Core.EProj _ -> true
+                                         | Core.EApp field ->
                                              field_endpoint
                                                (Core.force e.core field))
                                        spine
@@ -781,43 +810,48 @@ let data e ctx token name params signature constructors =
                                  <> 0
                                  || not (List.for_all fixed indices)
                                then higher_inductive ());
-                            Ids.replace e.session.higher_inductive id ();
+                            Session.Ids.replace e.session.higher_inductive id ();
                             peel level fields target
                         | _ -> higher_inductive ())
                     | other ->
-                        fail e type_position
-                          ("a constructor must build " ^ text e name ^ ", not "
-                          ^ render_term e (generic_names level)
+                        Session.fail e type_position
+                          ("a constructor must build " ^ Session.text e name
+                         ^ ", not "
+                          ^ Session.render_term e
+                              (Context.generic_names level)
                               (Core.quote e.core level other))
                   and type_position = type_.first in
                   (* The result fixes any omitted datatype parameters, which
                      may still occur in the type of an inferred field. *)
                   let fields = peel inner.level 0 value in
-                  finish_declaration e mark;
+                  Metas.finish_declaration e mark;
                   check_constructor_sort ~defer:true type_.first
                     constructor_sort;
-                  let spelling = text e constructor_name in
-                  if Spellings.mem spelling !spellings then
-                    fail e constructor_name ("duplicate constructor " ^ spelling);
-                  fresh e constructor_name spelling Constructor;
+                  let spelling = Session.text e constructor_name in
+                  if Session.Spellings.mem spelling !spellings then
+                    Session.fail e constructor_name
+                      ("duplicate constructor " ^ spelling);
+                  Session.fresh e constructor_name spelling Session.Constructor;
                   origins := type_.first :: !origins;
-                  let type_ = quote e inner value in
+                  let type_ = Session.quote e inner value in
                   let index_fields =
                     linear_index_fields e id info fields type_
                   in
-                  let closed = close_hidden inner type_ in
-                  written := (close_hidden inner term, locals) :: !written;
+                  let closed = Context.close_hidden inner type_ in
+                  written :=
+                    (Context.close_hidden inner term, locals) :: !written;
                   let constructor =
-                    Core.add_global e.core ~name:(qualified e spelling)
+                    Core.add_global e.core
+                      ~name:(Session.qualified e spelling)
                       ~type_:closed
                       ~type_value:(Core.eval e.core [] closed)
-                      (Constructor
+                      (Core.Constructor
                          {
-                           datatype = id;
-                           ordinal = !count;
-                           parameters = inner.level;
-                           fields;
-                           index_fields;
+                           Core.datatype = id;
+                           Core.ordinal = !count;
+                           Core.parameters = inner.level;
+                           Core.fields;
+                           Core.index_fields;
                          })
                   in
                   if e.root then
@@ -828,22 +862,23 @@ let data e ctx token name params signature constructors =
                        overloads local until positivity has been checked. *)
                      let entry =
                        Scope.entry
-                         (plain_constructors [ constructor ])
-                         (pending_fixity e spelling)
+                         (Session.plain_constructors [ constructor ])
+                         (Session.pending_fixity e spelling)
                      in
                      e.scope <-
                        Scope.add e.scope spelling
-                         (add_overloads entry (Scope.find e.scope spelling)));
+                         (Session.add_overloads entry
+                            (Scope.find e.scope spelling)));
                   if Option.is_some erasure || e.compile_time > 0 then
-                    Ids.replace e.session.erased constructor ();
+                    Session.Ids.replace e.session.erased constructor ();
                   if List.mem constructor_name instance_names then
                     instances := (constructor_name, constructor) :: !instances;
                   incr count;
                   names := spelling :: !names;
-                  spellings := Spellings.add spelling !spellings)
+                  spellings := Session.Spellings.add spelling !spellings)
                 constructor_names
           | _ ->
-              fail e declaration.token
+              Session.fail e declaration.token
                 "only constructor signatures can appear in a datatype")
         (flatten_instances constructors);
       if cubical then e.scope <- outer_scope;
@@ -861,7 +896,7 @@ let data e ctx token name params signature constructors =
        in
        e.deferred <- others;
        if own <> [] then (
-         finish_declaration e (Core.meta_count e.core)
+         Metas.finish_declaration e (Core.meta_count e.core)
            ~also:(List.map (fun (_, first, last) -> (first, last)) own);
          if info.indices > 0 && Options.without_k e.options then
            let origin =
@@ -881,17 +916,18 @@ let data e ctx token name params signature constructors =
           (fun space name constructor ->
             Scope.add space name
               (Scope.entry
-                 (plain_constructors [ constructor ])
-                 (pending_fixity e name)))
+                 (Session.plain_constructors [ constructor ])
+                 (Session.pending_fixity e name)))
           (Scope.empty ()) names ids
-        |> fun space -> Scope.identify space (qualified e (text e name))
+        |> fun space ->
+        Scope.identify space (Session.qualified e (Session.text e name))
       in
       List.iter2
         (fun name constructor ->
-          declare e name (plain_constructors [ constructor ]))
+          Session.declare e name (Session.plain_constructors [ constructor ]))
         names ids;
-      let space = Scope.name_module space (text e name) in
-      e.scope <- Scope.add_module e.scope [ text e name ] space;
+      let space = Scope.name_module space (Session.text e name) in
+      e.scope <- Scope.add_module e.scope [ Session.text e name ] space;
       if not e.private_ then
-        e.exports <- Scope.add_module e.exports [ text e name ] space;
+        e.exports <- Scope.add_module e.exports [ Session.text e name ] space;
       Positivity.close e

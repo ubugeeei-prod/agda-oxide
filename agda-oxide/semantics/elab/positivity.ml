@@ -1,6 +1,3 @@
-open Core
-open Session
-
 (* Strict positivity, as Agda 2.8.0 checks it for a mutual group
    ([Agda.TypeChecking.Positivity]). Every datatype and record completed
    while some declaration of the group is still open joins the group, and
@@ -21,28 +18,28 @@ open Session
    [plus] combines alternative walks and [times] the edges of a walk. *)
 let plus left right =
   match (left, right) with
-  | Mixed, _ | _, Mixed -> Mixed
-  | Unused, other | other, Unused -> other
-  | Just_neg, Just_neg -> Just_neg
-  | Just_neg, _ | _, Just_neg -> Mixed
-  | Guard_pos, other | other, Guard_pos -> other
-  | Strict_pos, other | other, Strict_pos -> other
-  | Just_pos, Just_pos -> Just_pos
+  | Session.Mixed, _ | _, Session.Mixed -> Session.Mixed
+  | Session.Unused, other | other, Session.Unused -> other
+  | Session.Just_neg, Session.Just_neg -> Session.Just_neg
+  | Session.Just_neg, _ | _, Session.Just_neg -> Session.Mixed
+  | Session.Guard_pos, other | other, Session.Guard_pos -> other
+  | Session.Strict_pos, other | other, Session.Strict_pos -> other
+  | Session.Just_pos, Session.Just_pos -> Session.Just_pos
 
 let times left right =
   match (left, right) with
-  | Unused, _ | _, Unused -> Unused
-  | Mixed, _ | _, Mixed -> Mixed
-  | Just_neg, Just_neg -> Just_pos
-  | Just_neg, _ | _, Just_neg -> Just_neg
-  | Just_pos, _ | _, Just_pos -> Just_pos
-  | Guard_pos, _ | _, Guard_pos -> Guard_pos
-  | Strict_pos, Strict_pos -> Strict_pos
+  | Session.Unused, _ | _, Session.Unused -> Session.Unused
+  | Session.Mixed, _ | _, Session.Mixed -> Session.Mixed
+  | Session.Just_neg, Session.Just_neg -> Session.Just_pos
+  | Session.Just_neg, _ | _, Session.Just_neg -> Session.Just_neg
+  | Session.Just_pos, _ | _, Session.Just_pos -> Session.Just_pos
+  | Session.Guard_pos, _ | _, Session.Guard_pos -> Session.Guard_pos
+  | Session.Strict_pos, Session.Strict_pos -> Session.Strict_pos
 
 (* Not strictly positive: upstream's [o <= JustPos]. *)
 let not_strictly_positive = function
-  | Mixed | Just_neg | Just_pos -> true
-  | Strict_pos | Guard_pos | Unused -> false
+  | Session.Mixed | Session.Just_neg | Session.Just_pos -> true
+  | Session.Strict_pos | Session.Guard_pos | Session.Unused -> false
 
 (* Where an occurrence stands, for diagnostics: upstream's [Where]. *)
 type where_ =
@@ -61,7 +58,7 @@ type where_ =
 (* What a variable of a scanned definition stands for: one of its
    arguments, a value bound in its case tree, which occurs wherever the
    variable does, or nothing that the graph tracks. *)
-type entry = Argument of int | Alias of term * entry list * int | Other
+type entry = Argument of int | Alias of Core.term * entry list * int | Other
 
 (* An edge of the graph. [before] and [after] are upstream's [OccursWhere]
    halves, innermost first: where the occurrence stands before and after
@@ -70,7 +67,7 @@ type entry = Argument of int | Alias of term * entry list * int | Other
 type edge = {
   source : int;
   target : int;
-  mutable label : occurrence;
+  mutable label : Session.occurrence;
   mutable before : where_ list;
   mutable after : where_ list;
   mutable site : int;
@@ -95,7 +92,7 @@ type graph = {
    passes through it. *)
 type at = {
   target : int;
-  known : occurrence;
+  known : Session.occurrence;
   unresolved : (int * int) list;
   trail_before : where_ list;
   trail_after : where_ list;
@@ -126,27 +123,27 @@ let merge edge label before after site =
     edge.site <- site
   in
   match (edge.label, label) with
-  | Mixed, _ -> ()
-  | _, Mixed -> take ()
-  | _, Unused -> ()
-  | Unused, _ -> take ()
-  | Just_neg, Just_neg -> ()
-  | _, Just_neg ->
+  | Session.Mixed, _ -> ()
+  | _, Session.Mixed -> take ()
+  | _, Session.Unused -> ()
+  | Session.Unused, _ -> take ()
+  | Session.Just_neg, Session.Just_neg -> ()
+  | _, Session.Just_neg ->
       take ();
-      edge.label <- Mixed
-  | Just_neg, _ -> edge.label <- Mixed
-  | _, Just_pos -> take ()
-  | Just_pos, _ -> ()
-  | _, Strict_pos -> take ()
-  | Strict_pos, _ -> ()
-  | Guard_pos, Guard_pos -> ()
+      edge.label <- Session.Mixed
+  | Session.Just_neg, _ -> edge.label <- Session.Mixed
+  | _, Session.Just_pos -> take ()
+  | Session.Just_pos, _ -> ()
+  | _, Session.Strict_pos -> take ()
+  | Session.Strict_pos, _ -> ()
+  | Session.Guard_pos, Session.Guard_pos -> ()
 
 let keep at where_ = { at with trail_after = where_ :: at.trail_after }
 
 let mixed at where_ =
   {
     at with
-    known = Mixed;
+    known = Session.Mixed;
     unresolved = [];
     trail_after = where_ :: at.trail_after;
   }
@@ -170,12 +167,12 @@ let retarget at target known where_ =
 
 (* A datatype guards its arguments; a record or a function does not. *)
 let guarding e id =
-  match datatype_of e id with
-  | Some { record = false; _ } -> Guard_pos
-  | _ -> Strict_pos
+  match Session.datatype_of e id with
+  | Some { Core.record = false; _ } -> Session.Guard_pos
+  | _ -> Session.Strict_pos
 
 let projection_owner e id =
-  match Ids.find_opt e.session.fields id with
+  match Session.Ids.find_opt e.Session.session.fields id with
   | Some (owner, _) -> Some owner
   | None -> None
 
@@ -183,30 +180,31 @@ let projection_owner e id =
    counted as they stand; only what follows them is evaluated, in case it
    unfolds to more. *)
 let arity e id =
-  let core = e.core in
+  let core = e.Session.core in
   let rec semantic level value =
     Core.tick core;
     match Core.force core value with
-    | VPi (_, _, closure) ->
+    | Core.VPi (_, _, closure) ->
         semantic (level + 1)
-          (Core.instantiate core closure (VRigid (level, [])))
+          (Core.instantiate core closure (Core.VRigid (level, [])))
     | _ -> level
   in
   let rec syntactic level env term =
     Core.tick core;
     match term with
-    | Pi (_, _, body) -> syntactic (level + 1) (VRigid (level, []) :: env) body
+    | Core.Pi (_, _, body) ->
+        syntactic (level + 1) (Core.VRigid (level, []) :: env) body
     | _ -> semantic level (Core.eval core env term)
   in
-  syntactic 0 [] (Core.global core id).type_
+  syntactic 0 [] (Core.global core id).Core.type_
 
 (* A function whose occurrences can be computed, with its case tree: it
    has a definition in scope and is not a projection, whose occurrences
    are fixed. *)
 let analysable_function e id =
-  let global = Core.global e.core id in
-  match global.definition with
-  | Function ({ tree = Some tree; _ } as fn)
+  let global = Core.global e.Session.core id in
+  match global.Core.definition with
+  | Core.Function ({ Core.tree = Some tree; _ } as fn)
     when (not global.sealed) && projection_owner e id = None ->
       Some (fn, tree)
   | _ -> None
@@ -217,42 +215,42 @@ let analysable e id = Option.is_some (analysable_function e id)
    written when the member keeps it, else the stored one. *)
 let constructor_type e written ordinal constructor =
   if ordinal < Array.length written then written.(ordinal)
-  else (Core.global e.core constructor).type_
+  else (Core.global e.Session.core constructor).Core.type_
 
 (* The definitions [term] mentions. *)
 let rec iter_defs (on_def : int -> unit) term =
   match term with
-  | Def id -> on_def id
-  | Var _ | Con _ | Meta _ | Lit _ | Sort _ -> ()
-  | Lam (_, body) -> iter_defs on_def body
-  | Pi (_, domain, codomain) ->
+  | Core.Def id -> on_def id
+  | Core.Var _ | Core.Con _ | Core.Meta _ | Core.Lit _ | Core.Sort _ -> ()
+  | Core.Lam (_, body) -> iter_defs on_def body
+  | Core.Pi (_, domain, codomain) ->
       iter_defs on_def domain;
       iter_defs on_def codomain
-  | App (fn, a) ->
+  | Core.App (fn, a) ->
       iter_defs on_def fn;
       iter_defs on_def a
-  | Proj (record, _, _) -> iter_defs on_def record
+  | Core.Proj (record, _, _) -> iter_defs on_def record
 
 (* The terms of a function's definition, and the field functions of a
    definition by copatterns. *)
-let iter_definition e id (on_term : term -> unit) =
+let iter_definition e id (on_term : Core.term -> unit) =
   let rec walk = function
-    | Body term -> on_term term
-    | Bind rest -> walk rest
-    | Bound (term, rest) ->
+    | Core.Body term -> on_term term
+    | Core.Bind rest -> walk rest
+    | Core.Bound (term, rest) ->
         on_term term;
         walk rest
-    | Split { branches; _ } ->
+    | Core.Split { branches; _ } ->
         Iarray.iter
           (function Some (_, subtree) -> walk subtree | None -> ())
           branches
-    | Split_literal { cases; fallback; _ } ->
+    | Core.Split_literal { cases; fallback; _ } ->
         Iarray.iter (fun (_, subtree) -> walk subtree) cases;
         walk fallback
-    | Unreachable -> ()
-    | Copattern { fields; _ } ->
+    | Core.Unreachable -> ()
+    | Core.Copattern { fields; _ } ->
         Iarray.iter
-          (fun field -> if field <> Core.erased then on_term (Def field))
+          (fun field -> if field <> Core.erased then on_term (Core.Def field))
           fields
   in
   Option.iter (fun (_, tree) -> walk tree) (analysable_function e id)
@@ -264,15 +262,17 @@ let iter_definition e id (on_term : term -> unit) =
 let rec forwarded_application core tree terms =
   Core.tick core;
   match (tree, terms) with
-  | Bind (Bind (Body (App (Var 1, Var 0)))), fn :: arg :: rest
-  | Bind (Bind (Body (App (Var 0, Var 1)))), arg :: fn :: rest ->
+  | ( Core.Bind (Core.Bind (Core.Body (Core.App (Core.Var 1, Core.Var 0)))),
+      fn :: arg :: rest )
+  | ( Core.Bind (Core.Bind (Core.Body (Core.App (Core.Var 0, Core.Var 1)))),
+      arg :: fn :: rest ) ->
       Some (Core.spine_view (arg :: rest) fn)
-  | Bind tree, _ :: rest -> forwarded_application core tree rest
+  | Core.Bind tree, _ :: rest -> forwarded_application core tree rest
   | _ -> None
 
 let rec constructor_head = function
-  | App (fn, _) -> constructor_head fn
-  | Con _ -> true
+  | Core.App (fn, _) -> constructor_head fn
+  | Core.Con _ -> true
   | _ -> false
 
 (* Agda's CompiledClause.Match returns a lambda for an underapplied
@@ -283,19 +283,19 @@ let rec constructor_head = function
    before the first datatype that is absent from the dependency graph. *)
 let partial_clause e g head args =
   let rec remaining tree args =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match (tree, args) with
-    | Bind (Body _), [] -> true
-    | Bind tree, _ :: rest -> remaining tree rest
+    | Core.Bind (Core.Body _), [] -> true
+    | Core.Bind tree, _ :: rest -> remaining tree rest
     | _ -> false
   in
   match head with
-  | Def id
+  | Core.Def id
     when id >= 0 && id < g.first_open
          && List.exists constructor_head args
          && Core.rewrite_rules_for e.core id = [] -> (
       match analysable_function e id with
-      | Some ({ builtin = None; _ }, tree) -> remaining tree args
+      | Some ({ Core.builtin = None; _ }, tree) -> remaining tree args
       | _ -> false)
   | _ -> false
 
@@ -304,20 +304,25 @@ let partial_clause e g head args =
    strictly positive, and anything without known occurrences, such as a postulate or an abstract definition
    outside its scope, uses them in arbitrary ways. *)
 let rec argument_occurrence e id i =
-  let global = Core.global e.core id in
-  if global.sealed then Mixed
-  else if global.definition = Primitive Path_apply then
+  let global = Core.global e.Session.core id in
+  if global.Core.sealed then Session.Mixed
+  else if global.definition = Core.Primitive Core.Path_apply then
     (* Agda's IApply carries the endpoints and the coordinate, but no
        level or family. The path itself is the head of the application. *)
-    match i with 0 | 1 -> Unused | 4 -> Strict_pos | _ -> Mixed
+    match i with
+    | 0 | 1 -> Session.Unused
+    | 4 -> Session.Strict_pos
+    | _ -> Session.Mixed
   else if
     match global.definition with
-    | Primitive (Kan (Homogeneous_composition, _)) -> i = 1 || i = 3 || i = 4
+    | Core.Primitive (Core.Kan (Core.Homogeneous_composition, _)) ->
+        i = 1 || i = 3 || i = 4
     | _ -> false
-  then Strict_pos
-  else if projection_owner e id <> None then if i = 0 then Strict_pos else Mixed
+  then Session.Strict_pos
+  else if projection_owner e id <> None then
+    if i = 0 then Session.Strict_pos else Session.Mixed
   else
-    let stored () = Ids.find_opt e.session.occurrences id in
+    let stored () = Session.Ids.find_opt e.session.occurrences id in
     let occurrences =
       match stored () with
       | Some occurrences -> Some occurrences
@@ -328,19 +333,19 @@ let rec argument_occurrence e id i =
     in
     match occurrences with
     | Some occurrences when i < Array.length occurrences -> occurrences.(i)
-    | _ -> Mixed
+    | _ -> Session.Mixed
 
 and resolve e at =
   List.fold_left
     (fun occurrence (id, i) ->
       match occurrence with
-      | Unused -> Unused
+      | Session.Unused -> Session.Unused
       | _ -> times occurrence (argument_occurrence e id i))
     at.known at.unresolved
 
 and emit e g source at =
   match resolve e at with
-  | Unused -> ()
+  | Session.Unused -> ()
   | label -> (
       let key = (source, at.target) in
       match Hashtbl.find_opt g.edges key with
@@ -359,15 +364,21 @@ and emit e g source at =
 (* The occurrences in [term], a part of the definition of [owner], under
    the variables [ctx] of which there are [size]. *)
 and scan e g owner ctx size at term =
-  Core.tick e.core;
+  Core.tick e.Session.core;
   match term with
-  | Pi (_, domain, codomain) ->
-      scan e g owner ctx size (factor at Just_neg Left_of_arrow) domain;
+  | Core.Pi (_, domain, codomain) ->
+      scan e g owner ctx size (factor at Session.Just_neg Left_of_arrow) domain;
       scan e g owner (Other :: ctx) (size + 1) at codomain
-  | Lam (_, body) -> scan e g owner (Other :: ctx) (size + 1) at body
-  | Sort _ | Lit _ -> ()
-  | App (App (App (App (App (App (Def id, _), _), left), right), path), point)
-    when (Core.global e.core id).definition = Primitive Path_apply
+  | Core.Lam (_, body) -> scan e g owner (Other :: ctx) (size + 1) at body
+  | Core.Sort _ | Core.Lit _ -> ()
+  | Core.App
+      ( Core.App
+          ( Core.App
+              (Core.App (Core.App (Core.App (Core.Def id, _), _), left), right),
+            path ),
+        point )
+    when (Core.global e.core id).Core.definition
+         = Core.Primitive Core.Path_apply
          && constructor_head path ->
       (* Agda represents this as IApply on the constructor. The hidden
          level and family annotate the elimination. Inspect the constructor
@@ -376,7 +387,8 @@ and scan e g owner ctx size at term =
       scan e g owner ctx size at left;
       scan e g owner ctx size at right;
       scan e g owner ctx size at point
-  | Var _ | Def _ | Con _ | Meta _ | App _ | Proj _ ->
+  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.App _
+  | Core.Proj _ ->
       let head, arguments = Core.spine_view [] term in
       if at.site >= 0 && partial_clause e g head arguments then (
         let depth = Core.depth e.core in
@@ -387,10 +399,10 @@ and scan e g owner ctx size at term =
             let env =
               List.init size (fun i ->
                   Core.tick e.core;
-                  VRigid (size - i - 1, []))
+                  Core.VRigid (size - i - 1, []))
             in
             let fn = Core.eval e.core env term in
-            let body = Core.apply e.core fn (VRigid (size, [])) in
+            let body = Core.apply e.core fn (Core.VRigid (size, [])) in
             scan e g owner (Other :: ctx) (size + 1) at
               (Core.quote e.core (size + 1) body)))
       else spine e g owner ctx size at head arguments []
@@ -409,8 +421,8 @@ and argument e g owner ctx size at = function
 and spine e g owner ctx size at head terms extra =
   let expanded =
     match (head, terms) with
-    | Def id, _ :: _ :: _
-      when Ids.mem e.session.inline id
+    | Core.Def id, _ :: _ :: _
+      when Session.Ids.mem e.Session.session.inline id
            && (not (Hashtbl.mem g.members id))
            && Core.rewrite_rules_for e.core id = [] ->
         Option.bind (analysable_function e id) (fun (_, tree) ->
@@ -429,25 +441,26 @@ and ordinary_spine e g owner ctx size at head terms extra =
     List.iteri (fun i a -> argument e g owner ctx size (f i) a) arguments
   in
   match head with
-  | Var index ->
+  | Core.Var index ->
       Option.iter (occur e g owner at) (List.nth_opt ctx index);
       arguments_at (fun i -> mixed at (Var_arg i))
-  | Con _ -> arguments_at (fun _ -> at)
-  | Meta meta when Core.meta_solved e.core meta ->
+  | Core.Con _ -> arguments_at (fun _ -> at)
+  | Core.Meta meta when Core.meta_solved e.Session.core meta ->
       (* Upstream instantiates metavariables before it computes occurrences. *)
-      let applied = List.fold_left (fun fn a -> App (fn, a)) head terms in
+      let applied = List.fold_left (fun fn a -> Core.App (fn, a)) head terms in
       let head, terms =
         Core.spine_view [] (Core.instantiate_solved e.core size applied)
       in
       spine e g owner ctx size at head terms extra
-  | Meta _ -> arguments_at (fun _ -> mixed at Meta_arg)
-  | Proj (record, _, projection) ->
+  | Core.Meta _ -> arguments_at (fun _ -> mixed at Meta_arg)
+  | Core.Proj (record, _, projection) ->
       definition e g owner ctx size at projection (`Term record :: arguments)
-  | Def id
+  | Core.Def id
     when id >= 0
          &&
-         match ((Core.global e.core id).definition, terms) with
-         | Primitive (Partial_union _), [ Def level; _; _; Lam _; Lam _; _ ] ->
+         match ((Core.global e.core id).Core.definition, terms) with
+         | ( Core.Primitive (Core.Partial_union _),
+             [ Core.Def level; _; _; Core.Lam _; Core.Lam _; _ ] ) ->
              level = Core.erased
          | _ -> false ->
       (* A checked system stores the result family solely for kernel
@@ -461,12 +474,12 @@ and ordinary_spine e g owner ctx size at head terms extra =
           | 4 | 5 -> argument e g owner ctx size at a
           | _ -> argument e g owner ctx size (mixed at (Def_arg (id, i))) a)
         arguments
-  | Def id -> (
+  | Core.Def id -> (
       match projection_owner e id with
       | Some owner_record ->
           (* Upstream applies a projection to its record value only. *)
           let parameters =
-            (Option.get (datatype_of e owner_record)).parameters
+            (Option.get (Session.datatype_of e owner_record)).Core.parameters
           in
           let rec drop count = function
             | _ :: rest when count > 0 -> drop (count - 1) rest
@@ -476,7 +489,7 @@ and ordinary_spine e g owner ctx size at head terms extra =
       | None ->
           if Hashtbl.mem g.members id then emit e g (node g (id, -1)) at;
           definition e g owner ctx size at id arguments)
-  | Lam _ | Pi _ | Sort _ | Lit _ | App _ ->
+  | Core.Lam _ | Core.Pi _ | Core.Sort _ | Core.Lit _ | Core.App _ ->
       scan e g owner ctx size at head;
       arguments_at (fun i -> mixed at (Var_arg i))
 
@@ -487,7 +500,7 @@ and definition e g owner ctx size at id arguments =
   List.iteri
     (fun i a ->
       let at =
-        if id = g.infinity && i = 1 then factor at Guard_pos Under_inf
+        if id = g.infinity && i = 1 then factor at Session.Guard_pos Under_inf
         else if member then retarget at (node g (id, i)) guard (Def_arg (id, i))
         else
           let at = factor at guard (Def_arg (id, i)) in
@@ -502,42 +515,45 @@ and definition e g owner ctx size at id arguments =
    [Sel true D] is [D], and solved metavariables are replaced by their
    solutions. [type_] is the closed type to read, as [written] gives it. *)
 and telescope e constructor type_ =
-  let info = constructor_of e constructor in
+  let info = Session.constructor_of e constructor in
   let rec skip count term =
     if count = 0 then term
     else
       match term with
-      | Pi (_, _, body) -> skip (count - 1) body
-      | _ -> raise (Internal "constructor parameter telescope")
+      | Core.Pi (_, _, body) -> skip (count - 1) body
+      | _ -> raise (Core.Internal "constructor parameter telescope")
   in
   let rec each remaining term acc =
     if remaining = 0 then (List.rev acc, term)
     else
       match term with
-      | Pi (_, domain, rest) -> each (remaining - 1) rest (domain :: acc)
-      | _ -> raise (Internal "constructor field telescope")
+      | Core.Pi (_, domain, rest) -> each (remaining - 1) rest (domain :: acc)
+      | _ -> raise (Core.Internal "constructor field telescope")
   in
-  each info.fields
-    (skip info.parameters (Core.quote e.core 0 (Core.eval e.core [] type_)))
+  each info.Core.fields
+    (skip info.parameters
+       (Core.quote e.Session.core 0 (Core.eval e.core [] type_)))
     []
 
 (* The type of the first index of datatype [id]: [Size], [Size< j], or
    something else, as upstream's [isSizeType] tells them apart. *)
-and first_index e id (info : datatype) =
-  let core = e.core in
+and first_index e id (info : Core.datatype) =
+  let core = e.Session.core in
   let is name head = Session.builtin e name = Some head in
   let rec first level value =
     match Core.force core value with
-    | VPi (_, domain, _) when level = info.parameters -> (
+    | Core.VPi (_, domain, _) when level = info.Core.parameters -> (
         match Core.force core domain with
-        | VDef (head, []) when is "SIZE" head -> `Size
-        | VDef (head, [ _ ]) when is "SIZELT" head -> `Bounded
+        | Core.VDef (head, []) when is "SIZE" head -> `Size
+        | Core.VDef (head, [ _ ]) when is "SIZELT" head -> `Bounded
         | _ -> `Other)
-    | VPi (_, _, closure) ->
-        first (level + 1) (Core.instantiate core closure (VRigid (level, [])))
+    | Core.VPi (_, _, closure) ->
+        first (level + 1)
+          (Core.instantiate core closure (Core.VRigid (level, [])))
     | _ -> `Other
   in
-  if info.indices = 0 then `Other else first 0 (Core.global core id).type_value
+  if info.indices = 0 then `Other
+  else first 0 (Core.global core id).Core.type_value
 
 (* Upstream's [sizeIndex]: a first index of a size type counts as a
    parameter. *)
@@ -547,7 +563,7 @@ and size_index e id info =
 (* The edges from the definition of datatype or record [id]. As upstream
    does, a sized index is a parameter: it occurs in the definition, and the
    first field of each constructor stands for it, unscanned. *)
-and scan_datatype e g id (info : datatype) written =
+and scan_datatype e g id (info : Core.datatype) written =
   let at =
     {
       target = node g (id, -1);
@@ -558,7 +574,7 @@ and scan_datatype e g id (info : datatype) written =
       site = -1;
     }
   in
-  let parameters = info.parameters in
+  let parameters = info.Core.parameters in
   let sized = size_index e id info in
   let count = parameters + sized in
   for i = parameters to count - 1 do
@@ -573,12 +589,12 @@ and scan_datatype e g id (info : datatype) written =
      domains as fields, even when no written field mentions a parameter.
      The endpoint applications of the datatype add only the already-known
      index occurrences and a strictly positive recursive occurrence. *)
-  (if info.indices > 0 && Options.cubical_compatible e.options then
+  (if info.indices > 0 && Options.cubical_compatible e.Session.options then
      let rec indices ctx size type_ =
        if size < parameters + info.indices then (
          Core.tick e.core;
          match Core.force e.core type_ with
-         | VPi (_, domain, closure) ->
+         | Core.VPi (_, domain, closure) ->
              let ctx =
                if size < parameters then ctx
                else (
@@ -586,10 +602,10 @@ and scan_datatype e g id (info : datatype) written =
                  Other :: ctx)
              in
              indices ctx (size + 1)
-               (Core.instantiate e.core closure (VRigid (size, [])))
-         | _ -> raise (Internal "datatype index telescope"))
+               (Core.instantiate e.core closure (Core.VRigid (size, [])))
+         | _ -> raise (Core.Internal "datatype index telescope"))
      in
-     indices initial 0 (Core.global e.core id).type_value);
+     indices initial 0 (Core.global e.core id).Core.type_value);
   Array.iteri
     (fun ordinal constructor ->
       let at = { at with site = constructor } in
@@ -609,7 +625,9 @@ and scan_datatype e g id (info : datatype) written =
           (initial, parameters) domains
       in
       match target with
-      | App (App (App (App (Def path, _), family), left), right)
+      | Core.App
+          ( Core.App (Core.App (Core.App (Core.Def path, _), family), left),
+            right )
         when path <> id && Session.builtin e "PATHP" = Some path ->
           (* Path indices are fixed fields or projections and applications
              of earlier parameters to those fields. Their domains were
@@ -617,12 +635,14 @@ and scan_datatype e g id (info : datatype) written =
           (* A function-valued line introduces a field after its interval.
              Open even a named family before checking this field, just as
              the constructor target check does. *)
-          let env = List.init size (fun i -> VRigid (size - i - 1, [])) in
+          let env = List.init size (fun i -> Core.VRigid (size - i - 1, [])) in
           let carrier =
-            Core.apply e.core (Core.eval e.core env family) (VRigid (size, []))
+            Core.apply e.core
+              (Core.eval e.core env family)
+              (Core.VRigid (size, []))
           in
           (match Core.force e.core carrier with
-          | VPi (_, domain, _) ->
+          | Core.VPi (_, domain, _) ->
               scan e g id (Other :: ctx) (size + 1) fields_at
                 (Core.quote e.core (size + 1) domain)
           | _ -> ());
@@ -647,7 +667,7 @@ and scan_function e g id tree =
   let at =
     {
       target = node g (id, -1);
-      known = Strict_pos;
+      known = Session.Strict_pos;
       unresolved = [];
       trail_before = [];
       trail_after = [ In_def_of id ];
@@ -666,7 +686,7 @@ and scan_function e g id tree =
   in
   let rec body ctx size bound term =
     match term with
-    | Lam (_, rest) when bound < arity ->
+    | Core.Lam (_, rest) when bound < arity ->
         body (Argument bound :: ctx) (size + 1) (bound + 1) rest
     | _ ->
         let head, arguments = Core.spine_view [] term in
@@ -676,13 +696,13 @@ and scan_function e g id tree =
         spine e g id ctx size at head arguments extra
   in
   let rec walk ctx size bound tree =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match tree with
-    | Body term -> body ctx size bound term
-    | Bind rest -> walk (Argument bound :: ctx) (size + 1) (bound + 1) rest
-    | Bound (term, rest) ->
+    | Core.Body term -> body ctx size bound term
+    | Core.Bind rest -> walk (Argument bound :: ctx) (size + 1) (bound + 1) rest
+    | Core.Bound (term, rest) ->
         walk (Alias (term, ctx, size) :: ctx) (size + 1) bound rest
-    | Split { slot; data; branches; _ } ->
+    | Core.Split { slot; data; branches; _ } ->
         (* Matching on an eta record is not a proper match. *)
         if not (Core.eta_record e.core data) then matched ctx size slot;
         let field = split_entry ctx size slot in
@@ -694,18 +714,18 @@ and scan_function e g id tree =
                   (size + count) bound subtree
             | None -> ())
           branches
-    | Split_literal { slot; cases; fallback } ->
+    | Core.Split_literal { slot; cases; fallback } ->
         matched ctx size slot;
         Iarray.iter (fun (_, subtree) -> walk ctx size bound subtree) cases;
         walk ctx size bound fallback
-    | Unreachable -> ()
-    | Copattern { fields; _ } ->
+    | Core.Unreachable -> ()
+    | Core.Copattern { fields; _ } ->
         (* Each field function takes the same arguments. *)
         let arguments = List.init bound (fun k -> Argument k) in
         Iarray.iter
           (fun field ->
             if field <> Core.erased then
-              spine e g id ctx size at (Def field) [] arguments)
+              spine e g id ctx size at (Core.Def field) [] arguments)
           fields
   in
   walk [] 0 0 tree
@@ -718,7 +738,7 @@ and scan_function e g id tree =
 and mark_guarding_projections e g id goal outgoing value queue =
   let component = Hashtbl.create 8 in
   let enqueue v =
-    if value.(v) <> Unused && not (Hashtbl.mem component v) then (
+    if value.(v) <> Session.Unused && not (Hashtbl.mem component v) then (
       Hashtbl.add component v ();
       Queue.add v queue)
   in
@@ -727,26 +747,26 @@ and mark_guarding_projections e g id goal outgoing value queue =
     let v = Queue.pop queue in
     List.iter
       (fun (edge : edge) ->
-        Core.tick e.core;
-        if edge.label <> Unused then enqueue edge.target)
+        Core.tick e.Session.core;
+        if edge.label <> Session.Unused then enqueue edge.target)
       outgoing.(v)
   done;
   let rec drop count = function
-    | Pi (_, _, body) when count > 0 -> drop (count - 1) body
+    | Core.Pi (_, _, body) when count > 0 -> drop (count - 1) body
     | term -> term
   in
-  let info = Option.get (datatype_of e id) in
+  let info = Option.get (Session.datatype_of e id) in
   Array.iter
     (fun projection ->
-      let field = (Core.global e.core projection).type_ in
+      let field = (Core.global e.core projection).Core.type_ in
       iter_defs
         (fun other ->
           Core.tick e.core;
           match Hashtbl.find_opt g.nodes (other, -1) with
           | Some v when Hashtbl.mem component v ->
-              Ids.replace e.session.guarding_projections projection ()
+              Session.Ids.replace e.session.guarding_projections projection ()
           | _ -> ())
-        (drop (info.parameters + 1) field))
+        (drop (info.Core.parameters + 1) field))
     info.projections
 
 (* How each argument of each target occurs in it: the sum over the walks
@@ -763,23 +783,23 @@ and closure e g targets =
       incoming.(edge.target) <- edge :: incoming.(edge.target);
       outgoing.(edge.source) <- edge :: outgoing.(edge.source))
     g.edges;
-  let value = Array.make count Unused in
+  let value = Array.make count Session.Unused in
   let queue = Queue.create () in
   List.map
     (fun (id, arity) ->
       let goal = Hashtbl.find g.nodes (id, -1) in
       let reached = ref [ goal ] in
-      value.(goal) <- Strict_pos;
+      value.(goal) <- Session.Strict_pos;
       Queue.add goal queue;
       while not (Queue.is_empty queue) do
         let w = Queue.pop queue in
         List.iter
           (fun (edge : edge) ->
-            Core.tick e.core;
+            Core.tick e.Session.core;
             let v = edge.source in
             let candidate = plus value.(v) (times edge.label value.(w)) in
             if candidate <> value.(v) then (
-              if value.(v) = Unused then reached := v :: !reached;
+              if value.(v) = Session.Unused then reached := v :: !reached;
               value.(v) <- candidate;
               Queue.add v queue))
           incoming.(w)
@@ -788,17 +808,17 @@ and closure e g targets =
         Array.init arity (fun i ->
             match Hashtbl.find_opt g.nodes (id, i) with
             | Some index -> value.(index)
-            | None -> Unused)
+            | None -> Session.Unused)
       in
       let loop =
         List.fold_left
           (fun loop (edge : edge) ->
             plus loop (times edge.label value.(edge.target)))
-          Unused outgoing.(goal)
+          Session.Unused outgoing.(goal)
       in
-      if loop <> Unused && Ids.mem e.session.coinductive id then
+      if loop <> Session.Unused && Session.Ids.mem e.session.coinductive id then
         mark_guarding_projections e g id goal outgoing value queue;
-      List.iter (fun v -> value.(v) <- Unused) !reached;
+      List.iter (fun v -> value.(v) <- Session.Unused) !reached;
       (id, occurrences, loop))
     targets
 
@@ -815,7 +835,7 @@ and solve e members =
     members;
   List.iter
     (fun (id, occurrences, _) ->
-      Ids.replace e.session.occurrences id occurrences)
+      Session.Ids.replace e.Session.session.occurrences id occurrences)
     (closure e g (List.map (fun id -> (id, arity e id)) members))
 
 and graph ?(first_open = 0) e members =
@@ -840,7 +860,7 @@ and dependencies e id =
     (iter_defs (fun other ->
          if
            (not (Hashtbl.mem found other))
-           && (not (Ids.mem e.session.occurrences other))
+           && (not (Session.Ids.mem e.Session.session.occurrences other))
            && analysable e other
          then Hashtbl.replace found other ()));
   Hashtbl.fold (fun other () acc -> other :: acc) found []
@@ -853,7 +873,7 @@ and analyse e root =
   let on_stack = Hashtbl.create 16 in
   let stack = ref [] and counter = ref 0 in
   let visit id frames =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     Hashtbl.replace index id !counter;
     Hashtbl.replace low id !counter;
     incr counter;
@@ -890,7 +910,7 @@ and analyse e root =
   in
   run (visit root [])
 
-let name e id = Core.short_name (Core.global e.core id).name
+let name e id = Core.short_name (Core.global e.Session.core id).Core.name
 
 (* The occurrences a POLARITY pragma declares for postulate [id], after the
    [prefix] arguments of the enclosing context, which upstream's [abstract]
@@ -900,11 +920,11 @@ let declare_polarities e token id ~prefix occurrences =
   let given = List.length occurrences in
   let arguments = arity e id - prefix in
   if given > arguments then
-    warn e token TooManyPolarities
+    Session.warn e token TooManyPolarities
       (string_of_int (given - arguments)
       ^ " too many polarities given in the POLARITY pragma for " ^ name e id);
-  Ids.replace e.session.occurrences id
-    (Array.append (Array.make prefix Mixed) (Array.of_list occurrences))
+  Session.Ids.replace e.Session.session.occurrences id
+    (Array.append (Array.make prefix Session.Mixed) (Array.of_list occurrences))
 
 let nth = function
   | 0 -> "first"
@@ -1017,21 +1037,21 @@ let reason g goal =
       None edges
   in
   match best with
-  | None -> raise (Internal "positivity walk")
+  | None -> raise (Core.Internal "positivity walk")
   | Some (_, wrong) ->
       let rec into node acc =
         if node = goal then acc
         else
           match forward.(node) with
           | Some edge -> into edge.source (edge :: acc)
-          | None -> raise (Internal "positivity walk")
+          | None -> raise (Core.Internal "positivity walk")
       in
       let rec out_of node acc =
         if node = goal then List.rev acc
         else
           match backward.(node) with
           | Some edge -> out_of edge.target (edge :: acc)
-          | None -> raise (Internal "positivity walk")
+          | None -> raise (Core.Internal "positivity walk")
       in
       let walk = into wrong.source [] @ (wrong :: out_of wrong.target []) in
       (* Consecutive edges with the same trail read as one. *)
@@ -1055,15 +1075,15 @@ let reason g goal =
    is a field that mentions a definition created for it, such as a [let]
    binding, which upstream substitutes, and a field that mentions nothing
    created since the group opened, which reads the same either way. *)
-let complete ?(inductive = true) ?(eta_policy = Fixed_eta) ?(written = [||]) e
-    token origins id =
-  let info = Option.get (datatype_of e id) in
+let complete ?(inductive = true) ?(eta_policy = Session.Fixed_eta)
+    ?(written = [||]) e token origins id =
+  let info = Option.get (Session.datatype_of e id) in
   let combine ordinal (written, locals) =
-    let constructor = info.constructors.(ordinal) in
+    let constructor = info.Core.constructors.(ordinal) in
     (* Only a definition created since the group opened can be one of
        its functions; anything older unfolds in either type. Reading the
        stored domain otherwise saves normalising the written one. *)
-    let start = e.positivity_start in
+    let start = e.Session.positivity_start in
     let group = ref false and local = ref false in
     let written_matters term =
       group := false;
@@ -1079,25 +1099,26 @@ let complete ?(inductive = true) ?(eta_policy = Fixed_eta) ?(written = [||]) e
       if remaining = 0 then stored
       else
         match (written, stored) with
-        | Pi (binder, domain, written), Pi (_, stored_domain, stored) ->
+        | Core.Pi (binder, domain, written), Core.Pi (_, stored_domain, stored)
+          ->
             let domain =
               if written_matters domain then domain else stored_domain
             in
-            Pi (binder, domain, go (remaining - 1) written stored)
+            Core.Pi (binder, domain, go (remaining - 1) written stored)
         | _ -> stored
     in
     go
-      (info.parameters + (constructor_of e constructor).fields)
-      written (Core.global e.core constructor).type_
+      (info.parameters + (Session.constructor_of e constructor).Core.fields)
+      written (Core.global e.core constructor).Core.type_
   in
   e.positivity_group <-
     {
-      member = id;
-      member_token = token;
-      origins;
-      inductive;
-      eta_policy;
-      written = Array.mapi combine written;
+      Session.member = id;
+      Session.member_token = token;
+      Session.origins;
+      Session.inductive;
+      Session.eta_policy;
+      Session.written = Array.mapi combine written;
     }
     :: e.positivity_group
 
@@ -1106,28 +1127,30 @@ let complete ?(inductive = true) ?(eta_policy = Fixed_eta) ?(written = [||]) e
    check, the index is covariant, and as a side effect its occurrence
    becomes [JustPos] for later groups and those of the later indices are
    forgotten. *)
-let sized_occurrences e id (info : datatype) occurrences =
-  let parameters = info.parameters in
+let sized_occurrences e id (info : Core.datatype) occurrences =
+  let parameters = info.Core.parameters in
   if Sizes.active e && first_index e id info = `Size then
     let polarities = Sizes.polarities e id in
     if
       parameters < Array.length polarities
-      && polarities.(parameters) = Covariant
+      && polarities.(parameters) = Session.Covariant
     then
-      Ids.replace e.session.occurrences id
+      Session.Ids.replace e.Session.session.occurrences id
         (Array.mapi
            (fun i occurrence ->
              if i < parameters then occurrence
-             else if i = parameters then Just_pos
-             else Mixed)
+             else if i = parameters then Session.Just_pos
+             else Session.Mixed)
            occurrences)
 
 let check_group e start group =
-  let core = e.core in
+  let core = e.Session.core in
   let limit = Core.global_count core in
-  let group = List.sort (fun a b -> compare a.member b.member) group in
-  let datatypes = List.map (fun member -> member.member) group in
-  let entry id = List.find (fun member -> member.member = id) group in
+  let group =
+    List.sort (fun a b -> compare a.Session.member b.Session.member) group
+  in
+  let datatypes = List.map (fun member -> member.Session.member) group in
+  let entry id = List.find (fun member -> member.Session.member = id) group in
   (* The functions of the group that can lie on a walk through one of its
      datatypes: those linked to a datatype by mentions in either direction.
      A function created before the group's first datatype belongs to the
@@ -1170,12 +1193,12 @@ let check_group e start group =
     mentioned;
   List.iter
     (fun id ->
-      let { written; _ } = entry id in
+      let { Session.written; _ } = entry id in
       Array.iteri
         (fun ordinal constructor ->
           iter_defs (mention id)
             (constructor_type e written ordinal constructor))
-        (Option.get (datatype_of e id)).constructors)
+        (Option.get (Session.datatype_of e id)).Core.constructors)
     datatypes;
   let reached = Hashtbl.create 16 in
   let rec visit = function
@@ -1206,39 +1229,41 @@ let check_group e start group =
   in
   (* Upstream normalises constructor types before the functions of the
      group are known to terminate, so it unfolds none of them there. *)
-  List.iter (fun (_, (fn : function_), _) -> fn.tree <- None) functions;
+  List.iter
+    (fun (_, (fn : Core.function_), _) -> fn.Core.tree <- None)
+    functions;
   Fun.protect
     ~finally:(fun () ->
       List.iter
-        (fun (_, (fn : function_), tree) -> fn.tree <- Some tree)
+        (fun (_, (fn : Core.function_), tree) -> fn.Core.tree <- Some tree)
         functions)
     (fun () ->
       List.iter
         (fun id ->
           scan_datatype e g id
-            (Option.get (datatype_of e id))
-            (entry id).written)
+            (Option.get (Session.datatype_of e id))
+            (entry id).Session.written)
         datatypes);
   List.iter (fun (id, _, tree) -> scan_function e g id tree) functions;
   let results =
     closure e g
       (List.map
          (fun id ->
-           let info = Option.get (datatype_of e id) in
-           (id, info.parameters + info.indices))
+           let info = Option.get (Session.datatype_of e id) in
+           (id, info.Core.parameters + info.indices))
          datatypes
       @ List.map (fun (id, _, _) -> (id, arity e id)) functions)
   in
   List.iter
     (fun (id, occurrences, _) ->
-      Ids.replace e.session.occurrences id occurrences;
+      Session.Ids.replace e.session.occurrences id occurrences;
       Option.iter
-        (fun (info : datatype) ->
-          info.positive <-
+        (fun (info : Core.datatype) ->
+          info.Core.positive <-
             Array.init info.parameters (fun p ->
                 not (not_strictly_positive occurrences.(p)));
           sized_occurrences e id info occurrences)
-        (datatype_of e id))
+        (Session.datatype_of e id))
     results;
   let loop id =
     let _, _, loop = List.find (fun (other, _, _) -> other = id) results in
@@ -1258,12 +1283,12 @@ let check_group e start group =
       (* Point at the constructor type with the occurrence that is not
          strictly positive, or else at the reported definition. *)
       let location =
-        if wrong.site < 0 then (entry id).member_token
+        if wrong.site < 0 then (entry id).Session.member_token
         else
-          let constructor = constructor_of e wrong.site in
-          (entry constructor.datatype).origins.(constructor.ordinal)
+          let constructor = Session.constructor_of e wrong.site in
+          (entry constructor.Core.datatype).Session.origins.(constructor.ordinal)
       in
-      fail e location
+      Session.fail e location
         (name e id ^ " is not strictly positive, because it occurs " ^ text)
   | None ->
       (* Closure returns the sorted datatypes first. Only an unguarded
@@ -1272,20 +1297,21 @@ let check_group e start group =
       let rec finish members results =
         match (members, results) with
         | [], _ -> ()
-        | member :: members, (id, _, loop) :: rest when member.member = id ->
-            if (not member.inductive) && loop <> Unused then
-              fail e member.member_token
+        | member :: members, (id, _, loop) :: rest
+          when member.Session.member = id ->
+            if (not member.inductive) && loop <> Session.Unused then
+              Session.fail e member.member_token
                 ("Recursive record " ^ name e id
                ^ " needs to be declared as either inductive or coinductive");
             (match member.eta_policy with
-            | Fixed_eta -> ()
-            | Infer_eta | Infer_eta_with_pattern ->
-                let eta = loop = Unused || loop = Guard_pos in
-                (Option.get (datatype_of e id)).eta <- eta;
-                if (not eta) && member.eta_policy = Infer_eta then
-                  Ids.replace e.session.unmatchable id ());
+            | Session.Fixed_eta -> ()
+            | Session.Infer_eta | Session.Infer_eta_with_pattern ->
+                let eta = loop = Session.Unused || loop = Session.Guard_pos in
+                (Option.get (Session.datatype_of e id)).Core.eta <- eta;
+                if (not eta) && member.eta_policy = Session.Infer_eta then
+                  Session.Ids.replace e.session.unmatchable id ());
             finish members rest
-        | _ -> raise (Internal "positivity results out of order")
+        | _ -> raise (Core.Internal "positivity results out of order")
       in
       finish group results
 
@@ -1294,7 +1320,7 @@ let check_group e start group =
 let close ?(force = false) e =
   if
     force
-    || e.pending = [] && e.headers = [] && e.nesting = 0
+    || e.Session.pending = [] && e.headers = [] && e.nesting = 0
        && e.positivity_hold = 0
   then (
     let group = e.positivity_group and start = e.positivity_start in

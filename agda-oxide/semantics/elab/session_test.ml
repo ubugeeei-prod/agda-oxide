@@ -1,7 +1,6 @@
 let describe, require, equal_int = Test.(describe, require, equal_int)
 let failf = Test.failf
-
-open Source_cases
+let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let () =
   describe "session" @@ fun it ->

@@ -1,6 +1,5 @@
 let describe, equal_int, failf = Test.(describe, equal_int, failf)
-
-open Source_cases
+let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let () =
   describe "operators" @@ fun it ->

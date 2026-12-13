@@ -1,6 +1,5 @@
 let describe = Test.describe
-
-open Source_cases
+let accepts, prelude, rejects = Source_cases.(accepts, prelude, rejects)
 
 let () =
   describe "pragmas" @@ fun it ->

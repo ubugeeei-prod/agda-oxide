@@ -1,6 +1,5 @@
 let describe, assert_eq, equal_int = Test.(describe, assert_eq, equal_int)
-
-open Source_cases
+let accepts, prelude, rejects = Source_cases.(accepts, prelude, rejects)
 
 let () =
   describe "instances" @@ fun it ->

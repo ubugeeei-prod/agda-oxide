@@ -1,32 +1,30 @@
-open Core
-open Context
-open Session
-open Operators
-
 let record_pattern_type e ctx token entity type_ =
-  match (entity, Core.force e.core type_) with
-  | Some (Constructors [ { constructor = id; _ } ]), (VFlex _ as unknown) ->
-      let info = constructor_of e id in
-      let data = info.datatype in
+  match (entity, Core.force e.Session.core type_) with
+  | ( Some (Session.Constructors [ { Session.constructor = id; _ } ]),
+      (Core.VFlex _ as unknown) ) ->
+      let info = Session.constructor_of e id in
+      let data = info.Core.datatype in
       if Core.eta_record e.core data then (
         let rec apply remaining value type_ =
           if remaining = 0 then value
           else
             match Core.force e.core type_ with
-            | VPi (_, domain, closure) ->
+            | Core.VPi (_, domain, closure) ->
                 Core.tick e.core;
-                let arg = eval e ctx (Metas.typed_meta e ctx token domain) in
+                let arg =
+                  Session.eval e ctx (Metas.typed_meta e ctx token domain)
+                in
                 apply (remaining - 1)
                   (Core.apply e.core value arg)
                   (Core.instantiate e.core closure arg)
-            | _ -> raise (Internal "record parameter telescope")
+            | _ -> raise (Core.Internal "record parameter telescope")
         in
         let inferred =
           apply info.parameters
-            (VDef (data, []))
-            (Core.global e.core data).type_value
+            (Core.VDef (data, []))
+            (Core.global e.core data).Core.type_value
         in
-        unify e ctx token inferred unknown;
+        Session.unify e ctx token inferred unknown;
         inferred)
       else unknown
   | _, known -> known
@@ -46,52 +44,54 @@ let rec visit_pattern ~irrelevant_error e ctx (tree : Parse.expr Mixfix.tree)
 (* [binder] is the field the pattern stands for. *)
 and visit ~binder ~irrelevant_error e ctx pattern term type_ (variable @ local)
     =
-  if Option.is_some irrelevant_error then Core.tick e.core;
+  if Option.is_some irrelevant_error then Core.tick e.Session.core;
   match pattern with
-  | P_wild -> ()
-  | P_var (name, token) -> variable token name binder term type_
-  | P_con (ids, arguments, token) -> (
+  | Session.P_wild -> ()
+  | Session.P_var (name, token) -> variable token name binder term type_
+  | Session.P_con (ids, arguments, token) -> (
       (* Eta justifies projecting a record's fields, but it does not grant
          permission to split an irrelevant field, even for an unused name. *)
-      if binder.irrelevant then
-        fail e token "cannot match on an irrelevant argument";
-      let entity = Some (plain_constructors ids) in
+      if binder.Core.irrelevant then
+        Session.fail e token "cannot match on an irrelevant argument";
+      let entity = Some (Session.plain_constructors ids) in
       match record_pattern_type e ctx token entity type_ with
-      | VDef (data, spine) -> (
-          match datatype_of e data with
-          | Some ({ record = true; eta = true; _ } as info)
-            when List.mem info.constructors.(0) ids ->
+      | Core.VDef (data, spine) -> (
+          match Session.datatype_of e data with
+          | Some ({ Core.record = true; Core.eta = true; _ } as info)
+            when List.mem info.Core.constructors.(0) ids ->
               let constructor = info.constructors.(0) in
-              warn_overloaded_constructor e token ids constructor;
+              Session.warn_overloaded_constructor e token ids constructor;
               let binders = Patterns.field_binders e constructor in
               let placed = Patterns.align e token binders arguments in
-              let value = eval e ctx term in
+              let value = Session.eval e ctx term in
               let parameters =
-                take info.parameters (arguments_of_spine spine) @ [ value ]
+                Context.take info.parameters (Session.arguments_of_spine spine)
+                @ [ value ]
               in
               let rec fields field binders placed (variable @ local) =
                 match (binders, placed) with
-                | (binder : binder) :: binders, pattern :: rest ->
+                | (binder : Core.binder) :: binders, pattern :: rest ->
                     (* The type of a field is its projection's type at the
                        record's parameters and at the value. *)
                     let field_type () =
-                      List.fold_left (instantiate_pi e)
-                        (Core.global e.core info.projections.(field)).type_value
-                        parameters
+                      List.fold_left (Session.instantiate_pi e)
+                        (Core.global e.core info.projections.(field))
+                          .Core.type_value parameters
                     in
                     let projection =
-                      Proj (term, field, info.projections.(field))
+                      Core.Proj (term, field, info.projections.(field))
                     in
                     (match pattern with
-                    | P_wild when binder.visibility = Instance ->
+                    | Session.P_wild when binder.Core.visibility = Core.Instance
+                      ->
                         (* An instance field that is not written still
                            makes a candidate. *)
                         variable token "" binder projection (field_type ())
-                    | P_wild -> ()
+                    | Session.P_wild -> ()
                     | pattern ->
                         (match irrelevant_error with
                         | Some error when info.irrelevant.(field) ->
-                            unsupported e token error
+                            Session.unsupported e token error
                         | _ -> ());
                         visit ~binder ~irrelevant_error e ctx pattern projection
                           (field_type ()) variable);
@@ -100,14 +100,17 @@ and visit ~binder ~irrelevant_error e ctx pattern term type_ (variable @ local)
               in
               fields 0 binders placed variable
           | _ ->
-              fail e token
+              Session.fail e token
                 "a pattern binder needs the constructor of a record with eta")
       | _ ->
-          fail e token
+          Session.fail e token
             "a pattern binder needs the constructor of a record with eta")
-  | P_literal (_, token) | P_absurd token | P_as (_, token, _) ->
-      fail e token "this is not a pattern for a binder"
-  | P_dot expr -> fail e expr.first "this is not a pattern for a binder"
+  | Session.P_literal (_, token)
+  | Session.P_absurd token
+  | Session.P_as (_, token, _) ->
+      Session.fail e token "this is not a pattern for a binder"
+  | Session.P_dot expr ->
+      Session.fail e expr.first "this is not a pattern for a binder"
 
 let bind_pattern ?(lambda = false) e ctx tree term type_ =
   let irrelevant_error =
@@ -116,55 +119,58 @@ let bind_pattern ?(lambda = false) e ctx tree term type_ =
   in
   (* Consecutive let patterns can shadow each other, but each pattern
      must bind each name at most once. *)
-  let names = ref (Spellings.of_list []) in
+  let names = ref (Session.Spellings.of_list []) in
   visit_pattern ~irrelevant_error e ctx tree term type_
-    (fun token spelling (binder : binder) term type_ ->
+    (fun token spelling (binder : Core.binder) term type_ ->
       let define spelling =
-        let id = add_function e ctx spelling (quote e ctx type_) in
+        let id =
+          Session.add_function e ctx spelling (Session.quote e ctx type_)
+        in
         (* A local name has the same relevance as its projection. As with
            record projections, proofs in Prop remain usable as proofs. *)
-        if binder.irrelevant && not (proposition e ctx type_) then
-          Ids.replace e.session.irrelevant id ();
-        if binder.erased || erased_reference e term then
-          Ids.replace e.session.erased id ();
+        if binder.Core.irrelevant && not (Session.proposition e ctx type_) then
+          Session.Ids.replace e.Session.session.irrelevant id ();
+        if binder.erased || Session.erased_reference e term then
+          Session.Ids.replace e.session.erased id ();
         let rec wrap count tree =
-          if count = 0 then tree else wrap (count - 1) (Bind tree)
+          if count = 0 then tree else wrap (count - 1) (Core.Bind tree)
         in
-        install e id (wrap ctx.level (Body term));
-        capture_let_value e id;
+        Session.install e id (wrap ctx.Context.level (Core.Body term));
+        Session.capture_let_value e id;
         id
       in
       (* A lambda binder's instance fields are candidates in its body, as
          those of a clause pattern are. An irrelevant one serves only
          irrelevant goals. *)
       let candidate id name =
-        if lambda && binder.visibility = Instance then
+        if lambda && binder.visibility = Core.Instance then
           Instances.register_scoped ~irrelevant:binder.irrelevant e ctx token
             name id ctx.level
       in
       if spelling = "" then candidate (define "") None
       else (
-        if Spellings.mem spelling (if lambda then e.declared else !names) then
-          fail e token ("repeated pattern variable: " ^ spelling);
-        if not lambda then names := Spellings.add spelling !names;
+        if
+          Session.Spellings.mem spelling (if lambda then e.declared else !names)
+        then Session.fail e token ("repeated pattern variable: " ^ spelling);
+        if not lambda then names := Session.Spellings.add spelling !names;
         let id = define spelling in
-        declare e spelling (global_entity id ctx.level 0);
+        Session.declare e spelling (Session.global_entity id ctx.level 0);
         candidate id (Some spelling)))
 
 (* Projection names live only in the rest of this binder's scope. The
    argument itself occupies the most recent slot. *)
 let scoped_pattern ?(lambda = false) e ctx pattern domain continue =
-  let scope = e.scope and exports = e.exports in
+  let scope = e.Session.scope and exports = e.exports in
   let defined = e.defined and declared = e.declared in
   let private_ = e.private_ in
   e.private_ <- true;
   e.defined <- [];
-  if lambda then e.declared <- Spellings.of_list [];
+  if lambda then e.declared <- Session.Spellings.of_list [];
   let scoped_instances = e.scoped_instances in
   bind_pattern ~lambda e ctx
-    (tree_of ~sections:false ~constructors:true e ctx pattern)
-    (Var 0) domain;
-  let result = continue (hide e.defined ctx) in
+    (Operators.tree_of ~sections:false ~constructors:true e ctx pattern)
+    (Core.Var 0) domain;
+  let result = continue (Context.hide e.defined ctx) in
   e.scoped_instances <- scoped_instances;
   e.scope <- scope;
   e.exports <- exports;

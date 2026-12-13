@@ -1,5 +1,3 @@
-open Session
-
 (* Agda's nicifier and fixity pass read each block of declarations before
    checking it: a module body, a where block, a let block. Their warnings
    depend only on the syntax, so they are found by one pass over the file. *)
@@ -97,7 +95,7 @@ let declaring_builtins =
 
 (* A pragma token is [{-#], its words, and [#-}]. *)
 let pragma_words e token =
-  let text = text e token in
+  let text = Session.text e token in
   String.sub text 3 (String.length text - 6)
   |> String.map (function '\n' | '\r' | '\t' -> ' ' | c -> c)
   |> String.split_on_char ' '
@@ -108,27 +106,29 @@ let rec declared e (declarations : Parse.declaration list) =
   List.concat_map
     (fun (declaration : Parse.declaration) ->
       match declaration.decl with
-      | Signature { names; _ } -> List.map (text e) names
-      | Unquote { names; _ } -> List.map (text e) names
+      | Signature { names; _ } -> List.map (Session.text e) names
+      | Unquote { names; _ } -> List.map (Session.text e) names
       | Clause
           { lhs = { form = Ident; first; _ }; rewrites = []; withs = []; _ } ->
-          [ text e first ]
+          [ Session.text e first ]
       (* Without a type, [data D where] and [record R where] complete an
          earlier signature and declare only their constructors. *)
       | Data { name; constructors; signature; _ } ->
           let constructors =
             declared e (Option.value constructors ~default:[])
           in
-          if signature = None then constructors else text e name :: constructors
+          if signature = None then constructors
+          else Session.text e name :: constructors
       | Record { name; body; signature; _ } ->
-          (if signature = None then [] else [ text e name ])
+          (if signature = None then [] else [ Session.text e name ])
           @ List.filter_map
               (fun (inner : Parse.declaration) ->
                 match inner.decl with
-                | Record_constructor constructor -> Some (text e constructor)
+                | Record_constructor constructor ->
+                    Some (Session.text e constructor)
                 | _ -> None)
               (Option.value body ~default:[])
-      | Pattern_synonym { name; _ } -> [ text e name ]
+      | Pattern_synonym { name; _ } -> [ Session.text e name ]
       | Block (_, inner) -> declared e inner
       | Pragma -> (
           match pragma_words e declaration.token with
@@ -157,16 +157,16 @@ let unknown_fixities e declarations =
     List.sort_uniq String.compare
       (List.filter
          (fun name -> not (List.mem name declared))
-         (List.map (text e) (fixities declarations)))
+         (List.map (Session.text e) (fixities declarations)))
   in
   match
     List.find_opt
-      (fun name -> List.mem (text e name) unknown)
+      (fun name -> List.mem (Session.text e name) unknown)
       (fixities declarations)
   with
   | None -> ()
   | Some token ->
-      warn e token UnknownNamesInFixityDecl
+      Session.warn e token UnknownNamesInFixityDecl
         ("The following names are not declared in the same scope as their \
           syntax or fixity declaration (i.e., either not in scope at all, \
           imported from another module, or declared in a super module): "
@@ -186,7 +186,7 @@ let rec postulated e (declarations : Parse.declaration list) =
 (* Whether the pragma token [token] begins with the word POLARITY, read in
    place: every block looks for these pragmas, and most have none. *)
 let names_polarity e token =
-  let pragma = Lex.token e.tokens token in
+  let pragma = Lex.token e.Session.tokens token in
   let source = Lex.source e.tokens in
   let stop = pragma.#start + pragma.#length in
   let rec first index =
@@ -216,7 +216,7 @@ let rec polarity_pragmas e (declarations : Parse.declaration list) =
       | Pragma -> (
           match pragma_words e declaration.token with
           | [ "POLARITY" ] ->
-              fail e declaration.token "a POLARITY pragma needs a name"
+              Session.fail e declaration.token "a POLARITY pragma needs a name"
           | "POLARITY" :: name :: words -> [ (declaration.token, name, words) ]
           | _ -> [])
       | Block
@@ -229,25 +229,28 @@ let rec polarity_pragmas e (declarations : Parse.declaration list) =
 
 (* Agda's [parsePolarity]; an unknown word was reported and reads as [*]. *)
 let occurrence_of_word = function
-  | "_" -> Unused
-  | "++" -> Strict_pos
-  | "+" -> Just_pos
-  | "-" -> Just_neg
-  | _ -> Mixed
+  | "_" -> Session.Unused
+  | "++" -> Session.Strict_pos
+  | "+" -> Session.Just_pos
+  | "-" -> Session.Just_neg
+  | _ -> Session.Mixed
 
 (* What the POLARITY pragmas of a block declare, Agda's [Polarities]: the
    occurrences given for each name the block declares. A pragma without
    polarities declares nothing. *)
 let polarities e declarations =
   match polarity_pragmas e declarations with
-  | [] -> Names.of_list []
+  | [] -> Session.Names.of_list []
   | pragmas ->
       let declared = declared e declarations in
       List.fold_left
         (fun polarities (_, name, words) ->
           if words = [] || not (List.mem name declared) then polarities
-          else Names.add name (List.map occurrence_of_word words) polarities)
-        (Names.of_list []) pragmas
+          else
+            Session.Names.add name
+              (List.map occurrence_of_word words)
+              polarities)
+        (Session.Names.of_list []) pragmas
 
 (* Agda's checks of the POLARITY pragmas of a block: at most one for each
    name, and each for a postulate the block declares. *)
@@ -258,7 +261,7 @@ let check_polarities e declarations =
       List.iter
         (fun (token, _, words) ->
           if words = [] then
-            warn e token EmptyPolarityPragma
+            Session.warn e token EmptyPolarityPragma
               "POLARITY pragma without polarities (ignored)."
           else
             List.iter
@@ -266,7 +269,7 @@ let check_polarities e declarations =
                 match word with
                 | "_" | "++" | "+" | "-" | "*" -> ()
                 | _ ->
-                    warn e token UnknownPolarity
+                    Session.warn e token UnknownPolarity
                       ("Replacing unknown polarity " ^ word ^ " by *"))
               words)
         pragmas;
@@ -275,7 +278,7 @@ let check_polarities e declarations =
         | [] -> ()
         | (token, name, _) :: rest ->
             if List.mem name seen then
-              fail e token ("Multiple polarity pragmas for " ^ name);
+              Session.fail e token ("Multiple polarity pragmas for " ^ name);
             repeated (name :: seen) rest
       in
       repeated [] given;
@@ -284,7 +287,7 @@ let check_polarities e declarations =
         match names with
         | [] -> ()
         | (token, _, _) :: _ ->
-            warn e token warning
+            Session.warn e token warning
               (message ^ " "
               ^ String.concat ", "
                   (List.sort_uniq String.compare
@@ -325,7 +328,7 @@ type place = { block : [ `None | `Anonymous | `Named ]; opaque : bool }
    opaque block and not in a where block. *)
 let not_affected e (where : place) token =
   if where.opaque && where.block = `None then
-    warn e token NotAffectedByOpaque
+    Session.warn e token NotAffectedByOpaque
       "Only function definitions can be marked opaque. This definition will be \
        treated as transparent."
 
@@ -349,7 +352,7 @@ and declaration e ~where (d : Parse.declaration) =
   match d.decl with
   | Block (kind, []) ->
       Option.iter
-        (fun (warning, message) -> warn e token warning message)
+        (fun (warning, message) -> Session.warn e token warning message)
         (empty_block kind)
   | Block (kind, inner) -> (
       (* The nicifier treats a block's contents before the block. *)
@@ -363,27 +366,27 @@ and declaration e ~where (d : Parse.declaration) =
             (fun _ directive ->
               Option.iter
                 (fun public_token ->
-                  warn e public_token OpenImportPrivate
+                  Session.warn e public_token OpenImportPrivate
                     "`private' does not have any effect on `open public' so \
                      better place this statement outside of the private block")
                 directive.public_keyword)
             inner;
           if where.block = `Anonymous || not (privatizes inner) then
-            warn e token UselessPrivate
+            Session.warn e token UselessPrivate
               "Using private here has no effect. Private applies only to \
                declarations that introduce new identifiers into the module, \
                like type signatures and data, record, and module declarations."
       | Abstract ->
           iter_openings
             (fun (inner : Parse.declaration) _ ->
-              warn e inner.token OpenImportAbstract
+              Session.warn e inner.token OpenImportAbstract
                 ("`abstract' does not have any effect on "
                ^ open_or_import inner
                ^ " so better place this statement outside of the abstract block"
                 ))
             inner;
           if not (abstracts ~already:false inner) then
-            warn e token UselessAbstract
+            Session.warn e token UselessAbstract
               "Using abstract here has no effect. Abstract applies to only \
                definitions like data definitions, record type definitions and \
                function clauses."
@@ -398,13 +401,14 @@ and declaration e ~where (d : Parse.declaration) =
             (not (List.exists directive inner))
             && not (instantiates ~already:false inner)
           then
-            warn e token UselessInstance
+            Session.warn e token UselessInstance
               "Using instance here has no effect. Instance applies only to \
                declarations that introduce new identifiers into the module, \
                like type signatures and axioms."
       | Opaque ->
           if not (defines_function inner) then
-            warn e token UselessOpaque "This `opaque` block has no effect."
+            Session.warn e token UselessOpaque
+              "This `opaque` block has no effect."
       | Primitive ->
           List.iter
             (fun (inner : Parse.declaration) ->
@@ -417,7 +421,7 @@ and declaration e ~where (d : Parse.declaration) =
               | Signature { visibility = Implicit; names; _ } ->
                   List.iter
                     (fun name ->
-                      warn e name HiddenGeneralize
+                      Session.warn e name HiddenGeneralize
                         "Declaring a variable as hidden has no effect in a \
                          variable block. Generalization never introduces \
                          visible arguments.")
@@ -436,8 +440,8 @@ and nested e ~where (declaration : Parse.declaration) =
       (fun (inner : Parse.declaration) ->
         match inner.decl with
         | Block (Instance_block, _) ->
-            undecided e inner.token InstanceWithExplicitArg;
-            undecided e inner.token WrongInstanceDeclaration
+            Session.undecided e inner.token InstanceWithExplicitArg;
+            Session.undecided e inner.token WrongInstanceDeclaration
         | _ -> ())
       declarations
   in
@@ -451,7 +455,7 @@ and nested e ~where (declaration : Parse.declaration) =
         (fun (inner : Parse.declaration) ->
           match inner.decl with
           | Signature { irrelevant = true; _ } ->
-              undecided e inner.token FixingRelevance
+              Session.undecided e inner.token FixingRelevance
           | _ -> ())
         constructors
   | Module { body; params; _ } ->
@@ -479,7 +483,8 @@ and nested e ~where (declaration : Parse.declaration) =
       match clause.where_ with
       | None -> ()
       | Some (Local_where []) | Some (Named_where { body = []; _ }) ->
-          warn e declaration.token EmptyWhere "Empty `where' block (ignored)"
+          Session.warn e declaration.token EmptyWhere
+            "Empty `where' block (ignored)"
       | Some (Local_where body) ->
           block e ~where:{ where with block = `Anonymous } body
       | Some (Named_where { body; _ }) ->
@@ -495,8 +500,8 @@ and binding ?(checked = false) e ~where (binding : Parse.binding) =
   | Some (Local_open _) | None -> ());
   (match (binding.visibility, binding.type_) with
   | Instance, Some type_ when not checked ->
-      undecided e type_.first InstanceArgWithExplicitArg;
-      undecided e type_.first InstanceNoOutputTypeName
+      Session.undecided e type_.first InstanceArgWithExplicitArg;
+      Session.undecided e type_.first InstanceNoOutputTypeName
   | _ -> ());
   Option.iter (expression e ~where) binding.type_
 
@@ -537,8 +542,8 @@ and expression e ~where (expr : Parse.expr) =
       expression record;
       List.iter (fun (_, value) -> expression value) fields
   | Record_from_modules (fields, _) ->
-      undecided e expr.first DuplicateFields;
-      undecided e expr.first TooManyFields;
+      Session.undecided e expr.first DuplicateFields;
+      Session.undecided e expr.first TooManyFields;
       List.iter (fun (_, value) -> expression value) fields
   | Do (statements, last) | Do_continuation (statements, last) -> (
       List.iter
@@ -568,10 +573,11 @@ let check e (file : Parse.t) =
   List.iter
     (function
       | Parse.Repeated_erasure token ->
-          warn e token MultipleAttributes
+          Session.warn e token MultipleAttributes
             "Multiple erasure attributes (ignored)."
       | Parse.Absurd_attribute token ->
-          warn e token UnsupportedAttribute "Attributes are not supported here.")
+          Session.warn e token UnsupportedAttribute
+            "Attributes are not supported here.")
     file.ignored_attributes;
   let where = { block = `None; opaque = false } in
   Option.iter

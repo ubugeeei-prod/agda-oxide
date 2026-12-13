@@ -1,6 +1,5 @@
 let describe = Test.describe
-
-open Source_cases
+let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "metas" @@ fun it ->
@@ -2733,27 +2732,26 @@ let () =
   let module Level = struct
     type t = Zero | Var of string | Suc of t | Max of t * t
   end in
-  let open Level in
   let rec print = function
-    | Zero -> "lzero"
-    | Var name -> name
-    | Suc level -> "(lsuc " ^ print level ^ ")"
-    | Max (left, right) -> "(" ^ print left ^ " ⊔ " ^ print right ^ ")"
+    | Level.Zero -> "lzero"
+    | Level.Var name -> name
+    | Level.Suc level -> "(lsuc " ^ print level ^ ")"
+    | Level.Max (left, right) -> "(" ^ print left ^ " ⊔ " ^ print right ^ ")"
   in
   (* A level over the variables in scope, built from lzero, lsuc, and ⊔. *)
   let rec level state variables depth =
     let atom () =
       match pick state (List.length variables + 1) with
-      | 0 -> Zero
-      | k -> Var (List.nth variables (k - 1))
+      | 0 -> Level.Zero
+      | k -> Level.Var (List.nth variables (k - 1))
     in
     if depth = 0 then atom ()
     else
       match pick state 5 with
       | 0 -> atom ()
-      | 1 | 2 -> Suc (level state variables (depth - 1))
+      | 1 | 2 -> Level.Suc (level state variables (depth - 1))
       | _ ->
-          Max
+          Level.Max
             ( level state variables (depth - 1),
               level state variables (depth - 1) )
   in
@@ -2761,27 +2759,31 @@ let () =
      lzero or a copy of a part below it. *)
   let rec rewrite state level =
     match (pick state 6, level) with
-    | 0, Max (left, right) -> Max (rewrite state right, rewrite state left)
-    | 1, Max (Max (a, b), c) ->
-        Max (rewrite state a, Max (rewrite state b, rewrite state c))
-    | 2, Suc (Max (left, right)) ->
-        Max (Suc (rewrite state left), Suc (rewrite state right))
-    | 3, _ -> Max (rewrite state level, Zero)
-    | 4, Suc inner -> Max (rewrite state level, inner)
-    | 5, _ -> Max (level, level)
-    | _, Suc inner -> Suc (rewrite state inner)
-    | _, Max (left, right) -> Max (rewrite state left, rewrite state right)
-    | _, (Zero | Var _) -> level
+    | 0, Level.Max (left, right) ->
+        Level.Max (rewrite state right, rewrite state left)
+    | 1, Level.Max (Level.Max (a, b), c) ->
+        Level.Max (rewrite state a, Level.Max (rewrite state b, rewrite state c))
+    | 2, Level.Suc (Level.Max (left, right)) ->
+        Level.Max
+          (Level.Suc (rewrite state left), Level.Suc (rewrite state right))
+    | 3, _ -> Level.Max (rewrite state level, Level.Zero)
+    | 4, Level.Suc inner -> Level.Max (rewrite state level, inner)
+    | 5, _ -> Level.Max (level, level)
+    | _, Level.Suc inner -> Level.Suc (rewrite state inner)
+    | _, Level.Max (left, right) ->
+        Level.Max (rewrite state left, rewrite state right)
+    | _, (Level.Zero | Level.Var _) -> level
   in
   (* Sometimes a different level: one more lsuc, or another variable. *)
   let rec perturb state = function
-    | Var _ as level when pick state 2 = 0 -> Suc level
-    | Var name -> Var (if name = "a" then "b" else "a")
-    | Zero -> Suc Zero
-    | Suc inner -> if pick state 2 = 0 then inner else Suc (perturb state inner)
-    | Max (left, right) ->
-        if pick state 2 = 0 then Max (perturb state left, right)
-        else Max (left, perturb state right)
+    | Level.Var _ as level when pick state 2 = 0 -> Level.Suc level
+    | Level.Var name -> Level.Var (if name = "a" then "b" else "a")
+    | Level.Zero -> Level.Suc Level.Zero
+    | Level.Suc inner ->
+        if pick state 2 = 0 then inner else Level.Suc (perturb state inner)
+    | Level.Max (left, right) ->
+        if pick state 2 = 0 then Level.Max (perturb state left, right)
+        else Level.Max (left, perturb state right)
   in
   let related state level =
     let equal = rewrite state (rewrite state level) in
@@ -2799,7 +2801,7 @@ let () =
           (print (related state first))
     | 2 ->
         Printf.sprintf "  data W : Set %s where\n    w : Set %s → W\n"
-          (print (related state (Suc first)))
+          (print (related state (Level.Suc first)))
           (print first)
     | 3 ->
         Printf.sprintf "  data W (A : Set %s) : Set %s where\n    w : A → W A\n"
@@ -2807,7 +2809,7 @@ let () =
           (print (related state first))
     | 4 ->
         Printf.sprintf "  record W : Set %s where\n    field f : Set %s\n"
-          (print (related state (Max (Suc first, closed ()))))
+          (print (related state (Level.Max (Level.Suc first, closed ()))))
           (print first)
     | _ ->
         let two = pick state 2 = 0 in
@@ -2818,11 +2820,11 @@ let () =
         (* The pattern at closed levels, so that a solution exists. *)
         let second = closed () in
         let rec instance = function
-          | Var "m" -> first
-          | Var "n" -> second
-          | (Zero | Var _) as level -> level
-          | Suc inner -> Suc (instance inner)
-          | Max (left, right) -> Max (instance left, instance right)
+          | Level.Var "m" -> first
+          | Level.Var "n" -> second
+          | (Level.Zero | Level.Var _) as level -> level
+          | Level.Suc inner -> Level.Suc (instance inner)
+          | Level.Max (left, right) -> Level.Max (instance left, instance right)
         in
         Printf.sprintf
           "  K : ∀ {%s : Level} → Set %s → Set\n\

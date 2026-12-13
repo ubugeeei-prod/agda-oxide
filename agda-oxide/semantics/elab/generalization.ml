@@ -1,8 +1,3 @@
-open Core
-open Context
-open Session
-open Metas
-
 (* Generalizable variables. A name declared in a [variable] block may be
    used in a signature without being bound there; it becomes a hidden
    argument of what the signature declares. *)
@@ -12,10 +7,11 @@ open Metas
 (* Generalizable variables mentioned by a signature, with the spelling of
    their first use. *)
 let generalized_name e ctx bound name found =
-  if List.exists (String.equal name) bound || lookup ctx name >= 0 then found
+  if List.exists (String.equal name) bound || Context.lookup ctx name >= 0 then
+    found
   else
-    match Scope.find e.scope name with
-    | Some { entity = Generalizable index; _ }
+    match Scope.find e.Session.scope name with
+    | Some { entity = Session.Generalizable index; _ }
       when not (List.exists (fun (other, _) -> Int.equal index other) found) ->
         (index, name) :: found
     | _ -> found
@@ -23,7 +19,7 @@ let generalized_name e ctx bound name found =
 let rec generalized e ctx bound (expr : Parse.expr) found =
   match expr.form with
   | Parse.Ident when expr.first = expr.last ->
-      generalized_name e ctx bound (text e expr.first) found
+      generalized_name e ctx bound (Session.text e expr.first) found
   | Parse.Raw_app atoms ->
       List.fold_left
         (fun found atom -> generalized e ctx bound atom found)
@@ -45,7 +41,7 @@ let rec generalized e ctx bound (expr : Parse.expr) found =
               | Some type_ -> generalized e ctx bound type_ found
               | None -> found
             in
-            (List.map (text e) binding.names @ bound, found))
+            (List.map (Session.text e) binding.names @ bound, found))
           (bound, found) bindings
       in
       generalized e ctx bound body found
@@ -61,7 +57,7 @@ let rec generalized e ctx bound (expr : Parse.expr) found =
             | Parse.Do_bind { name; value; _ } ->
                 let found = generalized_name e ctx bound "_>>=_" found in
                 let found = generalized e ctx bound value found in
-                (text e name :: bound, found)
+                (Session.text e name :: bound, found)
             | Parse.Do_match { value; alternatives; _ } ->
                 let found = generalized_name e ctx bound "_>>=_" found in
                 let found = generalized e ctx bound value found in
@@ -87,19 +83,19 @@ let rec generalized e ctx bound (expr : Parse.expr) found =
    tokens, path, and scope. The state is copied for that; what the
    elaboration records in the copy is carried back, so that the obligations
    of the variable's type are settled like any other. *)
-let in_source e (variable : generalizable) run =
+let in_source e (variable : Session.generalizable) run =
   let origin =
     {
       e with
-      tokens = variable.variable_tokens;
-      path = variable.variable_path;
-      scope = variable.variable_scope;
-      constructor_obligations = [];
+      Session.tokens = variable.variable_tokens;
+      Session.path = variable.Session.variable_path;
+      Session.scope = variable.variable_scope;
+      Session.constructor_obligations = [];
     }
   in
   let result = run origin in
-  finish_constructor_scope origin;
-  e.obligations <- origin.obligations;
+  Metas.finish_constructor_scope origin;
+  e.Session.obligations <- origin.Session.obligations;
   e.auxiliaries <- origin.auxiliaries;
   e.pending <- origin.pending;
   e.group <- origin.group;
@@ -110,10 +106,12 @@ let in_source e (variable : generalizable) run =
 
 (* The shared tail identifies the declaration's actual slots. Reuse their
    current values, but look up names as they were at the declaration. *)
-let captured_context ?(dependencies = []) e variable (ctx : ctx) =
-  let added = ctx.level - variable.variable_level in
-  if added < 0 || drop added ctx.telescope != variable.variable_telescope then
-    unsupported e variable.variable_type.first
+let captured_context ?(dependencies = []) e variable (ctx : Session.ctx) =
+  let added = ctx.Context.level - variable.Session.variable_level in
+  if
+    added < 0 || Context.drop added ctx.telescope != variable.variable_telescope
+  then
+    Session.unsupported e variable.variable_type.first
       "a generalizable variable from a different module context";
   let newer =
     match dependencies with
@@ -125,38 +123,39 @@ let captured_context ?(dependencies = []) e variable (ctx : ctx) =
           dependencies;
         Array.to_list names
   in
-  with_names ctx (newer @ variable.variable_names)
+  Context.with_names ctx (newer @ variable.variable_names)
 
 (* A level that the type of a generalizable variable leaves open, made since
    [mark], as a metavariable over the variables of [outer] alone. One made
    under a binder of the type is first restricted to those. *)
-let open_level e (outer : ctx) mark obligation =
+let open_level e (outer : Session.ctx) mark obligation =
   match
-    ( Core.force e.core obligation.obligation_meta,
+    ( Core.force e.Session.core obligation.Session.obligation_meta,
       Core.force e.core obligation.obligation_type )
   with
-  | VFlex (meta, spine), VDef (id, []) when meta >= mark && id = Core.level_type
-    -> (
-      if List.length spine = outer.level then Some meta
+  | Core.VFlex (meta, spine), Core.VDef (id, [])
+    when meta >= mark && id = Core.level_type -> (
+      if List.length spine = outer.Context.level then Some meta
       else
-        let restricted = eval e outer (fresh_meta e outer) in
+        let restricted = Session.eval e outer (Session.fresh_meta e outer) in
         let depth = Core.depth e.core in
         (try
            Core.equate e.core obligation.obligation_ctx.level
              obligation.obligation_meta restricted
-         with Mismatch -> Core.restore_depth e.core depth);
+         with Core.Mismatch -> Core.restore_depth e.core depth);
         match
           ( Core.force e.core restricted,
             Core.force e.core obligation.obligation_meta )
         with
-        | VFlex (fresh, _), VFlex (found, _) when Int.equal fresh found ->
+        | Core.VFlex (fresh, _), Core.VFlex (found, _)
+          when Int.equal fresh found ->
             Some fresh
         | _ -> None)
   | _ -> None
 
 let rec spine term arguments =
   match term with
-  | App (fn, argument) -> spine fn (argument :: arguments)
+  | Core.App (fn, argument) -> spine fn (argument :: arguments)
   | head -> (head, arguments)
 
 (* Put variables for the metavariables [metas], the first outermost, into a
@@ -174,100 +173,112 @@ let abstract_metas ?(depth = 0) ~arity metas term =
   in
   let rec go depth term =
     match term with
-    | Var index -> if index >= depth then Var (index + count) else term
-    | Def _ | Con _ | Lit _ -> term
-    | Meta _ | App _ -> (
+    | Core.Var index ->
+        if index >= depth then Core.Var (index + count) else term
+    | Core.Def _ | Core.Con _ | Core.Lit _ -> term
+    | Core.Meta _ | Core.App _ -> (
         let head, arguments = spine term [] in
         let apply head arguments =
           List.fold_left
-            (fun fn argument -> App (fn, go depth argument))
+            (fun fn argument -> Core.App (fn, go depth argument))
             head arguments
         in
         match head with
-        | Meta meta -> (
+        | Core.Meta meta -> (
             match position meta 0 metas with
             | Some index when List.length arguments >= arity ->
-                apply (Var (depth + count - 1 - index)) (drop arity arguments)
+                apply
+                  (Core.Var (depth + count - 1 - index))
+                  (Context.drop arity arguments)
             | _ -> apply head arguments)
         | _ -> apply (go depth head) arguments)
-    | Lam (binder, body) -> Lam (binder, go (depth + 1) body)
-    | Pi (binder, domain, body) ->
-        Pi
-          ( map_binder_terms (go depth) binder,
+    | Core.Lam (binder, body) -> Core.Lam (binder, go (depth + 1) body)
+    | Core.Pi (binder, domain, body) ->
+        Core.Pi
+          ( Core.map_binder_terms (go depth) binder,
             go depth domain,
             go (depth + 1) body )
-    | Proj (record, field, projection) ->
-        Proj (go depth record, field, projection)
-    | Sort (Universe level) -> Sort (Universe (go depth level))
-    | Sort (Proposition level) -> Sort (Proposition (go depth level))
-    | Sort (Strict level) -> Sort (Strict (go depth level))
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Proj (record, field, projection) ->
+        Core.Proj (go depth record, field, projection)
+    | Core.Sort (Core.Universe level) ->
+        Core.Sort (Core.Universe (go depth level))
+    | Core.Sort (Core.Proposition level) ->
+        Core.Sort (Core.Proposition (go depth level))
+    | Core.Sort (Core.Strict level) -> Core.Sort (Core.Strict (go depth level))
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         term
   in
   go depth term
 
 (* A term with the metavariables that are solved replaced by what they were
    solved to. Only what stands under such a metavariable is normalized. *)
-let zonk ?(quote = Core.quote) e (ctx : ctx) term =
-  let core = e.core in
+let zonk ?(quote = Core.quote) e (ctx : Session.ctx) term =
+  let core = e.Session.core in
   let rec go level env term =
     match term with
-    | Var _ | Def _ | Con _ | Lit _ -> term
-    | Meta _ | App _ -> (
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _ -> term
+    | Core.Meta _ | Core.App _ -> (
         match (fst (spine term []), term) with
-        | Meta meta, _ when Core.meta_solved core meta ->
+        | Core.Meta meta, _ when Core.meta_solved core meta ->
             quote core level (Core.eval core env term)
-        | _, App (fn, argument) -> App (go level env fn, go level env argument)
+        | _, Core.App (fn, argument) ->
+            Core.App (go level env fn, go level env argument)
         | _ -> term)
-    | Lam (binder, body) ->
-        Lam (binder, go (level + 1) (VRigid (level, []) :: env) body)
-    | Pi (binder, domain, body) ->
-        Pi
-          ( map_binder_terms (go level env) binder,
+    | Core.Lam (binder, body) ->
+        Core.Lam (binder, go (level + 1) (Core.VRigid (level, []) :: env) body)
+    | Core.Pi (binder, domain, body) ->
+        Core.Pi
+          ( Core.map_binder_terms (go level env) binder,
             go level env domain,
-            go (level + 1) (VRigid (level, []) :: env) body )
-    | Proj (record, field, projection) ->
-        Proj (go level env record, field, projection)
-    | Sort (Universe inner) -> Sort (Universe (go level env inner))
-    | Sort (Proposition inner) -> Sort (Proposition (go level env inner))
-    | Sort (Strict inner) -> Sort (Strict (go level env inner))
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+            go (level + 1) (Core.VRigid (level, []) :: env) body )
+    | Core.Proj (record, field, projection) ->
+        Core.Proj (go level env record, field, projection)
+    | Core.Sort (Core.Universe inner) ->
+        Core.Sort (Core.Universe (go level env inner))
+    | Core.Sort (Core.Proposition inner) ->
+        Core.Sort (Core.Proposition (go level env inner))
+    | Core.Sort (Core.Strict inner) ->
+        Core.Sort (Core.Strict (go level env inner))
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         term
   in
-  go ctx.level ctx.env term
+  go ctx.Context.level ctx.env term
 
 (* The first application of an unsolved metavariable that [wanted] accepts,
    and how many binders it stands under. *)
 let find_meta e wanted term =
   let rec go depth term =
     match term with
-    | Var _ | Def _ | Con _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         None
-    | Meta _ | App _ -> (
+    | Core.Meta _ | Core.App _ -> (
         let head, arguments = spine term [] in
         match head with
-        | Meta meta when (not (Core.meta_solved e.core meta)) && wanted meta ->
+        | Core.Meta meta
+          when (not (Core.meta_solved e.Session.core meta)) && wanted meta ->
             Some (meta, term, depth)
         | _ ->
             List.fold_left
               (fun found argument ->
                 match found with None -> go depth argument | found -> found)
-              (match head with Meta _ -> None | head -> go depth head)
+              (match head with Core.Meta _ -> None | head -> go depth head)
               arguments)
-    | Lam (_, body) -> go (depth + 1) body
-    | Pi (_, domain, body) -> (
+    | Core.Lam (_, body) -> go (depth + 1) body
+    | Core.Pi (_, domain, body) -> (
         match go depth domain with
         | None -> go (depth + 1) body
         | found -> found)
-    | Proj (record, _, _) -> go depth record
-    | Sort (Universe level | Proposition level | Strict level) -> go depth level
+    | Core.Proj (record, _, _) -> go depth record
+    | Core.Sort
+        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+        go depth level
   in
   go 0 term
 
@@ -276,10 +287,14 @@ let find_meta e wanted term =
    need the generalized arguments. Each is replaced by a new metavariable
    that takes those as well. A hole inherited from a forward declaration
    must retain its own telescope, including when it has been pruned. *)
-let rescope e (ctx : ctx) ~mark generalized term =
-  let core = e.core in
-  let outer meta = Core.eval core ctx.env (Context.meta_term ctx meta) in
-  let arguments = List.rev_map (fun meta -> EApp (outer meta)) generalized in
+let rescope e (ctx : Session.ctx) ~mark generalized term =
+  let core = e.Session.core in
+  let outer meta =
+    Core.eval core ctx.Context.env (Context.meta_term ctx meta)
+  in
+  let arguments =
+    List.rev_map (fun meta -> Core.EApp (outer meta)) generalized
+  in
   let rec go seen term =
     let term = zonk ~quote:Core.quote_signature e ctx term in
     match
@@ -295,11 +310,11 @@ let rescope e (ctx : ctx) ~mark generalized term =
     | Some (meta, occurrence, depth) -> (
         let level = ctx.level + depth in
         let env =
-          List.init depth (fun index -> VRigid (level - 1 - index, []))
+          List.init depth (fun index -> Core.VRigid (level - 1 - index, []))
           @ ctx.env
         in
         match Core.eval core env occurrence with
-        | VFlex (found, spine) when Int.equal found meta -> (
+        | Core.VFlex (found, spine) when Int.equal found meta -> (
             let origin = Core.origin core in
             Core.set_origin core (Core.meta_origin core meta);
             let wider = Core.fresh_meta core in
@@ -307,10 +322,10 @@ let rescope e (ctx : ctx) ~mark generalized term =
             let saved = Core.depth core in
             try
               Core.equate core level
-                (VFlex (meta, spine))
-                (VFlex (wider, arguments @ spine));
+                (Core.VFlex (meta, spine))
+                (Core.VFlex (wider, arguments @ spine));
               go (wider :: meta :: seen) term
-            with Mismatch ->
+            with Core.Mismatch ->
               Core.restore_depth core saved;
               go (wider :: meta :: seen) term)
         | _ -> go (meta :: seen) term)
@@ -364,9 +379,9 @@ let order_variables e ctx token variables =
       let seen = Array.make count (-1) in
       let already_ordered = ref true in
       let rec visit owner term =
-        Core.tick e.core;
+        Core.tick e.Session.core;
         match term with
-        | Meta meta -> (
+        | Core.Meta meta -> (
             match Hashtbl.find_opt positions meta with
             | Some dependency when seen.(dependency) <> owner ->
                 seen.(dependency) <- owner;
@@ -374,21 +389,23 @@ let order_variables e ctx token variables =
                 users.(dependency) <- users.(dependency) + 1;
                 if dependency >= owner then already_ordered := false
             | _ -> ())
-        | App (left, right) | Pi (_, left, right) ->
+        | Core.App (left, right) | Core.Pi (_, left, right) ->
             visit owner left;
             visit owner right
-        | Lam (_, body)
-        | Proj (body, _, _)
-        | Sort (Universe body | Proposition body | Strict body) ->
+        | Core.Lam (_, body)
+        | Core.Proj (body, _, _)
+        | Core.Sort
+            (Core.Universe body | Core.Proposition body | Core.Strict body) ->
             visit owner body
-        | Var _ | Def _ | Con _ | Lit _
-        | Sort
-            ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-            | Level_universe | Size_universe ) ->
+        | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+        | Core.Sort
+            ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+            | Core.Interval_universe | Core.Level_universe | Core.Size_universe
+              ) ->
             ()
       in
       Array.iteri
-        (fun index (_, _, type_) -> visit index (quote e ctx type_))
+        (fun index (_, _, type_) -> visit index (Session.quote e ctx type_))
         entries;
       if !already_ordered then variables
       else
@@ -414,25 +431,29 @@ let order_variables e ctx token variables =
               if users.(dependency) = 0 then push dependency)
             dependencies.(index)
         done;
-        if !remaining <> 0 then fail e token "cyclic generalization dependency";
+        if !remaining <> 0 then
+          Session.fail e token "cyclic generalization dependency";
         !ordered
 
 (* The unsolved metavariables of [term], each once, in order. *)
 let open_metas e term =
   let rec go found term =
     match term with
-    | Var _ | Def _ | Con _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         found
-    | Meta meta ->
-        if Core.meta_solved e.core meta || List.mem meta found then found
+    | Core.Meta meta ->
+        if Core.meta_solved e.Session.core meta || List.mem meta found then
+          found
         else meta :: found
-    | App (left, right) | Pi (_, left, right) -> go (go found left) right
-    | Lam (_, body)
-    | Proj (body, _, _)
-    | Sort (Universe body | Proposition body | Strict body) ->
+    | Core.App (left, right) | Core.Pi (_, left, right) ->
+        go (go found left) right
+    | Core.Lam (_, body)
+    | Core.Proj (body, _, _)
+    | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body)
+      ->
         go found body
   in
   List.rev (go [] term)
@@ -442,27 +463,29 @@ let open_metas e term =
    for the implicit [V′] of [Any], which is generalized as well. Only a
    metavariable made for this signature over its context alone and of a
    known type is taken, with the metavariables its type leaves open. *)
-let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
+let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
+    parent metas =
   let known meta =
-    List.exists (fun (other, _, _) -> Int.equal other meta) g.created
+    List.exists (fun (other, _, _) -> Int.equal other meta) g.Session.created
   in
   (* A metavariable made under binders of the signature is pruned to one
      over the context when a variable is solved; its type then must not
      mention those binders either. *)
   let rec mentions_inner inner depth = function
-    | Var index -> index >= depth && index - depth < inner
-    | Def _ | Con _ | Lit _ | Meta _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var index -> index >= depth && index - depth < inner
+    | Core.Def _ | Core.Con _ | Core.Lit _ | Core.Meta _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         false
-    | App (left, right) ->
+    | Core.App (left, right) ->
         mentions_inner inner depth left || mentions_inner inner depth right
-    | Pi (_, domain, body) ->
+    | Core.Pi (_, domain, body) ->
         mentions_inner inner depth domain
         || mentions_inner inner (depth + 1) body
-    | Lam (_, body) -> mentions_inner inner (depth + 1) body
-    | Proj (body, _, _) | Sort (Universe body | Proposition body | Strict body)
+    | Core.Lam (_, body) -> mentions_inner inner (depth + 1) body
+    | Core.Proj (body, _, _)
+    | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body)
       ->
         mentions_inner inner depth body
   in
@@ -471,16 +494,18 @@ let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
      under [eq] and must follow the codomain out. Only restrict an
      actual level argument, never an arbitrary level expression. *)
   let restrict_sort type_ =
-    match Core.force e.core type_ with
-    | VSort (VUniverse value) -> (
+    match Core.force e.Session.core type_ with
+    | Core.VSort (Core.VUniverse value) -> (
         match Core.force e.core value with
-        | VFlex (level, _) when level >= g.mark ->
+        | Core.VFlex (level, _) when level >= g.mark ->
             ignore
               (List.find_map
                  (fun obligation ->
                    Core.tick e.core;
-                   match Core.force e.core obligation.obligation_meta with
-                   | VFlex (found, _) when found = level ->
+                   match
+                     Core.force e.core obligation.Session.obligation_meta
+                   with
+                   | Core.VFlex (found, _) when found = level ->
                        open_level e ctx g.mark obligation
                    | _ -> None)
                  e.obligations)
@@ -490,10 +515,10 @@ let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
   let type_of meta =
     List.find_map
       (fun obligation ->
-        let level = obligation.obligation_ctx.level in
+        let level = obligation.Session.obligation_ctx.level in
         match Core.force e.core obligation.obligation_meta with
-        | VFlex (found, spine)
-          when Int.equal found meta && level >= ctx.level
+        | Core.VFlex (found, spine)
+          when Int.equal found meta && level >= ctx.Context.level
                && List.length spine = ctx.level ->
             if level > ctx.level then restrict_sort obligation.obligation_type;
             if
@@ -520,10 +545,10 @@ let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
         | Some type_ ->
             let name = parent ^ "." ^ string_of_int (count + 1) in
             Core.keep_meta e.core meta;
-            Ids.replace e.session.kept_types meta (ctx.level, type_);
-            Ids.replace e.session.meta_names meta name;
+            Session.Ids.replace e.session.kept_types meta (ctx.level, type_);
+            Session.Ids.replace e.session.meta_names meta name;
             g.created <- (meta, name, type_) :: g.created;
-            take name 0 (open_metas e (quote e ctx type_));
+            take name 0 (open_metas e (Session.quote e ctx type_));
             take parent (count + 1) rest)
   in
   (* A solved variable can reveal several indices in a different order
@@ -533,40 +558,40 @@ let inherit_dependencies e (ctx : ctx) (g : generalization) parent metas =
   | [] | [ _ ] -> take parent 0 metas
   | _ -> take parent 0 (List.sort Int.compare metas)
 
-let inherit_open_metas e (ctx : ctx) (g : generalization) =
-  let created = g.created in
+let inherit_open_metas e (ctx : Session.ctx) (g : Session.generalization) =
+  let created = g.Session.created in
   let applied meta =
     List.fold_left
-      (fun fn slot -> App (fn, Var (ctx.level - 1 - slot)))
-      (Meta meta)
+      (fun fn slot -> Core.App (fn, Core.Var (ctx.Context.level - 1 - slot)))
+      (Core.Meta meta)
       (List.init ctx.level Fun.id)
   in
   List.iter
     (fun (meta, name, _) ->
-      if Core.meta_solved e.core meta then
+      if Core.meta_solved e.Session.core meta then
         inherit_dependencies e ctx g name
           (open_metas e (zonk e ctx (applied meta))))
     (List.rev g.created);
   (* Knowing the inherited codomain's sort can now determine the level
      of the whole function type. Do this before freezing the variables. *)
-  if g.created != created then settle e
+  if g.created != created then Metas.settle e
 
-let applied_meta (ctx : ctx) meta = Context.meta_term ctx meta
+let applied_meta (ctx : Session.ctx) meta = Context.meta_term ctx meta
 
-let bound_arity (ctx : ctx) =
+let bound_arity (ctx : Session.ctx) =
   List.fold_left
     (fun count bound -> if bound then count + 1 else count)
-    0 ctx.bound
+    0 ctx.Context.bound
 
 let binder_for g meta name =
-  match List.assoc_opt meta g.annotated_variables with
-  | Some binder -> { binder with name }
-  | None -> { (Core.explicit name) with visibility = Implicit }
+  match List.assoc_opt meta g.Session.annotated_variables with
+  | Some binder -> { binder with Core.name }
+  | None -> { (Core.explicit name) with Core.visibility = Core.Implicit }
 
 let open_variables e g =
   List.filter
-    (fun (meta, _, _) -> not (Core.meta_solved e.core meta))
-    (List.rev g.created)
+    (fun (meta, _, _) -> not (Core.meta_solved e.Session.core meta))
+    (List.rev g.Session.created)
 
 let telescope e ctx g variables metas term =
   let arity = bound_arity ctx in
@@ -574,11 +599,12 @@ let telescope e ctx g variables metas term =
     | [] -> []
     | (meta, name, type_) :: rest ->
         ( binder_for g meta name,
-          abstract_metas ~arity (List.rev earlier) (quote e ctx type_) )
+          abstract_metas ~arity (List.rev earlier) (Session.quote e ctx type_)
+        )
         :: binders (meta :: earlier) rest
   in
   List.fold_right
-    (fun (binder, type_) body -> Pi (binder, type_, body))
+    (fun (binder, type_) body -> Core.Pi (binder, type_, body))
     (binders [] variables)
     (abstract_metas ~arity metas term)
 
@@ -586,37 +612,38 @@ let telescope e ctx g variables metas term =
    helper definition. Give that definition its own parameters between
    the section and the local binders, leaving the actual metas visible at
    its call site. Do not freeze them until the whole signature is checked. *)
-let signature_scope e (ctx : ctx) (g : generalization) =
+let signature_scope e (ctx : Session.ctx) (g : Session.generalization) =
   (* Implicit levels in the checked argument may still be aliases of a
      variable's level. Resolve those before replacing metas by binders. *)
-  settle e;
-  inherit_open_metas e g.outer g;
+  Metas.settle e;
+  inherit_open_metas e g.Session.outer g;
   let variables = order_variables e g.outer g.token (open_variables e g) in
   let metas = List.map (fun (meta, _, _) -> meta) variables in
   let close_type type_ =
-    close_above g.outer.level ctx type_
+    Context.close_above g.outer.level ctx type_
     |> zonk e g.outer
     |> telescope e g.outer g variables metas
-    |> close g.outer
+    |> Context.close g.outer
   in
   let arity = bound_arity g.outer in
   let abstract inner term =
-    let level = ctx.level + inner in
+    let level = ctx.Context.level + inner in
     let env =
       if inner = 0 then ctx.env
       else (
-        Core.charge e.core inner;
+        Core.charge e.Session.core inner;
         let rec extend env i =
-          if i = level then env else extend (VRigid (i, []) :: env) (i + 1)
+          if i = level then env else extend (Core.VRigid (i, []) :: env) (i + 1)
         in
         extend ctx.env ctx.level)
     in
     abstract_metas ~depth:(level - g.outer.level) ~arity metas
-      (zonk e { ctx with level; env } term)
+      (zonk e { ctx with Context.level; Context.env } term)
   in
   let arguments =
     List.map
-      (fun meta -> quote e ctx (eval e g.outer (applied_meta g.outer meta)))
+      (fun meta ->
+        Session.quote e ctx (Session.eval e g.outer (applied_meta g.outer meta)))
       metas
   in
   (abstract, close_type, arguments)
@@ -628,7 +655,8 @@ let capture_signature e ctx g body =
 (* Make hidden arguments of the metavariables for generalizable variables
    that the signature left unsolved, in the order they were made: a variable
    after the variables its type mentions. *)
-let generalize_variables e (ctx : ctx) (g : generalization) term =
+let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
+    =
   let variables = open_variables e g in
   (* A variable written in the signature can be solved to the instance
      made for another variable's type, as [K] to [q.K] when [q : K ⇨ K′]
@@ -644,14 +672,15 @@ let generalize_variables e (ctx : ctx) (g : generalization) term =
             List.find_opt
               (fun (other, written, _) ->
                 (not (dependency written))
-                && Core.meta_solved e.core other
+                && Core.meta_solved e.Session.core other
                 &&
                 match
-                  Core.force e.core (eval e ctx (applied_meta ctx other))
+                  Core.force e.core
+                    (Session.eval e ctx (applied_meta ctx other))
                 with
-                | VFlex (found, _) -> Int.equal found meta
+                | Core.VFlex (found, _) -> Int.equal found meta
                 | _ -> false)
-              g.created
+              g.Session.created
           with
           | Some (_, written, _) -> (meta, written, type_)
           | None -> variable)
@@ -670,7 +699,7 @@ let generalize_variables e (ctx : ctx) (g : generalization) term =
           (fun (equation : Core.postponed) ->
             Core.tick e.core;
             let side value =
-              open_metas e (Core.quote e.core equation.level value)
+              open_metas e (Core.quote e.core equation.Core.level value)
             in
             side equation.left @ side equation.right)
           (Core.postponed e.core)
@@ -685,7 +714,7 @@ let generalize_variables e (ctx : ctx) (g : generalization) term =
          metavariables are moved into the generalized telescope. *)
       List.iter (fun (meta, _, _) -> Core.freeze_meta e.core meta) variables;
       if Core.postponed e.core <> [] then
-        finish_declaration ~defer:true e (Core.meta_count e.core);
+        Metas.finish_declaration ~defer:true e (Core.meta_count e.core);
       let held =
         List.filter
           (fun (meta, _, _) -> not (Core.meta_solved e.core meta))
@@ -700,15 +729,15 @@ let generalize_variables e (ctx : ctx) (g : generalization) term =
       let waiting =
         List.filter
           (fun obligation ->
-            obligation.instance_deferred && obligation.instance_relevant
-            && instance_meta obligation >= g.mark)
+            obligation.Session.instance_deferred && obligation.instance_relevant
+            && Metas.instance_meta obligation >= g.mark)
           e.instance_obligations
       in
       if waiting <> [] then (
         e.session.bound_generalized <-
           List.map
             (fun (meta, name, _) ->
-              let level, type_ = Ids.find e.session.kept_types meta in
+              let level, type_ = Session.Ids.find e.session.kept_types meta in
               (meta, level, type_, binder_for g meta name))
             variables;
         Fun.protect
@@ -728,21 +757,21 @@ let generalize e ctx g term =
   inherit_open_metas e ctx g;
   generalize_variables e ctx g term
 
-let variable_parameters e (g : generalization) mark name term =
+let variable_parameters e (g : Session.generalization) mark name term =
   (* A level that the type leaves open, as in [Whatever : Set _], is
      generalized with the variable. *)
   List.iter
     (fun obligation ->
-      match open_level e g.outer mark obligation with
+      match open_level e g.Session.outer mark obligation with
       | Some meta
         when not
                (List.exists
                   (fun (other, _, _) -> Int.equal other meta)
                   g.created) ->
-          let type_ = VDef (Core.level_type, []) in
-          Core.keep_meta e.core meta;
-          Ids.replace e.session.kept_types meta (g.outer.level, type_);
-          Ids.replace e.session.meta_names meta (name ^ ".ℓ");
+          let type_ = Core.VDef (Core.level_type, []) in
+          Core.keep_meta e.Session.core meta;
+          Session.Ids.replace e.session.kept_types meta (g.outer.level, type_);
+          Session.Ids.replace e.session.meta_names meta (name ^ ".ℓ");
           g.created <- (meta, name ^ ".ℓ", type_) :: g.created
       | _ -> ())
     (List.rev e.obligations);
@@ -752,17 +781,19 @@ let variable_parameters e (g : generalization) mark name term =
     inherit_dependencies e g.outer g name (open_metas e (zonk e g.outer term))
 
 let variable_spelling aliases index variable =
-  Option.value (List.assoc_opt index aliases) ~default:variable.variable
+  Option.value (List.assoc_opt index aliases) ~default:variable.Session.variable
 
 (* The metavariable that stands for a generalizable variable in the
    signature being elaborated. The variables its type mentions are made for
    it alone, and named after it. *)
 let instance e index =
-  match e.generalizing with
-  | None -> raise (Internal "no signature is being generalized")
+  match e.Session.generalizing with
+  | None -> raise (Core.Internal "no signature is being generalized")
   | Some g -> (
       match
-        List.find_opt (fun (other, _, _) -> Int.equal other index) g.instances
+        List.find_opt
+          (fun (other, _, _) -> Int.equal other index)
+          g.Session.instances
       with
       | Some (_, meta, type_) -> (meta, type_)
       | None ->
@@ -770,7 +801,7 @@ let instance e index =
           let name =
             if g.owner = "" then
               variable_spelling g.telescope_aliases index variable
-            else g.owner ^ "." ^ variable.variable
+            else g.owner ^ "." ^ variable.Session.variable
           in
           let instances = g.instances and owner = g.owner in
           g.instances <- [];
@@ -790,115 +821,122 @@ let instance e index =
           in
           g.instances <- instances;
           g.owner <- owner;
-          settle e;
+          Metas.settle e;
           variable_parameters e g mark name term;
           e.obligations <- e.obligations @ outer_obligations;
-          let type_ = eval e g.outer term in
+          let type_ = Session.eval e g.outer term in
           Core.set_origin e.core g.token;
-          let meta = eval e g.outer (typed_meta e g.outer g.token type_) in
+          let meta =
+            Session.eval e g.outer (Metas.typed_meta e g.outer g.token type_)
+          in
           (match meta with
-          | VFlex (id, _) ->
+          | Core.VFlex (id, _) ->
               Core.keep_meta e.core id;
-              Ids.replace e.session.kept_types id (g.outer.level, type_);
-              Ids.replace e.session.meta_names id name;
+              Session.Ids.replace e.session.kept_types id (g.outer.level, type_);
+              Session.Ids.replace e.session.meta_names id name;
               g.created <- (id, name, type_) :: g.created;
               let binder = variable.variable_binder in
               if
-                binder.erased || binder.irrelevant
-                || binder.visibility = Instance
+                binder.Core.erased || binder.irrelevant
+                || binder.visibility = Core.Instance
               then
                 g.annotated_variables <- (id, binder) :: g.annotated_variables
-          | _ -> raise (Internal "a generalizable variable's metavariable"));
+          | _ -> raise (Core.Internal "a generalizable variable's metavariable"));
           g.instances <- (index, meta, type_) :: g.instances;
           (meta, type_))
 
 let new_scope ?(telescope_aliases = []) ~mark outer token =
   {
-    outer;
-    token;
-    mark;
-    instances = [];
-    telescope_aliases;
-    created = [];
-    annotated_variables = [];
-    owner = "";
-    captured_references = None;
+    Session.outer;
+    Session.token;
+    Session.mark;
+    Session.instances = [];
+    Session.telescope_aliases;
+    Session.created = [];
+    Session.annotated_variables = [];
+    Session.owner = "";
+    Session.captured_references = None;
   }
 
-let written_variable e (g : generalization) meta =
+let written_variable e (g : Session.generalization) meta =
   List.exists
     (fun (_, value, _) ->
-      Core.tick e.core;
+      Core.tick e.Session.core;
       match Core.force e.core value with
-      | VFlex (written, _) -> meta = written
+      | Core.VFlex (written, _) -> meta = written
       | _ -> false)
-    g.instances
+    g.Session.instances
 
 (* A constructor result can determine a dependency of a variable's type.
    In [c : D A] with [A : Set ℓ], the omitted parameter of [D] fixes
    [A.ℓ] before it becomes a separate field. A variable written in the
    signature stays rigid here, including when solved to a dependency.
    The complete result check still runs after generalization. *)
-let constrain_constructor e (ctx : ctx) (g : generalization) id term =
+let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
+    term =
   let dependency meta =
     List.exists
       (fun (other, _, _) ->
-        Core.tick e.core;
+        Core.tick e.Session.core;
         other = meta)
-      g.created
+      g.Session.created
     && not (written_variable e g meta)
   in
   let rec result level value =
     Core.tick e.core;
     match Core.force e.core value with
-    | VPi (_, _, body) ->
-        result (level + 1) (Core.instantiate e.core body (VRigid (level, [])))
-    | VDef (target, spine) when target = id ->
+    | Core.VPi (_, _, body) ->
+        result (level + 1)
+          (Core.instantiate e.core body (Core.VRigid (level, [])))
+    | Core.VDef (target, spine) when target = id ->
         List.iteri
           (fun slot argument ->
-            if slot < ctx.level then
+            if slot < ctx.Context.level then
               match Core.force e.core argument with
-              | VFlex (meta, _) when dependency meta ->
+              | Core.VFlex (meta, _) when dependency meta ->
                   ignore
-                    (Core.try_equate e.core level argument (slot_value ctx slot))
+                    (Core.try_equate e.core level argument
+                       (Context.slot_value ctx slot))
               | _ -> ())
-          (arguments_of_spine spine)
+          (Session.arguments_of_spine spine)
     | _ -> ()
   in
   (* Each named instance contributed one entry. Only dependencies can
      have contributed any more. *)
   if ctx.level > 0 && List.compare_lengths g.created g.instances > 0 then
-    result ctx.level (eval e ctx term)
+    result ctx.level (Session.eval e ctx term)
 
 (* Overloaded points and untyped endpoint fields can both leave the
    carrier of a path constructor open. Use the declared parameters to
    constrain a fresh carrier. Datatypes still checks the full
    result, endpoints and positivity after generalization. *)
-let constrain_path_carrier e (ctx : ctx) g first id term =
+let constrain_path_carrier e (ctx : Session.ctx) g first id term =
   let rec result level value =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match Core.force e.core value with
-    | VPi (_, _, closure) ->
+    | Core.VPi (_, _, closure) ->
         result (level + 1)
-          (Core.instantiate e.core closure (VRigid (level, [])))
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
     | other -> (
-        match path_type e other with
+        match Session.path_type e other with
         | None -> ()
         | Some (_, family, _, _) -> (
             match
-              Core.force e.core (Core.apply e.core family (VRigid (level, [])))
+              Core.force e.core
+                (Core.apply e.core family (Core.VRigid (level, [])))
             with
-            | VFlex (meta, _) as carrier
+            | Core.VFlex (meta, _) as carrier
               when meta >= first && not (written_variable e g meta) ->
                 let target =
-                  VDef (id, List.map (fun value -> EApp value) ctx.env)
+                  Core.VDef
+                    (id, List.map (fun value -> Core.EApp value) ctx.Context.env)
                 in
                 ignore (Core.try_equate e.core (level + 1) carrier target)
             | _ -> ()))
   in
-  match datatype_of e id with
-  | Some info when info.indices = 0 && info.parameters = ctx.level ->
-      result ctx.level (eval e ctx term)
+  match Session.datatype_of e id with
+  | Some info when info.Core.indices = 0 && info.parameters = ctx.level ->
+      result ctx.level (Session.eval e ctx term)
   | _ -> ()
 
 (* Elaborate a signature in the section context and return its type over that
@@ -907,8 +945,8 @@ let constrain_path_carrier e (ctx : ctx) g first id term =
 (* A type signature is checked in compile-time mode, except, without K, the
    type of a constructor or a field ([compile_time] false). *)
 let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
-    (ctx : ctx) (type_ : Parse.expr) =
-  let enclosing = e.generalizing in
+    (ctx : Session.ctx) (type_ : Parse.expr) =
+  let enclosing = e.Session.generalizing in
   let g = new_scope ~mark:(Core.meta_count e.core) ctx type_.first in
   e.generalizing <- Some g;
   (* [sorts]: the sort of the type is wanted, as for a record's field. *)
@@ -918,10 +956,11 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
   let instances = e.instance_obligations in
   let first = Core.meta_count e.core in
   let term, sort =
-    erased_position e compile_time (fun () -> Expression.check_type e ctx type_)
+    Session.erased_position e compile_time (fun () ->
+        Expression.check_type e ctx type_)
   in
   e.sorts_unused <- unused;
-  if e.constructor_obligations == constructors then settle e;
+  if e.constructor_obligations == constructors then Metas.settle e;
   (match constructor with
   | Some id
     when Core.meta_count e.core > first && Options.cubical e.options = `Full ->
@@ -933,15 +972,17 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
     e.constructor_obligations != constructors
     || e.instance_obligations != instances
     || Core.postponed e.core <> []
-  then finish_declaration ~defer:true e (Core.meta_count e.core);
+  then Metas.finish_declaration ~defer:true e (Core.meta_count e.core);
   (* Agda searches for an instance argument that still waits once the
      generalizable variables are bound, as [computeGeneralization] runs
      under [postponeInstanceConstraints]. *)
   e.instance_obligations <-
     List.map
       (fun obligation ->
-        if instance_meta obligation >= first && not obligation.instance_deferred
-        then { obligation with instance_deferred = true }
+        if
+          Metas.instance_meta obligation >= first
+          && not obligation.Session.instance_deferred
+        then { obligation with Session.instance_deferred = true }
         else obligation)
       e.instance_obligations;
   e.generalizing <- enclosing;

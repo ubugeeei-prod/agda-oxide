@@ -1,35 +1,36 @@
-open Core
-open Context
-open Session
-
 let free_levels size term =
   let found = ref [] in
-  iter_free_levels size
+  Context.iter_free_levels size
     (fun level -> if not (List.mem level !found) then found := level :: !found)
     term;
   !found
 
 (* Remove a range of binders from a term that does not use them. *)
 let rec lower count depth = function
-  | Var index when index >= depth ->
-      if index < depth + count then raise Exit else Var (index - count)
-  | ( Var _ | Def _ | Con _ | Meta _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ) as term ->
+  | Core.Var index when index >= depth ->
+      if index < depth + count then raise Exit else Core.Var (index - count)
+  | ( Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) )
+    as term ->
       term
-  | Lam (binder, body) -> Lam (binder, lower count (depth + 1) body)
-  | Pi (binder, domain, body) ->
-      Pi
-        ( map_binder_terms (lower count depth) binder,
+  | Core.Lam (binder, body) -> Core.Lam (binder, lower count (depth + 1) body)
+  | Core.Pi (binder, domain, body) ->
+      Core.Pi
+        ( Core.map_binder_terms (lower count depth) binder,
           lower count depth domain,
           lower count (depth + 1) body )
-  | App (fn, argument) -> App (lower count depth fn, lower count depth argument)
-  | Proj (record, field, projection) ->
-      Proj (lower count depth record, field, projection)
-  | Sort (Universe level) -> Sort (Universe (lower count depth level))
-  | Sort (Proposition level) -> Sort (Proposition (lower count depth level))
-  | Sort (Strict level) -> Sort (Strict (lower count depth level))
+  | Core.App (fn, argument) ->
+      Core.App (lower count depth fn, lower count depth argument)
+  | Core.Proj (record, field, projection) ->
+      Core.Proj (lower count depth record, field, projection)
+  | Core.Sort (Core.Universe level) ->
+      Core.Sort (Core.Universe (lower count depth level))
+  | Core.Sort (Core.Proposition level) ->
+      Core.Sort (Core.Proposition (lower count depth level))
+  | Core.Sort (Core.Strict level) ->
+      Core.Sort (Core.Strict (lower count depth level))
 
 (* [λ x y → f x y] and [f] can occur in two quotations of the same
    expression. Peel binders and their matching applications in one pass
@@ -39,13 +40,14 @@ let eta_head term =
     if index = count then lower count 0 term
     else
       match term with
-      | App (fn, Var argument) when argument = index ->
+      | Core.App (fn, Core.Var argument) when argument = index ->
           arguments count (index + 1) fn
       | _ -> raise Exit
   in
   let rec binders count = function
-    | Lam (binder, body) when not binder.irrelevant -> binders (count + 1) body
-    | Lam _ -> raise Exit
+    | Core.Lam (binder, body) when not binder.Core.irrelevant ->
+        binders (count + 1) body
+    | Core.Lam _ -> raise Exit
     | body -> arguments count 0 body
   in
   binders 0 term
@@ -55,165 +57,181 @@ let eta_head term =
 let rec same_shifted depth inner term needle =
   match (term, needle) with
   (* Irrelevant arguments agree whatever their evidence, as in conversion. *)
-  | (Def left | App (Def left, _)), (Def right | App (Def right, _))
+  | ( (Core.Def left | Core.App (Core.Def left, _)),
+      (Core.Def right | Core.App (Core.Def right, _)) )
     when left = Core.erased && right = Core.erased ->
       true
-  | Var left, Var right ->
+  | Core.Var left, Core.Var right ->
       if right < 0 || right < inner then left = right else left = right + depth
-  | Def left, Def right | Con left, Con right | Meta left, Meta right ->
+  | Core.Def left, Core.Def right
+  | Core.Con left, Core.Con right
+  | Core.Meta left, Core.Meta right ->
       left = right
-  | Lit left, Lit right -> equal_literals left right
-  | Lam (_, left), Lam (_, right) -> same_shifted depth (inner + 1) left right
-  | Lam _, _ -> (
+  | Core.Lit left, Core.Lit right -> Core.equal_literals left right
+  | Core.Lam (_, left), Core.Lam (_, right) ->
+      same_shifted depth (inner + 1) left right
+  | Core.Lam _, _ -> (
       try same_shifted depth inner (eta_head term) needle with Exit -> false)
-  | _, Lam _ -> (
+  | _, Core.Lam _ -> (
       try same_shifted depth inner term (eta_head needle) with Exit -> false)
-  | Pi (left_binder, left_domain, left), Pi (right_binder, right_domain, right)
-    ->
-      left_binder.visibility = right_binder.visibility
+  | ( Core.Pi (left_binder, left_domain, left),
+      Core.Pi (right_binder, right_domain, right) ) ->
+      left_binder.Core.visibility = right_binder.Core.visibility
       && same_shifted depth inner left_domain right_domain
       && same_shifted depth (inner + 1) left right
-  | App (left_fn, left), App (right_fn, right) ->
+  | Core.App (left_fn, left), Core.App (right_fn, right) ->
       same_shifted depth inner left_fn right_fn
       && same_shifted depth inner left right
-  | Proj (left, left_field, _), Proj (right, right_field, _) ->
+  | Core.Proj (left, left_field, _), Core.Proj (right, right_field, _) ->
       left_field = right_field && same_shifted depth inner left right
-  | Sort (Universe left), Sort (Universe right)
-  | Sort (Proposition left), Sort (Proposition right)
-  | Sort (Strict left), Sort (Strict right) ->
+  | Core.Sort (Core.Universe left), Core.Sort (Core.Universe right)
+  | Core.Sort (Core.Proposition left), Core.Sort (Core.Proposition right)
+  | Core.Sort (Core.Strict left), Core.Sort (Core.Strict right) ->
       same_shifted depth inner left right
-  | Sort (Omega left), Sort (Omega right)
-  | Sort (Strict_omega left), Sort (Strict_omega right)
-  | Sort (Proposition_omega left), Sort (Proposition_omega right) ->
+  | Core.Sort (Core.Omega left), Core.Sort (Core.Omega right)
+  | Core.Sort (Core.Strict_omega left), Core.Sort (Core.Strict_omega right)
+  | ( Core.Sort (Core.Proposition_omega left),
+      Core.Sort (Core.Proposition_omega right) ) ->
       left = right
-  | Sort Interval_universe, Sort Interval_universe
-  | Sort Level_universe, Sort Level_universe ->
+  | Core.Sort Core.Interval_universe, Core.Sort Core.Interval_universe
+  | Core.Sort Core.Level_universe, Core.Sort Core.Level_universe ->
       true
-  | Sort Size_universe, Sort Size_universe -> true
+  | Core.Sort Core.Size_universe, Core.Sort Core.Size_universe -> true
   | _ -> false
 
 let rec replace needle placeholder depth term =
   if same_shifted depth 0 term needle then placeholder
   else
     match term with
-    | Var _ | Def _ | Con _ | Meta _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         term
-    | Lam (binder, body) ->
-        Lam (binder, replace needle placeholder (depth + 1) body)
-    | Pi (binder, domain, body) ->
-        Pi
-          ( map_binder_terms (replace needle placeholder depth) binder,
+    | Core.Lam (binder, body) ->
+        Core.Lam (binder, replace needle placeholder (depth + 1) body)
+    | Core.Pi (binder, domain, body) ->
+        Core.Pi
+          ( Core.map_binder_terms (replace needle placeholder depth) binder,
             replace needle placeholder depth domain,
             replace needle placeholder (depth + 1) body )
-    | App (fn, argument) ->
-        App
+    | Core.App (fn, argument) ->
+        Core.App
           ( replace needle placeholder depth fn,
             replace needle placeholder depth argument )
-    | Proj (record, field, projection) ->
-        Proj (replace needle placeholder depth record, field, projection)
-    | Sort (Universe level) ->
-        Sort (Universe (replace needle placeholder depth level))
-    | Sort (Proposition level) ->
-        Sort (Proposition (replace needle placeholder depth level))
-    | Sort (Strict level) ->
-        Sort (Strict (replace needle placeholder depth level))
+    | Core.Proj (record, field, projection) ->
+        Core.Proj (replace needle placeholder depth record, field, projection)
+    | Core.Sort (Core.Universe level) ->
+        Core.Sort (Core.Universe (replace needle placeholder depth level))
+    | Core.Sort (Core.Proposition level) ->
+        Core.Sort (Core.Proposition (replace needle placeholder depth level))
+    | Core.Sort (Core.Strict level) ->
+        Core.Sort (Core.Strict (replace needle placeholder depth level))
 
 (* Move a term over the parent context (with placeholders) to a position at
    level [base] of the auxiliary telescope. *)
 let relevel ~size ~base ~of_level ~of_placeholder term =
   let rec go depth = function
-    | Var index ->
-        if index < 0 then Var (base + depth - of_placeholder (-1 - index) - 1)
-        else if index < depth then Var index
+    | Core.Var index ->
+        if index < 0 then
+          Core.Var (base + depth - of_placeholder (-1 - index) - 1)
+        else if index < depth then Core.Var index
         else
           let target = of_level (size - 1 - (index - depth)) in
           if target < 0 || target >= base then raise Exit;
-          Var (base + depth - target - 1)
-    | ( Def _ | Con _ | Meta _ | Lit _
-      | Sort
-          ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-          | Level_universe | Size_universe ) ) as term ->
+          Core.Var (base + depth - target - 1)
+    | ( Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+      | Core.Sort
+          ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+          | Core.Interval_universe | Core.Level_universe | Core.Size_universe )
+        ) as term ->
         term
-    | Lam (binder, body) -> Lam (binder, go (depth + 1) body)
-    | Pi (binder, domain, body) ->
-        Pi
-          ( map_binder_terms (go depth) binder,
+    | Core.Lam (binder, body) -> Core.Lam (binder, go (depth + 1) body)
+    | Core.Pi (binder, domain, body) ->
+        Core.Pi
+          ( Core.map_binder_terms (go depth) binder,
             go depth domain,
             go (depth + 1) body )
-    | App (fn, argument) -> App (go depth fn, go depth argument)
-    | Proj (record, field, projection) ->
-        Proj (go depth record, field, projection)
-    | Sort (Universe level) -> Sort (Universe (go depth level))
-    | Sort (Proposition level) -> Sort (Proposition (go depth level))
-    | Sort (Strict level) -> Sort (Strict (go depth level))
+    | Core.App (fn, argument) -> Core.App (go depth fn, go depth argument)
+    | Core.Proj (record, field, projection) ->
+        Core.Proj (go depth record, field, projection)
+    | Core.Sort (Core.Universe level) ->
+        Core.Sort (Core.Universe (go depth level))
+    | Core.Sort (Core.Proposition level) ->
+        Core.Sort (Core.Proposition (go depth level))
+    | Core.Sort (Core.Strict level) -> Core.Sort (Core.Strict (go depth level))
   in
   go 0 term
 
 type equation =
   | Plain
-  | Bound_equation of int * term
-  | Rewrite_equation of term * term * term
+  | Bound_equation of int * Core.term
+  | Rewrite_equation of Core.term * Core.term * Core.term
 
 type item = {
-  item_binder : binder;
-  item_term : term;
-  item_value : value;
-  item_type : value;
+  item_binder : Core.binder;
+  item_term : Core.term;
+  item_value : Core.value;
+  item_type : Core.value;
   item_equation : equation;
 }
 
 let equality_type e token =
-  match (builtin e "EQUALITY", standard_equality e) with
+  match (Session.builtin e "EQUALITY", Session.standard_equality e) with
   | _, Some (equality, _) -> equality
   | Some _, None ->
-      unsupported e token
+      Session.unsupported e token
         "an EQUALITY builtin other than _≡_ {a} {A : Set a} (x : A) : A → Set \
          a with refl : x ≡ x"
   | None, None ->
-      fail e token
+      Session.fail e token
         "this needs the EQUALITY builtin (import Agda.Builtin.Equality)"
 
 (* Abstract the items out of the goal and of the types of the clause's own
    variables, and move the rest of the clause into an auxiliary function
    [aux Δ₁ w… Δ₂]. [rows] builds that function's clauses from the map of
    parent slots to auxiliary slots and the slots of the abstracted values. *)
-let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
-    (items : item list) rows =
-  let core = e.core in
-  let size = ctx.level in
-  let prefix = p.flexible in
+let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
+    token (items : item list) rows =
+  let core = e.Session.core in
+  let size = ctx.Context.level in
+  let prefix = p.Session.flexible in
   let count = List.length items in
   let items = Array.of_list items in
   let quote_here value = Core.quote core size value in
   let own = List.init (size - prefix) (fun offset -> prefix + offset) in
   let is_bound level = List.nth ctx.bound (size - 1 - level) in
   let bound = List.filter is_bound own in
-  let types = Array.make size (Var 0) in
+  let types = Array.make size (Core.Var 0) in
   List.iter
-    (fun level -> types.(level) <- quote_here (slot_type ctx level))
+    (fun level -> types.(level) <- quote_here (Context.slot_type ctx level))
     bound;
   let target = quote_here p.target in
   let target =
     match (e.point_split, Core.spine_view [] target) with
-    | ( Some { owner_id = owner; data_id = data; arity = count; points },
-        (Def path, [ level; family; x; y ]) )
-      when builtin e "PATHP" = Some path ->
+    | ( Some
+          {
+            Session.owner_id = owner;
+            Session.data_id = data;
+            Session.arity = count;
+            Session.points;
+          },
+        (Core.Def path, [ level; family; x; y ]) )
+      when Session.builtin e "PATHP" = Some path ->
         let endpoint term =
           match Core.spine_view [] term with
-          | Def id, args when id = owner && List.length args = count -> (
+          | Core.Def id, args when id = owner && List.length args = count -> (
               match
-                point_with e owner data (Array.get points) (List.rev args)
+                Session.point_with e owner data (Array.get points)
+                  (List.rev args)
               with
               | Some (env, body) -> Quotation.substitute core env body
               | None -> term)
           | _ -> term
         in
         List.fold_left
-          (fun f arg -> App (f, arg))
-          (Def path)
+          (fun f arg -> Core.App (f, arg))
+          (Core.Def path)
           [ level; family; endpoint x; endpoint y ]
     | _ -> target
   in
@@ -230,7 +248,7 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
         | Rewrite_equation (proof, level, right) ->
             (* Keep the proof and its dependencies in the parent context.
                A reference to its name in the body still has its original type. *)
-            [| level; right; quote_here (eval e ctx proof) |])
+            [| level; right; quote_here (Session.eval e ctx proof) |])
       items
   in
   (* The variables the abstracted values depend on come first. *)
@@ -278,14 +296,14 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
       (fun boundary ->
         if
           inline_count <> 0
-          || (not (List.mem boundary.interval_slot second))
+          || (not (List.mem boundary.Session.interval_slot second))
           || Array.exists
                (fun item ->
                  item.item_binder.irrelevant || item.item_binder.erased
                  || item.item_equation <> Plain)
                items
         then
-          unsupported e token
+          Session.unsupported e token
             "rewrite or with in a clause that binds an interval variable for a \
              path";
         let prepare endpoint =
@@ -302,16 +320,16 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
   let record_equation index ~left ~right =
     let universe = equation_terms.(index).(0) in
     let carrier = item_types.(index) in
-    let apply argument function_ = App (function_, argument) in
+    let apply argument function_ = Core.App (function_, argument) in
     let proposition =
-      Def (Lazy.force equality)
+      Core.Def (Lazy.force equality)
       |> apply universe |> apply carrier |> apply left |> apply right
     in
     equation_types.(index) <- Some proposition
   in
   for index = 0 to count - 1 do
     let needle = needles.(index) in
-    let placeholder = Var (-1 - index) in
+    let placeholder = Core.Var (-1 - index) in
     let substitute =
       match items.(index).item_equation with
       | Plain | Bound_equation _ -> replace needle placeholder 0
@@ -320,7 +338,7 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
              occur inside the proof. The second block of placeholders names
              the equation slots matched by refl. *)
           let proof = equation_terms.(index).(2) in
-          let equation = Var (-1 - count - index) in
+          let equation = Core.Var (-1 - count - index) in
           fun term ->
             replace needle placeholder 0 (replace proof equation 0 term)
     in
@@ -374,13 +392,13 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
         ~of_placeholder:(fun index ->
           if index < count then (
             if items.(index).item_binder.irrelevant then
-              unsupported e token
+              Session.unsupported e token
                 "a type depending on an irrelevant with-expression";
             value_slots.(index))
           else equation_slots.(index - count))
         term
     with Exit ->
-      fail e token
+      Session.fail e token
         "cannot abstract here: a variable's type depends on the abstracted \
          value in a way that cannot be reordered"
   in
@@ -388,8 +406,8 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
   let parameter level =
     let binder = binder_of level in
     let binder =
-      if binder.visibility = Instance then binder
-      else { binder with visibility = Explicit }
+      if binder.Core.visibility = Core.Instance then binder
+      else { binder with Core.visibility = Core.Explicit }
     in
     (of_parent.(level), binder, types.(level))
   in
@@ -407,12 +425,13 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
   in
   let auxiliary_type =
     List.fold_right
-      (fun (slot, binder, type_) body -> Pi (binder, move slot type_, body))
+      (fun (slot, binder, type_) body ->
+        Core.Pi (binder, move slot type_, body))
       entries (move total !target)
   in
-  let outer = truncate ctx prefix in
+  let outer = Context.truncate ctx prefix in
   let ill_formed reason =
-    fail e token
+    Session.fail e token
       ("the type of the generated with-function is not well-formed: " ^ reason)
   in
   let validate term =
@@ -423,15 +442,15 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
   e.auxiliaries <- e.auxiliaries + 1;
   let name =
     Printf.sprintf "%s-with-%d"
-      (Core.short_name (Core.global core p.owner).name)
+      (Core.short_name (Core.global core p.owner).Core.name)
       e.auxiliaries
   in
-  let auxiliary = add_function e outer name auxiliary_type in
-  Ids.replace e.with_parents auxiliary p.owner;
+  let auxiliary = Session.add_function e outer name auxiliary_type in
+  Session.Ids.replace e.with_parents auxiliary p.owner;
   (* The clause body: the auxiliary function applied to the abstracted values. *)
-  let variable level = Var (size - 1 - level) in
-  let call = ref (Def auxiliary) in
-  let apply argument = call := App (!call, argument) in
+  let variable level = Core.Var (size - 1 - level) in
+  let call = ref (Core.Def auxiliary) in
+  let apply argument = call := Core.App (!call, argument) in
   for level = 0 to prefix - 1 do
     apply (variable level)
   done;
@@ -440,31 +459,31 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
     (fun item ->
       apply
         (if item.item_binder.irrelevant then
-           App (Def Core.erased, item.item_term)
+           Core.App (Core.Def Core.erased, item.item_term)
          else item.item_term);
       match item.item_equation with
       | Plain -> ()
       | Bound_equation _ -> (
-          match builtin e "REFL" with
-          | Some refl -> apply (Con refl)
-          | None -> raise (Internal "REFL builtin"))
+          match Session.builtin e "REFL" with
+          | Some refl -> apply (Core.Con refl)
+          | None -> raise (Core.Internal "REFL builtin"))
       | Rewrite_equation (proof, _, _) -> apply proof)
     items;
   List.iter (fun level -> apply (variable level)) second;
   (* The auxiliary function's own context: its parameters, then one defined
      slot for every parent slot that has a definition. *)
   let inner = ref outer in
-  let type_ = ref (Core.global core auxiliary).type_value in
+  let type_ = ref (Core.global core auxiliary).Core.type_value in
   for slot = 0 to prefix - 1 do
-    type_ := instantiate_pi e !type_ (slot_value outer slot)
+    type_ := Session.instantiate_pi e !type_ (Context.slot_value outer slot)
   done;
   for _ = prefix to total - 1 do
     match Core.force core !type_ with
-    | VPi (binder, domain, closure) ->
-        let variable = VRigid (!inner.level, []) in
-        inner := bind e !inner "" binder domain;
+    | Core.VPi (binder, domain, closure) ->
+        let variable = Core.VRigid (!inner.Context.level, []) in
+        inner := Session.bind e !inner "" binder domain;
         type_ := Core.instantiate core closure variable
-    | _ -> raise (Internal "auxiliary telescope")
+    | _ -> raise (Core.Internal "auxiliary telescope")
   done;
   let telescope = !inner in
   let transport_env =
@@ -472,7 +491,7 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
       (fun index value ->
         let level = size - 1 - index in
         if level < prefix then value
-        else if of_parent.(level) >= 0 then VRigid (of_parent.(level), [])
+        else if of_parent.(level) >= 0 then Core.VRigid (of_parent.(level), [])
         else Core.zero_level)
       ctx.env
   in
@@ -480,55 +499,58 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
   let definitions = ref [] in
   let ill_typed = ref [] in
   let exposed_level level =
-    List.exists (fun exposed -> exposed.exposed_slot = level) p.exposed
+    List.exists (fun exposed -> exposed.Session.exposed_slot = level) p.exposed
   in
   List.iter
     (fun level ->
       if not (is_bound level) then (
-        let value = transport (slot_value ctx level) in
-        let position = transport (slot_type ctx level) in
+        let value = transport (Context.slot_value ctx level) in
+        let position = transport (Context.slot_type ctx level) in
         (* A constructor field that is a pattern variable stands for that
            variable at its abstracted type. Any other position keeps the
            type it has in the parent clause, as Agda's with-function patterns
            do. If the parent named it while its variable's abstracted type
            differs, the name is ill-typed after the abstraction. *)
         let type_ =
-          match Core.force core (slot_value ctx level) with
-          | VRigid (variable, []) when variable >= prefix && is_bound variable
-            ->
-              let own = slot_type !inner of_parent.(variable) in
+          match Core.force core (Context.slot_value ctx level) with
+          | Core.VRigid (variable, [])
+            when variable >= prefix && is_bound variable ->
+              let own = Context.slot_type !inner of_parent.(variable) in
               if not (exposed_level level || exposed_level variable) then own
               else (
-                if not (Core.convertible core !inner.level position own) then
-                  ill_typed := !inner.level :: !ill_typed;
+                if not (Core.convertible core !inner.Context.level position own)
+                then ill_typed := !inner.Context.level :: !ill_typed;
                 position)
           | _ -> position
         in
-        definitions := Core.quote core !inner.level value :: !definitions;
-        of_parent.(level) <- !inner.level;
-        inner := define e !inner "" (binder_of level) type_ value))
+        definitions :=
+          Core.quote core !inner.Context.level value :: !definitions;
+        of_parent.(level) <- !inner.Context.level;
+        inner := Session.define e !inner "" (binder_of level) type_ value))
     own;
   let boundaries =
     match faces with
     | [] -> []
     | _ ->
         let _, args = Core.spine_view [] !call in
-        let actual = List.rev_map (eval e ctx) args in
+        let actual = List.rev_map (Session.eval e ctx) args in
         let endpoint (original, abstracted) =
           let term = move total !abstracted in
           if
             not
               (Core.convertible core size (Core.eval core actual term) original)
-          then unsupported e token "a path endpoint changed by with abstraction";
-          eval e telescope term
+          then
+            Session.unsupported e token
+              "a path endpoint changed by with abstraction";
+          Session.eval e telescope term
         in
         List.map
           (fun (slot, left, right) ->
             {
-              interval_slot = of_parent.(slot);
-              abstracted_at = Some !inner.level;
-              at_zero = endpoint left;
-              at_one = endpoint right;
+              Session.interval_slot = of_parent.(slot);
+              Session.abstracted_at = Some !inner.Context.level;
+              Session.at_zero = endpoint left;
+              Session.at_one = endpoint right;
             })
           faces
   in
@@ -538,7 +560,10 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
   let original =
     List.map
       (fun exposed ->
-        { exposed with exposed_slot = of_parent.(exposed.exposed_slot) })
+        {
+          exposed with
+          Session.exposed_slot = of_parent.(exposed.Session.exposed_slot);
+        })
       p.exposed
   in
   let exposed =
@@ -552,9 +577,10 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
               | Plain | Bound_equation _ ->
                   [
                     {
-                      exposed_slot = slot;
-                      exposed_visibility = items.(index).item_binder.visibility;
-                      exposed_name = "w";
+                      Session.exposed_slot = slot;
+                      Session.exposed_visibility =
+                        items.(index).item_binder.visibility;
+                      Session.exposed_name = "w";
                     };
                   ])
             (Array.to_list value_slots)))
@@ -569,16 +595,16 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
            | Bound_equation (binder, _) ->
                [
                  {
-                   name = text e binder;
-                   slot = equation_slots.(index);
-                   token = binder;
+                   Session.name = Session.text e binder;
+                   Session.slot = equation_slots.(index);
+                   Session.token = binder;
                  };
                ]
            | Plain | Rewrite_equation _ -> [])
          (Array.to_list items))
     @ List.map
-        (fun (binding : binding) ->
-          { binding with slot = of_parent.(binding.slot) })
+        (fun (binding : Session.binding) ->
+          { binding with Session.slot = of_parent.(binding.Session.slot) })
         (captures @ p.inherited)
   in
   let rows =
@@ -588,28 +614,29 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
     List.iter
       (fun row ->
         List.iter
-          (fun (binding : binding) ->
-            if List.mem binding.slot !ill_typed then
-              fail e binding.token
+          (fun (binding : Session.binding) ->
+            if List.mem binding.Session.slot !ill_typed then
+              Session.fail e binding.token
                 ("ill-typed pattern after with abstraction: " ^ binding.name))
-          row.bindings;
+          row.Session.bindings;
         List.iter
           (fun ((expr : Parse.expr), slot) ->
             if List.mem slot !ill_typed then
-              fail e expr.first "ill-typed dot pattern after with abstraction")
+              Session.fail e expr.first
+                "ill-typed dot pattern after with abstraction")
           row.dots)
       rows;
   let problem =
     {
-      ctx = !inner;
-      flexible = prefix;
-      target = !type_;
-      rows;
-      exposed;
-      inherited;
-      owner = auxiliary;
-      owner_token = token;
-      boundaries;
+      Session.ctx = !inner;
+      Session.flexible = prefix;
+      Session.target = !type_;
+      Session.rows;
+      Session.exposed;
+      Session.inherited;
+      Session.owner = auxiliary;
+      Session.owner_token = token;
+      Session.boundaries;
     }
   in
   e.nesting <- e.nesting + 1;
@@ -619,17 +646,17 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
      telescope before publishing the auxiliary function. *)
   if not checked then (
     Metas.settle e;
-    let type_ = quote e outer (eval e outer auxiliary_type) in
+    let type_ = Session.quote e outer (Session.eval e outer auxiliary_type) in
     if not (validate type_) then ill_formed "an unsolved metavariable";
     let global = Core.global core auxiliary in
-    global.type_ <- close outer type_;
+    global.Core.type_ <- Context.close outer type_;
     global.type_value <- Core.eval core [] global.type_);
   let tree =
-    List.fold_left (fun tree term -> Bound (term, tree)) tree !definitions
+    List.fold_left (fun tree term -> Core.Bound (term, tree)) tree !definitions
   in
   let rec wrap count tree =
-    if count = 0 then tree else wrap (count - 1) (Bind tree)
+    if count = 0 then tree else wrap (count - 1) (Core.Bind tree)
   in
-  install e auxiliary (wrap total tree);
+  Session.install e auxiliary (wrap total tree);
   e.group <- (auxiliary, token) :: e.group;
-  Body !call
+  Core.Body !call

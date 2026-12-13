@@ -1,21 +1,22 @@
 let describe = Test.describe
-
-open Source_cases
+let accepts, prelude, rejects = Source_cases.(accepts, prelude, rejects)
 
 let () =
   describe "applied_modules" @@ fun it ->
   it "should substitute module arguments under reclosed lambdas" (fun () ->
-      let open Core in
-      let core = create () in
-      let binder = explicit "x" in
-      let parameter = Sort Level_universe in
+      let core = Core.create () in
+      let binder = Core.explicit "x" in
+      let parameter = Core.Sort Core.Level_universe in
       let inherited =
-        { binder with transport_levels = Open_levels (Var 1, Var 2) }
+        {
+          binder with
+          Core.transport_levels = Core.Open_levels (Core.Var 1, Core.Var 2);
+        }
       in
-      let body = Lam (inherited, App (Var 1, Var 0)) in
-      let member = Pi (binder, parameter, body) in
+      let body = Core.Lam (inherited, Core.App (Core.Var 1, Core.Var 0)) in
+      let member = Core.Pi (binder, parameter, body) in
       Test.assert_eq
-        ~expected:(Some (Lam (binder, App (parameter, Var 0))))
+        ~expected:(Some (Core.Lam (binder, Core.App (parameter, Core.Var 0))))
         (Applied_modules.closed_member_type core [| parameter |] 1 member));
   let options = "{-# OPTIONS --erasure #-}\n" in
   it "should keep explicit and inferred members of erased modules erased"

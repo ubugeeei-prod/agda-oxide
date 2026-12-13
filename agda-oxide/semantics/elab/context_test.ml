@@ -1,11 +1,9 @@
 let require, equal_int, equal_string = Test.(require, equal_int, equal_string)
 let fail = Test.fail
 
-open Core
-
 let () =
   Test.describe "context" @@ fun it ->
-  let set = VSort (VUniverse zero_level) in
+  let set = Core.VSort (Core.VUniverse Core.zero_level) in
 
   let binder name = Core.explicit name in
 
@@ -76,9 +74,13 @@ let () =
       let core = state () in
       let ctx = three core in
       equal_int ~expected:3 ctx.level;
-      require (Context.slot_value ctx 0 = VRigid (0, [])) "the outermost slot";
-      require (Context.slot_value ctx 2 = VRigid (2, [])) "the innermost slot";
-      equal_string ~expected:"y" (Context.slot_binder ctx 1).name;
+      require
+        (Context.slot_value ctx 0 = Core.VRigid (0, []))
+        "the outermost slot";
+      require
+        (Context.slot_value ctx 2 = Core.VRigid (2, []))
+        "the innermost slot";
+      equal_string ~expected:"y" (Context.slot_binder ctx 1).Core.name;
       require (Context.slot_bound ctx 1) "a variable is not bound";
       equal_int ~expected:0 (Context.local 0 "z" ctx.names);
       equal_int ~expected:2 (Context.local 0 "x" ctx.names);
@@ -93,12 +95,15 @@ let () =
       equal_int ~expected:4 defined.level;
       require (not (Context.slot_bound defined 3)) "a definition is a variable";
       require
-        (Context.quote core defined (Context.eval core defined (Var 0)) = Var 3)
+        (Context.quote core defined (Context.eval core defined (Core.Var 0))
+        = Core.Var 3)
         "a defined slot does not evaluate to its value";
       (* A metavariable is applied to the variables only. *)
       require
         (Context.meta_term defined 7
-        = App (App (App (Meta 7, Var 3), Var 2), Var 1))
+        = Core.App
+            ( Core.App (Core.App (Core.Meta 7, Core.Var 3), Core.Var 2),
+              Core.Var 1 ))
         "a definition became an argument of a metavariable");
   it "should ensure that refinement replaces a variable everywhere" (fun () ->
       let core = state () in
@@ -115,16 +120,17 @@ let () =
         (not (Context.slot_bound refined 1))
         "the refined slot is still a variable";
       require
-        (Context.slot_value refined 1 = VRigid (0, []))
+        (Context.slot_value refined 1 = Core.VRigid (0, []))
         "the slot's own value";
       require
-        (Context.slot_value refined 3 = VRigid (0, []))
+        (Context.slot_value refined 3 = Core.VRigid (0, []))
         "a dependent definition";
       require
-        (Context.slot_value refined 2 = VRigid (2, []))
+        (Context.slot_value refined 2 = Core.VRigid (2, []))
         "an unrelated slot";
       require
-        (Context.refresh core refined (VRigid (1, [])) = VRigid (0, []))
+        (Context.refresh core refined (Core.VRigid (1, []))
+        = Core.VRigid (0, []))
         "a stale value was not refreshed";
       require
         (Context.mentions core ctx 1 (Context.slot_value ctx 3))
@@ -158,15 +164,18 @@ let () =
     (fun () ->
       let core = state () in
       let ctx = three core in
-      let universe = Sort (Universe (Def level_zero)) in
-      (match Context.close ctx (Var 0) with
-      | Pi (x, _, Pi (y, _, Pi (z, _, Var 0))) ->
-          require ((x.name, y.name, z.name) = ("x", "y", "z")) "binder order";
-          require (x.visibility = Explicit) "visibility changed"
+      let universe = Core.Sort (Core.Universe (Core.Def Core.level_zero)) in
+      (match Context.close ctx (Core.Var 0) with
+      | Core.Pi (x, _, Core.Pi (y, _, Core.Pi (z, _, Core.Var 0))) ->
+          require
+            ((x.Core.name, y.Core.name, z.Core.name) = ("x", "y", "z"))
+            "binder order";
+          require (x.visibility = Core.Explicit) "visibility changed"
       | _ -> fail "the context was not abstracted");
       (match Context.close_hidden ctx universe with
-      | Pi (x, _, Pi (_, _, Pi (_, _, _))) ->
-          require (x.visibility = Implicit)
+      | Core.Pi (x, _, Core.Pi (_, _, Core.Pi (_, _, _))) ->
+          require
+            (x.Core.visibility = Core.Implicit)
             "a hidden closing left a visible binder"
       | _ -> fail "the context was not abstracted");
       require

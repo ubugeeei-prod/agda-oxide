@@ -1,46 +1,43 @@
-open Core
-open Context
-open Session
-open Metas
-
 let target e type_ =
-  match Core.force e.core type_ with
-  | VDef (head, _) -> (
-      match datatype_of e head with
-      | Some { defined = true; _ } -> Some head
+  match Core.force e.Session.core type_ with
+  | Core.VDef (head, _) -> (
+      match Session.datatype_of e head with
+      | Some { Core.defined = true; _ } -> Some head
       | _ -> None)
   | _ -> None
 
 (* An erased local is an instance candidate only in compile-time mode. *)
-let usable_erasure e (binder : binder) = e.compile_time > 0 || not binder.erased
+let usable_erasure e (binder : Core.binder) =
+  e.Session.compile_time > 0 || not binder.Core.erased
 
-let scoped_parameter (binder : binder) =
-  (binder.visibility = Implicit && not binder.irrelevant)
-  || binder.visibility = Instance
+let scoped_parameter (binder : Core.binder) =
+  (binder.Core.visibility = Core.Implicit && not binder.irrelevant)
+  || binder.visibility = Core.Instance
 
 let register_scoped ?(irrelevant = false) e ctx token name id prefix =
-  let _, type_ = global_reference e ctx id prefix in
+  let _, type_ = Session.global_reference e ctx id prefix in
   let rec result level type_ =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match Core.force e.core type_ with
-    | VPi (binder, _, closure) when scoped_parameter binder ->
+    | Core.VPi (binder, _, closure) when scoped_parameter binder ->
         result (level + 1)
-          (Core.instantiate e.core closure (VRigid (level, [])))
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
     | type_ -> target e type_
   in
-  match result ctx.level type_ with
+  match result ctx.Context.level type_ with
   | Some head ->
       e.scoped_instances <-
         {
-          instance_id = id;
-          instance_prefix = prefix;
-          instance_name = name;
-          instance_head = head;
-          instance_irrelevant = irrelevant;
+          Session.instance_id = id;
+          Session.instance_prefix = prefix;
+          Session.instance_name = name;
+          Session.instance_head = head;
+          Session.instance_irrelevant = irrelevant;
         }
         :: e.scoped_instances
   | None ->
-      unsupported e token "a local instance without a direct datatype result"
+      Session.unsupported e token
+        "a local instance without a direct datatype result"
 
 exception Visible of int
 
@@ -51,15 +48,17 @@ exception Visible of int
    applies it to: within the parameterized module that declares it, the
    module's parameters, as Agda's [freeVarsToApply] gives them. *)
 let rec entity_prefix e id = function
-  | Global { id = found; prefix; _ } when found = id -> Some prefix
-  | Constructors uses when List.mem id (constructor_ids uses) -> Some 0
-  | Erased_alias target when e.compile_time > 0 -> entity_prefix e id target
+  | Session.Global { id = found; prefix; _ } when found = id -> Some prefix
+  | Session.Constructors uses when List.mem id (Session.constructor_ids uses) ->
+      Some 0
+  | Session.Erased_alias target when e.Session.compile_time > 0 ->
+      entity_prefix e id target
   (* An ambiguous name puts each of its meanings in scope. *)
-  | Ambiguous entities -> List.find_map (entity_prefix e id) entities
+  | Session.Ambiguous entities -> List.find_map (entity_prefix e id) entities
   | _ -> None
 
 let visible e id =
-  let name = Core.short_name (Core.global e.core id).name in
+  let name = Core.short_name (Core.global e.Session.core id).Core.name in
   let matches = entity_prefix e id in
   match
     Option.bind (Scope.find e.scope name) (fun entry -> matches entry.entity)
@@ -99,36 +98,37 @@ let visible e id =
 type head = Head_def of int | Head_var of int
 
 type instance_candidate = {
-  candidate_term : term;
-  candidate_type : value;
+  candidate_term : Core.term;
+  candidate_type : Core.value;
   (* A constructor takes its datatype's parameters from its type only. *)
   candidate_parameters : int;
   candidate_global : int option;
-  candidate_overlap : overlap option;
+  candidate_overlap : Session.overlap option;
 }
 
-type outcome = Found of term | Waiting of string
+type outcome = Found of Core.term | Waiting of string
 
-let hidden (binder : binder) = binder.visibility <> Explicit
+let hidden (binder : Core.binder) = binder.Core.visibility <> Core.Explicit
 
 (* Apply [term] to an argument for each hidden binder of its type. Instance
    binders are returned with their arguments, in order, to be searched for. *)
 let instantiate e ctx ~fresh candidate =
   let rec go term type_ parameters instances =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match Core.force e.core type_ with
-    | VPi (binder, domain, closure) when hidden binder ->
+    | Core.VPi (binder, domain, closure) when hidden binder ->
         let argument =
-          if binder.irrelevant then Def Core.erased else fresh binder domain
+          if binder.Core.irrelevant then Core.Def Core.erased
+          else fresh binder domain
         in
-        let term = if parameters > 0 then term else App (term, argument) in
+        let term = if parameters > 0 then term else Core.App (term, argument) in
         let instances =
-          if binder.visibility = Instance then
+          if binder.visibility = Core.Instance then
             (binder, domain, argument) :: instances
           else instances
         in
         go term
-          (Core.instantiate e.core closure (eval e ctx argument))
+          (Core.instantiate e.core closure (Session.eval e ctx argument))
           (parameters - 1) instances
     | result -> (term, result, List.rev instances)
   in
@@ -138,16 +138,18 @@ let instantiate e ctx ~fresh candidate =
 (* The class a type ends in, under its hidden binders. *)
 let class_of e start type_ =
   let rec go level type_ =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match Core.force e.core type_ with
-    | VPi (binder, _, closure) when hidden binder ->
-        go (level + 1) (Core.instantiate e.core closure (VRigid (level, [])))
-    | VDef (head, _) -> Some (Head_def head)
+    | Core.VPi (binder, _, closure) when hidden binder ->
+        go (level + 1)
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+    | Core.VDef (head, _) -> Some (Head_def head)
     (* A function stuck on a variable is the class, as in Agda's
        [getOutputTypeName]; one stuck on a metavariable is not known yet. *)
-    | VBlocked (head, _, blocker) when blocker = Core.rigid ->
+    | Core.VBlocked (head, _, blocker) when blocker = Core.rigid ->
         Some (Head_def head)
-    | VRigid (variable, _) when variable < start -> Some (Head_var variable)
+    | Core.VRigid (variable, _) when variable < start ->
+        Some (Head_var variable)
     | _ -> None
   in
   go start type_
@@ -158,7 +160,9 @@ let class_of e start type_ =
 let under_prefix e prefix type_ =
   let rec skip level type_ =
     if level >= prefix then type_
-    else skip (level + 1) (instantiate_pi e type_ (VRigid (level, [])))
+    else
+      skip (level + 1)
+        (Session.instantiate_pi e type_ (Core.VRigid (level, [])))
   in
   skip 0 type_
 
@@ -177,79 +181,86 @@ let unknown_class = -1
    stuck on a variable. *)
 let stuck_result e start type_ =
   let rec go level type_ =
-    match Core.force e.core type_ with
-    | VPi (binder, _, closure) when hidden binder ->
-        go (level + 1) (Core.instantiate e.core closure (VRigid (level, [])))
-    | VBlocked (_, _, blocker) -> blocker = Core.rigid
+    match Core.force e.Session.core type_ with
+    | Core.VPi (binder, _, closure) when hidden binder ->
+        go (level + 1)
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+    | Core.VBlocked (_, _, blocker) -> blocker = Core.rigid
     | _ -> false
   in
   go start type_
 
 let register ?(prefix = 0) ?(copy = false) e token id =
-  let type_ = under_prefix e prefix (Core.global e.core id).type_value in
+  let type_ =
+    under_prefix e prefix (Core.global e.Session.core id).Core.type_value
+  in
   match class_of e prefix type_ with
   | Some (Head_def head) ->
-      Ids.replace e.session.instance_prefixes id prefix;
+      Session.Ids.replace e.session.instance_prefixes id prefix;
       let head = if stuck_result e prefix type_ then unknown_class else head in
-      happened e (Interface.Instance { head; candidate = id })
+      Session.happened e (Interface.Instance { head; candidate = id })
   | (Some (Head_var _) | None) when copy -> ()
   | Some (Head_var _) | None ->
       (* Agda's [getOutputTypeName]: a visible binder after the hidden ones,
          or a variable or sort as the result. *)
       let rec visible_binder level type_ =
         match Core.force e.core type_ with
-        | VPi (binder, _, closure) when hidden binder ->
+        | Core.VPi (binder, _, closure) when hidden binder ->
             visible_binder (level + 1)
-              (Core.instantiate e.core closure (VRigid (level, [])))
-        | VPi _ -> true
+              (Core.instantiate e.core closure (Core.VRigid (level, [])))
+        | Core.VPi _ -> true
         | _ -> false
       in
       if visible_binder prefix type_ then
-        warn e token InstanceWithExplicitArg
+        Session.warn e token InstanceWithExplicitArg
           ("Instance declarations with explicit arguments are never considered \
             by instance search, so making "
-          ^ Core.short_name (Core.global e.core id).name
+          ^ Core.short_name (Core.global e.core id).Core.name
           ^ " into an instance has no effect.")
       else
-        warn e token WrongInstanceDeclaration
+        Session.warn e token WrongInstanceDeclaration
           "Instances should be of type {Γ} → C, where C evaluates to a \
            postulated name or the name of a data or record type, so `instance' \
            is ignored here."
 
 let is_instance e id =
-  Ids.mem e.session.instance_prefixes id
-  || List.exists (fun scoped -> scoped.instance_id = id) e.scoped_instances
+  Session.Ids.mem e.Session.session.instance_prefixes id
+  || List.exists
+       (fun scoped -> scoped.Session.instance_id = id)
+       e.scoped_instances
 
 (* Agda's [applySection] makes the copy of an instance an instance, and so
    the copy of the projection of a field declared [field instance]. The
    copy takes the context of the application, [prefix] variables, first. *)
 let register_copy e token ~prefix ~member ~copy =
   if
-    Ids.mem e.session.instance_prefixes member
-    || Ids.mem e.session.instance_projections member
+    Session.Ids.mem e.Session.session.instance_prefixes member
+    || Session.Ids.mem e.session.instance_projections member
   then register ~prefix ~copy:true e token copy
 
-let raw_meta e ctx _ _ = Context.fresh_meta e.core ctx
+let raw_meta e ctx _ _ = Context.fresh_meta e.Session.core ctx
 
 (* An instance argument is solved by search, never by eta expansion, so it is
    no obligation of the ordinary kind. *)
-let argument_meta e ctx token (binder : binder) domain =
-  if binder.visibility = Instance then Context.fresh_meta e.core ctx
-  else typed_meta e ctx token domain
+let argument_meta e ctx token (binder : Core.binder) domain =
+  if binder.Core.visibility = Core.Instance then
+    Context.fresh_meta e.Session.core ctx
+  else Metas.typed_meta e ctx token domain
 
 (* Whether a metavariable of [term] satisfies [p]. *)
 let rec exists_meta p = function
-  | Meta meta -> p meta
-  | Var _ | Def _ | Con _ | Lit _
-  | Sort
-      ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-      | Level_universe | Size_universe ) ->
+  | Core.Meta meta -> p meta
+  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+  | Core.Sort
+      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
       false
-  | Lam (_, body) -> exists_meta p body
-  | Pi (_, domain, body) -> exists_meta p domain || exists_meta p body
-  | App (fn, argument) -> exists_meta p fn || exists_meta p argument
-  | Proj (record, _, _) -> exists_meta p record
-  | Sort (Universe level | Proposition level | Strict level) ->
+  | Core.Lam (_, body) -> exists_meta p body
+  | Core.Pi (_, domain, body) -> exists_meta p domain || exists_meta p body
+  | Core.App (fn, argument) -> exists_meta p fn || exists_meta p argument
+  | Core.Proj (record, _, _) -> exists_meta p record
+  | Core.Sort (Core.Universe level | Core.Proposition level | Core.Strict level)
+    ->
       exists_meta p level
 
 let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
@@ -258,14 +269,14 @@ let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
 let blockers e =
   List.map
     (fun (equation : Core.postponed) ->
-      Core.tick e.core;
+      Core.tick e.Session.core;
       let found = ref [] in
       let note meta =
         if not (List.mem meta !found) then found := meta :: !found;
         false
       in
       let side value =
-        ignore (exists_meta note (Core.quote e.core equation.level value))
+        ignore (exists_meta note (Core.quote e.core equation.Core.level value))
       in
       side equation.left;
       side equation.right;
@@ -278,25 +289,26 @@ let blockers e =
    every premise. Never reduce through a split or inspect an open field. *)
 let constant_witness e term =
   let rec body count = function
-    | Body (Con id as witness)
+    | Core.Body (Core.Con id as witness)
       when count = 0
-           && (Core.constructor_info e.core id).fields = 0
+           && (Core.constructor_info e.Session.core id).Core.fields = 0
            && Core.rewrite_rules_for e.core id = [] ->
         Some witness
-    | Bind tree when count > 0 ->
+    | Core.Bind tree when count > 0 ->
         Core.tick e.core;
         body (count - 1) tree
     | _ -> None
   in
   let rec head count = function
-    | App (fn, _) ->
+    | Core.App (fn, _) ->
         Core.tick e.core;
         head (count + 1) fn
-    | Def id when id >= 0 -> (
+    | Core.Def id when id >= 0 -> (
         match Core.global e.core id with
         | {
-         definition = Function { tree = Some tree; builtin = None; _ };
-         sealed = false;
+         Core.definition =
+           Core.Function { Core.tree = Some tree; Core.builtin = None; _ };
+         Core.sealed = false;
          _;
         }
           when Core.rewrite_rules_for e.core id = [] ->
@@ -311,14 +323,14 @@ let constant_witness e term =
    metavariable the comparison made. *)
 let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
   let blocked = match blocked with Some b -> b | None -> blockers e in
-  let first = Core.meta_count e.core in
+  let first = Core.meta_count e.Session.core in
   let solution = ref None in
   let trial =
     Core.trial ~commit:false e.core (fun () ->
         let term, result, instances =
           instantiate e ctx ~fresh:(raw_meta e ctx) candidate
         in
-        Core.equate e.core ctx.level result goal;
+        Core.equate e.core ctx.Context.level result goal;
         (* As upstream's [checkCandidateForMeta], an equation postponed
            before the search may now fail and rule the candidate out. Only
            an equation that waited on a metavariable the comparison solved
@@ -337,10 +349,12 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
           meta >= first
           && exists_meta
                (fun inner -> inner = meta || open_meta inner)
-               (Core.quote e.core ctx.level (eval e ctx (Meta meta)))
+               (Core.quote e.core ctx.level
+                  (Session.eval e ctx (Core.Meta meta)))
         in
         if not (exists_meta open_meta term) then
-          solution := Some (Core.quote e.core ctx.level (eval e ctx term))
+          solution :=
+            Some (Core.quote e.core ctx.level (Session.eval e ctx term))
         else solution := constant_witness e term)
   in
   (trial, !solution)
@@ -351,12 +365,13 @@ let fits e ctx candidate goal = fst (check e ctx candidate goal)
    variables of [specific] fixed, [general] can be instantiated to it. *)
 let specialises e ctx specific general =
   let rec peel ctx type_ =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match Core.force e.core type_ with
-    | VPi (binder, domain, closure) when hidden binder ->
+    | Core.VPi (binder, domain, closure) when hidden binder ->
         peel
-          (bind e ctx binder.name binder domain)
-          (Core.instantiate e.core closure (VRigid (ctx.level, [])))
+          (Session.bind e ctx binder.Core.name binder domain)
+          (Core.instantiate e.core closure
+             (Core.VRigid (ctx.Context.level, [])))
     | type_ -> (ctx, type_)
   in
   let inner, target = peel ctx specific.candidate_type in
@@ -364,15 +379,15 @@ let specialises e ctx specific general =
 
 let overlapping c =
   match c.candidate_overlap with
-  | Some (Overlapping | Overlaps | Incoherent) -> true
+  | Some (Session.Overlapping | Session.Overlaps | Session.Incoherent) -> true
   | _ -> false
 
 let overlappable c =
   match c.candidate_overlap with
-  | Some (Overlappable | Overlaps | Incoherent) -> true
+  | Some (Session.Overlappable | Session.Overlaps | Session.Incoherent) -> true
   | _ -> false
 
-let incoherent c = c.candidate_overlap = Some Incoherent
+let incoherent c = c.candidate_overlap = Some Session.Incoherent
 
 let overlaps e ctx newer older =
   (overlapping newer || overlappable older)
@@ -417,7 +432,7 @@ let resolve_overlap e ctx ~settled candidates =
   | first :: _ when List.for_all incoherent candidates -> [ first ]
   | first :: _
     when List.for_all
-           (fun c -> c.candidate_overlap = Some Field_overlap)
+           (fun c -> c.candidate_overlap = Some Session.Field_overlap)
            candidates ->
       [ first ]
   | _
@@ -427,7 +442,7 @@ let resolve_overlap e ctx ~settled candidates =
   | _ ->
       let survivors =
         insert_overlapping ~overlaps:(overlaps e ctx) ~overlapping
-          ~tick:(fun () -> Core.tick e.core)
+          ~tick:(fun () -> Core.tick e.Session.core)
           candidates
       in
       let global c = c.candidate_global <> None in
@@ -437,7 +452,7 @@ let resolve_overlap e ctx ~settled candidates =
       else survivors
 
 let relevant_candidate e ~relevant irrelevant =
-  (not irrelevant) || (not relevant) || e.erasing > 0
+  (not irrelevant) || (not relevant) || e.Session.erasing > 0
 
 let collect e ctx ~relevant head =
   let found = ref [] in
@@ -446,15 +461,15 @@ let collect e ctx ~relevant head =
   (* A generalizable variable being bound is frozen and stands for a bound
      variable, whose type is known. *)
   let bound meta =
-    e.session.bound_generalized <> [] && Core.meta_frozen e.core meta
+    e.Session.session.bound_generalized <> [] && Core.meta_frozen e.core meta
   in
   let matches type_ =
-    match class_of e ctx.level type_ with
+    match class_of e ctx.Context.level type_ with
     | Some other -> other = head
     | None -> (
         match Core.force e.core type_ with
-        | VFlex (meta, _) when bound meta -> false
-        | VFlex _ | VBlocked _ ->
+        | Core.VFlex (meta, _) when bound meta -> false
+        | Core.VFlex _ | Core.VBlocked _ ->
             waiting := true;
             false
         | _ -> false)
@@ -474,23 +489,29 @@ let collect e ctx ~relevant head =
   let rec fields depth term type_ irrelevant =
     Core.tick e.core;
     match Core.force e.core type_ with
-    | VFlex (meta, _) when bound meta -> ()
-    | VFlex _ -> waiting := true
-    | VDef (record, spine) when depth < 16 -> (
-        match datatype_of e record with
-        | Some ({ record = true; eta = true; defined = true; _ } as info)
-          when Array.length info.constructors = 1 ->
+    | Core.VFlex (meta, _) when bound meta -> ()
+    | Core.VFlex _ -> waiting := true
+    | Core.VDef (record, spine) when depth < 16 -> (
+        match Session.datatype_of e record with
+        | Some
+            ({ Core.record = true; Core.eta = true; Core.defined = true; _ } as
+             info)
+          when Array.length info.Core.constructors = 1 ->
             let constructor = Core.global e.core info.constructors.(0) in
-            let parameters = take info.parameters (arguments_of_spine spine) in
+            let parameters =
+              Context.take info.parameters (Session.arguments_of_spine spine)
+            in
             let rec walk index type_ =
               Core.tick e.core;
               match Core.force e.core type_ with
-              | VPi (binder, domain, closure)
+              | Core.VPi (binder, domain, closure)
                 when index < Array.length info.projections ->
-                  let field = Proj (term, index, info.projections.(index)) in
-                  let irrelevant = irrelevant || binder.irrelevant in
+                  let field =
+                    Core.Proj (term, index, info.projections.(index))
+                  in
+                  let irrelevant = irrelevant || binder.Core.irrelevant in
                   if
-                    binder.visibility = Instance
+                    binder.visibility = Core.Instance
                     && relevant_candidate e ~relevant irrelevant
                     && matches domain
                   then
@@ -498,23 +519,26 @@ let collect e ctx ~relevant head =
                       {
                         (local field domain) with
                         candidate_overlap =
-                          Ids.find_opt e.session.overlap
+                          Session.Ids.find_opt e.session.overlap
                             info.projections.(index);
                       };
                   fields (depth + 1) field domain irrelevant;
                   walk (index + 1)
-                    (Core.instantiate e.core closure (eval e ctx field))
+                    (Core.instantiate e.core closure (Session.eval e ctx field))
               | _ -> ()
             in
             walk 0
-              (List.fold_left (instantiate_pi e) constructor.type_value
-                 parameters)
+              (List.fold_left (Session.instantiate_pi e)
+                 constructor.Core.type_value parameters)
         | _ -> ())
     | _ -> ()
   in
   let rec locals index binders types env bound =
     match (binders, types, env, bound) with
-    | (binder : binder) :: binders, type_ :: types, value :: env, b :: bound ->
+    | ( (binder : Core.binder) :: binders,
+        type_ :: types,
+        value :: env,
+        b :: bound ) ->
         Core.tick e.core;
         (* The domain of a non-dependent function type is no variable of
            the codomain's context in Agda: its slot is inaccessible. *)
@@ -522,21 +546,21 @@ let collect e ctx ~relevant head =
           (not b)
           &&
           match value with
-          | VRigid (level, []) -> level = ctx.level - 1 - index
+          | Core.VRigid (level, []) -> level = ctx.level - 1 - index
           | _ -> false
         in
         if
           (not arrow)
-          && binder.visibility = Instance
+          && binder.Core.visibility = Core.Instance
           && relevant_candidate e ~relevant binder.irrelevant
           && usable_erasure e binder && matches type_
-        then add (local (Var index) type_);
+        then add (local (Core.Var index) type_);
         (* Only variables: a let binding is no context variable in Agda. *)
         (match value with
-        | VRigid (level, [])
+        | Core.VRigid (level, [])
           when level = ctx.level - 1 - index
                && usable_erasure e binder && not arrow ->
-            fields 0 (Var index) type_ binder.irrelevant
+            fields 0 (Core.Var index) type_ binder.irrelevant
         | _ -> ());
         locals (index + 1) binders types env bound
     | _ -> ()
@@ -547,29 +571,33 @@ let collect e ctx ~relevant head =
       if level <= ctx.level && usable_erasure e binder then
         let rec applied slot term =
           if slot = level then term
-          else applied (slot + 1) (App (term, Var (ctx.level - 1 - slot)))
+          else
+            applied (slot + 1)
+              (Core.App (term, Core.Var (ctx.level - 1 - slot)))
         in
         (* While generalizing the signature, only instance fields are
            candidates. Instance hiding takes effect in the bound context
            of the definition. *)
-        fields 0 (applied 0 (Meta meta)) type_ binder.irrelevant)
+        fields 0 (applied 0 (Core.Meta meta)) type_ binder.Core.irrelevant)
     e.session.bound_generalized;
   List.iter
     (fun scoped ->
       Core.tick e.core;
       if
-        scoped.instance_prefix <= ctx.level
+        scoped.Session.instance_prefix <= ctx.level
         && relevant_candidate e ~relevant scoped.instance_irrelevant
         &&
         match scoped.instance_name with
         | None -> true
         | Some name -> (
             match Scope.find e.scope name with
-            | Some { entity = Global { id; _ }; _ } -> id = scoped.instance_id
+            | Some { entity = Session.Global { id; _ }; _ } ->
+                id = scoped.instance_id
             | _ -> false)
       then
         let term, type_ =
-          global_reference e ctx scoped.instance_id scoped.instance_prefix
+          Session.global_reference e ctx scoped.instance_id
+            scoped.instance_prefix
         in
         if matches type_ then
           add
@@ -586,21 +614,21 @@ let collect e ctx ~relevant head =
       List.iter
         (fun id ->
           Core.tick e.core;
-          let name = (Core.global e.core id).name in
+          let name = (Core.global e.core id).Core.name in
           let prefix =
             (* An anonymous instance is in scope only in its own module, as
                in Agda, under either option. *)
             if String.equal (Core.short_name name) "_" then
-              if String.equal name (qualified e "_") then
+              if String.equal name (Session.qualified e "_") then
                 Some
                   (Option.value ~default:0
-                     (Ids.find_opt e.session.instance_prefixes id))
+                     (Session.Ids.find_opt e.session.instance_prefixes id))
               else None
             else if Options.qualified_instances e.options then visible e id
             else
               Option.bind
                 (Scope.find e.scope (Core.short_name name))
-                (fun (entry : entity Scope.entry) ->
+                (fun (entry : Session.entity Scope.entry) ->
                   entity_prefix e id entry.entity)
           in
           match prefix with
@@ -610,16 +638,20 @@ let collect e ctx ~relevant head =
           | Some _
             when not
                    (relevant_candidate e ~relevant
-                      (Ids.mem e.session.irrelevant id)) ->
+                      (Session.Ids.mem e.session.irrelevant id)) ->
               ()
           | Some prefix ->
               (* A constructor's term omits its datatype's parameters. *)
               let term, type_, parameters =
-                match (Core.global e.core id).definition with
-                | Constructor { parameters; _ } ->
-                    (Con id, (Core.global e.core id).type_value, parameters)
+                match (Core.global e.core id).Core.definition with
+                | Core.Constructor { Core.parameters; _ } ->
+                    ( Core.Con id,
+                      (Core.global e.core id).Core.type_value,
+                      parameters )
                 | _ ->
-                    let term, type_ = global_reference e ctx id prefix in
+                    let term, type_ =
+                      Session.global_reference e ctx id prefix
+                    in
                     (term, type_, 0)
               in
               add
@@ -628,7 +660,7 @@ let collect e ctx ~relevant head =
                   candidate_type = type_;
                   candidate_parameters = parameters;
                   candidate_global = Some id;
-                  candidate_overlap = Ids.find_opt e.session.overlap id;
+                  candidate_overlap = Session.Ids.find_opt e.session.overlap id;
                 })
         (match Interface.candidates e.session.view unknown_class with
         | [] -> List.rev (Interface.candidates e.session.view head)
@@ -649,21 +681,25 @@ exception Depth_exhausted of string
    generalizable variable. *)
 let non_rigid_argument e goal =
   let rec within value =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match Core.force e.core value with
-    | VFlex (meta, spine) -> (not (Core.meta_frozen e.core meta)) || elims spine
-    | VDef (head, spine) -> arguments (Core.global e.core head).type_value spine
-    | VRigid (_, spine) -> elims spine
-    | VCon (_, values) -> List.exists within values
+    | Core.VFlex (meta, spine) ->
+        (not (Core.meta_frozen e.core meta)) || elims spine
+    | Core.VDef (head, spine) ->
+        arguments (Core.global e.core head).Core.type_value spine
+    | Core.VRigid (_, spine) -> elims spine
+    | Core.VCon (_, values) -> List.exists within values
     | _ -> false
   and elims spine =
-    List.exists (function EApp value -> within value | EProj _ -> false) spine
+    List.exists
+      (function Core.EApp value -> within value | Core.EProj _ -> false)
+      spine
   and arguments type_ spine =
     match (spine, Core.force e.core type_) with
-    | EApp value :: rest, VPi (_, domain, closure) ->
+    | Core.EApp value :: rest, Core.VPi (_, domain, closure) ->
         let level =
           match Core.force e.core domain with
-          | VDef (id, []) -> id = Core.level_type
+          | Core.VDef (id, []) -> id = Core.level_type
           | _ -> false
         in
         ((not level) && within value)
@@ -673,36 +709,41 @@ let non_rigid_argument e goal =
   within goal
 
 (* A candidate as Agda lists it among those left. *)
-let candidate_name e ctx candidate = show_term e ctx candidate.candidate_term
+let candidate_name e ctx candidate =
+  Session.show_term e ctx candidate.candidate_term
 
 let rec search ?(bound = false) e ctx token ~depth ~relevant goal =
-  Core.tick e.core;
+  Core.tick e.Session.core;
   match Core.force e.core goal with
-  | VPi (binder, domain, closure) when hidden binder -> (
-      let inner = bind e ctx binder.name binder domain in
-      let goal = Core.instantiate e.core closure (VRigid (ctx.level, [])) in
+  | Core.VPi (binder, domain, closure) when hidden binder -> (
+      let inner = Session.bind e ctx binder.Core.name binder domain in
+      let goal =
+        Core.instantiate e.core closure (Core.VRigid (ctx.Context.level, []))
+      in
       match search ~bound e inner token ~depth ~relevant goal with
-      | Found body -> Found (Lam (binder, body))
+      | Found body -> Found (Core.Lam (binder, body))
       | waiting -> waiting)
   | target -> (
       match class_of e ctx.level target with
       | None -> (
           match target with
-          | VFlex _ | VBlocked _ ->
-              Waiting (show e ctx target ^ " (its type is not yet known)")
+          | Core.VFlex _ | Core.VBlocked _ ->
+              Waiting
+                (Session.show e ctx target ^ " (its type is not yet known)")
           | _ ->
-              fail e token
+              Session.fail e token
                 ("instance search needs a goal whose type is a datatype, \
-                  record, postulate, or variable, not " ^ show e ctx target))
+                  record, postulate, or variable, not "
+               ^ Session.show e ctx target))
       | Some _
         when Options.backtracking_instance_search e.options
              && non_rigid_argument e target ->
-          Waiting (show e ctx target ^ " (an argument is not yet known)")
+          Waiting (Session.show e ctx target ^ " (an argument is not yet known)")
       | Some head -> (
           match collect e ctx ~relevant head with
           | None ->
               Waiting
-                (show e ctx target
+                (Session.show e ctx target
                ^ " (the type of a candidate is not yet known)")
           | Some candidates ->
               choose ~bound e ctx token ~depth ~relevant target candidates))
@@ -718,33 +759,34 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
     && (depth = 0
        || not
             (exists_meta
-               (fun meta -> not (Core.meta_frozen e.core meta))
-               (Core.quote e.core ctx.level goal)))
+               (fun meta -> not (Core.meta_frozen e.Session.core meta))
+               (Core.quote e.core ctx.Context.level goal)))
   in
   if depth + 1 > Options.instance_search_depth e.options then
     raise
       (Depth_exhausted
          (Printf.sprintf "instance search depth exhausted (limit %d) for %s"
             (Options.instance_search_depth e.options)
-            (show e ctx goal)));
+            (Session.show e ctx goal)));
   (* With --backtracking-instance-search, a candidate is kept only if each of
      its instance arguments has a solution or may still get one. A failed
      search for one is a mismatch; an exhausted depth is not. *)
   let arguments instances =
     List.iter
-      (fun ((binder : binder), domain, argument) ->
+      (fun ((binder : Core.binder), domain, argument) ->
         match
-          erased_position e binder.erased (fun () ->
+          Session.erased_position e binder.Core.erased (fun () ->
               search ~bound e ctx token ~depth:(depth + 1)
                 ~relevant:(relevant && not binder.irrelevant)
                 domain)
         with
         | Found term ->
             if not binder.irrelevant then
-              Core.equate e.core ctx.level (eval e ctx argument)
-                (eval e ctx term)
+              Core.equate e.core ctx.level
+                (Session.eval e ctx argument)
+                (Session.eval e ctx term)
         | Waiting _ -> ()
-        | exception Error _ -> raise Mismatch)
+        | exception Session.Error _ -> raise Core.Mismatch)
       instances
   in
   let backtracking = Options.backtracking_instance_search e.options in
@@ -794,7 +836,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
     | first :: rest when relevant -> (
         match List.assq first !solutions with
         | Some solution ->
-            let value = eval e ctx solution in
+            let value = Session.eval e ctx solution in
             let rec drop = function
               | other :: rest
                 when incoherent other
@@ -802,7 +844,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
                      match List.assq other !solutions with
                      | Some other ->
                          Core.convertible e.core ctx.level value
-                           (eval e ctx other)
+                           (Session.eval e ctx other)
                      | None -> false ->
                   drop rest
               | rest -> rest
@@ -813,9 +855,9 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   in
   match survivors with
   | [] ->
-      fail e token
+      Session.fail e token
         (Printf.sprintf "No instance of type %s was found in scope."
-           (show e ctx goal))
+           (Session.show e ctx goal))
   | candidate :: _ when (not relevant) || List.length survivors = 1 ->
       (* Any candidate serves an irrelevant goal; one that fits outright is
          taken before one whose comparison waits, as on a frozen
@@ -837,13 +879,16 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
       Found (commit e ctx token ~bound ~depth candidate goal)
   | _ ->
       Waiting
-        (Printf.sprintf "%s; candidates %s" (show e ctx goal)
+        (Printf.sprintf "%s; candidates %s" (Session.show e ctx goal)
            (String.concat ", " (List.map (candidate_name e ctx) survivors)))
 
 and commit e ctx token ~bound ~depth candidate goal =
   (* Erased declarations still participate in ambiguity resolution. *)
-  if e.compile_time = 0 && erased_reference e candidate.candidate_term then
-    fail e token
+  if
+    e.Session.compile_time = 0
+    && Session.erased_reference e candidate.candidate_term
+  then
+    Session.fail e token
       (Printf.sprintf
          "[MetaErasedSolution] Cannot use %s as a run-time instance because it \
           uses an erased definition"
@@ -852,15 +897,16 @@ and commit e ctx token ~bound ~depth candidate goal =
   let term, result, instances =
     instantiate e ctx ~fresh:(argument_meta e ctx token) candidate
   in
-  unify e ctx token result goal;
+  Session.unify e ctx token result goal;
   List.iter
-    (fun ((binder : binder), domain, argument) ->
+    (fun ((binder : Core.binder), domain, argument) ->
       let meta =
-        if binder.irrelevant then Context.fresh_meta e.core ctx else argument
+        if binder.Core.irrelevant then Context.fresh_meta e.core ctx
+        else argument
       in
-      erased_position e binder.erased (fun () ->
+      Session.erased_position e binder.erased (fun () ->
           require ~bound e ctx token ~depth:(depth + 1)
-            ~relevant:(not binder.irrelevant) (eval e ctx meta) domain))
+            ~relevant:(not binder.irrelevant) (Session.eval e ctx meta) domain))
     instances;
   term
 
@@ -870,23 +916,23 @@ and require ?(bound = false) ?(deferred = false) e ctx token ~depth ~relevant
     meta goal =
   let obligation =
     {
-      instance_ctx = ctx;
-      instance_token = token;
-      instance_meta = meta;
-      instance_goal = goal;
+      Session.instance_ctx = ctx;
+      Session.instance_token = token;
+      Session.instance_meta = meta;
+      Session.instance_goal = goal;
       (* In an irrelevant position the goal is irrelevant too. *)
-      instance_relevant = relevant && e.erasing = 0;
-      instance_depth = depth;
-      instance_path = e.path;
-      instance_tokens = e.tokens;
-      instance_scope = e.scope;
-      instance_scoped = e.scoped_instances;
-      instance_erasing = e.erasing;
-      instance_compile_time = e.compile_time;
-      instance_reason = "";
+      Session.instance_relevant = relevant && e.Session.erasing = 0;
+      Session.instance_depth = depth;
+      Session.instance_path = e.path;
+      Session.instance_tokens = e.tokens;
+      Session.instance_scope = e.scope;
+      Session.instance_scoped = e.scoped_instances;
+      Session.instance_erasing = e.erasing;
+      Session.instance_compile_time = e.compile_time;
+      Session.instance_reason = "";
       (* A child of a generalized search can run immediately. If it has
          to wait, remember the same treatment of frozen variables. *)
-      instance_deferred = deferred || bound;
+      Session.instance_deferred = deferred || bound;
     }
   in
   if
@@ -897,7 +943,7 @@ and require ?(bound = false) ?(deferred = false) e ctx token ~depth ~relevant
 and attempt e ~final obligation =
   if
     (not final)
-    && ((obligation.instance_deferred && e.generalizing <> None)
+    && ((obligation.Session.instance_deferred && e.Session.generalizing <> None)
        || awaits_generalization e obligation)
   then (
     obligation.instance_reason <- "generalization is not finished";
@@ -908,22 +954,22 @@ and attempt e ~final obligation =
    bound: a goal that mentions one waits, so that no candidate can solve
    it, as [eqNat] would solve [x.A := Nat] for [Eq x.A]. *)
 and awaits_generalization e obligation =
-  match e.generalizing with
+  match e.Session.generalizing with
   | None -> false
-  | Some { created = []; _ } -> false
-  | Some { created; _ } ->
-      let ctx = obligation.instance_ctx in
+  | Some { Session.created = []; _ } -> false
+  | Some { Session.created; _ } ->
+      let ctx = obligation.Session.instance_ctx in
       let generalizable meta =
         List.exists (fun (variable, _, _) -> variable = meta) created
       in
       exists_meta generalizable
-        (Core.quote e.core ctx.level obligation.instance_goal)
+        (Core.quote e.core ctx.Context.level obligation.instance_goal)
 
 (* [term] over the variables a metavariable made in [ctx] is applied to,
    the bound slots, with how many there are. A defined slot stands for its
    value, which mentions only earlier slots. *)
 and over_bound e ctx term =
-  let bound = Array.of_list (List.rev ctx.bound) in
+  let bound = Array.of_list (List.rev ctx.Context.bound) in
   let position = Array.make (ctx.level + 1) 0 in
   Array.iteri
     (fun level b ->
@@ -932,37 +978,42 @@ and over_bound e ctx term =
   let count = position.(ctx.level) in
   (* [outer] binders stand between the place of [term] and the context. *)
   let rec go outer depth term =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match term with
-    | Var index when index < depth -> term
-    | Var index ->
+    | Core.Var index when index < depth -> term
+    | Core.Var index ->
         let level = ctx.level - 1 - (index - depth) in
-        if bound.(level) then Var (outer + depth + count - 1 - position.(level))
+        if bound.(level) then
+          Core.Var (outer + depth + count - 1 - position.(level))
         else
           go (outer + depth) 0
             (Core.quote e.core ctx.level (List.nth ctx.env (index - depth)))
-    | Def _ | Con _ | Meta _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         term
-    | Lam (binder, body) -> Lam (binder, go outer (depth + 1) body)
-    | Pi (binder, domain, body) ->
-        Pi
-          ( map_binder_terms (go outer depth) binder,
+    | Core.Lam (binder, body) -> Core.Lam (binder, go outer (depth + 1) body)
+    | Core.Pi (binder, domain, body) ->
+        Core.Pi
+          ( Core.map_binder_terms (go outer depth) binder,
             go outer depth domain,
             go outer (depth + 1) body )
-    | App (fn, argument) -> App (go outer depth fn, go outer depth argument)
-    | Proj (record, field, projection) ->
-        Proj (go outer depth record, field, projection)
-    | Sort (Universe level) -> Sort (Universe (go outer depth level))
-    | Sort (Proposition level) -> Sort (Proposition (go outer depth level))
-    | Sort (Strict level) -> Sort (Strict (go outer depth level))
+    | Core.App (fn, argument) ->
+        Core.App (go outer depth fn, go outer depth argument)
+    | Core.Proj (record, field, projection) ->
+        Core.Proj (go outer depth record, field, projection)
+    | Core.Sort (Core.Universe level) ->
+        Core.Sort (Core.Universe (go outer depth level))
+    | Core.Sort (Core.Proposition level) ->
+        Core.Sort (Core.Proposition (go outer depth level))
+    | Core.Sort (Core.Strict level) ->
+        Core.Sort (Core.Strict (go outer depth level))
   in
   (count, go 0 0 term)
 
 and attempt_now e ~final obligation =
-  let ctx = obligation.instance_ctx in
+  let ctx = obligation.Session.instance_ctx in
   (* A metavariable that unification has solved is still searched for, and
      the solution must be what the search finds, as Agda's [findInstance]
      compares them. That holds for an irrelevant goal too, whose solution
@@ -970,9 +1021,10 @@ and attempt_now e ~final obligation =
      proposition are equal regardless. *)
   let unsolved () =
     match
-      (Core.force e.core obligation.instance_meta, obligation.instance_meta)
+      ( Core.force e.Session.core obligation.instance_meta,
+        obligation.instance_meta )
     with
-    | VFlex (found, _), VFlex (original, _) -> found = original
+    | Core.VFlex (found, _), Core.VFlex (original, _) -> found = original
     | _ -> false
   in
   match
@@ -981,30 +1033,35 @@ and attempt_now e ~final obligation =
       obligation.instance_goal
   with
   | exception Depth_exhausted message ->
-      fail e obligation.instance_token message
+      Session.fail e obligation.instance_token message
   | Found term ->
       let assigned = unsolved () in
-      if assigned || not (proposition e ctx obligation.instance_goal) then (
+      if assigned || not (Session.proposition e ctx obligation.instance_goal)
+      then (
         Core.set_origin e.core obligation.instance_token;
-        let found = eval e ctx term in
-        match Core.equate e.core ctx.level obligation.instance_meta found with
+        let found = Session.eval e ctx term in
+        match
+          Core.equate e.core ctx.Context.level obligation.instance_meta found
+        with
         | () -> ()
-        | exception Mismatch ->
-            fail e obligation.instance_token
+        | exception Core.Mismatch ->
+            Session.fail e obligation.instance_token
               (Printf.sprintf "%s != %s of type %s"
-                 (show e ctx obligation.instance_meta)
-                 (show e ctx found)
-                 (show e ctx obligation.instance_goal)));
+                 (Session.show e ctx obligation.instance_meta)
+                 (Session.show e ctx found)
+                 (Session.show e ctx obligation.instance_goal)));
       (* Keep the term for the termination checker, unless a trial may still
          undo the assignment. *)
       (match obligation.instance_meta with
-      | VFlex (meta, _) when assigned && Option.is_none e.core.solution_trail ->
-          Ids.replace e.session.instance_terms meta (over_bound e ctx term)
+      | Core.VFlex (meta, _)
+        when assigned && Option.is_none e.core.solution_trail ->
+          Session.Ids.replace e.session.instance_terms meta
+            (over_bound e ctx term)
       | _ -> ());
       true
   | Waiting reason ->
       if final then
-        fail e obligation.instance_token
+        Session.fail e obligation.instance_token
           ("Failed to solve the following constraints: Resolve instance \
             argument of type " ^ reason)
       else (
@@ -1016,16 +1073,16 @@ let resolve_obligation e ~final obligation =
   let origin =
     {
       e with
-      path = obligation.instance_path;
-      tokens = obligation.instance_tokens;
-      scope = obligation.instance_scope;
-      scoped_instances = obligation.instance_scoped;
-      erasing = obligation.instance_erasing;
-      compile_time = obligation.instance_compile_time;
+      Session.path = obligation.Session.instance_path;
+      Session.tokens = obligation.instance_tokens;
+      Session.scope = obligation.instance_scope;
+      Session.scoped_instances = obligation.instance_scoped;
+      Session.erasing = obligation.instance_erasing;
+      Session.compile_time = obligation.instance_compile_time;
     }
   in
   let solved = attempt origin ~final obligation in
-  e.obligations <- origin.obligations;
+  e.Session.obligations <- origin.Session.obligations;
   e.instance_obligations <- origin.instance_obligations;
   solved
 
@@ -1037,11 +1094,11 @@ let try_blocker e blocker =
   match
     List.find_opt
       (fun goal ->
-        Core.tick e.core;
+        Core.tick e.Session.core;
         Metas.instance_meta goal = blocker)
       e.instance_obligations
   with
-  | Some goal when goal.instance_relevant ->
+  | Some goal when goal.Session.instance_relevant ->
       if resolve_obligation e ~final:false goal then (
         e.instance_obligations <-
           List.filter (( != ) goal) e.instance_obligations;
@@ -1057,7 +1114,7 @@ let resolve_blocker e blocker = try_blocker e blocker = `Resolved
    metavariable, and the search then compares what it finds with that
    solution. *)
 let irrelevant_evidence e ctx token =
-  Core.set_origin e.core token;
+  Core.set_origin e.Session.core token;
   let id = Core.meta_count e.core in
   let meta = Context.fresh_meta e.core ctx in
   Core.mark_irrelevant_goal e.core id;
@@ -1074,25 +1131,25 @@ let resolve ?meta e ctx token ~irrelevant domain =
     | Some meta -> meta
     | None when irrelevant -> irrelevant_evidence e ctx token
     | None ->
-        Core.set_origin e.core token;
+        Core.set_origin e.Session.core token;
         Context.fresh_meta e.core ctx
   in
   Core.set_origin e.core token;
   require e ctx token ~depth:0 ~relevant:(not irrelevant)
     ~deferred:(irrelevant && e.generalizing <> None)
-    (eval e ctx meta) domain;
+    (Session.eval e ctx meta) domain;
   meta
 
 (* Capture the binder's quantity when creating the obligation. A deferred
    search restores this mode even after the application has been checked. *)
-let resolve_binder ?meta e ctx token (binder : binder) domain =
-  erased_position e binder.erased (fun () ->
+let resolve_binder ?meta e ctx token (binder : Core.binder) domain =
+  Session.erased_position e binder.Core.erased (fun () ->
       resolve ?meta e ctx token ~irrelevant:binder.irrelevant domain)
 
 (* Check an application with instance search postponed, then search for the
    instances it asked for, as Agda's [postponeInstanceConstraints] does. *)
 let postponing e run =
-  e.instance_postponing <- e.instance_postponing + 1;
+  e.Session.instance_postponing <- e.Session.instance_postponing + 1;
   let result =
     Fun.protect run ~finally:(fun () ->
         e.instance_postponing <- e.instance_postponing - 1)

@@ -1,6 +1,3 @@
-open Core
-open Session
-
 type order = Size_change.order
 
 (* Whether two variables of the comparison are the same: the same level
@@ -10,8 +7,8 @@ let same_shape core size left right =
   left == right
   ||
   match (left, right) with
-  | VRigid (left, []), VRigid (right, []) -> left = right
-  | VRigid (a, _), VRigid (b, _) ->
+  | Core.VRigid (left, []), Core.VRigid (right, []) -> left = right
+  | Core.VRigid (a, _), Core.VRigid (b, _) ->
       a = b
       && Core.equal_terms
            (Core.quote core size left)
@@ -25,7 +22,7 @@ let same_shape core size left right =
    witness a decrease: one bound under a constructor pattern or after a
    coinductive projection. Agda compares the bound only with a pattern
    variable, never with a constructor or dot pattern as a whole. *)
-type sizes = { successor : int; bound : int -> value option }
+type sizes = { successor : int; bound : int -> Core.value option }
 
 let no_sizes = { successor = -1; bound = (fun _ -> None) }
 
@@ -47,24 +44,25 @@ type context = {
    constructor form, as Agda's [constructorForm] gives it; a pattern of ℕ is
    a constructor pattern, as agx's case tree splits on the constructors. *)
 type shape =
-  | Variable of int * value
-  | Constructor of int * value list
-  | Successor of value
+  | Variable of int * Core.value
+  | Constructor of int * Core.value list
+  | Successor of Core.value
   | Other
 
 let shape context value =
   match Core.force context.store value with
-  | VRigid (level, spine)
-    when List.for_all (function EApp _ | EProj _ -> true) spine ->
+  | Core.VRigid (level, spine)
+    when List.for_all (function Core.EApp _ | Core.EProj _ -> true) spine ->
       (* Agda strips the projections of an inductive record, so [x .fst]
          is [x], and an applied variable is the variable. *)
       Variable (level, value)
-  | VCon (constructor, fields) -> Constructor (constructor, List.rev fields)
-  | VLit (Nat 0) when context.zero >= 0 -> Constructor (context.zero, [])
-  | VLit ((Nat _ | Wide_nat _) as number)
-    when context.suc >= 0 && not (natural_zero number) ->
-      Constructor (context.suc, [ VLit (natural_pred number) ])
-  | VDef (id, [ EApp inner ]) when id = context.sizes.successor ->
+  | Core.VCon (constructor, fields) -> Constructor (constructor, List.rev fields)
+  | Core.VLit (Core.Nat 0) when context.zero >= 0 ->
+      Constructor (context.zero, [])
+  | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number)
+    when context.suc >= 0 && not (Core.natural_zero number) ->
+      Constructor (context.suc, [ Core.VLit (Core.natural_pred number) ])
+  | Core.VDef (id, [ Core.EApp inner ]) when id = context.sizes.successor ->
       Successor inner
   | _ -> Other
 
@@ -88,7 +86,7 @@ let rec sub_term context size term pattern =
    variables. *)
 and equal context size term pattern =
   match (Core.force context.store term, shape context pattern) with
-  | (VRigid (_, []) as variable), Variable (_, value) ->
+  | (Core.VRigid (_, []) as variable), Variable (_, value) ->
       same_shape context.store size variable value
   | term, Constructor (constructor, fields) -> (
       match shape context term with
@@ -145,11 +143,11 @@ let rec compare_term context size argument pattern =
 and compare_variable context size level pattern =
   match shape context pattern with
   | Variable (_, value) -> (
-      if same_shape context.store size (VRigid (level, [])) value then le
+      if same_shape context.store size (Core.VRigid (level, [])) value then le
       else
         (* A bound of sizes is compared with a bare pattern variable. *)
         match (context.sizes.bound level, value) with
-        | Some above, VRigid (_, []) ->
+        | Some above, Core.VRigid (_, []) ->
             Size_change.set_usable true
               (Size_change.increase (-1)
                  (compare_term context size above pattern))
@@ -171,37 +169,38 @@ and compare_variable context size level pattern =
    unfolded, so no call disappears by computation. *)
 let rec shift_from cutoff amount term =
   match term with
-  | Var index when index >= cutoff -> Var (index + amount)
-  | Var _ | Def _ | Con _ | Meta _ | Lit _
-  | Sort
-      ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-      | Level_universe | Size_universe ) ->
+  | Core.Var index when index >= cutoff -> Core.Var (index + amount)
+  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+  | Core.Sort
+      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
       term
-  | Lam (binder, body) ->
+  | Core.Lam (binder, body) ->
       let body' = shift_from (cutoff + 1) amount body in
-      if body' == body then term else Lam (binder, body')
-  | Pi (binder, domain, body) ->
-      let binder' = map_binder_terms (shift_from cutoff amount) binder
+      if body' == body then term else Core.Lam (binder, body')
+  | Core.Pi (binder, domain, body) ->
+      let binder' = Core.map_binder_terms (shift_from cutoff amount) binder
       and domain' = shift_from cutoff amount domain
       and body' = shift_from (cutoff + 1) amount body in
       if binder' == binder && domain' == domain && body' == body then term
-      else Pi (binder', domain', body')
-  | App (fn, argument) ->
+      else Core.Pi (binder', domain', body')
+  | Core.App (fn, argument) ->
       let fn' = shift_from cutoff amount fn
       and argument' = shift_from cutoff amount argument in
-      if fn' == fn && argument' == argument then term else App (fn', argument')
-  | Proj (record, field, projection) ->
+      if fn' == fn && argument' == argument then term
+      else Core.App (fn', argument')
+  | Core.Proj (record, field, projection) ->
       let record' = shift_from cutoff amount record in
-      if record' == record then term else Proj (record', field, projection)
-  | Sort (Universe level) ->
+      if record' == record then term else Core.Proj (record', field, projection)
+  | Core.Sort (Core.Universe level) ->
       let level' = shift_from cutoff amount level in
-      if level' == level then term else Sort (Universe level')
-  | Sort (Proposition level) ->
+      if level' == level then term else Core.Sort (Core.Universe level')
+  | Core.Sort (Core.Proposition level) ->
       let level' = shift_from cutoff amount level in
-      if level' == level then term else Sort (Proposition level')
-  | Sort (Strict level) ->
+      if level' == level then term else Core.Sort (Core.Proposition level')
+  | Core.Sort (Core.Strict level) ->
       let level' = shift_from cutoff amount level in
-      if level' == level then term else Sort (Strict level')
+      if level' == level then term else Core.Sort (Core.Strict level')
 
 (* Terms are immutable, so a subterm without a variable to shift is kept. *)
 let shift cutoff amount term =
@@ -209,58 +208,62 @@ let shift cutoff amount term =
 
 (* Replace the [count] outermost variables of [body], where [arguments.(i)]
    stands for variable [count - 1 - i]. *)
-let substitute count (arguments : term array) body =
+let substitute count (arguments : Core.term array) body =
   let rec go depth term =
     match term with
-    | Var index when index >= depth + count -> Var (index - count)
-    | Var index when index >= depth ->
+    | Core.Var index when index >= depth + count -> Core.Var (index - count)
+    | Core.Var index when index >= depth ->
         shift 0 depth arguments.(count - 1 - (index - depth))
-    | Var _ | Def _ | Con _ | Meta _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         term
-    | Lam (binder, body) ->
+    | Core.Lam (binder, body) ->
         let body' = go (depth + 1) body in
-        if body' == body then term else Lam (binder, body')
-    | Pi (binder, domain, body) ->
-        let binder' = map_binder_terms (go depth) binder
+        if body' == body then term else Core.Lam (binder, body')
+    | Core.Pi (binder, domain, body) ->
+        let binder' = Core.map_binder_terms (go depth) binder
         and domain' = go depth domain
         and body' = go (depth + 1) body in
         if binder' == binder && domain' == domain && body' == body then term
-        else Pi (binder', domain', body')
-    | App (fn, argument) ->
+        else Core.Pi (binder', domain', body')
+    | Core.App (fn, argument) ->
         let fn' = go depth fn and argument' = go depth argument in
-        if fn' == fn && argument' == argument then term else App (fn', argument')
-    | Proj (record, field, projection) ->
+        if fn' == fn && argument' == argument then term
+        else Core.App (fn', argument')
+    | Core.Proj (record, field, projection) ->
         let record' = go depth record in
-        if record' == record then term else Proj (record', field, projection)
-    | Sort (Universe level) ->
+        if record' == record then term
+        else Core.Proj (record', field, projection)
+    | Core.Sort (Core.Universe level) ->
         let level' = go depth level in
-        if level' == level then term else Sort (Universe level')
-    | Sort (Proposition level) ->
+        if level' == level then term else Core.Sort (Core.Universe level')
+    | Core.Sort (Core.Proposition level) ->
         let level' = go depth level in
-        if level' == level then term else Sort (Proposition level')
-    | Sort (Strict level) ->
+        if level' == level then term else Core.Sort (Core.Proposition level')
+    | Core.Sort (Core.Strict level) ->
         let level' = go depth level in
-        if level' == level then term else Sort (Strict level')
+        if level' == level then term else Core.Sort (Core.Strict level')
   in
   go 0 body
 
 (* Whether variable [index] of [count] substituted variables occurs. *)
 let occurs count index body =
   let rec go depth = function
-    | Var found -> found = depth + count - 1 - index
-    | Def _ | Con _ | Meta _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var found -> found = depth + count - 1 - index
+    | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         false
-    | Lam (_, body) -> go (depth + 1) body
-    | Pi (_, domain, body) -> go depth domain || go (depth + 1) body
-    | App (fn, argument) -> go depth fn || go depth argument
-    | Proj (record, _, _) -> go depth record
-    | Sort (Universe level | Proposition level | Strict level) -> go depth level
+    | Core.Lam (_, body) -> go (depth + 1) body
+    | Core.Pi (_, domain, body) -> go depth domain || go (depth + 1) body
+    | Core.App (fn, argument) -> go depth fn || go depth argument
+    | Core.Proj (record, _, _) -> go depth record
+    | Core.Sort
+        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+        go depth level
   in
   go 0 body
 
@@ -270,16 +273,18 @@ let occurs count index body =
    [wf : ∀ {y} → y < x → Acc y], is elaborated as [λ {y} → wf {y}], which
    contracts back to [wf]. *)
 let rec eta_contract = function
-  | Lam (binder, body) -> (
+  | Core.Lam (binder, body) -> (
       match eta_contract body with
-      | App (fn, Var 0) when not (occurs 1 0 fn) -> shift 0 (-1) fn
-      | body -> Lam (binder, body))
+      | Core.App (fn, Core.Var 0) when not (occurs 1 0 fn) -> shift 0 (-1) fn
+      | body -> Core.Lam (binder, body))
   | term -> term
 
 let rec inline_body count = function
-  | Bind rest -> inline_body (count + 1) rest
-  | Body body -> Some (count, body)
-  | Bound _ | Split _ | Split_literal _ | Unreachable | Copattern _ -> None
+  | Core.Bind rest -> inline_body (count + 1) rest
+  | Core.Body body -> Some (count, body)
+  | Core.Bound _ | Core.Split _ | Core.Split_literal _ | Core.Unreachable
+  | Core.Copattern _ ->
+      None
 
 let inlinable tree = Option.is_some (inline_body 0 tree)
 
@@ -291,7 +296,7 @@ let rec unfold_inline ?(depth = 0) ?visit_unused e core ~kept fuel term =
   else
     let head, arguments = Core.spine_view [] term in
     let apply head arguments =
-      List.fold_left (fun fn argument -> App (fn, argument)) head arguments
+      List.fold_left (fun fn argument -> Core.App (fn, argument)) head arguments
     in
     let reduce count body arguments =
       let given =
@@ -314,10 +319,10 @@ let rec unfold_inline ?(depth = 0) ?visit_unused e core ~kept fuel term =
              (List.filteri (fun i _ -> i >= count) arguments))
     in
     match head with
-    | Lam (_, body) when arguments <> [] -> reduce 1 body arguments
-    | Def id when Ids.mem e.session.inline id -> (
-        match (Core.global core id).definition with
-        | Function { tree = Some tree; _ } -> (
+    | Core.Lam (_, body) when arguments <> [] -> reduce 1 body arguments
+    | Core.Def id when Session.Ids.mem e.Session.session.inline id -> (
+        match (Core.global core id).Core.definition with
+        | Core.Function { Core.tree = Some tree; _ } -> (
             match inline_body 0 tree with
             | Some (count, body) when List.length arguments >= count ->
                 reduce count body arguments
@@ -326,11 +331,12 @@ let rec unfold_inline ?(depth = 0) ?visit_unused e core ~kept fuel term =
                    [f ∘ g = λ x → …] is checked with [x] as a parameter. *)
                 let missing = count - List.length arguments in
                 let rec variables index =
-                  if index < 0 then [] else Var index :: variables (index - 1)
+                  if index < 0 then []
+                  else Core.Var index :: variables (index - 1)
                 in
                 let rec abstract count term =
                   if count = 0 then term
-                  else abstract (count - 1) (Lam (Core.explicit "", term))
+                  else abstract (count - 1) (Core.Lam (Core.explicit "", term))
                 in
                 let applied =
                   apply (shift 0 missing term) (variables (missing - 1))
@@ -349,26 +355,26 @@ let rec unfold_inline ?(depth = 0) ?visit_unused e core ~kept fuel term =
    Agda's termination checker. *)
 let rec body_arity e core ~kept term =
   match unfold_inline e core ~kept:(fun _ -> kept) 16 term with
-  | Lam (_, body) -> 1 + body_arity e core ~kept body
+  | Core.Lam (_, body) -> 1 + body_arity e core ~kept body
   | _ -> 0
 
 let rec tree_arity e core ~kept = function
-  | Bind rest -> 1 + tree_arity e core ~kept rest
-  | Bound (_, rest) -> tree_arity e core ~kept rest
-  | Split_literal { cases; fallback; _ } ->
+  | Core.Bind rest -> 1 + tree_arity e core ~kept rest
+  | Core.Bound (_, rest) -> tree_arity e core ~kept rest
+  | Core.Split_literal { cases; fallback; _ } ->
       Iarray.fold_left
         (fun arity (_, subtree) -> max arity (tree_arity e core ~kept subtree))
         (tree_arity e core ~kept fallback)
         cases
-  | Split { branches; _ } ->
+  | Core.Split { branches; _ } ->
       Iarray.fold_left
         (fun arity branch ->
           match branch with
           | Some (_, subtree) -> max arity (tree_arity e core ~kept subtree)
           | None -> arity)
         0 branches
-  | Body term -> body_arity e core ~kept term
-  | Unreachable | Copattern _ -> 0
+  | Core.Body term -> body_arity e core ~kept term
+  | Core.Unreachable | Core.Copattern _ -> 0
 
 let[@zero_alloc strict] rec group_member (id : int) (functions @ local) =
   match functions with
@@ -380,25 +386,27 @@ let[@zero_alloc strict] rec group_member (id : int) (functions @ local) =
    applications stays in tail position. *)
 let[@zero_alloc strict] rec may_call (functions @ local) (term @ local) =
   match term with
-  | Def id -> group_member id functions
-  | Meta _ -> true
-  | App (fn, argument) -> may_call functions argument || may_call functions fn
-  | Pi (_, domain, body) -> may_call functions domain || may_call functions body
-  | Lam (_, body)
-  | Proj (body, _, _)
-  | Sort (Universe body | Proposition body | Strict body) ->
+  | Core.Def id -> group_member id functions
+  | Core.Meta _ -> true
+  | Core.App (fn, argument) ->
+      may_call functions argument || may_call functions fn
+  | Core.Pi (_, domain, body) ->
+      may_call functions domain || may_call functions body
+  | Core.Lam (_, body)
+  | Core.Proj (body, _, _)
+  | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body) ->
       may_call functions body
-  | Var _ | Con _ | Lit _
-  | Sort
-      ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-      | Level_universe | Size_universe ) ->
+  | Core.Var _ | Core.Con _ | Core.Lit _
+  | Core.Sort
+      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
       false
 
-external make_slots : int -> value -> value array @ local @@ portable
+external make_slots : int -> Core.value -> Core.value array @ local @@ portable
   = "%makearray_dynamic"
 
 let environment_slots size env = exclave_
-  let slots = make_slots size (VDef (Core.erased, [])) in
+  let slots = make_slots size (Core.VDef (Core.erased, [])) in
   let rec fill (slots @ local) index = function
     | [] -> ()
     | value :: rest ->
@@ -415,7 +423,7 @@ let refresh_environment core size env =
     | value :: rest ->
         let value =
           match value with
-          | VRigid (level, []) ->
+          | Core.VRigid (level, []) ->
               Core.tick core;
               slots.(size - 1 - level)
           | _ -> Core.eval core env (Core.quote core size value)
@@ -431,38 +439,40 @@ let refresh_environment core size env =
    A parameter after the declared telescope, such as one bound by a lambda
    in the body, is never structural. *)
 let structural_parameters e type_ =
-  let core = e.core in
+  let core = e.Session.core in
   let rec target level type_ =
     match Core.force core type_ with
-    | VPi (_, _, closure) ->
-        target (level + 1) (Core.instantiate core closure (VRigid (level, [])))
-    | VDef (id, _) as type_ -> (
+    | Core.VPi (_, _, closure) ->
+        target (level + 1)
+          (Core.instantiate core closure (Core.VRigid (level, [])))
+    | Core.VDef (id, _) as type_ -> (
         (* Agda's setMasks uses telViewPath on each argument type.
            A function returning a path can therefore carry a structural
            argument through a lifted local definition. *)
-        match path_type e type_ with
+        match Session.path_type e type_ with
         | Some (_, family, _, _) ->
             Core.tick core;
-            target (level + 1) (Core.apply core family (VRigid (level, [])))
+            target (level + 1)
+              (Core.apply core family (Core.VRigid (level, [])))
         | None ->
-            datatype_of e id <> None || Option.is_some (Sizes.size_type e type_)
-        )
+            Session.datatype_of e id <> None
+            || Option.is_some (Sizes.size_type e type_))
     | _ -> false
   in
   let rec telescope level type_ =
     Core.tick core;
     match Core.force core type_ with
-    | VPi (_, domain, closure) ->
+    | Core.VPi (_, domain, closure) ->
         target level domain
         :: telescope (level + 1)
-             (Core.instantiate core closure (VRigid (level, [])))
+             (Core.instantiate core closure (Core.VRigid (level, [])))
     | value -> (
-        match path_type e value with
+        match Session.path_type e value with
         | Some (_, family, _, _) ->
             (* Keep the column aligned, but never count the interval as descent. *)
             false
             :: telescope (level + 1)
-                 (Core.apply core family (VRigid (level, [])))
+                 (Core.apply core family (Core.VRigid (level, [])))
         | None -> [])
   in
   Array.of_list (telescope 0 type_)
@@ -477,73 +487,81 @@ let structural_parameters e type_ =
    guarded at all. *)
 
 let rec mentioned found = function
-  | Def id -> id :: found
-  | Var _ | Con _ | Meta _ | Lit _
-  | Sort
-      ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-      | Level_universe | Size_universe ) ->
+  | Core.Def id -> id :: found
+  | Core.Var _ | Core.Con _ | Core.Meta _ | Core.Lit _
+  | Core.Sort
+      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
       found
-  | Lam (_, body)
-  | Proj (body, _, _)
-  | Sort (Universe body | Proposition body | Strict body) ->
+  | Core.Lam (_, body)
+  | Core.Proj (body, _, _)
+  | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body) ->
       mentioned found body
-  | Pi (_, domain, body) -> mentioned (mentioned found domain) body
-  | App (fn, argument) -> mentioned (mentioned found fn) argument
+  | Core.Pi (_, domain, body) -> mentioned (mentioned found domain) body
+  | Core.App (fn, argument) -> mentioned (mentioned found fn) argument
 
 (* Whether a field is a recursive projection of a coinductive record, which
    is what guards a call. [♭] always is. *)
 let coinductive_projection e record field =
-  Ids.mem e.session.coinductive record
-  && (builtin e "INFINITY" = Some record
+  Session.Ids.mem e.Session.session.coinductive record
+  && (Session.builtin e "INFINITY" = Some record
      ||
-     match datatype_of e record with
-     | Some info when field >= 0 && field < Array.length info.projections ->
+     match Session.datatype_of e record with
+     | Some info when field >= 0 && field < Array.length info.Core.projections
+       ->
          let projection = info.projections.(field) in
-         if Ids.mem e.session.occurrences record then
-           Ids.mem e.session.guarding_projections projection
+         if Session.Ids.mem e.session.occurrences record then
+           Session.Ids.mem e.session.guarding_projections projection
          else
            (* A definition in the record module can be checked before
               positivity closes the group (Agda #2975). Only a direct
               occurrence in the field type witnesses recursion here. *)
            let rec direct count = function
-             | Pi (_, _, body) when count > 0 -> direct (count - 1) body
+             | Core.Pi (_, _, body) when count > 0 -> direct (count - 1) body
              | term when count = 0 -> List.mem record (mentioned [] term)
              | _ -> false
            in
-           direct (info.parameters + 1) (Core.global e.core projection).type_
+           direct (info.parameters + 1)
+             (Core.global e.core projection).Core.type_
      | _ -> false)
 
 (* An elimination of a call: an argument, or the projection of a field of a
    record. *)
-type elimination = Apply of term | Project of int * int
+type elimination = Apply of Core.term | Project of int * int
 
 (* How a call that projects is compared: through the function of a field,
    or as any other term. *)
 type field_call =
   | Field of
-      int * term list * (term * term * term * term) list * elimination list
+      int
+      * Core.term list
+      * (Core.term * Core.term * Core.term * Core.term) list
+      * elimination list
   | Ordinary
 
 let rec copattern_of = function
-  | Bind rest -> copattern_of rest
-  | Copattern { record; fields } -> Some (record, fields)
-  | Body _ | Bound _ | Split _ | Split_literal _ | Unreachable -> None
+  | Core.Bind rest -> copattern_of rest
+  | Core.Copattern { record; fields } -> Some (record, fields)
+  | Core.Body _ | Core.Bound _ | Core.Split _ | Core.Split_literal _
+  | Core.Unreachable ->
+      None
 
 (* Whether a type ends in a datatype or a record. Without K, Agda does not
    count the guardedness of a function whose result is not one. *)
 let ends_in_data e type_ =
   let rec go level value =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match Core.force e.core value with
-    | VPi (_, _, closure) ->
-        go (level + 1) (Core.instantiate e.core closure (VRigid (level, [])))
-    | VDef (id, _) as value -> (
-        match path_type e value with
+    | Core.VPi (_, _, closure) ->
+        go (level + 1)
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+    | Core.VDef (id, _) as value -> (
+        match Session.path_type e value with
         | Some (_, family, _, _) ->
             (* Agda's telViewPath also opens interval binders before
                setMasks classifies the final result. *)
-            go (level + 1) (Core.apply e.core family (VRigid (level, [])))
-        | None -> Option.is_some (datatype_of e id))
+            go (level + 1) (Core.apply e.core family (Core.VRigid (level, [])))
+        | None -> Option.is_some (Session.datatype_of e id))
     | _ -> false
   in
   go 0 type_
@@ -552,12 +570,13 @@ let ends_in_data e type_ =
    a case-tree leaf is compared with the caller's parameter patterns; the call
    graph is then closed and inspected by the size-change library. *)
 let check e group =
-  let core = e.core in
+  let core = e.Session.core in
   let functions =
     List.filter_map
       (fun (id, token) ->
-        match (Core.global core id).definition with
-        | Function ({ tree = Some tree; _ } as fn) -> Some (id, token, fn, tree)
+        match (Core.global core id).Core.definition with
+        | Core.Function ({ Core.tree = Some tree; _ } as fn) ->
+            Some (id, token, fn, tree)
         | _ -> None)
       group
   in
@@ -565,16 +584,16 @@ let check e group =
      being checked. *)
   let remove () =
     List.iter
-      (fun (id, _, (fn : function_), _) ->
-        match Ids.find_opt e.session.let_values id with
-        | Some Inline_let -> ()
-        | Some Pattern_let | None -> fn.tree <- None)
+      (fun (id, _, (fn : Core.function_), _) ->
+        match Session.Ids.find_opt e.session.let_values id with
+        | Some Session.Inline_let -> ()
+        | Some Session.Pattern_let | None -> fn.Core.tree <- None)
       functions
   in
   remove ();
   let restore () =
     List.iter
-      (fun (_, _, (fn : function_), tree) -> fn.tree <- Some tree)
+      (fun (_, _, (fn : Core.function_), tree) -> fn.Core.tree <- Some tree)
       functions
   in
   (* Agda checks each strongly connected component of the group by itself,
@@ -587,22 +606,25 @@ let check e group =
   let rec clause_mentions fuel count found term =
     let found = mentioned found (Core.instantiate_solved core count term) in
     let rec metas found = function
-      | Meta meta when fuel > 0 -> (
-          match Ids.find_opt e.session.instance_terms meta with
+      | Core.Meta meta when fuel > 0 -> (
+          match Session.Ids.find_opt e.session.instance_terms meta with
           | Some (count, term) -> clause_mentions (fuel - 1) count found term
           | None -> found)
-      | App (fn, argument) -> metas (metas found fn) argument
-      | Lam (_, body) | Proj (body, _, _) -> metas found body
-      | Pi (_, domain, body) -> metas (metas found domain) body
-      | Sort (Universe level | Proposition level | Strict level) ->
+      | Core.App (fn, argument) -> metas (metas found fn) argument
+      | Core.Lam (_, body) | Core.Proj (body, _, _) -> metas found body
+      | Core.Pi (_, domain, body) -> metas (metas found domain) body
+      | Core.Sort
+          (Core.Universe level | Core.Proposition level | Core.Strict level) ->
           metas found level
-      | Var _ | Def _ | Con _ | Lit _ | Meta _
-      | Sort
-          ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-          | Level_universe | Size_universe ) ->
+      | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _ | Core.Meta _
+      | Core.Sort
+          ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+          | Core.Interval_universe | Core.Level_universe | Core.Size_universe )
+        ->
           found
     in
-    if Ids.length e.session.instance_terms = 0 then found else metas found term
+    if Session.Ids.length e.session.instance_terms = 0 then found
+    else metas found term
   in
   let component = Hashtbl.create 8 in
   (* The roots of the components in the order Agda checks them: each after
@@ -620,25 +642,25 @@ let check e group =
         let successors = Hashtbl.create 8 in
         List.iter
           (fun (id, _, _, tree) ->
-            let found = ref (mentioned [] (Core.global core id).type_) in
+            let found = ref (mentioned [] (Core.global core id).Core.type_) in
             let rec visit count = function
-              | Bind rest -> visit (count + 1) rest
-              | Bound (term, rest) ->
+              | Core.Bind rest -> visit (count + 1) rest
+              | Core.Bound (term, rest) ->
                   found := clause_mentions 8 count !found term;
                   visit (count + 1) rest
-              | Body term -> found := clause_mentions 8 count !found term
-              | Split { branches; _ } ->
+              | Core.Body term -> found := clause_mentions 8 count !found term
+              | Core.Split { branches; _ } ->
                   Iarray.iter
                     (function
                       | Some (fields, subtree) -> visit (count + fields) subtree
                       | None -> ())
                     branches
-              | Split_literal { cases; fallback; _ } ->
+              | Core.Split_literal { cases; fallback; _ } ->
                   Iarray.iter (fun (_, subtree) -> visit count subtree) cases;
                   visit count fallback
-              | Copattern { fields; _ } ->
+              | Core.Copattern { fields; _ } ->
                   Iarray.iter (fun field -> found := field :: !found) fields
-              | Unreachable -> ()
+              | Core.Unreachable -> ()
             in
             Core.tick core;
             visit 0 tree;
@@ -705,26 +727,26 @@ let check e group =
   let rec has_calls tree =
     Core.tick core;
     match tree with
-    | Bind rest -> has_calls rest
-    | Bound (term, rest) -> may_call functions term || has_calls rest
-    | Split { branches; _ } ->
+    | Core.Bind rest -> has_calls rest
+    | Core.Bound (term, rest) -> may_call functions term || has_calls rest
+    | Core.Split { branches; _ } ->
         Iarray.exists
           (function Some (_, subtree) -> has_calls subtree | None -> false)
           branches
-    | Split_literal { cases; fallback; _ } ->
+    | Core.Split_literal { cases; fallback; _ } ->
         Iarray.exists (fun (_, subtree) -> has_calls subtree) cases
         || has_calls fallback
-    | Body term -> may_call functions term
-    | Unreachable | Copattern _ -> false
+    | Core.Body term -> may_call functions term
+    | Core.Unreachable | Core.Copattern _ -> false
   in
   (* While Agda checks a component, it unfolds only the functions whose
      termination it has confirmed: none of the component, and those of the
      components it calls that passed. *)
   let with_confirmed evaluate =
     List.iter
-      (fun (id, _, (fn : function_), tree) ->
+      (fun (id, _, (fn : Core.function_), tree) ->
         match Hashtbl.find_opt component id with
-        | Some root when Hashtbl.mem confirmed root -> fn.tree <- Some tree
+        | Some root when Hashtbl.mem confirmed root -> fn.Core.tree <- Some tree
         | _ -> ())
       functions;
     Fun.protect ~finally:remove evaluate
@@ -740,7 +762,7 @@ let check e group =
       | None -> (
           (* An eta record's fields are defined by the same functions,
              though the definition is the constructor applied to them. *)
-          match Ids.find_opt e.session.copattern_fields id with
+          match Session.Ids.find_opt e.session.copattern_fields id with
           | Some (record, fields) ->
               Hashtbl.replace copatterns id
                 (record, Iarray.init (Array.length fields) (Array.get fields))
@@ -796,7 +818,7 @@ let check e group =
         (* The copattern planner has checked the record after all
            interval patterns. Its declared type can still end in PathP. *)
         && (not (Hashtbl.mem copatterns root))
-        && not (ends_in_data e (Core.global core root).type_value)
+        && not (ends_in_data e (Core.global core root).Core.type_value)
       then Size_change.unknown
       else Size_change.decr ~cutoff ~usable:true (count - projections)
   in
@@ -818,7 +840,8 @@ let check e group =
           if Options.without_k e.options then
             let parameters =
               with_confirmed (fun () ->
-                  structural_parameters e (Core.global core caller).type_value)
+                  structural_parameters e
+                    (Core.global core caller).Core.type_value)
             in
             Some parameters
           else None
@@ -834,7 +857,7 @@ let check e group =
   let current = ref no_leaf in
   let sized = Sizes.active e in
   let sizes =
-    match builtin e "SIZESUC" with
+    match Session.builtin e "SIZESUC" with
     | Some successor when sized ->
         {
           successor;
@@ -857,18 +880,18 @@ let check e group =
   let context =
     {
       store = core;
-      zero = Option.value ~default:(-1) (builtin e "ZERO");
-      suc = Option.value ~default:(-1) (builtin e "SUC");
+      zero = Option.value ~default:(-1) (Session.builtin e "ZERO");
+      suc = Option.value ~default:(-1) (Session.builtin e "SUC");
       offset =
         (fun constructor ->
           (* Agda's [offsetFromConstructor]: a constructor of a record with
              eta, or of one not declared inductive, is not above its
              fields. *)
-          let data = (Core.constructor_info core constructor).datatype in
-          match datatype_of e data with
-          | Some { record = true; _ }
+          let data = (Core.constructor_info core constructor).Core.datatype in
+          match Session.datatype_of e data with
+          | Some { Core.record = true; _ }
             when Core.eta_record core data
-                 || not (Ids.mem e.session.inductive_records data) ->
+                 || not (Session.Ids.mem e.session.inductive_records data) ->
               0
           | _ -> 1);
       sizes;
@@ -913,7 +936,7 @@ let check e group =
           if counts column then every := column :: !every;
           match Core.force core parameters.(column) with
           | _ when not (counts column) -> ()
-          | VRigid (level, []) ->
+          | Core.VRigid (level, []) ->
               let previous =
                 Option.value ~default:[] (Hashtbl.find_opt variables level)
               in
@@ -927,7 +950,7 @@ let check e group =
               let row = row - 1 in
               let emit column order = emit (column + 1) order in
               match Core.force core arguments.(row) with
-              | VRigid (level, _) ->
+              | Core.VRigid (level, _) ->
                   let rec merge left right =
                     match (left, right) with
                     | col :: next, [] ->
@@ -959,7 +982,7 @@ let check e group =
     Size_change.add !graph ~caller ~callee matrix
   in
   let rec identity size =
-    if size = 0 then [] else VRigid (size - 1, []) :: identity (size - 1)
+    if size = 0 then [] else Core.VRigid (size - 1, []) :: identity (size - 1)
   in
   (* Only the group or a definition that can inline can introduce a call.
      Read back the full syntax on any possible hit, including a flexible
@@ -969,12 +992,12 @@ let check e group =
   in
   let possible_call id =
     id >= first_member
-    && (group_member id functions || Ids.mem e.session.inline id)
+    && (group_member id functions || Session.Ids.mem e.session.inline id)
   in
   let expand_meta size env term =
     let value = Core.eval core env term in
     if
-      core.faces.path >= 0
+      core.Core.faces.path >= 0
       && core.operand_capture = None
       && (not (Core.rewriting_active core))
       && not (Core.readback_may_call core size possible_call value)
@@ -982,17 +1005,18 @@ let check e group =
     else This (Core.quote core size value)
   in
   let rec meta_free = function
-    | Meta _ -> false
-    | App (fn, argument) -> meta_free fn && meta_free argument
-    | Lam (_, body) -> meta_free body
-    | Pi (_, domain, body) -> meta_free domain && meta_free body
-    | Proj (record, _, _) -> meta_free record
-    | Sort (Universe level | Proposition level | Strict level) ->
+    | Core.Meta _ -> false
+    | Core.App (fn, argument) -> meta_free fn && meta_free argument
+    | Core.Lam (_, body) -> meta_free body
+    | Core.Pi (_, domain, body) -> meta_free domain && meta_free body
+    | Core.Proj (record, _, _) -> meta_free record
+    | Core.Sort
+        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
         meta_free level
-    | Var _ | Def _ | Con _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         true
   in
   (* Keep variables, constructors, solved metas, and canonical projections.
@@ -1000,21 +1024,21 @@ let check e group =
      [pred (suc n)] from contributing evidence about [n]. Forcing a
      coinductive value does not make it smaller, so the projections of a
      coinductive record are opaque too. *)
-  let opaque = Core.eval core [] (Def Core.erased) in
+  let opaque = Core.eval core [] (Core.Def Core.erased) in
   let canonical_projection id =
-    match Ids.find_opt e.session.fields id with
+    match Session.Ids.find_opt e.session.fields id with
     | Some (record, field) -> (
-        match datatype_of e record with
+        match Session.datatype_of e record with
         | Some
             {
-              record = true;
-              defined = true;
-              parameters;
-              projections;
-              irrelevant;
+              Core.record = true;
+              Core.defined = true;
+              Core.parameters;
+              Core.projections;
+              Core.irrelevant;
               _;
             }
-          when (not (Ids.mem e.session.coinductive record))
+          when (not (Session.Ids.mem e.session.coinductive record))
                && field >= 0
                && field < Array.length projections
                && field < Array.length irrelevant
@@ -1034,17 +1058,17 @@ let check e group =
   in
   let rec shape env term =
     match term with
-    | Var index -> List.nth env index
-    | Con _ | Lit _ | Meta _ -> Core.eval core env term
-    | App _ -> (
+    | Core.Var index -> List.nth env index
+    | Core.Con _ | Core.Lit _ | Core.Meta _ -> Core.eval core env term
+    | Core.App _ -> (
         let head, arguments = Core.spine_view [] term in
         match head with
-        | Var _ | Con _ -> apply_shapes env (shape env head) arguments
-        | Proj (record, field, projection) ->
+        | Core.Var _ | Core.Con _ -> apply_shapes env (shape env head) arguments
+        | Core.Proj (record, field, projection) ->
             projected env record field projection ~canonical:false arguments
-        | Meta _ -> (
+        | Core.Meta _ -> (
             match (Core.eval core [] head, arguments) with
-            | VLam (_, closure), first :: rest ->
+            | Core.VLam (_, closure), first :: rest ->
                 (* Substitution must preserve the solution's syntax. In
                    particular [pred (suc n)] gives no descent even when
                    inferred for an omitted argument. *)
@@ -1052,27 +1076,29 @@ let check e group =
                 Core.enter core;
                 let result =
                   solution_shape env
-                    (shape env first :: closure.env)
+                    (shape env first :: closure.Core.env)
                     closure.body rest
                 in
                 Core.restore_depth core depth;
                 result
             | _ -> Core.eval core env term)
-        | Def id when id = sizes.successor && List.length arguments = 1 ->
+        | Core.Def id when id = sizes.successor && List.length arguments = 1 ->
             Core.apply core (Core.eval core [] head)
               (shape env (List.hd arguments))
-        | Def id
+        | Core.Def id
           when core.faces.path >= 0
-               && (Core.global core id).definition = Primitive Path_apply -> (
+               && (Core.global core id).Core.definition
+                  = Core.Primitive Core.Path_apply -> (
             match arguments with
             | [ _; _; x; y; path; point ] -> (
                 match shape env path with
-                | VCon (id, fields) -> line_shape env path point id fields
+                | Core.VCon (id, fields) -> line_shape env path point id fields
                 | value -> path_field env path (shape env x) (shape env y) value
                 )
             | _ -> opaque)
-        | Def id when Ids.mem e.session.inline id -> look_through env term
-        | Def id -> (
+        | Core.Def id when Session.Ids.mem e.session.inline id ->
+            look_through env term
+        | Core.Def id -> (
             match canonical_projection id with
             | Some (parameters, field) -> (
                 match receiver parameters arguments with
@@ -1081,42 +1107,43 @@ let check e group =
                 | None -> opaque)
             | None -> opaque)
         | _ -> opaque)
-    | Proj (record, field, projection) ->
+    | Core.Proj (record, field, projection) ->
         projected env record field projection ~canonical:false []
-    | Def id when Ids.mem e.session.inline id -> look_through env term
-    | Lam _ -> (
+    | Core.Def id when Session.Ids.mem e.session.inline id ->
+        look_through env term
+    | Core.Lam _ -> (
         match
           eta_contract (Core.instantiate_solved core (List.length env) term)
         with
-        | Lam _ -> opaque
+        | Core.Lam _ -> opaque
         | contracted -> shape env contracted)
-    | Def _ | Pi _ | Sort _ -> opaque
+    | Core.Def _ | Core.Pi _ | Core.Sort _ -> opaque
   (* Agda compares the interval of an IApply with the corresponding
      interval pattern, alongside the ordinary constructor arguments. Only
      rebuild a direct line at the same rigid coordinate as a real split.
      The coordinate contributes equality, never a decrease. *)
   and line_shape env path point constructor fields =
     match (Core.spine_view [] path, point) with
-    | (Con id, _), Var index when id = constructor -> (
+    | (Core.Con id, _), Core.Var index when id = constructor -> (
         match List.nth env index with
-        | VRigid (slot, []) as coordinate ->
+        | Core.VRigid (slot, []) as coordinate ->
             let info = Core.constructor_info core id in
             let same_line value =
               Core.tick core;
               match value with
-              | VCon (other, VRigid (i, []) :: args) when other = id && i = slot
-                ->
-                  Core.charge core info.fields;
+              | Core.VCon (other, Core.VRigid (i, []) :: args)
+                when other = id && i = slot ->
+                  Core.charge core info.Core.fields;
                   List.compare_length_with args info.fields = 0
               | _ -> false
             in
             let leaf, _, _, _ = !current in
             Core.charge core info.fields;
             if
-              Ids.mem e.session.higher_inductive info.datatype
+              Session.Ids.mem e.session.higher_inductive info.datatype
               && List.compare_length_with fields info.fields = 0
               && List.exists same_line leaf
-            then VCon (id, coordinate :: fields)
+            then Core.VCon (id, coordinate :: fields)
             else opaque
         | _ -> opaque)
     | _ -> opaque
@@ -1128,42 +1155,50 @@ let check e group =
     let rec direct p syntax spine =
       Core.tick core;
       match (syntax, spine) with
-      | App (fn, _), EApp _ :: rest -> direct p fn rest
-      | Var index, [] -> (
-          match List.nth env index with VRigid (k, []) -> k = p | _ -> false)
+      | Core.App (fn, _), Core.EApp _ :: rest -> direct p fn rest
+      | Core.Var index, [] -> (
+          match List.nth env index with
+          | Core.VRigid (k, []) -> k = p
+          | _ -> false)
       | _ -> false
     in
     match (x, y, path) with
-    | VCon (left, xs), VCon (right, ys), VRigid (p, (_ :: _ as spine))
+    | ( Core.VCon (left, xs),
+        Core.VCon (right, ys),
+        Core.VRigid (p, (_ :: _ as spine)) )
       when left = right && direct p syntax spine ->
         (* The two endpoints can be built with the same constructor.
            Compare the applied field with its pattern, not either endpoint.
            Extra interval arguments on a split must not count as fields. *)
-        let arity = (Core.constructor_info core left).fields in
+        let arity = (Core.constructor_info core left).Core.fields in
         Core.charge core arity;
         if
           List.compare_length_with xs arity = 0
           && List.compare_length_with ys arity = 0
-        then VRigid (p, EApp opaque :: spine)
+        then Core.VRigid (p, Core.EApp opaque :: spine)
         else opaque
-    | VRigid (_, []), VRigid (_, []), VRigid (p, ([ EApp _ ] as spine))
+    | ( Core.VRigid (_, []),
+        Core.VRigid (_, []),
+        Core.VRigid (p, ([ Core.EApp _ ] as spine)) )
       when direct p syntax spine ->
         (* Agda's compareTerm' treats a variable followed by ordinary
            and interval applications as that variable. A lifted helper
            can pass [p s i] through without seeing the caller's split.
            The two applications add no descent. Only the caller's
            constructor pattern can make the field strictly smaller. *)
-        VRigid (p, EApp opaque :: spine)
-    | VRigid (a, []), VRigid (b, []), VRigid (p, spine)
+        Core.VRigid (p, Core.EApp opaque :: spine)
+    | Core.VRigid (a, []), Core.VRigid (b, []), Core.VRigid (p, spine)
       when List.for_all
              (fun elimination ->
                Core.tick core;
-               match elimination with EApp _ -> true | EProj _ -> false)
+               match elimination with
+               | Core.EApp _ -> true
+               | Core.EProj _ -> false)
              spine ->
         smaller_face env ~applied:false a b p spine
-    | ( VRigid (a, [ EApp _ ]),
-        VRigid (b, [ EApp _ ]),
-        VRigid (p, ([ EApp _ ] as spine)) )
+    | ( Core.VRigid (a, [ Core.EApp _ ]),
+        Core.VRigid (b, [ Core.EApp _ ]),
+        Core.VRigid (p, ([ Core.EApp _ ] as spine)) )
       when direct p syntax spine ->
         smaller_face env ~applied:true a b p spine
     | _ -> opaque
@@ -1172,15 +1207,15 @@ let check e group =
       List.exists
         (fun field ->
           Core.tick core;
-          match field with VRigid (k, []) -> k = slot | _ -> false)
+          match field with Core.VRigid (k, []) -> k = slot | _ -> false)
         fields
     in
     let contains_fields value =
       Core.tick core;
       match value with
-      | VCon (ctor, args) ->
+      | Core.VCon (ctor, args) ->
           let info = Core.constructor_info core ctor in
-          Ids.mem e.session.higher_inductive info.datatype
+          Session.Ids.mem e.session.higher_inductive info.Core.datatype
           &&
           let length = List.length args in
           Core.charge core length;
@@ -1207,18 +1242,19 @@ let check e group =
        This contributes no decrease. Its caller must still show descent. *)
     let parameter () =
       let endpoints domain =
-        match path_type e domain with
-        | Some (_, _, VRigid (x, []), VRigid (y, [])) -> x = a && y = b
+        match Session.path_type e domain with
+        | Some (_, _, Core.VRigid (x, []), Core.VRigid (y, [])) ->
+            x = a && y = b
         | _ -> false
       in
       (not applied)
       &&
       match (spine, List.assoc_opt p types) with
       | [], Some domain -> endpoints domain
-      | [ EApp _ ], Some domain -> (
-          match path_type e domain with
+      | [ Core.EApp _ ], Some domain -> (
+          match Session.path_type e domain with
           | Some (_, family, _, _) ->
-              endpoints (Core.apply core family (VRigid (size, [])))
+              endpoints (Core.apply core family (Core.VRigid (size, [])))
           | _ -> false)
       | _ -> false
     in
@@ -1226,12 +1262,12 @@ let check e group =
       List.exists contains_fields env
       || (leaf != env && List.exists contains_fields leaf)
       || parameter ()
-    then VRigid (p, EApp opaque :: spine)
+    then Core.VRigid (p, Core.EApp opaque :: spine)
     else opaque
   and solution_shape env bound body arguments =
     Core.tick core;
     match (body, arguments) with
-    | Lam (_, body), arg :: rest ->
+    | Core.Lam (_, body), arg :: rest ->
         solution_shape env (shape env arg :: bound) body rest
     | _, [] -> shape bound body
     | _ -> apply_shapes env (shape bound body) arguments
@@ -1246,9 +1282,9 @@ let check e group =
     if unfolded == term then opaque else shape env unfolded
   and projected env record field projection ~canonical arguments =
     match Core.force core (shape env record) with
-    | VCon _ as value when arguments = [] ->
+    | Core.VCon _ as value when arguments = [] ->
         Core.project core value field projection
-    | VRigid (_, []) as value
+    | Core.VRigid (_, []) as value
       when canonical
            ||
            match canonical_projection projection with
@@ -1266,11 +1302,11 @@ let check e group =
      dotted higher constructor visible. *)
   let rec forced_shape env term =
     match Core.spine_view [] term with
-    | Con id, _
-      when Ids.mem e.session.higher_inductive
-             (Core.constructor_info core id).datatype ->
+    | Core.Con id, _
+      when Session.Ids.mem e.session.higher_inductive
+             (Core.constructor_info core id).Core.datatype ->
         opaque
-    | ((Con _ | Def _) as head), arguments ->
+    | ((Core.Con _ | Core.Def _) as head), arguments ->
         List.fold_left
           (fun value argument ->
             Core.tick core;
@@ -1282,30 +1318,34 @@ let check e group =
      through before deciding whether inlining may drop the argument. *)
   let rec solved level env term =
     match term with
-    | Var _ | Def _ | Con _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         term
-    | Meta _ | App _ -> (
+    | Core.Meta _ | Core.App _ -> (
         match (fst (Core.spine_view [] term), term) with
-        | Meta meta, _ when Core.meta_solved core meta ->
+        | Core.Meta meta, _ when Core.meta_solved core meta ->
             Core.quote core level (Core.eval core env term)
-        | _, App (fn, argument) ->
-            App (solved level env fn, solved level env argument)
+        | _, Core.App (fn, argument) ->
+            Core.App (solved level env fn, solved level env argument)
         | _ -> term)
-    | Lam (binder, body) ->
-        Lam (binder, solved (level + 1) (VRigid (level, []) :: env) body)
-    | Pi (binder, domain, body) ->
-        Pi
-          ( map_binder_terms (solved level env) binder,
+    | Core.Lam (binder, body) ->
+        Core.Lam
+          (binder, solved (level + 1) (Core.VRigid (level, []) :: env) body)
+    | Core.Pi (binder, domain, body) ->
+        Core.Pi
+          ( Core.map_binder_terms (solved level env) binder,
             solved level env domain,
-            solved (level + 1) (VRigid (level, []) :: env) body )
-    | Proj (record, field, projection) ->
-        Proj (solved level env record, field, projection)
-    | Sort (Universe level') -> Sort (Universe (solved level env level'))
-    | Sort (Proposition level') -> Sort (Proposition (solved level env level'))
-    | Sort (Strict level') -> Sort (Strict (solved level env level'))
+            solved (level + 1) (Core.VRigid (level, []) :: env) body )
+    | Core.Proj (record, field, projection) ->
+        Core.Proj (solved level env record, field, projection)
+    | Core.Sort (Core.Universe level') ->
+        Core.Sort (Core.Universe (solved level env level'))
+    | Core.Sort (Core.Proposition level') ->
+        Core.Sort (Core.Proposition (solved level env level'))
+    | Core.Sort (Core.Strict level') ->
+        Core.Sort (Core.Strict (solved level env level'))
   in
   let inlined ?visit_unused env size term =
     unfold_inline ?visit_unused e core
@@ -1314,7 +1354,7 @@ let check e group =
         &&
         let rec rigid count env =
           if count = depth then env
-          else rigid (count + 1) (VRigid (size + count, []) :: env)
+          else rigid (count + 1) (Core.VRigid (size + count, []) :: env)
         in
         may_call functions (solved (size + depth) (rigid 0 env) argument))
       16 term
@@ -1335,25 +1375,25 @@ let check e group =
     let head, arguments = Core.spine_view [] term in
     let applied = List.map (fun argument -> Apply argument) arguments in
     match head with
-    | Proj (record, field, projection) ->
+    | Core.Proj (record, field, projection) ->
         let owner =
-          match Ids.find_opt e.session.fields projection with
+          match Session.Ids.find_opt e.session.fields projection with
           | Some (owner, _) -> owner
           | None -> -1
         in
         let head, eliminations = view record in
         (head, eliminations @ (Project (owner, field) :: applied))
-    | Def projection -> (
+    | Core.Def projection -> (
         (* What opening a record module makes of a field projects too, as
            [_==_ {{r}}] after [open Eq {{...}}] is Agda's [r .==]. A copy
            given a variable for the value no longer takes it. *)
         let site =
-          if Ids.mem e.session.bound_copies projection then None
-          else projection_site e projection
+          if Session.Ids.mem e.session.bound_copies projection then None
+          else Session.projection_site e projection
         in
         match site with
         | Some (origin, position) when List.length arguments > position -> (
-            match Ids.find_opt e.session.fields origin with
+            match Session.Ids.find_opt e.session.fields origin with
             | Some (owner, field) ->
                 let receiver = List.nth arguments position in
                 let rest = List.filteri (fun i _ -> i > position) arguments in
@@ -1370,29 +1410,30 @@ let check e group =
      search found, as in Agda's clause: the solution's value has already
      unfolded it, which would hide the call to the instance and its fields. *)
   let rec has_found = function
-    | Meta meta -> Ids.mem e.session.instance_terms meta
-    | App (fn, argument) -> has_found fn || has_found argument
-    | Lam (_, body) | Proj (body, _, _) -> has_found body
-    | Pi (_, domain, body) -> has_found domain || has_found body
-    | Sort (Universe level | Proposition level | Strict level) ->
+    | Core.Meta meta -> Session.Ids.mem e.session.instance_terms meta
+    | Core.App (fn, argument) -> has_found fn || has_found argument
+    | Core.Lam (_, body) | Core.Proj (body, _, _) -> has_found body
+    | Core.Pi (_, domain, body) -> has_found domain || has_found body
+    | Core.Sort
+        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
         has_found level
-    | Var _ | Def _ | Con _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         false
   in
   let rec found_instances fuel term =
     match term with
-    | Meta _ | App _ -> (
+    | Core.Meta _ | Core.App _ -> (
         let head, arguments = Core.spine_view [] term in
         let arguments = List.map (found_instances fuel) arguments in
         let apply head =
-          List.fold_left (fun fn argument -> App (fn, argument)) head
+          List.fold_left (fun fn argument -> Core.App (fn, argument)) head
         in
         match head with
-        | Meta meta when fuel > 0 -> (
-            match Ids.find_opt e.session.instance_terms meta with
+        | Core.Meta meta when fuel > 0 -> (
+            match Session.Ids.find_opt e.session.instance_terms meta with
             | Some (count, found) when List.length arguments >= count ->
                 Core.tick core;
                 let given = Array.of_list (Context.take count arguments) in
@@ -1401,23 +1442,26 @@ let check e group =
                   (Context.drop count arguments)
             | _ -> apply head arguments)
         | head -> apply (found_instances fuel head) arguments)
-    | Lam (binder, body) -> Lam (binder, found_instances fuel body)
-    | Pi (binder, domain, body) ->
-        Pi (binder, found_instances fuel domain, found_instances fuel body)
-    | Proj (record, field, projection) ->
-        Proj (found_instances fuel record, field, projection)
-    | Sort (Universe level) -> Sort (Universe (found_instances fuel level))
-    | Sort (Proposition level) ->
-        Sort (Proposition (found_instances fuel level))
-    | Sort (Strict level) -> Sort (Strict (found_instances fuel level))
-    | Var _ | Def _ | Con _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Lam (binder, body) -> Core.Lam (binder, found_instances fuel body)
+    | Core.Pi (binder, domain, body) ->
+        Core.Pi (binder, found_instances fuel domain, found_instances fuel body)
+    | Core.Proj (record, field, projection) ->
+        Core.Proj (found_instances fuel record, field, projection)
+    | Core.Sort (Core.Universe level) ->
+        Core.Sort (Core.Universe (found_instances fuel level))
+    | Core.Sort (Core.Proposition level) ->
+        Core.Sort (Core.Proposition (found_instances fuel level))
+    | Core.Sort (Core.Strict level) ->
+        Core.Sort (Core.Strict (found_instances fuel level))
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         term
   in
   let found_instances term =
-    if Ids.length e.session.instance_terms = 0 || not (has_found term) then term
+    if Session.Ids.length e.session.instance_terms = 0 || not (has_found term)
+    then term
     else found_instances 64 term
   in
   (* A projection of a call to a definition by copatterns is a call to the
@@ -1443,7 +1487,7 @@ let check e group =
   in
   let rec path_call head eliminations extra =
     match (head, eliminations) with
-    | ( Def id,
+    | ( Core.Def id,
         Apply level
         :: Apply family
         :: Apply left
@@ -1451,7 +1495,8 @@ let check e group =
         :: Apply path
         :: Apply point
         :: rest )
-      when (Core.global core id).definition = Primitive Path_apply ->
+      when (Core.global core id).Core.definition
+           = Core.Primitive Core.Path_apply ->
         (* An interval pattern occupies a column, followed by the
            arguments of the family. Also scan the four implicit terms
            for calls, outside the guarded position. *)
@@ -1464,7 +1509,7 @@ let check e group =
   in
   let projected_call head eliminations =
     match path_call head eliminations [] with
-    | Def callee, eliminations, extra when group_member callee functions ->
+    | Core.Def callee, eliminations, extra when group_member callee functions ->
         let target, arguments, rest = through_fields callee [] eliminations in
         if
           (target <> callee || (extra <> [] && rest = []))
@@ -1474,25 +1519,26 @@ let check e group =
     | _ -> Ordinary
   in
   let rec applies_path = function
-    | App (fn, _) -> applies_path fn
-    | Def id -> (Core.global core id).definition = Primitive Path_apply
+    | Core.App (fn, _) -> applies_path fn
+    | Core.Def id ->
+        (Core.global core id).Core.definition = Core.Primitive Core.Path_apply
     | _ -> false
   in
   let field_call term =
     match term with
-    | App _
+    | Core.App _
       when (not guarded_group) && core.faces.path >= 0 && applies_path term ->
         let head, eliminations = view term in
         projected_call head eliminations
-    | (App _ | Proj _) when (not guarded_group) && Hashtbl.length copatterns > 0
-      ->
+    | (Core.App _ | Core.Proj _)
+      when (not guarded_group) && Hashtbl.length copatterns > 0 ->
         let head, eliminations = view term in
         if projected eliminations then projected_call head eliminations
         else Ordinary
     | _ -> Ordinary
   in
   let bind_count id =
-    let rec binds = function Bind rest -> 1 + binds rest | _ -> 0 in
+    let rec binds = function Core.Bind rest -> 1 + binds rest | _ -> 0 in
     List.fold_left
       (fun found (other, _, _, tree) ->
         if other = id then binds tree else found)
@@ -1500,12 +1546,12 @@ let check e group =
   in
   (* Only a variable or a constructor applied to variables gives the selected
      branch its original structural arguments without unfolding a call. *)
-  let variable = function Var _ -> true | _ -> false in
+  let variable = function Core.Var _ -> true | _ -> false in
   let direct term =
     Core.tick core;
     match Core.spine_view [] term with
-    | Var _, [] -> true
-    | Con _, fields -> List.for_all variable fields
+    | Core.Var _, [] -> true
+    | Core.Con _, fields -> List.for_all variable fields
     | _ -> false
   in
   (* Agda's [tryReduceNonRecursiveClause]: a call to a function of the
@@ -1528,7 +1574,7 @@ let check e group =
         let rec select tree values count sources bound arguments =
           Core.tick core;
           match tree with
-          | Bind rest -> (
+          | Core.Bind rest -> (
               match arguments with
               | argument :: remaining ->
                   select rest
@@ -1538,7 +1584,7 @@ let check e group =
                     :: values)
                     (count + 1) (Some argument :: sources) bound remaining
               | [] -> None)
-          | Bound (term, rest) ->
+          | Core.Bound (term, rest) ->
               if recursive count term then None
               else
                 (* A local definition uses the arguments it mentions, which
@@ -1548,11 +1594,11 @@ let check e group =
                   :: values)
                   (count + 1) (None :: sources) ((count, term) :: bound)
                   arguments
-          | Body term when Option.is_some field -> (
+          | Core.Body term when Option.is_some field -> (
               (* A mixed branch captures variables and may leave trailing
                  arguments for the helper. Require a saturated receiver. *)
               match (field, Core.spine_view [] term) with
-              | Some ((owner, index), parameters, size), (Def helper, args)
+              | Some ((owner, index), parameters, size), (Core.Def helper, args)
                 when List.for_all variable args -> (
                   match Hashtbl.find_opt copatterns helper with
                   | Some (data, fields)
@@ -1573,7 +1619,7 @@ let check e group =
                           (* Keep the edge inside the component. The caller
                              still visits every argument, including endpoints. *)
                           let captured = function
-                            | Var i -> Lazy.force (List.nth values i)
+                            | Core.Var i -> Lazy.force (List.nth values i)
                             | _ -> opaque
                           in
                           record
@@ -1585,7 +1631,7 @@ let check e group =
                       | _ -> None)
                   | _ -> None)
               | _ -> None)
-          | Body term ->
+          | Core.Body term ->
               if recursive count term then None
               else
                 (* A local definition uses the variables it mentions only
@@ -1617,7 +1663,7 @@ let check e group =
                 (* An argument that is the whole right side keeps the
                    guardedness of the call. *)
                 let direct index =
-                  match term with Var other -> other = index | _ -> false
+                  match term with Core.Var other -> other = index | _ -> false
                 in
                 let _, found =
                   List.fold_left
@@ -1637,16 +1683,16 @@ let check e group =
                 Some
                   (found
                   @ List.map (fun argument -> (argument, false)) arguments)
-          | Unreachable | Copattern _ -> None
-          | Split_literal { slot; cases; fallback } -> (
+          | Core.Unreachable | Core.Copattern _ -> None
+          | Core.Split_literal { slot; cases; fallback } -> (
               match Lazy.force (List.nth values (count - 1 - slot)) with
-              | VLit literal ->
+              | Core.VLit literal ->
                   select
                     (Core.literal_branch core cases fallback literal 0
                        (Iarray.length cases))
                     values count sources bound arguments
               | _ -> None)
-          | Split { slot; data; branches; _ } -> (
+          | Core.Split { slot; data; branches; _ } -> (
               let scrutinee = Lazy.force (List.nth values (count - 1 - slot))
               and source = List.nth sources (count - 1 - slot) in
               let branch ordinal fields =
@@ -1661,21 +1707,22 @@ let check e group =
                 | _ -> None
               in
               match scrutinee with
-              | VCon (constructor, fields) ->
-                  branch (Core.constructor_info core constructor).ordinal fields
-              | VLit ((Nat _ | Wide_nat _) as number) -> (
-                  match (builtin e "ZERO", builtin e "SUC") with
-                  | Some zero, _ when natural_zero number ->
-                      branch (Core.constructor_info core zero).ordinal []
-                  | _, Some suc when not (natural_zero number) ->
-                      branch (Core.constructor_info core suc).ordinal
-                        [ VLit (natural_pred number) ]
+              | Core.VCon (constructor, fields) ->
+                  branch (Core.constructor_info core constructor).Core.ordinal
+                    fields
+              | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number) -> (
+                  match (Session.builtin e "ZERO", Session.builtin e "SUC") with
+                  | Some zero, _ when Core.natural_zero number ->
+                      branch (Core.constructor_info core zero).Core.ordinal []
+                  | _, Some suc when not (Core.natural_zero number) ->
+                      branch (Core.constructor_info core suc).Core.ordinal
+                        [ Core.VLit (Core.natural_pred number) ]
                   | _ -> None)
-              | (VRigid _ | VDef _ | VBlocked _)
+              | (Core.VRigid _ | Core.VDef _ | Core.VBlocked _)
                 when Core.eta_record core data
                      &&
                      match scrutinee with
-                     | VBlocked (id, _, blocker) ->
+                     | Core.VBlocked (id, _, blocker) ->
                          blocker = Core.undefined id
                          && Hashtbl.find_opt component id = Some root
                      | _ -> true ->
@@ -1689,7 +1736,7 @@ let check e group =
                     (fun field projection ->
                       fields :=
                         Core.project core scrutinee field projection :: !fields)
-                    info.projections;
+                    info.Core.projections;
                   branch 0 !fields
               | _ -> None)
         in
@@ -1703,12 +1750,12 @@ let check e group =
   let forward caller parameters env size term =
     let follow callee bindings count body =
       match Core.spine_view [] body with
-      | Def helper, arguments
+      | Core.Def helper, arguments
         when Hashtbl.find_opt component helper
              = Hashtbl.find_opt component caller
              && not (List.exists (recursive callee count) arguments) ->
           let argument = function
-            | Var index -> shape env (List.nth bindings index)
+            | Core.Var index -> shape env (List.nth bindings index)
             | _ -> opaque
           in
           record
@@ -1721,17 +1768,20 @@ let check e group =
     let rec select callee bindings count args tree =
       Core.tick core;
       match (tree, args) with
-      | Bind rest, arg :: args ->
+      | Core.Bind rest, arg :: args ->
           select callee (arg :: bindings) (count + 1) args rest
-      | Split { slot; data; branches; index_refinements = None }, []
-        when slot = count - 1 && Ids.mem e.session.higher_inductive data -> (
-          match point_with e callee data (Iarray.get branches) bindings with
+      | Core.Split { slot; data; branches; index_refinements = None }, []
+        when slot = count - 1 && Session.Ids.mem e.session.higher_inductive data
+        -> (
+          match
+            Session.point_with e callee data (Iarray.get branches) bindings
+          with
           | Some (env, term) -> follow callee env (List.length env) term
           | None -> false)
       | _ -> false
     in
     match Core.spine_view [] term with
-    | Def callee, args
+    | Core.Def callee, args
       when Hashtbl.find_opt component callee = Hashtbl.find_opt component caller
       -> (
         match List.find_opt (fun (id, _, _, _) -> id = callee) functions with
@@ -1780,8 +1830,9 @@ let check e group =
     Core.tick core;
     let visit = calls ~guarded:false caller parameters env size in
     match Core.spine_view [] term with
-    | Con _, args -> List.iter (boundary_calls caller parameters env size) args
-    | Meta _, _ -> (
+    | Core.Con _, args ->
+        List.iter (boundary_calls caller parameters env size) args
+    | Core.Meta _, _ -> (
         match expand_meta size env term with
         | Null -> ()
         | This expanded when meta_free expanded ->
@@ -1802,18 +1853,20 @@ let check e group =
           let rec extend n env =
             if n = depth then
               calls ~guarded:false caller parameters env (size + n) argument
-            else extend (n + 1) (VRigid (size + n, []) :: env)
+            else extend (n + 1) (Core.VRigid (size + n, []) :: env)
           in
           extend 0 env
         in
         inlined ~visit_unused env size term
     in
     let unfolded =
-      match term with App _ | Def _ | Meta _ -> expand term | _ -> term
+      match term with
+      | Core.App _ | Core.Def _ | Core.Meta _ -> expand term
+      | _ -> term
     in
     let projected_receiver projection receiver =
       let fallback () = calls ~guarded caller parameters env size receiver in
-      match Ids.find_opt e.session.fields projection with
+      match Session.Ids.find_opt e.session.fields projection with
       | Some field when (not guarded_group) && Hashtbl.length copatterns > 0
         -> (
           let selected callee args =
@@ -1824,14 +1877,16 @@ let check e group =
           in
           let visit = calls ~guarded:false caller parameters env size in
           match Core.spine_view [] receiver with
-          | Def callee, args when selected callee args -> List.iter visit args
-          | Def id, [ level; family; left; right; path; point ]
+          | Core.Def callee, args when selected callee args ->
+              List.iter visit args
+          | Core.Def id, [ level; family; left; right; path; point ]
             when core.faces.path >= 0
-                 && (Core.global core id).definition = Primitive Path_apply -> (
+                 && (Core.global core id).Core.definition
+                    = Core.Primitive Core.Path_apply -> (
               (* The interval belongs to the receiver. Check its implicit
                  arguments just as for an unprojected path application. *)
               match Core.spine_view [] path with
-              | Def callee, args when selected callee (args @ [ point ]) ->
+              | Core.Def callee, args when selected callee (args @ [ point ]) ->
                   let endpoint = boundary_calls caller parameters env size in
                   visit level;
                   visit family;
@@ -1851,11 +1906,12 @@ let check e group =
     match term with
     | _ when unfolded != term ->
         calls ~guarded caller parameters env size unfolded
-    | (App _ | Def _ | Meta _ | Proj _) when guarded_group -> (
+    | (Core.App _ | Core.Def _ | Core.Meta _ | Core.Proj _) when guarded_group
+      -> (
         let head, eliminations = view term in
         let head, eliminations =
           match path_call head eliminations [] with
-          | (Def callee as path), spine, (_ :: _ as extra)
+          | (Core.Def callee as path), spine, (_ :: _ as extra)
             when group_member callee functions ->
               (* An interval application eliminates the path even when
                  its clauses are ordinary patterns rather than fields.
@@ -1877,7 +1933,7 @@ let check e group =
             eliminations
         in
         match head with
-        | Def callee
+        | Core.Def callee
           when group_member callee functions
                && List.for_all
                     (function Apply _ -> true | Project _ -> false)
@@ -1887,7 +1943,7 @@ let check e group =
               (fun (argument, _) ->
                 calls ~guarded:false caller parameters env size argument)
               (Option.get !reduction)
-        | Def callee when group_member callee functions ->
+        | Core.Def callee when group_member callee functions ->
             let projections =
               List.fold_left
                 (fun count -> function
@@ -1905,15 +1961,15 @@ let check e group =
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments
-        | Meta _ -> (
+        | Core.Meta _ -> (
             match expand_meta size env term with
             | Null -> ()
             | This expanded when not (meta_free expanded) -> ()
             | This expanded ->
                 calls ~guarded caller parameters (identity size) size expanded)
-        | Con _ ->
+        | Core.Con _ ->
             List.iter (calls ~guarded caller parameters env size) arguments
-        | Def _ | Var _ ->
+        | Core.Def _ | Core.Var _ ->
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments
@@ -1922,20 +1978,20 @@ let check e group =
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments)
-    | App _ | Def _ | Meta _ -> (
+    | Core.App _ | Core.Def _ | Core.Meta _ -> (
         (* Agda's guardedness: a constructor keeps it for its arguments, the
            record of a projection keeps it, and any other argument loses
            it. *)
         let head, arguments = Core.spine_view [] term in
         match head with
-        | Def callee
+        | Core.Def callee
           when group_member callee functions && reduced callee arguments ->
             List.iter
               (fun (argument, direct) ->
                 calls ~guarded:(guarded && direct) caller parameters env size
                   argument)
               (Option.get !reduction)
-        | Def callee when group_member callee functions ->
+        | Core.Def callee when group_member callee functions ->
             let corner = corner ~guarded caller 0 in
             List.iter
               (fun leaf ->
@@ -1945,7 +2001,7 @@ let check e group =
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments
-        | Meta _ -> (
+        | Core.Meta _ -> (
             (* A solved metavariable may hide calls: inspect its value,
                    which is a term over the variables in scope. *)
             match expand_meta size env term with
@@ -1957,20 +2013,21 @@ let check e group =
                  already reduced the interval application. *)
                 if
                   core.faces.path >= 0
-                  && Ids.mem e.with_parents caller
+                  && Session.Ids.mem e.with_parents caller
                   &&
                   match Core.spine_view [] expanded with
-                  | Con _, _ -> true
+                  | Core.Con _, _ -> true
                   | _ -> false
                 then
                   boundary_calls caller parameters (identity size) size expanded
                 else
                   calls ~guarded caller parameters (identity size) size expanded
             )
-        | Def id ->
+        | Core.Def id ->
             let path =
               core.faces.path >= 0
-              && (Core.global core id).definition = Primitive Path_apply
+              && (Core.global core id).Core.definition
+                 = Core.Primitive Core.Path_apply
             in
             let receiver =
               match canonical_projection id with
@@ -1984,29 +2041,30 @@ let check e group =
                 else if index = receiver then projected_receiver id argument
                 else calls ~guarded:false caller parameters env size argument)
               arguments
-        | Con _ ->
+        | Core.Con _ ->
             List.iter (calls ~guarded caller parameters env size) arguments
         | _ ->
             calls ~guarded:false caller parameters env size head;
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments)
-    | Lam (_, body) ->
+    | Core.Lam (_, body) ->
         calls ~guarded caller parameters
-          (VRigid (size, []) :: env)
+          (Core.VRigid (size, []) :: env)
           (size + 1) body
-    | Pi (_, domain, body) ->
+    | Core.Pi (_, domain, body) ->
         calls ~guarded caller parameters env size domain;
         calls ~guarded caller parameters
-          (VRigid (size, []) :: env)
+          (Core.VRigid (size, []) :: env)
           (size + 1) body
-    | Proj (record, _, id) -> projected_receiver id record
-    | Sort (Universe level | Proposition level | Strict level) ->
+    | Core.Proj (record, _, id) -> projected_receiver id record
+    | Core.Sort
+        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
         calls ~guarded:false caller parameters env size level
-    | Var _ | Con _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Var _ | Core.Con _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         ()
   in
   (* Compare the original branch's parameters when a recursive call is found.
@@ -2037,10 +2095,10 @@ let check e group =
   let remember_type level domain types =
     match domain with
     | _ when sized -> (level, domain) :: types
-    | VDef (id, _) when id = core.faces.path -> (level, domain) :: types
-    | VDef (id, _) -> (
-        match datatype_of e id with
-        | Some info when info.indices > 0 -> (level, domain) :: types
+    | Core.VDef (id, _) when id = core.faces.path -> (level, domain) :: types
+    | Core.VDef (id, _) -> (
+        match Session.datatype_of e id with
+        | Some info when info.Core.indices > 0 -> (level, domain) :: types
         | _ -> types)
     | _ -> types
   in
@@ -2050,19 +2108,19 @@ let check e group =
      such as [GroupEquiv G H] need not evaluate its group arguments. *)
   let datatype_result body =
     let rec head alias count = function
-      | App (fn, _) when count < 32 -> head alias (count + 1) fn
-      | Def id when id >= 0 -> (
+      | Core.App (fn, _) when count < 32 -> head alias (count + 1) fn
+      | Core.Def id when id >= 0 -> (
           let entry = Core.global core id in
-          match entry.definition with
-          | Datatype _ -> true
-          | Function { tree = Some tree; builtin = None; _ }
+          match entry.Core.definition with
+          | Core.Datatype _ -> true
+          | Core.Function { Core.tree = Some tree; Core.builtin = None; _ }
             when alias && not entry.sealed ->
               peel count tree
           | _ -> false)
       | _ -> false
     and peel count = function
-      | Bind tree when count > 0 -> peel (count - 1) tree
-      | Body result when count = 0 -> head false 0 result
+      | Core.Bind tree when count > 0 -> peel (count - 1) tree
+      | Core.Body result when count = 0 -> head false 0 result
       | _ -> false
     in
     core.faces.path >= 0
@@ -2072,10 +2130,11 @@ let check e group =
   in
   let argument remaining types size =
     match Option.map (Core.force core) remaining with
-    | Some (VPi (_, domain, closure)) ->
+    | Some (Core.VPi (_, domain, closure)) ->
         let types = remember_type size domain types in
-        if datatype_result closure.body then (None, types)
-        else (Some (Core.instantiate core closure (VRigid (size, []))), types)
+        if datatype_result closure.Core.body then (None, types)
+        else
+          (Some (Core.instantiate core closure (Core.VRigid (size, []))), types)
     | _ -> (None, types)
   in
   (* The types of the fields of [constructor] when it matches a variable of
@@ -2083,49 +2142,50 @@ let check e group =
      [size] on. A field that is an index of the constructor's target is
      solved by the matched variable's index, as unification solves it:
      [suc {i} j n] against [Nat k] gives [i = k]. *)
-  let field_types (info : datatype) data constructor type_ env size count types
-      =
+  let field_types (info : Core.datatype) data constructor type_ env size count
+      types =
     match Core.force core (Core.eval core env (Core.quote core size type_)) with
-    | VDef (id, spine) when id = data ->
-        let arguments = arguments_of_spine spine in
-        let parameters = List.filteri (fun i _ -> i < info.parameters) arguments
+    | Core.VDef (id, spine) when id = data ->
+        let arguments = Session.arguments_of_spine spine in
+        let parameters =
+          List.filteri (fun i _ -> i < info.Core.parameters) arguments
         and indices =
           List.filteri (fun i _ -> i >= info.parameters) arguments
         in
         let rec fields index type_ types =
           Core.tick core;
           match Core.force core type_ with
-          | VPi (_, domain, closure) when index < count ->
+          | Core.VPi (_, domain, closure) when index < count ->
               fields (index + 1)
-                (Core.instantiate core closure (VRigid (size + index, [])))
+                (Core.instantiate core closure (Core.VRigid (size + index, [])))
                 (remember_type (size + index) domain types)
           | target -> (types, target)
         in
         let types, target =
           fields 0
-            (List.fold_left (instantiate_pi e)
-               (Core.global core constructor).type_value parameters)
+            (List.fold_left (Session.instantiate_pi e)
+               (Core.global core constructor).Core.type_value parameters)
             types
         in
         let targets =
           match target with
-          | VDef (_, spine) ->
+          | Core.VDef (_, spine) ->
               List.filteri
                 (fun i _ -> i >= info.parameters)
-                (arguments_of_spine spine)
-          | _ -> raise (Internal "constructor target")
+                (Session.arguments_of_spine spine)
+          | _ -> raise (Core.Internal "constructor target")
         in
         let aliases =
           List.fold_left2
             (fun found target index ->
               match (Core.force core target, Core.force core index) with
-              | VRigid (level, []), forced
+              | Core.VRigid (level, []), forced
                 when level >= size
                      && (not (List.mem_assoc level found))
                      && (sized
                         ||
                         match forced with
-                        | VRigid (prior, []) -> prior < size
+                        | Core.VRigid (prior, []) -> prior < size
                         | _ -> false) ->
                   (level, index) :: found
               (* A variable already in scope that an index equation solves
@@ -2133,7 +2193,7 @@ let check e group =
                  dot pattern, which Agda's [compareVar] cannot see a
                  variable below. The case tree keeps only pattern-like
                  solutions. *)
-              | (VDef (id, _) as solution), VRigid (level, [])
+              | (Core.VDef (id, _) as solution), Core.VRigid (level, [])
                 when sized && id <> sizes.successor
                      && (not (List.mem_assoc level found))
                      && not
@@ -2160,22 +2220,22 @@ let check e group =
     let rec visit ~counts flag found value =
       Core.tick core;
       match Core.force core value with
-      | VRigid (level, []) -> if flag then level :: found else found
-      | VCon (constructor, fields) when counts ->
+      | Core.VRigid (level, []) -> if flag then level :: found else found
+      | Core.VCon (constructor, fields) when counts ->
           (* [isEtaOrCoinductiveRecordConstructor]: a record counts as
              coinductive unless it is declared inductive. No clause matches
              a coinductive record's constructor. *)
-          let data = (Core.constructor_info core constructor).datatype in
+          let data = (Core.constructor_info core constructor).Core.datatype in
           let flag =
-            match datatype_of e data with
-            | Some { record = true; _ } ->
+            match Session.datatype_of e data with
+            | Some { Core.record = true; _ } ->
                 (not (Core.eta_record core data))
-                && Ids.mem e.session.inductive_records data
+                && Session.Ids.mem e.session.inductive_records data
             | _ -> true
           in
           List.fold_left (visit ~counts flag) found fields
       (* A size column always counts, so it needs no test here. *)
-      | VDef (id, [ EApp inner ]) when id = sizes.successor ->
+      | Core.VDef (id, [ Core.EApp inner ]) when id = sizes.successor ->
           visit ~counts true found inner
       | _ -> found
     in
@@ -2194,8 +2254,8 @@ let check e group =
     | Some (parent, record, _) ->
         let before = bind_count parent in
         let coinductive =
-          Ids.mem e.session.coinductive record
-          || builtin e "INFINITY" = Some record
+          Session.Ids.mem e.session.coinductive record
+          || Session.builtin e "INFINITY" = Some record
         in
         (before, coinductive) :: segments parent
   in
@@ -2210,15 +2270,16 @@ let check e group =
     let rec go count remaining types env size parameters =
       Core.tick core;
       match Core.force core remaining with
-      | VPi (_, domain, closure) ->
+      | Core.VPi (_, domain, closure) ->
           go (count + 1)
-            (Core.instantiate core closure (VRigid (size, [])))
+            (Core.instantiate core closure (Core.VRigid (size, [])))
             ((size, domain) :: types)
-            (VRigid (size, []) :: env)
+            (Core.VRigid (size, []) :: env)
             (size + 1) (size :: parameters)
       | _ ->
           let rec apply term index =
-            if index < 0 then term else apply (App (term, Var index)) (index - 1)
+            if index < 0 then term
+            else apply (Core.App (term, Core.Var index)) (index - 1)
           in
           (apply (shift 0 count term) (count - 1), types, env, size, parameters)
     in
@@ -2231,22 +2292,22 @@ let check e group =
   in
   let rec walk ~remaining ~types caller tree env size parameters lets =
     match tree with
-    | Bind rest ->
+    | Core.Bind rest ->
         let remaining, types = argument remaining types size in
         walk ~remaining ~types caller rest
-          (VRigid (size, []) :: env)
+          (Core.VRigid (size, []) :: env)
           (size + 1) (size :: parameters) lets
-    | Bound (term, rest) ->
+    | Core.Bound (term, rest) ->
         walk ~remaining ~types caller rest (shape env term :: env) (size + 1)
           parameters ((term, size) :: lets)
-    | Unreachable | Copattern _ -> ()
-    | Body term -> (
+    | Core.Unreachable | Core.Copattern _ -> ()
+    | Core.Body term -> (
         match inlined env size term with
-        | Lam (_, body) ->
+        | Core.Lam (_, body) ->
             (* A lambda at the start of the body is one more parameter. *)
             let remaining, types = argument remaining types size in
-            walk ~remaining ~types caller (Body body)
-              (VRigid (size, []) :: env)
+            walk ~remaining ~types caller (Core.Body body)
+              (Core.VRigid (size, []) :: env)
               (size + 1) (size :: parameters) lets
         | term ->
             let term, types, env, size, parameters =
@@ -2293,7 +2354,7 @@ let check e group =
             calls ~guarded:true caller parameters env size
               (found_instances term);
             current := no_leaf)
-    | Split_literal { cases; fallback; _ } ->
+    | Core.Split_literal { cases; fallback; _ } ->
         (* Strings and characters have no constructor fields to descend into. *)
         Iarray.iter
           (fun (_, subtree) ->
@@ -2301,8 +2362,8 @@ let check e group =
             walk ~remaining ~types caller subtree env size parameters lets)
           cases;
         walk ~remaining ~types caller fallback env size parameters lets
-    | Split { slot; data; branches; index_refinements } ->
-        let info = Option.get (datatype_of e data) in
+    | Core.Split { slot; data; branches; index_refinements } ->
+        let info = Option.get (Session.datatype_of e data) in
         let descend ?(types = types) ordinal subtree ~refresh env size =
           let refinements =
             match index_refinements with
@@ -2316,13 +2377,13 @@ let check e group =
                 | value :: tail ->
                     if index = next then
                       let value =
-                        if Ids.length e.session.higher_inductive = 0 then
-                          shape env term
+                        if Session.Ids.length e.session.higher_inductive = 0
+                        then shape env term
                         else forced_shape env term
                       in
                       value :: update (index + 1) tail remaining
                     else value :: update (index + 1) tail refinements
-                | [] -> raise (Internal "termination index refinement"))
+                | [] -> raise (Core.Internal "termination index refinement"))
           in
           let env = update 0 env refinements in
           let env =
@@ -2337,9 +2398,9 @@ let check e group =
             match branch with
             | None -> ()
             | Some (count, subtree) -> (
-                let constructor = info.constructors.(ordinal) in
+                let constructor = info.Core.constructors.(ordinal) in
                 match Core.force core (List.nth env (size - 1 - slot)) with
-                | VRigid (variable, []) ->
+                | Core.VRigid (variable, []) ->
                     let types, aliases =
                       match List.assoc_opt variable types with
                       | Some type_
@@ -2347,7 +2408,7 @@ let check e group =
                              || count > 0 && info.indices > 0
                                 && Option.is_some
                                      (Core.constructor_info core constructor)
-                                       .index_fields ->
+                                       .Core.index_fields ->
                           field_types info data constructor type_ env size count
                             types
                       | _ -> (types, [])
@@ -2358,14 +2419,14 @@ let check e group =
                     let fields =
                       List.init count (fun index ->
                           match List.assoc_opt (size + index) aliases with
-                          | Some (VRigid (prior, []) as value) when prior < size
-                            ->
+                          | Some (Core.VRigid (prior, []) as value)
+                            when prior < size ->
                               value
-                          | _ -> VRigid (size + index, []))
+                          | _ -> Core.VRigid (size + index, []))
                     in
                     let value =
                       List.fold_left (Core.apply core)
-                        (Core.eval core [] (Con constructor))
+                        (Core.eval core [] (Core.Con constructor))
                         fields
                     in
                     let extended = List.rev_append fields env in
@@ -2383,18 +2444,21 @@ let check e group =
                     in
                     descend ~types ordinal subtree ~refresh:true substituted
                       total
-                | VCon (found, fields) when found = constructor ->
+                | Core.VCon (found, fields) when found = constructor ->
                     descend ordinal subtree ~refresh:false (fields @ env)
                       (size + count)
-                | VLit ((Nat _ | Wide_nat _) as number) -> (
-                    match (builtin e "ZERO", builtin e "SUC") with
+                | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number) -> (
+                    match
+                      (Session.builtin e "ZERO", Session.builtin e "SUC")
+                    with
                     | Some zero, _
-                      when constructor = zero && natural_zero number ->
+                      when constructor = zero && Core.natural_zero number ->
                         descend ordinal subtree ~refresh:false env size
                     | _, Some suc
-                      when constructor = suc && not (natural_zero number) ->
+                      when constructor = suc && not (Core.natural_zero number)
+                      ->
                         descend ordinal subtree ~refresh:false
-                          (VLit (natural_pred number) :: env)
+                          (Core.VLit (Core.natural_pred number) :: env)
                           (size + 1)
                     | _ -> ())
                 | _ ->
@@ -2422,7 +2486,7 @@ let check e group =
              (fun (id, _, _, tree) ->
                if Hashtbl.find_opt component id = Some root && has_calls tree
                then
-                 walk ~remaining:(Some (Core.global core id).type_value)
+                 walk ~remaining:(Some (Core.global core id).Core.type_value)
                    ~types:[] id tree [] 0 [] [])
              functions;
            match Size_change.check !graph with
@@ -2437,7 +2501,7 @@ let check e group =
      restore ();
      raise
        (match error with
-       | Size_change.Resource_exhausted -> Resource_exhausted Steps
+       | Size_change.Resource_exhausted -> Core.Resource_exhausted Core.Steps
        | error -> error));
   restore ();
   match !failing with
@@ -2449,7 +2513,7 @@ let check e group =
         match Hashtbl.find_opt parents caller with
         | Some (parent, _, _)
           when group_member parent functions
-               && Ids.mem e.session.copattern_fields parent ->
+               && Session.Ids.mem e.session.copattern_fields parent ->
             named parent
         | _ -> caller
       in
@@ -2459,8 +2523,8 @@ let check e group =
         | Some (_, token, _, _) -> token
         | None -> 0
       in
-      fail e token
+      Session.fail e token
         (Printf.sprintf
            "termination checking failed for %s: a recursive call does not \
             decrease any argument"
-           (Core.short_name (Core.global core caller).name))
+           (Core.short_name (Core.global core caller).Core.name))

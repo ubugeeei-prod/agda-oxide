@@ -1,43 +1,37 @@
-open Core
-open Context
-open Session
-open Operators
-open Metas
-
 type head =
-  | Head_term of term * value
+  | Head_term of Core.term * Core.value
   | Head_constructors of int list * int
-  | Head_sort of universe
-  | Head_synonym of synonym * int
-  | Head_projections of entity list
+  | Head_sort of Session.universe
+  | Head_synonym of Session.synonym * int
+  | Head_projections of Session.entity list
 
 let global_reference = Session.global_reference
 
 (* Upstream refuses to form a sort in Prop without the option, even when
    Agda.Primitive brings the name into scope. *)
 let require_prop e token =
-  if not (Options.prop e.options) then
-    fail e token "Prop is disabled: it needs the --prop option"
+  if not (Options.prop e.Session.options) then
+    Session.fail e token "Prop is disabled: it needs the --prop option"
 
 (* A variable whose type is in Prop is irrelevant, but every position that
    accepts it is in Prop too: whatever is built from it is a proof. *)
 let relevant_use ?parameter e ctx token index =
-  let binder : binder = List.nth ctx.binders index in
+  let binder : Core.binder = List.nth ctx.Context.binders index in
   let name () =
     let name = List.nth ctx.names index in
     if name <> "" then name
-    else match parameter with Some name -> name | None -> text e token
+    else match parameter with Some name -> name | None -> Session.text e token
   in
   if
-    e.erasing = 0 && binder.irrelevant
-    && not (proposition e ctx (List.nth ctx.types index))
+    e.Session.erasing = 0 && binder.Core.irrelevant
+    && not (Session.proposition e ctx (List.nth ctx.types index))
   then
-    fail e token
+    Session.fail e token
       (Printf.sprintf
          "%s is irrelevant, so it cannot be used in a relevant position"
          (name ()))
   else if e.compile_time = 0 && binder.erased then
-    fail e token
+    Session.fail e token
       (Printf.sprintf
          "[VariableIsErased] Variable %s is declared erased, so it cannot be \
           used here"
@@ -49,10 +43,11 @@ let fail_erased_use ?last e token =
   let name =
     match last with
     | Some last ->
-        Parse.name_text e.tokens { first = token; last; form = Parse.Ident }
-    | None -> text e token
+        Parse.name_text e.Session.tokens
+          { first = token; last; form = Parse.Ident }
+    | None -> Session.text e token
   in
-  fail e token
+  Session.fail e token
     (Printf.sprintf
        "[DefinitionIsErased] Identifier %s is declared erased, so it cannot be \
         used here"
@@ -62,17 +57,21 @@ let erased_use ?last e token id =
   (* The same checked Glue interface can be imported by both cubical
      modes. Its primitives are erased only in the erased consumer. *)
   if
-    e.compile_time = 0
-    && (Ids.mem e.session.erased id
+    e.Session.compile_time = 0
+    && (Session.Ids.mem e.session.erased id
        || Options.cubical e.options = `Erased
           &&
-          match (Core.global e.core id).definition with
-          | Primitive (Kan ((Glue_type _ | Glue _ | Unglue _), _)) -> true
+          match (Core.global e.core id).Core.definition with
+          | Core.Primitive
+              (Core.Kan ((Core.Glue_type _ | Core.Glue _ | Core.Unglue _), _))
+            ->
+              true
           | _ -> false)
   then fail_erased_use ?last e token
 
 let check_alias_use ?last e token = function
-  | Erased_alias _ when e.compile_time = 0 -> fail_erased_use ?last e token
+  | Session.Erased_alias _ when e.Session.compile_time = 0 ->
+      fail_erased_use ?last e token
   | _ -> ()
 
 (* The global that [quote name] denotes, as Agda's [quote] resolves it: a
@@ -82,57 +81,68 @@ let rec quoted_name e ctx (name : Parse.expr) =
   | Parse.Paren inner -> quoted_name e ctx inner
   | Parse.Ident -> (
       let variable () =
-        fail e name.first
-          ("quote: " ^ text e name.first ^ " is a variable, not a defined name")
+        Session.fail e name.first
+          ("quote: " ^ Session.text e name.first
+         ^ " is a variable, not a defined name")
       in
-      if name.first = name.last && lookup ctx (text e name.first) >= 0 then
-        variable ();
-      match find_entry e name with
+      if
+        name.first = name.last
+        && Context.lookup ctx (Session.text e name.first) >= 0
+      then variable ();
+      match Session.find_entry e name with
       | Some entry -> (
-          match entry_names entry with
+          match Session.entry_names entry with
           | [ quoted ] ->
               let id = Core.name_target quoted in
-              if Ids.mem e.session.let_values id then variable ();
-              warn_named_use e name.first id;
+              if Session.Ids.mem e.Session.session.let_values id then
+                variable ();
+              Session.warn_named_use e name.first id;
               quoted
           | [] -> (
               match entry.entity with
-              | Ambiguous candidates -> ambiguous e name.first candidates
-              | _ -> fail e name.first "quote needs a defined name")
-          | _ -> fail e name.first ("quote: ambiguous name " ^ text e name.last)
-          )
-      | None -> fail e name.first ("not in scope: " ^ text e name.last))
-  | _ -> fail e name.first "quote needs a defined name"
+              | Session.Ambiguous candidates ->
+                  Session.ambiguous e name.first candidates
+              | _ -> Session.fail e name.first "quote needs a defined name")
+          | _ ->
+              Session.fail e name.first
+                ("quote: ambiguous name " ^ Session.text e name.last))
+      | None ->
+          Session.fail e name.first ("not in scope: " ^ Session.text e name.last)
+      )
+  | _ -> Session.fail e name.first "quote needs a defined name"
 
 let name_literal e ctx token name =
-  match builtin e "QNAME" with
-  | Some type_ -> (Name (quoted_name e ctx name), VDef (type_, []))
+  match Session.builtin e "QNAME" with
+  | Some type_ -> (Core.Name (quoted_name e ctx name), Core.VDef (type_, []))
   | None ->
-      fail e token "quote needs the QNAME builtin (Agda.Builtin.Reflection)"
+      Session.fail e token
+        "quote needs the QNAME builtin (Agda.Builtin.Reflection)"
 
 let head_of_local e ctx token index =
   relevant_use e ctx token index;
-  Head_term (Var index, List.nth ctx.types index)
+  Head_term (Core.Var index, List.nth ctx.Context.types index)
 
 (* Check the option at the use site, including for imported records. The
    enabled projection is itself an irrelevant definition. *)
 let irrelevant_projection e token =
-  if not (Options.irrelevant_projections e.options) then
-    fail e token
+  if not (Options.irrelevant_projections e.Session.options) then
+    Session.fail e token
       "the projection of an irrelevant field cannot be used: match on the \
        record's constructor instead";
   if e.erasing = 0 && not e.irrelevant_body then
-    fail e token
-      ("[DefinitionIsIrrelevant] " ^ text e token
+    Session.fail e token
+      ("[DefinitionIsIrrelevant] " ^ Session.text e token
      ^ " is declared irrelevant, so it cannot be used here")
 
 (* The macro that [atom] names, if it names one that no variable hides. *)
 let macro_entity e ctx (atom : Parse.expr) =
   match atom.form with
   | Parse.Ident
-    when atom.first <> atom.last || lookup ctx (text e atom.first) < 0 -> (
-      match find_entity e atom with
-      | Some (Global { id; _ } as entity) when Ids.mem e.session.macros id ->
+    when atom.first <> atom.last
+         || Context.lookup ctx (Session.text e atom.first) < 0 -> (
+      match Session.find_entity e atom with
+      | Some (Session.Global { id; _ } as entity)
+        when Session.Ids.mem e.Session.session.macros id ->
           Some entity
       | _ -> None)
   | _ -> None
@@ -141,148 +151,164 @@ let macro_entity e ctx (atom : Parse.expr) =
    copies it can stand for. Agda rejects two copies of one constructor
    ([CantResolveOverloadedConstructorsTargetingSameDatatype]). *)
 let remember_fixed_constructors e token uses =
-  if List.exists (fun use -> use.fixed <> None) uses then (
+  if List.exists (fun use -> use.Session.fixed <> None) uses then (
     let rec repeated = function
       | [] -> false
       | use :: rest ->
-          List.exists (fun other -> other.constructor = use.constructor) rest
+          List.exists
+            (fun other -> other.Session.constructor = use.Session.constructor)
+            rest
           || repeated rest
     in
     if repeated uses then
-      fail e token
+      Session.fail e token
         "cannot resolve overloaded constructors targeting the same datatype";
-    Hashtbl.replace e.fixed_constructors token uses)
+    Hashtbl.replace e.Session.fixed_constructors token uses)
 
 let rec head_of_entity ?last e ctx token = function
-  | Erased_alias original as alias ->
+  | Session.Erased_alias original as alias ->
       check_alias_use ?last e token alias;
       head_of_entity ?last e ctx token original
-  | Global { id; prefix; _ } ->
+  | Session.Global { id; prefix; _ } ->
       erased_use ?last e token id;
-      if Ids.mem e.session.irrelevant id then
-        if Ids.mem e.session.field_names id then irrelevant_projection e token
+      if Session.Ids.mem e.Session.session.irrelevant id then
+        if Session.Ids.mem e.session.field_names id then
+          irrelevant_projection e token
         else if e.erasing = 0 && not e.irrelevant_body then
-          fail e token
+          Session.fail e token
             (Printf.sprintf
                "%s is declared irrelevant, so it cannot be used here"
-               (text e token));
+               (Session.text e token));
       let term, type_ = global_reference e ctx id prefix in
       Head_term (term, type_)
-  | Constructors uses -> (
+  | Session.Constructors uses -> (
       (* The constructors of an abstract datatype are not in scope outside
          the abstract definitions that see it. *)
-      let hidden { constructor; _ } =
-        (Core.global e.core (constructor_of e constructor).datatype).sealed
+      let hidden { Session.constructor; _ } =
+        (Core.global e.core (Session.constructor_of e constructor).Core.datatype)
+          .Core.sealed
       in
       let visible = List.filter (fun use -> not (hidden use)) uses in
-      List.iter (fun use -> erased_use ?last e token use.constructor) visible;
+      List.iter
+        (fun use -> erased_use ?last e token use.Session.constructor)
+        visible;
       match visible with
       | [] ->
-          fail e token
+          Session.fail e token
             (Printf.sprintf
                "Constructor %s is abstract, thus, not in scope here"
-               (text e token))
+               (Session.text e token))
       | visible ->
           remember_fixed_constructors e token visible;
-          Head_constructors (constructor_ids visible, token))
-  | Sort_name universe -> Head_sort universe
-  | Generalizable index -> (
+          Head_constructors (Session.constructor_ids visible, token))
+  | Session.Sort_name universe -> Head_sort universe
+  | Session.Generalizable index -> (
       match e.generalizing with
       | Some _ ->
           if
-            e.session.generalizables.(index).variable_binder.irrelevant
+            e.session.generalizables.(index).Session.variable_binder.irrelevant
             && e.erasing = 0 && not e.irrelevant_body
           then
-            fail e token
-              ("[DefinitionIsIrrelevant] " ^ text e token
+            Session.fail e token
+              ("[DefinitionIsIrrelevant] " ^ Session.text e token
              ^ " is declared irrelevant, so it cannot be used here");
           let meta, type_ = e.hooks.generalize e index in
-          Head_term (quote e ctx meta, type_)
+          Head_term (Session.quote e ctx meta, type_)
       | None ->
-          fail e token
+          Session.fail e token
             "a generalizable variable can only be used in a type signature")
-  | Notation _ ->
-      fail e token "a notation can only be used with all of its parts"
-  | Synonym candidates ->
+  | Session.Notation _ ->
+      Session.fail e token "a notation can only be used with all of its parts"
+  | Session.Synonym candidates ->
       Head_synonym (Synonyms.resolve e token candidates, token)
-  | Ambiguous candidates as entity -> (
-      match field_candidates e entity with
+  | Session.Ambiguous candidates as entity -> (
+      match Session.field_candidates e entity with
       | Some candidates -> Head_projections candidates
-      | None -> ambiguous e token candidates)
+      | None -> Session.ambiguous e token candidates)
 
 let head_of_use ?last e ctx token entity =
-  warn_entity_use e token entity;
+  Session.warn_entity_use e token entity;
   head_of_entity ?last e ctx token entity
 
 let require_two_level e token =
-  if not (Options.two_level e.options) then
-    fail e token
+  if not (Options.two_level e.Session.options) then
+    Session.fail e token
       "Universe SSet is disabled (use option --two-level to enable SSet)"
 
 let fixed_sort e token universe level =
-  if level > max_sort_suffix then
-    unsupported e token ("universe level above " ^ string_of_int max_sort_suffix);
+  if level > Session.max_sort_suffix then
+    Session.unsupported e token
+      ("universe level above " ^ string_of_int Session.max_sort_suffix);
   match universe with
-  | Set_name ->
+  | Session.Set_name ->
       Head_term
-        ( Sort (Universe (closed_level_term level)),
-          VSort (VUniverse (closed_level (level + 1))) )
-  | Prop_name ->
+        ( Core.Sort (Core.Universe (Operators.closed_level_term level)),
+          Core.VSort (Core.VUniverse (Operators.closed_level (level + 1))) )
+  | Session.Prop_name ->
       require_prop e token;
       Head_term
-        ( Sort (Proposition (closed_level_term level)),
-          VSort (VUniverse (closed_level (level + 1))) )
-  | Omega_name -> Head_term (Sort (Omega level), VSort (VOmega (level + 1)))
-  | Prop_omega_name ->
+        ( Core.Sort (Core.Proposition (Operators.closed_level_term level)),
+          Core.VSort (Core.VUniverse (Operators.closed_level (level + 1))) )
+  | Session.Omega_name ->
+      Head_term
+        (Core.Sort (Core.Omega level), Core.VSort (Core.VOmega (level + 1)))
+  | Session.Prop_omega_name ->
       require_prop e token;
-      Head_term (Sort (Proposition_omega level), VSort (VOmega (level + 1)))
-  | Strict_name ->
+      Head_term
+        ( Core.Sort (Core.Proposition_omega level),
+          Core.VSort (Core.VOmega (level + 1)) )
+  | Session.Strict_name ->
       require_two_level e token;
       Head_term
-        ( Sort (Strict (closed_level_term level)),
-          VSort (VStrict (closed_level (level + 1))) )
-  | Strict_omega_name ->
+        ( Core.Sort (Core.Strict (Operators.closed_level_term level)),
+          Core.VSort (Core.VStrict (Operators.closed_level (level + 1))) )
+  | Session.Strict_omega_name ->
       require_two_level e token;
-      Head_term (Sort (Strict_omega level), VSort (VStrict_omega (level + 1)))
-  | Level_universe_name | Interval_universe_name ->
-      raise (Internal "suffix on a special sort")
+      Head_term
+        ( Core.Sort (Core.Strict_omega level),
+          Core.VSort (Core.VStrict_omega (level + 1)) )
+  | Session.Level_universe_name | Session.Interval_universe_name ->
+      raise (Core.Internal "suffix on a special sort")
 
 let scoped_head ?last e ctx scope token name =
   let exact = Scope.find scope name in
-  match suffixed_sort scope name with
+  match Session.suffixed_sort scope name with
   | None -> (
       match exact with
       | Some entry ->
-          Some (head_of_use ?last e ctx token (selected_infix e token entry))
+          Some
+            (head_of_use ?last e ctx token
+               (Operators.selected_infix e token entry))
       | None -> None)
-  | Some (Suffixed_sort (universe, level)) when Option.is_none exact ->
+  | Some (Session.Suffixed_sort (universe, level)) when Option.is_none exact ->
       Some (fixed_sort e token universe level)
-  | Some _ -> fail e token ("ambiguous name: " ^ name)
+  | Some _ -> Session.fail e token ("ambiguous name: " ^ name)
 
 let head_of_name e ctx token name =
-  let index = lookup ctx name in
+  let index = Context.lookup ctx name in
   if index >= 0 then head_of_local e ctx token index
   else
-    match scoped_head e ctx e.scope token name with
+    match scoped_head e ctx e.Session.scope token name with
     | Some head -> head
-    | None -> fail e token ("not in scope: " ^ name)
+    | None -> Session.fail e token ("not in scope: " ^ name)
 
 let head_of_atom e ctx (atom : Parse.expr) =
   match atom.form with
   | Parse.Ident when atom.first = atom.last ->
-      Some (head_of_name e ctx atom.first (text e atom.first))
+      Some (head_of_name e ctx atom.first (Session.text e atom.first))
   | Parse.Ident -> (
       let head =
-        match qualifier e atom with
+        match Session.qualifier e atom with
         | Some scope ->
             scoped_head ~last:atom.last e ctx scope atom.first
-              (text e atom.last)
+              (Session.text e atom.last)
         | None -> None
       in
       match head with
       | Some _ -> head
       | None ->
-          fail e atom.first ("not in scope: " ^ Parse.name_text e.tokens atom))
+          Session.fail e atom.first
+            ("not in scope: " ^ Parse.name_text e.Session.tokens atom))
   | _ -> None
 
 (* The type of a constructor after its parameters, and the arguments that
@@ -291,30 +317,31 @@ let head_of_atom e ctx (atom : Parse.expr) =
    written is checked, the others are those of the expected type when it is
    [known], and metavariables otherwise. [check] checks an argument. *)
 let constructor_fields ~check ?(fixed = 0) e ctx id known
-    (arguments : argument list) =
-  let constructor = constructor_of e id in
+    (arguments : Operators.argument list) =
+  let constructor = Session.constructor_of e id in
   (* The parameters of the modules still open here come from the context,
      and the written arguments start after them. *)
-  let shared = shared_parameters e ctx constructor.datatype in
-  let rec go slot type_ count known (arguments : argument list) =
+  let shared = Session.shared_parameters e ctx constructor.Core.datatype in
+  let rec go slot type_ count known (arguments : Operators.argument list) =
     if count = 0 then (type_, arguments)
     else
-      match Core.force e.core type_ with
-      | VPi (_, _, closure) when slot < shared ->
+      match Core.force e.Session.core type_ with
+      | Core.VPi (_, _, closure) when slot < shared ->
           let value, known =
             match known with
             | value :: known -> (value, known)
-            | [] -> (slot_value ctx slot, [])
+            | [] -> (Context.slot_value ctx slot, [])
           in
           go (slot + 1)
             (Core.instantiate e.core closure value)
             (count - 1) known arguments
-      | VPi (binder, domain, closure) ->
+      | Core.VPi (binder, domain, closure) ->
           let given, arguments =
             match arguments with
-            | ({ arg_visibility; arg_name; _ } as argument) :: rest
+            | ({ Operators.arg_visibility; Operators.arg_name; _ } as argument)
+              :: rest
               when slot >= fixed
-                   && arg_visibility = binder.visibility
+                   && arg_visibility = binder.Core.visibility
                    &&
                    match arg_name with
                    | None -> true
@@ -330,63 +357,73 @@ let constructor_fields ~check ?(fixed = 0) e ctx id known
           let value =
             match (given, expected) with
             | Some argument, _ ->
-                let value = eval e ctx (check e ctx argument domain) in
+                let value = Session.eval e ctx (check e ctx argument domain) in
                 Option.iter
-                  (unify e ctx (tree_token e argument.arg_tree) value)
+                  (Session.unify e ctx
+                     (Operators.tree_token e argument.Operators.arg_tree)
+                     value)
                   expected;
                 value
             | None, Some value -> value
-            | None, None when binder.visibility = Instance ->
-                eval e ctx
+            | None, None when binder.visibility = Core.Instance ->
+                Session.eval e ctx
                   (Instances.resolve_binder e ctx (Core.origin e.core) binder
                      domain)
             | None, None ->
-                eval e ctx (typed_meta e ctx (Core.origin e.core) domain)
+                Session.eval e ctx
+                  (Metas.typed_meta e ctx (Core.origin e.core) domain)
           in
           go (slot + 1)
             (Core.instantiate e.core closure value)
             (count - 1) known arguments
-      | _ -> raise (Internal "constructor parameter telescope")
+      | _ -> raise (Core.Internal "constructor parameter telescope")
   in
-  go 0 (Core.global e.core id).type_value constructor.parameters known arguments
+  go 0 (Core.global e.core id).Core.type_value constructor.parameters known
+    arguments
 
-let insert_instance e ctx token term (binder : binder) domain closure =
+let insert_instance e ctx token term (binder : Core.binder) domain closure =
   let evidence = Instances.resolve_binder e ctx token binder domain in
   let argument =
-    if binder.irrelevant then App (Def Core.erased, evidence) else evidence
+    if binder.Core.irrelevant then Core.App (Core.Def Core.erased, evidence)
+    else evidence
   in
-  let value = eval e ctx argument in
-  (App (term, argument), Core.instantiate e.core closure value)
+  let value = Session.eval e ctx argument in
+  (Core.App (term, argument), Core.instantiate e.Session.core closure value)
 
 (* Apply a term to metavariables and instance solutions for the hidden
    arguments it still takes. *)
 let rec insert_hidden ~delay_erased e ctx pending term type_ =
-  match Core.force e.core type_ with
-  | VPi (binder, domain, closure)
-    when binder.visibility = Implicit && binder.irrelevant ->
+  match Core.force e.Session.core type_ with
+  | Core.VPi (binder, domain, closure)
+    when binder.Core.visibility = Core.Implicit && binder.irrelevant ->
       let evidence =
-        irrelevant_meta e ctx (Core.origin e.core) ~erased:binder.erased domain
+        Metas.irrelevant_meta e ctx (Core.origin e.core) ~erased:binder.erased
+          domain
       in
       insert_hidden ~delay_erased e ctx pending
-        (App (term, evidence))
-        (Core.instantiate e.core closure (eval e ctx evidence))
-  | VPi (binder, domain, closure) when binder.visibility = Implicit ->
+        (Core.App (term, evidence))
+        (Core.instantiate e.core closure (Session.eval e ctx evidence))
+  | Core.VPi (binder, domain, closure)
+    when binder.Core.visibility = Core.Implicit ->
       let meta =
-        omitted_meta e ctx (Core.origin e.core) binder closure domain
+        Metas.omitted_meta e ctx (Core.origin e.core) binder closure domain
       in
       insert_hidden ~delay_erased e ctx pending
-        (App (term, meta))
-        (Core.instantiate e.core closure (eval e ctx meta))
-  | VPi (binder, domain, closure)
-    when delay_erased && binder.visibility = Instance && binder.irrelevant ->
+        (Core.App (term, meta))
+        (Core.instantiate e.core closure (Session.eval e ctx meta))
+  | Core.VPi (binder, domain, closure)
+    when delay_erased
+         && binder.Core.visibility = Core.Instance
+         && binder.irrelevant ->
       let token = Core.origin e.core in
       let evidence = Instances.irrelevant_evidence e ctx token in
-      let argument = App (Def Core.erased, evidence) in
+      let argument = Core.App (Core.Def Core.erased, evidence) in
       insert_hidden ~delay_erased e ctx
         ((token, binder, domain, evidence) :: pending)
-        (App (term, argument))
-        (Core.instantiate e.core closure (eval e ctx argument))
-  | VPi (binder, domain, closure) when binder.visibility = Instance ->
+        (Core.App (term, argument))
+        (Core.instantiate e.core closure (Session.eval e ctx argument))
+  | Core.VPi (binder, domain, closure)
+    when binder.Core.visibility = Core.Instance ->
       let term, type_ =
         insert_instance e ctx (Core.origin e.core) term binder domain closure
       in
@@ -405,45 +442,56 @@ let insert_implicit e ctx term type_ =
    module's names, as Agda's copy of the constructor does. Hidden
    [arguments] written for them are checked by [check] in order, and the
    others are returned. *)
-let written_parameters ?check e ctx token id (arguments : argument list) =
-  match Hashtbl.find_opt e.fixed_constructors token with
+let written_parameters ?check e ctx token id
+    (arguments : Operators.argument list) =
+  match Hashtbl.find_opt e.Session.fixed_constructors token with
   | None -> ([], arguments)
   | Some uses -> (
-      match List.find_opt (fun use -> use.constructor = id) uses with
-      | Some { fixed = Some (Global { id = copy; prefix; parameters; _ }); _ }
-        -> (
+      match List.find_opt (fun use -> use.Session.constructor = id) uses with
+      | Some
+          {
+            Session.fixed =
+              Some (Session.Global { id = copy; prefix; parameters; _ });
+            _;
+          } -> (
           (* Only the module parameters the copy still takes are inserted,
              not the indices of the datatype it stands for. *)
           let term, type_ = global_reference e ctx copy prefix in
-          let rec insert count term type_ (arguments : argument list) =
+          let rec insert count term type_ (arguments : Operators.argument list)
+              =
             if count = 0 then (term, arguments)
             else
               match Core.force e.core type_ with
-              | VPi (binder, domain, closure) ->
+              | Core.VPi (binder, domain, closure) ->
                   let argument, arguments =
                     match (check, arguments) with
                     | ( Some check,
-                        ({ arg_visibility = Implicit; arg_name; _ } as argument)
+                        ({
+                           Operators.arg_visibility = Core.Implicit;
+                           Operators.arg_name;
+                           _;
+                         } as argument)
                         :: rest )
                       when match arg_name with
                            | None -> true
-                           | Some name -> String.equal name binder.name ->
+                           | Some name -> String.equal name binder.Core.name ->
                         (check e ctx argument domain, rest)
                     | _ ->
-                        ( omitted_meta e ctx (Core.origin e.core) binder closure
-                            domain,
+                        ( Metas.omitted_meta e ctx (Core.origin e.core) binder
+                            closure domain,
                           arguments )
                   in
                   insert (count - 1)
-                    (App (term, argument))
-                    (Core.instantiate e.core closure (eval e ctx argument))
+                    (Core.App (term, argument))
+                    (Core.instantiate e.core closure
+                       (Session.eval e ctx argument))
                     arguments
               | _ -> (term, arguments)
           in
           let term, arguments = insert parameters term type_ arguments in
-          match Core.force e.core (eval e ctx term) with
-          | VDef (_, spine) -> (arguments_of_spine spine, arguments)
-          | _ -> raise (Internal "copied datatype"))
+          match Core.force e.core (Session.eval e ctx term) with
+          | Core.VDef (_, spine) -> (Session.arguments_of_spine spine, arguments)
+          | _ -> raise (Core.Internal "copied datatype"))
       | _ -> ([], arguments))
 
 let fixed_parameters e ctx token id = fst (written_parameters e ctx token id [])
@@ -452,12 +500,15 @@ let fixed_parameters e ctx token id = fst (written_parameters e ctx token id [])
    compares the parameters only when the copy of the datatype reduces
    without arguments: when it takes none of its module's parameters. *)
 let pattern_parameters e ctx token id =
-  match Hashtbl.find_opt e.fixed_constructors token with
+  match Hashtbl.find_opt e.Session.fixed_constructors token with
   | Some uses
     when List.exists
            (fun use ->
              match use with
-             | { constructor; fixed = Some (Global { parameters; _ }) } ->
+             | {
+              Session.constructor;
+              Session.fixed = Some (Session.Global { parameters; _ });
+             } ->
                  constructor = id && parameters > 0
              | _ -> false)
            uses ->
@@ -470,7 +521,7 @@ let check_fixed_parameters e ctx token fixed expected =
   let rec go fixed expected =
     match (fixed, expected) with
     | value :: fixed, other :: expected ->
-        unify e ctx token value other;
+        Session.unify e ctx token value other;
         go fixed expected
     | _ -> ()
   in
@@ -481,41 +532,43 @@ let check_fixed_parameters e ctx token fixed expected =
    its domain. Check the operation before solving it from a single input.
    The whole function comparison still runs below. *)
 let settle_law e ctx token inferred expected =
-  match (Core.force e.core inferred, Core.force e.core expected) with
-  | VPi (given, source, _), VPi (wanted, target, body)
-    when given.visibility = Explicit
-         && wanted.visibility = Explicit
+  match (Core.force e.Session.core inferred, Core.force e.core expected) with
+  | Core.VPi (given, source, _), Core.VPi (wanted, target, body)
+    when given.Core.visibility = Core.Explicit
+         && wanted.Core.visibility = Core.Explicit
          && not
               (given.irrelevant || wanted.irrelevant || given.erased
              || wanted.erased) -> (
       let rec result level body =
         Core.tick e.core;
         match
-          Core.force e.core (Core.instantiate e.core body (VRigid (level, [])))
+          Core.force e.core
+            (Core.instantiate e.core body (Core.VRigid (level, [])))
         with
-        | VPi ({ visibility = Explicit; _ }, _, rest) -> result (level + 1) rest
-        | other -> path_type e other
+        | Core.VPi ({ Core.visibility = Core.Explicit; _ }, _, rest) ->
+            result (level + 1) rest
+        | other -> Session.path_type e other
       in
       let pending value =
         match Core.force e.core value with
-        | VFlex (meta, EApp _ :: _) ->
+        | Core.VFlex (meta, Core.EApp _ :: _) ->
             List.exists
               (fun obligation ->
                 Core.tick e.core;
-                obligation.constructor_meta = meta
+                obligation.Session.constructor_meta = meta
                 &&
                 match obligation.constructor_operands with
-                | Postponed_lambda
+                | Session.Postponed_lambda
                     { lambda = { form = Parse.Ext_lambda _; _ }; _ } ->
                     true
                 | _ -> false)
               e.constructor_obligations
         | _ -> false
       in
-      match result ctx.level body with
+      match result ctx.Context.level body with
       | Some (_, _, left, right) when pending left || pending right ->
-          unify e ctx token source target;
-          ignore (settle_constructors e)
+          Session.unify e ctx token source target;
+          ignore (Metas.settle_constructors e)
       | _ -> ())
   | _ -> ()
 
@@ -525,8 +578,8 @@ let settle_law e ctx token inferred expected =
    Always expose function types for implicit insertion. *)
 let comparison_family e original reduced =
   match (original, reduced) with
-  | VCall _, (VDef _ | VBlocked _ | VRigid _) when e.core.call_inference = Lossy
-    ->
+  | Core.VCall _, (Core.VDef _ | Core.VBlocked _ | Core.VRigid _)
+    when e.Session.core.call_inference = Core.Lossy ->
       original
   | _ -> reduced
 
@@ -534,9 +587,12 @@ let check_implicit e ctx token term type_ expected =
   let #(term, type_, pending) =
     insert_hidden ~delay_erased:true e ctx [] term type_
   in
-  if e.constructor_obligations <> [] && Options.cubical e.options = `Full then
-    settle_law e ctx token type_ expected;
-  Sizes.subtype ~value:(lazy (eval e ctx term)) e ctx token type_ expected;
+  if
+    e.Session.constructor_obligations <> [] && Options.cubical e.options = `Full
+  then settle_law e ctx token type_ expected;
+  Sizes.subtype
+    ~value:(lazy (Session.eval e ctx term))
+    e ctx token type_ expected;
   (match pending with
   | [] -> ()
   | requests ->
@@ -550,8 +606,8 @@ let check_implicit e ctx token term type_ expected =
    index. Resolve just the instance blocking that computation, as
    for an indexed function applied to its next argument. *)
 let rec force_indexed_type e type_ =
-  match Core.force e.core type_ with
-  | VBlocked (_, _, blocker)
+  match Core.force e.Session.core type_ with
+  | Core.VBlocked (_, _, blocker)
     when blocker >= 0 && Instances.resolve_blocker e blocker ->
       Core.tick e.core;
       force_indexed_type e type_
@@ -560,74 +616,81 @@ let rec force_indexed_type e type_ =
 (* [r .π]: the field [π] of a value of a record type. *)
 let postfix_projection e ctx token term type_ projection =
   erased_use e token projection;
-  let name = Core.short_name (Core.global e.core projection).name in
+  let name =
+    Core.short_name (Core.global e.Session.core projection).Core.name
+  in
   (* A projection that belongs to one record tells the type of a value
      whose type is still unknown, as the application of the projection
      function would: [n .force] makes [n] a [Thunk F i]. *)
   let type_ =
     match
-      (force_indexed_type e type_, Ids.find_opt e.session.fields projection)
+      ( force_indexed_type e type_,
+        Session.Ids.find_opt e.session.fields projection )
     with
-    | VFlex _, Some (record, _) ->
-        let info = Option.get (datatype_of e record) in
+    | Core.VFlex _, Some (record, _) ->
+        let info = Option.get (Session.datatype_of e record) in
         (* Parameters bound by an enclosing module are already in scope,
            just as for a prefix application of the projection. *)
-        let shared = shared_parameters e ctx record in
+        let shared = Session.shared_parameters e ctx record in
         let rec parameters slot record_type arguments =
-          if slot = info.parameters then List.rev arguments
+          if slot = info.Core.parameters then List.rev arguments
           else
             match Core.force e.core record_type with
-            | VPi (_, domain, closure) ->
+            | Core.VPi (_, domain, closure) ->
                 let argument =
-                  if slot < shared then slot_value ctx slot
-                  else eval e ctx (typed_meta e ctx token domain)
+                  if slot < shared then Context.slot_value ctx slot
+                  else Session.eval e ctx (Metas.typed_meta e ctx token domain)
                 in
                 parameters (slot + 1)
                   (Core.instantiate e.core closure argument)
                   (argument :: arguments)
-            | _ -> raise (Internal "record parameter telescope")
+            | _ -> raise (Core.Internal "record parameter telescope")
         in
         let arguments =
-          parameters 0 (Core.global e.core record).type_value []
+          parameters 0 (Core.global e.core record).Core.type_value []
         in
         (* The equation can wait for a later argument to determine a
          dependent family. Use the required record type now and retain
          the equation for the declaration's ordinary retry. *)
-        let required = VDef (record, spine_of arguments) in
-        unify e ctx token type_ required;
+        let required = Core.VDef (record, Core.spine_of arguments) in
+        Session.unify e ctx token type_ required;
         required
     | _ -> type_
   in
-  match (Core.force e.core type_, Ids.find_opt e.session.fields projection) with
-  | VDef (data, spine), Some (record, index) when record = data -> (
-      if Ids.mem e.session.irrelevant projection then
+  match
+    (Core.force e.core type_, Session.Ids.find_opt e.session.fields projection)
+  with
+  | Core.VDef (data, spine), Some (record, index) when record = data -> (
+      if Session.Ids.mem e.session.irrelevant projection then
         irrelevant_projection e token;
-      let info = Option.get (datatype_of e data) in
-      let parameters = take info.parameters (arguments_of_spine spine) in
+      let info = Option.get (Session.datatype_of e data) in
+      let parameters =
+        Context.take info.Core.parameters (Session.arguments_of_spine spine)
+      in
       (* Evaluating an entire eta constructor in its own clauses would
          re-enter the field being checked. Only select a visible helper
          whose clauses are already installed. *)
       let field =
-        let fallback () = Proj (term, index, projection) in
+        let fallback () = Core.Proj (term, index, projection) in
         if e.active_copatterns = [] then fallback ()
         else
           match Core.spine_view [] term with
-          | Def id, arguments
+          | Core.Def id, arguments
             when List.mem id e.active_copatterns
-                 && not (Core.global e.core id).sealed -> (
-              match Ids.find_opt e.session.copattern_fields id with
+                 && not (Core.global e.core id).Core.sealed -> (
+              match Session.Ids.find_opt e.session.copattern_fields id with
               | Some (owner, fields)
                 when owner = data && fields.(index) <> Core.erased -> (
                   let auxiliary = fields.(index) in
                   match Core.global e.core auxiliary with
                   | {
-                   sealed = false;
-                   definition = Function { tree = Some _; _ };
+                   Core.sealed = false;
+                   Core.definition = Core.Function { Core.tree = Some _; _ };
                    _;
                   } ->
                       List.fold_left
-                        (fun head arg -> App (head, arg))
-                        (Def auxiliary) arguments
+                        (fun head arg -> Core.App (head, arg))
+                        (Core.Def auxiliary) arguments
                   | _ -> fallback ())
               | _ -> fallback ())
           | _ -> fallback ()
@@ -636,49 +699,50 @@ let postfix_projection e ctx token term type_ projection =
          needs only the record parameters, as in [p i .fst]. Computing
          the entire path here can expand a transport before selection. *)
       let principal =
-        List.fold_left (instantiate_pi e)
-          (Core.global e.core projection).type_value parameters
+        List.fold_left (Session.instantiate_pi e)
+          (Core.global e.core projection).Core.type_value parameters
       in
       match Core.force e.core principal with
-      | VPi (_, _, closure) ->
+      | Core.VPi (_, _, closure) ->
           let argument =
             if
               e.core.operand_capture = None
               && (not (Core.rewriting_active e.core))
-              && Core.term_slots 0 closure.body land 1 = 0
-            then VDef (Core.erased, [])
-            else eval e ctx term
+              && Core.term_slots 0 closure.Core.body land 1 = 0
+            then Core.VDef (Core.erased, [])
+            else Session.eval e ctx term
           in
           (field, Core.instantiate e.core closure argument)
-      | _ -> raise (Internal "expected a function type"))
+      | _ -> raise (Core.Internal "expected a function type"))
   | other, _ ->
-      fail e token
-        (Printf.sprintf "%s is not a field of %s" name (show e ctx other))
+      Session.fail e token
+        (Printf.sprintf "%s is not a field of %s" name
+           (Session.show e ctx other))
 
 (* An overloaded projection: a name that fields with different projections
    share. Agda's [inferOrCheckProjApp] tells the candidates apart by the
    record type of the first visible argument, the principal argument, and
    refuses the name when that does not single out one projection. *)
 let refuse_projection e token reason =
-  fail e token
+  Session.fail e token
     (Printf.sprintf "cannot resolve the overloaded projection %s: %s"
-       (text e token) reason)
+       (Session.text e token) reason)
 
 (* The record that a type names, through a type made by applying a module.
    A type that is still unknown cannot choose: Agda waits for it, and agx
    refuses the name. *)
 let principal_record e ctx token type_ =
   match force_indexed_type e type_ with
-  | VDef (data, _) when Option.is_some (record_origin e data) ->
-      Option.get (record_origin e data)
-  | VFlex _ | VBlocked _ ->
+  | Core.VDef (data, _) when Option.is_some (Session.record_origin e data) ->
+      Option.get (Session.record_origin e data)
+  | Core.VFlex _ | Core.VBlocked _ ->
       refuse_projection e token
         "the type of its principal argument is not yet known"
   | other ->
       refuse_projection e token
         (Printf.sprintf
            "its principal argument has type %s, which is not a record type"
-           (show e ctx other))
+           (Session.show e ctx other))
 
 (* An overloaded projection opened with [R {{...}}] already has a
    principal argument. Use the parameters of that record, including
@@ -686,11 +750,11 @@ let principal_record e ctx token type_ =
 let project_known_instance ~check e ctx token origin projection_type principal
     type_ values before =
   let rec takes_instance values remaining =
-    match (values, Core.force e.core remaining) with
-    | [], VPi ({ visibility = Instance; _ }, domain, _) ->
-        Core.convertible e.core ctx.level domain type_
-    | value :: rest, VPi (binder, _, closure) when binder.visibility <> Explicit
-      ->
+    match (values, Core.force e.Session.core remaining) with
+    | [], Core.VPi ({ Core.visibility = Core.Instance; _ }, domain, _) ->
+        Core.convertible e.core ctx.Context.level domain type_
+    | value :: rest, Core.VPi (binder, _, closure)
+      when binder.Core.visibility <> Core.Explicit ->
         Core.tick e.core;
         takes_instance rest (Core.instantiate e.core closure value)
     | _ -> false
@@ -699,15 +763,15 @@ let project_known_instance ~check e ctx token origin projection_type principal
     match (values, written) with
     | _, [] -> ()
     | [], argument :: _ ->
-        fail e
-          (tree_token e argument.arg_tree)
+        Session.fail e
+          (Operators.tree_token e argument.Operators.arg_tree)
           "[InvalidProjectionParameter] unexpected projection parameter"
     | value :: values, argument :: rest -> (
         Core.tick e.core;
         match Core.force e.core type_ with
-        | VPi (binder, domain, closure) ->
+        | Core.VPi (binder, domain, closure) ->
             let matches =
-              binder.visibility = argument.arg_visibility
+              binder.Core.visibility = argument.Operators.arg_visibility
               &&
               match argument.arg_name with
               | None -> true
@@ -715,17 +779,18 @@ let project_known_instance ~check e ctx token origin projection_type principal
             in
             (if matches then
                let supplied =
-                 erased_position e binder.erased (fun () ->
+                 Session.erased_position e binder.erased (fun () ->
                      check e ctx argument domain)
                in
-               unify e ctx
-                 (tree_token e argument.arg_tree)
-                 (eval e ctx supplied) value);
+               Session.unify e ctx
+                 (Operators.tree_token e argument.arg_tree)
+                 (Session.eval e ctx supplied)
+                 value);
             parameters
               (Core.instantiate e.core closure value)
               values
               (if matches then rest else written)
-        | _ -> raise (Internal "projection telescope"))
+        | _ -> raise (Core.Internal "projection telescope"))
   in
   if not (takes_instance values projection_type) then None
   else (
@@ -734,13 +799,15 @@ let project_known_instance ~check e ctx token origin projection_type principal
 
 let instance_projection ~check e ctx token chosen projection_type principal
     type_ before =
-  match alias_target chosen with
-  | Global { id; prefix; _ } -> (
-      match Ids.find_opt e.session.field_origins id with
+  match Session.alias_target chosen with
+  | Session.Global { id; prefix; _ } -> (
+      match Session.Ids.find_opt e.Session.session.field_origins id with
       | Some (origin, position) when position >= prefix -> (
           match Core.force e.core type_ with
-          | VDef (_, spine) when position = List.length spine ->
-              let values = drop prefix (arguments_of_spine spine) in
+          | Core.VDef (_, spine) when position = List.length spine ->
+              let values =
+                Context.drop prefix (Session.arguments_of_spine spine)
+              in
               project_known_instance ~check e ctx token origin projection_type
                 principal type_ values before
           | _ -> None)
@@ -757,25 +824,25 @@ let instance_projection ~check e ctx token chosen projection_type principal
    type. Copies of one projection count once, as the first of them. *)
 let projection_for_record e token candidates record =
   let first_argument id =
-    match Core.force e.core (Core.global e.core id).type_value with
-    | VPi (_, domain, _) -> (
+    match Core.force e.Session.core (Core.global e.core id).Core.type_value with
+    | Core.VPi (_, domain, _) -> (
         match Core.force e.core domain with
-        | VDef (data, _) -> record_origin e data = Some record
+        | Core.VDef (data, _) -> Session.record_origin e data = Some record
         | _ -> false)
     | _ -> false
   in
   let matches candidate =
-    match alias_target candidate with
-    | Global { id; _ } -> (
-        match projection_origin e id with
+    match Session.alias_target candidate with
+    | Session.Global { id; _ } -> (
+        match Session.projection_origin e id with
         | Some origin -> (
-            match Ids.find_opt e.session.fields origin with
+            match Session.Ids.find_opt e.session.fields origin with
             | Some (found, _) when found = record -> Some origin
             | _ -> None)
         | None -> (
-            match Ids.find_opt e.session.field_scoped id with
+            match Session.Ids.find_opt e.session.field_scoped id with
             | Some (scoped, _)
-              when not (Ids.mem e.session.not_projection_like id) ->
+              when not (Session.Ids.mem e.session.not_projection_like id) ->
                 if scoped = record then Some id else None
             | _ -> if first_argument id then Some id else None))
     | _ -> None
@@ -784,8 +851,8 @@ let projection_for_record e token candidates record =
      that variable already, so a group stands for another of its copies
      where there is one. *)
   let bound candidate =
-    match alias_target candidate with
-    | Global { id; _ } -> Ids.mem e.session.bound_copies id
+    match Session.alias_target candidate with
+    | Session.Global { id; _ } -> Session.Ids.mem e.session.bound_copies id
     | _ -> false
   in
   let found =
@@ -808,20 +875,24 @@ let projection_for_record e token candidates record =
       refuse_projection e token
         ("several matching candidates can be applied: "
         ^ String.concat ", "
-            (List.rev_map (fun (key, _) -> (Core.global e.core key).name) found)
-        )
+            (List.rev_map
+               (fun (key, _) -> (Core.global e.core key).Core.name)
+               found))
 
 (* An overloaded projection without a visible argument is chosen by the
    expected type: its first visible domain must be a record type, and the
    candidate is that record's own field. *)
 let projection_for_expected e ctx token candidates expected =
   let rec visible ctx type_ =
-    match Core.force e.core type_ with
-    | VPi (binder, domain, closure) when binder.visibility <> Explicit ->
-        let inner = bind e ctx "" binder domain in
-        visible inner (Core.instantiate e.core closure (VRigid (ctx.level, [])))
-    | VPi (_, domain, _) -> principal_record e ctx token domain
-    | VFlex _ | VBlocked _ ->
+    match Core.force e.Session.core type_ with
+    | Core.VPi (binder, domain, closure)
+      when binder.Core.visibility <> Core.Explicit ->
+        let inner = Session.bind e ctx "" binder domain in
+        visible inner
+          (Core.instantiate e.core closure
+             (Core.VRigid (ctx.Context.level, [])))
+    | Core.VPi (_, domain, _) -> principal_record e ctx token domain
+    | Core.VFlex _ | Core.VBlocked _ ->
         refuse_projection e token "its expected type is not yet known"
     | _ -> refuse_projection e token "it is not applied to a visible argument"
   in
@@ -829,8 +900,8 @@ let projection_for_expected e ctx token candidates expected =
   match
     List.find_opt
       (function
-        | Global { id; _ } -> (
-            match Ids.find_opt e.session.fields id with
+        | Session.Global { id; _ } -> (
+            match Session.Ids.find_opt e.session.fields id with
             | Some (found, _) -> found = record
             | None -> false)
         | _ -> false)
@@ -843,11 +914,12 @@ let projection_for_expected e ctx token candidates expected =
    that is already a term, or one that waits to be checked against the
    domain it was matched with. *)
 type operand =
-  | Ready of term
-  | Waiting of argument * value * bool * bool
+  | Ready of Core.term
+  | Waiting of Operators.argument * Core.value * bool * bool
       (** the domain, irrelevance, and erasure *)
-  | Constrained of argument * value * value  (** the domain and placeholder *)
-  | Erased_instance of int * binder * value * term
+  | Constrained of Operators.argument * Core.value * Core.value
+      (** the domain and placeholder *)
+  | Erased_instance of int * Core.binder * Core.value * Core.term
       (** the call site, instance domain, and evidence metavariable *)
 
 type prepared_operands =
@@ -855,7 +927,7 @@ type prepared_operands =
   | Prepared of {
       operand : operand @@ global;
       mutable delayed : bool;
-      mutable checked : term or_null;
+      mutable checked : Core.term or_null;
       rest : prepared_operands;
     }
 
@@ -889,20 +961,22 @@ let rec clause_lambda (expr : Parse.expr) =
    for the result through a typed metavariable.
    [check] checks one argument and [apply] applies a term to the arguments. *)
 let check_application ~check ~apply e ctx token term type_
-    (arguments : argument list) expected =
+    (arguments : Operators.argument list) expected =
   (* A function written out whose argument type is not known yet has
      nothing to check its body against: [λ v → v refl] cannot tell whether
      [v] takes a hidden argument first. The other arguments may settle
      that, so such a function waits for them. *)
   let rec unknown_domain level type_ =
-    match Core.force e.core type_ with
-    | VFlex _ -> true
-    | VPi (binder, domain, closure) ->
-        if binder.visibility = Explicit then
-          match Core.force e.core domain with VFlex _ -> true | _ -> false
+    match Core.force e.Session.core type_ with
+    | Core.VFlex _ -> true
+    | Core.VPi (binder, domain, closure) ->
+        if binder.Core.visibility = Core.Explicit then
+          match Core.force e.core domain with
+          | Core.VFlex _ -> true
+          | _ -> false
         else
           unknown_domain (level + 1)
-            (Core.instantiate e.core closure (VRigid (level, [])))
+            (Core.instantiate e.core closure (Core.VRigid (level, [])))
     | _ -> false
   in
   let rec written_function (expr : Parse.expr) =
@@ -921,12 +995,17 @@ let check_application ~check ~apply e ctx token term type_
   in
   let rec unknown_result ~through_explicit level type_ =
     match Core.force e.core type_ with
-    | VFlex _ -> true
-    | VPi (binder, _, closure) -> (
-        let result = Core.instantiate e.core closure (VRigid (level, [])) in
-        if through_explicit || binder.visibility <> Explicit then
+    | Core.VFlex _ -> true
+    | Core.VPi (binder, _, closure) -> (
+        let result =
+          Core.instantiate e.core closure (Core.VRigid (level, []))
+        in
+        if through_explicit || binder.Core.visibility <> Core.Explicit then
           unknown_result ~through_explicit (level + 1) result
-        else match Core.force e.core result with VFlex _ -> true | _ -> false)
+        else
+          match Core.force e.core result with
+          | Core.VFlex _ -> true
+          | _ -> false)
     | _ -> false
   in
   (* An absurd function needs its domain to be decidably empty. A
@@ -939,16 +1018,18 @@ let check_application ~check ~apply e ctx token term type_
     | _ -> false
   in
   let rec has_meta = function
-    | Meta _ -> true
-    | Var _ | Def _ | Con _ | Lit _
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
+    | Core.Meta _ -> true
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
         false
-    | Lam (_, body) | Proj (body, _, _) -> has_meta body
-    | Pi (_, domain, body) | App (domain, body) ->
+    | Core.Lam (_, body) | Core.Proj (body, _, _) -> has_meta body
+    | Core.Pi (_, domain, body) | Core.App (domain, body) ->
         has_meta domain || has_meta body
-    | Sort (Universe level | Proposition level | Strict level) -> has_meta level
+    | Core.Sort
+        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+        has_meta level
   in
   (* A composition can carry a pattern lambda inside one of its operands. *)
   let rec contains_clause (expr : Parse.expr) =
@@ -975,12 +1056,14 @@ let check_application ~check ~apply e ctx token term type_
     match expr.form with
     | Parse.Paren inner -> operand_entity inner
     | Parse.Ident
-      when expr.first <> expr.last || lookup ctx (text e expr.first) < 0 ->
-        find_entity e expr
+      when expr.first <> expr.last
+           || Context.lookup ctx (Session.text e expr.first) < 0 ->
+        Session.find_entity e expr
     | _ -> None
   in
   let overloaded_field = function
-    | Some (Ambiguous _ as entity) -> Option.is_some (field_candidates e entity)
+    | Some (Session.Ambiguous _ as entity) ->
+        Option.is_some (Session.field_candidates e entity)
     | _ -> false
   in
   (* Expanding a pattern synonym builds checked operands with callbacks.
@@ -988,8 +1071,10 @@ let check_application ~check ~apply e ctx token term type_
      Delay the written synonym instead, before expansion. *)
   let rec needs_operand_type (atom : Parse.expr) =
     let overloaded_synonym = function
-      | Some (Synonym [ { stands_for = P_con (_ :: _ :: _, _, _); _ } ])
-      | Some (Synonym (_ :: _ :: _)) ->
+      | Some
+          (Session.Synonym
+            [ { Session.stands_for = Session.P_con (_ :: _ :: _, _, _); _ } ])
+      | Some (Session.Synonym (_ :: _ :: _)) ->
           true
       | _ -> false
     in
@@ -1028,15 +1113,18 @@ let check_application ~check ~apply e ctx token term type_
                 :: _);
             _;
           } ) ->
-        first = last && String.equal (text e first) (text e name)
+        first = last
+        && String.equal (Session.text e first) (Session.text e name)
     | _ -> false
   in
   let needs_hidden_domain tree domain =
     match tree with
     | Mixfix.Leaf atom when hidden_application atom -> (
         match Core.force e.core domain with
-        | VPi ({ visibility = Explicit; _ }, input, _) -> (
-            match Core.force e.core input with VFlex _ -> true | _ -> false)
+        | Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) -> (
+            match Core.force e.core input with
+            | Core.VFlex _ -> true
+            | _ -> false)
         | _ -> false)
     | _ -> false
   in
@@ -1066,7 +1154,7 @@ let check_application ~check ~apply e ctx token term type_
         `Clauses
     | Mixfix.Leaf { Parse.form = Parse.Paren inner; _ } ->
         Core.tick e.core;
-        operand_kind (tree_of e ctx inner)
+        operand_kind (Operators.tree_of e ctx inner)
     | _ -> `Other
   in
   (* In path induction the motive can return a function with hidden
@@ -1074,10 +1162,10 @@ let check_application ~check ~apply e ctx token term type_
      implicit arguments, so they can refer to those binders. *)
   let delayed_base tree domain =
     let rec hidden_result = function
-      | Pi (binder, _, body) ->
+      | Core.Pi (binder, _, body) ->
           Core.tick e.core;
-          binder.visibility = Implicit
-          || (binder.visibility = Explicit && hidden_result body)
+          binder.Core.visibility = Core.Implicit
+          || (binder.visibility = Core.Explicit && hidden_result body)
       | _ -> false
     in
     let rec base (atom : Parse.expr) =
@@ -1088,18 +1176,19 @@ let check_application ~check ~apply e ctx token term type_
       | Parse.Raw_app (_ :: _ :: _) -> true
       | Parse.Ident -> (
           match operand_entity atom with
-          | Some (Global { id; _ }) -> (
-              match (Core.global e.core id).type_ with
-              | Pi ({ visibility = Implicit; _ }, _, _) -> true
+          | Some (Session.Global { id; _ }) -> (
+              match (Core.global e.core id).Core.type_ with
+              | Core.Pi ({ Core.visibility = Core.Implicit; _ }, _, _) -> true
               | _ -> false)
           | _ -> false)
       | _ -> false
     in
     match (domain, expected) with
-    | VFlex _, VPi ({ visibility = Explicit; _ }, _, closure)
-      when Options.cubical e.options <> `None && hidden_result closure.body -> (
+    | Core.VFlex _, Core.VPi ({ Core.visibility = Core.Explicit; _ }, _, closure)
+      when Options.cubical e.options <> `None && hidden_result closure.Core.body
+      -> (
         match Core.force e.core domain with
-        | VFlex (_, _ :: _) -> (
+        | Core.VFlex (_, _ :: _) -> (
             (* A partially applied base can still take implicit arguments.
                Nested eliminators need the outer motive for the same reason. *)
             match tree with
@@ -1116,47 +1205,67 @@ let check_application ~check ~apply e ctx token term type_
     | Constrained _ | Erased_instance _ -> true
     | Waiting
         ( {
-            arg_tree =
+            Operators.arg_tree =
               ( Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _
               | Mixfix.Leaf { form = Parse.Paren _; _ } ) as tree;
-            arg_binders = [];
-            arg_checker = None;
+            Operators.arg_binders = [];
+            Operators.arg_checker = None;
             _;
           },
           domain,
           _,
           _ )
-      when unknown_domain ctx.level domain && operand_kind tree = `Section ->
+      when unknown_domain ctx.Context.level domain
+           && operand_kind tree = `Section ->
         true
     | Waiting
-        ({ arg_tree; arg_binders = []; arg_checker = None; _ }, domain, _, _)
+        ( {
+            Operators.arg_tree;
+            Operators.arg_binders = [];
+            Operators.arg_checker = None;
+            _;
+          },
+          domain,
+          _,
+          _ )
       when delayed_base arg_tree domain ->
         true
     | Waiting
-        ({ arg_tree = Mixfix.Leaf atom; arg_checker = None; _ }, domain, _, _)
-      ->
+        ( {
+            Operators.arg_tree = Mixfix.Leaf atom;
+            Operators.arg_checker = None;
+            _;
+          },
+          domain,
+          _,
+          _ ) ->
         (written_function atom && unknown_domain ctx.level domain)
         || (match domain with
-           | VPi _ | VFlex _ ->
+           | Core.VPi _ | Core.VFlex _ ->
                unknown_domain ctx.level domain && needs_operand_type atom
            | _ -> false)
         || (applied_lambda atom
            &&
            match Core.force e.core domain with
-           | VPi _ -> unknown_domain ctx.level domain
+           | Core.VPi _ -> unknown_domain ctx.level domain
            | _ -> false)
         || clause_lambda atom
            && (unknown_domain ctx.level domain
               || unknown_result ~through_explicit:false ctx.level domain
-              || has_meta (quote e ctx domain))
+              || has_meta (Session.quote e ctx domain))
         || contains_clause atom
            && unknown_result ~through_explicit:true ctx.level domain
-        || (absurd_function atom && has_meta (quote e ctx domain))
-    | Waiting ({ arg_tree; arg_checker = None; _ }, domain, _, _) ->
+        || (absurd_function atom && has_meta (Session.quote e ctx domain))
+    | Waiting
+        ({ Operators.arg_tree; Operators.arg_checker = None; _ }, domain, _, _)
+      ->
         clausal_operand arg_tree
         && unknown_result ~through_explicit:true ctx.level domain
-    | Waiting ({ arg_binders = _ :: _; arg_checker = Some _; _ }, domain, _, _)
-      ->
+    | Waiting
+        ( { Operators.arg_binders = _ :: _; Operators.arg_checker = Some _; _ },
+          domain,
+          _,
+          _ ) ->
         unknown_domain ctx.level domain
     | _ -> false
   in
@@ -1165,24 +1274,28 @@ let check_application ~check ~apply e ctx token term type_
     | Ready argument -> argument
     | Erased_instance (token, binder, domain, meta) ->
         ignore (Instances.resolve_binder ~meta e ctx token binder domain);
-        App (Def Core.erased, meta)
+        Core.App (Core.Def Core.erased, meta)
     | Waiting (argument, domain, true, erased) ->
         e.erasing <- e.erasing + 1;
         let proof =
-          erased_position e erased (fun () -> check e ctx argument domain)
+          Session.erased_position e erased (fun () ->
+              check e ctx argument domain)
         in
         e.erasing <- e.erasing - 1;
-        App (Def Core.erased, proof)
+        Core.App (Core.Def Core.erased, proof)
     | Waiting (argument, domain, false, erased) ->
-        erased_position e erased (fun () -> check e ctx argument domain)
+        Session.erased_position e erased (fun () -> check e ctx argument domain)
     | Constrained (argument, domain, placeholder) -> (
         let term = check e ctx argument domain in
-        let token = tree_token e argument.arg_tree in
+        let token = Operators.tree_token e argument.Operators.arg_tree in
         Core.set_origin e.core token;
-        match Core.equate e.core ctx.level placeholder (eval e ctx term) with
+        match
+          Core.equate e.core ctx.level placeholder (Session.eval e ctx term)
+        with
         | () -> term
-        | exception Mismatch ->
-            fail e token "constructor conflicts with the expected result")
+        | exception Core.Mismatch ->
+            Session.fail e token
+              "constructor conflicts with the expected result")
   in
   let rec mark_delayed (operands @ local) =
     match operands with
@@ -1213,7 +1326,7 @@ let check_application ~check ~apply e ctx token term type_
           | This term -> term
           | Null -> checked entry.operand
         in
-        finish (App (term, argument)) entry.rest
+        finish (Core.App (term, argument)) entry.rest
   in
   let rec has_delayed_clauses (operands @ local) =
     match operands with
@@ -1222,7 +1335,8 @@ let check_application ~check ~apply e ctx token term type_
         (entry.delayed
         &&
         match entry.operand with
-        | Waiting (argument, _, _, _) -> clausal_operand argument.arg_tree
+        | Waiting (argument, _, _, _) ->
+            clausal_operand argument.Operators.arg_tree
         | _ -> false)
         || has_delayed_clauses entry.rest
   in
@@ -1231,9 +1345,13 @@ let check_application ~check ~apply e ctx token term type_
      suffix before inferring Y from a dependent pair inside p. *)
   let chain =
     match (term, arguments) with
-    | Def id, [ _; _; { arg_tree = Mixfix.Operator (name, _, [ _; _; _ ]); _ } ]
-      ->
-        String.equal (Core.short_name (Core.global e.core id).name) name
+    | ( Core.Def id,
+        [
+          _;
+          _;
+          { Operators.arg_tree = Mixfix.Operator (name, _, [ _; _; _ ]); _ };
+        ] ) ->
+        String.equal (Core.short_name (Core.global e.core id).Core.name) name
     | _ -> false
   in
   (* A bare polymorphic step needs its hidden parameters inferred.
@@ -1242,15 +1360,15 @@ let check_application ~check ~apply e ctx token term type_
   let implicit_step argument =
     match argument with
     | {
-     arg_tree = Mixfix.Leaf ({ form = Parse.Ident; _ } as atom);
-     arg_binders = [];
-     arg_checker = None;
+     Operators.arg_tree = Mixfix.Leaf ({ form = Parse.Ident; _ } as atom);
+     Operators.arg_binders = [];
+     Operators.arg_checker = None;
      _;
     } -> (
         match operand_entity atom with
-        | Some (Global { id; _ }) -> (
-            match (Core.global e.core id).type_ with
-            | Pi ({ visibility = Implicit; _ }, _, _) -> true
+        | Some (Session.Global { id; _ }) -> (
+            match (Core.global e.core id).Core.type_ with
+            | Core.Pi ({ Core.visibility = Core.Implicit; _ }, _, _) -> true
             | _ -> false)
         | _ -> false)
     | _ -> false
@@ -1271,11 +1389,11 @@ let check_application ~check ~apply e ctx token term type_
            before checking the suffix, then retain the written order. *)
         let term = build term earlier in
         let suffix = checked tail in
-        App (App (term, checked step), suffix)
+        Core.App (Core.App (term, checked step), suffix)
     | [ operand ] ->
         (* Classification may force a type even without another operand. *)
         ignore (waits operand);
-        App (term, checked operand)
+        Core.App (term, checked operand)
     | operands ->
         let prepared = prepare operands in
         finish term prepared [@nontail]
@@ -1289,26 +1407,26 @@ let check_application ~check ~apply e ctx token term type_
      that waited for it. *)
   let result_between term operands type_ =
     let prepared = prepare operands in
-    let hole = Def Core.erased in
+    let hole = Core.Def Core.erased in
     let applied = check_implicit e ctx token hole type_ expected in
     (* The comparison can give a blocked family its head. Retry its earlier
        equations before checking the operand that needs the family. *)
     if Core.postponed e.core <> [] && has_delayed_clauses prepared then
-      finish_declaration ~defer:true e (Core.meta_count e.core);
+      Metas.finish_declaration ~defer:true e (Core.meta_count e.core);
     let rec hidden term arguments =
       if term == hole then arguments
       else
         match term with
-        | App (fn, argument) -> hidden fn (argument :: arguments)
-        | _ -> raise (Internal "implicit arguments")
+        | Core.App (fn, argument) -> hidden fn (argument :: arguments)
+        | _ -> raise (Core.Internal "implicit arguments")
     in
     List.fold_left
-      (fun term argument -> App (term, argument))
+      (fun term argument -> Core.App (term, argument))
       (finish term prepared) (hidden applied [])
   in
   (* [r .π] is a projection, not an operand. *)
-  let operand (argument : argument) =
-    match argument.arg_tree with
+  let operand (argument : Operators.argument) =
+    match argument.Operators.arg_tree with
     | Mixfix.Leaf { form = Parse.Dot _; _ } -> false
     | _ -> true
   in
@@ -1316,23 +1434,23 @@ let check_application ~check ~apply e ctx token term type_
      among the arguments of a metavariable may be gone once it is solved, as
      the level of a datatype in the result is; then the value decides. *)
   let uses = Core.telescope_uses type_ arguments in
-  let depends binder domain (closure : closure) =
+  let depends binder domain (closure : Core.closure) =
     let semantic () =
-      mentions e
-        (bind e ctx "" binder domain)
+      Session.mentions e
+        (Session.bind e ctx "" binder domain)
         ctx.level
-        (Core.instantiate e.core closure (VRigid (ctx.level, [])))
+        (Core.instantiate e.core closure (Core.VRigid (ctx.level, [])))
     in
-    match Core.indexed_occurrence uses closure.body with
-    | Absent -> false
-    | Rigid_use -> true
-    | Under_meta -> semantic ()
-    | Unindexed ->
+    match Core.indexed_occurrence uses closure.Core.body with
+    | Core.Absent -> false
+    | Core.Rigid_use -> true
+    | Core.Under_meta -> semantic ()
+    | Core.Unindexed ->
         Core.free_in 0 closure.body
         && (Core.free_rigidly 0 closure.body || semantic ())
   in
   let is_overloaded = function
-    | Some (Constructors (_ :: _ :: _)) -> true
+    | Some (Session.Constructors (_ :: _ :: _)) -> true
     | _ -> false
   in
   let rec overloaded ~bare = function
@@ -1343,8 +1461,8 @@ let check_application ~check ~apply e ctx token term type_
     | Mixfix.Section_ends (name, origin, _, _)
     | Mixfix.Section_holes (name, origin, _, _) ->
         let scope =
-          if qualified_operator origin then qualifier e origin
-          else if lookup ctx name < 0 then Some e.scope
+          if Operators.qualified_operator origin then Session.qualifier e origin
+          else if Context.lookup ctx name < 0 then Some e.scope
           else None
         in
         is_overloaded
@@ -1354,47 +1472,49 @@ let check_application ~check ~apply e ctx token term type_
                  (Scope.find scope name)))
     | Mixfix.Leaf atom -> (
         match atom.form with
-        | Parse.Paren inner -> overloaded ~bare (tree_of e ctx inner)
+        | Parse.Paren inner -> overloaded ~bare (Operators.tree_of e ctx inner)
         | Parse.Ident ->
             let entity = operand_entity atom in
             (bare && is_overloaded entity) || overloaded_field entity
         | _ -> false)
   in
   let has_lambda argument =
-    match argument.arg_tree with
+    match argument.Operators.arg_tree with
     | Mixfix.Leaf atom -> written_function atom || clause_lambda atom
     | _ -> false
   in
   let has_clauses = function
-    | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
+    | { Operators.arg_tree = Mixfix.Leaf atom; Operators.arg_checker = None; _ }
+      ->
         clause_lambda atom
     | _ -> false
   in
   let function_result =
     match expected with
-    | VPi ({ visibility = Explicit; _ }, _, _) -> true
+    | Core.VPi ({ Core.visibility = Core.Explicit; _ }, _, _) -> true
     | _ -> false
   in
   (* A shared datatype head pins the carrier without predicting the codomain. *)
   let constrain_function_domain result =
     match (result, expected) with
-    | VPi (given, input, _), VPi (wanted, expected_input, _)
-      when given.visibility = Explicit
-           && wanted.visibility = Explicit
+    | Core.VPi (given, input, _), Core.VPi (wanted, expected_input, _)
+      when given.Core.visibility = Core.Explicit
+           && wanted.Core.visibility = Core.Explicit
            && given.irrelevant = wanted.irrelevant -> (
         match (Core.force e.core input, Core.force e.core expected_input) with
-        | (VDef (id, _) as input), (VDef (expected_id, _) as expected_input)
-          when id = expected_id && datatype_of e id <> None ->
-            unify e ctx token input expected_input
+        | ( (Core.VDef (id, _) as input),
+            (Core.VDef (expected_id, _) as expected_input) )
+          when id = expected_id && Session.datatype_of e id <> None ->
+            Session.unify e ctx token input expected_input
         | _ -> ())
     | _ -> ()
   in
   let rec returns_type level type_ =
     match Core.force e.core type_ with
-    | VPi (_, _, closure) ->
+    | Core.VPi (_, _, closure) ->
         returns_type (level + 1)
-          (Core.instantiate e.core closure (VRigid (level, [])))
-    | VSort _ -> true
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+    | Core.VSort _ -> true
     | _ -> false
   in
   (* In [combine _ ... (pass λ { ... })], the result can fix the
@@ -1403,16 +1523,17 @@ let check_application ~check ~apply e ctx token term type_
   let map_before_clauses =
     match arguments with
     | {
-        arg_tree = Mixfix.Leaf { form = Parse.Underscore; _ };
-        arg_visibility = Explicit;
-        arg_checker = None;
+        Operators.arg_tree = Mixfix.Leaf { form = Parse.Underscore; _ };
+        Operators.arg_visibility = Core.Explicit;
+        Operators.arg_checker = None;
         _;
       }
       :: rest ->
         let rec last = function
           | [] -> false
           | [ argument ] ->
-              argument.arg_checker = None && clausal_operand argument.arg_tree
+              argument.Operators.arg_checker = None
+              && clausal_operand argument.arg_tree
           | _ :: tail ->
               Core.tick e.core;
               last tail
@@ -1423,23 +1544,29 @@ let check_application ~check ~apply e ctx token term type_
   (* In an indexed eliminator the result can fix the motive of the
      following lambda. Avoid specializing that lambda while consuming an
      explicit index which precedes the hidden family. *)
-  let index_before_family (argument : argument) (closure : closure) =
-    match argument.arg_tree with
+  let index_before_family (argument : Operators.argument)
+      (closure : Core.closure) =
+    match argument.Operators.arg_tree with
     | Mixfix.Leaf { form = Parse.Underscore; _ }
       when function_result && Options.cubical e.options <> `None -> (
-        match closure.body with
-        | Pi ({ visibility = Implicit; _ }, Pi _, _)
-        | Pi
-            ( { visibility = Explicit; _ },
+        match closure.Core.body with
+        | Core.Pi ({ Core.visibility = Core.Implicit; _ }, Core.Pi _, _)
+        | Core.Pi
+            ( { Core.visibility = Core.Explicit; _ },
               _,
-              Pi ({ visibility = Implicit; _ }, Pi _, _) ) ->
+              Core.Pi ({ Core.visibility = Core.Implicit; _ }, Core.Pi _, _) )
+          ->
             true
         | _ -> false)
     | _ -> false
   in
   let absurd_later =
     List.exists (function
-      | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
+      | {
+          Operators.arg_tree = Mixfix.Leaf atom;
+          Operators.arg_checker = None;
+          _;
+        } ->
           absurd_function atom
       | _ -> false)
   in
@@ -1449,17 +1576,21 @@ let check_application ~check ~apply e ctx token term type_
   let supplies_relation operands producer =
     let rec relation visibility level type_ =
       match Core.force e.core type_ with
-      | VPi (binder, _, body)
-        when binder.visibility = visibility && level < ctx.level + 2 ->
+      | Core.VPi (binder, _, body)
+        when binder.Core.visibility = visibility && level < ctx.level + 2 ->
           relation visibility (level + 1)
-            (Core.instantiate e.core body (VRigid (level, [])))
-      | VPi (binder, domain, _)
-        when visibility = Implicit
-             && binder.visibility = Explicit
+            (Core.instantiate e.core body (Core.VRigid (level, [])))
+      | Core.VPi (binder, domain, _)
+        when visibility = Core.Implicit
+             && binder.Core.visibility = Core.Explicit
              && level = ctx.level + 2 ->
-          relation Explicit level domain
-      | VFlex (id, EApp (VRigid (y, [])) :: EApp (VRigid (x, [])) :: _)
-        when visibility = Explicit
+          relation Core.Explicit level domain
+      | Core.VFlex
+          ( id,
+            Core.EApp (Core.VRigid (y, []))
+            :: Core.EApp (Core.VRigid (x, []))
+            :: _ )
+        when visibility = Core.Explicit
              && level = ctx.level + 2
              && x = ctx.level
              && y = ctx.level + 1 ->
@@ -1468,13 +1599,13 @@ let check_application ~check ~apply e ctx token term type_
     in
     match operands with
     | Waiting
-        ( { arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ },
-          (VPi ({ visibility = Implicit; _ }, _, _) as consumer),
+        ( { Operators.arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ },
+          (Core.VPi ({ Core.visibility = Core.Implicit; _ }, _, _) as consumer),
           false,
           false )
       :: _ ->
-        let family = relation Implicit ctx.level consumer in
-        family >= 0 && relation Explicit ctx.level producer = family
+        let family = relation Core.Implicit ctx.level consumer in
+        family >= 0 && relation Core.Explicit ctx.level producer = family
     | _ -> false
   in
   (* In [whisker (proof p x) f], the proof is checked under an inserted
@@ -1485,18 +1616,18 @@ let check_application ~check ~apply e ctx token term type_
     match (operands, producer) with
     | ( Waiting
           ( {
-              arg_tree = Mixfix.Leaf { form = Parse.Paren _; _ };
-              arg_checker = None;
-              arg_binders = [];
+              Operators.arg_tree = Mixfix.Leaf { form = Parse.Paren _; _ };
+              Operators.arg_checker = None;
+              Operators.arg_binders = [];
               _;
             },
-            VPi ({ visibility = Implicit; _ }, hidden, _),
+            Core.VPi ({ Core.visibility = Core.Implicit; _ }, hidden, _),
             false,
             false )
         :: _,
-        VPi ({ visibility = Explicit; _ }, input, _) ) -> (
+        Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) ) -> (
         match (Core.force e.core hidden, Core.force e.core input) with
-        | VFlex (a, _), VFlex (b, _) when a = b ->
+        | Core.VFlex (a, _), Core.VFlex (b, _) when a = b ->
             Core.convertible e.core ctx.level hidden input
         | _ -> false)
     | _ -> false
@@ -1506,88 +1637,97 @@ let check_application ~check ~apply e ctx token term type_
      Compare at a fresh point without solving the unknown domain. *)
   let supplies_domain domain family =
     match Core.force e.core domain with
-    | VPi ({ visibility = Explicit; _ }, input, _) ->
-        let point = VRigid (ctx.level + 1, []) in
+    | Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) ->
+        let point = Core.VRigid (ctx.level + 1, []) in
         Core.convertible e.core (ctx.level + 2) input
           (Core.apply e.core family point)
     | _ -> false
   in
   let rec plan term applied_family defer_functions type_
-      (arguments : argument list) operands =
+      (arguments : Operators.argument list) operands =
     match (Core.force e.core type_, arguments) with
-    | ( VPi (binder, domain, ({ body = Pi (next, input, _); _ } as closure)),
+    | ( Core.VPi
+          ( binder,
+            domain,
+            ({ Core.body = Core.Pi (next, input, _); _ } as closure) ),
         family :: proof :: rest )
       when Options.cubical e.options <> `None
-           && binder.visibility = Explicit
-           && next.visibility = Explicit
+           && binder.Core.visibility = Core.Explicit
+           && next.Core.visibility = Core.Explicit
            && (not
                  (binder.erased || binder.irrelevant || next.erased
                 || next.irrelevant))
-           && family.arg_visibility = Explicit
-           && proof.arg_visibility = Explicit
+           && family.Operators.arg_visibility = Core.Explicit
+           && proof.Operators.arg_visibility = Core.Explicit
            && family.arg_name = None && proof.arg_name = None
            && has_lambda family && operand proof
            && (not (has_lambda proof))
            && unknown_domain ctx.level domain
            &&
            let path =
-             Core.eval e.core (VRigid (ctx.level, []) :: closure.env) input
+             Core.eval e.core
+               (Core.VRigid (ctx.level, []) :: closure.Core.env)
+               input
            in
-           match path_type e path with
+           match Session.path_type e path with
            | Some (_, line, _, _) ->
                (returns_type ctx.level domain || supplies_domain domain line)
                && not
                     (Core.free_in 0 input
-                    && mentions e (bind e ctx "" binder domain) ctx.level path)
+                    && Session.mentions e
+                         (Session.bind e ctx "" binder domain)
+                         ctx.level path)
            | None -> false ->
         (* In [subst (λ p → ...) q], the path [q] can determine whether
            [p i] is interval application. Its domain is independent of
            the family. Check it first, but apply in source order. *)
         let input =
-          Core.eval e.core (VDef (Core.erased, []) :: closure.env) input
+          Core.eval e.core (Core.VDef (Core.erased, []) :: closure.env) input
         in
         let path = check e ctx proof input in
         (* Inferring the path through a square can leave equations waiting
            on its faces. Retry them before classifying the motive's binder. *)
         if Core.postponed e.core <> [] && unknown_domain ctx.level domain then
-          finish_declaration ~defer:true e (Core.meta_count e.core);
+          Metas.finish_declaration ~defer:true e (Core.meta_count e.core);
         let motive = check e ctx family domain in
-        let next = Core.instantiate e.core closure (eval e ctx motive) in
-        let result = instantiate_pi e next (eval e ctx path) in
+        let next =
+          Core.instantiate e.core closure (Session.eval e ctx motive)
+        in
+        let result = Session.instantiate_pi e next (Session.eval e ctx path) in
         plan term applied_family defer_functions result rest
           (Ready path :: Ready motive :: operands)
-    | VPi (binder, domain, closure), [ argument ]
-      when binder.visibility = Explicit
+    | Core.VPi (binder, domain, closure), [ argument ]
+      when binder.Core.visibility = Core.Explicit
            && (not (binder.irrelevant || binder.erased))
-           && argument.arg_visibility = Explicit
+           && argument.Operators.arg_visibility = Core.Explicit
            && argument.arg_name = None && argument.arg_binders = []
            && argument.arg_checker = None
            && operand argument
            && supplies_hidden_input operands domain ->
         check_final term applied_family defer_functions operands argument domain
           closure
-    | VPi (binder, domain, closure), argument :: rest
-      when binder.visibility = argument.arg_visibility
+    | Core.VPi (binder, domain, closure), argument :: rest
+      when binder.Core.visibility = argument.Operators.arg_visibility
            && (match argument.arg_name with
               | None -> true
               | Some name -> String.equal name binder.name)
            && operand argument
            && not (depends binder domain closure) ->
         plan term applied_family defer_functions
-          (Core.instantiate e.core closure (VDef (Core.erased, [])))
+          (Core.instantiate e.core closure (Core.VDef (Core.erased, [])))
           rest
           (Waiting (argument, domain, binder.irrelevant, binder.erased)
           :: operands)
-    | ( VPi (binder, domain, closure),
+    | ( Core.VPi (binder, domain, closure),
         ({
-           arg_visibility = Explicit;
-           arg_name = None;
-           arg_tree = Mixfix.Leaf { form = Parse.Ident; first; last };
-           arg_binders = [];
-           arg_checker = None;
+           Operators.arg_visibility = Core.Explicit;
+           Operators.arg_name = None;
+           Operators.arg_tree = Mixfix.Leaf { form = Parse.Ident; first; last };
+           Operators.arg_binders = [];
+           Operators.arg_checker = None;
          } as argument)
         :: [] )
-      when binder.visibility = Explicit
+      when binder.Core.visibility = Core.Explicit
            && (not binder.irrelevant)
            && (((not binder.erased) && supplies_relation operands domain)
               || first = last
@@ -1595,35 +1735,37 @@ let check_application ~check ~apply e ctx token term type_
                       (function
                         | Waiting _ as operand -> waits operand | _ -> false)
                       operands
-                 && lookup ctx (text e first) >= 0) ->
+                 && Context.lookup ctx (Session.text e first) >= 0) ->
         (* The final name can determine the domains of earlier functions
            even when the result type depends on its value. *)
         check_final term applied_family defer_functions operands argument domain
           closure
-    | VPi (binder, domain, closure), argument :: (_ :: _ as rest)
+    | Core.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when map_before_clauses
-           && binder.visibility = Explicit
+           && binder.Core.visibility = Core.Explicit
            && (not (binder.erased || binder.irrelevant))
-           && argument.arg_visibility = Explicit
+           && argument.Operators.arg_visibility = Core.Explicit
            && argument.arg_name = None
            && argument.arg_checker = None
            && operand argument
            && not (clausal_operand argument.arg_tree) ->
         let argument = check e ctx argument domain in
-        let result = Core.instantiate e.core closure (eval e ctx argument) in
+        let result =
+          Core.instantiate e.core closure (Session.eval e ctx argument)
+        in
         plan term applied_family defer_functions result rest
           (Ready argument :: operands)
-    | ( VPi (binder, domain, closure),
+    | ( Core.VPi (binder, domain, closure),
         ({
-           arg_visibility = Explicit;
-           arg_name = None;
-           arg_tree;
-           arg_binders = [];
-           arg_checker = None;
+           Operators.arg_visibility = Core.Explicit;
+           Operators.arg_name = None;
+           Operators.arg_tree;
+           Operators.arg_binders = [];
+           Operators.arg_checker = None;
            _;
          } as argument)
         :: rest )
-      when binder.visibility = Explicit
+      when binder.Core.visibility = Core.Explicit
            && (not binder.irrelevant)
            && ((returns_clauses arg_tree && unknown_domain ctx.level domain)
               || unknown_result ~through_explicit:false ctx.level domain
@@ -1638,7 +1780,7 @@ let check_application ~check ~apply e ctx token term type_
                 || List.exists
                      (fun argument ->
                        has_lambda argument
-                       || operand_kind argument.arg_tree <> `Other)
+                       || operand_kind argument.Operators.arg_tree <> `Other)
                      rest)
         in
         if
@@ -1649,10 +1791,12 @@ let check_application ~check ~apply e ctx token term type_
           (* A function such as [zip _,_ (λ f g p → …)] can need its result
              family before checking the lambda. Keep the earlier operands in
              the dependent types with checked placeholders. *)
-          let origin = tree_token e arg_tree in
+          let origin = Operators.tree_token e arg_tree in
           Core.set_origin e.core origin;
           let meta = Core.meta_count e.core in
-          let placeholder = eval e ctx (typed_meta e ctx origin domain) in
+          let placeholder =
+            Session.eval e ctx (Metas.typed_meta e ctx origin domain)
+          in
           let result = Core.instantiate e.core closure placeholder in
           let operands =
             Constrained (argument, domain, placeholder) :: operands
@@ -1665,25 +1809,28 @@ let check_application ~check ~apply e ctx token term type_
           | `Clauses | `Other ->
               plan term applied_family defer_functions result rest operands)
         else in_order term operands type_ arguments
-    | VPi (binder, domain, closure), ([] | { arg_visibility = Explicit; _ } :: _)
-      when binder.visibility = Implicit && binder.irrelevant ->
+    | ( Core.VPi (binder, domain, closure),
+        ([] | { Operators.arg_visibility = Core.Explicit; _ } :: _) )
+      when binder.Core.visibility = Core.Implicit && binder.irrelevant ->
         Core.set_origin e.core token;
         let evidence =
-          irrelevant_meta e ctx token ~erased:binder.erased domain
+          Metas.irrelevant_meta e ctx token ~erased:binder.erased domain
         in
         plan term applied_family defer_functions
-          (Core.instantiate e.core closure (eval e ctx evidence))
+          (Core.instantiate e.core closure (Session.eval e ctx evidence))
           arguments
           (Ready evidence :: operands)
-    | VPi (binder, domain, closure), ([] | { arg_visibility = Explicit; _ } :: _)
-      when binder.visibility = Implicit ->
+    | ( Core.VPi (binder, domain, closure),
+        ([] | { Operators.arg_visibility = Core.Explicit; _ } :: _) )
+      when binder.Core.visibility = Core.Implicit ->
         Core.set_origin e.core token;
-        let meta = omitted_meta e ctx token binder closure domain in
+        let meta = Metas.omitted_meta e ctx token binder closure domain in
         plan term applied_family defer_functions
-          (Core.instantiate e.core closure (eval e ctx meta))
+          (Core.instantiate e.core closure (Session.eval e ctx meta))
           arguments (Ready meta :: operands)
-    | VPi (binder, domain, closure), ([] | { arg_visibility = Explicit; _ } :: _)
-      when binder.visibility = Instance
+    | ( Core.VPi (binder, domain, closure),
+        ([] | { Operators.arg_visibility = Core.Explicit; _ } :: _) )
+      when binder.Core.visibility = Core.Instance
            && binder.irrelevant
            &&
            match arguments with
@@ -1692,23 +1839,23 @@ let check_application ~check ~apply e ctx token term type_
         let evidence = Instances.irrelevant_evidence e ctx token in
         plan term applied_family defer_functions
           (Core.instantiate e.core closure
-             (eval e ctx (App (Def Core.erased, evidence))))
+             (Session.eval e ctx (Core.App (Core.Def Core.erased, evidence))))
           arguments
           (Erased_instance (token, binder, domain, evidence) :: operands)
-    | ( VPi (binder, domain, closure),
-        ({ arg_visibility = Explicit; _ } as argument) :: _ )
-      when binder.visibility = Instance
+    | ( Core.VPi (binder, domain, closure),
+        ({ Operators.arg_visibility = Core.Explicit; _ } as argument) :: _ )
+      when binder.Core.visibility = Core.Instance
            && (not binder.irrelevant) && has_clauses argument ->
         (* The result can determine the family matched by a later lambda
            pattern. Keep planning after inserting the instance, so the
            lambda sees that family before it splits on a constructor. *)
         let term, next =
           insert_instance e ctx
-            (tree_token e argument.arg_tree)
+            (Operators.tree_token e argument.Operators.arg_tree)
             (build term operands) binder domain closure
         in
         plan term applied_family defer_functions next arguments []
-    | ((VPi _ | VFlex _) as result), [] ->
+    | ((Core.VPi _ | Core.VFlex _) as result), [] ->
         (* A metavariable can become a function with hidden arguments when
            its inputs are checked, as with [proj₁ p] for a pair of
            polymorphic functions. *)
@@ -1719,16 +1866,16 @@ let check_application ~check ~apply e ctx token term type_
            it is built. *)
         let term = build term operands in
         Sizes.subtype
-          ~value:(lazy (eval e ctx term))
+          ~value:(lazy (Session.eval e ctx term))
           e ctx token result expected;
         term
     | result, [] ->
         Sizes.subtype e ctx token (comparison_family e type_ result) expected;
         build term operands
-    | VPi (binder, domain, closure), argument :: (_ :: _ as rest)
+    | Core.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when (function_result || chain)
-           && binder.visibility = Explicit
-           && argument.arg_visibility = Explicit
+           && binder.Core.visibility = Core.Explicit
+           && argument.Operators.arg_visibility = Core.Explicit
            && Option.is_none argument.arg_name
            && (not binder.irrelevant) && operand argument
            && (returns_type ctx.level domain
@@ -1737,10 +1884,12 @@ let check_application ~check ~apply e ctx token term type_
            The resulting type can then guide the remaining proofs. *)
         let term = build term operands in
         let argument = check e ctx argument domain in
-        let result = Core.instantiate e.core closure (eval e ctx argument) in
-        plan (App (term, argument)) true defer_functions result rest []
-    | VPi (binder, domain, closure), argument :: rest
-      when binder.visibility = argument.arg_visibility
+        let result =
+          Core.instantiate e.core closure (Session.eval e ctx argument)
+        in
+        plan (Core.App (term, argument)) true defer_functions result rest []
+    | Core.VPi (binder, domain, closure), argument :: rest
+      when binder.Core.visibility = argument.Operators.arg_visibility
            && (match argument.arg_name with
               | None -> true
               | Some name -> String.equal name binder.name)
@@ -1748,38 +1897,48 @@ let check_application ~check ~apply e ctx token term type_
         (* A dependent argument is checked in place, so that a later absurd
            function can still wait for the result. *)
         let argument = check e ctx argument domain in
-        let result = Core.instantiate e.core closure (eval e ctx argument) in
+        let result =
+          Core.instantiate e.core closure (Session.eval e ctx argument)
+        in
         plan term applied_family defer_functions result rest
           (Ready argument :: operands)
-    | ( VPi ({ visibility = Explicit; _ }, _, _),
-        ({ arg_visibility = Explicit; _ } as index)
-        :: ({ arg_visibility = Implicit; _ } as hidden)
+    | ( Core.VPi ({ Core.visibility = Core.Explicit; _ }, _, _),
+        ({ Operators.arg_visibility = Core.Explicit; _ } as index)
+        :: ({ Operators.arg_visibility = Core.Implicit; _ } as hidden)
         :: (next :: _ as rest) )
-      when returns_clauses next.arg_tree ->
+      when returns_clauses next.Operators.arg_tree ->
         (* Consume the dependent index and written carrier before the
            result determines the source of the following map. *)
         let term, result =
           apply e ctx token (build term operands) type_ [ index; hidden ]
         in
         plan term applied_family defer_functions result rest []
-    | ( VPi ({ visibility = Implicit; _ }, _, _),
-        ({ arg_visibility = Implicit; _ } as argument) :: (next :: _ as rest) )
-    | ( VPi
-          ( { visibility = Explicit; _ },
+    | ( Core.VPi ({ Core.visibility = Core.Implicit; _ }, _, _),
+        ({ Operators.arg_visibility = Core.Implicit; _ } as argument)
+        :: (next :: _ as rest) )
+    | ( Core.VPi
+          ( { Core.visibility = Core.Explicit; _ },
             _,
-            { body = Pi ({ visibility = Instance; _ }, _, _); _ } ),
-        ({ arg_visibility = Explicit; arg_name = None; _ } as argument)
+            {
+              Core.body = Core.Pi ({ Core.visibility = Core.Instance; _ }, _, _);
+              _;
+            } ),
+        ({
+           Operators.arg_visibility = Core.Explicit;
+           Operators.arg_name = None;
+           _;
+         } as argument)
         :: (next :: _ as rest) )
       when has_clauses next
-           || returns_clauses next.arg_tree
+           || returns_clauses next.Operators.arg_tree
            ||
-           match (argument.arg_visibility, rest) with
-           | ( Implicit,
+           match (argument.Operators.arg_visibility, rest) with
+           | ( Core.Implicit,
                [
                  {
-                   arg_visibility = Explicit;
-                   arg_tree = Mixfix.Leaf atom;
-                   arg_checker = None;
+                   Operators.arg_visibility = Core.Explicit;
+                   Operators.arg_tree = Mixfix.Leaf atom;
+                   Operators.arg_checker = None;
                    _;
                  };
                ] ) ->
@@ -1798,7 +1957,9 @@ let check_application ~check ~apply e ctx token term type_
   and check_final term applied_family defer_functions operands argument domain
       closure =
     let argument = check e ctx argument domain in
-    let result = Core.instantiate e.core closure (eval e ctx argument) in
+    let result =
+      Core.instantiate e.core closure (Session.eval e ctx argument)
+    in
     plan term applied_family defer_functions result []
       (Ready argument :: operands)
   in
@@ -1808,31 +1969,33 @@ let check_application ~check ~apply e ctx token term type_
    Use only rigid datatype heads as evidence against a candidate. In
    particular, a result that depends on a constructor parameter may stay
    unknown until that constructor's term is actually checked. *)
-let constructor_from_arguments e ctx ids (arguments : argument list) =
+let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
   let datatype_head = function
-    | VDef (id, _) when datatype_of e id <> None -> id
+    | Core.VDef (id, _) when Session.datatype_of e id <> None -> id
     | _ -> -1
   in
   let rec operand_head level type_ =
-    match Core.force e.core type_ with
-    | VPi (binder, _, closure) when binder.visibility <> Explicit ->
+    match Core.force e.Session.core type_ with
+    | Core.VPi (binder, _, closure) when binder.Core.visibility <> Core.Explicit
+      ->
         Core.tick e.core;
         operand_head (level + 1)
-          (Core.instantiate e.core closure (VRigid (level, [])))
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
     | other -> datatype_head other
   in
   let named_head expr =
     let index =
-      if expr.Parse.first = expr.last then lookup ctx (text e expr.first)
+      if expr.Parse.first = expr.last then
+        Context.lookup ctx (Session.text e expr.first)
       else -1
     in
-    if index >= 0 then operand_head ctx.level (List.nth ctx.types index)
+    if index >= 0 then operand_head ctx.Context.level (List.nth ctx.types index)
     else
-      match Option.map alias_target (find_entity e expr) with
-      | Some (Global { id; prefix; _ }) ->
+      match Option.map Session.alias_target (Session.find_entity e expr) with
+      | Some (Session.Global { id; prefix; _ }) ->
           let _, type_ = global_reference e ctx id prefix in
           operand_head ctx.level type_
-      | Some (Generalizable index) when e.generalizing <> None ->
+      | Some (Session.Generalizable index) when e.generalizing <> None ->
           let _, type_ = e.hooks.generalize e index in
           operand_head ctx.level type_
       | _ -> -1
@@ -1849,14 +2012,14 @@ let constructor_from_arguments e ctx ids (arguments : argument list) =
         Core.tick e.core;
         match argument with
         | {
-         arg_visibility = Explicit;
-         arg_tree = Mixfix.Leaf atom;
-         arg_binders = [];
-         arg_checker = None;
+         Operators.arg_visibility = Core.Explicit;
+         Operators.arg_tree = Mixfix.Leaf atom;
+         Operators.arg_binders = [];
+         Operators.arg_checker = None;
          _;
         } ->
             Some (atom_head atom)
-        | { arg_visibility = Explicit; _ } -> Some (-1)
+        | { Operators.arg_visibility = Core.Explicit; _ } -> Some (-1)
         | _ -> None)
       arguments
   in
@@ -1866,10 +2029,10 @@ let constructor_from_arguments e ctx ids (arguments : argument list) =
     | actual :: rest -> (
         Core.tick e.core;
         match Core.force e.core type_ with
-        | VPi (binder, domain, closure) ->
-            if binder.visibility <> Explicit then
+        | Core.VPi (binder, domain, closure) ->
+            if binder.Core.visibility <> Core.Explicit then
               matches (level + 1) heads
-                (Core.instantiate e.core closure (VRigid (level, [])))
+                (Core.instantiate e.core closure (Core.VRigid (level, [])))
             else
               (actual < 0
               ||
@@ -1877,24 +2040,25 @@ let constructor_from_arguments e ctx ids (arguments : argument list) =
               expected < 0 || actual = expected)
               && (rest = []
                  || matches (level + 1) rest
-                      (Core.instantiate e.core closure (VRigid (level, []))))
+                      (Core.instantiate e.core closure
+                         (Core.VRigid (level, []))))
         | target -> (
             (* A path constructor can consume a visible interval after
                its fields. Keep that candidate until the expected
                datatype or another rigid operand selects the owner. *)
-            match path_type e target with
+            match Session.path_type e target with
             | Some (_, family, _, _) ->
-                (actual < 0 || builtin e "INTERVAL" = Some actual)
+                (actual < 0 || Session.builtin e "INTERVAL" = Some actual)
                 && (rest = []
                    || matches (level + 1) rest
-                        (Core.apply e.core family (VRigid (level, []))))
+                        (Core.apply e.core family (Core.VRigid (level, []))))
             | None -> false))
   in
   let rec choose selected = function
     | [] -> selected
     | id :: rest ->
         Core.tick e.core;
-        if matches ctx.level heads (Core.global e.core id).type_value then
+        if matches ctx.level heads (Core.global e.core id).Core.type_value then
           match selected with None -> choose (Some id) rest | Some _ -> None
         else choose selected rest
   in
@@ -1904,17 +2068,17 @@ let constructor_from_arguments e ctx ids (arguments : argument list) =
    point of the path family. The resulting head is only a candidate
    filter. The ordinary application check still verifies every endpoint. *)
 let rec constructor_result_head e level type_ =
-  Core.tick e.core;
+  Core.tick e.Session.core;
   match force_indexed_type e type_ with
-  | VPi (_, _, closure) ->
+  | Core.VPi (_, _, closure) ->
       constructor_result_head e (level + 1)
-        (Core.instantiate e.core closure (VRigid (level, [])))
-  | VDef (data, _) when datatype_of e data <> None -> Some data
-  | VDef _ as target -> (
-      match path_type e target with
+        (Core.instantiate e.core closure (Core.VRigid (level, [])))
+  | Core.VDef (data, _) when Session.datatype_of e data <> None -> Some data
+  | Core.VDef _ as target -> (
+      match Session.path_type e target with
       | Some (_, family, _, _) ->
           constructor_result_head e (level + 1)
-            (Core.apply e.core family (VRigid (level, [])))
+            (Core.apply e.core family (Core.VRigid (level, [])))
       | None -> None)
   | _ -> None
 
@@ -1923,37 +2087,43 @@ let rec constructor_result_head e level type_ =
 let postpone_constructor e ctx token ~use ids arguments expected =
   let no_instance_arguments id =
     let rec fields parameters type_ =
-      Core.tick e.core;
+      Core.tick e.Session.core;
       match type_ with
-      | Pi (_, _, rest) when parameters > 0 -> fields (parameters - 1) rest
-      | Pi ({ visibility = Instance; _ }, _, _) -> false
-      | Pi ({ visibility = Implicit; _ }, _, rest) -> fields 0 rest
-      | Pi (_, _, rest) when arguments <> [] -> fields 0 rest
+      | Core.Pi (_, _, rest) when parameters > 0 -> fields (parameters - 1) rest
+      | Core.Pi ({ Core.visibility = Core.Instance; _ }, _, _) -> false
+      | Core.Pi ({ Core.visibility = Core.Implicit; _ }, _, rest) ->
+          fields 0 rest
+      | Core.Pi (_, _, rest) when arguments <> [] -> fields 0 rest
       | _ -> true
     in
-    let constructor = constructor_of e id in
-    fields constructor.parameters (Core.global e.core id).type_
+    let constructor = Session.constructor_of e id in
+    fields constructor.Core.parameters (Core.global e.core id).Core.type_
   in
   if
     not
-      (List.for_all (fun arg -> Option.is_none arg.arg_checker) arguments
+      (List.for_all
+         (fun arg -> Option.is_none arg.Operators.arg_checker)
+         arguments
       && List.for_all no_instance_arguments ids)
-  then fail e token "ambiguous constructor: the expected type is not yet known";
+  then
+    Session.fail e token
+      "ambiguous constructor: the expected type is not yet known";
   let operands =
     match arguments with
-    | [] -> Bare_constructor use
+    | [] -> Session.Bare_constructor use
     | arguments ->
-        Written_constructor
+        Session.Written_constructor
           {
             use;
             operands =
               List.map
                 (fun argument ->
                   {
-                    constructor_visibility = argument.arg_visibility;
-                    constructor_name = argument.arg_name;
-                    constructor_tree = argument.arg_tree;
-                    constructor_binders = argument.arg_binders;
+                    Session.constructor_visibility =
+                      argument.Operators.arg_visibility;
+                    Session.constructor_name = argument.arg_name;
+                    Session.constructor_tree = argument.arg_tree;
+                    Session.constructor_binders = argument.arg_binders;
                   })
                 arguments;
             operand_scope = e.scope;
@@ -1965,16 +2135,16 @@ let postpone_constructor e ctx token ~use ids arguments expected =
   in
   Core.set_origin e.core token;
   let constructor_meta = Core.meta_count e.core in
-  let term = typed_meta e ctx token expected in
+  let term = Metas.typed_meta e ctx token expected in
   e.constructor_obligations <-
     {
-      constructor_ctx = ctx;
-      constructor_meta;
-      constructor_placeholder = eval e ctx term;
-      constructor_type = expected;
-      constructor_token = token;
-      constructor_candidates = ids;
-      constructor_operands = operands;
+      Session.constructor_ctx = ctx;
+      Session.constructor_meta;
+      Session.constructor_placeholder = Session.eval e ctx term;
+      Session.constructor_type = expected;
+      Session.constructor_token = token;
+      Session.constructor_candidates = ids;
+      Session.constructor_operands = operands;
     }
     :: e.constructor_obligations;
   term
@@ -1998,12 +2168,13 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
     | _ -> clause_lambda expr
   in
   let clause_operand = function
-    | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
+    | { Operators.arg_tree = Mixfix.Leaf atom; Operators.arg_checker = None; _ }
+      ->
         needs_result atom
     | _ -> false
   in
   let check_id id parameters =
-    warn_constructor_use e use ids id;
+    Session.warn_constructor_use e use ids id;
     let fixed, arguments = written_parameters ~check e ctx token id arguments in
     let parameters =
       match fixed with
@@ -2022,10 +2193,10 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
         arguments
     in
     if List.exists clause_operand arguments then
-      check_application ~check ~apply e ctx token (Con id) type_ arguments
+      check_application ~check ~apply e ctx token (Core.Con id) type_ arguments
         expected
     else
-      let term, type_ = apply e ctx token (Con id) type_ arguments in
+      let term, type_ = apply e ctx token (Core.Con id) type_ arguments in
       check_implicit e ctx token term type_ expected
   in
   let choose message = function
@@ -2033,13 +2204,13 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
     | candidates -> (
         match constructor_from_arguments e ctx candidates arguments with
         | Some id -> id
-        | None -> fail e token message)
+        | None -> Session.fail e token message)
   in
   let of_datatype data =
     List.filter
       (fun id ->
-        Core.tick e.core;
-        (constructor_of e id).datatype = data)
+        Core.tick e.Session.core;
+        (Session.constructor_of e id).Core.datatype = data)
       ids
   in
   let known_candidates data =
@@ -2048,17 +2219,18 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
     | _ -> (
         match of_datatype data with
         | [] ->
-            fail e token
-              ("no constructor of this name builds " ^ show e ctx expected)
+            Session.fail e token
+              ("no constructor of this name builds "
+              ^ Session.show e ctx expected)
         | candidates -> candidates)
   in
   match Core.force e.core expected with
-  | VDef (data, spine) when datatype_of e data <> None ->
+  | Core.VDef (data, spine) when Session.datatype_of e data <> None ->
       let id = choose "ambiguous constructor" (known_candidates data) in
-      let info = constructor_of e id in
+      let info = Session.constructor_of e id in
       let parameters =
-        if info.datatype = data then
-          take info.parameters (arguments_of_spine spine)
+        if info.Core.datatype = data then
+          Context.take info.parameters (Session.arguments_of_spine spine)
         else []
       in
       check_id id parameters
@@ -2066,7 +2238,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
       match ids with
       | [ id ] -> check_id id []
       | _ -> (
-          match constructor_result_head e ctx.level type_ with
+          match constructor_result_head e ctx.Context.level type_ with
           | Some data ->
               check_id
                 (choose "ambiguous constructor" (known_candidates data))
@@ -2079,16 +2251,18 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
               | Some id -> check_id id []
               | None
                 when match type_ with
-                     | VFlex _ | VPi _ -> true
-                     | VBlocked (_, _, blocker) -> blocker >= 0
-                     | _ -> Option.is_some (path_type e type_) ->
+                     | Core.VFlex _ | Core.VPi _ -> true
+                     | Core.VBlocked (_, _, blocker) -> blocker >= 0
+                     | _ -> Option.is_some (Session.path_type e type_) ->
                   postpone_constructor e ctx token ~use ids arguments expected
               | None ->
-                  fail e token
+                  Session.fail e token
                     "ambiguous constructor: the expected type is not yet known")
           ))
 
-type record_value = Written_field of Parse.expr | Module_field of int * entity
+type record_value =
+  | Written_field of Parse.expr
+  | Module_field of int * Session.entity
 
 (* A record can be selected by its written field names when its type is
    missing. Search the current lexical scope, including qualified names.
@@ -2099,24 +2273,24 @@ let records_with_fields e fields =
     let rec find token index =
       index < Array.length projections
       &&
-      (Core.tick e.core;
+      (Core.tick e.Session.core;
        let projection = Core.global e.core projections.(index) in
-       Lex.matches e.tokens token (Core.short_name projection.name)
+       Lex.matches e.tokens token (Core.short_name projection.Core.name)
        || find token (index + 1))
     in
     List.for_all (fun (field, _) -> find field 0) fields
   in
   let matching id =
-    match record_origin e id with
+    match Session.record_origin e id with
     | None -> false
     | Some record -> (
-        match datatype_of e record with
-        | Some info -> matches info.projections
-        | None -> raise (Internal "record origin"))
+        match Session.datatype_of e record with
+        | Some info -> matches info.Core.projections
+        | None -> raise (Core.Internal "record origin"))
   in
   let candidates = ref [] in
   let rec consider = function
-    | Global { id; prefix; _ } -> (
+    | Session.Global { id; prefix; _ } -> (
         let same (other, _) = Int.equal other id in
         match List.find_opt same !candidates with
         | Some (_, captured) ->
@@ -2125,7 +2299,7 @@ let records_with_fields e fields =
                 (id, prefix)
                 :: List.filter (fun entry -> not (same entry)) !candidates
         | None -> if matching id then candidates := (id, prefix) :: !candidates)
-    | Ambiguous entities ->
+    | Session.Ambiguous entities ->
         List.iter
           (fun entity ->
             Core.tick e.core;
@@ -2155,20 +2329,22 @@ let records_with_fields e fields =
 let infer_record_type e ctx token (id, prefix) =
   let head, type_ = global_reference e ctx id prefix in
   let rec parameters value type_ =
-    match Core.force e.core type_ with
-    | VPi (binder, domain, closure)
-      when (not binder.irrelevant) && binder.visibility <> Instance ->
-        let argument = eval e ctx (typed_meta e ctx token domain) in
+    match Core.force e.Session.core type_ with
+    | Core.VPi (binder, domain, closure)
+      when (not binder.Core.irrelevant) && binder.visibility <> Core.Instance ->
+        let argument =
+          Session.eval e ctx (Metas.typed_meta e ctx token domain)
+        in
         parameters
           (Core.apply e.core value argument)
           (Core.instantiate e.core closure argument)
-    | VPi _ ->
-        unsupported e token
+    | Core.VPi _ ->
+        Session.unsupported e token
           "inferring an instance or irrelevant record parameter"
-    | VSort _ -> value
-    | _ -> raise (Internal "record type parameter telescope")
+    | Core.VSort _ -> value
+    | _ -> raise (Core.Internal "record type parameter telescope")
   in
-  parameters (eval e ctx head) type_
+  parameters (Session.eval e ctx head) type_
 
 (* Agda scope checks an expression that it then ignores: the right-hand side
    of an absurd clause, or the value of a field that the record does not
@@ -2180,28 +2356,28 @@ let infer_record_type e ctx token (id, prefix) =
 let scope_only e ctx bound (expr : Parse.expr) =
   let scoped scope token spelling =
     match Scope.find scope spelling with
-    | Some { entity = Ambiguous _; _ } -> false
+    | Some { entity = Session.Ambiguous _; _ } -> false
     | Some _ -> true
     | None -> (
-        match suffixed_sort scope spelling with
-        | Some (Suffixed_sort _) -> true
-        | Some Ambiguous_sort -> false
-        | None -> fail e token ("not in scope: " ^ spelling))
+        match Session.suffixed_sort scope spelling with
+        | Some (Session.Suffixed_sort _) -> true
+        | Some Session.Ambiguous_sort -> false
+        | None -> Session.fail e token ("not in scope: " ^ spelling))
   in
   let rec expression bound (expr : Parse.expr) =
-    Core.tick e.core;
+    Core.tick e.Session.core;
     match expr.form with
     | Parse.Ident when expr.first = expr.last ->
-        let spelling = text e expr.first in
-        lookup ctx spelling >= 0
+        let spelling = Session.text e expr.first in
+        Context.lookup ctx spelling >= 0
         || List.mem spelling bound
         || scoped e.scope expr.first spelling
     | Parse.Ident -> (
-        match qualifier e expr with
-        | Some scope -> scoped scope expr.first (text e expr.last)
+        match Session.qualifier e expr with
+        | Some scope -> scoped scope expr.first (Session.text e expr.last)
         | None ->
-            fail e expr.first ("not in scope: " ^ Parse.name_text e.tokens expr)
-        )
+            Session.fail e expr.first
+              ("not in scope: " ^ Parse.name_text e.tokens expr))
     | Parse.Literal | Parse.Float | Parse.Question | Parse.Underscore
     | Parse.Absurd_lambda _ ->
         true
@@ -2210,7 +2386,7 @@ let scope_only e ctx bound (expr : Parse.expr) =
     | Parse.Double_braces inner
     | Parse.Named (_, inner) ->
         expression bound inner
-    | Parse.Raw_app _ -> tree bound (tree_of e ctx expr)
+    | Parse.Raw_app _ -> tree bound (Operators.tree_of e ctx expr)
     | Parse.Arrow (domain, codomain) | Parse.Erased_arrow (_, domain, codomain)
       ->
         expression bound domain && expression bound codomain
@@ -2234,7 +2410,7 @@ let scope_only e ctx bound (expr : Parse.expr) =
         && Option.is_none binding.tactic
         && Option.is_none binding.local
         && Option.fold ~none:true ~some:(expression bound) binding.type_
-        && binders (List.map (text e) binding.names @ bound) rest body
+        && binders (List.map (Session.text e) binding.names @ bound) rest body
   and tree bound = function
     | Mixfix.Leaf atom -> expression bound atom
     | Mixfix.Apply (head, arguments) ->
@@ -2272,8 +2448,8 @@ let index_record_fields e fields =
     if List.length fields < 32 then Short_fields (ref fields)
     else
       let add index (name_token, value) =
-        Core.tick e.core;
-        let spelling = text e name_token in
+        Core.tick e.Session.core;
+        let spelling = Session.text e name_token in
         match Scope.Names.find_opt spelling index with
         | Some field ->
             field.later <- (name_token, value) :: field.later;
@@ -2292,7 +2468,7 @@ let consume_record_field e fields spelling =
   | Short_fields remaining -> (
       match
         List.partition
-          (fun (token, _) -> Lex.matches e.tokens token spelling)
+          (fun (token, _) -> Lex.matches e.Session.tokens token spelling)
           !remaining
       with
       | [], _ -> None
@@ -2316,7 +2492,7 @@ let unknown_record_fields e fields =
   | Indexed_fields index ->
       Scope.Names.fold
         (fun _ field unknown ->
-          Core.tick e.core;
+          Core.tick e.Session.core;
           if field.used then unknown
           else ((field.name_token, field.value) :: field.later) @ unknown)
         index []
@@ -2326,7 +2502,7 @@ let field_list e tokens =
   let names =
     List.fold_left
       (fun names token ->
-        let name = text e token in
+        let name = Session.text e token in
         if List.mem name names then names else name :: names)
       [] tokens
   in
@@ -2347,13 +2523,13 @@ let check_unused_record_fields e ctx (expr : Parse.expr) fields ~record ~missing
   List.iter
     (fun (token, value) ->
       if not (scope_only e ctx [] value) then
-        unsupported e token "an ignored record field value of this form")
+        Session.unsupported e token "an ignored record field value of this form")
     (repeated @ unknown);
   if repeated <> [] then
-    warn e expr.first DuplicateFields
+    Session.warn e expr.first DuplicateFields
       ("Duplicate " ^ field_list e (List.map fst repeated) ^ " in record");
   if unknown <> [] then
-    warn e expr.first TooManyFields
+    Session.warn e expr.first TooManyFields
       ("The record type " ^ record ^ " does not have the "
       ^ field_list e (List.map fst unknown)
       ^
@@ -2370,17 +2546,21 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
     let rec find found = function
       | [] -> found
       | (token, scope) :: rest -> (
-          Core.tick e.core;
+          Core.tick e.Session.core;
           match Scope.find scope name with
-          | None | Some { entity = Ambiguous _ | Constructors (_ :: _ :: _); _ }
-            ->
+          | None
+          | Some
+              {
+                entity = Session.Ambiguous _ | Session.Constructors (_ :: _ :: _);
+                _;
+              } ->
               find found rest
           | Some { entity; _ } -> (
               match found with
               | None -> find (Some (Module_field (token, entity))) rest
               | Some _ ->
-                  fail e token ("ambiguous record field from modules: " ^ name))
-          )
+                  Session.fail e token
+                    ("ambiguous record field from modules: " ^ name)))
     in
     find None modules
   in
@@ -2388,41 +2568,48 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
     | Written_field value -> check e ctx value domain
     | Module_field (token, member) -> check_member e ctx token member domain
   in
-  let missing_field (binder : binder) closure projection domain =
-    match (inherit_field, binder.visibility) with
-    | Some inherited, Explicit -> inherited projection domain
-    | _, Instance -> Instances.resolve_binder e ctx expr.first binder domain
+  let missing_field (binder : Core.binder) closure projection domain =
+    match (inherit_field, binder.Core.visibility) with
+    | Some inherited, Core.Explicit -> inherited projection domain
+    | _, Core.Instance ->
+        Instances.resolve_binder e ctx expr.first binder domain
     | _ ->
         (* A field's tactic solves it, as for an omitted argument. *)
         Core.set_origin e.core expr.first;
-        omitted_meta e ctx expr.first binder closure domain
+        Metas.omitted_meta e ctx expr.first binder closure domain
   in
   match Core.force e.core expected with
-  | VDef (data, spine) -> (
-      match datatype_of e data with
-      | Some { record = true; _ } when (Core.global e.core data).sealed ->
-          fail e expr.first
+  | Core.VDef (data, spine) -> (
+      match Session.datatype_of e data with
+      | Some { Core.record = true; _ }
+        when (Core.global e.core data).Core.sealed ->
+          Session.fail e expr.first
             (Printf.sprintf
                "Constructor of %s is abstract, thus, not in scope here"
-               (Core.short_name (Core.global e.core data).name))
-      | Some ({ record = true; _ } as info) ->
-          let constructor = info.constructors.(0) in
-          if e.compile_time = 0 && Ids.mem e.session.erased constructor then
-            fail e expr.first
+               (Core.short_name (Core.global e.core data).Core.name))
+      | Some ({ Core.record = true; _ } as info) ->
+          let constructor = info.Core.constructors.(0) in
+          if e.compile_time = 0 && Session.Ids.mem e.session.erased constructor
+          then
+            Session.fail e expr.first
               "[RecordIsErased] A record expression corresponding to an erased \
                record constructor must only be used in erased settings";
-          let parameters = take info.parameters (arguments_of_spine spine) in
+          let parameters =
+            Context.take info.parameters (Session.arguments_of_spine spine)
+          in
           let type_ =
             ref
-              (List.fold_left (instantiate_pi e)
-                 (Core.global e.core constructor).type_value parameters)
+              (List.fold_left (Session.instantiate_pi e)
+                 (Core.global e.core constructor).Core.type_value parameters)
           in
-          let term = ref (Con constructor) in
+          let term = ref (Core.Con constructor) in
           let fields = index_record_fields e fields in
           let missing = ref [] in
           Array.iter
             (fun projection ->
-              let name = Core.short_name (Core.global e.core projection).name in
+              let name =
+                Core.short_name (Core.global e.core projection).Core.name
+              in
               let value =
                 match consume_record_field e fields name with
                 | Some _ as written -> written
@@ -2430,7 +2617,8 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
               in
               if Option.is_none value then missing := name :: !missing;
               match (Core.force e.core !type_, value) with
-              | VPi (binder, domain, closure), value when binder.irrelevant ->
+              | Core.VPi (binder, domain, closure), value
+                when binder.Core.irrelevant ->
                   (match value with
                   | Some value ->
                       e.erasing <- e.erasing + 1;
@@ -2441,70 +2629,91 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
                   | None ->
                       (* An omitted irrelevant field still needs evidence. *)
                       ignore
-                        (irrelevant_meta e ctx expr.first ~erased:binder.erased
-                           domain));
-                  term := App (!term, Def Core.erased);
+                        (Metas.irrelevant_meta e ctx expr.first
+                           ~erased:binder.erased domain));
+                  term := Core.App (!term, Core.Def Core.erased);
                   type_ :=
-                    Core.instantiate e.core closure (VDef (Core.erased, []))
-              | VPi (binder, domain, closure), value ->
+                    Core.instantiate e.core closure
+                      (Core.VDef (Core.erased, []))
+              | Core.VPi (binder, domain, closure), value ->
                   let checked =
                     match value with
                     | Some value -> check_field domain value
                     | None -> missing_field binder closure projection domain
                   in
-                  term := App (!term, checked);
-                  type_ := Core.instantiate e.core closure (eval e ctx checked)
-              | _ -> raise (Internal "record constructor arity"))
+                  term := Core.App (!term, checked);
+                  type_ :=
+                    Core.instantiate e.core closure (Session.eval e ctx checked)
+              | _ -> raise (Core.Internal "record constructor arity"))
             info.projections;
           check_unused_record_fields e ctx expr fields
-            ~record:(Core.short_name (Core.global e.core data).name)
+            ~record:(Core.short_name (Core.global e.core data).Core.name)
             ~missing:(List.rev !missing);
           !term
-      | _ -> fail e expr.first (show e ctx expected ^ " is not a record type"))
-  | other -> fail e expr.first (show e ctx other ^ " is not a record type")
+      | _ ->
+          Session.fail e expr.first
+            (Session.show e ctx expected ^ " is not a record type"))
+  | other ->
+      Session.fail e expr.first
+        (Session.show e ctx other ^ " is not a record type")
 
 (* A sort name applied to a level. [check] checks the level. *)
 let sort_application ~check e ctx token universe arguments =
   match (universe, arguments) with
-  | Set_name, [] ->
-      (Sort (Universe (Def Core.level_zero)), VSort (VUniverse (closed_level 1)))
-  | Prop_name, [] ->
+  | Session.Set_name, [] ->
+      ( Core.Sort (Core.Universe (Core.Def Core.level_zero)),
+        Core.VSort (Core.VUniverse (Operators.closed_level 1)) )
+  | Session.Prop_name, [] ->
       require_prop e token;
-      ( Sort (Proposition (Def Core.level_zero)),
-        VSort (VUniverse (closed_level 1)) )
-  | Omega_name, [] -> (Sort (Omega 0), VSort (VOmega 1))
-  | Level_universe_name, [] ->
-      (Sort Level_universe, VSort (VUniverse (closed_level 1)))
-  | Level_universe_name, _ -> fail e token "LevelUniv takes no arguments"
-  | Interval_universe_name, [] ->
-      (Sort Interval_universe, VSort (VStrict (closed_level 1)))
-  | Strict_name, [] ->
+      ( Core.Sort (Core.Proposition (Core.Def Core.level_zero)),
+        Core.VSort (Core.VUniverse (Operators.closed_level 1)) )
+  | Session.Omega_name, [] ->
+      (Core.Sort (Core.Omega 0), Core.VSort (Core.VOmega 1))
+  | Session.Level_universe_name, [] ->
+      ( Core.Sort Core.Level_universe,
+        Core.VSort (Core.VUniverse (Operators.closed_level 1)) )
+  | Session.Level_universe_name, _ ->
+      Session.fail e token "LevelUniv takes no arguments"
+  | Session.Interval_universe_name, [] ->
+      ( Core.Sort Core.Interval_universe,
+        Core.VSort (Core.VStrict (Operators.closed_level 1)) )
+  | Session.Strict_name, [] ->
       require_two_level e token;
-      (Sort (Strict (Def Core.level_zero)), VSort (VStrict (closed_level 1)))
-  | Strict_omega_name, [] ->
+      ( Core.Sort (Core.Strict (Core.Def Core.level_zero)),
+        Core.VSort (Core.VStrict (Operators.closed_level 1)) )
+  | Session.Strict_omega_name, [] ->
       require_two_level e token;
-      (Sort (Strict_omega 0), VSort (VStrict_omega 1))
-  | Prop_omega_name, [] ->
+      (Core.Sort (Core.Strict_omega 0), Core.VSort (Core.VStrict_omega 1))
+  | Session.Prop_omega_name, [] ->
       require_prop e token;
-      (Sort (Proposition_omega 0), VSort (VOmega 1))
-  | ( (Set_name | Prop_name | Strict_name),
-      [ { arg_visibility = Explicit; arg_tree; arg_checker; _ } ] ) ->
-      if universe = Prop_name then require_prop e token;
-      if universe = Strict_name then require_two_level e token;
-      if not (Options.universe_polymorphism e.options) then
-        fail e token
+      (Core.Sort (Core.Proposition_omega 0), Core.VSort (Core.VOmega 1))
+  | ( (Session.Set_name | Session.Prop_name | Session.Strict_name),
+      [
+        {
+          Operators.arg_visibility = Core.Explicit;
+          Operators.arg_tree;
+          Operators.arg_checker;
+          _;
+        };
+      ] ) ->
+      if universe = Session.Prop_name then require_prop e token;
+      if universe = Session.Strict_name then require_two_level e token;
+      if not (Options.universe_polymorphism e.Session.options) then
+        Session.fail e token
           "Universe polymorphism is disabled (use option \
            --universe-polymorphism to allow level arguments to sorts)";
-      let level_type = VDef (Core.level_type, []) in
+      let level_type = Core.VDef (Core.level_type, []) in
       let level =
         match arg_checker with
         | Some checker -> checker ctx level_type
         | None -> check e ctx arg_tree level_type
       in
-      let successor = Core.level_successor e.core (eval e ctx level) in
-      if universe = Strict_name then
-        (Sort (Strict level), VSort (VStrict successor))
-      else if universe = Set_name then
-        (Sort (Universe level), VSort (VUniverse successor))
-      else (Sort (Proposition level), VSort (VUniverse successor))
-  | _ -> fail e token "a sort takes at most one explicit level argument"
+      let successor = Core.level_successor e.core (Session.eval e ctx level) in
+      if universe = Session.Strict_name then
+        (Core.Sort (Core.Strict level), Core.VSort (Core.VStrict successor))
+      else if universe = Session.Set_name then
+        (Core.Sort (Core.Universe level), Core.VSort (Core.VUniverse successor))
+      else
+        ( Core.Sort (Core.Proposition level),
+          Core.VSort (Core.VUniverse successor) )
+  | _ -> Session.fail e token "a sort takes at most one explicit level argument"

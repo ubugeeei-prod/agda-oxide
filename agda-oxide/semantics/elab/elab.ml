@@ -1,7 +1,3 @@
-open Core
-open Context
-open Session
-
 type diagnostic = Session.diagnostic = {
   path : string;
   source : Source.t;
@@ -39,11 +35,14 @@ type session = Session.session
 (* Modules and files. *)
 
 let add_sort name universe scope =
-  Scope.add scope name (Scope.entry (Sort_name universe) Mixfix.default_fixity)
+  Scope.add scope name
+    (Scope.entry (Session.Sort_name universe) Mixfix.default_fixity)
 
 let add_set set_id scope =
-  let set = Scope.entry (Sort_name Set_name) Mixfix.default_fixity in
-  Scope.add scope "Set" { set with quoted = [ Defined_name set_id ] }
+  let set =
+    Scope.entry (Session.Sort_name Session.Set_name) Mixfix.default_fixity
+  in
+  Scope.add scope "Set" { set with quoted = [ Core.Defined_name set_id ] }
 
 let primitive_module set_id =
   let add scope name entity fixity =
@@ -51,27 +50,36 @@ let primitive_module set_id =
   in
   let scope =
     Scope.empty () |> add_set set_id
-    |> add_sort "Setω" Omega_name
-    |> add_sort "SSet" Strict_name
-    |> add_sort "SSetω" Strict_omega_name
+    |> add_sort "Setω" Session.Omega_name
+    |> add_sort "SSet" Session.Strict_name
+    |> add_sort "SSetω" Session.Strict_omega_name
   in
   let scope =
-    scope |> add_sort "Prop" Prop_name |> add_sort "Propω" Prop_omega_name
+    scope
+    |> add_sort "Prop" Session.Prop_name
+    |> add_sort "Propω" Session.Prop_omega_name
   in
   let scope =
-    add scope "Level" (global_entity Core.level_type 0 0) Mixfix.default_fixity
+    add scope "Level"
+      (Session.global_entity Core.level_type 0 0)
+      Mixfix.default_fixity
   in
   let scope =
-    add scope "LevelUniv" (Sort_name Level_universe_name) Mixfix.default_fixity
+    add scope "LevelUniv" (Session.Sort_name Session.Level_universe_name)
+      Mixfix.default_fixity
   in
   let scope =
-    add scope "lzero" (global_entity Core.level_zero 0 0) Mixfix.default_fixity
+    add scope "lzero"
+      (Session.global_entity Core.level_zero 0 0)
+      Mixfix.default_fixity
   in
   let scope =
-    add scope "lsuc" (global_entity Core.level_suc 0 0) Mixfix.default_fixity
+    add scope "lsuc"
+      (Session.global_entity Core.level_suc 0 0)
+      Mixfix.default_fixity
   in
   add scope "_⊔_"
-    (global_entity Core.level_max 0 0)
+    (Session.global_entity Core.level_max 0 0)
     { Mixfix.associativity = Mixfix.Left; level = 6.0 }
 
 (* The core reserves entries through [erased]. Set follows them before
@@ -83,110 +91,117 @@ let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
   (* Agda's PrimitiveSort has a stable QName and a type even though
      ordinary sort applications elaborate directly to Sort. *)
   let set_id =
-    let type_ = Sort (Universe (App (Def level_suc, Def level_zero))) in
-    let set = VSort (VUniverse zero_level) in
+    let type_ =
+      Core.Sort
+        (Core.Universe
+           (Core.App (Core.Def Core.level_suc, Core.Def Core.level_zero)))
+    in
+    let set = Core.VSort (Core.VUniverse Core.zero_level) in
     Core.add_global core ~name:"Agda.Primitive.Set" ~type_
-      ~type_value:(VSort (VUniverse (Operators.closed_level 1)))
-      (Function { tree = None; constant = Some set; builtin = None })
+      ~type_value:(Core.VSort (Core.VUniverse (Operators.closed_level 1)))
+      (Core.Function
+         { Core.tree = None; Core.constant = Some set; Core.builtin = None })
   in
   assert (Core.global_count core = first_definition);
   {
-    core;
-    set_id;
-    default_options = (if safe then Options.safe_defaults else Options.default);
-    primitives = primitive_module set_id;
-    modules = Hashtbl.create 64;
-    loaded = Interface.view ();
-    view = Interface.view ();
-    interfaces = 0;
-    generalizables = [||];
-    generalizable_count = 0;
-    definitions = 0;
-    next_synonym_warning_id = -1;
-    section_count = 0;
-    next_copied_name = 0;
-    irrelevant = Ids.create 16;
-    macros = Ids.create 4;
-    erased = Ids.create 16;
-    generalized = Ids.create 16;
-    kept_types = Ids.create 16;
-    literal_names = Ids.create 4;
-    fields = Ids.create 64;
-    module_parameters = Ids.create 64;
-    applied_records = Ids.create 8;
-    applied_copies = [||];
-    field_names = Ids.create 64;
-    field_origins = Ids.create 16;
-    not_projection_like = Ids.create 8;
-    field_scoped = Ids.create 8;
-    bound_copies = Ids.create 8;
-    section_types = Ids.create 8;
-    datatype_sections = Ids.create 64;
-    module_sections = Hashtbl.create 64;
-    inline = Ids.create 16;
-    let_values = Ids.create 8;
-    overlap = Ids.create 8;
-    unmatchable = Ids.create 8;
-    higher_inductive = Ids.create 8;
-    seals = Ids.create 16;
-    unfoldings = Ids.create 8;
-    instance_terms = Ids.create 16;
-    meta_names = Ids.create 16;
-    instance_projections = Ids.create 4;
-    instance_prefixes = Ids.create 64;
-    copattern_fields = Ids.create 8;
-    shown = [];
-    bound_generalized = [];
-    coinductive = Ids.create 8;
-    guarding_projections = Ids.create 8;
-    eta_refused = Ids.create 8;
-    inductive_records = Ids.create 8;
-    polarities = Ids.create 8;
-    occurrences = Ids.create 64;
-    open_sorts = Ids.create 8;
+    Session.core;
+    Session.set_id;
+    Session.default_options =
+      (if safe then Options.safe_defaults else Options.default);
+    Session.primitives = primitive_module set_id;
+    Session.modules = Hashtbl.create 64;
+    Session.loaded = Interface.view ();
+    Session.view = Interface.view ();
+    Session.interfaces = 0;
+    Session.generalizables = [||];
+    Session.generalizable_count = 0;
+    Session.definitions = 0;
+    Session.next_synonym_warning_id = -1;
+    Session.section_count = 0;
+    Session.next_copied_name = 0;
+    Session.irrelevant = Session.Ids.create 16;
+    Session.macros = Session.Ids.create 4;
+    Session.erased = Session.Ids.create 16;
+    Session.generalized = Session.Ids.create 16;
+    Session.kept_types = Session.Ids.create 16;
+    Session.literal_names = Session.Ids.create 4;
+    Session.fields = Session.Ids.create 64;
+    Session.module_parameters = Session.Ids.create 64;
+    Session.applied_records = Session.Ids.create 8;
+    Session.applied_copies = [||];
+    Session.field_names = Session.Ids.create 64;
+    Session.field_origins = Session.Ids.create 16;
+    Session.not_projection_like = Session.Ids.create 8;
+    Session.field_scoped = Session.Ids.create 8;
+    Session.bound_copies = Session.Ids.create 8;
+    Session.section_types = Session.Ids.create 8;
+    Session.datatype_sections = Session.Ids.create 64;
+    Session.module_sections = Hashtbl.create 64;
+    Session.inline = Session.Ids.create 16;
+    Session.let_values = Session.Ids.create 8;
+    Session.overlap = Session.Ids.create 8;
+    Session.unmatchable = Session.Ids.create 8;
+    Session.higher_inductive = Session.Ids.create 8;
+    Session.seals = Session.Ids.create 16;
+    Session.unfoldings = Session.Ids.create 8;
+    Session.instance_terms = Session.Ids.create 16;
+    Session.meta_names = Session.Ids.create 16;
+    Session.instance_projections = Session.Ids.create 4;
+    Session.instance_prefixes = Session.Ids.create 64;
+    Session.copattern_fields = Session.Ids.create 8;
+    Session.shown = [];
+    Session.bound_generalized = [];
+    Session.coinductive = Session.Ids.create 8;
+    Session.guarding_projections = Session.Ids.create 8;
+    Session.eta_refused = Session.Ids.create 8;
+    Session.inductive_records = Session.Ids.create 8;
+    Session.polarities = Session.Ids.create 8;
+    Session.occurrences = Session.Ids.create 64;
+    Session.open_sorts = Session.Ids.create 8;
   }
 
 (* Definitions of the checked file itself, without its imports. *)
-let definitions session = session.definitions
+let definitions session = session.Session.definitions
 
 (* Goals, as seen by a proof search. *)
-let goal_names goal = goal.goal_ctx.names
+let goal_names goal = goal.Session.goal_ctx.names
 
 let goal_visibility goal =
-  match Core.force goal.goal_core goal.goal_type with
-  | VPi (binder, _, _) -> Some binder.visibility
+  match Core.force goal.Session.goal_core goal.goal_type with
+  | Core.VPi (binder, _, _) -> Some binder.Core.visibility
   | _ -> None
 
 let goal_accepts goal index =
   index >= 0
-  && index < goal.goal_ctx.level
+  && index < goal.Session.goal_ctx.level
   && Core.convertible goal.goal_core goal.goal_ctx.level
        (List.nth goal.goal_ctx.types index)
        goal.goal_type
 
 let goal_enter goal name =
-  match Core.force goal.goal_core goal.goal_type with
-  | VPi (binder, domain, closure) ->
+  match Core.force goal.Session.goal_core goal.goal_type with
+  | Core.VPi (binder, domain, closure) ->
       let ctx = goal.goal_ctx in
       {
         goal with
-        goal_ctx =
-          Context.bind goal.goal_core ctx name { binder with name } domain;
-        goal_type =
-          Core.instantiate goal.goal_core closure (VRigid (ctx.level, []));
+        Session.goal_ctx =
+          Context.bind goal.goal_core ctx name { binder with Core.name } domain;
+        Session.goal_type =
+          Core.instantiate goal.goal_core closure
+            (Core.VRigid (ctx.Context.level, []));
       }
   | _ -> invalid_arg "Elab.goal_enter: the goal is not a function type"
 
-let core (session : session) = session.core
+let core (session : session) = session.Session.core
 
 (* A definition with what it withholds outside its scope. *)
 let withheld_definition (session : session) id =
-  let global = Core.global session.core id in
-  match (global.definition, Ids.find_opt session.seals id) with
-  | Function fn, Some seal when global.sealed ->
-      Function { fn with tree = seal.withheld }
-  | Datatype info, Some seal when global.sealed ->
-      Datatype { info with eta = seal.eta }
+  let global = Core.global session.Session.core id in
+  match (global.Core.definition, Session.Ids.find_opt session.seals id) with
+  | Core.Function fn, Some seal when global.sealed ->
+      Core.Function { fn with Core.tree = seal.Session.withheld }
+  | Core.Datatype info, Some seal when global.sealed ->
+      Core.Datatype { info with Core.eta = seal.Session.eta }
   | definition, _ -> definition
 
 module Import_snapshot : sig @@ portable
@@ -212,63 +227,63 @@ end = struct
 
   let fork (state : session) ~fuel =
     {
-      core = Core.fork state.core ~fuel;
-      default_options = state.default_options;
-      primitives = state.primitives;
-      set_id = state.set_id;
-      modules = Hashtbl.copy state.modules;
-      loaded = Interface.fork state.loaded;
-      view = Interface.view ();
-      interfaces = state.interfaces;
-      generalizables = Array.copy state.generalizables;
-      generalizable_count = state.generalizable_count;
-      definitions = state.definitions;
-      next_synonym_warning_id = state.next_synonym_warning_id;
-      section_count = state.section_count;
-      next_copied_name = state.next_copied_name;
-      literal_names = Ids.copy state.literal_names;
-      irrelevant = Ids.copy state.irrelevant;
-      macros = Ids.copy state.macros;
-      erased = Ids.copy state.erased;
-      fields = Ids.copy state.fields;
-      module_parameters = Ids.copy state.module_parameters;
-      applied_records = Ids.copy state.applied_records;
-      applied_copies = Array.copy state.applied_copies;
-      field_names = Ids.copy state.field_names;
-      field_origins = Ids.copy state.field_origins;
-      not_projection_like = Ids.copy state.not_projection_like;
-      field_scoped = Ids.copy state.field_scoped;
-      bound_copies = Ids.copy state.bound_copies;
-      section_types = Ids.copy state.section_types;
-      datatype_sections = Ids.copy state.datatype_sections;
-      module_sections = Hashtbl.copy state.module_sections;
-      inline = Ids.copy state.inline;
-      let_values = Ids.copy state.let_values;
-      overlap = Ids.copy state.overlap;
-      unmatchable = Ids.copy state.unmatchable;
-      higher_inductive = Ids.copy state.higher_inductive;
-      coinductive = Ids.copy state.coinductive;
-      guarding_projections = Ids.copy state.guarding_projections;
-      eta_refused = Ids.copy state.eta_refused;
-      inductive_records = Ids.copy state.inductive_records;
-      polarities = Ids.copy state.polarities;
-      occurrences = Ids.copy state.occurrences;
-      open_sorts = Ids.copy state.open_sorts;
-      kept_types = Ids.copy state.kept_types;
-      generalized = Ids.copy state.generalized;
-      seals = Ids.copy state.seals;
-      unfoldings = Ids.copy state.unfoldings;
-      instance_terms = Ids.copy state.instance_terms;
-      meta_names = Ids.copy state.meta_names;
-      instance_projections = Ids.copy state.instance_projections;
-      instance_prefixes = Ids.copy state.instance_prefixes;
-      copattern_fields = Ids.copy state.copattern_fields;
-      shown = state.shown;
-      bound_generalized = [];
+      Session.core = Core.fork state.Session.core ~fuel;
+      Session.default_options = state.default_options;
+      Session.primitives = state.primitives;
+      Session.set_id = state.set_id;
+      Session.modules = Hashtbl.copy state.modules;
+      Session.loaded = Interface.fork state.loaded;
+      Session.view = Interface.view ();
+      Session.interfaces = state.interfaces;
+      Session.generalizables = Array.copy state.generalizables;
+      Session.generalizable_count = state.generalizable_count;
+      Session.definitions = state.definitions;
+      Session.next_synonym_warning_id = state.next_synonym_warning_id;
+      Session.section_count = state.section_count;
+      Session.next_copied_name = state.next_copied_name;
+      Session.literal_names = Session.Ids.copy state.literal_names;
+      Session.irrelevant = Session.Ids.copy state.irrelevant;
+      Session.macros = Session.Ids.copy state.macros;
+      Session.erased = Session.Ids.copy state.erased;
+      Session.fields = Session.Ids.copy state.fields;
+      Session.module_parameters = Session.Ids.copy state.module_parameters;
+      Session.applied_records = Session.Ids.copy state.applied_records;
+      Session.applied_copies = Array.copy state.applied_copies;
+      Session.field_names = Session.Ids.copy state.field_names;
+      Session.field_origins = Session.Ids.copy state.field_origins;
+      Session.not_projection_like = Session.Ids.copy state.not_projection_like;
+      Session.field_scoped = Session.Ids.copy state.field_scoped;
+      Session.bound_copies = Session.Ids.copy state.bound_copies;
+      Session.section_types = Session.Ids.copy state.section_types;
+      Session.datatype_sections = Session.Ids.copy state.datatype_sections;
+      Session.module_sections = Hashtbl.copy state.module_sections;
+      Session.inline = Session.Ids.copy state.inline;
+      Session.let_values = Session.Ids.copy state.let_values;
+      Session.overlap = Session.Ids.copy state.overlap;
+      Session.unmatchable = Session.Ids.copy state.unmatchable;
+      Session.higher_inductive = Session.Ids.copy state.higher_inductive;
+      Session.coinductive = Session.Ids.copy state.coinductive;
+      Session.guarding_projections = Session.Ids.copy state.guarding_projections;
+      Session.eta_refused = Session.Ids.copy state.eta_refused;
+      Session.inductive_records = Session.Ids.copy state.inductive_records;
+      Session.polarities = Session.Ids.copy state.polarities;
+      Session.occurrences = Session.Ids.copy state.occurrences;
+      Session.open_sorts = Session.Ids.copy state.open_sorts;
+      Session.kept_types = Session.Ids.copy state.kept_types;
+      Session.generalized = Session.Ids.copy state.generalized;
+      Session.seals = Session.Ids.copy state.seals;
+      Session.unfoldings = Session.Ids.copy state.unfoldings;
+      Session.instance_terms = Session.Ids.copy state.instance_terms;
+      Session.meta_names = Session.Ids.copy state.meta_names;
+      Session.instance_projections = Session.Ids.copy state.instance_projections;
+      Session.instance_prefixes = Session.Ids.copy state.instance_prefixes;
+      Session.copattern_fields = Session.Ids.copy state.copattern_fields;
+      Session.shown = state.shown;
+      Session.bound_generalized = [];
     }
 
   let capture_with (session : session) ~max_steps capture =
-    let steps = max_steps - Core.remaining_steps session.core in
+    let steps = max_steps - Core.remaining_steps session.Session.core in
     if
       session.core.depth <> 0
       || session.core.postponed <> []
@@ -282,11 +297,11 @@ end = struct
         let modules = Hashtbl.copy session.modules in
         Hashtbl.filter_map_inplace
           (fun _ -> function
-            | Checking -> None
-            | Checked _ as state -> Some state)
+            | Session.Checking -> None
+            | Session.Checked _ as state -> Some state)
           modules;
         let saved : session =
-          { session with modules; view = Interface.view () }
+          { session with Session.modules; Session.view = Interface.view () }
         in
         Some (capture saved steps)
       with Failure _ | Invalid_argument _ | Out_of_memory | Stack_overflow ->
@@ -296,11 +311,12 @@ end = struct
     let state =
       {
         state with
-        core =
+        Session.core =
           {
             state.core with
-            evaluation = Core.fresh_evaluation_cache state.core.evaluation;
-            scope = Core.evaluation_scope ();
+            Core.evaluation =
+              Core.fresh_evaluation_cache state.Session.core.evaluation;
+            Core.scope = Core.evaluation_scope ();
           };
       }
     in
@@ -322,13 +338,14 @@ end = struct
 
   let ready_to_share (state : session) =
     Array.for_all
-      (fun variable -> List.for_all Lazy.is_val variable.variable_telescope)
-      state.generalizables
+      (fun variable ->
+        List.for_all Lazy.is_val variable.Session.variable_telescope)
+      state.Session.generalizables
 
   let capture_serial session ~max_steps ~allow_large =
     capture_with session ~max_steps (fun state steps ->
         let entries =
-          Core.global_count state.core + Core.meta_count state.core
+          Core.global_count state.Session.core + Core.meta_count state.core
         in
         let large = steps > 65_536 || entries > 4_096 in
         let fits =
@@ -351,7 +368,7 @@ end = struct
     else
       match (Marshal.from_string snapshot.image 0 : session) with
       | session ->
-          session.core.fuel <- max_steps - snapshot.steps;
+          session.Session.core.fuel <- max_steps - snapshot.steps;
           Some session
       | exception (Failure _ | Invalid_argument _ | Out_of_memory) -> None
 
@@ -417,119 +434,121 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
     tokens (file : Parse.t) =
   let hooks =
     {
-      local_block_term =
+      Session.local_block_term =
         (fun e ctx declarations continue ->
           Declarations.local_block ~shadowing:true ~defer_types:true e ctx
             declarations continue);
-      local_block =
+      Session.local_block =
         (fun e ctx declarations continue ->
           Declarations.local_block ~shadowing:false ~defer_types:true e ctx
             declarations continue);
-      named_where = Declarations.named_where;
-      extended_lambda = Declarations.extended_lambda;
-      unquote = Metaprograms.unquote;
-      run_tactic = Metaprograms.run_tactic;
-      macro = Metaprograms.macro;
-      with_abstraction = Auxiliary.with_;
-      rewriting = Auxiliary.rewrite;
-      load = load_module ~load ~solve ~observe;
-      solve;
-      generalize = Generalization.instance;
-      capture_signature = Generalization.capture_signature;
-      resolve_constructor = Expression.resolve_constructor;
-      force_lambda = Expression.force_lambda;
-      resolve_instance = Instances.resolve_obligation;
-      expand_projected = Metas.expand_projected;
-      syntax = Declarations.syntax;
+      Session.named_where = Declarations.named_where;
+      Session.extended_lambda = Declarations.extended_lambda;
+      Session.unquote = Metaprograms.unquote;
+      Session.run_tactic = Metaprograms.run_tactic;
+      Session.macro = Metaprograms.macro;
+      Session.with_abstraction = Auxiliary.with_;
+      Session.rewriting = Auxiliary.rewrite;
+      Session.load = load_module ~load ~solve ~observe;
+      Session.solve;
+      Session.generalize = Generalization.instance;
+      Session.capture_signature = Generalization.capture_signature;
+      Session.resolve_constructor = Expression.resolve_constructor;
+      Session.force_lambda = Expression.force_lambda;
+      Session.resolve_instance = Instances.resolve_obligation;
+      Session.expand_projected = Metas.expand_projected;
+      Session.syntax = Declarations.syntax;
     }
   in
   let e =
     {
-      session;
-      hooks;
-      core = session.core;
-      path;
-      tokens;
-      has_imports_or_pragmas = file.has_imports_or_pragmas;
-      scope = Scope.empty ();
-      exports = Scope.empty ();
-      file_scope = true;
-      file_aliases = Scope.no_names ();
-      fixities = Scope.no_names ();
-      polarity_pragmas = Scope.no_names ();
-      delayed_syntax = [];
-      field_notations = [];
-      pending = [];
-      active_copatterns = [];
-      group = [];
-      coinductive_faces = [];
-      defined = [];
-      declared = Spellings.of_list [];
-      private_ = false;
-      options = session.default_options;
-      leading_options = [];
-      warnings = [];
-      user_warning_sites = None;
-      deferred_usages = [];
-      qualifier = name;
-      sections = [];
-      fixed_constructors = Hashtbl.create 8;
-      nesting = 0;
-      auxiliaries = 0;
-      with_parents = Ids.create 8;
-      point_split = None;
-      obligations = [];
-      size_constraints = ref [];
-      size_domain_checks = ref [];
-      constructor_obligations = [];
-      scoped_instances = [];
-      instance_obligations = [];
-      instance_postponing = 0;
-      instance_block = None;
-      instance_declared = [];
-      unquoted = [];
-      generated = Generated.of_list [];
-      macro_block = None;
-      erasing = 0;
-      compile_time = 0;
-      irrelevant_body = false;
-      deferred = [];
-      postponed_definitions = None;
-      clause_modules = [];
-      clause_mode = Complete;
-      defer_local_types = false;
-      headers = [];
-      positivity_start = Core.global_count session.core;
-      positivity_group = [];
-      positivity_hold = 0;
-      shadowing = false;
-      let_outer = Scope.empty ();
-      field_record = None;
-      sorts_unused = false;
-      generalizing = None;
-      first_tokens = [||];
-      infix_pairs = [];
-      sealing = Transparent;
-      unfolding = concrete;
-      root;
+      Session.session;
+      Session.hooks;
+      Session.core = session.Session.core;
+      Session.path;
+      Session.tokens;
+      Session.has_imports_or_pragmas = file.has_imports_or_pragmas;
+      Session.scope = Scope.empty ();
+      Session.exports = Scope.empty ();
+      Session.file_scope = true;
+      Session.file_aliases = Scope.no_names ();
+      Session.fixities = Scope.no_names ();
+      Session.polarity_pragmas = Scope.no_names ();
+      Session.delayed_syntax = [];
+      Session.field_notations = [];
+      Session.pending = [];
+      Session.active_copatterns = [];
+      Session.group = [];
+      Session.coinductive_faces = [];
+      Session.defined = [];
+      Session.declared = Session.Spellings.of_list [];
+      Session.private_ = false;
+      Session.options = session.default_options;
+      Session.leading_options = [];
+      Session.warnings = [];
+      Session.user_warning_sites = None;
+      Session.deferred_usages = [];
+      Session.qualifier = name;
+      Session.sections = [];
+      Session.fixed_constructors = Hashtbl.create 8;
+      Session.nesting = 0;
+      Session.auxiliaries = 0;
+      Session.with_parents = Session.Ids.create 8;
+      Session.point_split = None;
+      Session.obligations = [];
+      Session.size_constraints = ref [];
+      Session.size_domain_checks = ref [];
+      Session.constructor_obligations = [];
+      Session.scoped_instances = [];
+      Session.instance_obligations = [];
+      Session.instance_postponing = 0;
+      Session.instance_block = None;
+      Session.instance_declared = [];
+      Session.unquoted = [];
+      Session.generated = Session.Generated.of_list [];
+      Session.macro_block = None;
+      Session.erasing = 0;
+      Session.compile_time = 0;
+      Session.irrelevant_body = false;
+      Session.deferred = [];
+      Session.postponed_definitions = None;
+      Session.clause_modules = [];
+      Session.clause_mode = Session.Complete;
+      Session.defer_local_types = false;
+      Session.headers = [];
+      Session.positivity_start = Core.global_count session.core;
+      Session.positivity_group = [];
+      Session.positivity_hold = 0;
+      Session.shadowing = false;
+      Session.let_outer = Scope.empty ();
+      Session.field_record = None;
+      Session.sorts_unused = false;
+      Session.generalizing = None;
+      Session.first_tokens = [||];
+      Session.infix_pairs = [];
+      Session.sealing = Session.Transparent;
+      Session.unfolding = Session.concrete;
+      Session.root;
     }
   in
   Pragmas.file_options e ~library
     (match Parse.header file with
     | Some _ -> Parse.preamble file
     | None -> Parse.declarations file);
-  e.core.level_universe <- Options.level_universe e.options;
-  update_call_inference e;
+  e.Session.core.level_universe <- Options.level_universe e.options;
+  Session.update_call_inference e;
   e.core.max_inversion_depth <- Options.inversion_max_depth e.options;
   (if Options.import_sorts e.options then
      (* The implicit open gives access to the full qualified module and only
        opens [Set], under --prop [Prop], and under --two-level [SSet]. *)
      let scope = add_set session.set_id e.scope in
      let scope =
-       if Options.prop e.options then add_sort "Prop" Prop_name scope else scope
+       if Options.prop e.options then add_sort "Prop" Session.Prop_name scope
+       else scope
      in
      let scope =
-       if Options.two_level e.options then add_sort "SSet" Strict_name scope
+       if Options.two_level e.options then
+         add_sort "SSet" Session.Strict_name scope
        else scope
      in
      e.scope <-
@@ -544,7 +563,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
   | Some _ | None -> ());
   Declaration_warnings.check e file;
   ignore (Declarations.declarations e (Context.empty ()) (Parse.preamble file));
-  e.declared <- Spellings.of_list [];
+  e.declared <- Session.Spellings.of_list [];
   let ctx =
     match Parse.header file with
     | Some (_, params) ->
@@ -566,7 +585,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
     | None -> Context.empty ()
   in
   e.session.section_count <- e.session.section_count + 1;
-  e.sections <- [ (e.session.section_count, ctx.level) ];
+  e.sections <- [ (e.session.section_count, ctx.Context.level) ];
   ignore (Declarations.declarations e ctx (Parse.declarations file));
   (match e.deferred with
   | [] -> ()
@@ -576,11 +595,11 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
         ~also:(List.map (fun (_, first, last) -> (first, last)) deferred));
   (match e.pending with
   | (_, missing) :: _ ->
-      fail e missing ("missing definition of " ^ text e missing)
+      Session.fail e missing ("missing definition of " ^ Session.text e missing)
   | [] -> ());
   (match e.coinductive_faces with
   | [] -> ()
-  | (head, _) :: _ -> fail e head "unchecked coinductive path boundary");
+  | (head, _) :: _ -> Session.fail e head "unchecked coinductive path boundary");
   Positivity.close ~force:true e;
   if
     e.instance_obligations <> []
@@ -590,16 +609,16 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
     Metas.finish_declaration e (Core.meta_count e.core);
     match e.instance_obligations with
     | [] -> ()
-    | _ -> raise (Internal "unverified instances at module exit"));
+    | _ -> raise (Core.Internal "unverified instances at module exit"));
   (* Agda's [applyFlagsToTCWarnings]: only the warnings that the final
      options enable are shown. *)
   List.iter
-    (fun (token, id) -> warn_named_use e token id)
+    (fun (token, id) -> Session.warn_named_use e token id)
     (List.rev e.deferred_usages);
   let mode = Options.warning_mode e.options in
   Hashtbl.replace e.session.module_sections e.qualifier e.sections;
   let exports = Scope.identify (Imports.retag 0 e.exports) e.qualifier in
-  let exports = declared_section e ctx ~prefix:0 exports in
+  let exports = Session.declared_section e ctx ~prefix:0 exports in
   ( exports,
     e.options,
     List.rev e.warnings
@@ -610,7 +629,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
    receives what its imports bring. *)
 and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
     file =
-  let outer = session.view in
+  let outer = session.Session.view in
   let first = Core.global_count session.core in
   let view = Interface.view () in
   Interface.imported_globals view ~first:0 ~limit:first;
@@ -619,7 +638,7 @@ and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
   let pending = Core.postponed core in
   let origin = Core.origin core in
   (* The imported module shares the core but reduces sorts in its own mode. *)
-  let level_universe = core.level_universe in
+  let level_universe = core.Core.level_universe in
   let call_inference = core.call_inference in
   let rewriting = core.rewriting in
   core.rewriting <- Core.no_rewriting;
@@ -638,7 +657,7 @@ and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
         | [] -> ()
         | equation :: _ ->
             raise
-              (source_error path tokens equation.origin
+              (source_error path tokens equation.Core.origin
                  "unsolved module equation"));
         checked)
       ~finally:(fun () ->
@@ -662,47 +681,48 @@ and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
     ~source:(Lex.source tokens) ~scope ~options ~warnings ~steps
 
 and load_module ~load ~solve ~observe e token ~warning_token name =
-  let session = e.session in
-  let import (interface : entity Scope.t Interface.t) =
+  let session = e.Session.session in
+  let import (interface : Session.entity Scope.t Interface.t) =
     (* Upstream skips this check for its always-available primitive
        modules. *)
     if name <> "Agda.Primitive.Cubical" then
-      Option.iter (fail e token)
+      Option.iter (Session.fail e token)
         (Options.incompatible_import ~current:e.options
            ~imported:interface.options name);
-    (match Interface.conflict session.view interface with
+    (match Interface.conflict session.Session.view interface with
     | Some builtin ->
-        fail e token
+        Session.fail e token
           ("duplicate binding for builtin " ^ builtin
          ^ " through the import of " ^ name)
     | None -> ());
-    happened e (Interface.Imported (name, interface));
+    Session.happened e (Interface.Imported (name, interface));
     (* Cache the imported check before charging for this source occurrence. *)
     Option.iter (fun observe -> observe name session) observe;
-    Option.iter (warn_user e warning_token) interface.import_warning;
+    Option.iter (Session.warn_user e warning_token) interface.import_warning;
     if interface.undecided_usage_warning then
-      undecided e warning_token UserWarning;
+      Session.undecided e warning_token UserWarning;
     interface.scope
   in
   match Hashtbl.find_opt session.modules name with
-  | Some (Checked interface) -> import interface
-  | Some Checking -> fail e token ("cyclic module dependency through " ^ name)
+  | Some (Session.Checked interface) -> import interface
+  | Some Session.Checking ->
+      Session.fail e token ("cyclic module dependency through " ^ name)
   | None -> (
       if String.equal name "Agda.Primitive" then (
         Option.iter (fun observe -> observe name session) observe;
         session.primitives)
       else
         match load name with
-        | Missing -> fail e token ("module not found: " ^ name)
+        | Missing -> Session.fail e token ("module not found: " ^ name)
         | Conflicting_sources (first, other) ->
-            fail e token
+            Session.fail e token
               (Printf.sprintf
                  "[AmbiguousTopLevelModuleName] ambiguous module name %s: %s \
                   and %s"
                  name first other)
         | Refused error -> raise (Import_failed error)
         | Loaded (path, source, library) ->
-            Hashtbl.replace session.modules name Checking;
+            Hashtbl.replace session.modules name Session.Checking;
             let tokens = Lex.scan_literate ~path source in
             (if Lex.has_errors tokens then
                let message =
@@ -721,14 +741,14 @@ and load_module ~load ~solve ~observe e token ~warning_token name =
             | Some header ->
                 let declared = Parse.name_text tokens header in
                 if not (String.equal declared name) then
-                  fail e token
+                  Session.fail e token
                     (Printf.sprintf "%s declares the module %s instead of %s"
                        path declared name)
             | None when Option.is_some (Lex.source_suffix path) ->
                 let inferred = inferred_module_name path in
                 check_inferred_module_name path tokens inferred;
                 if not (String.equal inferred name) then
-                  fail e token
+                  Session.fail e token
                     (Printf.sprintf
                        "%s has the inferred module name %s instead of %s" path
                        inferred name)
@@ -738,14 +758,14 @@ and load_module ~load ~solve ~observe e token ~warning_token name =
                 check_module session ~load ~solve ~observe:None ~root:false
                   ~library ~path ~name tokens file
               with
-              | Duplicate_builtin builtin
-              when e.root || not (library_module e)
+              | Session.Duplicate_builtin builtin
+              when e.root || not (Session.library_module e)
               ->
-                fail e token
+                Session.fail e token
                   ("duplicate binding for builtin " ^ builtin
                  ^ " through the import of " ^ name)
             in
-            Hashtbl.replace session.modules name (Checked interface);
+            Hashtbl.replace session.modules name (Session.Checked interface);
             (* What the imported module defined belongs to no group of this
                one. *)
             if e.positivity_group = [] then
@@ -815,12 +835,12 @@ let check session ~load ?solve ?observe ?(library = No_library) ~path
   | None when Option.is_some (Lex.source_suffix path) ->
       check_inferred_module_name path tokens name
   | Some _ | None -> ());
-  Hashtbl.replace session.modules name Checking;
+  Hashtbl.replace session.Session.modules name Session.Checking;
   let interface =
     check_module session ~load ~solve ~observe ~root:true ~library ~path ~name
       tokens file
   in
-  Hashtbl.replace session.modules name (Checked interface);
+  Hashtbl.replace session.modules name (Session.Checked interface);
   session.core.level_universe <- Options.level_universe interface.options;
   session.core.max_inversion_depth <-
     Options.inversion_max_depth interface.options;

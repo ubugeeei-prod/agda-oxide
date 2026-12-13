@@ -1,6 +1,5 @@
 let describe, assert_eq = Test.(describe, assert_eq)
-
-open Source_cases
+let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "positivity" @@ fun it ->
