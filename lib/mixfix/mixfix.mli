@@ -11,7 +11,9 @@ type fixity = { associativity : associativity; level : float }
 
 type notation = private {
   name : string;
-  parts : string array;  (** Non-empty name parts, in order. *)
+  parts : string array;
+      (** Name parts in order. A single space marks an implicit boundary between
+          two atomic holes. *)
   adjacent : bool array;
       (** Empty for ordinary operators. Otherwise [adjacent.(i)] marks a part
           that immediately follows the preceding part. *)
@@ -26,9 +28,11 @@ val default_fixity : fixity
 (** Non-associative at level 20, tighter than every declared level in use. *)
 
 val notation : string -> fixity -> notation option
-(** A single space separates consecutive parts with no intervening hole. Return
-    [None] for a name without a hole, for the lone [_], for adjacent holes, or
-    for empty parts separated by spaces. *)
+(** A single space separates consecutive parts with no intervening hole. Between
+    inner holes, a space instead separates single atoms, so [bind_ _in_] takes
+    two atoms before [in] and an expression after it. Return [None] for a name
+    without a hole, for the lone [_], for adjacent holes, or for empty parts
+    separated by spaces. *)
 
 val holes : notation -> int
 (** The number of arguments the operator takes. *)

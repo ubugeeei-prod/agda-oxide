@@ -42,7 +42,17 @@ let notation name fixity =
           fixity;
         }
     else
-      let groups = List.map (String.split_on_char ' ') parts in
+      (* A single space between two inner holes separates atoms,
+         with no delimiter token. Preserve it as a distinct part so
+         longer runs are tried before shorter ones. *)
+      let last = List.length parts - 1 in
+      let groups =
+        List.mapi
+          (fun i part ->
+            if i > 0 && i < last && part = " " then [ part ]
+            else String.split_on_char ' ' part)
+          parts
+      in
       let words = List.concat_map Fun.id groups in
       if List.exists (String.equal "") words then None
       else
@@ -420,6 +430,22 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
      part was written with its hole left open. *)
   and parts ~qualified (notation : notation) index position arguments =
     if index = Array.length notation.parts then (arguments, position, false)
+    else if
+      Array.length notation.adjacent > 0
+      && (notation.parts.(index) = " " || notation.parts.(index - 1) = " ")
+    then (
+      spend ();
+      if position >= count then fail position;
+      match tokens.(position) with
+      | Atom atom ->
+          let next = position + 1 in
+          let arguments = Leaf atom :: arguments in
+          if notation.parts.(index) = " " then
+            parts ~qualified notation (index + 1) next arguments
+          else if part_is ~qualified next notation index then
+            parts ~qualified notation (index + 1) (next + 1) arguments
+          else fail next
+      | _ -> fail position)
     else if Array.length notation.adjacent > 0 && notation.adjacent.(index) then (
       spend ();
       if part_is ~qualified position notation index then

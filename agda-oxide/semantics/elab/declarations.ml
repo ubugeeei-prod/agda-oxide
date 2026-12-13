@@ -242,6 +242,37 @@ let interleave e (inner : Parse.declaration list) =
     (fun rest group -> List.rev_append (List.map complete !group) rest)
     [] !order
 
+(* A notation competes with the other operators as soon as its target is
+   declared. Queue later syntax for direct signatures in this block, using
+   the same hook as syntax written before a target. Do not move a signature
+   or cross the boundary of a nested declaration block. *)
+let later_syntax e declarations =
+  let is_syntax (d : Parse.declaration) =
+    match d.decl with Parse.Syntax _ -> true | _ -> false
+  in
+  if not (List.exists is_syntax declarations) then []
+  else
+    let rec collect names queued = function
+      | [] -> List.rev queued
+      | (declaration : Parse.declaration) :: rest -> (
+          match declaration.decl with
+          | Parse.Signature { names = tokens; _ } ->
+              collect
+                (List.fold_left
+                   (fun acc token -> Spellings.add (text e token) acc)
+                   names tokens)
+                queued rest
+          | Parse.Syntax { name; _ } ->
+              let target = text e name in
+              if
+                Spellings.mem target names
+                && Option.is_none (Scope.find e.scope target)
+              then collect names ({ target; declaration } :: queued) rest
+              else collect names queued rest
+          | _ -> collect names queued rest)
+    in
+    collect (Spellings.of_list []) [] declarations
+
 (* Elaborate declarations in order. Return the context in which the names
    they define hide variables of the same name, and those names. *)
 let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
@@ -261,7 +292,8 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
   if not keyword then
     e.polarity_pragmas <- Declaration_warnings.polarities e list;
   let delayed = e.delayed_syntax in
-  e.delayed_syntax <- [];
+  let queued = later_syntax e list in
+  e.delayed_syntax <- queued;
   let ctx = ref ctx in
   let hidden = ref [] in
   (* A projected path is checked as a group, before its interval
@@ -395,6 +427,11 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
               { owner = Non_terminating; withheld = None; eta = false }
         | _ -> unsupported e token "NON_TERMINATING in a mutual group");
         step signature.token;
+        loop rest on_anonymous
+    | ({ decl = Parse.Syntax _; _ } as declaration) :: rest
+      when List.exists
+             (fun delayed -> delayed.declaration == declaration)
+             queued ->
         loop rest on_anonymous
     | declaration :: rest ->
         let before_final_clauses =

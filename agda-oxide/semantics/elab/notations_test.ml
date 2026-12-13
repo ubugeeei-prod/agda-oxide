@@ -48,6 +48,51 @@ x ∎ = refl
 chain : 1 + 1 ≡ 2
 chain = 1 + 1 ≡⟨ refl ⟩ 2 ≡⟨ refl ⟩ 2 ∎
 |});
+  it "should distinguish adjacent binding holes from expression holes"
+    (fun () ->
+      let declarations =
+        {|
+one : (I : Set) → (I → Set) → Set
+one I P = (x : I) → P x
+two : (I : Set) → (I → I → Set) → Set
+two I P = (x y : I) → P x y
+three : (I : Set) → (I → I → I → Set) → Set
+three I P = (x y z : I) → P x y z
+infixr -1 one two three
+syntax one I (λ x → P) = all x ∈ I , P
+syntax two I (λ x y → P) = all x y ∈ I , P
+syntax three I (λ x y z → P) = all x y z ∈ I , P
+|}
+      in
+      accepts
+        (declarations
+       ^ {|
+a : all x ∈ ℕ , x ≡ x
+a x = refl
+b : (all x y ∈ ℕ , x ≡ y) ≡ ((x y : ℕ) → x ≡ y)
+b = refl
+c : all x y z ∈ ℕ , x + y + z ≡ x + y + z
+c x y z = refl
+|}
+        );
+      rejects (declarations ^ "a : all x y ∈ ℕ , x ≡ y\na x y = refl\n") "!=<";
+      rejects
+        (declarations ^ "a : all x y ∈ y , x ≡ y\na x y = refl\n")
+        "not in scope: y";
+      rejects
+        "f : ℕ → (ℕ → ℕ → ℕ) → ℕ\n\
+         f x g = g x x\n\
+         syntax f a (λ i j → b) = choose a i j b\n"
+        "a notation needs a name part");
+  it "should install later syntax when its signature enters scope" (fun () ->
+      let target = "allNat : (ℕ → Set) → Set\nallNat P = (x : ℕ) → P x\n" in
+      let syntax =
+        "infixr -1 allNat\nsyntax allNat (λ x → P) = every x , P\n"
+      in
+      let use value = "ok : every x , x ≡ " ^ value ^ "\nok x = refl\n" in
+      accepts (target ^ use "x" ^ syntax);
+      rejects (target ^ use "0" ^ syntax) "!=<";
+      rejects (use "x" ^ target ^ syntax) "not in scope");
   it "should bind record patterns only in the body of a syntax hole" (fun () ->
       let pair = "Σ ℕ (λ _ → ℕ)" in
       let family pattern domain body =

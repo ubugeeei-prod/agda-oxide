@@ -18,6 +18,8 @@ let () =
       ("¬_", fixity Mixfix.Non 3.0);
       ("-_", fixity Mixfix.Non 8.0);
       ("if_then_else_", fixity Mixfix.Non 0.0);
+      ("bind_ _in_", fixity Mixfix.Non 0.0);
+      ("bind_ _ _in_", fixity Mixfix.Non 0.0);
       ("each_in_end with_", fixity Mixfix.Non 0.0);
       ("if_then_", fixity Mixfix.Non 0.0);
       ("[_]", Mixfix.default_fixity);
@@ -204,7 +206,29 @@ let () =
           require
             (Mixfix.notation name Mixfix.default_fixity = None)
             (name ^ " was treated as an operator"))
-        [ "_"; "plain"; "a__b"; "__"; ""; "a  b_"; "a _"; "a_ b" ]);
+        [
+          "_";
+          "plain";
+          "a__b";
+          "__";
+          "";
+          "a  b_";
+          "a _";
+          "a_ b";
+          "_ _end";
+          "begin_ _";
+        ]);
+  it "should count and consume each atom in an inner run" (fun () ->
+      let notation =
+        Option.get (Mixfix.notation "bind_ _in_" Mixfix.default_fixity)
+      in
+      equal_int ~expected:3 (Mixfix.holes notation);
+      equal_string ~expected:"[bind_ _in_ a b (f x)]"
+        (resolve "bind a b in f x");
+      equal_string ~expected:"[bind_ _ _in_ a b c x]"
+        (resolve "bind a b c in x");
+      equal_string ~expected:"error at 2" (resolve "bind a in x");
+      equal_string ~expected:"error at 4" (resolve "bind a b c d in x"));
   it "should consume consecutive parts without inserting a hole" (fun () ->
       equal_string ~expected:"[each_in_end with_ a b c]"
         (resolve "each a in b end with c");

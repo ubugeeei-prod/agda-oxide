@@ -27,6 +27,13 @@ let declare e token name arguments notation =
         fail e hole "this name is used for two holes")
     holes;
   let position = Hashtbl.create 8 in
+  let binders =
+    List.concat_map
+      (fun (arg : Parse.syntax_argument) ->
+        List.map (text e) arg.syntax_binders)
+      arguments
+  in
+  let previous_binder = ref false in
   let previous_part = ref false in
   let pieces =
     List.map
@@ -37,12 +44,18 @@ let declare e token name arguments notation =
             fail e part "this hole occurs twice in the notation";
           Hashtbl.add position spelling (Hashtbl.length position);
           previous_part := false;
-          "_")
+          (* Adjacent binding holes each consume one atom. An expression
+             hole still needs a part between it and the next hole. *)
+          let binder = List.mem spelling binders in
+          let piece = if binder && !previous_binder then " _" else "_" in
+          previous_binder := binder;
+          piece)
         else
           (* A source identifier cannot contain a space. Keep adjacent
              parts distinct from a single token with the same letters. *)
           let piece = if !previous_part then " " ^ spelling else spelling in
           previous_part := true;
+          previous_binder := false;
           piece)
       notation
   in
