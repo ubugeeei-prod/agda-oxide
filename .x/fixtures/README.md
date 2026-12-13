@@ -134,9 +134,9 @@ snapshots. See [the decision record](../decisions/0474_feature_cases.md).
 
 ## Project coverage
 
-The [48 pinned repositories](manifest.json) include the standard library,
+The [52 pinned repositories](manifest.json) include the standard library,
 Cubical, agda-categories, agda2hs, Agda itself and
-[43 additional projects](../bench/history/2026_12_13_type_theories/README.md).
+[47 additional projects](../bench/history/2026_12_13_library_inputs/README.md).
 See the [selection criteria](../decisions/1060_project_fixtures.md) and the
 [three type theory projects](../decisions/1080_type_theory_projects.md).
 The manifest records

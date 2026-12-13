@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Four more libraries](history/2026_12_13_library_inputs/README.md) add
+1,439 inputs and bring the cumulative count to 1,322 of 9,424 files.
+
 [Lossy unification and path inference](history/2026_12_13_lossy_unification/README.md)
 records the default conversion cost and pinned module replays.
 

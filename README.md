@@ -17,16 +17,16 @@ to build native executables for closed scalar programs. The experimental
 <a name="pinned-package-coverage"></a>
 
 Each module must pass `agx check` with its imports. ≥ marks a lower bound.
-[All 48 pinned projects](.x/fixtures/README.md#project-coverage) target 100%.
+[All 52 pinned projects](.x/fixtures/README.md#project-coverage) target 100%.
 
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155) | 1,187 / 1,187 | 100% |
-| [Cubical upstream `f92da774`](.x/bench/history/2026_12_13_projection_demand/README.md) | ≥652 / 1,257 | 51.87% |
+| [Cubical upstream `f92da774`](.x/bench/history/2026_12_13_lossy_unification/README.md#upstream-cubical) | ≥663 / 1,257 | 52.74% |
 | [Cubical v0.9](.x/bench/history/2026_12_13_remainder/README.md#pinned-packages) | 171 / 1,091 | 15.67% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_13_category_indices/README.md#deadline-retries) | ≥453 / 502 | 90.24% |
-| [43 additional projects](.x/bench/history/2026_12_13_type_theories/README.md) | ≥1,292 / 7,985 | 16.18% |
+| [47 additional projects](.x/bench/history/2026_12_13_library_inputs/README.md) | ≥1,322 / 9,424 | 14.03% |
 
 Cubical upstream fixes a [square endpoint](.x/decisions/0705_square_endpoint_oracle.md)
 in a dependency shared by 919 of the 920 failing v0.9 modules.
