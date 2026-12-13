@@ -420,6 +420,16 @@ module DependentCoverage where
   rank fzero = zero
   rank (fsuc i) = suc (rank i)
 
+  -- Only fzero needs to inspect the predecessor of the index.
+  -- The fsuc equation must compute even when that predecessor is open.
+  last-rank : {n : ℕ} → Fin n → ℕ
+  last-rank {suc zero} fzero = zero
+  last-rank {suc (suc n)} fzero = suc n
+  last-rank (fsuc i) = suc (last-rank i)
+
+  last-rank-step : ∀ {n} (i : Fin n) → last-rank (fsuc i) ≡ suc (last-rank i)
+  last-rank-step i = refl
+
   -- Splitting i in the n = zero branch makes its fsuc field or the final
   -- argument empty.
   covered : (n : ℕ) → (i : Fin (suc n)) → Fin (rank i) → ℕ
@@ -445,8 +455,8 @@ module DependentCoverage where
 -- Split order decides which open calls reduce
 
 -- Clause compilation keeps a matrix: each remaining clause has its pending
--- (pattern, value) pairs. Agda splits at the leftmost constructor pattern
--- of the first remaining clause; a split constructor's field pairs take its
+-- (pattern, value) pairs. For strict patterns Agda splits at the leftmost
+-- constructor of the first remaining clause. Its field pairs take its
 -- place (`in-place`). agx once appended them at the end (`append`). The
 -- model represents constructors by numbers, values as constructor trees
 -- with `neutral` leaves for stuck terms, and eta-expands a neutral value at

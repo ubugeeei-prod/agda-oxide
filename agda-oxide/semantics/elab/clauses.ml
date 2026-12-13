@@ -910,7 +910,57 @@ let refresh_target e ctx target =
   Core.eval e.Session.core ctx.Context.env
     (Core.quote_signature e.core ctx.level target)
 
-let rec compile e (p : Session.problem) =
+(* Agda's coverage checker tries strict patterns before lazy ones. A
+   constructor inferred by index unification in one row makes that
+   column lazy across rows. Recognize a direct index followed by a
+   constructor column before splitting the index from the first row. *)
+let lazy_index e (p : Session.problem) slot =
+  let forced (_, _, outcome) =
+    Core.tick e.Session.core;
+    match outcome with
+    | Indices.Refined (ctx, _) -> Option.is_some (Patterns.canonical e ctx slot)
+    | Indices.Undecided _ | Indices.Excluded -> false
+  in
+  let rec candidates inferred = function
+    | [] -> inferred
+    | (row : Session.row) :: rows -> (
+        Core.tick e.Session.core;
+        match row.rest with
+        | {
+            Session.pattern = Session.P_con _;
+            visibility = Core.Explicit;
+            argument = None;
+            _;
+          }
+          :: _ ->
+            candidates (inferred || row.active = []) rows
+        | _ -> false)
+  in
+  slot >= p.flexible
+  && Indices.direct_argument p slot
+  && candidates false p.rows
+  && (let binder = Context.slot_binder p.ctx slot in
+      not (binder.Core.erased || binder.irrelevant))
+  &&
+  match Core.force e.core p.target with
+  | Core.VPi
+      ( { visibility = Core.Explicit; erased = false; irrelevant = false; _ },
+        domain,
+        _ ) -> (
+      match Core.force e.core domain with
+      | Core.VDef (data, Core.EApp (Core.VRigid (index, [])) :: _)
+        when index = slot -> (
+          match Session.datatype_of e data with
+          | Some { Core.indices = 1; _ } -> (
+              match Indices.cases_of_type e p.ctx ~flexible:0 domain with
+              | Some (_, cases) ->
+                  Array.length cases > 0 && Array.for_all forced cases
+              | None -> false)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+let rec compile ?(before_index = false) e (p : Session.problem) =
   let normalized, bounds = normalize e p [] in
   let tree =
     match normalized.Session.rows with
@@ -926,7 +976,7 @@ let rec compile e (p : Session.problem) =
               | [] -> []
             in
             cover_missing e normalized patterns)
-    | row :: _ -> compile_normal e normalized row
+    | row :: _ -> compile_normal ~before_index e normalized row
   in
   List.fold_right (fun term tree -> Core.Bound (term, tree)) bounds tree
 
@@ -1012,7 +1062,7 @@ and cover_missing e p (patterns : Session.arg_pattern list) =
               | _ -> missing ())
           | _ -> missing ()))
 
-and compile_normal e p row =
+and compile_normal ~before_index e p row =
   match row.Session.active with
   | [] ->
       if row.rest <> [] then introduce e p row
@@ -1028,7 +1078,12 @@ and compile_normal e p row =
           | _ -> false
         in
         if needs_hidden then introduce e p row else finish e p row
+  | [ (Session.P_con _, slot) ] when row.rest <> [] && lazy_index e p slot ->
+      introduce ~before_index:true e p row
   | active ->
+      (* Reorder only the two split candidates. Keep the source order
+         of fields when [normalize] specializes the rows in each branch. *)
+      let active = if before_index then List.rev active else active in
       (* Try another split when its refinements can settle an earlier
          one. A later constructor pattern can supply a constraint even
          when its argument has yet to be introduced. *)
@@ -1271,7 +1326,7 @@ and split_literal e p variable token =
   let fallback = compile e { p with Session.rows = List.map snd fallback } in
   Core.Split_literal { slot = variable; cases; fallback }
 
-and introduce e p (first : Session.row) =
+and introduce ?(before_index = false) e p (first : Session.row) =
   let target =
     match Core.force e.Session.core p.Session.target with
     | Core.VFlex _ as target when first.Session.trailing = Session.Let_binding
@@ -1341,7 +1396,7 @@ and introduce e p (first : Session.row) =
         }
       in
       Core.Bind
-        (compile e
+        (compile ~before_index e
            {
              p with
              Session.ctx;

@@ -3,6 +3,50 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "clauses" @@ fun it ->
+  it "should split a constructor before the index it forces in another row"
+    (fun () ->
+      let source ?(last = "(next p)") ?(middle = true) statement =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Fin : Nat → Set where
+  here : ∀ {n} → Fin (suc n)
+  next : ∀ {n} → Fin n → Fin (suc n)
+f : ∀ {n} → Fin n → Nat
+f {suc zero} here = zero
+|}
+        ^ (if middle then "f {suc (suc _)} here = suc zero\n" else "")
+        ^ "f " ^ last ^ " = suc (suc zero)\n" ^ "test : ∀ {n} (p : Fin n) → "
+        ^ statement ^ "\ntest p = refl\n"
+      in
+      let next = "f (next p) ≡ suc (suc zero)" in
+      accepts ~bare:true (source next);
+      accepts ~bare:true (source ~last:"{_} (next p)" next);
+      rejects ~bare:true (source ~last:"{suc n} (next p)" next) "!=<";
+      rejects ~bare:true (source ~last:"_" next) "!=<";
+      rejects ~bare:true (source "f {suc n} here ≡ zero") "!=<";
+      rejects ~bare:true (source "f (next p) ≡ zero") "!=<";
+      rejects ~bare:true
+        (source ~middle:false next)
+        "incomplete pattern matching");
+  it "should keep an index split strict when constructors do not force it"
+    (fun () ->
+      rejects ~bare:true
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Tag : Nat → Set where
+  left right : ∀ {n} → Tag n
+f : ∀ {n} → Tag n → Nat
+f {zero} left = zero
+f {suc _} left = suc zero
+f right = suc zero
+test : (n : Nat) → f {n} right ≡ suc zero
+test n = refl
+|}
+        "!=<");
   it "should retain a trailing binder's sort obligation during a local split"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

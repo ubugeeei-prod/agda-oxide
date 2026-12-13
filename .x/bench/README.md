@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[New Cubical checks](history/2026_12_14_forced_index/README.md) bring the upstream inventory to 792 of 1,257 files.
+
 [Generalized family scope](history/2026_12_14_family_scope/README.md) advances `Equality.agda` from line 630 to 864. The incomplete module stays outside the inventory.
 
 [Fifteen additional files](history/2026_12_14_library_named_continuation/README.md) pass across four projects, including three reflection modules after [resolving named arguments](history/2026_12_14_named_continuation/README.md).
