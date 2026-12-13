@@ -121,14 +121,32 @@ nix run .#x -- check</code></pre>
         <section id="tools">
           <h2>Compiler and proofs</h2>
           <p>
-            For supported closed scalar programs, <code>ag2o run</code> evaluates <code>main</code>.
+            Save this function as <code>cases.agda</code>. It returns 7 at zero and squares the
+            predecessor of a positive input.
+          </p>
+          <pre><code>module cases where
+import Agda.Builtin.Nat as N
+
+main : N.Nat → N.Nat
+main N.zero = 7
+main (N.suc n) = N._*_ n n</code></pre>
+          <p>
             The
+            <a href="https://github.com/ubugeeei-prod/agda-oxide/tree/main/agda-oxide/jit">JIT</a>
+            compiles the function once for a batch. The
             <a href="https://github.com/ubugeeei-prod/agda-oxide/tree/main/agda-oxide/aot"
               >Cranelift AOT compiler</a
             >
-            builds native executables with <code>ag2o build</code>. The experimental
-            <a href="https://github.com/ubugeeei-prod/agda-oxide/tree/main/agda-oxide/jit">JIT</a>
-            specializes Boolean type families during checking.
+            produces an executable you can reuse with new inputs. Run these commands locally with
+            <code>ag2o</code> and a C linker on your path.
+          </p>
+          <pre><code>ag2o run --nat 0,2,7 cases.agda
+ag2o build --nat -o cases cases.agda
+./cases 0,2,7</code></pre>
+          <p>
+            Both runs print 7, 1 and 36 on separate lines. To inspect the generated function, run
+            <code>ag2o dump clif --nat cases.agda</code>. For a closed Boolean or natural
+            <code>main</code>, omit <code>--nat</code>.
           </p>
           <p>
             Individual components have colocated Agda specifications and proofs.
