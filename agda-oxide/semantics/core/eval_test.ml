@@ -360,6 +360,59 @@ let () =
         equal_int ~expected:0 (remaining_steps st)
       in
       List.iter check [ Reference; Cached; Native; Projection ]);
+  it "should read unary operands from the supplied slice and its captures"
+    (fun () ->
+      let st = create ~max_depth:1 ~max_steps:0 () in
+      let meta = fresh_meta st in
+      let b = explicit "_" in
+      let captured = VRigid (7, []) in
+      let env =
+        [ VLit (Nat 8); VRigid (3, []); VRigid (2, []); VRigid (1, []) ]
+      in
+      let call = App (App (Meta meta, Var 2), Var 1) in
+      let run body =
+        st.metas.(meta).solution <-
+          Some (Eval.eval st [ captured ] (Lam (b, Lam (b, body))));
+        Eval.eval st env call
+      in
+      List.iteri
+        (fun i value ->
+          assert_eq ~expected:(VSort (VUniverse value))
+            (run (Sort (Universe (Var i))));
+          assert_eq
+            ~expected:(VLevel (0, [ (value, 1) ]))
+            (run (App (Def level_suc, Var i))))
+        [ List.nth env 1; List.nth env 2; captured ];
+      equal_int ~expected:0 (depth st);
+      raises ~expected:"unbound variable"
+        ~matches:(function Internal "unbound variable" -> true | _ -> false)
+        (fun () -> ignore (run (App (Def level_suc, Var 3)))));
+  it "should keep constructor fields in reverse order and force numeral inputs"
+    (fun () ->
+      let st = create () in
+      let _, zero, suc, _ = naturals st in
+      let tuple = add st "Tuple" set (datatype ()) in
+      let tag =
+        add st "tuple" set
+          (Constructor
+             {
+               datatype = tuple;
+               ordinal = 0;
+               parameters = 0;
+               fields = 3;
+               index_fields = None;
+             })
+      in
+      let env = [ VLit (Nat 2); VRigid (7, []); VLit (Nat 4) ] in
+      let call = App (App (App (Con tag, Var 2), Var 1), Var 0) in
+      assert_eq ~expected:(VCon (tag, env)) (Eval.eval st env call);
+      st.nat_zero <- zero;
+      st.nat_suc <- suc;
+      assert_eq ~expected:(VLit (Nat 3))
+        (Eval.eval st env (App (Con suc, Var 0)));
+      assert_eq
+        ~expected:(VCon (suc, [ List.nth env 1 ]))
+        (Eval.eval st env (App (Con suc, Var 1))));
   it "should release the meta's depth slot before applying surplus arguments"
     (fun () ->
       let st = create ~max_depth:1 ~max_steps:0 () in
@@ -865,6 +918,103 @@ let () =
       assert_eq
         ~expected:(Ok (VRigid (7, [])))
         (compare [ 3; 2; 1 ] 1 1 replace));
+  it "should resume a projection at the caller's first extra argument"
+    (fun () ->
+      let run mode compiled fuel limit change =
+        let st = create ~eval_mode:mode ~max_depth:limit ~max_steps:fuel () in
+        let field = add st "field" set (function_ ()) in
+        let tree = Bind (Bind (Bind (Body (Proj (Var 0, 0, field))))) in
+        install st field tree;
+        let global = global st field in
+        if compiled then global.call_plan <- compile_call tree;
+        let delay = add st "delay" set (function_ ()) in
+        install st delay (Bind (Body (Var 0)));
+        let identity = Eval.eval st [] (Lam (explicit "x", Var 0)) in
+        let record = VCon (0, [ identity ]) in
+        let operand = App (Def delay, Lit (Nat 8)) in
+        let body left = App (App (Def field, left), operand) in
+        let call left args = Eval.case_body st (body left) [] args in
+        let invoke () =
+          let left = Lit (Nat 1) in
+          match change with
+          | `Resume -> call left [ record; VLit (Nat 47) ]
+          | `Unbound -> call (Var 0) [ record ]
+          | `Neutral -> call left [ VFlex (fresh_meta st, []) ]
+          | `Captured ->
+              Eval.with_operand_capture st ~quotation:field ~return:None
+                (fun () -> call left [ record ])
+          | `Replace ->
+              install st field (Bind (Bind (Bind (Body (Var 1)))));
+              call left [ record ]
+          | `Withhold ->
+              global.sealed <- true;
+              (match global.definition with
+              | Function fn -> fn.tree <- None
+              | _ -> assert false);
+              call left [ record ]
+          | `Rewrite ->
+              let rule =
+                add_rewrite_rule st
+                  {
+                    proof = erased;
+                    head = field;
+                    uninvertible = true;
+                    patterns = [ Rewrite_variable 0; Rewrite_variable 1 ];
+                    arity = 2;
+                    variables = 2;
+                    rhs = Lam (explicit "r", Lit (Nat 9));
+                  }
+              in
+              activate_rewrite_rules st [ rule ];
+              call left [ record ]
+        in
+        let result =
+          try Ok (invoke ())
+          with (Internal _ | Resource_exhausted _) as exn -> Error exn
+        in
+        (result, remaining_steps st, depth st)
+      in
+      let check mode =
+        let compare fuel limit change =
+          let expected = run mode false fuel limit change in
+          let actual = run mode true fuel limit change in
+          assert_eq ~expected actual;
+          actual
+        in
+        assert_eq ~expected:(Ok (VLit (Nat 47)), 0, 0) (compare 3 1 `Resume);
+        assert_eq
+          ~expected:(Error (Internal "unbound variable"), 0, 0)
+          (compare 2 1 `Unbound);
+        assert_eq ~expected:(Ok (VLit (Nat 8)), 0, 0) (compare 3 1 `Replace);
+        let rewritten, _, _ = compare 20 4 `Rewrite in
+        assert_eq ~expected:(Ok (VLit (Nat 9))) rewritten;
+        List.iter
+          (fun change -> ignore (compare 6 3 change))
+          [ `Captured; `Withhold; `Neutral ];
+        ignore (compare 2 1 `Resume);
+        ignore (compare 3 0 `Resume)
+      in
+      List.iter check [ Reference; Projection; Cached; Native ]);
+  it "should avoid constructing a discarded partial field spine" (fun () ->
+      let iterations = 100_000 in
+      let st = create ~max_steps:(iterations * 2) ~max_depth:1 () in
+      let id = add st "field" set (function_ ()) in
+      let tree = Bind (Bind (Bind (Body (Proj (Var 0, 0, id))))) in
+      install st id tree;
+      (global st id).call_plan <- compile_call tree;
+      let body = App (App (Def id, Var 1), Var 0) in
+      let env = [ VRigid (2, []); VRigid (1, []) ] in
+      let result = VRigid (9, []) in
+      let args = [ VCon (0, [ result ]) ] in
+      Test.measure_allocation "resumed_field" ~iterations ~expected:iterations
+        (fun () ->
+          let hits = ref 0 in
+          for _ = 1 to iterations do
+            if Eval.case_body st body env args == result then incr hits
+          done;
+          !hits);
+      equal_int ~expected:0 (depth st);
+      equal_int ~expected:0 (remaining_steps st));
   it "should preserve every argument and the captured environment" (fun () ->
       let st = create ~max_depth:1 ~max_steps:0 () in
       let binder = explicit "_" in

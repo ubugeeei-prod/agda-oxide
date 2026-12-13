@@ -855,6 +855,22 @@ let[@inline] can_reuse_opening st =
   && st.operand_capture = None
   && not (rewriting_active st)
 
+(* The caller has supplied a record immediately after the parameters
+   of a projection. Validate the field plan before evaluating any part
+   of the body. Stop at the same arity limit as [compile_call]. *)
+let rec pending_field st count = function
+  | App (fn, _) when count < 31 -> pending_field st (count + 1) fn
+  | Def id when id >= 0 && id < st.global_count -> (
+      let global = st.globals.(id) in
+      match (global.call_plan, global.definition) with
+      | ( (Field_call plan as call),
+          Function { tree = Some (Bind tree); builtin = None; _ } )
+        when count = plan.remaining_binders
+             && tree == plan.after_first && not global.sealed ->
+          call
+      | _ -> Ordinary_call)
+  | _ -> Ordinary_call
+
 type readback_query = Parent of int | Pending of (int -> bool)
 
 let rec eval st env term =
@@ -993,6 +1009,14 @@ and eval_meta_slice st id supplied tail count =
                 project st
                   (slice_variable supplied count closure.env slot)
                   field projection
+            (* These operands read a single slot and never capture its binding cell. *)
+            | App ((Def _ as head), Var slot) ->
+                eval_application st [] head
+                  (slice_variable supplied count closure.env slot)
+                  []
+            | Sort (Universe (Var slot)) ->
+                VSort
+                  (VUniverse (slice_variable supplied count closure.env slot))
             | Def _ | Con _ | Lit _ | Meta _ -> eval st [] body
             | _ -> eval st (bind_slice supplied tail closure.env) body
           in
@@ -1107,6 +1131,11 @@ and eval_application_from st env tail next head first rest =
           in
           st.depth <- st.depth - 1;
           value
+      | Primitive Level_suc when rest = [] -> level_successor st first
+      | Primitive Level_max as definition -> (
+          match rest with
+          | [ right ] -> level_maximum st first right
+          | _ -> apply_definition st id definition (first :: rest))
       | (Axiom | Datatype _) as definition when rewriting_active st ->
           apply_definition st id definition (first :: rest)
       | Axiom | Datatype _ ->
@@ -1117,6 +1146,10 @@ and eval_application_from st env tail next head first rest =
                 (fun spine value -> EApp value :: spine)
                 [ EApp first ] rest )
       | definition -> apply_definition st id definition (first :: rest))
+  (* A plain constructor conses each operand onto its fields. Build
+     the final field list directly, leaving numeral forcing to [apply]. *)
+  | Con id when id <> st.nat_zero && id <> st.nat_suc ->
+      VCon (id, List.rev_append rest [ first ])
   | _ -> apply_from st (eval st env head) first rest
 
 (* A restart at slot zero needs no traversal. For a gap, skip four cells
@@ -2808,8 +2841,30 @@ and builtin_nat st id builtin arguments =
 
 and case_body st body env arguments =
   tick st;
-  let value = eval st env body in
-  apply_all st value arguments
+  match (body, arguments) with
+  | App (prefix, _), record :: rest
+    when st.operand_capture = None && not (rewriting_active st) -> (
+      match pending_field st 1 prefix with
+      | Field_call plan ->
+          (* The partial call and its immediate resumption enter at the same
+             depth. Only the resumed body ticks. Release its depth before
+             applying any arguments of the projected function. *)
+          field_parameters st env body;
+          enter st;
+          tick st;
+          let value = project st record plan.field plan.projection in
+          st.depth <- st.depth - 1;
+          apply_all st value rest
+      | _ -> apply_all st (eval st env body) arguments)
+  | _ -> apply_all st (eval st env body) arguments
+
+(* Preserve the right-to-left order, failures and cost of the parameter
+   terms. The verified field body reads only the missing record. *)
+and field_parameters st env = function
+  | App (fn, arg) ->
+      ignore (eval st env arg);
+      field_parameters st env fn
+  | _ -> ()
 
 and run st id tree env size arguments all =
   match tree with
@@ -3276,9 +3331,13 @@ and force st value =
   | _ -> value
 
 and level_view st value =
+  let #(constant, atoms) = level_parts st value in
+  (constant, atoms)
+
+and level_parts st value =
   match force st value with
-  | VLevel (constant, atoms) -> (constant, atoms)
-  | atom -> (0, [ (atom, 0) ])
+  | VLevel (constant, atoms) -> #(constant, atoms)
+  | atom -> #(0, [ (atom, 0) ])
 
 and level_make constant atoms =
   let constant =
@@ -3294,15 +3353,18 @@ and level_make constant atoms =
 and level_shift st value offset =
   if offset = 0 then value
   else
-    let constant, atoms = level_view st value in
-    level_make (constant + offset)
-      (List.map (fun (atom, existing) -> (atom, existing + offset)) atoms)
+    match force st value with
+    | VLevel (constant, atoms) ->
+        level_make (constant + offset)
+          (List.map (fun (atom, existing) -> (atom, existing + offset)) atoms)
+    (* The shifted atom already dominates the shifted zero constant. *)
+    | atom -> VLevel (0, [ (atom, offset) ])
 
 and level_successor st value = level_shift st value 1
 
 and level_maximum st left right =
-  let left_constant, left_atoms = level_view st left in
-  let right_constant, right_atoms = level_view st right in
+  let #(left_constant, left_atoms) = level_parts st left in
+  let #(right_constant, right_atoms) = level_parts st right in
   let rec insert atoms atom offset =
     match atoms with
     | [] -> [ (atom, offset) ]

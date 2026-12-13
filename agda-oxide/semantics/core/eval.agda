@@ -348,6 +348,13 @@ module FieldCall {V R : Set} (finish : V → List V → R) where
 
   open CurriedProjection V using (size; _++_)
 
+  -- At the split between the caller's body and its surplus arguments
+  -- the very same parameter prefix must leave the field unapplied.
+  awaiting-record : ∀ before first →
+    direct (suc (size before)) first before ≡ nothing
+  awaiting-record [] first = refl
+  awaiting-record (x ∷ xs) first = awaiting-record xs x
+
   -- A saturated call finishes with its rightmost argument and no surplus.
   saturated : ∀ before first record-value →
     direct (suc (size before)) first (before ++ (record-value ∷ [])) ≡
