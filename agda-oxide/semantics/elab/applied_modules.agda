@@ -50,6 +50,20 @@ module Inferred {x} = M ℕ x
 inferred-argument : Inferred.it {x = 4} ≡ 4
 inferred-argument = refl
 
+-- A closed mixfix application takes one slot. Later arguments and the
+-- alias telescope keep their positions when the member is copied.
+module ClosedArguments where
+  [_] : ℕ → ℕ
+  [ n ] = suc n
+
+  module Add {start : ℕ} (x y : ℕ) where
+    result = start + (x + y)
+
+  module Applied (m n : ℕ) = Add {start = 1} [ m ] [ [ n ] ]
+
+  copied : (m n : ℕ) → Applied.result m n ≡ 1 + (suc m + suc (suc n))
+  copied m n = refl
+
 -- A record's module takes a value of the record: opening it for a value
 -- names that value's fields.
 record Pair (A B : Set) : Set where

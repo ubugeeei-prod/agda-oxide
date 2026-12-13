@@ -470,6 +470,48 @@ let closed_member_type core arguments count type_ =
   in
   drop count type_
 
+(* A closed operator, such as [ n ], occupies one argument even when
+   other arguments follow. An inert head keeps the module name out of
+   operator resolution. Reject a reading that takes it as an operand. *)
+let module_arguments e ctx (atoms : Parse.expr list) =
+  match atoms with
+  | [] -> []
+  | [ atom ] -> [ Mixfix.Leaf atom ]
+  | first :: _ -> (
+      List.iter (fun _ -> Core.tick e.Session.core) atoms;
+      let head =
+        { Parse.first = first.first; last = first.first; form = Underscore }
+      in
+      let tails = Operators.qualified_tails e atoms in
+      let atoms = head :: atoms in
+      (* A standalone name may also be an infix part. Only complete
+         readings that keep the head are alternatives here. *)
+      let select chosen = function
+        | Mixfix.Apply (Mixfix.Leaf found, arguments) when found == head -> (
+            match chosen with
+            | None -> Some arguments
+            | Some _ -> Session.fail e first.first "ambiguous module arguments")
+        | _ -> chosen
+      in
+      try
+        let tokens =
+          List.map (Operators.classify ~tails ~sections:true e ctx) atoms
+          |> Array.of_list
+        in
+        let chosen =
+          match Mixfix.resolve tokens with
+          | Ok tree -> select None tree
+          | Error _ -> None
+        in
+        match
+          List.fold_left select chosen
+            (Operators.readings ~tails ~sections:true e ctx atoms)
+        with
+        | Some arguments -> arguments
+        | None -> Session.fail e first.first "could not parse module arguments"
+      with Mixfix.Resource_exhausted ->
+        raise (Core.Resource_exhausted Core.Steps))
+
 (* [filtered] is what of [contents] the application is to give names to; the
    arguments are read against all of [contents]. *)
 let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
@@ -518,15 +560,13 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                  (if count = 1 then "" else "s")
                  supplied)
         in
+        let arguments = module_arguments e ctx arguments in
         check_arity (List.length arguments);
         (* Arguments are elaborated once and then shared by all copies. *)
         let mark = Core.meta_count e.Session.core in
         let applied, _ =
           apply_arguments e ctx token head head_type
-            (List.map
-               (fun (argument : Parse.expr) ->
-                 Operators.argument_of e (Mixfix.Leaf argument))
-               arguments)
+            (List.map (Operators.argument_of e) arguments)
         in
         (* A local body's use of the opened members can fix these arguments.
            The enclosing declaration checks any remaining obligations. *)
