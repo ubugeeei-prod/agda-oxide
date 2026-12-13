@@ -878,7 +878,13 @@
 (test
  (name applied_modules_test)
  (modules applied_modules_test)
- (libraries agx-source-cases agx-semantics.check agx-text-source agx-test))
+ (libraries
+  agx-source-cases
+  agx-semantics.applied_modules
+  agx-semantics.core
+  agx-semantics.check
+  agx-text-source
+  agx-test))
 
 (test
  (name generalization_test)

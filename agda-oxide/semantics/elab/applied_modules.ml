@@ -399,7 +399,9 @@ let closed_member_type core arguments count type_ =
           | Level_universe | Size_universe ) ->
           term
       | Lam (binder, body) ->
-          Lam (map_binder_terms (subst depth) binder, subst (depth + 1) body)
+          (* A lambda may inherit the original Pi's tactic and transport
+             levels. Neither belongs to the reclosed lambda's scope. *)
+          Lam (context_binder binder, subst (depth + 1) body)
       | Pi (binder, domain, body) ->
           Pi
             ( map_binder_terms (subst depth) binder,
