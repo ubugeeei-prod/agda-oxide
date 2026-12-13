@@ -1,0 +1,7 @@
+.x/fixtures/git/agda_unimath/src/commutative-algebra/isomorphisms-commutative-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/category-of-group-actions.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/category-of-orbits-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/isomorphisms-concrete-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/isomorphisms-group-actions.lagda.md
+.x/fixtures/git/agda_unimath/src/order-theory/large-join-semilattices.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/isomorphisms-rings.lagda.md

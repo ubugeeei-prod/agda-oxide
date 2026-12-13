@@ -4063,19 +4063,50 @@ and unify_sort st (mode @ local) level left right =
    must be found among the other's. *)
 and level_equal st level (left_constant, left_atoms)
     (right_constant, right_atoms) =
-  let included atoms others =
+  (* A rigid level function stays neutral when its arguments are solved.
+     The maximum can therefore retain several copies of one application.
+     Only count them as one when every operand has settled to the same
+     variable or closed level and the offsets agree. *)
+  let settled atom other =
+    Term.tick st;
+    let operand a b =
+      Term.tick st;
+      match (a, b) with
+      | Term.EApp a, Term.EApp b -> (
+          match (Eval.force st a, Eval.force st b) with
+          | Term.VRigid (x, []), Term.VRigid (y, [])
+          | Term.VLevel (x, []), Term.VLevel (y, []) ->
+              x = y
+          | _ -> false)
+      | _ -> false
+    in
+    match (atom, other) with
+    | Term.VRigid (id, args), Term.VRigid (other, spine) ->
+        id = other && List.equal operand args spine
+    | _ -> false
+  in
+  let included equal atoms others =
     List.for_all
       (fun (atom, offset) ->
         List.exists
           (fun (other, other_offset) ->
-            offset = other_offset && same st level atom other)
+            offset = other_offset && equal atom other)
           others)
       atoms
   in
   left_constant = right_constant
-  && List.length left_atoms = List.length right_atoms
-  && included left_atoms right_atoms
-  && included right_atoms left_atoms
+  &&
+  if List.compare_lengths left_atoms right_atoms = 0 then
+    included (same st level) left_atoms right_atoms
+    && included (same st level) right_atoms left_atoms
+  else
+    (* Bound the number of candidates on the shorter side. *)
+    st.Term.operand_capture = None
+    && (not (Eval.rewriting_active st))
+    && (List.compare_length_with left_atoms 8 <= 0
+       || List.compare_length_with right_atoms 8 <= 0)
+    && included settled left_atoms right_atoms
+    && included settled right_atoms left_atoms
 
 and unify_level st (mode @ local) level left right =
   let left_view = Eval.level_view st left in

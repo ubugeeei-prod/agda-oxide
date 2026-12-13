@@ -5255,6 +5255,36 @@ let () =
       check ~joined:false ~swapped:true;
       check ~joined:true ~swapped:false;
       check ~joined:true ~swapped:true);
+  it "should compare a maximum whose rigid operands settle to one application"
+    (fun () ->
+      let st = Term.create ~max_steps:4096 () in
+      let i = variable 1 and j = variable 2 in
+      let meta = Term.fresh_meta st in
+      let hole = Term.VFlex (meta, [ Term.EApp j; Term.EApp i ]) in
+      let atom x = Term.VRigid (0, [ Term.EApp x; Term.EApp i ]) in
+      let one = atom i in
+      let joined = Eval.level_maximum st (atom hole) one in
+      let suc = Eval.level_successor st in
+      assert_eq ~expected:false (Unify.convertible st 3 joined one);
+      Unify.equate st 3 joined one;
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 3 hole i;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:true (Unify.convertible st 3 one joined);
+      assert_eq ~expected:true (Unify.convertible st 3 (suc joined) (suc one));
+      assert_eq ~expected:false (Unify.convertible st 3 (suc joined) one);
+      assert_eq ~expected:false (Unify.convertible st 3 joined (atom j)));
+  it "should charge the operands of each repeated level application" (fun () ->
+      let st = Term.create ~max_steps:8 () in
+      let args = List.init 8 (fun i -> Term.EApp (variable (i + 1))) in
+      let atom = Term.VRigid (0, args) in
+      let single = (0, [ (atom, 0) ]) in
+      let repeated = (0, [ (atom, 0); (atom, 0) ]) in
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (Unify.level_equal st 9 single repeated)));
   it "should reject a shifted rigid application with only frozen operands"
     (fun () ->
       let st = Term.create () in

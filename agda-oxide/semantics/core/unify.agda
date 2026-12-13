@@ -1237,8 +1237,9 @@ outside f solves = absurd (trans (flip (solves 0 0)) (solves 0 1))
 -- maximum of the constant and of ρ x + k over its atoms. `maximum` models
 -- `level_maximum`: atoms of the right are inserted into the left, a shared
 -- variable keeps the larger offset, and `make` drops a constant that some
--- offset reaches. `equal` models `level_equal`: equal constants, equal
--- numbers of atoms, and every atom of the left among those of the right.
+-- offset reaches. `equal` models the equal-length case of `level_equal`
+-- on distinct atoms. The native comparison checks both inclusions,
+-- as modeled by LevelAtoms.mutual-equal-sound in eval.agda.
 -- The section proves:
 --
 -- * `leq-sound`: if `leq a b` holds, then a ≤ b under every environment.

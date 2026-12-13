@@ -3,6 +3,31 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "metas" @@ fun it ->
+  it
+    "should compare repeated universe applications after inferring both indices"
+    (fun () ->
+      let source ?(extra = "") indices level =
+        {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+module _ (α : Level → Level) (β : Level → Level → Level) where
+  data F (l m n : Level) : Set where
+    c : F l m n
+  use : {i j : Level} → F |}
+        ^ indices ^ " (" ^ extra
+        ^ {|β i i ⊔ β i j ⊔ β j j) → Set
+  use _ = Level
+  test : (l : Level) → F l l |}
+        ^ level ^ " → Set\n  test l x = use x\n"
+      in
+      accepts (source "i j" "(β l l)");
+      let mixed = source ~extra:"α i ⊔ " "i j" in
+      accepts (mixed "(β l l ⊔ α l)");
+      rejects (mixed "(β l l)") "!=<";
+      rejects (mixed "(β l l ⊔ α l ⊔ l)") "!=<";
+      rejects (mixed "(β l l ⊔ lsuc (α l))") "!=<";
+      rejects (source "i j" "(lsuc (β l l))") "!=<";
+      rejects (source "i j" "(β l l ⊔ l)") "!=<";
+      rejects (source "i i" "(β l l)") "unsolved metavariable");
   it "should infer a pruned pair family through pointwise composition"
     (fun () ->
       let source fields result =
