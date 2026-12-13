@@ -9,6 +9,7 @@ on macOS arm64, OxCaml 5.4.0+ox. Build each CLI using
 Use agda-unimath 6ccc9c78 and run
 `ag2o check --jobs 1 --eval-mode reference --diagnostics compact --include ROOT/src ROOT/src/elementary-number-theory/well-ordering-principle-standard-finite-types.lagda.md`.
 The baseline stopped at 164:1. The candidate checked 39 definitions.
+Agda 2.8.0 accepted the original with its package flags and `--double-check`.
 
 Agda 2.8.0 with `--double-check --no-libraries` and all four ag2o
 evaluators accepted the reduced example with two separate declarations

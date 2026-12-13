@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Dependent families and their importers](history/2026_12_14_library_families/README.md) add 79 files, bringing agda-unimath to 1,648 of 3,071 (53.66%).
+
 [Local definitions in mixed projection clauses](history/2026_12_14_mixed_locals/README.md) unlocked finite well-ordering and three importers.
 
 [Fifty more agda-unimath modules](history/2026_12_14_library_posets/README.md) bring the library above 50% with 1,565 of 3,071 files.
