@@ -1,0 +1,54 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5071,6 +5071,51 @@
+       | _ -> false)
+   | _ -> false
+
++(* Disposable CLI diagnostic. Stop at the first retry adding nine paths.
++   Collect the ten-entry queue before inspecting object identities. *)
++let count_path_inputs st =
++  let slots = Array.make 6 [] in
++  let collect spine =
++    let args = match spine with EProj _ :: rest -> rest | _ -> spine in
++    List.iteri
++      (fun i -> function
++        | EApp x when i < 6 && not (List.memq x slots.(i)) ->
++            slots.(i) <- x :: slots.(i)
++        | _ -> ())
++      (List.rev args)
++  in
++  List.iter
++    (fun (eq : postponed) ->
++      match (eq.left, eq.right) with
++      | VBlocked (op, spine, blocker), VDef (other, opposite)
++      | VDef (other, opposite), VBlocked (op, spine, blocker)
++        when op = other && path_application st op ->
++          let waiting = waits_on_path st eq in
++          Printf.eprintf "path %d %d %d %d %b\n%!" eq.origin eq.level blocker
++            (List.length spine) waiting;
++          if waiting then (
++            collect spine;
++            collect opposite)
++      | _ -> Printf.eprintf "other %d %d\n%!" eq.origin eq.level)
++    (List.rev st.postponed);
++  Array.iteri
++    (fun i items ->
++      Printf.eprintf "distinct %d %d\n%!" (i + 1) (List.length items))
++    slots
++
++let equate_retried st equation =
++  let before = st.fuel in
++  equate_retried st equation;
++  if st.origin = 11452 && List.length st.postponed = 10 then (
++    Printf.eprintf "queue %d %d %d %d %d\n%!" st.fuel (before - st.fuel)
++      st.solved st.meta_count (List.length st.postponed);
++    observe_heap "queued" st;
++    count_path_inputs st;
++    (* Never resume this check or publish its result. *)
++    st.postponed <- List.drop 9 st.postponed;
++    observe_heap "oldest" st;
++    raise (Resource_exhausted Steps))
++
+ (* Upstream's [solveAwakeConstraints], run where a trial has just solved
+    metavariables: a postponed equation that is now definitely false makes
+    the trial fail. [awake] selects the equations that the solved

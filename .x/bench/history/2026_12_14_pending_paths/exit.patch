@@ -1,0 +1,11 @@
+--- a/agda-oxide/bin/agx.ml
++++ b/agda-oxide/bin/agx.ml
+@@ -300,4 +300,7 @@
+           : Gc.alarm)
+   | None -> ()
+
+-let main () = exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
++let main () =
++  at_exit (fun () ->
++      Printf.eprintf "%.6f,%.0f\n" (Sys.time ()) (Gc.allocated_bytes ()));
++  exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)

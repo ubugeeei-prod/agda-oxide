@@ -1,0 +1,25 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5070,6 +5070,22 @@
+           p = m && projected 8 args
+       | _ -> false)
+   | _ -> false
++
++let equate_retried st (eq : postponed) =
++  let before = st.fuel and pending = List.length st.postponed in
++  let solved = st.solved and bytes = Gc.allocated_bytes () in
++  let record result =
++    if st.origin = 11452 && (before - st.fuel > 100_000
++        || List.length st.postponed <> pending) then
++      Printf.eprintf "retry %s %d %d %d %d %d %d %d %.0f\n%!" result
++        eq.level before (before - st.fuel) solved st.solved pending
++        (List.length st.postponed) (Gc.allocated_bytes () -. bytes)
++  in
++  match equate_retried st eq with
++  | () -> record "returned"
++  | exception error ->
++      record "raised";
++      raise error
+
+ (* Upstream's [solveAwakeConstraints], run where a trial has just solved
+    metavariables: a postponed equation that is now definitely false makes
