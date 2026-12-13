@@ -1550,6 +1550,29 @@ let named_where e ~public ~defer_export ~outer ctx
   else Imports.install_where e module_.module_token name contents ~public;
   result
 
+(* Agda's mkFunDef inserts an underscore signature for a bare definition.
+   A postponed pattern lambda must capture its own name before the enclosing
+   use supplies its telescope. Keep direct inference for ordinary names
+   absent from the body. Mixfix calls may use only parts of the name. *)
+let declare_local_lambda e ctx (clause : Parse.clause) =
+  match (clause.lhs, clause.rhs) with
+  | ( { form = Parse.Ident; first; last },
+      Some ({ form = Parse.Ext_lambda _; _ } as rhs) )
+    when first = last && clause.where_ = None && clause.withs = []
+         && clause.rewrites = [] && clause.using_ = []
+         && clause.with_patterns = [] && clause.catchall = None ->
+      let name = Session.text e first in
+      let rec mentions i =
+        i <= rhs.last
+        &&
+        (Core.tick e.core;
+         Lex.matches e.tokens i name || mentions (i + 1))
+      in
+      if String.contains name '_' || mentions rhs.first then
+        Definitions.declare_signature e ctx ~postulate:false first
+          { Parse.first; last; form = Parse.Underscore }
+  | _ -> ()
+
 (* Local definitions are lifted over the whole context and stay private. *)
 let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
     continue =
@@ -1571,6 +1594,10 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
   e.declared <- Session.Spellings.of_list [];
   e.private_ <- true;
   e.nesting <- e.nesting + 1;
+  (match list with
+  | [ { decl = Parse.Clause clause; _ } ] when defer_types && not shadowing ->
+      declare_local_lambda e ctx clause
+  | _ -> ());
   (* A use of a local record can determine a projected function's
      arity. A use of a system can similarly determine a level before
      checking overlaps substitutes endpoints into its metavariable.

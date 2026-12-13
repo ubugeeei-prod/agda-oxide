@@ -51,6 +51,18 @@ module GeneralizedClause where
   computed : (F : Bool → Set) (p : F true) → test {P = F} p ≡ intro p
   computed F p = refl
 
+module RecursiveWhere where
+  add : ℕ → ℕ → ℕ
+  add k = go where go = λ where
+    zero → k
+    (suc n) → suc (go n)
+
+  base : ∀ k → add k zero ≡ k
+  base k = refl
+
+  step : ∀ k n → add k (suc n) ≡ suc (add k n)
+  step k n = refl
+
 module LocalApplication where
   apply : {A : Set} → (A → A) → A → A
   apply f x = f x

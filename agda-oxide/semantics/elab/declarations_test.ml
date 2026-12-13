@@ -4,6 +4,54 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it
+    "should let an inferred where lambda refer to itself and its captured \
+     argument" (fun () ->
+      let body base step =
+        "add : ℕ → ℕ → ℕ\nadd k = go where go = λ where\n  zero → " ^ base
+        ^ "\n  (suc n) → " ^ step ^ "\n"
+      in
+      accepts ~options:without_k
+        (body "k" "suc (go n)" ^ "law : add 1 2 ≡ 3\nlaw = refl\n");
+      let reject = rejects ~options:without_k in
+      reject (body "k" "go (suc n)") "termination checking failed";
+      reject (body "k" "add k (suc n)") "termination checking failed";
+      reject (body "true" "go n") "Bool !=< Nat";
+      reject (body "_" "go n") "unsolved metavariable";
+      reject "bad : ℕ → ℕ\nbad = go where go = λ where\n  (suc n) → go n\n"
+        "incomplete pattern matching";
+      reject
+        {|
+bad : ℕ → ℕ
+bad = let go = λ where
+            zero → zero
+            (suc n) → go n
+      in go
+|}
+        "not in scope: go");
+  it "should resolve a local operator used without its holes" (fun () ->
+      let source rhs =
+        "copy : ℕ → ℕ\n\
+         copy = step_ where step_ = λ where\n\
+        \  zero → zero\n\
+        \  (suc n) → " ^ rhs ^ "\n"
+      in
+      accepts ~options:without_k
+        (source "suc (step n)" ^ "law : copy 1 ≡ 1\nlaw = refl\n");
+      rejects ~options:without_k (source "step (suc n)")
+        "termination checking failed");
+  it "should check a recursive where lambda under a projected instance field"
+    (fun () ->
+      accepts ~options:without_k
+        {|
+record Size (A : Set) : Set where
+  field size : A → ℕ
+instance
+  lists : ∀ {A : Set} → ⦃ Size A ⦄ → Size (List A)
+  lists ⦃ p ⦄ .Size.size = go where go = λ where
+    [] → zero
+    (x ∷ xs) → suc (go xs)
+|});
   it "should stop instance marking at a module and resume after it" (fun () ->
       let read = "read : ⦃ ℕ ⦄ → ℕ\nread ⦃ n ⦄ = n\n" in
       accepts ~options:without_k
