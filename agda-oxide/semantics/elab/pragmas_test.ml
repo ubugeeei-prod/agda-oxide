@@ -196,6 +196,49 @@ module M (C : Set) (G A : C → Set) where
       in
       accepts ~bare:true ~options (source "a");
       rejects ~bare:true ~options (source "g") "!=<");
+  it "should retry a pruned path argument during lossy comparison" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let source carrier projection =
+        {|open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+
+infixr 9 _∘_
+_∘_ : {A : Set} {B : A → Set} {C : (a : A) → B a → Set}
+    → (g : {a : A} → (b : B a) → C a b) → (f : (a : A) → B a) → (a : A) → C a (f a)
+(g ∘ f) x = g (f x)
+
+P = Σ Set (λ A → A)
+typ : P → Set
+typ = fst
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+data W (A B : Set) (a : A) (b : B) : Set where
+  inr : B → W A B a b
+data JJ (A B : Set) : Set where
+  inr : B → JJ A B
+embed : {A B : P} → W (fst A) (fst B) (snd A) (snd B) → typ A × typ B
+embed {A} {B} (inr y) = snd A , y
+map : {A : Set} {B : A → Set} {x y : A} (f : (a : A) → B a) (p : x ≡ y)
+      → PathP (λ i → B (p i)) (f x) (f y)
+map f p i = f (p i)
+module _ (D E : P) where
+  pair : |}
+        ^ carrier
+        ^ {|
+  pair = snd D , snd E
+  lemma : (pair ≡ pair) → pair ≡ pair
+  lemma p = map (embed ∘ inr ∘ |}
+        ^ projection ^ {|) p
+|}
+      in
+      let named = source "typ D × typ E" in
+      accepts ~bare:true ~options (named "snd");
+      rejects ~bare:true ~options (named "fst") "!=<";
+      rejects ~bare:true ~options
+        (source "fst D × fst E" "snd")
+        "ambiguous constructor";
+      rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n"
+        (named "snd") "ambiguous constructor");
   it "should roll back a partial argument match before reducing the sum"
     (fun () ->
       let source expected =

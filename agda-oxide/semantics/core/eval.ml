@@ -4932,6 +4932,7 @@ let quote_full_solution st meta level value =
   match value with
   | (VCon _ | VDef (_, _ :: _))
     when st.faces.path >= 0 && st.operand_capture = None
+         && st.call_inference <> Lossy
          && not (rewriting_active st) -> (
       let depth = st.depth in
       try

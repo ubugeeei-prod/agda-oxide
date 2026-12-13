@@ -2137,7 +2137,25 @@ and lossy_compare st level left right =
            && infer_arguments st.call_inference id
            && not (may_be_projection_like st id) ->
         trial ~commit:true st (fun () ->
+            let before = st.postponed and solved = st.solved in
             unify_stuck_spines st Solve level id xs ys;
+            (* Pruning an argument can solve its head but leave that same
+               equation pending. Retry that single direct argument once
+               before checking the image. Any remaining delay still
+               rolls the trial back, including the pruning. *)
+            (match st.postponed with
+            | q :: tail
+              when st.call_inference = Lossy && tail == before
+                   && st.solved > solved && (not q.guarded) && q.level = level
+                   && q.inversion = st.inversion_depth
+                   && q.arguments = st.argument_depth + 1
+                   &&
+                   match (q.left, q.right) with
+                   | VFlex (m, _), _ | _, VFlex (m, _) -> meta_solved st m
+                   | _ -> false ->
+                st.postponed <- before;
+                unify_argument st Solve level q.left q.right
+            | _ -> ());
             (* This check cannot solve. Keep completed lambda reads local to
                the trial, including any mode-dependent comparison. *)
             unify st (inspect st) level a b [@nontail])
