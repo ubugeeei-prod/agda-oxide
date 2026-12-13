@@ -1343,7 +1343,23 @@ proof f g = refl
             Result.get_error (Check.run ~path (Source.of_string text))
           in
           Test.assert_eq ~expected:Check.Lexical error.kind)
-        [ ""; "Only prose\n"; "```agda\nmodule Bad where\n" ]);
+        [ ""; "Only prose\n"; "```agda\n-- only a comment\n" ]);
+  it "should check every declaration through the end of Markdown" (fun () ->
+      let path = "End.lagda.md" in
+      let check tail =
+        Check.run ~path
+          (Source.of_string
+             ("Notes\n```agda\nmodule End where\n```\nmore\n```agda\n" ^ tail))
+      in
+      let checked = Result.get_ok (check "A : Set₁\nA = Set") in
+      equal_int ~expected:1 (Check.declarations checked);
+      let error = Result.get_error (check "A : Set\nA = Set") in
+      Test.assert_eq ~expected:Check.Typing error.kind;
+      equal_int ~expected:8 error.line;
+      Test.assert_eq ~expected:Check.Lexical
+        (Result.get_error (check "{- never closed")).kind;
+      Test.assert_eq ~expected:Check.Syntax
+        (Result.get_error (check "A : (Set")).kind);
   it "should infer a literate basename without either extension" (fun () ->
       let path = "Leaf.lagda.tex" in
       let source =

@@ -1093,7 +1093,7 @@ let latex bytes layer start stop =
       else Code
   | Foreign -> assert false
 
-let scan_layers tokens classify =
+let scan_layers tokens ~code_to_eof classify =
   let bytes = tokens.bytes in
   let length = String.length bytes in
   let rec line_end index =
@@ -1139,11 +1139,20 @@ let scan_layers tokens classify =
   in
   (* Inspect complete lines first. Run the ordinary scanner once per code
      region, retaining its original byte offsets and multiline tokens. *)
+  let code stop =
+    while tokens.position < stop do
+      scan_one tokens
+    done
+  in
   let rec lines layer opened start =
     if start = length then
-      if layer <> Prose then reject opened length
-      else if significant_count tokens = 0 then reject 0 length
-      else prose length
+      match layer with
+      | Code when code_to_eof ->
+          code length;
+          if significant_count tokens = 0 then reject 0 length
+      | Prose ->
+          if significant_count tokens = 0 then reject 0 length else prose length
+      | Code | Foreign -> reject opened length
     else
       match
         let stop = line_end start in
@@ -1161,9 +1170,7 @@ let scan_layers tokens classify =
               prose next;
               lines Code start next
           | Code, Prose ->
-              while tokens.position < start do
-                scan_one tokens
-              done;
+              code start;
               if tokens.position > start then reject start next
               else lines Prose start next
           | Prose, Foreign -> lines Foreign start next
@@ -1174,15 +1181,15 @@ let scan_layers tokens classify =
 
 let scan_literate ~path ?max_bytes ?max_tokens ?max_depth ?max_diagnostics
     source =
-  let literate classify =
+  let literate ?(code_to_eof = false) classify =
     let tokens =
       create ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source
     in
-    scan_layers tokens classify;
+    scan_layers tokens ~code_to_eof classify;
     tokens
   in
   match source_suffix path with
-  | Some ".lagda.md" -> literate markdown
+  | Some ".lagda.md" -> literate ~code_to_eof:true markdown
   | Some (".lagda" | ".lagda.tex") -> literate latex
   | None when String.ends_with ~suffix:".lagda" (Filename.remove_extension path)
     ->

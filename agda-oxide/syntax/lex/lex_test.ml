@@ -91,6 +91,21 @@ let () =
       equal_int ~expected:123 (Lex.natural tokens (find "123"));
       assert_eq ~expected:Lex.Newline (Lex.kind tokens (Lex.count tokens - 1));
       equal_int ~expected:13 (Lex.line tokens (Lex.count tokens)));
+  it "should scan a final Markdown code block through the last byte" (fun () ->
+      List.iter
+        (fun ending ->
+          let tokens =
+            literate "M.lagda.md"
+              ("```agda\nmodule M where\n```\nnotes\n```\nx = 12" ^ ending)
+          in
+          require (not (Lex.has_errors tokens)) "final Markdown block";
+          assert_eq
+            ~expected:[ "module"; "M"; "where"; "x"; "="; "12" ]
+            (significant tokens))
+        [ ""; "\n"; "\r\n" ];
+      let bad = literate "M.lagda.md" "```agda\nmodule M where\n{-" in
+      assert_eq ~expected:Lex.Unterminated_comment
+        (List.hd (Lex.diagnostics bad)).error);
   it "should honor TeX escapes, comments and code boundaries" (fun () ->
       List.iter
         (fun path ->
@@ -127,7 +142,8 @@ let () =
           ("M.lagda", "\\begin{code}\nx");
           ("M.lagda", "\\end{code}\n\\begin{code}\nx");
           ("M.lagda.md", "```agda\n-- comment\n```");
-          ("M.lagda.md", "```agda\nx\n```\n```agda\nbad");
+          ("M.lagda.md", "```agda\n-- comment");
+          ("M.lagda.md", "```agda");
           ("M.lagda.md", "```other\nx\n```");
           ("M.lagda.md", "```\nx\n```\n```other");
           ("M.lagda.md", "```\nx\n```\n``` agda\nbad\n```");
@@ -153,6 +169,8 @@ let () =
       exhausted Lex.Source_bytes (fun () -> ignore (check ~max_bytes:10 source));
       exhausted Lex.Tokens (fun () -> ignore (check ~max_tokens:1 source));
       exhausted Lex.Nesting (fun () -> ignore (check ~max_depth:0 source));
+      exhausted Lex.Nesting (fun () ->
+          ignore (check ~max_depth:0 (Source.of_string "```agda\nx {- -}")));
       let empty = check ~max_diagnostics:0 (Source.of_string "") in
       require (Lex.has_errors empty) "invalid despite suppressed diagnostic";
       equal_int ~expected:1 (Lex.omitted_diagnostics empty));

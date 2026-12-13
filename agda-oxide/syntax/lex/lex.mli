@@ -36,9 +36,10 @@ val scan_literate :
   Source.t ->
   t
 (** Use [scan] for ordinary sources. Keep prose and delimiters as comment trivia
-    in [.lagda.md], [.lagda] and [.lagda.tex]. Missing code, unsupported
-    literate formats and malformed blocks are errors. Limits cover the entire
-    original source, including prose. *)
+    in [.lagda.md], [.lagda] and [.lagda.tex]. A final Markdown Agda code block
+    can extend to the end of the file. Missing code, unsupported literate
+    formats and malformed blocks are errors. Limits cover the entire original
+    source, including prose. *)
 
 type kind =
   | Name
