@@ -813,6 +813,48 @@ let () =
       check ~inside:true false;
       check ~eta:false false;
       check ~irrelevant:true false);
+  it "should restrict a fully applied family field without record eta"
+    (fun () ->
+      let check ?(irrelevant = false) ?(sealed = false) ?(partial = false)
+          ?(wrong = false) expected =
+        let st = create ~max_steps:4096 () in
+        let binder = { (explicit "x") with irrelevant } in
+        let family = Pi (explicit "a", set, Pi (binder, set, set)) in
+        let data, _ =
+          record_fixture st ~name:"R" ~parameters:0 set
+            (fun id -> Pi (explicit "F", family, Def id))
+            [ ("F", false, fun id -> Pi (explicit "r", Def id, family)) ]
+        in
+        let info = datatype_info st data in
+        info.eta <- false;
+        let id = info.projections.(0) in
+        (global st id).sealed <- sealed;
+        let projection name =
+          if name = id then Some (data, if wrong then 1 else 0) else None
+        in
+        let receiver = variable 0 and x = variable 1 and later = variable 2 in
+        let meta = fresh_meta st in
+        let argument = VFlex (meta, [ EApp later; EApp x; EApp receiver ]) in
+        let left = VFlex (fresh_meta st, [ EApp x; EApp receiver ]) in
+        let rest = [ EProj (0, id) ] in
+        let right =
+          VRigid (0, EApp argument :: (if partial then rest else EApp x :: rest))
+        in
+        Unify.equate st 3 left right;
+        assert_eq ~expected:false (meta_solved st meta);
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected (meta_solved st meta);
+        if expected then (
+          assert_eq ~expected:false (Unify.try_equate st 3 argument later);
+          assert_eq ~expected:true (Unify.try_equate st 3 argument x);
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:true (Unify.convertible st 3 left right))
+      in
+      check true;
+      check ~irrelevant:true false;
+      check ~partial:true false;
+      check ~sealed:true false;
+      check ~wrong:true false);
   it "should prune an applied eta field only when its sibling suffices"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(whole = true)

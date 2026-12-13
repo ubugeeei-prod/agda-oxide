@@ -3519,20 +3519,44 @@ and solve st level meta spine value left right =
 and restrict_datatype_arguments ?projection st level meta spine value =
   (* Only applications outside the projection are rigid arguments.
      A projection can discard an argument of the record producer. *)
-  let rec rigid_arguments = function
+  (* A projected family on a rigid variable also has a rigid head
+     without record eta. Only follow its own relevant arguments, after
+     the record parameters and receiver, all the way to the universe.
+     No reconstruction or comparison of the record is required. *)
+  let applied_family data parameters id count =
+    let rec telescope skip remaining term =
+      tick st;
+      match term with
+      | Pi (_, _, body) when skip > 0 -> telescope (skip - 1) remaining body
+      | Pi (binder, _, body)
+        when remaining > 0 && not (binder.irrelevant || binder.erased) ->
+          telescope 0 (remaining - 1) body
+      | Sort (Universe _) -> skip = 0 && remaining = 0
+      | _ -> false
+    in
+    count > 0
+    && (not (rewriting_active st))
+    && (not (global st data).sealed)
+    && (not (global st id).sealed)
+    && telescope (parameters + 1) count (global st id).type_
+  in
+  let rec rigid_arguments count = function
     | [] -> true
-    | EApp _ :: rest -> rigid_arguments rest
+    | EApp _ :: rest -> rigid_arguments (count + 1) rest
     | [ EProj (field, id) ] -> (
         match projection with
         | None -> false
         | Some lookup -> (
             match lookup id with
-            | Some (data, index) when field = index && eta_record st data ->
-                let info = datatype_info st data in
-                info.defined && field >= 0
-                && field < Array.length info.projections
-                && info.projections.(field) = id
-                && not (irrelevant_field info field)
+            | Some (data, index) when field = index -> (
+                match (global st data).definition with
+                | Datatype ({ record = true; defined = true; _ } as info) ->
+                    field >= 0
+                    && field < Array.length info.projections
+                    && info.projections.(field) = id
+                    && (not (irrelevant_field info field))
+                    && (info.eta || applied_family data info.parameters id count)
+                | _ -> false)
             | _ -> false))
     | EProj _ :: _ -> false
   in
@@ -3609,7 +3633,7 @@ and restrict_datatype_arguments ?projection st level meta spine value =
                 restrict_arguments scope allowed arguments
           | VRigid (head, (EApp _ :: _ as arguments)) ->
               (* [?g f x = f x (?z f x y)] forces [?z] to ignore [y]. *)
-              if contains st head allowed && rigid_arguments arguments then
+              if contains st head allowed && rigid_arguments 0 arguments then
                 restrict_arguments scope allowed arguments
           | VSort (VUniverse inner | VProposition inner | VStrict inner) ->
               restrict scope allowed inner
