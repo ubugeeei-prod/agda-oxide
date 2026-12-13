@@ -398,13 +398,46 @@ module FieldCall {V R : Set} (finish : V → List V → R) where
   saturated [] first record-value = refl
   saturated (x ∷ xs) first record-value = saturated xs x record-value
 
+  selected : ∀ params env receiver args →
+    ordinary (suc (size params)) env (params ++ (receiver ∷ args)) ≡
+      just (finish receiver args)
+  selected [] env receiver args = refl
+  selected (x ∷ xs) env receiver args = selected xs (x ∷ env) receiver args
+
   -- The equivalence projection consumes its parameters and the record.
   -- Its result is applied to the transported element, even if that blocks.
   image : ∀ params env equiv element →
     ordinary (suc (size params)) env (params ++ (equiv ∷ element ∷ [])) ≡
       just (finish equiv (element ∷ []))
-  image [] env equiv element = refl
-  image (x ∷ xs) env equiv element = image xs (x ∷ env) equiv element
+  image params env equiv element = selected params env equiv (element ∷ [])
+
+-- An alias forwards the closure's captures to plain binders. The first
+-- field receives the selected record after its parameters. The second
+-- field is applied to the fresh variable and then the captured argument.
+module ProjectedRelation {V R : Set} (first : V → V)
+                         (second : V → List V → R) where
+  open CurriedProjection V using (size; read-slot; bind-prefix; collect-run; bind-run; run-binder; _++_)
+  module Inner = FieldCall (λ v _ → first v)
+  module Outer = FieldCall second
+
+  receiver : ∀ before r after →
+    read-slot (bind-prefix (collect-run (before ++ (r ∷ after)) []) [])
+      (size before) ≡ just r
+  receiver before r after rewrite bind-run (before ++ (r ∷ after)) [] [] =
+    run-binder before r after []
+
+  lifted : Maybe V → List V → List V → V → V → Maybe R
+  lifted nothing ps qs x y = nothing
+  lifted (just r) ps qs x y with Inner.ordinary (suc (size ps)) [] (ps ++ (r ∷ []))
+  ... | nothing = nothing
+  ... | just s = Outer.ordinary (suc (size qs)) [] (qs ++ (s ∷ x ∷ y ∷ []))
+
+  agrees : ∀ before r after ps qs x y →
+    lifted (read-slot (bind-prefix (collect-run (before ++ (r ∷ after)) []) [])
+      (size before)) ps qs x y ≡ just (second (first r) (x ∷ y ∷ []))
+  agrees before r after ps qs x y
+    rewrite receiver before r after | Inner.selected ps [] r [] =
+      Outer.selected qs [] (first r) (x ∷ y ∷ [])
 
 -- A generated eta body forwards one telescope to the two helpers.
 -- The second helper may have a type depending on the first result.

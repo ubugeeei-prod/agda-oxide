@@ -1876,6 +1876,78 @@ let blocked_read st left right =
   in
   Eval.can_reuse_opening st && check 8 left right
 
+(* A lifted alias can pass its parameters on to a projection. A call
+   under the lambda must forward captures in de Bruijn order, starting
+   at slot one. The inner helper only supplies parameters to a field.
+   Require the exact number of plain binders in both current trees. *)
+let rec projection_alias st ~captures count = function
+  | Term.App (prefix, arg)
+    when count < 32
+         && ((not captures)
+            || match arg with Term.Var i -> i = count + 1 | _ -> false) ->
+      projection_alias st ~captures (count + 1) prefix
+  | Term.Def id when count > 0 && id >= 0 && id < st.Term.global_count -> (
+      let rec body n = function
+        | Term.Bind next when n > 0 -> body (n - 1) next
+        | Term.Body term when n = 0 -> This term
+        | _ -> Null
+      in
+      let global = st.globals.(id) in
+      match global.definition with
+      | Term.Function { tree = Some tree; builtin = None; _ }
+        when not global.sealed ->
+          #(count, body count tree)
+      | _ -> #(0, Null))
+  | _ -> #(0, Null)
+
+let matches_field st index projection term =
+  match Eval.pending_field st 0 term with
+  | Term.Field_call plan -> plan.field = index && plan.projection = projection
+  | _ -> false
+
+(* Match r.i.j against another direct projection or an alias computing
+   outer (getter r). The getter returns the inner field awaiting its
+   receiver. Its parameters and the outer field's parameters cannot
+   affect either selection. Slot zero denotes a miss, never a capture. *)
+let projected_receiver st i p j q = function
+  | Term.Proj (Term.Proj (Term.Var v, a, u), b, w)
+    when a = i && u = p && b = j && w = q ->
+      v
+  | Term.App _ as head -> (
+      match projection_alias st ~captures:true 0 head with
+      | #(n, This (Term.App (outer, Term.App (getter, Term.Var r))))
+        when r >= 0 && r < n && matches_field st j q outer -> (
+          match projection_alias st ~captures:false 0 getter with
+          | #(_, This inner) when matches_field st i p inner -> r + 1
+          | _ -> 0)
+      | _ -> 0)
+  | _ -> 0
+
+let same_rigid_capture xs x ys y =
+  x > 0 && y > 0 && x <= 32 && y <= 32
+  &&
+  match (Term.lookup xs (x - 1), Term.lookup ys (y - 1)) with
+  | Term.VRigid (i, []), Term.VRigid (j, []) -> i = j
+  | _ -> false
+
+(* Both bodies project the same rigid variable, apply the result to
+   the same fresh argument and then to the same captured variable.
+   No elimination can reduce or ask for solving permission. *)
+let same_projected_relation st (l : Term.closure) (r : Term.closure) =
+  match (l.body, r.body) with
+  | ( Term.App (Term.App (lh, Term.Var 0), Term.Var x),
+      Term.App (Term.App (rh, Term.Var 0), Term.Var y) )
+    when st.Term.call_inference = Term.Unique
+         && Eval.can_reuse_opening st
+         && same_rigid_capture l.env x r.env y -> (
+      match (lh, rh) with
+      | Term.Proj (Term.Proj (Term.Var v, i, p), j, q), _ ->
+          same_rigid_capture l.env v r.env (projected_receiver st i p j q rh)
+      | _, Term.Proj (Term.Proj (Term.Var v, i, p), j, q) ->
+          same_rigid_capture r.env v l.env (projected_receiver st i p j q lh)
+      | _ -> false)
+  | _ -> false
+
 let rec same st level left right =
   let depth = st.Term.depth in
   try
@@ -1939,6 +2011,7 @@ and unify st (mode @ local) level left right =
         ()
     | Term.VLam (a, l), Term.VLam (b, r) -> (
         match mode with
+        | Inspect _ when same_projected_relation st l r -> ()
         | Inspect p when st.fuel <= p.after && Eval.can_reuse_opening st ->
             let start = st.fuel in
             if
