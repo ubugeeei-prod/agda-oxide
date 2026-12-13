@@ -1725,6 +1725,30 @@ and unify st (mode @ local) level left right =
         unify_on_faces st mode level id spine left
     | VDef (id, spine), VLam _ when partial_element st id spine ->
         unify_on_faces st mode level id spine right
+    (* Extending the context for function eta would put a fresh argument
+       after the interval. Solve the line while the point is still newest.
+       Assignment checks both faces and rolls back a blocked candidate. *)
+    | VBlocked (id, blocked, _), (VLam (binder, _) as rhs)
+    | (VLam (binder, _) as rhs), VBlocked (id, blocked, _)
+      when binder.visibility = Explicit
+           && (not (binder.irrelevant || binder.erased))
+           && st.faces.path >= 0 && path_application st id && can_solve mode
+           && st.operand_capture = None
+           && (not (rewriting_active st))
+           && (match blocked with
+              | [ EApp (VRigid (i, [])); EApp path; _; _; EApp family; _ ]
+                when i = level - 1 -> (
+                  match force st path with
+                  | VFlex _ -> (
+                      match force st (apply st family (VRigid (i, []))) with
+                      | VPi (b, _, _) ->
+                          b.visibility = Explicit
+                          && not (b.irrelevant || b.erased)
+                      | _ -> false)
+                  | _ -> false)
+              | _ -> false)
+           && assign_path st level blocked rhs ->
+        ()
     | VLam (binder, closure), other ->
         (* Eta must supply the same erased argument as an explicit call
            to the neutral function would receive. *)

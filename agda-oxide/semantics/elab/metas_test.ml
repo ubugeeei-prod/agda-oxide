@@ -74,6 +74,27 @@ test q y = unwrap y
       accepts ~bare:true ~options (source "zero ≡ zero");
       rejects ~bare:true ~options (source "zero ≡ 1") "unsolved metavariable";
       rejects ~bare:true ~options (source "1 ≡ zero") "unsolved metavariable");
+  it "should infer a reversed line of functions before introducing the argument"
+    (fun () ->
+      let source endpoints =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+module _ (X Y : Set) (f g : X → Y) where
+  data D : (I → X → Y) → Set where
+    wrap : (h : I → X → Y) → D h
+  pick : {p : %s} → D (λ i → p i) → %s
+  pick {p} _ = p
+  test : (q : f ≡ g) → D (λ i x → q (primINeg i) x) → %s
+  test q y = pick y
+|}
+          endpoints endpoints endpoints
+      in
+      accepts ~bare:true (source "g ≡ f");
+      rejects ~bare:true (source "f ≡ f") "unsolved metavariable";
+      rejects ~bare:true (source "g ≡ g") "unsolved metavariable");
   it "should infer a function-valued path under one fresh argument" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source extra binders args index =
