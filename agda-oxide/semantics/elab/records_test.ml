@@ -147,6 +147,57 @@ record Sub (R : ℕ → ℕ → Set) : Set₁ where
 
 let () =
   describe "records" @@ fun it ->
+  it "should check a projected field level in a Setω record" (fun () ->
+      let source sort =
+        Printf.sprintf
+          {|
+import Agda.Primitive as P
+record Bound : Set where
+  field level : P.Level
+record Pack : %s where
+  field
+    bound : Bound
+    carrier : Set (Bound.level bound)
+    inhabitant : carrier
+unpack : (p : Pack) → Pack.carrier p
+unpack p = Pack.inhabitant p
+|}
+          sort
+      in
+      accepts (source "P.Setω");
+      rejects (source "Set₁")
+        "a field's universe cannot depend on earlier fields");
+  it "should infer the universe of a relation using a hidden level field"
+    (fun () ->
+      accepts
+        {|
+import Agda.Primitive as P
+Rel : ∀ {a} → Set a → (ℓ : P.Level) → Set (a P.⊔ P.lsuc ℓ)
+Rel A ℓ = A → A → Set ℓ
+record Relation {a} (A : Set a) : P.Setω where
+  field
+    {level} : P.Level
+    _≈_ : Rel A level
+|});
+  it "should reject strict and higher universes in a Setω record" (fun () ->
+      let source sort field =
+        Printf.sprintf
+          {|
+import Agda.Primitive as P
+record Pack : %s where
+  field
+    level : P.Level
+    carrier : Set level
+    extra : %s
+|}
+          sort field
+      in
+      let reason = "a field does not fit in the universe of its record" in
+      accepts (source "P.Setω₁" "P.Setω");
+      rejects (source "P.Setω" "P.Setω") reason;
+      rejects ~options:"{-# OPTIONS --two-level #-}\n"
+        (source "P.Setω" "P.SSet level")
+        reason);
   it "should use an erased level in the record sort only at compile time"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in

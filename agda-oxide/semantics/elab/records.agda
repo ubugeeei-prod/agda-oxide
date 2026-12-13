@@ -4,6 +4,29 @@ module records where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Nat using (Nat; suc; _+_)
+import Agda.Primitive as P
+
+-- The level of the carrier is projected from the first field. A value
+-- supplied at any finite level computes at that same level after packing.
+module ProjectedLevel where
+  record Bound : Set where
+    field level : P.Level
+
+  record Pack : P.Setω where
+    field
+      bound : Bound
+      carrier : Set (Bound.level bound)
+      inhabitant : carrier
+
+  pack : ∀ {ℓ} (A : Set ℓ) → A → Pack
+  pack {ℓ} A x =
+    record { bound = record { level = ℓ } ; carrier = A ; inhabitant = x }
+
+  unpack : (p : Pack) → Pack.carrier p
+  unpack p = Pack.inhabitant p
+
+  unpack-pack : ∀ {ℓ} (A : Set ℓ) (x : A) → unpack (pack A x) ≡ x
+  unpack-pack A x = refl
 
 module SuppliedFields where
   record Package : Set₁ where

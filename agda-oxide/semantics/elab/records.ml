@@ -134,7 +134,6 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       let overlapping = ref [] in
       let instances = ref [] in
       let fielded = ref inner in
-      let total = ref sort in
       let sorts = ref [] in
       let rest = ref [] in
       (* A declaration before a field is elaborated twice. Here it is known
@@ -339,15 +338,21 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       let fields = List.rev !fields in
       List.iter
         (fun (field_sort, level, env) ->
-          (* A field's sort may not depend on earlier fields. *)
-          let strengthened =
-            match field_sort with
-            | Core.VUniverse (Core.VLevel (_, []))
-            | Core.VProposition (Core.VLevel (_, []))
-            | Core.VOmega _ | Core.VStrict_omega _ | Core.VProposition_omega _
-            | Core.VInterval_universe | Core.VLevel_universe
-            | Core.VSize_universe ->
-                field_sort
+          let fits =
+            match (sort, field_sort) with
+            (* A size field fits in any record (Agda's [fitsIn]). *)
+            | _, Core.VSize_universe -> true
+            (* Setω bounds every finite Set level, including levels
+               computed from fields. Compare in the field's own context
+               so the sort family and any omega index are still checked. *)
+            | Core.VOmega _, _ -> Core.sort_leq e.core level field_sort sort
+            | ( _,
+                ( Core.VUniverse (Core.VLevel (_, []))
+                | Core.VProposition (Core.VLevel (_, []))
+                | Core.VOmega _ | Core.VStrict_omega _
+                | Core.VProposition_omega _ | Core.VInterval_universe
+                | Core.VLevel_universe ) ) ->
+                Core.sort_leq e.core inner.level field_sort sort
             | _ -> (
                 let term = Core.quote e.core level (Core.VSort field_sort) in
                 if Core.free_in_prefix (level - inner.Context.level) term then
@@ -356,14 +361,11 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                 (* The extra entries are never read, so reuse the existing
                    environment to interpret the outer indices. *)
                 match Core.eval e.core env term with
-                | Core.VSort strengthened -> strengthened
+                | Core.VSort strengthened ->
+                    Core.sort_leq e.core inner.level strengthened sort
                 | _ -> raise (Core.Internal "field sort"))
           in
-          (* A size field fits in any record (Agda's [fitsIn]). *)
-          if
-            (match strengthened with Core.VSize_universe -> false | _ -> true)
-            && not (Core.sort_leq e.core inner.level strengthened !total)
-          then
+          if not fits then
             Session.fail e token
               "a field does not fit in the universe of its record")
         !sorts;
@@ -428,7 +430,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
         if
           Options.cubical_compatible e.options
           && (not !coinductive) && inner.level > 0
-          && (match !total with Core.VUniverse _ -> true | _ -> false)
+          && (match sort with Core.VUniverse _ -> true | _ -> false)
           && List.for_all
                (function Core.VUniverse _, _, _ -> true | _ -> false)
                !sorts
