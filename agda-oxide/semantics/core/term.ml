@@ -608,7 +608,10 @@ type family_cache = {
   slots : family_plan option array;
   mutable hits : int;
   mutable native_hits : int;
-  (* Only active during a single conversion or operand evaluation. *)
+}
+
+(* Only active during a single conversion or operand evaluation. *)
+type evaluation_scope = {
   mutable opening_at : int;
   lines : (value * int * value) option array;
   mutable line_count : int;
@@ -646,18 +649,16 @@ let evaluation_cache = function
           reductions = 0;
         }
   | (Native | Cached) as mode ->
-      Families
-        {
-          mode;
-          slots = Array.make 16 None;
-          hits = 0;
-          native_hits = 0;
-          opening_at = -1;
-          lines = Array.make 4 None;
-          line_count = 0;
-          bounds = None;
-          nonvariant = [||];
-        }
+      Families { mode; slots = Array.make 16 None; hits = 0; native_hits = 0 }
+
+let evaluation_scope () =
+  {
+    opening_at = -1;
+    lines = Array.make 4 None;
+    line_count = 0;
+    bounds = None;
+    nonvariant = [||];
+  }
 
 let fresh_evaluation_cache = function
   | Uncached -> Uncached
@@ -666,6 +667,7 @@ let fresh_evaluation_cache = function
 
 type t = {
   evaluation : evaluation_cache;
+  scope : evaluation_scope;
   mutable globals : global array;
   mutable global_count : int;
   max_globals : int;
@@ -813,6 +815,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
   let st =
     {
       evaluation = evaluation_cache eval_mode;
+      scope = evaluation_scope ();
       globals = [||];
       global_count = 0;
       max_globals;
@@ -912,6 +915,7 @@ let fork st ~fuel =
   done;
   {
     evaluation = fresh_evaluation_cache st.evaluation;
+    scope = evaluation_scope ();
     globals;
     global_count = st.global_count;
     max_globals = st.max_globals;

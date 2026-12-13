@@ -1802,10 +1802,7 @@ let install e id tree =
         Ids.replace e.session.seals id { seal with withheld = Some tree }
       else (
         fn.tree <- Some tree;
-        global.call_plan <-
-          (match e.core.evaluation with
-          | Families _ -> Core.compile_call tree
-          | Uncached | Projections _ -> Ordinary_call))
+        global.call_plan <- Core.compile_call tree)
   | _ -> raise (Internal "installing a tree on a non-function")
 
 (* A function of the type [closed], already closed over the context. *)

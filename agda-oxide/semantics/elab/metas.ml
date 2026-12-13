@@ -559,13 +559,11 @@ let pruned_unit e original found type_ =
 (* A solved value may still contain unsolved metas. Generalizable
    variables kept by the session do not delay the obligation. *)
 let solution_has_meta e level solution =
-  match e.core.evaluation with
-  | Families _
-    when e.core.operand_capture = None && not (Core.rewriting_active e.core) ->
-      Core.readback_has_meta e.core level
-        (fun id -> not (Ids.mem e.session.kept_types id))
-        solution
-  | _ -> term_has_meta e (Core.quote e.core level solution)
+  if e.core.operand_capture = None && not (Core.rewriting_active e.core) then
+    Core.readback_has_meta e.core level
+      (fun id -> not (Ids.mem e.session.kept_types id))
+      solution
+  else term_has_meta e (Core.quote e.core level solution)
 
 let settle e =
   let progress = ref true in

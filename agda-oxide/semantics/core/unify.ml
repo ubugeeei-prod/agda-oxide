@@ -313,16 +313,14 @@ let nonvariant_slots = 64
    Reuse only at the entry solutions. Alias recursion has different
    semantics and never consults or populates these slots. *)
 let nonvariant_arguments st id =
-  match (st.evaluation, global st id) with
-  | ( Families cache,
-      {
-        sealed = false;
-        definition = Function { tree = Some tree; builtin = None; _ };
-        _;
-      } )
-    when cache.opening_at = st.solved
-         && st.operand_capture = None
-         && not (rewriting_active st) -> (
+  let cache = st.scope in
+  match global st id with
+  | {
+   sealed = false;
+   definition = Function { tree = Some tree; builtin = None; _ };
+   _;
+  }
+    when can_reuse_opening st -> (
       let slot = id land (nonvariant_slots - 1) in
       match
         if Array.length cache.nonvariant = 0 then None
@@ -842,11 +840,7 @@ let face_branch st names level map value =
    increments [solved]. A failed trial restores both solutions and count.
    Neither quotation nor its guard escapes this comparison. *)
 let compare_faces st names level maps left right (compare @ local) =
-  let specialize () =
-    match st.evaluation with
-    | Families _ -> st.operand_capture = None && not (rewriting_active st)
-    | _ -> false
-  in
+  let specialize () = st.operand_capture = None && not (rewriting_active st) in
   let multiple = match maps with _ :: _ :: _ -> true | _ -> false in
   let operand value =
     let saved = ref None in
@@ -1243,8 +1237,7 @@ and unify st (mode @ local) level left right =
           match (global st left).definition with
           | Primitive (Kan (Transport, _))
             when st.faces.path >= 0 && st.operand_capture = None
-                 && (not (rewriting_active st))
-                 && match st.evaluation with Families _ -> true | _ -> false ->
+                 && not (rewriting_active st) ->
               unify_transport st mode level 0 left_spine right_spine
           | Primitive Path_apply -> (
               (* Eta can represent [p @ i @ j] as [(p @ i) j]. Expose the
@@ -2151,11 +2144,9 @@ and compare_partial_spine st (mode @ local) level left right =
   | Read | Inspect _ -> check_spine st mode level left right
   | Solve ->
       let read =
-        match st.evaluation with
-        | Families _ when st.operand_capture = None && not (rewriting_active st)
-          ->
-            stack_ Inspect { replay = false }
-        | _ -> Read
+        if st.operand_capture = None && not (rewriting_active st) then stack_
+          Inspect { replay = false }
+        else Read
       in
       if not (check_spine st read level left right) then false
       else (
@@ -2676,8 +2667,8 @@ and prune st level meta spine value =
         (* The outermost projection makes the neutral argument collector
            stop before its first argument. No variable in the right-hand
            side can change that result. Leave the equation for retry. *)
-        match (spine, st.evaluation) with
-        | EProj _ :: _, Families _
+        match spine with
+        | EProj _ :: _
           when st.operand_capture = None && not (rewriting_active st) ->
             ()
         | _ -> prune_neutral_arguments st level meta spine value)

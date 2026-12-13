@@ -391,8 +391,8 @@ let plan ~path_field e (ctx : ctx) id name head
   install e id source;
   (* The eager eta body above passes every binder to both auxiliaries
      in order. Keep this evidence only for visible binary records. *)
-  (match (e.core.evaluation, leaf) with
-  | Families _, Body _
+  (match leaf with
+  | Body _
     when count = 2 && inner.level > 0 && inner.level <= 32
          && not (irrelevant_field info 0 || irrelevant_field info 1) ->
       let global = Core.global e.core id in

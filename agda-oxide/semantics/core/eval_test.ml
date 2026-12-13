@@ -765,9 +765,9 @@ let () =
         assert_eq ~expected:y (Eval.eval st env left);
         spent
       in
-      equal_int ~expected:5 (run Reference);
-      equal_int ~expected:3 (run Native);
-      equal_int ~expected:3 (run Cached));
+      List.iter
+        (fun mode -> equal_int ~expected:3 (run mode))
+        [ Reference; Projection; Cached; Native ]);
   it "should compile only bounded projections of the last parameter" (fun () ->
       let rec bind n body = if n = 0 then body else bind (n - 1) (Bind body) in
       let body = Body (Proj (Var 0, 1, 7)) in
@@ -2342,9 +2342,7 @@ let () =
           let st = create ~eval_mode () in
           let result = Eval.quote_line st 1 input in
           assert_eq ~expected result;
-          assert_eq
-            ~expected:(eval_mode = Native || eval_mode = Cached)
-            (shared result);
+          assert_eq ~expected:true (shared result);
           equal_int ~expected:0 (depth st);
           let captured =
             Eval.with_operand_capture st ~quotation:erased ~return:None
@@ -2722,10 +2720,9 @@ let () =
           equal_int ~expected:0 (depth st);
           before - remaining_steps st
         in
-        let cost = match eval_mode with Cached | Native -> 1 | _ -> 5 in
         let selected = Lit (Nat 13) in
-        equal_int ~expected:cost (run zero selected costly);
-        equal_int ~expected:cost (run one costly selected);
+        equal_int ~expected:1 (run zero selected costly);
+        equal_int ~expected:1 (run one costly selected);
         equal_int ~expected:5
           (Eval.with_operand_capture st ~quotation:erased ~return:None
              (fun () -> run zero selected costly));
@@ -2762,9 +2759,8 @@ let () =
           assert_eq ~expected:(List.hd env) (Eval.eval st env (at path));
           before - remaining_steps st
         in
-        let extra = match eval_mode with Cached | Native -> 0 | _ -> 4 in
-        equal_int ~expected:(1 + extra) (test (Lam (b, Var 0)));
-        equal_int ~expected:(2 + extra) (test (Def delay));
+        equal_int ~expected:1 (test (Lam (b, Var 0)));
+        equal_int ~expected:2 (test (Def delay));
         let hole = fresh_meta st in
         let path = VRigid (0, []) in
         let term = call (Def level_zero) set zero one (Var 1) (Meta hole) in
@@ -2796,8 +2792,14 @@ let () =
       in
       let line = family body in
       equal_int ~expected:18 (Eval.rigid_bound st line);
-      equal_int ~expected:6 (Eval.transport_bound st line);
-      equal_int ~expected:18 (Eval.transport_bound (create ()) line);
+      List.iter
+        (fun eval_mode ->
+          let st = create ~eval_mode () in
+          equal_int ~expected:6 (Eval.transport_bound st line);
+          equal_int ~expected:18
+            (Eval.with_operand_capture st ~quotation:erased ~return:None
+               (fun () -> Eval.transport_bound st line)))
+        [ Reference; Projection; Cached; Native ];
       equal_int ~expected:0 (Eval.transport_bound st (family (Var 0)));
       let use = App (Meta (fresh_meta st), Proj (Var 2, 0, 0)) in
       equal_int ~expected:18 (Eval.transport_bound st (family use));

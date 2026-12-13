@@ -824,29 +824,36 @@ end
    result under the same counter. Globals are fixed during one operand
    evaluation or conversion. *)
 let with_record_lines st (check @ local) =
-  match st.evaluation with
-  | Families cache
-    when st.faces.path >= 0 && cache.opening_at < 0 && st.operand_capture = None
-         && not (rewriting_active st) -> (
-      cache.opening_at <- st.solved;
-      let clear () =
-        cache.opening_at <- -1;
-        cache.bounds <- None;
-        cache.nonvariant <- [||];
-        if cache.line_count > 0 then
-          Array.fill cache.lines 0
-            (min cache.line_count (Array.length cache.lines))
-            None;
-        cache.line_count <- 0
-      in
-      match check () with
-      | result ->
-          clear ();
-          result
-      | exception error ->
-          clear ();
-          raise error)
-  | _ -> check ()
+  let cache = st.scope in
+  if
+    st.faces.path >= 0 && cache.opening_at < 0 && st.operand_capture = None
+    && not (rewriting_active st)
+  then (
+    cache.opening_at <- st.solved;
+    let clear () =
+      cache.opening_at <- -1;
+      cache.bounds <- None;
+      cache.nonvariant <- [||];
+      if cache.line_count > 0 then
+        Array.fill cache.lines 0
+          (min cache.line_count (Array.length cache.lines))
+          None;
+      cache.line_count <- 0
+    in
+    match check () with
+    | result ->
+        clear ();
+        result
+    | exception error ->
+        clear ();
+        raise error)
+  else check ()
+
+(* A callback inside the scope can temporarily capture syntax. *)
+let[@inline] can_reuse_opening st =
+  st.scope.opening_at = st.solved
+  && st.operand_capture = None
+  && not (rewriting_active st)
 
 type readback_query = Parent of int | Pending of (int -> bool)
 
@@ -906,8 +913,8 @@ and project_application st env fn arg i p j q =
   let fn = eval st env fn in
   let finish value = if j < 0 then value else project st value j q in
   let ordinary () = finish (project st (apply st fn arg) i p) in
-  match (st.evaluation, fn) with
-  | Families _, VDef (id, spine) ->
+  match fn with
+  | VDef (id, spine) ->
       let select first =
         let args = arguments_of (EApp arg :: spine) in
         let second = if j < 0 then -1 else pair_field st first spine j q in
@@ -1012,8 +1019,7 @@ and eval_application st env head first rest =
   else
     match head with
     | App (App (App (App (App (Def id, level), family), left), right), path)
-      when (match st.evaluation with Families _ -> true | _ -> false)
-           && st.operand_capture = None
+      when st.operand_capture = None
            && (not (rewriting_active st))
            && (not st.globals.(id).sealed)
            && st.globals.(id).definition = Primitive Path_apply ->
@@ -2584,11 +2590,7 @@ and rigid_bound st value = variable_bound st false value
 (* Only the line being opened can refer to the fresh point. Keep the
    full traversal for uniform face tests, which inspect existing levels. *)
 and transport_bound st family =
-  let live =
-    match st.evaluation with
-    | Families _ -> st.operand_capture = None && not (rewriting_active st)
-    | _ -> false
-  in
+  let live = st.operand_capture = None && not (rewriting_active st) in
   variable_bound st live family
 
 and variable_bound st live value =
@@ -2596,29 +2598,27 @@ and variable_bound st live value =
      running maximum. To share across traversals, store its own bound
      computed from zero, never the maximum of preceding siblings. *)
   let remaining = ref 256 and seen = ref [||] and levels = ref [||] in
-  (match st.evaluation with
-  | Families cache when live && cache.opening_at = st.solved -> (
-      match cache.bounds with
-      | Some (keys, bounds) ->
-          remaining := 0;
-          seen := keys;
-          levels := bounds
-      | None -> ())
-  | _ -> ());
+  let cache = st.scope in
+  (if live && cache.opening_at = st.solved then
+     match cache.bounds with
+     | Some (keys, bounds) ->
+         remaining := 0;
+         seen := keys;
+         levels := bounds
+     | None -> ());
   let start () =
-    match st.evaluation with
-    | Families cache when live && cache.opening_at = st.solved ->
-        let keys, bounds =
-          match cache.bounds with
-          | Some pair -> pair
-          | None ->
-              let pair = (Array.make 256 (VLit (Nat 0)), Array.make 256 0) in
-              cache.bounds <- Some pair;
-              pair
-        in
-        seen := keys;
-        levels := bounds
-    | _ -> seen := Array.make 256 (VLit (Nat 0))
+    if live && cache.opening_at = st.solved then (
+      let keys, bounds =
+        match cache.bounds with
+        | Some pair -> pair
+        | None ->
+            let pair = (Array.make 256 (VLit (Nat 0)), Array.make 256 0) in
+            cache.bounds <- Some pair;
+            pair
+      in
+      seen := keys;
+      levels := bounds)
+    else seen := Array.make 256 (VLit (Nat 0))
   in
   let rec go bound value =
     tick st;
@@ -3046,8 +3046,9 @@ and project st record field projection =
    open the same record family. Reuse only the opened type. Each field
    must still pass the record, telescope and dependency checks below. *)
 and remember_line st family size line =
-  match (st.evaluation, line) with
-  | Families cache, VDef (head, _) when cache.opening_at = st.solved -> (
+  let cache = st.scope in
+  match line with
+  | VDef (head, _) when can_reuse_opening st -> (
       match st.globals.(head).definition with
       | Datatype { record = true; _ } ->
           let index = cache.line_count mod Array.length cache.lines in
@@ -3063,19 +3064,19 @@ and open_record_line st family =
     remember_line st family size line;
     #(size, line)
   in
-  match st.evaluation with
-  | Families cache when cache.opening_at = st.solved ->
-      let rec find i =
-        if i < 0 then open_line ()
-        else
-          match cache.lines.(i) with
-          | Some (original, size, line) when original == family ->
-              tick st;
-              #(size, line)
-          | _ -> find (i - 1)
-      in
-      find (min (Array.length cache.lines) cache.line_count - 1)
-  | _ -> open_line ()
+  let cache = st.scope in
+  if can_reuse_opening st then
+    let rec find i =
+      if i < 0 then open_line ()
+      else
+        match cache.lines.(i) with
+        | Some (original, size, line) when original == family ->
+            tick st;
+            #(size, line)
+        | _ -> find (i - 1)
+    in
+    find (min (Array.length cache.lines) cache.line_count - 1)
+  else open_line ()
 
 (* A field type can be a parameter or a family applied to an earlier
    projection. When both the family and its universe ignore that
@@ -3356,12 +3357,11 @@ and quote st level value = quote_part st None level value
    Quotation shifts the index under binders, but the parent's rigid
    level stays fixed. Include the terms on Pi binders as [free_in] does. *)
 and mentions_parent st parent value =
-  match st.evaluation with
-  | Families _ when st.operand_capture = None && not (rewriting_active st) ->
-      let query = Parent parent in
-      let rec visit level value = readback_occurs st query visit level value in
-      visit (parent + 1) value
-  | _ -> free_in 0 (quote st (parent + 1) value)
+  if st.operand_capture = None && not (rewriting_active st) then
+    let query = Parent parent in
+    let rec visit level value = readback_occurs st query visit level value in
+    visit (parent + 1) value
+  else free_in 0 (quote st (parent + 1) value)
 
 and readback_occurs st query visit level value =
   enter st;
@@ -3399,10 +3399,9 @@ and readback_occurs st query visit level value =
   found
 
 and quote_line st level value =
-  match st.evaluation with
-  | Families _ when st.operand_capture = None && not (rewriting_active st) ->
-      quote_part st (Some (Recent.create ())) level value
-  | _ -> quote st level value
+  if st.operand_capture = None && not (rewriting_active st) then
+    quote_part st (Some (Recent.create ())) level value
+  else quote st level value
 
 and quote_part st recent level value =
   enter st;

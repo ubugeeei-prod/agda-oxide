@@ -291,17 +291,15 @@ end = struct
 
   let encode (state : session) limit finish =
     let state =
-      match state.core.evaluation with
-      | Core.Uncached -> state
-      | Families _ | Projections _ ->
+      {
+        state with
+        core =
           {
-            state with
-            core =
-              {
-                state.core with
-                evaluation = Core.fresh_evaluation_cache state.core.evaluation;
-              };
-          }
+            state.core with
+            evaluation = Core.fresh_evaluation_cache state.core.evaluation;
+            scope = Core.evaluation_scope ();
+          };
+      }
     in
     let buffer = Bytes.create limit in
     (* Images stay in this process. Preserve sharing, with suspended

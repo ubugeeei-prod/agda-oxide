@@ -89,18 +89,21 @@ let () =
         line
       in
       let empty st =
-        match st.evaluation with
-        | Families cache ->
-            equal_int ~expected:(-1) cache.opening_at;
-            equal_int ~expected:0 cache.line_count;
-            require
-              (Array.for_all Option.is_none cache.lines)
-              "retained a record line"
-        | _ -> fail "missing family cache"
+        let cache = st.scope in
+        equal_int ~expected:(-1) cache.opening_at;
+        equal_int ~expected:0 cache.line_count;
+        require
+          (Array.for_all Option.is_none cache.lines)
+          "retained a record line"
       in
       Eval.with_record_lines st (fun () ->
           let first = read st in
           require (read st == first) "reopened the same family";
+          Eval.with_operand_capture st ~quotation:erased ~return:None (fun () ->
+              let fresh = read st in
+              assert_eq ~expected:first fresh;
+              require (fresh != first) "reused an opening while capturing";
+              equal_int ~expected:1 st.scope.line_count);
           empty (fork st ~fuel:100);
           assert_eq ~expected:Unify.Fits
             (Unify.trial ~commit:false st (fun () ->
@@ -148,10 +151,7 @@ let () =
             :: (List.init 254 (fun i -> VLit (Nat i)) @ [ shared ]) )
       in
       let empty st =
-        match st.evaluation with
-        | Families cache ->
-            require (Option.is_none cache.bounds) "retained a bound"
-        | _ -> fail "missing family cache"
+        require (Option.is_none st.scope.bounds) "retained a bound"
       in
       let read expected =
         let before = st.fuel in
@@ -2302,12 +2302,11 @@ let () =
           ~matches:(function Resource_exhausted Depth -> true | _ -> false)
           (fun () -> check ~max_steps:32 ~max_depth:31)
       in
-      once Reference false;
-      once Cached true;
-      once Native true;
-      (* The two controls still walk every successful prefix when solving. *)
-      compare Reference true ~max_steps:528 ~max_depth:32;
-      compare Projection true ~max_steps:528 ~max_depth:32);
+      List.iter
+        (fun mode ->
+          once mode false;
+          once mode true)
+        [ Reference; Projection; Cached; Native ]);
   it "should retain replay during operand capture and active rewriting"
     (fun () ->
       let st = create ~eval_mode:Native () in
@@ -2585,10 +2584,9 @@ let () =
       in
       List.iter
         (fun wrong ->
-          check Reference ~max_depth:128 ~wrong;
-          check Projection ~max_depth:128 ~wrong;
-          check Cached ~max_depth:8 ~wrong;
-          check Native ~max_depth:8 ~wrong)
+          List.iter
+            (fun mode -> check mode ~max_depth:8 ~wrong)
+            [ Reference; Projection; Cached; Native ])
         [ false; true ]);
   it "should prune a finally stuck argument with an unused rigid head"
     (fun () ->
@@ -2894,7 +2892,7 @@ let () =
           before - remaining_steps st
         in
         let cost = read st 0b10 in
-        let hit = match eval_mode with Native | Cached -> 1 | _ -> cost in
+        let hit = 1 in
         require (cost > 1) "expected a nontrivial alias";
         Eval.with_record_lines st (fun () ->
             equal_int ~expected:cost (read st 0b10);
@@ -4830,9 +4828,11 @@ let () =
         equal_int ~expected:0 (depth st);
         remaining_steps st
       in
-      let ordinary = run Reference false in
-      equal_int ~expected:(ordinary + 2) (run Native false);
-      equal_int ~expected:ordinary (run Cached true));
+      List.iter
+        (fun mode ->
+          let invalidated = run mode true in
+          equal_int ~expected:(invalidated + 2) (run mode false))
+        [ Reference; Projection; Cached; Native ]);
   it "should compare partial elements only where their face holds" (fun () ->
       let st = create () in
       let zero, one, _, join, negate = interval st in
