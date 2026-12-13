@@ -29,6 +29,7 @@ let projected (_, _, lhs) =
    lambda checked at the refined branch type. Keep all field patterns
    and bodies for the ordinary projection planner. *)
 let mixed_branches e ctx clauses =
+  let only_fields = List.for_all projected clauses in
   let rec same left right =
     match (left, right) with
     | Mixfix.Leaf (a : Parse.expr), Mixfix.Leaf (b : Parse.expr)
@@ -198,6 +199,25 @@ let mixed_branches e ctx clauses =
      in the field clauses so splitting on [refl] can force [.x]. *)
   let split args following =
     let rec take suffix = function
+      (* The record witness after a constructor can use different field
+         names or wildcards in each projection. Leave each irrefutable
+         pattern inside its own clause, with coverage checked there. *)
+      | Mixfix.Leaf ({ Parse.form = Paren _; _ } as expr) :: rest
+        when only_fields
+             &&
+             match Patterns.pattern_of e ctx expr with
+             | Session.P_con ([ id ], fields, _) ->
+                 Core.eta_record e.core
+                   (Session.constructor_of e id).Core.datatype
+                 && List.for_all
+                      (fun (arg : Session.arg_pattern) ->
+                        match arg.pattern with
+                        | Session.P_var _ | Session.P_wild -> true
+                        | _ -> false)
+                      fields
+             | _ -> false ->
+          Core.tick e.core;
+          take (expr :: suffix) rest
       | Mixfix.Leaf ({ Parse.form = Ident | Underscore | Dot _; _ } as expr)
         :: rest
         when match Patterns.argument_form expr with

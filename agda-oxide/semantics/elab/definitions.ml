@@ -1008,11 +1008,48 @@ let pattern_binding e (ctx : Session.ctx) token (clause : Parse.clause) =
 let rec define_group ?(allow_named = true) ?(defer_metas = false)
     ?(path_field = false) ?field_modules e ctx id name head mine =
   let projected = List.exists Copatterns.projected mine in
+  (* A result family stuck on a neutral argument can expose its record
+     only after a constructor split. Require a written split so checking
+     the resulting projection lambda cannot repeat the same problem. *)
+  let split_before_projection () =
+    let parenthesized = function
+      | Mixfix.Leaf { Parse.form = Paren _; _ } -> true
+      | _ -> false
+    in
+    match mine with
+    | (_, _, Patterns.Lhs_field (Patterns.Lhs_name (_, _, args), _, _, _)) :: _
+      when List.exists parenthesized args -> (
+        let target = ref (Core.global e.Session.core id).Core.type_value in
+        for slot = 0 to ctx.Context.level - 1 do
+          target :=
+            Session.instantiate_pi e !target (Context.slot_value ctx slot)
+        done;
+        match Copatterns.open_result e ctx !target with
+        | _, Core.VBlocked (family, _ :: _, blocker)
+          when blocker = Core.rigid && family >= 0 -> (
+            match Core.global e.core family with
+            | { Core.definition = Core.Function _; sealed = false; _ } ->
+                List.exists
+                  (fun arg ->
+                    parenthesized arg
+                    &&
+                    match Patterns.pattern_of_tree e ctx arg with
+                    | Session.P_con ([ id ], _, _) ->
+                        not
+                          (Core.eta_record e.core
+                             (Session.constructor_of e id).Core.datatype)
+                    | _ -> false)
+                  args
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
   if
     (not projected)
     || List.exists
          (function _, _, Patterns.Lhs_name _ -> true | _ -> false)
          mine
+    || split_before_projection ()
   then
     let mine =
       if projected then Copatterns.mixed_branches e ctx mine else mine

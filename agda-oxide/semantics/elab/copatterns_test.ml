@@ -3,6 +3,48 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "copatterns" @@ fun it ->
+  it "should split a computed record family before checking its projections"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(target = "P") ?(key = "k") ?(leaf = "h m") branches =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat)
+
+data Tree : Set where
+  tip : Nat → Tree
+  fork : Tree → Tree
+
+P : Tree → Set
+P (tip n) = Σ Nat (λ _ → Nat → Nat)
+P (fork t) = Σ Nat (λ _ → Nat → P t)
+
+Q : Tree → Set
+Q (tip n) = Nat
+Q (fork t) = P (fork t)
+
+raise : (t : Tree) → P t → %s t
+raise (tip n) (%s , h) .fst = %s
+raise (tip n) (_ , h) .snd m = %s
+%s|}
+          target key key leaf branches
+      in
+      let first = "raise (fork t) (k , h) .fst = k\n" in
+      let both = first ^ "raise (fork t) (_ , h) .snd m = raise t (h m)\n" in
+      let reject source = rejects ~bare:true ~options source in
+      accepts ~bare:true ~options (source both);
+      reject (source "") "no clause covers";
+      reject (source first) "no clause defines the field snd";
+      reject (source ~target:"Q" both) "is not a record type";
+      reject (source ~key:"n" both) "a shadowed variable";
+      reject (source ~leaf:"h" both) "Nat → Nat !=< Nat";
+      reject (source ~leaf:"_" both) "unsolved metavariable";
+      reject
+        (source
+           (first
+          ^ "raise (fork t) (k , h) .snd m = snd (raise (fork t) (k , h)) m\n"))
+        "termination checking failed");
   it "should group mixed copatterns on matching operator patterns" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let source ?(extra = "") second =

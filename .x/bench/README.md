@@ -6,6 +6,8 @@ A [recursive call through a helper](history/2026_12_14_loop_wrappers/README.md) 
 
 ## Project coverage
 
+[Projections in IterativeSets](history/2026_12_14_iterative_sets/README.md) bring Cubical upstream to 794 of 1,257 files.
+
 [Blakers–Massey](history/2026_12_14_blakers_massey/README.md) brings Cubical upstream to 793 of 1,257 files.
 
 [Ring.Core and Derive.TestTypes](history/2026_12_14_library_ring_core/README.md) bring standard-library-meta to 43 of 75 files.

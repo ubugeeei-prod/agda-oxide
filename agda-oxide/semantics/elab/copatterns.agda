@@ -10,6 +10,32 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 
 data ⊥ : Set where
 
+-- Splitting the tree first exposes a pair in the result. Each second
+-- field takes a further argument and the fork clause recurses.
+module ComputedFamily where
+  data Tree : Set where
+    tip : ℕ → Tree
+    fork : Tree → Tree
+
+  P : Tree → Set
+  P (tip n) = Σ ℕ (λ _ → ℕ → ℕ)
+  P (fork t) = Σ ℕ (λ _ → ℕ → P t)
+
+  raise : (t : Tree) → P t → P t
+  raise (tip n) (k , h) .fst = k
+  raise (tip n) (_ , h) .snd m = h m
+  raise (fork t) (k , h) .fst = k
+  raise (fork t) (_ , h) .snd m = raise t (h m)
+
+  first : ∀ t k h → fst (raise (fork t) (k , h)) ≡ k
+  first t k h = refl
+
+  step : ∀ t k h m → snd (raise (fork t) (k , h)) m ≡ raise t (h m)
+  step t k h m = refl
+
+  leaf : ∀ n k h m → snd (raise (tip n) (k , h)) m ≡ h m
+  leaf n k h m = refl
+
 module OperatorPattern where
   data Choice : Set where
     [_] : ℕ → Choice
