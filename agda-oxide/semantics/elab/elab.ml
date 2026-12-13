@@ -73,6 +73,10 @@ let primitive_module set_id =
     (global_entity Core.level_max 0 0)
     { Mixfix.associativity = Mixfix.Left; level = 6.0 }
 
+(* The core reserves entries through [erased]. Set follows them before
+   the first definition from a source file. *)
+let first_definition = Core.erased + 2
+
 let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
   let core = Core.create ?eval_mode ?max_steps ?max_depth () in
   (* Agda's PrimitiveSort has a stable QName and a type even though
@@ -84,6 +88,7 @@ let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
       ~type_value:(VSort (VUniverse (Operators.closed_level 1)))
       (Function { tree = None; constant = Some set; builtin = None })
   in
+  assert (Core.global_count core = first_definition);
   {
     core;
     set_id;

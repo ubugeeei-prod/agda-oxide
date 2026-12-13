@@ -18,6 +18,8 @@ let () =
   let variable index _ = Some (Var index) in
 
   let nat = "data N : Set where\n  z : N\n  s : N → N\n" in
+  let z = Con (Check.Hir.first_definition + 1) in
+  let s = Con (Check.Hir.first_definition + 2) in
 
   let a_variable_of_the_goal's_type_is_accepted () =
     require (propose (variable 0) "f : (A : Set) → A → A\nf A x = ?\n") "x : A";
@@ -40,16 +42,15 @@ let () =
       require (not (propose identity "f : Set₁\nf = ?\n")) "a lambda at a sort");
   it "should ensure that constructors take their parameters from the goal"
     (fun () ->
-      (* In "data N" the globals after the five reserved ones are N, z, s. *)
-      let zero _ = Some (Con 6) in
-      let one _ = Some (App (Con 7, Con 6)) in
-      let ill _ = Some (App (Con 7, Con 7)) in
+      let zero _ = Some z in
+      let one _ = Some (App (s, z)) in
+      let ill _ = Some (App (s, s)) in
       require (propose zero (nat ^ "x : N\nx = ?\n")) "z : N";
       require (propose one (nat ^ "x : N\nx = ?\n")) "s z : N";
       require (not (propose ill (nat ^ "x : N\nx = ?\n"))) "s s : N";
       require (not (propose zero (nat ^ "x : Set\nx = ?\n"))) "z : Set";
       (* An under-applied constructor is a function. *)
-      let successor _ = Some (Con 7) in
+      let successor _ = Some s in
       require (propose successor (nat ^ "x : N → N\nx = ?\n")) "s : N → N";
       require (not (propose zero (nat ^ "x : N → N\nx = ?\n"))) "z : N → N");
   it "should ensure that applications and sorts are inferred" (fun () ->
@@ -168,10 +169,10 @@ let () =
         (Pi (explicit "_", Var 0, Def level_type));
       reject "answer : Set₁\nanswer = ?\n" (Sort (Omega 0));
       let local = nat ^ "answer : N\nanswer = ?\n" in
-      reject local (App (Con 6, Con 6));
-      reject local (Proj (App (Con 7, Con 6), 0, 0));
-      reject (nat ^ "answer : N → N\nanswer = ?\n") (App (Con 6, Con 6));
-      reject (nat ^ "answer : N → Set₁\nanswer = ?\n") (Con 7);
+      reject local (App (z, z));
+      reject local (Proj (App (s, z), 0, 0));
+      reject (nat ^ "answer : N → N\nanswer = ?\n") (App (z, z));
+      reject (nat ^ "answer : N → Set₁\nanswer = ?\n") s;
       reject "open import Agda.Builtin.Nat\nanswer : Set₁\nanswer = ?\n"
         (Pi (explicit "_", Lit (Nat 0), Sort (Universe (Def level_zero)))));
   it "should ensure that a goal without a candidate stays unsolved" (fun () ->

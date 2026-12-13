@@ -112,7 +112,7 @@ module Hir = struct
             first.#start,
             last.#start + last.#length - first.#start )
 
-  let first_definition = Core.erased + 1
+  let first_definition = Elab.first_definition
   let core result = Elab.core result.session
 
   let rewrites_boolean result ~false_ ~true_ =

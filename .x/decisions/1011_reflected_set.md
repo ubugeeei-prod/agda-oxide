@@ -24,3 +24,10 @@ Other primitive sorts still lack reflected names.
 
 [Package checks and controls](../bench/history/2026_12_13_reflected_set/README.md)
 include the Nat solver examples.
+
+The initial change left the HIR boundary at the end of the core's
+reserved globals. This exposed the new primitive as a source definition
+and shifted the kernel tests' numeric constructor guesses. Publish the
+first source slot from the elaborator and check it against the store
+after session setup. The original HIR snapshot and kernel proposals
+now pass without changing the expected output.
