@@ -447,6 +447,60 @@ north i k = h i
       rejects ~bare:true
         (bottle ^ "bad : (i : I) → face i i0 ≡ h i\nbad i j = h i\n")
         "at the endpoint i0");
+  it "should allow fixed parameter projections in a square corner" (fun () ->
+      let low body =
+        {|{-# OPTIONS --cubical --safe #-}
+module Demo where
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+module _ (A : Set) (B C : Σ Set (λ X → X)) where
+  data T : Set where
+    base : T
+    pair : A → fst B → fst C → T
+    left : (a : A) (b : fst B) → pair a b (snd C) ≡ base
+    right : (a : A) (c : fst C) → pair a (snd B) c ≡ base
+    square : (a : A) → left a (snd B) ≡ right a (snd C)
+  low : (a : A) (i : I) → square a i i0 ≡ pair a (snd B) (snd C)
+  low a i _ = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true (low "pair a (snd B) (snd C)");
+      rejects ~bare:true (low "base") "at the endpoint i0");
+  it "should replay earlier squares on the faces of a parameterized cube"
+    (fun () ->
+      let copy coordinates =
+        {|{-# OPTIONS --cubical --safe #-}
+module Demo where
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+module _ (A : Σ Set (λ X → X)) where
+  data T : Set where
+    base : T
+    pt : fst A → T
+    x y z : (a : fst A) → pt a ≡ base
+    xy : (a : fst A) → x a ≡ y a
+    xz : (a : fst A) → x a ≡ z a
+    yz : (a : fst A) → y a ≡ z a
+    cell : PathP (λ i → xy (snd A) i ≡ z (snd A)) (xz (snd A)) (yz (snd A))
+  copy : T → T
+  copy base = base
+  copy (pt a) = pt a
+  copy (x a i) = x a i
+  copy (y a i) = y a i
+  copy (z a i) = z a i
+  copy (xy a i j) = xy a i j
+  copy (xz a i j) = xz a i j
+  copy (yz a i j) = yz a i j
+  copy (cell i j k) = cell |}
+        ^ coordinates ^ "\n"
+      in
+      accepts ~bare:true (copy "i j k");
+      List.iter
+        (fun coordinates ->
+          rejects ~bare:true (copy coordinates) "at the endpoint")
+        [ "i0 j k"; "i1 j k"; "i i0 k"; "i i1 k"; "i j i0"; "i j i1" ]);
   it "should check all six constant faces of a closed cube" (fun () ->
       let flip coordinates =
         {|{-# OPTIONS --safe --cubical #-}

@@ -1268,31 +1268,45 @@ let path_cases e (outer : ctx) token ~direct data spine =
                 then refuse ();
                 finish inner value target
             | Some (level, family, a, b) -> (
-                if
-                  not
-                    ((direct || (fields = 0 && parameters = []))
-                    && endpoint ~corner:true a && endpoint ~corner:true b)
-                then refuse ();
                 let inner, value, target =
                   open_path inner value level family a b
                 in
                 match path_type e target with
-                | None -> finish inner value target
-                | Some _ ->
-                    if not (face x && face y && face a && face b) then refuse ();
-                    (* Further faces come from fields or closed constant paths. *)
-                    let rec higher inner value target =
-                      Core.tick e.core;
-                      match path_type e target with
-                      | None -> finish inner value target
-                      | Some (level, family, c, d) ->
-                          if not (face c && face d) then refuse ();
-                          let inner, value, target =
-                            open_path inner value level family c d
-                          in
-                          higher inner value target
+                | Some (level, family, c, d)
+                  when direct && fields = 0 && parameters <> []
+                       && info.indices = 0 ->
+                    (* Fieldless cubes with parameters were checked against
+                       earlier constructors at declaration. Replay just the
+                       third coordinate and demand the datatype immediately.
+                       The split checks both boundaries of all three axes. *)
+                    let inner, value, target =
+                      open_path inner value level family c d
                     in
-                    higher inner value target)))
+                    finish inner value target
+                | other -> (
+                    if
+                      not
+                        ((direct || (fields = 0 && parameters = []))
+                        && endpoint ~corner:true a && endpoint ~corner:true b)
+                    then refuse ();
+                    match other with
+                    | None -> finish inner value target
+                    | Some _ ->
+                        if not (face x && face y && face a && face b) then
+                          refuse ();
+                        (* Further faces come from fields or closed constant paths. *)
+                        let rec higher inner value target =
+                          Core.tick e.core;
+                          match path_type e target with
+                          | None -> finish inner value target
+                          | Some (level, family, c, d) ->
+                              if not (face c && face d) then refuse ();
+                              let inner, value, target =
+                                open_path inner value level family c d
+                              in
+                              higher inner value target
+                        in
+                        higher inner value target))))
   in
   Array.map case info.constructors
 
