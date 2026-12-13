@@ -1,0 +1,2 @@
+Cubical/Categories/Displayed/Functor.agda
+Cubical/Categories/Displayed/NaturalTransformation.agda

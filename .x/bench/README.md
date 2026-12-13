@@ -26,6 +26,9 @@ and the [Circle.Induction timeout](../decisions/1066_circle_induction.md).
 
 ## Cubical evaluation
 
+[Projected lines](history/2026_12_13_projected_lines/README.md) checks
+displayed functor associativity and non-eta endpoint changes.
+
 [Index transport](history/2026_12_13_index_transport/README.md) checks
 winding numbers, the category base module and reciprocal universe bounds.
 
