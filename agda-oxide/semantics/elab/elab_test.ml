@@ -3128,6 +3128,52 @@ test p q r s i j = suc (join p q r i)
       wrong "s" q r;
       wrong p "s" r;
       wrong p q "s");
+  it "should transport a dependent field along its recursive predecessor"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let prelude =
+        {|
+module test where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (i0; primINeg; primTransp)
+module _ (A : Set) where
+  data D : Set
+  data Good (x : A) : D → Set
+  data D where
+    nil : D
+    cons : (x : A) (xs : D) → Good x xs → D
+  data Good x where
+    empty : Good x nil
+tr : D Nat → D Nat
+tr = primTransp (λ _ → D Nat) i0
+headD : D Nat → Nat
+headD nil = 0
+headD (cons x _ _) = x
+|}
+      in
+      let shape proof =
+        {|
+shape : (x : Nat) (xs : D Nat) (p q : Good Nat x xs)
+  → tr (cons x xs p) ≡ cons x (tr xs)
+      (primTransp (λ i → Good Nat x (primTransp (λ _ → D Nat) (primINeg i) xs)) i0 |}
+        ^ proof ^ ")\nshape x xs p q i = tr (cons x xs p)\n"
+      in
+      Source_cases.accepts ~bare:true ~options
+        (prelude ^ shape "p"
+       ^ "test : headD (tr (cons 2 nil empty)) ≡ 2\ntest i = 2\n");
+      let reject body endpoint =
+        Source_cases.rejects ~bare:true ~options (prelude ^ body)
+          ("at the endpoint " ^ endpoint)
+      in
+      reject (shape "q") "i1";
+      reject "wrong : headD (tr (cons 2 nil empty)) ≡ 0\nwrong i = 0\n" "i0";
+      reject
+        {|
+drop : (x : Nat) (xs : D Nat) (p : Good Nat x xs) → tr (cons x xs p) ≡ cons x xs p
+drop x xs p i = cons x xs p
+|}
+        "i0");
   it "should keep a natural index and transport its dependent payload"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

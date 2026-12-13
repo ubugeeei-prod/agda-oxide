@@ -2924,7 +2924,8 @@ and partial_union st id left_face right_face left right rest arguments =
      ([Level], [Char], [String], [Word64]) transport to [a];
    - a point constructor of a parameterized datatype transports to itself
      when transport is the identity at every field. A single direct
-     parameter field can also move along its own line;
+     parameter field can move along its own line. At fixed parameters, a
+     recursive middle field can supply the filler for a final field;
    - a function type, whose domain is the interval or a type known to be
      in a universe, transports an argument [u] backwards along the domain
      and the result forwards along the codomain.
@@ -3201,9 +3202,97 @@ and transport_constructor st id names size face head parameters constructor
         | _ -> None)
     | _ -> None
   in
+  (* With fixed global parameters, the middle field has a constant
+     domain but transport can still move it. At extent zero, its filler
+     at i transports at extent ~i. Feed that filler to the final domain. *)
+  let recursive_payload type_ =
+    let relevant b = not (b.Term.erased || b.irrelevant) in
+    let rec point n = function
+      | Term.App (fn, _) when n > 0 ->
+          Term.tick st;
+          point (n - 1) fn
+      | Term.Def target -> n = 0 && target = head
+      | _ -> false
+    in
+    (* The payload transport remains neutral. In particular, do not
+       recurse into both branches of a shared binary tree. *)
+    let rec indexed n = function
+      | Term.App (fn, _) when n < 32 ->
+          Term.tick st;
+          indexed (n + 1) fn
+      | Term.Def id -> (
+          match (Term.global st id).Term.definition with
+          | Term.Datatype data ->
+              data.indices > 0 && n = data.parameters + data.indices
+          | _ -> false)
+      | _ -> false
+    in
+    match (fields, force st type_) with
+    | [ proof; tail; index ], Term.VPi (first, input, body)
+      when relevant first && st.operand_capture = None
+           && (not (rewriting_active st))
+           && names.Term.negation >= 0
+           && interval_endpoint st face = Some Term.Interval_zero
+           && List.for_all
+                (function
+                  | Term.EApp (Term.VDef (_, [])) ->
+                      Term.tick st;
+                      true
+                  | _ -> false)
+                parameters
+           && transport_line st names size (force st input) = `Base -> (
+        match force st (instantiate st body index) with
+        | Term.VPi
+            ( ({ Term.transport_levels = Term.Closed_levels (d, _); _ } as middle),
+              (Term.VDef (recursive, _) as domain),
+              {
+                Term.env;
+                body =
+                  Term.Pi
+                    ( ({ Term.transport_levels = Term.Closed_levels (e, _); _ }
+                       as last),
+                      (Term.App (fn, Term.Var 0) as payload),
+                      target );
+              } )
+          when recursive = head && relevant middle && relevant last
+               && point info.parameters target
+               && indexed 1 fn ->
+            let b = Build.create () in
+            let cap = Build.capture b in
+            let level u = cap (Term.VLevel (u, [])) in
+            let const v = Build.lambda "i" (fun _ -> v) in
+            let family =
+              cap (Term.VLam (Term.explicit "x", { Term.env; body = payload }))
+            in
+            let phi = cap face and tail = cap tail in
+            let move =
+              Build.global id <@> const (level d) <@> const (cap domain)
+            in
+            let line =
+              Build.lambda "i" (fun i ->
+                  let neg = Build.global names.negation <@> i in
+                  family <@> (move <@> neg <@> tail))
+            in
+            let move_payload =
+              Build.global id <@> const (level e) <@> line <@> phi
+            in
+            let env = Build.environment b in
+            Term.enter st;
+            let tail = eval st env ((move <@> phi <@> tail) 0) in
+            let proof = apply st (eval st env (move_payload 0)) proof in
+            st.depth <- st.depth - 1;
+            Some (Term.VCon (constructor, [ proof; tail; index ]))
+        | _ -> None)
+    | _ -> None
+  in
+  let payload type_ =
+    match fields with
+    | [ _; _; _ ] -> recursive_payload type_
+    | _ -> indexed_payload type_
+  in
   let rec open_parameters type_ = function
     | [] -> (
-        match indexed_payload type_ with
+        match payload type_ with
         | Some value -> `Moved value
         | None -> check (size + 1) type_ info.fields)
     | argument :: rest -> (
