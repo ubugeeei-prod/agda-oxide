@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Further dependency checks](history/2026_12_14_library_closure/README.md) bring the 47 additional projects to 2,367 confirmed paths (25.12%).
+
 [New agda-unimath imports](history/2026_12_14_library_imports/README.md) added 94 more modules, including the cumulative hierarchy.
 
 [Ordinal.Base](history/2026_12_14_ordinal_base/README.md) brings Cubical to 774 of 1,257 files after checking all 76 definitions in four modes.
