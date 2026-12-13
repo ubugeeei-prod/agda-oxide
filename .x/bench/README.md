@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Cardinal arithmetic](history/2026_12_14_cardinal/README.md) brings
+upstream Cubical to 747 confirmed modules.
+
 [Function lines, operation laws and squares](history/2026_12_14_function_lines/README.md)
 bring upstream Cubical to 745 confirmed modules. The separate v0.9
 run now passes 172. Reusing identical lambda closures reduces the
