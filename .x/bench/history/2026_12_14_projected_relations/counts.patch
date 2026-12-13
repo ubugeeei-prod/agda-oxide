@@ -1,0 +1,94 @@
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -646,5 +646,6 @@
+ (* Only active during a single conversion or operand evaluation. *)
+ type evaluation_scope = {
++  tally : (string, int array) Hashtbl.t;
+   mutable opening_at : int;
+   mutable bounds_at : int;
+   mutable reading_line : bool;
+@@ -692,5 +693,6 @@
+ let evaluation_scope () =
+   {
++    tally = Hashtbl.create 256;
+     opening_at = -1;
+     bounds_at = -1;
+     reading_line = false;
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1448,5 +1448,6 @@
+   | Inspect of {
+       mutable replay : bool;
+       mutable after : int;
++      mutable seen : ((int * int * int), Term.value * Term.value * int) Hashtbl.t;
+       mutable lambdas : lambda_read option array;
+     }
+@@ -1456,7 +1457,7 @@
+    backoff independent of the admission cost. *)
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||] }
++    exclave_ Inspect { seen = Hashtbl.create 8; replay = false; after = st.fuel - 4096; lambdas = [||] }
+   else Read
+-
++
+ let[@inline] can_solve (mode @ local) =
+@@ -1927,7 +1928,10 @@
+   then (
+     Term.tick st;
+     Term.enter st;
+-    (match (force_record st left, force_record st right) with
++    let before = st.fuel in
++    let r0 = force_record st right in
++    let l0 = force_record st left in
++    (match (l0, r0) with
+     (* Structural equality of the raw captures survives a solution change.
+        Keep evaluated openings and completed reads tied to their solutions. *)
+     | Term.VLam (a, l), Term.VLam (b, r)
+@@ -2415,6 +2419,34 @@
+     | other, Term.VDef (id, spine) when path_application st id ->
+         unify st mode level other (path_unfold st spine)
+     | _ -> raise Term.Mismatch);
++    (match mode with
++    | Inspect p when Eval.can_reuse_opening st ->
++        let label = function
++          | Term.VRigid (i, xs) -> Printf.sprintf "v%d/%d" i (List.length xs)
++          | Term.VBlocked (i, xs, _) -> Printf.sprintf "b%d/%d" i (List.length xs)
++          | Term.VDef (i, xs) -> Printf.sprintf "d%d/%d" i (List.length xs)
++          | Term.VLam _ -> "lam" | Term.VPi _ -> "pi"
++          | Term.VCon (i, _) -> Printf.sprintf "c%d" i
++          | _ -> "other"
++        in
++        let k = label l0 ^ "=" ^ label r0 in
++        let a = match Hashtbl.find_opt st.scope.tally k with
++          | Some a -> a
++          | None -> let a = Array.make 8 0 in Hashtbl.add st.scope.tally k a; a
++        in
++        let cost = before - st.fuel + 1 in
++        let add i v = a.(i) <- a.(i) + v in
++        add 0 1; add 1 cost;
++        if cost >= 64 then (
++          add 2 1; add 3 cost;
++          let key = level, Hashtbl.hash_param 128 256 l0, Hashtbl.hash_param 128 256 r0 in
++          (match Hashtbl.find_opt p.seen key with
++          | Some (l, r, d) when st.depth <= d ->
++              add 4 1; add 5 cost;
++              if l == l0 && r == r0 then (add 6 1; add 7 cost)
++          | _ -> ());
++          if Hashtbl.length p.seen < 65536 then Hashtbl.replace p.seen key (l0, r0, st.depth))
++    | _ -> ());
+     st.depth <- st.depth - 1)
+-
++
+ (* Compare the unreduced application before ordinary conversion. Any
+@@ -5631,6 +5663,10 @@
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      Hashtbl.iter (fun k a ->
++        Printf.eprintf "COUNT %s" k;
++        Array.iter (Printf.eprintf " %d") a;
++        Printf.eprintf "\n") st.scope.tally;
+       Gc.full_major ();
+       Printf.eprintf "live %d\n%!" ((Gc.stat ()).live_words * (Sys.word_size / 8));
+       ignore (Sys.opaque_identity st);

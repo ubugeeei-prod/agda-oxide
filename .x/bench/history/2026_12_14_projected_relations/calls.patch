@@ -1,0 +1,98 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1448,5 +1448,6 @@
+   | Inspect of {
+       mutable replay : bool;
+       mutable after : int;
++      mutable calls : (Term.value * Term.value * int * int) option array;
+       mutable lambdas : lambda_read option array;
+     }
+@@ -1456,7 +1457,7 @@
+    backoff independent of the admission cost. *)
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||] }
++    exclave_ Inspect { replay = false; after = st.fuel - 4096; calls = [||]; lambdas = [||] }
+   else Read
+-
++
+ let[@inline] can_solve (mode @ local) =
+@@ -1472,7 +1473,8 @@
+    bodies. Never force a value, consult a solution or compare modulo erasure
+    here. The table records only exact, completed pairs for this conversion.
+    A different capture or a local limit leaves ordinary unification in charge. *)
+-let matching_captures st budget (left : Term.closure) (right : Term.closure) =
++type graphs = Closures of Term.closure @@ global * Term.closure @@ global | Values of Term.value @@ global * Term.value @@ global
++let matching_graph st budget (graphs @ local) =
+   let scope = st.Term.scope in
+   let start = st.fuel in
+   let step () =
+@@ -1555,8 +1557,31 @@
+   and closure depth (c : Term.closure) d =
+     c.Term.body == d.Term.body && values depth c.env d.env
+   in
+-  closure (min 256 (st.max_depth - st.depth)) left right
++  let d = min 256 (st.max_depth - st.depth) in
++  match graphs with
++  | Closures (l,r) -> closure d l r
++  | Values (l,r) -> same d l r
+-
++
++let matching_captures st budget l r = matching_graph st budget (Closures (l,r))
++
++let active_call left right =
++  match left, right with
++  | Term.VDef (i, _ :: _ :: _ :: _ :: _ :: _), Term.VDef (j, _) when i = j -> true
++  | _ -> false
++
++let call_slot v = (Hashtbl.hash_param 32 64 v land 63) * 4
++let seen_call st table slot level left right =
++  let rec find i =
++    if i = 4 then false
++    else match table.(slot + i) with
++      | None -> false
++      | Some (l,r,k,d) ->
++          k = level && st.Term.depth <= d
++          && (left == l || matching_graph st 128 (Values (left,l)))
++          && (right == r || matching_graph st 128 (Values (right,r)))
++          || find (i+1)
++  in find 0
++
+ let same_captures st left right =
+   let equal = matching_captures st 65_536 left right in
+   if not equal then st.Term.scope.capture_after <- st.fuel - 256;
+@@ -1927,6 +1952,23 @@
+   then (
+     Term.tick st;
+     Term.enter st;
++    (match mode with
++    | Inspect p when st.fuel <= p.after && active_call left right && Eval.can_reuse_opening st ->
++        let start = st.fuel in
++        let slot = call_slot left in
++        if Array.length p.calls = 0 || not (seen_call st p.calls slot level left right)
++        then (
++          let before = st.fuel in
++          p.after <- before - (start - before);
++          unify_forced st mode level left right;
++          if before - st.fuel >= 256 then (
++            if Array.length p.calls = 0 then p.calls <- Array.make 256 None;
++            Array.blit p.calls slot p.calls (slot+1) 3;
++            p.calls.(slot) <- Some (left, right, level, st.depth)))
++    | _ -> unify_forced st mode level left right);
++    st.depth <- st.depth - 1)
++
++and unify_forced st (mode @ local) level left right =
+     (match (force_record st left, force_record st right) with
+     (* Structural equality of the raw captures survives a solution change.
+        Keep evaluated openings and completed reads tied to their solutions. *)
+@@ -2414,8 +2456,7 @@
+         unify st mode level (path_unfold st spine) other
+     | other, Term.VDef (id, spine) when path_application st id ->
+         unify st mode level other (path_unfold st spine)
+-    | _ -> raise Term.Mismatch);
+-    st.depth <- st.depth - 1)
++    | _ -> raise Term.Mismatch)
+-
++
+ (* Compare the unreduced application before ordinary conversion. Any
+    delay or disagreement, including in the final read-only check of the

@@ -1,0 +1,85 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1875,7 +1875,73 @@
+       | _ -> false
+   in
+   Eval.can_reuse_opening st && check 8 left right
++
++let rec projection_body st n = function
++  | Term.App (head, _) when n < 32 -> projection_body st (n + 1) head
++  | Term.Def id when id >= 0 && id < st.Term.global_count && n > 0 -> (
++      let rec body n = function
++        | Term.Bind next when n > 0 -> body (n - 1) next
++        | Term.Body term when n = 0 -> This term
++        | _ -> Null
++      in
++      let global = st.globals.(id) in
++      match global.definition with
++      | Term.Function { tree = Some tree; builtin = None; _ } when not global.sealed ->
++          body n tree
++      | _ -> Null)
++  | _ -> Null
+-
++
++let matches_projection st expected projection term =
++  match Eval.pending_field st 0 term with
++  | Term.Field_call plan -> plan.field = expected && plan.projection = projection
++  | _ -> false
++
++let projected_receiver st i p j q head =
++  let rec variables n = function
++    | Term.App (prefix, Term.Var k) when k = n + 1 && k <= 32 ->
++        variables k prefix
++    | Term.Def _ -> n
++    | _ -> 0
++  in
++  match head with
++  | Term.Proj (Term.Proj (Term.Var v, a, u), b, w)
++    when a = i && u = p && b = j && w = q -> v
++  | Term.App _ -> (
++      let n = variables 0 head in
++      if n = 0 then 0 else
++      match projection_body st 0 head with
++      | This (Term.App (outer, Term.App (getter, Term.Var r)))
++        when r >= 0 && r < n && matches_projection st j q outer -> (
++          match projection_body st 0 getter with
++          | This inner when matches_projection st i p inner -> r + 1
++          | _ -> 0)
++      | _ -> 0)
++  | _ -> 0
++
++let same_projected_relation st (l : Term.closure) (r : Term.closure) =
++  match l.body, r.body with
++  | Term.App (Term.App (lh, Term.Var 0), Term.Var x),
++    Term.App (Term.App (rh, Term.Var 0), Term.Var y)
++    when x > 0 && y > 0 && x <= 32 && y <= 32
++         && st.Term.call_inference = Term.Unique && Eval.can_reuse_opening st ->
++      let check env v i p j q other h =
++        let w = projected_receiver st i p j q h in
++        v > 0 && v <= 32 && w > 0 && w <= 32
++        && (match Term.lookup env (v - 1), Term.lookup other (w - 1) with
++           | Term.VRigid (a, []), Term.VRigid (b, []) -> a = b
++           | _ -> false)
++        && (match Term.lookup l.env (x - 1), Term.lookup r.env (y - 1) with
++           | Term.VRigid (a, []), Term.VRigid (b, []) -> a = b
++           | a, b -> a == b)
++      in
++      (match lh,rh with
++       | Term.Proj (Term.Proj (Term.Var v, i, p), j, q), _ ->
++           check l.env v i p j q r.env rh
++       | _, Term.Proj (Term.Proj (Term.Var v, i, p), j, q) ->
++           check r.env v i p j q l.env lh
++       | _ -> false)
++  | _ -> false
++
+ let rec same st level left right =
+   let depth = st.Term.depth in
+   try
+@@ -1939,6 +2005,7 @@
+         ()
+     | Term.VLam (a, l), Term.VLam (b, r) -> (
+         match mode with
++        | Inspect _ when same_projected_relation st l r -> ()
+         | Inspect p when st.fuel <= p.after && Eval.can_reuse_opening st ->
+             let start = st.fuel in
+             if

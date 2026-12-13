@@ -1,0 +1,48 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1876,6 +1876,36 @@
+   in
+   Eval.can_reuse_opening st && check 8 left right
+-
++
++let projected_receiver _st i p j q head =
++  match head with
++  | Term.Proj (Term.Proj (Term.Var v, a, u), b, w)
++    when a = i && u = p && b = j && w = q -> v
++  | _ -> 0
++
++let same_projected_relation st (l : Term.closure) (r : Term.closure) =
++  match l.body, r.body with
++  | Term.App (Term.App (lh, Term.Var 0), Term.Var x),
++    Term.App (Term.App (rh, Term.Var 0), Term.Var y)
++    when x > 0 && y > 0 && x <= 32 && y <= 32
++         && st.Term.call_inference = Term.Unique && Eval.can_reuse_opening st ->
++      let check env v i p j q other h =
++        let w = projected_receiver st i p j q h in
++        v > 0 && v <= 32 && w > 0 && w <= 32
++        && (match Term.lookup env (v - 1), Term.lookup other (w - 1) with
++           | Term.VRigid (a, []), Term.VRigid (b, []) -> a = b
++           | _ -> false)
++        && (match Term.lookup l.env (x - 1), Term.lookup r.env (y - 1) with
++           | Term.VRigid (a, []), Term.VRigid (b, []) -> a = b
++           | a, b -> a == b)
++      in
++      (match lh,rh with
++       | Term.Proj (Term.Proj (Term.Var v, i, p), j, q), _ ->
++           check l.env v i p j q r.env rh
++       | _, Term.Proj (Term.Proj (Term.Var v, i, p), j, q) ->
++           check r.env v i p j q l.env lh
++       | _ -> false)
++  | _ -> false
++
+ let rec same st level left right =
+   let depth = st.Term.depth in
+   try
+@@ -1939,6 +1969,7 @@
+         ()
+     | Term.VLam (a, l), Term.VLam (b, r) -> (
+         match mode with
++        | Inspect _ when same_projected_relation st l r -> ()
+         | Inspect p when st.fuel <= p.after && Eval.can_reuse_opening st ->
+             let start = st.fuel in
+             if

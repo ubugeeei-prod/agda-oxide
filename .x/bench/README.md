@@ -367,6 +367,10 @@ separates repeated bound searches from rebuilding a shared solution.
 [Completed retries](history/2026_12_14_completed_retries/README.md)
 measures repeated comparisons and samples the remaining Woset work.
 
+[Projected relations and interval endpoints](history/2026_12_14_projected_relations/README.md)
+cut median CPU time by 14.8% and allocation by 21.4% through the later
+Woset assignment. Six completed inputs take 1.4 ms longer in total.
+
 [Constant path fields and transport bounds](history/2026_12_14_constant_paths/README.md)
 reduce steps by 8.3% and live data by 4.3% at the later Woset assignment.
 All five completed Cubical controls use fewer steps and allocate less.
