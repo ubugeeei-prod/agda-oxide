@@ -108,7 +108,8 @@ For continuing traces apply the same [retry
 observer](../2026_12_14_blocked_reads/retry.patch) to the sparse and
 pass trees and rebuild. Use the 650M command with `CUT` unset, then
 repeat on pass with `CUT=1` for the collection. For the native samples
-add profile.patch after the retry patch and rebuild. Use `--eval-mode
-native` with `CUT` unset, save stderr and run
-`ocaml samples.ml profile.log`. The split in the summarizer is the
-remaining fuel at the end of the measured assignment.
+apply [profile.patch](profile.patch) after the retry patch and rebuild.
+This installs the observer and its log summarizer in the disposable
+tree. Use `--eval-mode native` with `CUT` unset, save stderr and run
+`ocaml samples.ml profile.log` there. The split in the summarizer is
+the remaining fuel at the end of the measured assignment.
