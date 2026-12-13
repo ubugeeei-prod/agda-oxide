@@ -61,3 +61,31 @@ definitions in each invocation. Other checks ran concurrently.
 
 Peak RSS rose by 73,728 bytes. The instruction counts differ by 0.02%.
 The timing differences under contention do not establish a speedup.
+
+## Replays at 7df1f301
+
+Agda 2.8.0 also checked every accepted path from the three new
+projects by importing the accepted modules in file order, one root
+per project. Use the manifest include paths and `--no-libraries`.
+Indexed matching in standard library dependencies produces warnings.
+This corroborates acceptance for 19, 17 and 60 modules respectively.
+
+The standard library reference run reproduced all 1,187 results
+including warnings. agda2hs and Cubical v0.9 replayed all 103 and
+171 previously accepted files respectively in reference, native,
+cached and projection modes.
+
+### Targeted mutations
+
+Run `./x mutate --timeout 5 agda-oxide/semantics/elab/indices.ml agda-oxide/semantics/elab/indices_test.ml`.
+The new single-field example both puts the solved variable at the
+first flexible slot and uses the smallest nonempty record. Agda 2.8.0
+with double checking agreed on the positive and negative controls.
+
+| Suite | Compiled | Killed | Survived | Timed out |
+| --- | ---: | ---: | ---: | ---: |
+| 7df1f301 | 547 | 298 | 249 | 0 |
+| With the single-field test | 547 | 300 | 247 | 0 |
+
+The two newly detected changes set the field count threshold to one
+and exclude the first flexible slot. The 247 survivors still need individual review.

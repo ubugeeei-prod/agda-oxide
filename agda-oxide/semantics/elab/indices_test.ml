@@ -4,6 +4,29 @@ open Source_cases
 
 let () =
   describe "indices" @@ fun it ->
+  it "should refine the first flexible variable through a single projection"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source result =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+
+record Box : Set where
+  constructor box
+  field get : Nat
+choose : Nat → Box
+choose zero = box zero
+choose (suc n) = box n
+
+test : (x n : Nat) → choose n ≡ box x → Box.get (choose n) ≡ |}
+        ^ result ^ {|
+test x n refl = refl
+|}
+      in
+      accepts ~bare:true ~options (source "x");
+      rejects ~bare:true ~options (source "n") "!=<");
+
   it "should solve an eta record index by projecting a stuck computation"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
