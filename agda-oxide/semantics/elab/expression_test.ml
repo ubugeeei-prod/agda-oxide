@@ -50,6 +50,38 @@ module M (A : Set) (B : A → Set) where
   test : P ({x : A} → B x)
   test = helper ((λ f x → f {x}) , (λ g {x} → g x)) (λ h → h)
 |});
+  it "should infer a hidden path beneath a later binder" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source endpoint target body =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Sigma
+module M (A : Set) (x y : A) (s : Σ A (λ _ → A)) (P : (I → Set) → Set) where
+  D : A → Set
+  D a = (z : A) → z ≡ a
+  projected : ({p : snd s ≡ snd s} → P (λ i → D (p i))) → P (λ i → D (snd s))
+  projected use = use
+  test : ({p : x ≡ |}
+        ^ endpoint ^ "} → P (λ i → D (p i))) → " ^ target ^ "\n  test " ^ body
+        ^ " = use\n"
+      in
+      let line = "(q : x ≡ y) → P (λ i → D (q i))" in
+      let applied codomain =
+        source "y"
+          ("(q : (λ (_ : A) → x) ≡ (λ _ → y)) → P (λ i → " ^ codomain ^ ")")
+          "use q"
+      in
+      accepts ~bare:true ~options (source "y" line "use q");
+      accepts ~bare:true ~options (applied "D (q i x)");
+      accepts ~bare:true ~options (source "x" "P (λ i → D x)" "use");
+      let reject src =
+        rejects ~bare:true ~options src "unsolved metavariable"
+      in
+      reject (source "x" line "use q");
+      reject (applied "(z : A) → z ≡ q i z");
+      reject
+        (source "y" "(q : A → x ≡ y) → P (λ i → (z : A) → z ≡ q z i)" "use q"));
   it "should wait for both remaining dimensions of a cube" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let source body =

@@ -2499,12 +2499,32 @@ and assign_path st level blocked rhs =
             | _ -> false)
         (* When a square solution is checked on its inner faces the
            outer coordinate is no longer the newest variable. A point
-           constructor may still determine that edge. Assignment checks
-           that no later variable escapes through its fields. *)
+           constructor may still determine that edge. Comparing families
+           under a binder also exposes [?p i = q i] or [?p i = x], with
+           q or x (possibly a projection) in scope before i. Keep both
+           faces. Assignment checks that no later variable escapes. *)
         | VRigid (x, []) as point
           when x = next
                || x < next && points = []
-                  && match rhs with VCon _ -> true | _ -> false -> (
+                  &&
+                  match rhs with
+                  | VCon _ -> true
+                  | VRigid (k, ([] | [ EProj _ ])) -> k < x
+                  | VDef (op, spine) when op = st.faces.path_elim ->
+                      let rec at_point spine =
+                        tick st;
+                        match spine with
+                        | [
+                         EApp (VRigid (j, [])); EApp (VRigid (k, _)); _; _; _; _;
+                        ] ->
+                            j = x && k < x
+                        | EApp (VRigid (k, [])) :: rest when k < x ->
+                            at_point rest
+                        | EProj _ :: rest -> at_point rest
+                        | _ -> false
+                      in
+                      at_point spine
+                  | _ -> false -> (
             let points = EApp point :: points in
             let faces = (path, left, right) :: faces in
             match force st path with
