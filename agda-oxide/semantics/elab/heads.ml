@@ -476,10 +476,55 @@ let check_fixed_parameters e ctx token fixed expected =
   in
   go fixed expected
 
+(* A local pattern lambda can be waiting on the family of a record.
+   A law such as [(x : M) → op x unit ≡ x] first fixes that family through
+   its domain. Check the operation before solving it from a single input.
+   The whole function comparison still runs below. *)
+let settle_law e ctx token inferred expected =
+  match (Core.force e.core inferred, Core.force e.core expected) with
+  | VPi (given, source, _), VPi (wanted, target, body)
+    when given.visibility = Explicit
+         && wanted.visibility = Explicit
+         && not
+              (given.irrelevant || wanted.irrelevant || given.erased
+             || wanted.erased) -> (
+      let rec result level body =
+        Core.tick e.core;
+        match
+          Core.force e.core (Core.instantiate e.core body (VRigid (level, [])))
+        with
+        | VPi ({ visibility = Explicit; _ }, _, rest) -> result (level + 1) rest
+        | other -> path_type e other
+      in
+      let pending value =
+        match Core.force e.core value with
+        | VFlex (meta, EApp _ :: _) ->
+            List.exists
+              (fun obligation ->
+                Core.tick e.core;
+                obligation.constructor_meta = meta
+                &&
+                match obligation.constructor_operands with
+                | Postponed_lambda
+                    { lambda = { form = Parse.Ext_lambda _; _ }; _ } ->
+                    true
+                | _ -> false)
+              e.constructor_obligations
+        | _ -> false
+      in
+      match result ctx.level body with
+      | Some (_, _, left, right) when pending left || pending right ->
+          unify e ctx token source target;
+          ignore (settle_constructors e)
+      | _ -> ())
+  | _ -> ()
+
 let check_implicit e ctx token term type_ expected =
   let #(term, type_, pending) =
     insert_hidden ~delay_erased:true e ctx [] term type_
   in
+  if e.constructor_obligations <> [] && Options.cubical e.options = `Full then
+    settle_law e ctx token type_ expected;
   Sizes.subtype ~value:(lazy (eval e ctx term)) e ctx token type_ expected;
   (match pending with
   | [] -> ()

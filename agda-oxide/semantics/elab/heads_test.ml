@@ -4,6 +4,56 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should check a delayed operation before specializing it to one input"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source product assoc laws =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Cubical.Path
+make : {X : Set} (e : X) (op : X → X → X) →
+    ((x y z : X) → op x (op y z) ≡ op (op x y) z) →
+    ((x : X) → op x e ≡ x) → ((x : X) → op e x ≡ x) → X
+make e op a r l = e
+record Laws (A : Set) : Set₁ where
+  field
+    e : A
+    op : A → A → A
+    assoc : (x y z : A) → op x (op y z) ≡ op (op x y) z
+    right : (x : A) → op x e ≡ x
+    left : (x : A) → op e x ≡ x
+    S : A → Set
+    unit : S e
+    mul : {x y : A} → S x → S y → S (op x y)
+    lift : {x y : Σ A S} → fst x ≡ fst y → x ≡ y
+module M (A : Set) (L : Laws A) where
+  open Laws L
+  test : Σ A S
+  test =
+    let e' = e , unit
+        f = λ where (m , p) (n , q) → |}
+        ^ product ^ "\n        a = λ x y z → lift (" ^ assoc
+        ^ {|)
+        r = λ x → lift (right (fst x))
+        l = λ x → lift (left (fst x))
+    in make e' f a |}
+        ^ laws ^ "\n"
+      in
+      let product = "op m n , mul p q" in
+      let assoc = "assoc (fst x) (fst y) (fst z)" in
+      accepts ~bare:true ~options (source product assoc "r l");
+      accepts ~bare:true ~options
+        (source "op n m , mul q p"
+           "λ i → assoc (fst z) (fst y) (fst x) (primINeg i)" "l r");
+      rejects ~bare:true ~options (source product assoc "r r") "!=<";
+      rejects ~bare:true ~options
+        (source product "assoc (fst y) (fst x) (fst z)" "r l")
+        "!=<";
+      rejects ~bare:true ~options (source "op m n , mul q p" assoc "r l") "!=<";
+      rejects ~bare:true ~options
+        (source "op m n , _" assoc "r l")
+        "unsolved metavariable");
   it "should infer a record parameter before checking a copattern lambda"
     (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
