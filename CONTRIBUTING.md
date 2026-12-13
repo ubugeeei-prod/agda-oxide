@@ -1,5 +1,16 @@
 # Contributing
 
+Issues and pull requests are closed. Please use [GitHub Discussions](https://github.com/ubugeeei-prod/agda-oxide/discussions)
+for questions, ideas and bug reports. To join development, contact
+[@ubugeeei](https://github.com/ubugeeei).
+
+We practice [Agentic Trunk Based Development](https://ag2o.dev/docs/#agentic-trunk-based-development).
+Developers work in parallel with AI agents and push small, tested changes directly
+to `main`. If two changes conflict, have your agent reconcile them and run the
+affected tests. Follow CI and fix any regression in a small follow-up commit.
+
+## Development setup
+
 Run `./x setup` from the repository root to initialize the pinned development
 environment. See the [development setup](README.md#development) and
 [task reference](.x/README.md) for prerequisites and commands.
