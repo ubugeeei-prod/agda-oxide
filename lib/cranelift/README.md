@@ -24,8 +24,9 @@ argument. The header branches on `keep & (fuel != 0)` with the body
 as the true target and the exit as the false target. The body passes
 `fuel - 1` back in the first slot. The header and body must define
 their own comparison, decrement and respective constants. The exit
-returns a caller-chosen value. The caller can distinguish fuel exhaustion
-from an early exit using the header values. The verifier checks the
+returns a caller-chosen value or branches once to [two terminal blocks](../../.x/decisions/1215_loop_result.md).
+Both must return without taking block parameters. This lets the caller
+skip further work when fuel runs out or arithmetic fails. The verifier checks the
 producer of each required operand and rejects all other control flow.
 
 The builder records a bounded command buffer. The C stub copies the buffer

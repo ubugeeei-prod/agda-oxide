@@ -72,8 +72,8 @@ type unary : value mod contended portable
 
 val unary : t -> entry:func -> unary option
 (** Compile one call-free I64 to I64 function of at most 16,384 command words
-    and 2,048 values. Accept a single block ending in return or four blocks in
-    this exact order.
+    and 2,048 values. Accept a single block ending in return or a loop in this
+    exact order.
 
     - Start jumps to the header with a local constant fuel of 1 to 4,096
       followed by any state arguments.
@@ -81,7 +81,8 @@ val unary : t -> entry:func -> unary option
       [And keep (Not_equal fuel (iconst 0))], built in the header.
     - Body jumps to the header with [Sub fuel (iconst 1)], built in the body,
       followed by the updated state.
-    - Exit returns one value. Body and exit have no parameters.
+    - Exit returns one value or branches to two final blocks in order. Each
+      final block returns one value. Only start and header take parameters.
 
     [None] means executable mapping is unavailable. Verification failures raise
     [Error]. *)

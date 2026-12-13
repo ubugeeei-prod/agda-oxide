@@ -111,9 +111,20 @@ impl Function {
         if let [only] = self.blocks.as_slice() {
             return matches!(only.instructions.last(), Some(Return(_)));
         }
-        let [start, header, body, exit] = self.blocks.as_slice() else {
+        let [start, header, body, exit, returns @ ..] = self.blocks.as_slice() else {
             return false;
         };
+        // A guarded continuation may branch once after leaving the loop.
+        // Neither terminal block can call or jump back to the header.
+        match (exit.instructions.last(), returns) {
+            (Some(Return(_)), []) => {}
+            (Some(Branch(_, 4, 5)), [_, _])
+                if returns.iter().all(|block| {
+                    block.parameters.is_empty()
+                        && matches!(block.instructions.last(), Some(Return(_)))
+                }) => {}
+            _ => return false,
+        }
         let Some(Jump(1, initial)) = start.instructions.last() else {
             return false;
         };
@@ -131,7 +142,6 @@ impl Function {
             || next.len() != arity
             || !body.parameters.is_empty()
             || !exit.parameters.is_empty()
-            || !matches!(exit.instructions.last(), Some(Return(_)))
             || !matches!(start.producer(initial[0]), Some(Constant(_, 1..=4096)))
         {
             return false;
@@ -649,6 +659,37 @@ mod tests {
                     truncated[3] = end as i64;
                 }
                 assert!(Program::read(&truncated, mode).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn unary_loop_exit_accepts_only_two_terminal_arms() {
+        let guarded = |yes, no, first: &[i64], second: &[i64]| {
+            let mut words = countdown(7);
+            words.truncate(words.len() - 4);
+            words[6] = 6;
+            words.extend([0, 1, 10, 5, yes, no]);
+            words.extend(first);
+            words.extend(second);
+            words[3] = words.len() as i64;
+            words
+        };
+        let done = [0, 1, 11, 3];
+        let jump = [0, 1, 9, 1, 2, 2, 3];
+        for mode in UNARY {
+            assert!(
+                !compile(&guarded(4, 5, &done, &done), mode)
+                    .unwrap()
+                    .is_empty()
+            );
+            for words in [
+                guarded(1, 5, &done, &done),
+                guarded(4, 3, &done, &done),
+                guarded(4, 5, &jump, &done),
+                guarded(4, 5, &done, &jump),
+            ] {
+                assert!(Program::read(&words, mode).is_err());
             }
         }
     }
