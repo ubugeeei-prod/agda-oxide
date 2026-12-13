@@ -814,11 +814,21 @@ module Recent = struct
 
   let bucket level value = Hashtbl.hash value lxor level land (buckets - 1)
 
+  (* Opening a shared term can rebuild the lambda wrapper without
+     changing the binder, code or environment. No capture is forced. *)
+  let same_value x y =
+    x == y
+    ||
+    match (x, y) with
+    | VLam (a, c), VLam (b, d) -> a == b && c.body == d.body && c.env == d.env
+    | _ -> false
+
   let find table bucket level value =
     let rec search slot remaining =
       if remaining = 0 || table.levels.(slot) < 0 then Null
-      else if table.levels.(slot) = level && table.values.(slot) == value then
-        This table.terms.(slot)
+      else if
+        table.levels.(slot) = level && same_value table.values.(slot) value
+      then This table.terms.(slot)
       else search (slot + 1) (remaining - 1)
     in
     search (bucket * ways) ways

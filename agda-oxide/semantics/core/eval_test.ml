@@ -2665,6 +2665,54 @@ let () =
       raises ~expected:"depth budget"
         ~matches:(function Resource_exhausted Depth -> true | _ -> false)
         (fun () -> ignore (Eval.quote_line limited 1 input)));
+  it "should reuse rebuilt lambdas only with the same captures and code"
+    (fun () ->
+      let binder = explicit "i" and body = Var 1 in
+      let rec graph n =
+        if n = 0 then VRigid (0, [])
+        else
+          let child = graph (n - 1) in
+          VDef (erased, [ EApp child; EApp child ])
+      in
+      let env = [ graph 14 ] in
+      let close env = VLam (binder, { env; body }) in
+      let first = close env and second = close (Sys.opaque_identity env) in
+      require (first != second) "expected independent wrappers";
+      let pair v = VDef (erased, [ EApp v; EApp first ]) in
+      let shared = function
+        | App (App (_, a), b) -> a == b
+        | _ -> fail "missing lambda pair"
+      in
+      let st = create () in
+      let read = Eval.quote_line st 1 in
+      let both = pair second in
+      assert_eq ~expected:(Eval.quote st 1 both) (read both);
+      require (shared (read both)) "opened a rebuilt lambda twice";
+      let table = Eval.Recent.create () in
+      Eval.Recent.start table;
+      Eval.Recent.remember table 0 1 first body;
+      let miss v =
+        match Eval.Recent.find table 0 1 v with
+        | This _ -> fail "reused a different lambda at the same hash"
+        | Null -> ()
+      in
+      miss (close [ VRigid (1, []) ]);
+      miss (VLam (explicit "j", { env; body }));
+      miss (VLam (binder, { env; body = Var 0 }));
+      st.faces <- { st.faces with path = 0 };
+      let meta = fresh_meta st in
+      let solution v = Eval.quote_full_solution st meta 1 (pair v) in
+      (match solution second with
+      | This term -> require (shared term) "duplicated a checked solution"
+      | Null -> fail "missing solution");
+      let blocked v =
+        match solution (close [ v ]) with
+        | Null -> ()
+        | This _ -> fail "skipped a scope or occurrence check"
+      in
+      blocked (VFlex (meta, []));
+      blocked (VRigid (2, []));
+      equal_int ~expected:0 (depth st));
   it "should replace colliding recent reads without trusting their hash"
     (fun () ->
       let table = Eval.Recent.create () in
