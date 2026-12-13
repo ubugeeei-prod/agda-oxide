@@ -4526,6 +4526,108 @@ let () =
       (fun left right -> call max [ left; right ]),
       fun operand -> call negation [ operand ] )
   in
+  let transport st =
+    let add name definition =
+      add_global st ~name ~type_:set ~type_value:set_value definition
+    in
+    let zero = add "i0" (Primitive Interval_zero) in
+    let one = add "i1" (Primitive Interval_one) in
+    let endpoints = { zero; one; min = -1; max = -1 } in
+    let names = { interval = -1; endpoints; negation = -1 } in
+    let transp = add "transport" (Primitive (Kan (Transport, names))) in
+    st.faces <- { st.faces with path = add "Path" Axiom };
+    let call ?(face = zero) ?(base = 2) level body =
+      let line = VLam (explicit "i", { env = [ variable level ]; body }) in
+      VDef
+        (transp, spine_of [ zero_level; line; VDef (face, []); variable base ])
+    in
+    (call, one, add "F" Axiom, add "A" Axiom)
+  in
+  it
+    "should compare shared transport syntax only under matching rigid \
+     substitutions" (fun () ->
+      let st = create ~eval_mode:Native ~max_steps:100000 () in
+      let call, one, f, a = transport st in
+      let rec tree n =
+        if n = 0 then Var 1
+        else
+          let child = tree (n - 1) in
+          App (App (Def f, child), child)
+      in
+      let check = Unify.equate st 4 in
+      check (call 0 (tree 18)) (call 0 (tree 18));
+      mismatch (fun () -> check (call 0 (Var 1)) (call 1 (Var 1)));
+      mismatch (fun () -> check (call 0 (Var 1)) (call 0 (Def a)));
+      mismatch (fun () -> check (call 0 (Var 1)) (call ~base:3 0 (Var 1)));
+      mismatch (fun () -> check (call 0 (Var 1)) (call ~face:one 0 (Var 1)));
+      let b = explicit "x" in
+      let pi binder = call 0 (Pi (binder, Def a, Def a)) in
+      mismatch (fun () -> check (pi b) (pi { b with erased = true }));
+      mismatch (fun () -> check (pi b) (pi { b with irrelevant = true }));
+      let hole = fresh_meta st in
+      check (call 0 (Meta hole)) (call 0 (Def a));
+      assert_eq ~expected:(VDef (a, [])) (Eval.force st (VFlex (hole, [])));
+      st.fuel <- 2;
+      raises ~expected:"step limit"
+        ~matches:(function Resource_exhausted Steps -> true | _ -> false)
+        (fun () -> check (call 0 (tree 4)) (call 0 (tree 4))));
+  it
+    "should read projected families in the current solution state after \
+     rollback" (fun () ->
+      let check eval_mode =
+        let st = create ~eval_mode () in
+        let call, _, f, a = transport st in
+        let project field = function
+          | VDef (id, spine) ->
+              VDef (id, EProj (field, f) :: EProj (1, f) :: spine)
+          | _ -> fail "missing transport"
+        in
+        let hole = fresh_meta st in
+        let left = project 0 (call 0 (Meta hole))
+        and right = project 0 (call 1 (Def a)) in
+        let trial id =
+          Unify.trial ~commit:false st (fun () ->
+              Unify.set_solution st hole (VDef (id, []));
+              Unify.equate st 4 left right)
+        in
+        assert_eq ~expected:Unify.Fits (trial a);
+        assert_eq ~expected:Unify.Different (trial f);
+        assert_eq ~expected:false (meta_solved st hole);
+        mismatch (fun () ->
+            Unify.equate st 4 right (project 1 (call 1 (Def a))));
+        Unify.equate st 4 left right;
+        assert_eq ~expected:(VDef (a, [])) (Eval.force st (VFlex (hole, [])))
+      in
+      List.iter check [ Reference; Cached; Native ]);
+  it "should retain ordinary family comparisons during capture and rewriting"
+    (fun () ->
+      let st = create ~eval_mode:Native () in
+      let call, _, f, a = transport st in
+      let compare () =
+        let line () = call 0 (App (Def f, Def a)) in
+        let before = st.fuel in
+        Unify.equate st 4 (line ()) (line ());
+        before - st.fuel
+      in
+      let direct = compare () in
+      let captured =
+        Eval.with_operand_capture st ~quotation:erased ~return:None compare
+      in
+      require (captured > direct) "capture skipped opening the families";
+      let rule =
+        add_rewrite_rule st
+          {
+            proof = erased;
+            head = a;
+            uninvertible = true;
+            patterns = [ Rewrite_variable 0 ];
+            arity = 1;
+            variables = 1;
+            rhs = Var 0;
+          }
+      in
+      activate_rewrite_rules st [ rule ];
+      equal_int ~expected:captured (compare ()));
   it "should reduce the endpoints of interval operations as upstream does"
     (fun () ->
       let st = create () in

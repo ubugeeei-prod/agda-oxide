@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Stuck transport families](history/2026_12_13_transport_lines/README.md)
+checks Algebra.AbGroup.Base with native evaluation and compares three shared controls.
+
 [Path endpoints in with-clauses](history/2026_12_13_path_with/README.md)
 checks 378 upstream sources and compares two accepted modules.
 

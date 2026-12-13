@@ -837,6 +837,121 @@ let compare_faces st names level maps left right (compare @ local) =
   in
   each maps [@nontail]
 
+(* A projected transport can keep a very large quoted family. Compare
+   its syntax before opening both sides recursively. This is only a
+   sufficient test for reflexivity. Check the complete rigid substitution,
+   projection names, binder quantities and the terms on binders. For nested
+   projections whose substitutions differ, read both bodies at the same
+   fresh point, so no result crosses environments or solution states.
+
+   One tick covers at most four applications and their immediate leaves.
+   Only successful pairs of identical syntax objects can hit the local
+   table. A hash collision, an unsupported shape or a failed comparison
+   leaves the ordinary conversion in charge. *)
+let same_transport_line st level ~nested (l : closure) (r : closure) =
+  let rec env l r =
+    match (l, r) with
+    | VRigid (x, []) :: xs, VRigid (y, []) :: ys when x = y ->
+        tick st;
+        env xs ys
+    | [], [] -> true
+    | _ -> false
+  in
+  let fuel = st.fuel in
+  let buckets = 8192 and ways = 8 in
+  let table = ref [||] in
+  let rec term d a b =
+    if a == b then true
+    else
+      match (a, b) with
+      | Var a, Var b | Def a, Def b | Con a, Con b | Meta a, Meta b -> a = b
+      | _ ->
+          if d = 0 || fuel - st.fuel >= 8_388_608 then false
+          else (
+            tick st;
+            let start = st.fuel in
+            let large =
+              fuel - start > 4096
+              &&
+              match a with App (App _, _) | Lam _ | Pi _ -> true | _ -> false
+            in
+            let key =
+              if large then Hashtbl.hash_param 6 24 a land (buckets - 1) else 0
+            in
+            let next = key * ways in
+            let rec hit i =
+              if i = ways then false
+              else
+                match !table.(next + i) with
+                | None -> false
+                | Some (x, y) -> (x == a && y == b) || hit (i + 1)
+            in
+            if large && Array.length !table > 0 && hit 0 then true
+            else
+              let result =
+                match (a, b) with
+                | ( App (App (App (App (f, i), j), x), a),
+                    App (App (App (App (g, k), l), y), b) ) ->
+                    term (d - 1) f g
+                    && term (d - 1) i k
+                    && term (d - 1) j l
+                    && term (d - 1) x y
+                    && term (d - 1) a b
+                | App (App (f, x), a), App (App (g, y), b) ->
+                    term (d - 1) f g && term (d - 1) x y && term (d - 1) a b
+                | App (f, a), App (g, b) -> term (d - 1) f g && term (d - 1) a b
+                | Proj (a, i, p), Proj (b, j, q) ->
+                    i = j && p = q && term (d - 1) a b
+                | Lam (x, a), Lam (y, b) ->
+                    binder (d - 1) x y && term (d - 1) a b
+                | Pi (x, t, a), Pi (y, u, b) ->
+                    binder (d - 1) x y && term (d - 1) t u && term (d - 1) a b
+                | Sort (Universe a), Sort (Universe b)
+                | Sort (Proposition a), Sort (Proposition b)
+                | Sort (Strict a), Sort (Strict b) ->
+                    term (d - 1) a b
+                | Sort (Omega x), Sort (Omega y)
+                | Sort (Proposition_omega x), Sort (Proposition_omega y)
+                | Sort (Strict_omega x), Sort (Strict_omega y) ->
+                    x = y
+                | Sort Interval_universe, Sort Interval_universe
+                | Sort Size_universe, Sort Size_universe
+                | Sort Level_universe, Sort Level_universe ->
+                    true
+                | Lit a, Lit b -> equal_literals a b
+                | _ -> false
+              in
+              if result && large && start - st.fuel > 8 then (
+                if Array.length !table = 0 then
+                  table := Array.make (buckets * ways) None;
+                Array.blit !table next !table (next + 1) (ways - 1);
+                !table.(next) <- Some (a, b));
+              result)
+  and binder d a b =
+    a == b
+    || a.visibility = b.visibility
+       && a.irrelevant = b.irrelevant
+       && a.erased = b.erased
+       && (match (a.tactic, b.tactic) with
+          | None, None -> true
+          | Some a, Some b -> term d a b
+          | _ -> false)
+       &&
+       match (a.transport_levels, b.transport_levels) with
+       | Unknown_levels, Unknown_levels -> true
+       | Closed_levels (a, b), Closed_levels (c, e) -> a = c && b = e
+       | Open_levels (a, b), Open_levels (c, e) -> term d a c && term d b e
+       | _ -> false
+  in
+  let depth = min 256 (st.max_depth - st.depth) in
+  if env l.env r.env && term depth l.body r.body then true
+  else if nested then
+    let quote c =
+      quote_line st (level + 1) (instantiate st c (VRigid (level, [])))
+    in
+    term depth (quote l) (quote r)
+  else false
+
 (* A read can certify that solving would follow exactly the same branches.
    Any decision depending on the mode invalidates that certificate, even
    when the read later succeeds through another branch. *)
@@ -1083,6 +1198,11 @@ and unify st (mode @ local) level left right =
               (apply st (VDef (right, right_spine)) fresh)
         else if left <> erased then
           match (global st left).definition with
+          | Primitive (Kan (Transport, _))
+            when st.faces.path >= 0 && st.operand_capture = None
+                 && (not (rewriting_active st))
+                 && match st.evaluation with Families _ -> true | _ -> false ->
+              unify_transport st mode level 0 left_spine right_spine
           | Primitive Path_apply -> (
               (* Eta can represent [p @ i @ j] as [(p @ i) j]. Expose the
                  shorter spine's outer path application to align the two. *)
@@ -1118,6 +1238,29 @@ and unify st (mode @ local) level left right =
         unify st mode level other (path_unfold st spine)
     | _ -> raise Mismatch);
     st.depth <- st.depth - 1)
+
+(* Preserve the order of [unify_spine], including its projection checks.
+   The family is the only operand whose comparison may be discharged
+   syntactically. Its level, face and base still use the current mode. *)
+and unify_transport st (mode @ local) level projections left right =
+  match (left, right) with
+  | EProj (i, _) :: ls, EProj (j, _) :: rs when i = j ->
+      unify_transport st mode level (projections + 1) ls rs
+  | ( [ EApp base; EApp face; EApp (VLam (x, l) as family); EApp u ],
+      [ EApp base'; EApp face'; EApp (VLam (y, r) as family'); EApp u' ] ) ->
+      unify st mode level u u';
+      if
+        not
+          (family == family'
+          || (not (x.irrelevant || y.irrelevant))
+             && x.erased = y.erased
+             && x.visibility = y.visibility
+             && st.depth < st.max_depth
+             && same_transport_line st level ~nested:(projections >= 2) l r)
+      then unify st mode level family family';
+      unify st mode level face face';
+      unify st mode level base base'
+  | _ -> unify_spine st mode level left right
 
 (* A system [primPOr i j u v] that is not applied to a proof: a partial
    element of [PartialP (i ∨ j) A]. *)
