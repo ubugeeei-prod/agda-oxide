@@ -163,6 +163,31 @@ module PendingSummand where
       accepts ~bare:true (source "_ _");
       rejects ~bare:true (source "zero _") "unsolved constraint";
       rejects ~bare:true (source "_ n") "!=<");
+  it "should infer a projected path without assuming record eta" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source arguments =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+record R : Set₁ where
+  no-eta-equality
+  field val : Set
+open R
+ext : {x y : R} → val x ≡ val y → x ≡ y
+ext p i .val = p i
+copy : R → R
+copy x .val = val x
+module _ (D : R → Set)
+         (lift : {x y : R} {p : x ≡ y} {a : D x} {b : D y}
+               → Set → PathP (λ i → D (p i)) a b) where
+  test : (x y : R) (α : I → val x ≡ val y) (a : D x) (b : D y)
+       → Set → PathP (λ i → D (ext {x} {y} (α i) i)) a b
+  test x y α a b u = lift |}
+        ^ arguments ^ " u\n"
+      in
+      accepts ~bare:true ~options (source "");
+      rejects ~bare:true ~options (source "{x = copy x}") "!=<";
+      rejects ~bare:true ~options (source "{y = copy y}") "!=<");
   it "should infer a line at a call stuck on its argument" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let line endpoints =

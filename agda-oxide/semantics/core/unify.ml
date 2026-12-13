@@ -2383,6 +2383,35 @@ and path_application st id =
   | Primitive Path_apply -> true
   | _ -> false
 
+(* A copattern call at a generic point is stuck on the record. If
+   assignment quotes just that call, the resulting lambda will apply the
+   definition as an ordinary function even at its two endpoints. Restore
+   the eliminator from the declared path type before abstracting the
+   point. Use the call's own faces, never those of the proposed solution. *)
+and projected_line st x rhs =
+  let rec projected = function
+    | Bind t -> projected t
+    | Copattern { record; _ } -> not (eta_record st record)
+    | _ -> false
+  in
+  match rhs with
+  | VBlocked (fn, EApp (VRigid (k, []) as i) :: prefix, reason)
+    when k = x && reason = rigid && fn >= 0 && st.faces.path_elim >= 0
+         && st.operand_capture = None
+         && not (rewriting_active st) -> (
+      let entry = global st fn in
+      match entry.definition with
+      | Function { tree = Some t; _ } when projected t -> (
+          match applied_type st entry prefix with
+          | VDef (p, ([ _; _; _; _ ] as boundary)) when p = st.faces.path ->
+              VDef
+                ( st.faces.path_elim,
+                  EApp i :: EApp (VDef (fn, prefix)) :: boundary )
+          | _ -> rhs
+          | exception Mismatch -> rhs)
+      | _ -> rhs)
+  | _ -> rhs
+
 (* Solve [?p @ i @ j … = v] by abstracting the right side over
    consecutive fresh interval variables. Keep each path eliminator so
    both faces of each dimension compute after assignment. *)
@@ -2457,11 +2486,20 @@ and assign_path st level blocked rhs =
                 (* Roll back the whole candidate if any face disagrees
                  or would leave an equation pending. *)
                 trial ~commit:true st (fun () ->
+                    let candidate =
+                      match faces with
+                      | [ _ ] -> projected_line st x rhs
+                      | _ -> rhs
+                    in
                     if
                       not
-                        (assign st level meta (List.rev_append points args) rhs)
+                        (assign st level meta
+                           (List.rev_append points args)
+                           candidate)
                     then raise Mismatch;
-                    List.iter check faces)
+                    List.iter check faces;
+                    if candidate != rhs then
+                      unify st Read level (apply st (force st path) point) rhs)
                 = Fits
             | _ -> false)
         | _ -> false)
