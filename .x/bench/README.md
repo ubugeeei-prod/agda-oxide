@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Smash product induction](history/2026_12_14_smash_induction/README.md)
+brings upstream Cubical to 750 confirmed modules.
+
 [SmashProduct.Base](history/2026_12_14_smash_product/README.md)
 brings upstream Cubical to 748 confirmed modules.
 
