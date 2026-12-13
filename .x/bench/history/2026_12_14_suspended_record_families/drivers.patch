@@ -1,0 +1,115 @@
+--- /dev/null
++++ b/assign.ml
+@@ -0,0 +1,53 @@
++let () =
++  let root = Sys.argv.(1) in
++  let source =
++    Filename.concat root "Cubical/Relation/Binary/Order/Woset/Simulation.agda"
++  in
++  let before, after = (Sys.argv.(2), Sys.argv.(3)) in
++  let tmp = Filename.temp_file "record_transport" ".log" in
++  let run round (variant, exe) =
++    let args =
++      [|
++        exe;
++        "check";
++        "--jobs";
++        "1";
++        "--eval-mode";
++        "reference";
++        "--max-steps";
++        "650000000";
++        "--include";
++        root;
++        source;
++      |]
++    in
++    let status =
++      Out_channel.with_open_bin tmp (fun ch ->
++          let fd = Unix.descr_of_out_channel ch in
++          let pid = Unix.create_process exe args Unix.stdin fd fd in
++          snd (Unix.waitpid [] pid))
++    in
++    let lines = In_channel.with_open_text tmp In_channel.input_lines in
++    let get tag = List.find (String.starts_with ~prefix:tag) lines in
++    match
++      ( status,
++        String.split_on_char ' ' (get "MARK assign "),
++        String.split_on_char ' ' (get "live ") )
++    with
++    | ( Unix.WEXITED 3,
++        [ "MARK"; "assign"; fuel; "11452"; "64846"; "69283"; "32"; bytes; cpu ],
++        [ "live"; live ] ) ->
++        Printf.printf "%d,%s,%d,%s,%s,%s\n%!" round variant
++          (650000000 - int_of_string fuel)
++          bytes live cpu
++    | _ -> failwith "different assignment"
++  in
++  if Sys.getenv_opt "CUT" <> Some "assign" then failwith "expected CUT=assign";
++  print_endline "round,variant,steps,allocated_bytes,live_bytes,cpu_seconds";
++  Fun.protect
++    ~finally:(fun () -> Sys.remove tmp)
++    (fun () ->
++      let order = [ ("before", before); ("after", after) ] in
++      for i = 1 to 5 do
++        List.iter (run i) (if i mod 2 = 0 then List.rev order else order)
++      done)
+--- /dev/null
++++ b/control_modes.ml
+@@ -0,0 +1,56 @@
++let () =
++  let exe = Sys.argv.(1) and root = Sys.argv.(2) in
++  let more =
++    [
++      "Cubical/Categories/Instances/Sets.agda,96";
++      "Cubical/Data/FinSet/Base.agda,19";
++    ]
++  in
++  let inputs =
++    List.tl
++      (In_channel.with_open_text
++         ".x/bench/history/2026_12_13_lambda_inspection/checked.csv"
++         In_channel.input_lines)
++    @ more
++  in
++  let cases =
++    List.map
++      (fun s ->
++        match String.split_on_char ',' s with
++        | [ path; n ] -> (Filename.concat root path, int_of_string n)
++        | _ -> failwith s)
++      inputs
++  in
++  let cmd =
++    Array.of_list
++      ([
++         exe;
++         "check";
++         "--jobs";
++         "3";
++         "--eval-mode";
++         Sys.argv.(3);
++         "--diagnostics";
++         "compact";
++         "--include";
++         root;
++       ]
++      @ List.map fst cases)
++  in
++  let ch = Unix.open_process_args_in exe cmd in
++  let actual = In_channel.input_lines ch in
++  let status = Unix.close_process_in ch in
++  List.iter print_endline actual;
++  let expected =
++    List.map
++      (fun (p, n) -> Printf.sprintf "checked %s (%d definitions)" p n)
++      cases
++  in
++  let missing = List.filter (fun p -> not (List.mem p actual)) expected in
++  List.iter (Printf.eprintf "Expected %s\n") missing;
++  if
++    status <> Unix.WEXITED 0
++    || List.sort compare actual <> List.sort compare expected
++  then failwith "different output";
++  Printf.printf "%d matching roots, %d definitions\n" (List.length expected)
++    (List.fold_left (fun sum (_, n) -> sum + n) 0 cases)

@@ -1,0 +1,30 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5568,6 +5568,26 @@
+           p = m && projected 8 args
+       | _ -> false)
+   | _ -> false
++
++let equate_retried st (eq : Term.postponed) =
++  let pending = List.length st.Term.postponed and solved = st.solved in
++  equate_retried st eq;
++  let mark tag =
++    Printf.eprintf "MARK %s %d %d %d %d %d %.0f %.6f\n%!" tag st.fuel st.origin
++      st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
++      (Sys.time ());
++    if Sys.getenv_opt "CUT" = Some tag then (
++      Gc.full_major ();
++      Printf.eprintf "live %d\n%!" ((Gc.stat ()).live_words * (Sys.word_size / 8));
++      ignore (Sys.opaque_identity st);
++      raise (Term.Resource_exhausted Term.Steps))
++  in
++  if st.origin = 11452 && eq.level = 11 && pending = 11
++     && List.length st.postponed = 12 then mark "guard";
++  if st.origin = 11452 && eq.level = 10 && pending = 32 && st.solved = solved + 2
++  then mark "assign";
++  if st.origin = 11577 && eq.level = 9 && pending = 65 && st.solved = solved + 1
++  then mark "later"
+-
++
+ (* Upstream's [solveAwakeConstraints], run where a trial has just solved
+    metavariables: a postponed equation that is now definitely false makes

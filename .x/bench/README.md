@@ -301,6 +301,10 @@ separates repeated bound searches from rebuilding a shared solution.
 [Completed retries](history/2026_12_14_completed_retries/README.md)
 measures repeated comparisons and samples the remaining Woset work.
 
+[Suspended record families](history/2026_12_14_suspended_record_families/README.md)
+reduce steps by 34.5% through a matching Woset retry. The full file
+still reaches the resource limit.
+
 [Recent capture pairs](history/2026_12_14_capture_eviction/README.md)
 reduce repeated comparisons in GroupPath. The full file still exceeds the checking budget.
 

@@ -1,0 +1,93 @@
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -645,6 +645,7 @@
+-
++
+ (* Only active during a single conversion or operand evaluation. *)
+ type evaluation_scope = {
++  tally : (string, int * int) Hashtbl.t;
+   mutable opening_at : int;
+   mutable bounds_at : int;
+   mutable capture_after : int;
+@@ -690,6 +691,7 @@
+-
++
+ let evaluation_scope () =
+   {
++    tally = Hashtbl.create 80;
+     opening_at = -1;
+     bounds_at = -1;
+     capture_after = -1;
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1284,6 +1284,30 @@
+   | Parent of int
+   | Pending of (int -> bool)
+   | Calls of (int -> bool)
++
++
++let label st id = if id < 0 then "-" else st.Term.globals.(id).Term.name
++let rec shape st n = function
++  | Term.App (fn, _) -> shape st (n+1) fn
++  | Term.Def d -> label st d ^ "/" ^ string_of_int n
++  | Term.Meta m -> "?" ^ string_of_int m ^ "/" ^ string_of_int n
++  | Term.Var v -> "V" ^ string_of_int v ^ "/" ^ string_of_int n
++  | Term.Proj (_, _, p) -> "P." ^ label st p
++  | Term.Lam _ -> "lambda"
++  | _ -> "other"
++let brief st = function
++  | Term.VLam (_, c) -> "L" ^ shape st 0 c.body
++  | Term.VDef (d, _) -> "D" ^ label st d
++  | Term.VBlocked (d,_,_) -> "B" ^ label st d
++  | Term.VRigid _ -> "Rigid"
++  | Term.VPi _ -> "Pi"
++  | _ -> "misc"
++let inc st key work =
++  let tally = st.Term.scope.tally in
++  let n, tot = Option.value ~default:(0, 0) (Hashtbl.find_opt tally key) in
++  Hashtbl.replace tally key (n+1, tot+work)
++let report st = Hashtbl.iter (fun key (n, cost) ->
++    if n > 100 || cost > 10000 then Printf.eprintf "HIST %d %d %s\n" cost n key) st.Term.scope.tally
+-
++
+ let rec eval st env term =
+   match term with
+@@ -1490,7 +1514,11 @@
+                      (slice_variable supplied count closure.env slot))
+             | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _ ->
+                 eval st [] body
+-            | _ -> eval st (bind_slice supplied tail closure.env) body
++            | _ ->
++                if st.origin = 11452 then
++                  inc st ("meta " ^ string_of_int id ^ " " ^ shape st 0 body
++                       ^ " " ^ string_of_bool (tail == closure.env)) count;
++                eval st (bind_slice supplied tail closure.env) body
+           in
+           st.depth <- st.depth - 1;
+           This value)
+@@ -5101,8 +5129,14 @@
+-
++
+ and open_record_line st family =
+   let open_line () =
++    let start = st.Term.fuel in
+     let size = transport_bound st family in
++    let cost = start - st.fuel in
+     let line = force st (apply st family (Term.VRigid (size, []))) in
++    if st.origin = 11452 then (
++      let key = brief st family ^ " -> " ^ brief st line in
++      inc st ("bounds " ^ key) cost;
++      inc st ("open " ^ key) (start - st.fuel));
+     remember_line st family size line;
+     #(size, line)
+   in
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5577,6 +5577,7 @@
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      Eval.report st;
+       Gc.full_major ();
+       Printf.eprintf "live %d\n%!" ((Gc.stat ()).live_words * (Sys.word_size / 8));
+       ignore (Sys.opaque_identity st);
