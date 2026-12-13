@@ -965,7 +965,7 @@ let direct_argument (p : problem) variable =
 let compatible_boundaries e (p : problem) variable =
   match p.boundaries with
   | [] -> true
-  | [ (slot, _, _) ] ->
+  | [ { interval_slot = slot; abstracted_at = None; _ } ] ->
       direct_argument p variable
       && List.exists
            (fun arg ->

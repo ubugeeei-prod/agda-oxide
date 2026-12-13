@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Path endpoints in with-clauses](history/2026_12_13_path_with/README.md)
+checks 378 upstream sources and compares two accepted modules.
+
 [Large descriptors](history/2026_12_13_large_descriptors/README.md)
 checks reflected applications in Setω and their Cubical consumers.
 

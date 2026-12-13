@@ -902,6 +902,45 @@ test = use
         "the PATH builtin needs --cubical";
       standing_in ~name:"Agda.Builtin.Cubical.Path" "{-# BUILTIN PATH _~_ #-}\n"
         "not in scope: _~_");
+  it "should check both faces after abstracting a path's later arguments"
+    (fun () ->
+      let total branch =
+        interval
+        ^ {|
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+total : (P : Bool → Bool) → ((x : Bool) → P x ≡p false) → P ≡p (λ _ → false)
+total P never i x with P x | never x
+... | false | _ = false
+... | true  | q = |}
+        ^ branch ^ "\n"
+      in
+      accepts ~options:cubical (total "q i");
+      rejects ~options:cubical (total "false") "at the endpoint i0";
+      rejects ~options:cubical (total "true") "at the endpoint i1");
+  it "should preserve constructor faces under nested with-clauses" (fun () ->
+      let split last =
+        interval
+        ^ {|
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+data Segment : Set where
+  a b : Segment
+  edge : a ≡p b
+go : (f : Bool → Bool) → Segment → Bool
+go f a with f true
+... | true = true
+... | false = false
+go f b with f true
+... | true = true
+... | false = false
+go f (edge i) with f true with f false
+... | true | true = true
+... | true | false = true
+go f (edge i) | false | true = false
+go f (edge i) | false | false = |}
+        ^ last ^ "\n"
+      in
+      accepts ~options:cubical (split "false");
+      rejects ~options:cubical (split "true") "at the endpoint i0");
   it "should check cubical subtypes and compare partial elements on faces"
     (fun () ->
       let sub =

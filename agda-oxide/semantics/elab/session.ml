@@ -423,6 +423,15 @@ type exposed = {
   exposed_name : string;
 }
 
+type path_boundary = {
+  interval_slot : int;
+  (* After with-abstraction the endpoint already takes every parent
+     argument. Only apply arguments introduced beyond this telescope. *)
+  abstracted_at : int option;
+  at_zero : value;
+  at_one : value;
+}
+
 type problem = {
   ctx : ctx;
   flexible : int;
@@ -434,7 +443,7 @@ type problem = {
   owner_token : int;
   (* The interval slots that clauses bind for a path type, with the
      endpoints the type requires at [i0] and [i1]. *)
-  boundaries : (int * value * value) list;
+  boundaries : path_boundary list;
 }
 
 type clause_mode =

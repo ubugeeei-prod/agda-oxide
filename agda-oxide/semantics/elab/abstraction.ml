@@ -249,6 +249,32 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
   let second =
     sort (List.filter (fun level -> not (List.mem level !needed)) bound)
   in
+  (* Apply later arguments before abstraction. In [f i x with P x]
+     the endpoint [P] must become [P x] for the split to refine it. *)
+  let faces =
+    List.map
+      (fun boundary ->
+        if
+          inline_count <> 0
+          || (not (List.mem boundary.interval_slot second))
+          || Array.exists
+               (fun item ->
+                 item.item_binder.irrelevant || item.item_binder.erased
+                 || item.item_equation <> Plain)
+               items
+        then
+          unsupported e token
+            "rewrite or with in a clause that binds an interval variable for a \
+             path";
+        let prepare endpoint =
+          let value = Clauses.apply_endpoint e p ctx boundary endpoint in
+          (value, ref (quote_here value))
+        in
+        ( boundary.interval_slot,
+          prepare boundary.at_zero,
+          prepare boundary.at_one ))
+      p.boundaries
+  in
   (* Replace each value by its placeholder in everything bound after it. *)
   let equation_types = Array.make count None in
   let record_equation index ~left ~right =
@@ -290,6 +316,11 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
       equation_terms.(later) <- Array.map substitute equation_terms.(later)
     done;
     List.iter (fun level -> types.(level) <- substitute types.(level)) second;
+    List.iter
+      (fun (_, (_, left), (_, right)) ->
+        left := substitute !left;
+        right := substitute !right)
+      faces;
     target := substitute !target
   done;
   (* Positions in the auxiliary telescope. *)
@@ -412,6 +443,7 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
         type_ := Core.instantiate core closure variable
     | _ -> raise (Internal "auxiliary telescope")
   done;
+  let telescope = !inner in
   let transport_env =
     List.mapi
       (fun index value ->
@@ -453,6 +485,30 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
         of_parent.(level) <- !inner.level;
         inner := define e !inner "" (binder_of level) type_ value))
     own;
+  let boundaries =
+    match faces with
+    | [] -> []
+    | _ ->
+        let _, args = Core.spine_view [] !call in
+        let actual = List.rev_map (eval e ctx) args in
+        let endpoint (original, abstracted) =
+          let term = move total !abstracted in
+          if
+            not
+              (Core.convertible core size (Core.eval core actual term) original)
+          then unsupported e token "a path endpoint changed by with abstraction";
+          eval e telescope term
+        in
+        List.map
+          (fun (slot, left, right) ->
+            {
+              interval_slot = of_parent.(slot);
+              abstracted_at = Some !inner.level;
+              at_zero = endpoint left;
+              at_one = endpoint right;
+            })
+          faces
+  in
   (* A value abstracted by [with] takes a pattern in every clause below. One
      abstracted by [rewrite] takes none: the only pattern a rewrite has is
      [refl] for its equation, and that is supplied here, not written. *)
@@ -530,7 +586,7 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : problem) ctx token
       inherited;
       owner = auxiliary;
       owner_token = token;
-      boundaries = [];
+      boundaries;
     }
   in
   e.nesting <- e.nesting + 1;

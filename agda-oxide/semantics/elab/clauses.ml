@@ -703,6 +703,25 @@ let boundary_call e (p : problem) token data points env =
       | Some (id, fields, _) -> earlier id fields
       | None -> Core.apply_global e.core p.owner args)
 
+let path_boundary slot at_zero at_one =
+  { interval_slot = slot; abstracted_at = None; at_zero; at_one }
+
+let apply_endpoint e p ctx boundary endpoint =
+  let first =
+    Option.value boundary.abstracted_at ~default:(boundary.interval_slot + 1)
+  in
+  let rec later reversed = function
+    | [] -> reversed
+    | arg :: rest ->
+        Core.tick e.core;
+        let slot = arg.exposed_slot in
+        later
+          (if slot >= first then slot_value ctx slot :: reversed else reversed)
+          rest
+  in
+  List.fold_left (Core.apply e.core) (refresh e ctx endpoint)
+    (later [] p.exposed)
+
 (* Restrict one coordinate, leaving every other coordinate generic.
    A field split rebuilds the surrounding constructors first. *)
 let recursive_boundary e (p : problem) ctx fields slot call =
@@ -715,7 +734,7 @@ let recursive_boundary e (p : problem) ctx fields slot call =
     let at = refine e ctx ~flexible:p.flexible slot point in
     call (drop fields at.env)
   in
-  (slot, face "IZERO", face "IONE")
+  path_boundary slot (face "IZERO") (face "IONE")
 
 let public_owner e owner =
   let definition = Core.global e.core owner in
@@ -1111,14 +1130,15 @@ and path_slot e p token family x y =
          target = Core.apply e.core family (VRigid (slot, []));
          rows;
          exposed = exposed :: p.exposed;
-         boundaries = (slot, x, y) :: p.boundaries;
+         boundaries = path_boundary slot x y :: p.boundaries;
        })
 
 (* The body of a clause that binds interval variables for a path is each
    endpoint of that path where the variable is the endpoint. *)
 and check_boundaries e p ctx token term =
   List.iter
-    (fun (slot, x, y) ->
+    (fun boundary ->
+      let slot = boundary.interval_slot in
       List.iter
         (fun (name, expected) ->
           let endpoint =
@@ -1130,19 +1150,7 @@ and check_boundaries e p ctx token term =
           let actual = Core.eval e.core at.env term in
           (* The endpoint is a function of the arguments that later
              patterns bind. *)
-          let later =
-            List.filter_map
-              (fun exposed ->
-                if exposed.exposed_slot > slot then
-                  Some (List.nth at.env (at.level - 1 - exposed.exposed_slot))
-                else None)
-              p.exposed
-          in
-          let expected =
-            List.fold_right
-              (fun argument fn -> Core.apply e.core fn argument)
-              later (refresh e at expected)
-          in
+          let expected = apply_endpoint e p at boundary expected in
           Core.set_origin e.core token;
           try Core.equate e.core ctx.level actual expected
           with Mismatch ->
@@ -1150,7 +1158,7 @@ and check_boundaries e p ctx token term =
               (Printf.sprintf "%s != %s at the endpoint %s of the path"
                  (show e at actual) (show e at expected)
                  (if name = "IZERO" then "i0" else "i1")))
-        [ ("IZERO", x); ("IONE", y) ])
+        [ ("IZERO", boundary.at_zero); ("IONE", boundary.at_one) ])
     p.boundaries
 
 (* Agda scope checks the right-hand side of an absurd clause, warns that it
@@ -1400,7 +1408,8 @@ and split e p (row : row) variable absurd token =
                       recursive slot :: p.boundaries
                   | Some (_, _, Line_faces (VRigid (slot, []), x, y)) ->
                       let endpoint point = call (point :: List.tl p.ctx.env) in
-                      (slot, endpoint x, endpoint y) :: p.boundaries
+                      path_boundary slot (endpoint x) (endpoint y)
+                      :: p.boundaries
                   | Some _ ->
                       raise (Internal "path split without a fresh interval")
                   | None -> p.boundaries
@@ -1515,7 +1524,7 @@ and finish_rhs e p ctx (row : row) =
       forward ctx.level (body e { p with target; exposed } ctx row.rhs)
 
 and body e p ctx (rhs : rhs) =
-  if p.boundaries <> [] && (rhs.rewrites <> [] || rhs.node.withs <> []) then
+  if p.boundaries <> [] && rhs.rewrites <> [] then
     unsupported e rhs.node.token
       "rewrite or with in a clause that binds an interval variable for a path";
   match rhs.rewrites with
