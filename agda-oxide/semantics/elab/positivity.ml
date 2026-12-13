@@ -542,11 +542,23 @@ and scan_datatype e g id (info : datatype) written =
           (initial, parameters) domains
       in
       match target with
-      | App (App (App (App (Def path, _), _), left), right)
+      | App (App (App (App (Def path, _), family), left), right)
         when path <> id && Session.builtin e "PATHP" = Some path ->
           (* Path constructors are admitted only for unindexed datatypes.
              Inspect both boundaries in the field context. The family itself
              is the constructor's result, not a recursive occurrence. *)
+          (* A function-valued line introduces a field after its interval.
+             Open even a named family before checking this field, just as
+             the constructor target check does. *)
+          let env = List.init size (fun i -> VRigid (size - i - 1, [])) in
+          let carrier =
+            Core.apply e.core (Core.eval e.core env family) (VRigid (size, []))
+          in
+          (match Core.force e.core carrier with
+          | VPi (_, domain, _) ->
+              scan e g id (Other :: ctx) (size + 1) fields_at
+                (Core.quote e.core (size + 1) domain)
+          | _ -> ());
           let endpoint = keep at (Con_endpoint constructor) in
           scan e g id ctx size endpoint left;
           scan e g id ctx size endpoint right

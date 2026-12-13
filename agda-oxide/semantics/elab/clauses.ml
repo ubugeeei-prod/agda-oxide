@@ -109,6 +109,9 @@ let rec normalize e (p : problem) bounds =
           (fun field ->
             match Core.force e.core !type_ with
             | VPi (binder, domain, closure) ->
+                (* A function-valued line has one ordinary field after
+                   its interval, outside the initial constructor Pi spine. *)
+                if !intervals <> [] then intervals := !intervals @ [ binder ];
                 let slot = !ctx.level in
                 bounds := quote e !ctx field :: !bounds;
                 (* A field that is a pattern variable is that variable at

@@ -298,7 +298,7 @@ type constructor_faces =
   | Square_faces of value * value
   | Higher_faces of value list
 
-let path_constructor st = function
+let direct_path_constructor st = function
   | VDef (head, [ EApp j; EApp path; EApp y; EApp x; _; _ ])
     when st.globals.(head).definition = Primitive Path_apply -> (
       match path with
@@ -3706,6 +3706,17 @@ and apply_body st env body argument rest =
   in
   st.depth <- st.depth - 1;
   apply_all st value surplus
+
+(* The ordinary argument after an interval belongs to the branch.
+   Its two faces are the endpoint functions at that same argument. *)
+and path_constructor st = function
+  | VDef
+      ( head,
+        [ EApp arg; EApp i; EApp (VCon (id, fields)); EApp y; EApp x; _; _ ] )
+    when st.globals.(head).definition = Primitive Path_apply ->
+      Some
+        (id, arg :: i :: fields, Line_faces (i, apply st x arg, apply st y arg))
+  | value -> direct_path_constructor st value
 
 and apply st fn argument =
   match fn with

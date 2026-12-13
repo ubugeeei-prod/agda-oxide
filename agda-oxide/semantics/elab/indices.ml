@@ -1219,35 +1219,45 @@ let path_cases e (outer : ctx) token ~direct data spine =
               (constructor, inner.level - outer.level, Refined (inner, value))
           | _ -> refuse ()
         in
-        match path_type e target with
-        | None ->
-            if not (endpoint ~corner:false x && endpoint ~corner:false y) then
-              refuse ();
-            finish inner value target
-        | Some (level, family, a, b) -> (
-            if
-              not
-                ((direct || (fields = 0 && parameters = []))
-                && endpoint ~corner:true a && endpoint ~corner:true b)
-            then refuse ();
-            let inner, value, target = open_path inner value level family a b in
+        match target with
+        | VPi (binder, domain, body) when direct ->
+            let arg = VRigid (inner.level, []) in
+            let ctx = bind e inner binder.name binder domain in
+            finish ctx
+              (Core.apply e.core value arg)
+              (Core.force e.core (Core.instantiate e.core body arg))
+        | _ -> (
             match path_type e target with
-            | None -> finish inner value target
-            | Some _ ->
-                if not (face x && face y && face a && face b) then refuse ();
-                (* Further faces come from fields or closed constant paths. *)
-                let rec higher inner value target =
-                  Core.tick e.core;
-                  match path_type e target with
-                  | None -> finish inner value target
-                  | Some (level, family, c, d) ->
-                      if not (face c && face d) then refuse ();
-                      let inner, value, target =
-                        open_path inner value level family c d
-                      in
-                      higher inner value target
+            | None ->
+                if not (endpoint ~corner:false x && endpoint ~corner:false y)
+                then refuse ();
+                finish inner value target
+            | Some (level, family, a, b) -> (
+                if
+                  not
+                    ((direct || (fields = 0 && parameters = []))
+                    && endpoint ~corner:true a && endpoint ~corner:true b)
+                then refuse ();
+                let inner, value, target =
+                  open_path inner value level family a b
                 in
-                higher inner value target))
+                match path_type e target with
+                | None -> finish inner value target
+                | Some _ ->
+                    if not (face x && face y && face a && face b) then refuse ();
+                    (* Further faces come from fields or closed constant paths. *)
+                    let rec higher inner value target =
+                      Core.tick e.core;
+                      match path_type e target with
+                      | None -> finish inner value target
+                      | Some (level, family, c, d) ->
+                          if not (face c && face d) then refuse ();
+                          let inner, value, target =
+                            open_path inner value level family c d
+                          in
+                          higher inner value target
+                    in
+                    higher inner value target)))
   in
   Array.map case (Core.datatype_info e.core data).constructors
 

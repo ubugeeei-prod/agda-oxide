@@ -575,46 +575,75 @@ let data e ctx token name params signature constructors =
                           let target =
                             Core.apply e.core family (VRigid (depth, []))
                           in
-                          match path_type e target with
-                          | None ->
-                              if
-                                not
-                                  (endpoint ~corner:false left
-                                  && endpoint ~corner:false right)
-                              then higher_inductive ();
-                              (depth + 1, target)
-                          | Some (_, edge, x, y)
+                          match Core.force e.core target with
+                          | VPi
+                              ( {
+                                  visibility = Explicit;
+                                  irrelevant = false;
+                                  erased = false;
+                                  _;
+                                },
+                                _,
+                                body )
                             when depth = level
-                                 && constructor_square e id ~first:inner.level
-                                      depth family left right x y
                                  && not
                                       (Core.free_in 0
-                                         (Core.quote e.core (depth + 1) edge))
+                                         (Core.quote e.core (depth + 1) target))
                             ->
-                              ( depth + 2,
-                                Core.apply e.core edge (VRigid (depth + 1, []))
-                              )
-                          | Some (_, edge, x, y) ->
-                              if
-                                Core.free_in 0
-                                  (Core.quote e.core (depth + 1) target)
-                              then higher_inductive ();
-                              if
-                                field_endpoint left && field_endpoint right
-                                && field_endpoint x && field_endpoint y
-                                || level = 0
-                                   && constant_face e id (depth + 1) target left
-                                   && constant_face e id (depth + 1) target
-                                        right
-                              then open_path (depth + 1) edge x y
-                              else if
-                                depth = level && endpoint ~corner:true x
-                                && endpoint ~corner:true y
-                              then
-                                ( depth + 2,
-                                  Core.apply e.core edge
-                                    (VRigid (depth + 1, [])) )
-                              else higher_inductive ()
+                              let arg = VRigid (depth + 1, []) in
+                              let point fn =
+                                match
+                                  Core.force e.core (Core.apply e.core fn arg)
+                                with
+                                | VCon _ as pt -> endpoint ~corner:false pt
+                                | _ -> false
+                              in
+                              if not (point left && point right) then
+                                higher_inductive ();
+                              (depth + 2, Core.instantiate e.core body arg)
+                          | _ -> (
+                              match path_type e target with
+                              | None ->
+                                  if
+                                    not
+                                      (endpoint ~corner:false left
+                                      && endpoint ~corner:false right)
+                                  then higher_inductive ();
+                                  (depth + 1, target)
+                              | Some (_, edge, x, y)
+                                when depth = level
+                                     && constructor_square e id
+                                          ~first:inner.level depth family left
+                                          right x y
+                                     && not
+                                          (Core.free_in 0
+                                             (Core.quote e.core (depth + 1) edge))
+                                ->
+                                  ( depth + 2,
+                                    Core.apply e.core edge
+                                      (VRigid (depth + 1, [])) )
+                              | Some (_, edge, x, y) ->
+                                  if
+                                    Core.free_in 0
+                                      (Core.quote e.core (depth + 1) target)
+                                  then higher_inductive ();
+                                  if
+                                    field_endpoint left && field_endpoint right
+                                    && field_endpoint x && field_endpoint y
+                                    || level = 0
+                                       && constant_face e id (depth + 1) target
+                                            left
+                                       && constant_face e id (depth + 1) target
+                                            right
+                                  then open_path (depth + 1) edge x y
+                                  else if
+                                    depth = level && endpoint ~corner:true x
+                                    && endpoint ~corner:true y
+                                  then
+                                    ( depth + 2,
+                                      Core.apply e.core edge
+                                        (VRigid (depth + 1, [])) )
+                                  else higher_inductive ())
                         in
                         let level, target = open_path level family left right in
                         match Core.force e.core target with

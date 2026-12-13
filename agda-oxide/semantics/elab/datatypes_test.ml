@@ -15,6 +15,42 @@ data T (A : Set) : Set where
 |}
   in
   let square = cubical ^ "  squash : (x y : T A) (p q : x ≡ y) → p ≡ q\n" in
+  it "should check both faces after applying a function-valued path constructor"
+    (fun () ->
+      let example body =
+        cubical
+        ^ {|  end : A → T A
+  line : point ≡ end
+copy : T Bool → T Bool
+copy (point x) = point x
+copy (end x) = end x
+copy (line i x) = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true
+        (example "line i x"
+       ^ {|
+inside : (x : Bool) (i : I) → copy (line i x) ≡ line i x
+inside x i j = line i x
+|}
+        );
+      rejects ~bare:true (example "end x") "at the endpoint i0";
+      rejects ~bare:true (example "point x") "at the endpoint i1";
+      rejects ~bare:true (example "line i true") "at the endpoint i0");
+  it "should check positivity of fields inside named path families" (fun () ->
+      rejects ~bare:true
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+open import Agda.Primitive.Cubical
+bad : Set → I → Set
+bad X _ = (X → Nat) → X
+data T : Set where
+  pt : T
+  e : PathP (bad T) (λ _ → pt) (λ _ → pt)
+|}
+        "not strictly positive");
   it "should compute all four boundaries of a square constructor" (fun () ->
       accepts ~bare:true
         (square
