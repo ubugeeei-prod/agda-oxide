@@ -2870,7 +2870,7 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
                the value, even when the written codomain mentions it. *)
             let argument_value =
               if Core.codomain_needs_argument ?uses e.core closure then
-                Session.eval e ctx value
+                Session.argument_value e ctx value
               else Core.VDef (Core.erased, [])
             in
             apply_with_instances e ctx token uses pending

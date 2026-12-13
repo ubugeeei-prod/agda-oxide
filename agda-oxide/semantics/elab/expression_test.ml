@@ -3,6 +3,38 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should expose a completed point for a dependent argument of a path clause"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source ?(result = "A") ?(field = "Nat") ?(point = "point X") body =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+data D : Set₁ where
+  point : Set → D
+  other : D
+  loop : (X : Set) → point X ≡ point X
+
+select : {A : Set} → (A → Nat) → Set
+select {A} _ = %s
+
+F : D → Set
+F (point X) = Σ X (λ _ → %s)
+F other = Nat
+F (loop X i) = select {A = F (%s)} (λ { (x , y) → %s })
+|}
+          result field point body
+      in
+      let reject source = rejects ~bare:true ~options source in
+      accepts ~bare:true ~options (source "y");
+      reject (source "x") "!=< Nat";
+      reject (source ~field:"Nat → Nat" "y") "Nat → Nat !=< Nat";
+      reject (source "_") "unsolved metavariable";
+      reject (source ~point:"other" "y") "no clause covers";
+      reject (source ~result:"Nat" "y") "at the endpoint i0");
   it "should defer a nested pair binder until a later operand fixes its carrier"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

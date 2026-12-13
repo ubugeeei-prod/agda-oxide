@@ -1163,6 +1163,14 @@ let check e group =
       | _ -> false
     in
     match (x, y, path) with
+    | ( Core.VRigid (_, [ Core.EApp _ ]),
+        Core.VRigid (_, [ Core.EApp _ ]),
+        Core.VRigid (p, []) )
+      when direct p syntax [] ->
+        (* A path field [p : f a ≡ g b] applied to an interval still
+           has head p. Only the surrounding constructor can justify a
+           decrease. The call walk checks both endpoints and the index. *)
+        Core.VRigid (p, [ Core.EApp opaque ])
     | ( Core.VCon (left, xs),
         Core.VCon (right, ys),
         Core.VRigid (p, (_ :: _ as spine)) )

@@ -888,3 +888,20 @@ module GuardDepth where
   cancel : ∀ depth budget → depth + budget < depth + budget →
     ForcedShape.Impossible
   cancel depth budget = ForcedShape.no-cycle (depth + budget) (<-wf (depth + budget))
+
+-- Model the two endpoint equations propositionally. Evaluating the
+-- selected coordinate preserves the field's depth. The node supplies
+-- the only strict step.
+module PathField (I : Set) (i0 i1 : I) where
+  data Tree : Set where
+    leaf : Tree
+    node : (f g : ℕ → Tree) (p : I → Tree) →
+           p i0 ≡ f zero → p i1 ≡ g zero → Tree
+
+  depth : Tree → I → ℕ
+  depth leaf i = zero
+  depth (node f g p _ _) i = suc (depth (p i) i)
+
+  descends : ∀ f g p left right i →
+    depth (p i) i < depth (node f g p left right) i
+  descends f g p left right i = <-base

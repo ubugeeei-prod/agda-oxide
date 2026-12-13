@@ -149,6 +149,54 @@ module _ (S : Set) (s : S) (step : Nat → S) where
           rejects ~bare:true ~options (source argument)
             "termination checking failed for rec")
         [ "hub p i"; "hub (λ _ → hub p) i"; "p (step (rec (hub p i))) i" ]);
+  it "should inherit descent from a path field with applied endpoints"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let tree =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I)
+
+data Tree : Set where
+  leaf : Tree
+  node : (f g : Nat → Tree) → f zero ≡ g zero → Tree
+
+|}
+      in
+      let accept body = accepts ~bare:true ~options (tree ^ body) in
+      let reject body =
+        rejects ~bare:true ~options (tree ^ body)
+          "termination checking failed for fold"
+      in
+      let direct argument =
+        {|fold : Tree → I → Nat
+fold leaf i = zero
+fold (node f g p) i = fold (|}
+        ^ argument ^ ") i\n"
+      in
+      accept (direct "p i");
+      accept
+        {|data Wrap : Set where
+  box : Tree → Wrap
+fold : Wrap → I → Nat
+fold (box leaf) i = zero
+fold (box (node f g p)) i = fold (box (p i)) i
+|};
+      reject (direct "node f g p");
+      reject (direct "node f g (λ j → p j)");
+      reject
+        {|fold : Tree → (f g : Nat → Tree) → f zero ≡ g zero → I → Nat
+fold t f g p i = fold (p i) f g p i
+|};
+      let nested argument =
+        {|fold : (Nat → I → I) → Tree → I → Nat
+fold at leaf i = zero
+fold at (node f g p) i = fold at (p (at (fold at (|}
+        ^ argument ^ ") i) i)) i\n"
+      in
+      accept (nested "p i");
+      reject (nested "node f g p"));
   it "should check calls inside arguments of a path with constructed endpoints"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

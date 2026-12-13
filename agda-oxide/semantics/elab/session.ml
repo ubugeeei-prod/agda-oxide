@@ -1582,20 +1582,14 @@ let interval_type e token =
   | Some id -> Core.VDef (id, [])
   | None -> fail e token "this needs the INTERVAL builtin"
 
-(* A checked point clause can expose the scrutinee of a generated
-   with-function while its parent is still under construction. Only
-   substitute fields and aliases. Never unfold a recursive body here. *)
-let point_with e owner data branch args =
+(* Recover the substitution for a completed point branch. A further split
+   or a field count mismatch leaves the application neutral. *)
+let point_leaf e data branch args =
   let rec leaf env = function
     | Core.Bound (Core.Var i, rest) ->
         Core.tick e.core;
         leaf (List.nth env i :: env) rest
-    | Core.Body term -> (
-        match Core.spine_view [] term with
-        | Core.Def helper, _
-          when Ids.find_opt e.with_parents helper = Some owner ->
-            Some (env, term)
-        | _ -> None)
+    | Core.Body term -> Some (env, term)
     | _ -> None
   in
   match args with
@@ -1611,6 +1605,38 @@ let point_with e owner data branch args =
             | _ -> None)
       | _ -> None)
   | _ -> None
+
+(* Termination and with-abstraction may only follow a generated helper.
+   Never unfold an arbitrary point body during those walks. *)
+let point_with e owner data branch args =
+  match point_leaf e data branch args with
+  | Some (_, term) as leaf -> (
+      match Core.spine_view [] term with
+      | Core.Def helper, _ when Ids.find_opt e.with_parents helper = Some owner
+        ->
+          leaf
+      | _ -> None)
+  | None -> None
+
+(* A written operand in a path clause can name a completed point of the
+   same function. Evaluate just that leaf for the dependent codomain.
+   The original call stays in the checked term for termination and the
+   owner remains unavailable to recursive reduction. *)
+let argument_value e ctx term =
+  match e.point_split with
+  | None -> eval e ctx term
+  | Some { owner_id; data_id; arity; points } -> (
+      match Core.spine_view [] term with
+      | Core.Def id, args
+        when id = owner_id
+             && List.compare_length_with args arity = 0
+             && not (Ids.mem e.session.seals id) -> (
+          Core.charge e.core arity;
+          match point_leaf e data_id (Array.get points) (List.rev args) with
+          | Some (env, body) ->
+              Core.eval e.core (List.map (eval e ctx) env) body
+          | None -> eval e ctx term)
+      | _ -> eval e ctx term)
 
 (* [PathP A x y] as its arguments [(ℓ, A, x, y)]. *)
 let path_type e value =
