@@ -3,6 +3,45 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should check a grouped path constructor against its result datatype"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source body =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+data A (T : Set) : Set where
+  left right : T → A T
+  push : (x : T) → left x ≡ right x
+data B (T : Set) : Set where
+  left right : T → B T
+  push : (x y : T) → left x ≡ right y
+|}
+        ^ body
+      in
+      let point body =
+        source ("test : (x : Nat) (i : I) → A Nat\ntest x i = " ^ body ^ "\n")
+      in
+      accepts ~bare:true ~options (point "(push x) i");
+      accepts ~bare:true ~options (point "((push x)) (primINeg i)");
+      accepts ~bare:true ~options (point "(push (suc x)) i");
+      rejects ~bare:true ~options (point "(push x) x") "Nat !=< I";
+      rejects ~bare:true ~options (point "(push i) i") "I !=< Nat";
+      rejects ~bare:true ~options (point "(push _) i") "unsolved metavariable";
+      rejects ~bare:true ~options
+        (source
+           {|test : (x : Nat) → _≡_ {A = A Nat} (left x) (left x)
+test x i = (push x) i
+|})
+        "endpoint i1";
+      let shadow result =
+        source
+          ("test : (push : Nat → I → " ^ result
+         ^ ") (x : Nat) (i : I) → A Nat\ntest = λ push x i → (push x) i\n")
+      in
+      accepts ~bare:true ~options (shadow "A Nat");
+      rejects ~bare:true ~options (shadow "Nat") "Nat !=< A Nat");
   it "should learn hidden pattern domains from trailing arguments" (fun () ->
       let source clauses =
         {|

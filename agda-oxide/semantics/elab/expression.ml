@@ -610,6 +610,41 @@ let global_application e ctx expr =
       | _ -> None)
   | _ -> None
 
+(* [(c x) i] may apply an overloaded path constructor. Keep the
+   application together so its expected datatype can select the
+   constructor before checking the interval. Only regroup a resolved
+   prefix application, preserving the grouping of every operand. *)
+let grouped_constructor e ctx (tree : Parse.expr Mixfix.tree) expected =
+  let rec prefix (expr : Parse.expr) =
+    match expr.form with
+    | Parse.Paren inner ->
+        Core.tick e.core;
+        prefix inner
+    | Parse.Raw_app (({ form = Parse.Ident; first; last } as head) :: _)
+      when first = last && lookup ctx (text e first) < 0 -> (
+        match find_entity e head with
+        | Some (Constructors (_ :: _ :: _)) -> (
+            match tree_of e ctx expr with
+            | Mixfix.Apply (Mixfix.Leaf atom, _) as prefix when atom == head ->
+                Some prefix
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  match tree with
+  | Mixfix.Apply
+      ( Mixfix.Leaf { Parse.form = Parse.Paren inner; _ },
+        ([ Mixfix.Leaf { form = Parse.Ident | Parse.Paren _; _ } ] as args) )
+    when Options.cubical e.options <> `None
+         &&
+         match expected with
+         | VDef (id, _) -> Option.is_some (datatype_of e id)
+         | _ -> false -> (
+      match prefix inner with
+      | Some head -> Mixfix.Apply (head, args)
+      | None -> tree)
+  | _ -> tree
+
 let rec check e ctx (expr : Parse.expr) expected =
   Core.tick e.core;
   Core.set_origin e.core expr.first;
@@ -2813,6 +2848,7 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
                 )
           | _ -> raise (Internal "not a section"))
       | reduced ->
+          let tree = grouped_constructor e ctx tree reduced in
           let token = tree_token e tree in
           let head, arguments = head_of_tree e ctx tree in
           let expected =
