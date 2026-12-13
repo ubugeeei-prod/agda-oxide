@@ -6,6 +6,8 @@ A [recursive call through a helper](history/2026_12_14_loop_wrappers/README.md) 
 
 ## Project coverage
 
+[Blakers–Massey](history/2026_12_14_blakers_massey/README.md) brings Cubical upstream to 793 of 1,257 files.
+
 [Ring.Core and Derive.TestTypes](history/2026_12_14_library_ring_core/README.md) bring standard-library-meta to 43 of 75 files.
 
 [Reflection verbosity](history/2026_12_14_reflection_verbosity/README.md) matches 50 Agda probes. Filtering 200 messages left median CPU time unchanged and raised peak RSS by 3.86%.
