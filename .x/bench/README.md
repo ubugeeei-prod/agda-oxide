@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Fifty more agda-unimath modules](history/2026_12_14_library_posets/README.md) bring the library above 50% with 1,565 of 3,071 files.
+
 [Repeated level applications](history/2026_12_14_repeated_level_applications/README.md) and checks of the lattice imports add 25 files, reaching 2,392 of 9,424.
 
 [Further dependency checks](history/2026_12_14_library_closure/README.md) bring the 47 additional projects to 2,367 confirmed paths (25.12%).
