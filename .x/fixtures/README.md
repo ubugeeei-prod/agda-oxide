@@ -136,7 +136,7 @@ snapshots. See [the decision record](../decisions/0474_feature_cases.md).
 
 The [45 pinned repositories](manifest.json) include the standard library,
 Cubical, agda-categories, agda2hs, Agda itself and
-[40 additional projects](../bench/history/2026_12_13_dependent_fibers/projects.md).
+[40 additional projects](../bench/history/2026_12_13_truncated_types/projects.md).
 See the [selection criteria](../decisions/1060_project_fixtures.md). The manifest records
 the exact revisions, upstream Agda 2.8.0 smoke entrypoints, and native
 coverage roots. Agda's smoke cases use its positive regression tests and
