@@ -161,6 +161,18 @@ and pattern_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
     when Session.text e keyword.first = "quote" ->
       Session.P_literal
         (fst (Heads.name_literal e ctx keyword.first name), keyword.first)
+  | Mixfix.Apply
+      ( Mixfix.Leaf { form = Parse.Dot ({ form = Parse.Ident; _ } as head); _ },
+        arguments ) -> (
+      (* A dotted constructor head binds field patterns. Its constructor
+         must be forced by another argument or by record eta. *)
+      match pattern_head e head with
+      | Some (Session.Constructors uses) ->
+          Session.P_forced
+            ( constructor_pattern e head.first uses,
+              List.map (argument_pattern e ctx) arguments,
+              head.first )
+      | _ -> Session.fail e head.first "expected a constructor after the dot")
   | Mixfix.Apply (Mixfix.Leaf ({ form = Parse.Ident; _ } as head), arguments)
     -> (
       match pattern_head e head with
@@ -761,7 +773,8 @@ let absorb row (pattern, slot) =
               { Session.name; Session.slot; Session.token } :: row.bindings;
           }
           inner
-    | (Session.P_con _ | Session.P_literal _ | Session.P_absurd _) as pattern ->
+    | ( Session.P_con _ | Session.P_forced _ | Session.P_literal _
+      | Session.P_absurd _ ) as pattern ->
         { row with Session.active = row.active @ [ (pattern, slot) ] }
   in
   go row pattern

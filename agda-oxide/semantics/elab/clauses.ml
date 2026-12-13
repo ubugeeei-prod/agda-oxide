@@ -74,7 +74,7 @@ let rec normalize e (p : Session.problem) bounds =
         List.find_map
           (fun (pattern, slot) ->
             match pattern with
-            | Session.P_con (_, _, token) ->
+            | Session.P_con (_, _, token) | Session.P_forced (_, _, token) ->
                 Option.map
                   (fun (constructor, fields) ->
                     (slot, constructor, fields, token))
@@ -186,7 +186,9 @@ let rec normalize e (p : Session.problem) bounds =
                  (fun row (pattern, _) ->
                    match (row, pattern) with
                    | None, _ -> None
-                   | Some row, Session.P_con (ids, arguments, token) ->
+                   | ( Some row,
+                       ( Session.P_con (ids, arguments, token)
+                       | Session.P_forced (ids, arguments, token) ) ) ->
                        if List.exists (Int.equal constructor) ids then (
                          Session.warn_overloaded_constructor e token ids
                            constructor;
@@ -392,7 +394,7 @@ let absurd_shadowing e ctx (row : Session.row) token =
   let rec binds = function
     | Session.P_var _ -> true
     | Session.P_as (_, _, inner) -> binds inner
-    | Session.P_con (_, arguments, _) ->
+    | Session.P_con (_, arguments, _) | Session.P_forced (_, arguments, _) ->
         List.exists
           (fun (argument : Session.arg_pattern) ->
             binds argument.Session.pattern)
@@ -966,7 +968,9 @@ let rec compile ?(before_index = false) e (p : Session.problem) =
     match normalized.Session.rows with
     | [] -> (
         match e.Session.clause_mode with
-        | (Session.Partial owner | Session.Absurd_rest owner)
+        | Session.Partial owner
+        | Session.Absurd_rest owner
+        | Session.Check_forced owner
           when owner = normalized.owner ->
             Core.Unreachable
         | _ ->
@@ -1117,7 +1121,8 @@ and compile_normal ~before_index e p row =
         | (pattern, slot) :: rest -> (
             let token, absurd =
               match pattern with
-              | Session.P_con (_, _, token) -> (token, false)
+              | Session.P_con (_, _, token) | Session.P_forced (_, _, token) ->
+                  (token, false)
               | Session.P_literal (_, token) -> (token, false)
               | Session.P_absurd token -> (token, true)
               | _ -> (row.rhs.node.token, false)
@@ -1138,6 +1143,16 @@ and compile_normal ~before_index e p row =
                 match
                   match pattern with
                   | Session.P_literal _ -> split_literal e p variable token
+                  | Session.P_forced _ -> (
+                      match
+                        Core.force e.core (Context.slot_type p.ctx variable)
+                      with
+                      | Core.VDef (data, _) when Core.eta_record e.core data ->
+                          split e p row variable false token
+                      | _ ->
+                          raise
+                            (Undecided_split
+                               (token, "the dotted constructor is not forced")))
                   | _ -> split e p row variable absurd token
                 with
                 | tree -> tree
@@ -1173,7 +1188,7 @@ and compile_normal ~before_index e p row =
    blocking variable. *)
 and blocks_later e (row : Session.row) rest =
   let rec constrains = function
-    | Session.P_con _ | Session.P_literal _ -> true
+    | Session.P_con _ | Session.P_forced _ | Session.P_literal _ -> true
     | Session.P_as (_, _, pattern) -> constrains pattern
     | Session.P_var _ | Session.P_wild | Session.P_dot _ | Session.P_absurd _ ->
         false
@@ -1199,7 +1214,7 @@ and blocks_later e (row : Session.row) rest =
 and precomputed_cover e p variable =
   let owns = aliases p variable in
   let rec constructors = function
-    | Session.P_con (ids, _, _) -> Some ids
+    | Session.P_con (ids, _, _) | Session.P_forced (ids, _, _) -> Some ids
     | Session.P_as (_, _, pattern) -> constructors pattern
     | Session.P_var _ | Session.P_wild | Session.P_dot _ | Session.P_absurd _
     | Session.P_literal _ ->
@@ -1520,7 +1535,8 @@ and row_variables (row : Session.row) =
   let rec pattern names = function
     | Session.P_var (name, _) -> name :: names
     | Session.P_as (name, _, inner) -> pattern (name :: names) inner
-    | Session.P_con (_, arguments, _) -> List.fold_left argument names arguments
+    | Session.P_con (_, arguments, _) | Session.P_forced (_, arguments, _) ->
+        List.fold_left argument names arguments
     | Session.P_wild | Session.P_literal _ | Session.P_dot _
     | Session.P_absurd _ ->
         names
@@ -1558,7 +1574,7 @@ and absurd_field e p (row : Session.row) slot token =
 and other_absurd_patterns e p (row : Session.row) token =
   let rec constrains = function
     | Session.P_absurd absurd -> absurd <> token
-    | Session.P_con _ | Session.P_literal _ -> true
+    | Session.P_con _ | Session.P_forced _ | Session.P_literal _ -> true
     | Session.P_as (_, _, pattern) -> constrains pattern
     | Session.P_var _ | Session.P_wild | Session.P_dot _ -> false
   in
@@ -1839,9 +1855,14 @@ and split e p (row : Session.row) variable absurd token =
         }
 
 and finish e p (row : Session.row) =
-  if row.Session.erased_pattern then
-    Session.erased_position e true (fun () -> finish_in_scope e p row)
-  else finish_in_scope e p row
+  match e.Session.clause_mode with
+  | Session.Check_forced owner when owner = p.Session.owner ->
+      row.rhs.node.used <- true;
+      Core.Unreachable
+  | _ ->
+      if row.Session.erased_pattern then
+        Session.erased_position e true (fun () -> finish_in_scope e p row)
+      else finish_in_scope e p row
 
 and finish_in_scope e p (row : Session.row) =
   match e.Session.clause_modules with
@@ -2030,10 +2051,43 @@ and finish_body e p ctx (rhs : Session.rhs) =
             e.hooks.named_where e ~public ~defer_export:true ~outer:p.flexible
               ctx module_ leaf))
 
+(* If an earlier row splits [pack : Box (suc n)], even a wildcard in
+   the next row inherits the successor. Check dotted heads against that
+   row's own patterns before coverage. Stop at the leaf so declarations
+   and right-hand sides are checked only in the real tree. *)
+let rec has_forced = function
+  | Session.P_forced _ -> true
+  | Session.P_con (_, arguments, _) -> List.exists forced_argument arguments
+  | Session.P_as (_, _, pattern) -> has_forced pattern
+  | Session.P_var _ | Session.P_wild | Session.P_literal _ | Session.P_dot _
+  | Session.P_absurd _ ->
+      false
+
+and forced_argument (arg : Session.arg_pattern) = has_forced arg.pattern
+
+let check_forced e (p : Session.problem) (row : Session.row) =
+  if
+    List.exists forced_argument row.rest
+    || List.exists (fun (pattern, _) -> has_forced pattern) row.active
+  then (
+    let node = { row.rhs.node with Session.used = false } in
+    let isolated = { row with Session.rhs = { row.rhs with Session.node } } in
+    let outer = e.Session.clause_mode in
+    e.clause_mode <- Session.Check_forced p.owner;
+    Fun.protect
+      ~finally:(fun () -> e.clause_mode <- outer)
+      (fun () -> ignore (compile e { p with Session.rows = [ isolated ] }));
+    if not node.used then
+      Session.fail e node.token "the dotted constructor is impossible")
+
 (* [postpone]: let a split that no clause could decide escape as
    [Stuck_split] for the caller to postpone the definition. *)
 let compile ?(postpone = false) e p =
-  try compile e p
+  try
+    (match p.Session.rows with
+    | [] | [ _ ] -> ()
+    | rows -> List.iter (check_forced e p) rows);
+    compile e p
   with Stuck_split (token, message) when not postpone ->
     Session.fail e token message
 
@@ -2044,7 +2098,7 @@ let compile ?(postpone = false) e p =
 let check_absurd_clauses e (p : Session.problem) =
   let rec absurd = function
     | Session.P_absurd _ -> true
-    | Session.P_con (_, arguments, _) ->
+    | Session.P_con (_, arguments, _) | Session.P_forced (_, arguments, _) ->
         List.exists
           (fun (argument : Session.arg_pattern) ->
             absurd argument.Session.pattern)

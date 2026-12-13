@@ -23,7 +23,8 @@ let rec synonym_term ~apply ~check e ctx (place : Parse.expr Mixfix.tree)
           Session.unify e ctx token actual expected;
           Core.Lit literal
       | None -> Session.fail e token "the literal type is unavailable")
-  | Session.P_absurd _ | Session.P_dot _ | Session.P_as _ ->
+  | Session.P_absurd _ | Session.P_dot _ | Session.P_as _ | Session.P_forced _
+    ->
       Session.fail e token
         "this pattern synonym cannot be used in an expression"
 

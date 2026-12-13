@@ -128,7 +128,8 @@ let rec instantiate token given = function
               })
             arguments,
           token )
-  | (Session.P_dot _ | Session.P_as _) as pattern -> pattern
+  | (Session.P_dot _ | Session.P_as _ | Session.P_forced _) as pattern ->
+      pattern
 
 (* A synonym used as a pattern. *)
 let pattern e token candidates (arguments : Session.arg_pattern list) =
@@ -177,6 +178,8 @@ let validate e token (synonym : Session.synonym) =
           (fun (argument : Session.arg_pattern) ->
             walk argument.Session.pattern)
           arguments
+    | Session.P_forced (_, _, origin) ->
+        Session.unsupported e origin "a dotted constructor in a pattern synonym"
     | Session.P_dot expr ->
         Session.unsupported e expr.first "a dot pattern in a pattern synonym"
     | Session.P_as (_, origin, _) ->

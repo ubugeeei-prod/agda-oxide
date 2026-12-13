@@ -1193,7 +1193,8 @@ let let_function e ctx head (clauses : (int * Parse.clause * Patterns.lhs) list)
   let rec binder = function
     | Session.P_var _ | Session.P_wild -> ()
     | Session.P_as (_, _, inner) -> binder inner
-    | Session.P_con (ids, arguments, token) ->
+    | Session.P_con (ids, arguments, token)
+    | Session.P_forced (ids, arguments, token) ->
         if not (List.for_all record_constructor ids) then
           Session.fail e token
             "a let-bound function can match only on a record constructor";

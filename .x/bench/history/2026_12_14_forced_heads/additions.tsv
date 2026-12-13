@@ -1,0 +1,14 @@
+file	definitions
+.x/fixtures/git/hott_intro_agda/book/06-universes.agda	210
+.x/fixtures/git/hott_intro_agda/book/07-modular-arithmetic.agda	202
+.x/fixtures/git/hott_intro_agda/book/08-decidability-in-number-theory.agda	228
+.x/fixtures/git/hott_intro_agda/book/08-integers.agda	109
+.x/fixtures/git/hott_intro_agda/book/09-equivalences.agda	345
+.x/fixtures/git/hott_intro_agda/book/10-contractible-types.agda	125
+.x/fixtures/git/hott_intro_agda/book/11-fundamental-theorem.agda	146
+.x/fixtures/git/hott_intro_agda/book/12-truncation-levels.agda	257
+.x/fixtures/git/hott_intro_agda/book/13-function-extensionality-solutions.agda	290
+.x/fixtures/git/hott_intro_agda/book/13-function-extensionality.agda	155
+.x/fixtures/git/hott_intro_agda/book/14-propositional-truncation.agda	201
+.x/fixtures/git/hott_intro_agda/book/15-image.agda	104
+.x/fixtures/git/hott_intro_agda/book/16-finite-types.agda	363

@@ -277,3 +277,18 @@ module PropElimination where
 
     inconsistent : Respects unbox → ⊥
     inconsistent respects = zero≢one (respects (box zero) (box (suc zero)))
+
+-- A constructor determined by the equality field can bind its argument
+-- without an independent case split on the index.
+module ForcedHead where
+  data Witness (n : ℕ) : Set where
+    pair : (k : ℕ) → n ≡ suc k → Witness n
+
+  pred : {n : ℕ} → Witness n → ℕ
+  pred {.suc k} (pair k refl) = k
+
+  compute : ∀ k → pred (pair k refl) ≡ k
+  compute k = refl
+
+  recover : ∀ {n} (w : Witness n) → suc (pred w) ≡ n
+  recover {.suc k} (pair k refl) = refl

@@ -49,7 +49,8 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
   match pattern with
   | Session.P_wild -> ()
   | Session.P_var (name, token) -> variable token name binder term type_
-  | Session.P_con (ids, arguments, token) -> (
+  | Session.P_con (ids, arguments, token)
+  | Session.P_forced (ids, arguments, token) -> (
       (* Eta justifies projecting a record's fields, but it does not grant
          permission to split an irrelevant field, even for an unused name. *)
       if binder.Core.irrelevant then

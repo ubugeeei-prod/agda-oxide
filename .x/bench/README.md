@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Dotted constructor heads](history/2026_12_14_forced_heads/README.md) unlock 13 HoTT-Intro files. The multi-clause control used 0.33% more instructions.
+
 [Nested eta pairs](history/2026_12_14_nested_pair/README.md) let the checker infer the missing levels in Cubical's Poset. The larger control stayed at 0.54 seconds.
 
 [Contextual module aliases](../decisions/1231_contextual_as.md) kept parser allocations flat. Median CPU time rose 3% on 4,000 declarations.

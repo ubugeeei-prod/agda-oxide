@@ -40,6 +40,7 @@ type pattern =
   | P_var of string * int
   | P_wild
   | P_con of int list * arg_pattern list * int
+  | P_forced of int list * arg_pattern list * int
   | P_literal of Core.literal * int
   | P_dot of Parse.expr
   | P_absurd of int
@@ -459,6 +460,8 @@ type problem = {
 type clause_mode =
   | Complete
   | Partial of int
+  (* Check one clause for a forced constructor before coverage can refine it. *)
+  | Check_forced of int
   (* The rest of an absurd clause of the owner, checked alone after the
      case tree closed it at its first absurd pattern. *)
   | Absurd_rest of int

@@ -140,7 +140,7 @@ let rec inline_names e names pattern =
   | Session.P_var (name, token) -> (name, token) :: names
   | Session.P_as (name, token, pattern) ->
       inline_names e ((name, token) :: names) pattern
-  | Session.P_con (_, arguments, _) ->
+  | Session.P_con (_, arguments, _) | Session.P_forced (_, arguments, _) ->
       List.fold_left
         (fun names argument -> inline_names e names argument.Session.pattern)
         names arguments

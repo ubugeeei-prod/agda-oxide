@@ -264,7 +264,7 @@ let mixed_branches e ctx clauses =
       | Session.P_as (name, token, nested) ->
           check name token;
           names nested
-      | Session.P_con (_, children, _) ->
+      | Session.P_con (_, children, _) | Session.P_forced (_, children, _) ->
           List.iter
             (fun (child : Session.arg_pattern) -> names child.Session.pattern)
             children
