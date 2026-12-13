@@ -5,6 +5,9 @@
 [Forty more projects](history/2026_12_13_expanded_corpus/README.md) adds
 7,647 regular and literate sources to the compatibility inventory.
 
+[Dependent fibers](history/2026_12_13_dependent_fibers/README.md) tracks
+library elaboration and the cost of checking parameterized squares.
+
 ## Cubical evaluation
 
 [Literate imports](history/2026_12_13_literate/README.md) measures the cost

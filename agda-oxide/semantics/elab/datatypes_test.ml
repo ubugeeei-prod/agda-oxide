@@ -93,6 +93,45 @@ data Pair (A : Set) : Set where
       rejects ~bare:true (constructor "T Bool")
         "applied to the declared parameters";
       rejects ~bare:true (constructor "A") "unsupported: higher inductive types");
+  it "should check moving sides of a square with constructor fields" (fun () ->
+      let source corner side body =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+module _ (A : Set) (op : A → A → A) where
+  data D : Set where
+    pt other : D
+    line : A → pt ≡ pt
+    comp : (a b : A) → PathP (λ j → %s ≡ line b %s) (line a) (line (op a b))
+  copy : D → D
+  copy pt = pt
+  copy other = other
+  copy (line a i) = line a i
+  copy (comp a b i j) = %s
+  test : (a b : A) (i j : I) → copy (comp a b i j) ≡ comp a b i j
+  test a b i j k = comp a b i j
+|}
+          corner side body
+      in
+      let copy = source "pt" "j" in
+      accepts ~bare:true (copy "comp a b i j");
+      accepts ~bare:true (source "pt" "(primINeg j)" "comp a b i j");
+      rejects ~bare:true
+        (source "other" "j" "comp a b i j")
+        "unsupported: higher inductive types";
+      rejects ~bare:true (copy "comp a b i1 j") "at the endpoint i0";
+      rejects ~bare:true (copy "comp a b i0 j") "at the endpoint i1";
+      rejects ~bare:true
+        (copy "comp a b i (primIMin j (primIMax i (primINeg i)))")
+        "at the endpoint i1";
+      rejects ~bare:true
+        (copy "comp a b i (primIMax j (primIMin i (primINeg i)))")
+        "at the endpoint i0";
+      rejects ~bare:true
+        (copy "copy (comp a b i j)")
+        "termination checking failed");
   let square_edge rhs =
     {|{-# OPTIONS --cubical --safe #-}
 module Demo where

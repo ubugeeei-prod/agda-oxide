@@ -128,7 +128,7 @@ let product_field e ctx slot field projection =
    order. For example, solving [A := F x] is circular when [x : A].
    Follow the current types, since earlier refinements may already
    have changed dependencies. Queue each level at most once. *)
-let depends_through_types e (ctx : ctx) slot term =
+let depends_through_types ?(before_field = 0) e (ctx : ctx) slot term =
   match term with
   | Con _ | Def _ | Lit _ | Meta _ -> false
   | _ ->
@@ -139,7 +139,9 @@ let depends_through_types e (ctx : ctx) slot term =
           seen.(level) <- true;
           Stack.push level pending)
       in
-      let visit term = iter_free_levels ctx.level enqueue term in
+      let visit term =
+        iter_free_levels ~record_slot:slot ~before_field ctx.level enqueue term
+      in
       visit term;
       let types = Array.of_list ctx.types in
       while (not seen.(slot)) && not (Stack.is_empty pending) do
@@ -396,6 +398,50 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
             | None -> false)
         | _ -> false
       in
+      (* An equation can determine a projection of an eta record without
+         determining its other fields. Earlier projections may occur both
+         in the solution and in the types of its free variables. *)
+      let solve_projection slot field projection replacement =
+        refine_field slot field projection replacement @@ fun type_ ->
+        let binder = slot_binder ctx slot in
+        (not
+           (binder.erased || binder.irrelevant
+           || Ids.mem e.session.erased projection))
+        &&
+        match
+          Session.spine_type e type_ (slot_value ctx slot)
+            [ EProj (field, projection) ]
+        with
+        | None -> false
+        | Some expected ->
+            let agrees = Core.convertible e.core ctx.level expected in
+            Option.fold ~none:true ~some:agrees domain
+            && (match (replacement, Core.force e.core expected) with
+               | VCon (id, fields), VDef (data, spine) ->
+                   let info = constructor_of e id in
+                   info.datatype = data
+                   && info.fields = List.length fields
+                   && (not (Ids.mem e.session.erased id))
+                   && (not (Ids.mem e.session.higher_inductive data))
+                   &&
+                   let arguments =
+                     take info.parameters (arguments_of_spine spine)
+                   in
+                   List.length arguments = info.parameters
+                   && agrees
+                        (List.fold_left (instantiate_pi e)
+                           (Core.global e.core id).type_value
+                           (arguments @ List.rev fields))
+               | _ ->
+                   Option.fold ~none:false ~some:agrees
+                     (Session.type_of e ctx replacement))
+            &&
+            let term = Core.quote e.core ctx.level replacement in
+            (not
+               (term_has_meta e term
+               || depends_through_types ~before_field:field e ctx slot term))
+            && Metas.usable_index_solution ~expected e ctx slot replacement
+      in
       let reflexive () =
         if (not strict) && Options.without_k e.options then
           blocked
@@ -419,6 +465,15 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
           else if fits y then solve y left
           else if fits x then solve x right
           else undecided ()
+      | ( (VRigid (x, []) as variable),
+          VRigid (slot, [ EProj (field, projection) ]) )
+      | ( VRigid (slot, [ EProj (field, projection) ]),
+          (VRigid (x, []) as variable) )
+        when slot >= flexible && x <> slot
+             && (x < flexible
+                || depends_through_types e ctx x (Var (ctx.level - 1 - slot)))
+        ->
+          solve_projection slot field projection variable
       | VRigid (x, []), _ when x >= flexible && fits x -> solve x right
       | _, VRigid (y, []) when y >= flexible && fits y -> solve y left
       | ( VRigid (x, [ EProj (field, projection) ]),
@@ -432,6 +487,14 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
       | (VCon (id, []) as value), VRigid (x, [ EProj (0, projection) ])
         when x >= flexible ->
           solve_first x projection id value
+      | ( VRigid (x, [ EProj (field, projection) ]),
+          ((VBlocked _ | VLit _ | VDef _ | VCon _ | VRigid (_, EApp _ :: _)) as
+           value) )
+      | ( ((VBlocked _ | VLit _ | VDef _ | VCon _ | VRigid (_, EApp _ :: _)) as
+           value),
+          VRigid (x, [ EProj (field, projection) ]) )
+        when x >= flexible ->
+          solve_projection x field projection value
       (* A partial constructor is a function. Only use disjointness and
          injectivity after both constructors have received all fields. *)
       | VCon (left, left_fields), VCon (right, right_fields)
@@ -1005,6 +1068,35 @@ let applied_field e ~corner ~first ~limit slot arg =
         args
   | _ -> field arg
 
+(* A corner inside a square family may only use the fields of the
+   square itself, never applications, parameters or coordinates. *)
+let square_fields e ~first ~limit args =
+  List.for_all
+    (fun arg ->
+      Core.tick e.core;
+      match Core.force e.core arg with
+      | VRigid (slot, []) -> first <= slot && slot < limit
+      | _ -> false)
+    args
+
+(* A moving side uses an earlier line at the fresh coordinate of
+   the square, in either direction. *)
+let line_side e data ~first ~limit value =
+  match Core.path_constructor e.core (Core.force e.core value) with
+  | Some (id, point :: args, Line_faces _) -> (
+      let line = constructor_of e id in
+      line.datatype = data
+      && List.compare_length_with args line.fields = 0
+      && square_fields e ~first ~limit args
+      &&
+      match Core.force e.core point with
+      | VRigid (i, []) -> i = limit
+      | point -> (
+          match Core.interval_view e.core point with
+          | Interval_complement (VRigid (i, [])) -> i = limit
+          | _ -> false))
+  | _ -> false
+
 (* Use the same point and path arguments to build a split and to
    replay its branches at the boundary of a function-valued field. *)
 let path_cases e (outer : ctx) token ~direct data spine =
@@ -1036,7 +1128,10 @@ let path_cases e (outer : ctx) token ~direct data spine =
           | VRigid (slot, [ EApp arg ]) when direct ->
               applied_field e ~corner ~first:outer.level ~limit:ctx.level slot
                 arg
-          | value -> face value
+          | value ->
+              face value
+              || direct && corner
+                 && line_side e data ~first:outer.level ~limit:ctx.level value
         in
         let refuse () =
           unsupported e token "pattern matching on higher inductive types"

@@ -191,14 +191,16 @@ let solution_erasure ~index e ctx position expected solution =
     (fun () -> check ctx ~position (Some expected) solution);
   !status
 
-let usable_index_solution e ctx slot value =
+let usable_index_solution ?expected e ctx slot value =
   e.compile_time > 0
   || (not (Options.erasure e.options))
   || (slot_binder ctx slot).erased
   ||
   try
-    solution_erasure ~index:true e ctx Strong (slot_type ctx slot) value
-    = Usable
+    let type_ =
+      match expected with Some t -> t | None -> slot_type ctx slot
+    in
+    solution_erasure ~index:true e ctx Strong type_ value = Usable
   with Erased_head | Erased_variable -> false
 
 let unsolved_argument e token =

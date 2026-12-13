@@ -111,16 +111,37 @@ let slot_bound ctx slot = List.nth ctx.bound (ctx.level - 1 - slot)
 
 (* A metavariable is applied to the accessible variables in scope, oldest
    first. Defined slots are not arguments. *)
-let meta_term ctx id =
-  let rec go index = function
-    | [] -> Meta id
-    | bound :: rest ->
-        let fn = go (index + 1) rest in
-        if bound then App (fn, Core.var index) else fn
+let meta_term ?(fresh = false) ctx id =
+  let rec go index bound env =
+    match (bound, env) with
+    | [], [] -> Meta id
+    | accessible :: rest, value :: values ->
+        let fn = go (index + 1) rest values in
+        if not accessible then fn
+        else
+          let variable = Core.var index in
+          (* After refining an eta pair, the first projection can be
+             the only free part of this slot. Passing the computed
+             second component would make the spine a non-pattern.
+             Only choose arguments when creating a new meta. *)
+          let argument =
+            match value with
+            | VCon
+                ( _,
+                  [
+                    (VBlocked _ | VLit _ | VDef _);
+                    VRigid (owner, [ EProj (0, projection) ]);
+                  ] )
+              when fresh && owner = ctx.level - 1 - index ->
+                Proj (variable, 0, projection)
+            | _ -> variable
+          in
+          App (fn, argument)
+    | _ -> raise (Internal "metavariable context")
   in
-  go 0 ctx.bound
+  go 0 ctx.bound ctx.env
 
-let fresh_meta core ctx = meta_term ctx (Core.fresh_meta core)
+let fresh_meta core ctx = meta_term ~fresh:true ctx (Core.fresh_meta core)
 
 (* The same context with its erased variables out of the scope of new
    metavariables. *)
@@ -203,7 +224,8 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
 let mentions core ctx slot value =
   Core.free_in (ctx.level - 1 - slot) (Core.quote core ctx.level value)
 
-let (iter_free_levels @ portable) size (visit @ local) term =
+let (iter_free_levels @ portable) ?(record_slot = -1) ?(before_field = 0) size
+    (visit @ local) term =
   let rec go depth = function
     | Var index -> if index >= depth then visit (size - 1 - (index - depth))
     | Def _ | Con _ | Meta _ | Lit _
@@ -218,6 +240,12 @@ let (iter_free_levels @ portable) size (visit @ local) term =
     | App (fn, argument) ->
         go depth fn;
         go depth argument
+    | Proj (Var index, field, _)
+      when field < before_field && index >= depth
+           && size - 1 - (index - depth) = record_slot ->
+        (* In an eta record telescope an earlier projection is independent
+           of the field being solved, also under a local binder. *)
+        ()
     | Proj (record, _, _) -> go depth record
     | Sort (Universe level | Proposition level | Strict level) -> go depth level
   in

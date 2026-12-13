@@ -905,6 +905,91 @@ module _ {p@(x , u) q@(y , v) : Σ ℕ (λ _ → ℕ)} where
 |}
         )
         "!=<");
+  it
+    "should refine a dependent field to a stuck application in either direction"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      (* Reduced from agda-unimath's fibers-of-maps. After matching the
+         first refl, the type of p mentions fst t. Solving snd t must keep
+         that dependency without treating append p refl as p. *)
+      let fiber =
+        {|
+open import Agda.Builtin.Sigma
+
+Fiber = Σ ℕ (λ x → zero ≡ x)
+append : {x y z : ℕ} → x ≡ y → y ≡ z → x ≡ z
+append refl q = q
+
+Eq : Fiber → Fiber → Set
+Eq s t = Σ (fst s ≡ fst t) (λ a → snd t ≡ append (snd s) a)
+|}
+      in
+      accepts ~options
+        (fiber
+       ^ {|
+forward : {s t : Fiber} → Eq s t → t ≡ (fst s , append (snd s) refl)
+forward {x , p} (refl , refl) = refl
+
+backward : {s t : Fiber} → Σ (fst s ≡ fst t) (λ a → append (snd s) a ≡ snd t) →
+           t ≡ (fst s , append (snd s) refl)
+backward {x , p} (refl , refl) = refl
+|}
+        );
+      rejects ~options
+        (fiber
+       ^ {|
+wrong : {s t : Fiber} → Eq s t → s ≡ t
+wrong {x , p} (refl , refl) = refl
+|}
+        )
+        "!=<";
+      rejects ~options
+        (fiber
+       ^ {|
+cycle : {t : Fiber} → snd t ≡ append (snd t) refl → ℕ
+cycle refl = 0
+|}
+        )
+        "cannot decide whether the constructor refl applies";
+      (* A reference to snd t can also hide in the types of f and u. *)
+      rejects ~options
+        (fiber
+       ^ {|
+indirect : {t : Fiber} (f : snd t ≡ snd t → zero ≡ fst t) (u : snd t ≡ snd t) →
+           snd t ≡ append (f u) refl → ℕ
+indirect f u refl = 0
+|}
+        )
+        "cannot decide whether the constructor refl applies");
+  it "should solve a field for an applied variable without introducing a cycle"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let pair = "open import Agda.Builtin.Sigma\nPair = Σ ℕ (λ _ → ℕ)\n" in
+      accepts ~options
+        (pair
+       ^ {|
+apply : (f : ℕ → ℕ) {t : Pair} → f (fst t) ≡ snd t → snd t ≡ f (fst t)
+apply f refl = refl
+|}
+        );
+      rejects ~options
+        (pair
+       ^ {|
+cycle : (f : ℕ → ℕ) {t : Pair} → f (snd t) ≡ snd t → ℕ
+cycle f refl = 0
+|}
+        )
+        "cannot decide whether the constructor refl applies";
+      rejects ~options
+        {|
+record R : Set where
+  no-eta-equality
+  field key : ℕ
+open R
+noeta : (f : ℕ → ℕ) {t : R} → key t ≡ f zero → ℕ
+noeta f refl = 0
+|}
+        "cannot decide whether the constructor refl applies");
   it "should preserve the first refinement when solving fields in reverse order"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

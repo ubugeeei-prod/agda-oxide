@@ -374,17 +374,18 @@ let rec constant_face e data slot type_ value =
           constant_face e data (slot + 1) (Core.apply e.core family point) value
       )
 
-(* A closed square can use an earlier line as an edge in either
-   direction. Only the fresh interval can occur in that application.
-   No unchecked field expression is hidden inside the path family. *)
-let closed_square e data slot family left right x y =
-  let earlier constructor =
+(* Positivity inspects the two outer boundaries. Inside the family
+   only a point or an earlier line applied to rigid fields may occur.
+   The signature checker has already compared the four corners. *)
+let constructor_square e data ~first slot family left right x y =
+  let earlier constructor args =
     let info = constructor_of e constructor in
-    info.datatype = data && info.fields = 0
+    info.datatype = data && List.compare_length_with args info.fields = 0
   in
   let boundary name value =
     match Core.force e.core value with
-    | VCon (id, []) -> earlier id
+    | VCon (id, args) -> (slot <> 0 || args = []) && earlier id args
+    | _ when slot <> 0 -> false
     | _ -> (
         match builtin e name with
         | Some side ->
@@ -393,21 +394,18 @@ let closed_square e data slot family left right x y =
               value
         | None -> false)
   in
-  let edge value =
-    match Core.path_constructor e.core (Core.force e.core value) with
-    | Some (constructor, [ point ], Line_faces _) when earlier constructor -> (
-        match Core.force e.core point with
-        | VRigid (i, []) -> i = slot
-        | point -> (
-            match Core.interval_view e.core point with
-            | Interval_complement (VRigid (i, [])) -> i = slot
-            | _ -> false))
-    | _ -> (
-        match Core.force e.core value with
-        | VCon (id, []) -> earlier id
-        | _ -> false)
+  let point value =
+    match Core.force e.core value with
+    | VCon (id, args) ->
+        earlier id args && Indices.square_fields e ~first ~limit:slot args
+    | _ -> false
   in
-  boundary "IZERO" left && boundary "IONE" right && edge x && edge y
+  let x_line = Indices.line_side e data ~first ~limit:slot x
+  and y_line = Indices.line_side e data ~first ~limit:slot y in
+  (slot = 0 || x_line || y_line)
+  && (x_line || point x)
+  && (y_line || point y)
+  && boundary "IZERO" left && boundary "IONE" right
 
 let data e ctx token name params signature constructors =
   let id, inner =
@@ -586,9 +584,13 @@ let data e ctx token name params signature constructors =
                               then higher_inductive ();
                               (depth + 1, target)
                           | Some (_, edge, x, y)
-                            when depth = 0
-                                 && closed_square e id depth family left right x
-                                      y ->
+                            when depth = level
+                                 && constructor_square e id ~first:inner.level
+                                      depth family left right x y
+                                 && not
+                                      (Core.free_in 0
+                                         (Core.quote e.core (depth + 1) edge))
+                            ->
                               ( depth + 2,
                                 Core.apply e.core edge (VRigid (depth + 1, []))
                               )
