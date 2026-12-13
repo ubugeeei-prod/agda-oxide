@@ -1140,10 +1140,10 @@ test f z refl = same z|})
         Printf.sprintf
           {|{-# OPTIONS --safe --without-K #-}
 module Demo where
-open import Agda.Builtin.List
-open import Agda.Builtin.Nat
-open import Agda.Builtin.Equality
-open import Agda.Builtin.Sigma
+open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
 
 size : List Nat → Nat
 size [] = zero
