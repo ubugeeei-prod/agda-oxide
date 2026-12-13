@@ -257,6 +257,8 @@ and the [Circle.Induction timeout](../decisions/1066_circle_induction.md).
 
 ## Cubical evaluation
 
+[Closing transport lines](history/2026_12_14_transport_readback/README.md) reduces work in the first 138 lines of GroupPath. The full file still exceeds the default budget.
+
 [Rebuilt lambdas](history/2026_12_14_cubical_readback/README.md) reduced peak RSS by 18.2% through the second group equivalence. The full path still exhausts the checking budget.
 
 [Deferred projection](history/2026_12_13_projection_demand/README.md)

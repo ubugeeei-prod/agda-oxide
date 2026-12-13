@@ -3651,6 +3651,47 @@ let () =
         ~matches:(function
           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
         (fun () -> ignore (Eval.quote_signature limited 1 call)));
+  it "should read a lossy line without allocating discarded call spines"
+    (fun () ->
+      List.iter
+        (fun eval_mode ->
+          let st = Term.create ~eval_mode () in
+          st.Term.call_inference <- Term.Lossy;
+          let binder = Term.explicit "i" in
+          let id = add st "identity" set (function_ ()) in
+          install st id (Term.Bind (Term.Body (Term.Var 0)));
+          let body = Term.App (Term.Def id, Term.Var 0) in
+          let family = Term.VLam (binder, { Term.env = []; body }) in
+          let image = Term.Lam (binder, Term.Var 0) in
+          let signature = Term.Lam (binder, body) in
+          let call = Term.App (Term.Def id, image) in
+          let captured =
+            Term.VLam
+              ( binder,
+                {
+                  Term.env = [ Eval.eval st [] call ];
+                  body = Term.App (Term.Var 1, Term.Var 0);
+                } )
+          in
+          let check_read cost family expected =
+            let before = st.fuel in
+            assert_eq ~expected:image (Eval.quote_line st 0 family);
+            equal_int ~expected:cost (before - st.fuel);
+            assert_eq ~expected (Eval.quote_signature st 0 family)
+          in
+          Eval.with_record_lines st (fun () ->
+              check_read 1 family signature;
+              check_read 0 captured
+                (Term.Lam (binder, Term.App (call, Term.Var 0))));
+          let limited = Term.fork st ~fuel:0 in
+          raises ~expected:"line step limit"
+            ~matches:(function
+              | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+            (fun () -> ignore (Eval.quote_line limited 0 family));
+          limited.fuel <- 100;
+          Term.restore_depth limited 0;
+          assert_eq ~expected:signature (Eval.quote_signature limited 0 family))
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
   it "should share transported domains and codomains at their own binder levels"
     (fun () ->
       let check eval_mode =

@@ -647,6 +647,7 @@ type family_cache = {
 type evaluation_scope = {
   mutable opening_at : int;
   mutable bounds_at : int;
+  mutable reading_line : bool;
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
   mutable captures : (value * value) list array;
@@ -692,6 +693,7 @@ let evaluation_scope () =
   {
     opening_at = -1;
     bounds_at = -1;
+    reading_line = false;
     capture_after = -1;
     flexible_scrutinee = Null;
     captures = [||];

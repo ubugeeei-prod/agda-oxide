@@ -969,6 +969,7 @@ let with_record_lines st (check @ local) =
 (* A callback inside the scope can temporarily capture syntax. *)
 let[@inline] can_reuse_opening st =
   st.Term.scope.opening_at = st.solved
+  && (not st.scope.reading_line)
   && st.operand_capture = None
   && not (rewriting_active st)
 
@@ -1668,7 +1669,8 @@ and apply_global st id arguments =
   match definition with
   | Term.Function _
     when st.call_inference <> Term.Unique
-         && arguments <> [] && st.operand_capture = None ->
+         && arguments <> [] && st.operand_capture = None
+         && not st.scope.reading_line ->
       Term.charge st (List.length arguments);
       remember_call st id (Term.spine_of arguments) value
   | _ -> value
@@ -4839,6 +4841,8 @@ and apply st fn argument =
   match fn with
   | Term.VField_transport (id, spine) ->
       Term.VField_transport (id, Term.EApp argument :: spine)
+  | Term.VCall (_, _, result) when st.scope.reading_line ->
+      apply st result argument
   | Term.VCall (id, spine, result) ->
       remember_call st id
         (Term.EApp argument :: spine)
@@ -5598,10 +5602,26 @@ and readback_occurs st query visit level value =
   st.Term.depth <- st.depth - 1;
   found
 
+(* A transport line quotes the image of every call. Do not construct
+   inference spines for calls made while opening its binders. Keep lossy
+   reduction rules active and isolate this read from reusable openings
+   and split observations, which can outlive quotation. *)
 and quote_line st level value =
-  if st.Term.operand_capture = None && not (rewriting_active st) then
-    quote_part st (Some (Recent.create ())) level value
-  else quote st level value
+  if st.Term.operand_capture <> None || rewriting_active st then
+    quote st level value
+  else
+    let table = Some (Recent.create ()) in
+    if st.call_inference <> Term.Lossy || st.scope.reading_line then
+      quote_part st table level value
+    else (
+      st.scope.reading_line <- true;
+      match quote_part st table level value with
+      | result ->
+          st.scope.reading_line <- false;
+          result
+      | exception error ->
+          st.scope.reading_line <- false;
+          raise error)
 
 and quote_part st recent level value =
   Term.enter st;
