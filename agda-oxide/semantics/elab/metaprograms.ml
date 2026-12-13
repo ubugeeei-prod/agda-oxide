@@ -1056,28 +1056,61 @@ let define_function r name_value clauses continuation =
      The ordinary group check still covers mutual calls. *)
   if generation.tactic then Termination.check e [ (id, r.token) ]
 
+let message_part r ctx part =
+  match view r part with
+  | Core.VCon (_, [ value ]) -> (
+      match view r value with
+      | Core.VLit (Core.Text (bytes, start)) -> Core.text_contents bytes start
+      | Core.VLit (Core.Name (Core.Defined_name id | Core.Refixed_name (id, _)))
+        ->
+          short_name (Core.global r.e.core id).Core.name
+      | Core.VLit (Core.Name (Core.Copied_name { spelling; _ })) ->
+          short_name spelling
+      | _ when !(r.withheld) ->
+          Session.unsupported r.e r.token
+            "an error that shows a term once a reflection is withheld"
+      | value -> Session.show r.e ctx value)
+  | _ -> non_canonical r "error part"
+
 (* Agda's error message for [typeError]: the parts side by side. *)
 let message r ctx parts =
-  String.concat ""
-    (List.map
-       (fun part ->
-         match view r part with
-         | Core.VCon (_, [ value ]) -> (
-             match view r value with
-             | Core.VLit (Core.Text (bytes, start)) ->
-                 Core.text_contents bytes start
-             | Core.VLit
-                 (Core.Name (Core.Defined_name id | Core.Refixed_name (id, _)))
-               ->
-                 short_name (Core.global r.e.core id).Core.name
-             | Core.VLit (Core.Name (Core.Copied_name { spelling; _ })) ->
-                 short_name spelling
-             | _ when !(r.withheld) ->
-                 Session.unsupported r.e r.token
-                   "an error that shows a term once a reflection is withheld"
-             | value -> Session.show r.e ctx value)
-         | _ -> non_canonical r "error part")
-       (items r parts))
+  String.concat "" (List.map (message_part r ctx) (items r parts))
+
+(* Debug output is observational. Keep it separate from warnings and
+   retain only the root's messages, so imported cache hits and misses
+   behave alike. Disabled traces need not evaluate any message parts. *)
+let debug_print r ctx key level parts =
+  let e = r.e in
+  let log, used = e.session.debug_trace in
+  let budget = 65536 in
+  if e.root && used < budget then
+    let level = natural r level in
+    let enabled =
+      if Options.has_verbosity e.options then
+        Options.verbose e.options (text_of r key) level
+      else Options.verbose e.options "" level
+    in
+    if enabled then
+      let buffer = Buffer.create 80 in
+      let rec append remaining parts =
+        Core.tick e.core;
+        match view r parts with
+        | Core.VCon (nil, []) when nil = r.kit.nil -> Buffer.contents buffer
+        | Core.VCon (cons, [ part; rest ]) when cons = r.kit.cons ->
+            let text = message_part r ctx part in
+            let n = String.length text in
+            if remaining = 0 || n > 4096 - Buffer.length buffer then
+              "[debug message truncated]"
+            else (
+              Buffer.add_string buffer text;
+              append (remaining - 1) rest)
+        | value -> non_canonical r ~value "list"
+      in
+      let text = append 1024 parts in
+      let cost = String.length text + 256 in
+      e.session.debug_trace <-
+        (if cost > budget - used then ("[debug output truncated]" :: log, budget)
+         else (text :: log, used + cost))
 
 (* A type error of the elaborator, which [catchTC] recovers from, and not a
    refusal of something agx does not support. *)
@@ -1319,7 +1352,8 @@ let rec run r ctx computation continuations =
             (Failed
                "Option --allow-exec needed to call external commands from \
                 macros")
-      | Some "AGDATCMDEBUGPRINT", [ _; _; _ ] ->
+      | Some "AGDATCMDEBUGPRINT", [ key; level; parts ] ->
+          debug_print r ctx key level parts;
           proceed r ctx (Core.VCon (r.unit, [])) continuations
       | Some "AGDATCMFRESHNAME", [ text ] ->
           let generation = generating r "freshName" in

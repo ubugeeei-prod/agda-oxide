@@ -92,6 +92,7 @@ type diagnostic = {
 }
 
 let declarations result = Elab.definitions result.session
+let debug_messages result = Elab.debug_messages result.session
 
 let warnings result =
   let tokens = Parse.tokens result.syntax in

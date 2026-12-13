@@ -41,6 +41,15 @@ val incompatible_import : current:t -> imported:t -> string -> string option
 
 val safe : t -> bool
 
+val has_verbosity : t -> bool
+(** Whether an explicit [-v] or [--verbose] setting was supplied. *)
+
+val verbose : t -> string -> int -> bool
+(** [verbose options key level] compares a nonnegative debug level against the
+    most specific configured prefix of [key], defaulting to level one. Both dots
+    and colons separate components. At most 64 distinct settings of up to 1024
+    bytes each are supported. *)
+
 val two_level : t -> bool
 (** Whether the strict universes [SSet] and [SSetω] are enabled. *)
 

@@ -350,14 +350,22 @@ let check_source ?eval_mode ?cache ?(safe = false) ~files ~max_bytes ~includes
             ~speculate:(speculate_imports budget load)
             syntax)
 
-(* The warnings of a checked source, for standard error, and its summary. *)
+(* Keep JSON diagnostics free of unstructured reflection output. *)
 let check_summary ~mode ~color budget display result =
   budget.steps <- Check.remaining_steps result;
-  ( String.concat ""
-      (List.map
-         (render_source_diagnostic ~severity:Warning ~mode ~color
-            ~kind:"warning" display)
-         (Check.warnings result)),
+  let trace =
+    match mode with
+    | Diag.Json -> ""
+    | _ ->
+        let messages = Check.debug_messages result in
+        String.concat "" (List.map (fun s -> one_line s ^ "\n") messages)
+  in
+  ( trace
+    ^ String.concat ""
+        (List.map
+           (render_source_diagnostic ~severity:Warning ~mode ~color
+              ~kind:"warning" display)
+           (Check.warnings result)),
     Printf.sprintf "checked %s (%d definitions)\n" display
       (Check.declarations result) )
 

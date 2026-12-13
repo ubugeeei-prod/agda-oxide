@@ -27,6 +27,12 @@ string per read. Defaults bound each file to 16 MiB, aggregate source to
 steps. Reading verifies EOF even at the exact byte limit. Source checking runs
 in the Ag2O process.
 
+Reflection `debugPrint` messages from a successful root check go to stderr
+before warnings. For example, `{-# OPTIONS -v0 -v my.tactic:10 #-}` enables
+levels through 10 under `my.tactic` and level zero elsewhere. The longest
+matching component prefix wins. The default level is one. Messages are
+bounded and displayed on one line. JSON mode omits the trace.
+
 Source diagnostics default to the owned rich renderer. Use
 `--diagnostics compact` for a single-line, low-token view or
 `--diagnostics json` for schema-1 records on stderr. The same byte origins, source owners, and exit codes back every view.

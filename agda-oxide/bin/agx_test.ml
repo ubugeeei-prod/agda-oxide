@@ -37,6 +37,41 @@ let () =
     |> List.filter (fun value -> not (String.starts_with ~prefix:"PATH=" value))
     |> fun retained -> Array.of_list ("PATH=/nonexistent" :: retained)
   in
+  it "should separate verbosity-selected reflection traces from warnings"
+    (fun () ->
+      let source flags text =
+        Printf.sprintf
+          {|{-# OPTIONS -WnoUserWarning %s #-}
+module sample where
+import Agda.Builtin.Reflection as R
+import Agda.Builtin.List as L
+import Agda.Builtin.Nat as N
+
+test : N.Nat
+test = unquote λ h →
+  R.bindTC (R.debugPrint "one.part" 2 (L._∷_ (R.strErr "%s") L.[])) λ _ →
+  R.bindTC (R.debugPrint "one.parts" 1 (L._∷_ (R.strErr "other") L.[])) λ _ →
+  R.unify h (R.lit (R.nat 1))
+|}
+          flags text
+      in
+      let check flags text expected =
+        let result =
+          run_with_exit ~input:(source flags text) 0 [ "check"; "-" ]
+        in
+        equal_string ~expected result.stderr;
+        equal_string ~expected:"checked <stdin> (1 definitions)\n" result.stdout
+      in
+      let json =
+        run_with_exit ~input:(source "-v2" "visible") 0
+          [ "check"; "--diagnostics"; "json"; "-" ]
+      in
+      equal_string ~expected:"" json.stderr;
+      check "" "hidden" "other\n";
+      check "-v0 -v one.part:2" "first" "first\n";
+      check "-v one:2" "first" "first\nother\n";
+      check "-v2" "line\\nbreak" "line?break\nother\n";
+      check "-v2" (String.make 4097 'x') "[debug message truncated]\nother\n");
   it "should preserve check output across family evaluation modes" (fun () ->
       let source =
         "module sample where\n\

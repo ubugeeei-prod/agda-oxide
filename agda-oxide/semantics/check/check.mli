@@ -133,6 +133,10 @@ val from_syntax_serial :
 val declarations : t -> int
 (** Definitions published by the checked source, excluding its imports. *)
 
+val debug_messages : t -> string list
+(** Root module reflection messages selected by verbosity, in evaluation order.
+    This bounded trace is independent of warnings and import caching. *)
+
 val warnings : t -> diagnostic list
 (** The warnings that checking the source reported, in order, each named as Agda
     names it. They do not make the check fail: under [--warning=error] an

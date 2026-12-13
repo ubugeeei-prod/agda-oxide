@@ -116,6 +116,7 @@ let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
     Session.generalizables = [||];
     Session.generalizable_count = 0;
     Session.definitions = 0;
+    Session.debug_trace = ([], 0);
     Session.next_synonym_warning_id = -1;
     Session.section_count = 0;
     Session.next_copied_name = 0;
@@ -163,6 +164,7 @@ let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
 
 (* Definitions of the checked file itself, without its imports. *)
 let definitions session = session.Session.definitions
+let debug_messages session = List.rev (fst session.Session.debug_trace)
 
 (* Goals, as seen by a proof search. *)
 let goal_names goal = goal.Session.goal_ctx.names
@@ -239,6 +241,7 @@ end = struct
       Session.generalizables = Array.copy state.generalizables;
       Session.generalizable_count = state.generalizable_count;
       Session.definitions = state.definitions;
+      Session.debug_trace = ([], 0);
       Session.next_synonym_warning_id = state.next_synonym_warning_id;
       Session.section_count = state.section_count;
       Session.next_copied_name = state.next_copied_name;
@@ -303,7 +306,12 @@ end = struct
             | Session.Checked _ as state -> Some state)
           modules;
         let saved : session =
-          { session with Session.modules; Session.view = Interface.view () }
+          {
+            session with
+            Session.modules;
+            Session.view = Interface.view ();
+            Session.debug_trace = ([], 0);
+          }
         in
         Some (capture saved steps)
       with Failure _ | Invalid_argument _ | Out_of_memory | Stack_overflow ->
@@ -829,6 +837,7 @@ let check session ~load ?solve ?observe ?(library = No_library) ~path
     (file : Parse.t) =
   let tokens = Parse.tokens file in
   let name = root_name ~path file in
+  session.Session.debug_trace <- ([], 0);
   (match written_module_name file with
   | Some header when not (matches_file_name ~path name) ->
       raise

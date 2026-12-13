@@ -2,6 +2,8 @@
 
 ## Project coverage
 
+[Reflection verbosity](history/2026_12_14_reflection_verbosity/README.md) matches 50 Agda probes. Filtering 200 messages left median CPU time unchanged and raised peak RSS by 3.86%.
+
 [Pattern lambdas in later clauses](history/2026_12_14_pattern_lambda_clauses/README.md) preserve the source clause context in `Tactic.Solver.Ring.Core`.
 
 [New Cubical checks](history/2026_12_14_forced_index/README.md) bring the upstream inventory to 792 of 1,257 files.

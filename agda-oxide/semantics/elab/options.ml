@@ -156,6 +156,7 @@ type t = {
   warnings : Warnings.mode;
   (* Warnings about the options themselves, newest first. *)
   option_warnings : (Warnings.name * string) list;
+  verbosity : (string * int64) list;
   instance_search_depth : int;
   inversion_max_depth : int;
   termination_depth : int;
@@ -169,6 +170,7 @@ let default =
     cubical = None;
     warnings = Warnings.default;
     option_warnings = [];
+    verbosity = [];
     instance_search_depth = 500;
     (* Upstream's default, as [Core.default_max_inversion_depth]. *)
     inversion_max_depth = 50;
@@ -271,6 +273,46 @@ let backtracking_instance_search options =
 let instance_search_depth options = options.instance_search_depth
 let inversion_max_depth options = options.inversion_max_depth
 let termination_depth options = options.termination_depth
+
+(* Agda's parseVerboseKey splits on either punctuation mark and ignores
+   empty components. A query only needs the longest admitted key plus its
+   following separator, even for a very large reflected string. *)
+let verbosity_bytes = 1024
+
+let verbosity_key raw =
+  let limit = min verbosity_bytes (String.length raw) in
+  let key = Bytes.create limit in
+  let rec copy i n =
+    if i = String.length raw || n = limit then
+      let stop = if n > 0 && Bytes.get key (n - 1) = '.' then n - 1 else n in
+      Bytes.sub_string key 0 stop
+    else
+      match raw.[i] with
+      | ('.' | ':') when n = 0 || Bytes.get key (n - 1) = '.' -> copy (i + 1) n
+      | c ->
+          Bytes.set key n (if c = ':' then '.' else c);
+          copy (i + 1) (n + 1)
+  in
+  copy 0 0
+
+let has_verbosity options = options.verbosity <> []
+
+let verbose options namespace level =
+  if not (has_verbosity options) then level <= 1
+  else
+    let key = verbosity_key namespace in
+    let rec lookup best threshold = function
+      | [] -> Int64.of_int level <= threshold
+      | (prefix, value) :: rest ->
+          let n = String.length prefix in
+          if
+            n > best
+            && String.starts_with ~prefix key
+            && (n = 0 || n = String.length key || key.[n] = '.')
+          then lookup n value rest
+          else lookup best threshold rest
+    in
+    lookup (-1) 1L options.verbosity
 
 let enable_cubical variant options =
   { options with cubical = Some variant }
@@ -405,6 +447,47 @@ let take_argument options name argument =
       | _ -> { options with refused = ("--" ^ name) :: options.refused })
   | _ -> { options with refused = ("--" ^ name) :: options.refused }
 
+(* The upstream Int reader accepts signed decimal, octal and hexadecimal
+   levels in parentheses, but no plus sign, digit separators or binary. *)
+let verbosity_level text =
+  let rec unwrap i j =
+    if i < j && text.[i] = '(' && text.[j - 1] = ')' then unwrap (i + 1) (j - 1)
+    else
+      let value = String.sub text i (j - i) in
+      let first = if String.starts_with ~prefix:"-" value then 1 else 0 in
+      if
+        first = String.length value
+        || value.[first] = '+'
+        || String.contains value '_'
+        || String.length value > first + 1
+           && value.[first] = '0'
+           && String.contains "bBuU" value.[first + 1]
+      then None
+      else Int64.of_string_opt value
+  in
+  unwrap 0 (String.length text)
+
+let set_verbosity options raw =
+  let refuse () =
+    Ok { options with refused = "--verbose" :: options.refused }
+  in
+  if String.length raw > verbosity_bytes then refuse ()
+  else
+    let argument = verbosity_key raw in
+    let prefix, level =
+      match String.rindex_opt argument '.' with
+      | None -> ("", argument)
+      | Some i ->
+          ( String.sub argument 0 i,
+            String.sub argument (i + 1) (String.length argument - i - 1) )
+    in
+    match verbosity_level level with
+    | None -> Error "argument to verbose should be on the form x.y.z:N or N"
+    | Some level ->
+        let rest = List.remove_assoc prefix options.verbosity in
+        if List.length rest >= 64 then refuse ()
+        else Ok { options with verbosity = (prefix, level) :: rest }
+
 let rec words options = function
   | [] -> Ok options
   (* As in Agda's [getOpt], [--] ends the options; no word may follow. *)
@@ -441,11 +524,11 @@ let rec words options = function
           | _ -> (
               match (with_argument name, argument) with
               | Some _, Some argument ->
-                  words (take_argument options name argument) rest
+                  argument_words options name argument rest
               | Some _, None -> (
                   match rest with
                   | argument :: rest ->
-                      words (take_argument options name argument) rest
+                      argument_words options name argument rest
                   | [] ->
                       Error
                         ("Option error: option `--" ^ name
@@ -468,16 +551,23 @@ let rec words options = function
       let long = if word.[1] = 'W' then "warning" else "verbose" in
       let attached = String.sub word 2 (String.length word - 2) in
       match (attached, rest) with
-      | "", argument :: rest -> words (take_argument options long argument) rest
+      | "", argument :: rest -> argument_words options long argument rest
       | "", [] ->
           Error
             ("Option error: option `" ^ word ^ "' requires an argument "
             ^ Option.get (with_argument long))
-      | argument, rest -> words (take_argument options long argument) rest)
+      | argument, rest -> argument_words options long argument rest)
   (* A lone dash is no option, as in Agda's [getOpt]. *)
   | word :: _ when String.length word > 1 && word.[0] = '-' ->
       Error ("Unrecognized option: " ^ word)
   | word :: _ -> Error ("Bad option in pragma: " ^ word)
+
+and argument_words options name argument rest =
+  if name = "verbose" then
+    match set_verbosity options argument with
+    | Ok options -> words options rest
+    | Error _ as error -> error
+  else words (take_argument options name argument) rest
 
 let apply options pragma =
   match words { options with option_warnings = [] } pragma with

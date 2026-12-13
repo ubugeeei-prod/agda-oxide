@@ -236,6 +236,9 @@ type session = {
   mutable generalizables : generalizable array;
   mutable generalizable_count : int;
   mutable definitions : int;
+  (* Root debugPrint messages in reverse order and their storage charge.
+     Imported interfaces and their snapshots never publish this output. *)
+  mutable debug_trace : string list * int;
   (* Negative usage-warning identities keep synonyms distinct from globals. *)
   mutable next_synonym_warning_id : int;
   (* Modules entered so far, numbered so that two of one name differ. *)

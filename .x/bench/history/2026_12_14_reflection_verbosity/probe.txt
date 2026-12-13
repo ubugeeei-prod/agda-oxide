@@ -1,0 +1,34 @@
+module probe where
+open import Agda.Builtin.Reflection using (bindTC; debugPrint; strErr; unify; lit; nat)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Nat using (Nat)
+trigger0 : Nat
+trigger0 = unquote λ h → bindTC (debugPrint "tc.foo" 0 (strErr "PROBE-tc.foo:0" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger1 : Nat
+trigger1 = unquote λ h → bindTC (debugPrint "tc.foo" 1 (strErr "PROBE-tc.foo:1" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger2 : Nat
+trigger2 = unquote λ h → bindTC (debugPrint "tc.foo" 2 (strErr "PROBE-tc.foo:2" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger3 : Nat
+trigger3 = unquote λ h → bindTC (debugPrint "tc.foo" 3 (strErr "PROBE-tc.foo:3" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger4 : Nat
+trigger4 = unquote λ h → bindTC (debugPrint "tc.foobar" 2 (strErr "PROBE-tc.foobar:2" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger5 : Nat
+trigger5 = unquote λ h → bindTC (debugPrint "tc.foo.bar" 2 (strErr "PROBE-tc.foo.bar:2" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger6 : Nat
+trigger6 = unquote λ h → bindTC (debugPrint "tc" 2 (strErr "PROBE-tc:2" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger7 : Nat
+trigger7 = unquote λ h → bindTC (debugPrint "tc.xyz" 2 (strErr "PROBE-tc.xyz:2" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger8 : Nat
+trigger8 = unquote λ h → bindTC (debugPrint "tc" 3 (strErr "PROBE-tc:3" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger9 : Nat
+trigger9 = unquote λ h → bindTC (debugPrint "tc..foo" 2 (strErr "PROBE-tc..foo:2" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger10 : Nat
+trigger10 = unquote λ h → bindTC (debugPrint "misc" 1 (strErr "PROBE-misc:1" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger11 : Nat
+trigger11 = unquote λ h → bindTC (debugPrint "misc" 2 (strErr "PROBE-misc:2" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger12 : Nat
+trigger12 = unquote λ h → bindTC (debugPrint "allTactics.foo" 100 (strErr "PROBE-allTactics.foo:100" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger13 : Nat
+trigger13 = unquote λ h → bindTC (debugPrint "allTactics" 100 (strErr "PROBE-allTactics:100" ∷ [])) λ _ → unify h (lit (nat 1))
+trigger14 : Nat
+trigger14 = unquote λ h → bindTC (debugPrint "allTactics" 101 (strErr "PROBE-allTactics:101" ∷ [])) λ _ → unify h (lit (nat 1))

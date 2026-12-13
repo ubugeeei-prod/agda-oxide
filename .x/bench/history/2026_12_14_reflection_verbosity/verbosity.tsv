@@ -1,0 +1,51 @@
+flags	agda_exit	markers_or_option_error
+	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-misc:1
+-v0	0	PROBE-tc.foo:0
+-v tc.foo:1 -v tc:2	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foobar:2 PROBE-tc:2 PROBE-tc.xyz:2 PROBE-misc:1
+-v tc:2 -v tc.foo:1	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foobar:2 PROBE-tc:2 PROBE-tc.xyz:2 PROBE-misc:1
+-v tc.foo:3 -v tc.foo:0	0	PROBE-tc.foo:0 PROBE-misc:1
+-v allTactics:100	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-misc:1 PROBE-allTactics.foo:100 PROBE-allTactics:100
+-v tc..foo:2	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v0 -v tc:2	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foobar:2 PROBE-tc.foo.bar:2 PROBE-tc:2 PROBE-tc.xyz:2 PROBE-tc..foo:2
+-v tc:2 -v0	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foobar:2 PROBE-tc.foo.bar:2 PROBE-tc:2 PROBE-tc.xyz:2 PROBE-tc..foo:2
+-v tc:foo.3	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo:3 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:-1	0	PROBE-misc:1
+-v tc.foo:3:	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo:3 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:00	0	PROBE-tc.foo:0 PROBE-misc:1
+-v tc.foo:0x2	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:0O2	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:0x0	0	PROBE-tc.foo:0 PROBE-misc:1
+-v tc.foo:0o4	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo:3 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:0xA	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo:3 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:4611686018427387904	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo:3 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:0xffffffffffffffff	0	PROBE-misc:1
+--verbose=tc::foo.2	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+--verbose tc.foo:(-1)	0	PROBE-misc:1
+-vtc.foo:(0x2)	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:(3)	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo:3 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:2.5	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-misc:1
+-v tc.foo:02	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:2:3	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-misc:1
+-v tc.foo:0b10	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:1_0	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:0u2	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:+1	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:1e2	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:--1	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:--	42	argument to verbose should be on the form x.y.z:N or N
+-v=2	42	argument to verbose should be on the form x.y.z:N or N
+-v foo:	42	argument to verbose should be on the form x.y.z:N or N
+-v --safe	42	argument to verbose should be on the form x.y.z:N or N
+--verbose=	42	argument to verbose should be on the form x.y.z:N or N
+-v .:	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:-(2)	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:3x	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:-0x10	0	PROBE-misc:1
+-v tc.foo:0X3	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foo:3 PROBE-tc.foo.bar:2 PROBE-tc..foo:2 PROBE-misc:1
+-v tc.foo:0X	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:0o8	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:0e0	42	argument to verbose should be on the form x.y.z:N or N
+-v tc.foo:٠	42	argument to verbose should be on the form x.y.z:N or N
+-v :2	0	PROBE-tc.foo:0 PROBE-tc.foo:1 PROBE-tc.foo:2 PROBE-tc.foobar:2 PROBE-tc.foo.bar:2 PROBE-tc:2 PROBE-tc.xyz:2 PROBE-tc..foo:2 PROBE-misc:1 PROBE-misc:2
+-v	42	Option error: option `-v' requires an argument N
+--verbose	42	Option error: option `--verbose' requires an argument N
