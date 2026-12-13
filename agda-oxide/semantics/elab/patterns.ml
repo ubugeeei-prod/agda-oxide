@@ -328,9 +328,37 @@ let rec defined e (tree : Parse.expr Mixfix.tree) =
       Some (text e atom.first)
   | _ -> None
 
+(* An imported notation can retain the spelling of a different function.
+   Only the pending global captured at the syntax declaration can be defined. *)
+let pending_notation e (notation : notation) =
+  match (notation.target, Scope.find e.scope notation.target_name) with
+  | Global { id; _ }, Some { entity = Global { id = current; _ }; _ } ->
+      id = current && is_pending e id
+  | _ -> false
+
+let notation_patterns e token (notation : notation) arguments =
+  let holes = Array.of_list arguments in
+  List.map
+    (function
+      | Parse.Explicit, None, [], index ->
+          Core.tick e.core;
+          let tree = holes.(index) in
+          (match tree with
+          | Mixfix.Leaf atom -> (
+              let #(_, form) = argument_form atom in
+              match form with
+              | Parse.Braces _ | Parse.Double_braces _ ->
+                  fail e atom.first "a syntax hole expects an explicit pattern"
+              | _ -> ())
+          | _ -> ());
+          tree
+      | _ -> unsupported e token "binding or hidden notation in a clause head")
+    notation.plan
+
 let awaited e name =
   match Scope.find e.scope name with
   | Some { entity = Global { id; _ }; _ } -> is_pending e id
+  | Some { entity = Notation notation; _ } -> pending_notation e notation
   | _ -> false
 
 (* A clause head defines a function whose signature is waiting. When a name
@@ -438,7 +466,15 @@ let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
             after
       | _ when qualified_operator origin ->
           fail e origin.first "a clause cannot define a qualified name"
-      | _ -> Lhs_name (name, origin.first, arguments))
+      | _ -> (
+          match notation_entry e ctx name origin with
+          | Some { entity = Notation notation; _ }
+            when pending_notation e notation ->
+              let patterns =
+                notation_patterns e origin.first notation arguments
+              in
+              Lhs_name (notation.target_name, origin.first, patterns)
+          | _ -> Lhs_name (name, origin.first, arguments)))
   | Mixfix.Section (_, _, origin, _)
   | Mixfix.Section_ends (_, origin, _, _)
   | Mixfix.Section_holes (_, origin, _, _)

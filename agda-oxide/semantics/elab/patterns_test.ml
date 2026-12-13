@@ -4,6 +4,33 @@ open Source_cases
 
 let () =
   describe "patterns" @@ fun it ->
+  it "should define pending signatures through reordered syntax holes"
+    (fun () ->
+      accepts
+        {|infixr 0 step
+syntax step x q p = x ≡⟨ p ⟩ q
+step : {A : Set} (x : A) {y z : A} → y ≡ z → x ≡ y → x ≡ z
+x ≡⟨ refl ⟩ p = p
+proof : 1 ≡ 1
+proof = 1 ≡⟨ refl ⟩ refl
+|};
+      let first =
+        {|syntax choose x q p = x ⟨ p ⟩ q
+choose : ℕ → ℕ → Bool → ℕ
+x ⟨ true ⟩ y = x
+|}
+      in
+      accepts
+        (first
+       ^ "choose x y false = y\nproof : choose 1 2 false ≡ 2\nproof = refl\n");
+      rejects first "incomplete pattern matching";
+      rejects (first ^ "x ⟨ false ⟩ y = true\n") "Bool !=< Nat";
+      rejects
+        {|syntax choose x q p = x ⟨ p ⟩ q
+choose : ℕ → {n : ℕ} → Bool → ℕ
+x ⟨ _ ⟩ {n} = n
+|}
+        "a syntax hole expects an explicit pattern");
   it "should bind an ordinary operator part in the arguments of a pending head"
     (fun () ->
       let prefix = {|infix 4 _⊆_
