@@ -3629,6 +3629,109 @@ let () =
     in
     (names, transp)
   in
+  it "should demand only the image field of a checked Glue equivalence"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, transp = transport_fixture st in
+        let a = add st "A" set (datatype ()) in
+        complete st a [||] [||];
+        let sigma = add st "Pair" set (datatype ~record:true ()) in
+        let ctor =
+          add st "pair" set
+            (Term.Constructor
+               {
+                 Term.datatype = sigma;
+                 ordinal = 0;
+                 parameters = 0;
+                 fields = 2;
+                 index_fields = None;
+               })
+        in
+        let fst = add st "fst" set (function_ ()) in
+        let snd = add st "snd" set Term.Axiom in
+        complete st sigma [| ctor |] [| fst; snd |];
+        let equiv_fun = add st "forward" set (function_ ()) in
+        let kit = { Term.equiv_fun; fst; snd; proof = fst } in
+        let tree =
+          Term.Bind (Term.Bind (Term.Body (Term.Proj (Term.Var 0, 0, fst))))
+        in
+        install st fst tree;
+        let field = Term.global st fst in
+        let forward slot =
+          let body =
+            Term.App (Term.App (Term.Def fst, Term.Var 2), Term.Var slot)
+          in
+          Term.Bind
+            (Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Body body)))))
+        in
+        install st equiv_fun (forward 0);
+        let b = Term.explicit "x" in
+        let lam x = Term.Lam (b, x) in
+        let pair x y = Term.App (Term.App (Term.Con ctor, x), y) in
+        (* Mark the forward image with the source point and the chosen centre
+         with the target point. Both must survive closing the line. *)
+        let marked = pair (Term.Var 0) (Term.Var 2) in
+        let proof = lam (pair (pair marked set) set) in
+        let equiv =
+          Eval.eval st
+            [ Term.VRigid (0, []) ]
+            (lam (pair (lam marked) (pair proof set)))
+        in
+        let delay = add st "delay" set (function_ ()) in
+        install st delay (Term.Bind (Term.Body (Term.Var 0)));
+        let side =
+          Eval.eval st [] (lam (Term.App (Term.Def delay, Term.Def a)))
+        in
+        let base = Term.VRigid (1, []) in
+        let tag x point = Term.VCon (ctor, [ Term.VDef (point, []); x ]) in
+        let expected =
+          tag (tag base names.endpoints.zero) names.endpoints.one
+        in
+        let run st side =
+          let before = Term.remaining_steps st in
+          assert_eq ~expected
+            (Eval.transport_glue st transp names 0 kit Term.zero_level
+               Term.zero_level
+               (Term.VDef (a, []))
+               side equiv base);
+          equal_int ~expected:0 (Term.depth st);
+          before - Term.remaining_steps st
+        in
+        let ordinary = run st side in
+        field.call_plan <- Term.compile_call tree;
+        let reduced = run st side in
+        let simple = Eval.eval st [] (lam (Term.Def a)) in
+        equal_int ~expected:reduced (run st simple);
+        require (reduced < ordinary) "evaluated an unused type line";
+        let limited = Term.fork st ~fuel:(reduced - 1) in
+        raises ~expected:"image step limit"
+          ~matches:(function
+            | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+          (fun () -> ignore (run limited side));
+        let fallback () =
+          assert_eq ~expected:Term.Ordinary_call
+            (Eval.glue_image_field st equiv_fun)
+        in
+        Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+          fallback;
+        st.call_inference <- Term.Lossy;
+        fallback ();
+        st.call_inference <- Term.Unique;
+        field.sealed <- true;
+        fallback ();
+        field.sealed <- false;
+        install st equiv_fun (Term.Bind (forward 0));
+        fallback ();
+        install st equiv_fun (forward 1);
+        fallback ();
+        install st equiv_fun (forward 0);
+        install st fst (Term.Bind (Term.Bind (Term.Body (Term.Var 1))));
+        fallback ()
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+
   it "should keep only in-scope family calls in a lossy signature" (fun () ->
       let st = Term.create () in
       let id = add st "constant" set (function_ ()) in
@@ -4022,6 +4125,43 @@ let () =
     in
     (id, call, Term.Def names.endpoints.zero, Term.Def names.endpoints.one)
   in
+  it "should open only a captured path lambda at the fresh coordinate"
+    (fun () ->
+      let st = Term.create () in
+      let path_elim, call, zero, one = path_fixture st in
+      st.faces <- { st.faces with path_elim };
+      let b = Term.explicit "i" in
+      let path = Eval.eval st [] (Term.Lam (b, Term.Var 0)) in
+      let wrap env slot at =
+        Term.VLam
+          (b, { Term.env; body = call set set zero one (Term.Var slot) at })
+      in
+      let point = Term.Var 0 in
+      let family = wrap [ Term.VRigid (8, []); path ] 2 point in
+      let inner = Eval.interior_family st family in
+      require (inner == path) "lost the captured path";
+      let fresh = Term.VRigid (9, []) in
+      assert_eq
+        ~expected:(Eval.apply st family fresh)
+        (Eval.apply st inner fresh);
+      let keep f =
+        require (Eval.interior_family st f == f) "discarded a path wrapper"
+      in
+      keep (wrap [ path ] 1 zero);
+      keep (wrap [ path ] 0 point);
+      keep (wrap [ Term.VFlex (Term.fresh_meta st, []) ] 1 point);
+      keep (wrap [ fresh ] 1 point);
+      let captures = List.init 32 (fun _ -> path) in
+      require (Eval.interior_family st (wrap captures 32 point) == path)
+        "missed the last bounded slot";
+      keep (wrap (path :: captures) 33 point);
+      Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+        (fun () -> keep family);
+      (Term.global st path_elim).sealed <- true;
+      keep family;
+      (Term.global st path_elim).sealed <- false;
+      st.faces <- { st.faces with path_elim = -1 };
+      keep family);
   it "should skip a path point only when the family ignores it" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
@@ -4226,6 +4366,18 @@ let () =
         let ty = Term.VDef (a, []) in
         let named = Term.VDef (family_id, [ Term.EApp ty ]) in
         let lambda = Term.VLam (binder, { Term.env = [ ty ]; body }) in
+        let path_elim = add st "apply" set (Term.Primitive Term.Path_apply) in
+        st.faces <- { st.faces with path = path_elim; path_elim };
+        let endpoint = Term.App (Term.Def record, Term.Def a) in
+        let wrapped =
+          let body =
+            List.fold_left
+              (fun fn x -> Term.App (fn, x))
+              (Term.Def path_elim)
+              [ set; set; endpoint; endpoint; Term.Var 1; Term.Var 0 ]
+          in
+          Term.VLam (binder, { Term.env = [ lambda ]; body })
+        in
         let level =
           Eval.eval st [] (Term.Lam (binder, Term.Def Term.level_zero))
         in
@@ -4264,7 +4416,7 @@ let () =
             in
             assert_eq ~expected:value captured;
             equal_int ~expected:0 (Term.depth st))
-          [ lambda; named ];
+          [ lambda; named; wrapped ];
         let limited = Term.fork st ~fuel:0 in
         raises ~expected:"transport budget"
           ~matches:(function
@@ -4284,7 +4436,8 @@ let () =
         in
         Term.activate_rewrite_rules st [ rule ];
         assert_eq ~expected:base (move st lambda zero);
-        assert_eq ~expected:base (move st named zero)
+        assert_eq ~expected:base (move st named zero);
+        assert_eq ~expected:base (move st wrapped zero)
       in
       List.iter check
         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);

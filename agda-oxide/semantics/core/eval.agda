@@ -398,6 +398,14 @@ module FieldCall {V R : Set} (finish : V → List V → R) where
   saturated [] first record-value = refl
   saturated (x ∷ xs) first record-value = saturated xs x record-value
 
+  -- The equivalence projection consumes its parameters and the record.
+  -- Its result is applied to the transported element, even if that blocks.
+  image : ∀ params env equiv element →
+    ordinary (suc (size params)) env (params ++ (equiv ∷ element ∷ [])) ≡
+      just (finish equiv (element ∷ []))
+  image [] env equiv element = refl
+  image (x ∷ xs) env equiv element = image xs (x ∷ env) equiv element
+
 -- A generated eta body forwards one telescope to the two helpers.
 -- The second helper may have a type depending on the first result.
 -- A further projection is the continuation of the selected field.
@@ -2325,6 +2333,16 @@ module PathEndpoints (V : Set) (Γ : ℕ → FaceSystems.Position → V) where
     val (app x y (plam k b) (var m)) ρ ≡ val (app x′ y′ (plam k b) (var m)) ρ
   body-demand x y x′ y′ k b m w w′ =
     same-reduct {app x y (plam k b) (var m)} {app x′ y′ (plam k b) (var m)} w w′ refl
+
+  -- The opening of a checked path wrapper and a direct opening of its
+  -- captured body may choose different fresh names for the same point.
+  -- Only the body needs to admit substitution of the second name.
+  open-captured : ∀ x y k b m n → WF (app x y (plam k b) (var m)) →
+    Free (var n) b → ∀ ρ → ρ m ≡ ρ n →
+    val (red (app x y (plam k b) (var m))) ρ ≡ val (sub k (var n) b) ρ
+  open-captured x y k b m n w f ρ point =
+    trans (red-sound (app x y (plam k b) (var m)) w ρ)
+      (trans (cong (line (plam k b) ρ) point) (sym (sub-val k (var n) b ρ f)))
 
   -- An endpoint.
   data End : Set where

@@ -774,6 +774,34 @@ let term_slots depth body =
 
 let closure_slots body = term_slots 1 body
 
+(* Only the fresh rigid opening of [λ i → pathApply ℓ A x y p i]
+   can use the captured lambda [p] directly. Bound its own captures
+   without visiting the endpoints. Keep the wrapper in any stuck spine. *)
+let interior_family st family =
+  match family with
+  | Term.VLam
+      ( _,
+        {
+          Term.env;
+          body =
+            Term.App
+              ( Term.App
+                  ( Term.App
+                      (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _),
+                    Term.Var slot ),
+                Term.Var 0 );
+        } )
+    when id >= 0 && id < st.Term.global_count && id = st.faces.path_elim
+         && slot > 0 && slot <= 32 && st.operand_capture = None
+         && (not (rewriting_active st))
+         && (not st.globals.(id).Term.sealed)
+         && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply
+    -> (
+      match Term.lookup env (slot - 1) with
+      | Term.VLam _ as path -> path
+      | _ -> family)
+  | _ -> family
+
 (* An applied record has no head reduction for transport. Follow only
    plain binders up to the fresh point, without inspecting any operand.
    A later projection still opens the original family. *)
@@ -1046,6 +1074,26 @@ let rec pending_field st count = function
              && tree == plan.after_first && not global.sealed ->
           call
       | _ -> Term.Ordinary_call)
+  | _ -> Term.Ordinary_call
+
+(* The checked equivalence function can itself be a projection applied
+   to its fifth binder. Its parameter terms may mention all five inputs,
+   but a saturated field body reads only the record. *)
+let glue_image_field st id =
+  let global = Term.global st id in
+  let rec binders n tree =
+    match tree with
+    | Term.Bind next when n > 0 -> binders (n - 1) next
+    | Term.Body (Term.App (parameters, Term.Var 0)) when n = 0 ->
+        pending_field st 0 parameters
+    | _ -> Term.Ordinary_call
+  in
+  match global.Term.definition with
+  | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+    when st.call_inference = Term.Unique
+         && st.operand_capture = None && (not global.sealed)
+         && not (rewriting_active st) ->
+      binders 5 tree
   | _ -> Term.Ordinary_call
 
 (* If f 0 (suc m) p returns a constructor and f (suc n) (suc m) p
@@ -2615,6 +2663,14 @@ and uniform_face st names size body =
   in
   visit body
 
+(* A projection body returns before its field takes any surplus arguments. *)
+and project_field_call st record field projection =
+  Term.enter st;
+  Term.tick st;
+  let value = project st record field projection in
+  st.depth <- st.depth - 1;
+  value
+
 (* On the glue face the equivalence maps the partial type to the base. *)
 and glue_image st equiv_fun la lt base family equiv element =
   let at side = apply st side (Term.VDef (Term.erased, [])) in
@@ -2760,7 +2816,7 @@ and transport st id names level family face base rest arguments =
   match interval_endpoint st face with
   | Some Term.Interval_one -> apply_all st base rest
   | _ -> (
-      match force st family with
+      match interior_family st (force st family) with
       | family
         when st.operand_capture = None
              && (not (rewriting_active st))
@@ -3084,12 +3140,26 @@ and transport_glue st id names size kit la lt a side equiv base =
   let one = Term.VDef (names.endpoints.one, []) in
   let levels = line la and types = line a and equivalences = line equiv in
   let image =
-    glue_image st kit.Term.equiv_fun (apply st levels zero)
-      (apply st (line lt) zero)
-      (apply st types zero)
-      (apply st (line side) zero)
-      (apply st equivalences zero)
-      base
+    match glue_image_field st kit.Term.equiv_fun with
+    | Term.Field_call plan ->
+        (* The base line is still needed for the move. Only the source
+           equivalence and element are demanded by its image. *)
+        let e =
+          apply st (apply st equivalences zero) (Term.VDef (Term.erased, []))
+        in
+        Term.enter st;
+        Term.tick st;
+        let f = project_field_call st e plan.field plan.projection in
+        let image = apply st f base in
+        st.depth <- st.depth - 1;
+        image
+    | _ ->
+        glue_image st kit.Term.equiv_fun (apply st levels zero)
+          (apply st (line lt) zero)
+          (apply st types zero)
+          (apply st (line side) zero)
+          (apply st equivalences zero)
+          base
   in
   let transported = apply_global st id [ levels; types; zero; image ] in
   let final =
@@ -3975,10 +4045,7 @@ and case_body st body env arguments =
              depth. Only the resumed body ticks. Release its depth before
              applying any arguments of the projected function. *)
           field_parameters st env body;
-          Term.enter st;
-          Term.tick st;
-          let value = project st record plan.field plan.projection in
-          st.depth <- st.depth - 1;
+          let value = project_field_call st record plan.field plan.projection in
           apply_all st value rest
       | _ -> apply_all st (eval st env body) arguments)
   | _ -> apply_all st (eval st env body) arguments
