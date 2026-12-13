@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Square parameters](history/2026_12_13_assoc_list/README.md)
+checks 394 upstream sources including association lists and free commutative monoids.
+
 [Shared evaluation across checking modes](history/2026_12_13_common_evaluation/README.md)
 compares the default evaluator on 171 Cubical roots and two standard library controls.
 

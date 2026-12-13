@@ -160,6 +160,7 @@ and core_check e ctx term expected =
              of the datatype the expected function type ends in. *)
           let info = constructor_of e constructor in
           let rec result level type_ =
+            Core.tick e.core;
             match Core.force e.core type_ with
             | VPi (_, _, closure) ->
                 result (level + 1)
@@ -168,14 +169,9 @@ and core_check e ctx term expected =
                 Some (take info.parameters (arguments_of_spine spine))
             | path when Ids.mem e.session.higher_inductive info.datatype -> (
                 match path_type e path with
-                | Some (_, family, _, _) -> (
-                    match
-                      Core.force e.core
-                        (Core.apply e.core family (VRigid (level, [])))
-                    with
-                    | VDef (data, spine) when data = info.datatype ->
-                        Some (take info.parameters (arguments_of_spine spine))
-                    | _ -> None)
+                | Some (_, family, _, _) ->
+                    result (level + 1)
+                      (Core.apply e.core family (VRigid (level, [])))
                 | None -> None)
             | _ -> None
           in

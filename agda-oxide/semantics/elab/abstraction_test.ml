@@ -153,6 +153,29 @@ proof ℓ n P A with n
 ... | zero = 0
 ... | suc m = m
 |});
+  it "should recover constructor parameters beneath both paths of a square"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source face =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+data D (A : Set) : Set where
+  base : A → D A
+  squash : (x y : D A) (p q : x ≡ y) → p ≡ q
+module _ {A : Set}
+         (pick : ((x y : D A) (p q : x ≡ y) → |}
+        ^ face
+        ^ {|) → Bool)
+         (T : Bool → Set) (t : T (pick squash)) where
+  f : Bool → T (pick squash)
+  f b with b
+  ... | true = t
+  ... | false = t
+|}
+      in
+      accepts ~bare:true ~options (source "p ≡ q");
+      rejects ~bare:true ~options (source "q ≡ p") "!=<");
   it "should ensure that an abstraction that breaks a type is rejected"
     (fun () ->
       rejects
