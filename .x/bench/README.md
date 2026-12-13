@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Lattices, finite sets and Kan extensions](history/2026_12_13_lattices/README.md)
+bring upstream Cubical to 694 confirmed modules.
+
 [Four more libraries](history/2026_12_13_library_inputs/README.md) add
 1,439 inputs and bring the cumulative count to 1,322 of 9,424 files.
 

@@ -76,9 +76,8 @@ The [last full upstream run](../.x/bench/history/2026_12_13_package_coverage_014
 accepted 373 of 1,257 modules, up from 323. Those 373 and 104 more
 passed the [follow-up check](../.x/bench/history/2026_12_13_recursive_fin/README.md).
 The full run still had 527 resource limits and ten timeouts.
-The [cumulative upstream list](../.x/bench/history/2026_12_13_index_transport/README.md)
-now includes the winding number tests in Data.Equality.S1 and the
-category and functor definitions that import them. See the
+The [cumulative upstream list](../.x/bench/history/2026_12_13_lattices/README.md)
+includes lattices, finite sets, graphs and presheaf Kan extensions. See the
 [package table](../README.md#pinned-package-coverage) for the latest counts.
 [Individual checks](../.x/bench/history/2026_12_13_abgroup_readback/README.md#independent-checks)
 of Algebra.AbGroup.Base, Instances.DirectProduct and Instances.Hom
