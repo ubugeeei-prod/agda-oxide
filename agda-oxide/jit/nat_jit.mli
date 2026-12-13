@@ -15,8 +15,8 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     Results can feed subsequent calls and arithmetic. A zero/successor
     recurrence may use its predecessor result in an expression when every other
     argument is fixed across recursive calls. Its base case may call other
-    recursive helpers within the same limits. Loop state is limited to
-    63 arguments. Compilation failures are errors. *)
+    recursive helpers within the same limits. Loop state is limited to 63
+    arguments. Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path
