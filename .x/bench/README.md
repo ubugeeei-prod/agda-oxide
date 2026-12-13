@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Congruence endpoints](history/2026_12_14_congruence_endpoints/README.md) let logrel-mltt check its weakening and substitution laws. The control used 0.25% more instructions.
+
 [Pointwise equality endpoints](history/2026_12_14_pointwise_endpoints/README.md) can wait for another proof before pattern matching. The control used 2.46% more instructions.
 
 [Overloaded pattern synonyms](history/2026_12_14_synonym_constructor/README.md) can wait for a dependent result. The control stayed at 0.05 seconds.

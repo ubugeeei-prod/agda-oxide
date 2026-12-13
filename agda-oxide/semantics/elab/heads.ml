@@ -1657,6 +1657,33 @@ let check_application ~check ~apply e ctx token term type_
           (Core.apply e.core family point)
     | _ -> false
   in
+  (* In [cong f (trans p q)] comparing [f x ≡ f y] with the goal
+     can fix the endpoints needed inside [p]. Check [f] and continue
+     planning through [{x y} → x ≡ y → f x ≡ f y]. *)
+  let congruence (closure : Core.closure) rest =
+    let equality id = function
+      | Core.App (Core.App (Core.Def head, _), _) -> head = id
+      | _ -> false
+    in
+    match (expected, rest, closure.body) with
+    | ( Core.VDef (id, _),
+        [ { Operators.arg_visibility = Core.Explicit; _ } ],
+        Core.Pi
+          ( { visibility = Core.Implicit; _ },
+            _,
+            Core.Pi
+              ( { visibility = Core.Implicit; _ },
+                _,
+                Core.Pi
+                  ( { visibility = Core.Explicit; _ },
+                    Core.App (Core.App (input, Core.Var 1), Core.Var 0),
+                    Core.App
+                      ( Core.App (output, Core.App (Core.Var 3, Core.Var 2)),
+                        Core.App (Core.Var 3, Core.Var 1) ) ) ) ) ) ->
+        equality id input && equality id output
+        && Session.builtin e "EQUALITY" = Some id
+    | _ -> false
+  in
   let rec plan term applied_family defer_functions type_
       (arguments : Operators.argument list) operands =
     match (Core.force e.core type_, arguments) with
@@ -1789,6 +1816,7 @@ let check_application ~check ~apply e ctx token term type_
            && (not binder.irrelevant)
            && ((returns_clauses arg_tree && unknown_domain ctx.level domain)
               || unknown_result ~through_explicit:false ctx.level domain
+              || ((not binder.erased) && congruence closure rest)
               || List.exists has_lambda rest
                  && unknown_result ~through_explicit:true ctx.level domain) ->
         (* In [cong pad p], the result can choose the constructor of
@@ -1834,6 +1862,13 @@ let check_application ~check ~apply e ctx token term type_
               [@nontail]
           | `Clauses | `Other ->
               plan term applied_family defer_functions result rest operands)
+        else if (not binder.erased) && congruence closure rest then
+          let arg = check e ctx argument domain in
+          let result =
+            Core.instantiate e.core closure (Session.eval e ctx arg)
+          in
+          plan term applied_family defer_functions result rest
+            (Ready arg :: operands)
         else in_order term operands type_ arguments
     | ( Core.VPi (binder, domain, closure),
         ([] | { Operators.arg_visibility = Core.Explicit; _ } :: _) )

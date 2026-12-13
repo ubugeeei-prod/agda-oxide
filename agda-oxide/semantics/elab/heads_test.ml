@@ -3,6 +3,75 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "heads" @@ fun it ->
+  it "should map equality endpoints before checking the transitivity proof"
+    (fun () ->
+      let prefix =
+        {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Wk : Set where
+  id : Wk
+  step : Wk → Wk
+wkVar : Wk → Nat → Nat
+wkVar id x = x
+wkVar (step ρ) x = suc (wkVar ρ x)
+data T : Set where
+  var : Nat → T
+  c : T
+wk : Wk → T → T
+wk ρ (var x) = var (wkVar ρ x)
+wk ρ c = c
+Sub : Set
+Sub = Nat → T
+subst : Sub → T → T
+subst σ (var x) = σ x
+subst σ c = c
+cmp : Sub → Wk → Sub
+cmp σ ρ x = σ (wkVar ρ x)
+subwk : {σ : Sub} {ρ : Wk} (t : T) → subst σ (wk ρ t) ≡ subst (cmp σ ρ) t
+subwk (var x) = refl
+subwk c = refl
+single : T → Sub
+single u zero = u
+single u (suc n) = var n
+substId : (t : T) → subst var t ≡ t
+substId (var n) = refl
+substId c = refl
+data Box : Set where
+  box : T → Box
+trans : {x y z : T} → x ≡ y → y ≡ z → x ≡ z
+trans refl e = e
+cong : {A B : Set} (f : A → B) {a b : A} → a ≡ b → f a ≡ f b
+cong f refl = refl
+|}
+      in
+      let source ?(result = "t") ?(proof = "substId t") f =
+        prefix
+        ^ Printf.sprintf
+            {|
+example : (u t : T) → box (subst (single u) (wk (step id) t)) ≡ box %s
+example u t = cong %s (trans (subwk t) (%s))
+|}
+            result f proof
+      in
+      accepts ~bare:true (source "box");
+      accepts ~bare:true (source "(λ x → box x)");
+      accepts ~bare:true (source "(let g = box in g)");
+      rejects ~bare:true (source ~result:"u" "box") "!=<";
+      rejects ~bare:true (source ~proof:"substId u" "box") "!=<";
+      rejects ~bare:true (source ~proof:"_" "box") "unsolved metavariable";
+      rejects ~bare:true
+        (prefix
+       ^ {|
+k : T → Box
+k _ = box c
+example : (u t : T) → box c ≡ box c
+example u t = cong k (trans (subwk t) (substId t))
+|}
+        )
+        "!=<");
   it "should infer an indexed motive before checking the path operands"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
