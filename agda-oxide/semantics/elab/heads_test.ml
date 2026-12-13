@@ -4,6 +4,39 @@ open Source_cases
 
 let () =
   describe "heads" @@ fun it ->
+  it "should learn a hidden binder's instance fields from the final map"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source test =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+data Tag : Set where
+  fn other : Tag
+instance
+  selected : Tag
+  selected = fn
+El : Tag → Set
+El fn = Nat → Nat
+El other = Nat → Nat
+pick : {{t : Tag}} → El t
+pick {{fn}} = suc
+pick {{other}} = suc
+record Source : Set where
+  field {{choice}} : Tag
+wrap : {Z : Set} → ({z : Z} → Nat) → (k : Z → Nat) → (z : Z) → k z ≡ k z
+wrap h k z = refl
+|}
+        ^ test
+      in
+      let test body =
+        source ("test : (z : Nat) → z ≡ z\ntest = " ^ body ^ "\n")
+      in
+      accepts ~bare:true ~options (test "wrap (pick 2) (λ x → x)");
+      rejects ~bare:true ~options (test "wrap (pick suc) (λ x → x)") "!=<";
+      rejects ~bare:true ~options (test "wrap (pick 2) (λ x → suc x)") "!=<";
+      rejects ~bare:true ~options
+        (source "test : (z : Source) → 0 ≡ 0\ntest = wrap (pick 2) (λ x → 0)\n")
+        "is not a function type");
   it "should infer the middle universe after hidden arguments in a chain"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

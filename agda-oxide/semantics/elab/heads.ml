@@ -1327,6 +1327,30 @@ let check_application ~check ~apply e ctx token term type_
         family >= 0 && relation Explicit ctx.level producer = family
     | _ -> false
   in
+  (* In [whisker (proof p x) f], the proof is checked under an inserted
+     [{z : Z}]. Instance search must wait while [Z] could be a record
+     with instance fields. The independent map [f : (z : Z) → ...] and
+     the result can give that binder its type before we open the proof. *)
+  let supplies_hidden_input operands producer =
+    match (operands, producer) with
+    | ( Waiting
+          ( {
+              arg_tree = Mixfix.Leaf { form = Parse.Paren _; _ };
+              arg_checker = None;
+              arg_binders = [];
+              _;
+            },
+            VPi ({ visibility = Implicit; _ }, hidden, _),
+            false,
+            false )
+        :: _,
+        VPi ({ visibility = Explicit; _ }, input, _) ) -> (
+        match (Core.force e.core hidden, Core.force e.core input) with
+        | VFlex (a, _), VFlex (b, _) when a = b ->
+            Core.convertible e.core ctx.level hidden input
+        | _ -> false)
+    | _ -> false
+  in
   (* In a congruence the lambda takes an element of the path's
      carrier. A projection of that element can itself be a path.
      Compare at a fresh point without solving the unknown domain. *)
@@ -1382,6 +1406,16 @@ let check_application ~check ~apply e ctx token term type_
         let result = instantiate_pi e next (eval e ctx path) in
         plan term applied_family defer_functions result rest
           (Ready path :: Ready motive :: operands)
+    | VPi (binder, domain, closure), [ argument ]
+      when binder.visibility = Explicit
+           && (not (binder.irrelevant || binder.erased))
+           && argument.arg_visibility = Explicit
+           && argument.arg_name = None && argument.arg_binders = []
+           && argument.arg_checker = None
+           && operand argument
+           && supplies_hidden_input operands domain ->
+        check_final term applied_family defer_functions operands argument domain
+          closure
     | VPi (binder, domain, closure), argument :: rest
       when binder.visibility = argument.arg_visibility
            && (match argument.arg_name with
@@ -1414,10 +1448,8 @@ let check_application ~check ~apply e ctx token term type_
                  && lookup ctx (text e first) >= 0) ->
         (* The final name can determine the domains of earlier functions
            even when the result type depends on its value. *)
-        let argument = check e ctx argument domain in
-        let result = Core.instantiate e.core closure (eval e ctx argument) in
-        plan term applied_family defer_functions result []
-          (Ready argument :: operands)
+        check_final term applied_family defer_functions operands argument domain
+          closure
     | ( VPi (binder, domain, closure),
         ({
            arg_visibility = Explicit;
@@ -1565,6 +1597,12 @@ let check_application ~check ~apply e ctx token term type_
         in
         plan term applied_family defer_functions result rest []
     | _ -> in_order term operands type_ arguments
+  and check_final term applied_family defer_functions operands argument domain
+      closure =
+    let argument = check e ctx argument domain in
+    let result = Core.instantiate e.core closure (eval e ctx argument) in
+    plan term applied_family defer_functions result []
+      (Ready argument :: operands)
   in
   plan term false false type_ arguments []
 
