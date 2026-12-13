@@ -681,8 +681,8 @@ and check_lambda ?continuation ?(shared = None) e ctx token names body expected
             let term =
               match pattern with
               | None ->
-                  check_lambda ?continuation ~shared e inner token rest body
-                    expected
+                  check_lambda_tail ?continuation ~shared e inner token rest
+                    body expected
               | Some pattern ->
                   if irrelevant || binder.irrelevant then
                     unsupported e name
@@ -742,44 +742,40 @@ and check_lambda ?continuation ?(shared = None) e ctx token names body expected
           in
           let target = Core.apply e.core family (VRigid (ctx.level, [])) in
           let body =
-            match rest with
-            | [ (name, _, Explicit, None, false, false, None, None) ]
-              when Option.is_none continuation
-                   &&
-                   match Core.force e.core target with
-                   | VFlex _ -> true
-                   | _ -> false ->
-                (* Check [λ i j → t] like [λ i → λ j → t] after opening
-                   a path at i. Until another operand fixes the family,
-                   the last untyped binder could open a second path. *)
-                let binding : Parse.binding =
-                  {
-                    visibility = Explicit;
-                    names = [ name ];
-                    type_ = None;
-                    irrelevant = false;
-                    erasure = None;
-                    tactic = None;
-                    pattern = None;
-                    local = None;
-                  }
-                in
-                let tail : Parse.expr =
-                  {
-                    first = name;
-                    last = body.last;
-                    form = Lambda ([ binding ], body);
-                  }
-                in
-                postpone_lambda e inner tail target
-            | _ ->
-                check_lambda ?continuation ~shared e inner token rest body
-                  target
+            check_lambda_tail ?continuation ~shared e inner token rest body
+              target
           in
           path_boundary e ctx name family body x y;
           Lam (binder, body)
       | other ->
           fail e name ("a lambda cannot have the type " ^ show e ctx other))
+
+and check_lambda_tail ?continuation ~shared e inner token rest body target =
+  match rest with
+  | [ (name, _, Explicit, None, false, false, None, None) ]
+    when Options.cubical e.options <> `None
+         && Option.is_none continuation
+         && match Core.force e.core target with VFlex _ -> true | _ -> false ->
+      (* Check [λ i j → t] like [λ i → λ j → t]. A later
+         operand may determine whether j opens a path or
+         an ordinary function. *)
+      let binding : Parse.binding =
+        {
+          visibility = Explicit;
+          names = [ name ];
+          type_ = None;
+          irrelevant = false;
+          erasure = None;
+          tactic = None;
+          pattern = None;
+          local = None;
+        }
+      in
+      let tail : Parse.expr =
+        { first = name; last = body.last; form = Lambda ([ binding ], body) }
+      in
+      postpone_lambda e inner tail target
+  | _ -> check_lambda ?continuation ~shared e inner token rest body target
 
 (* A binder's written type is checked in compile-time mode. *)
 and annotation_type e ctx annotation =

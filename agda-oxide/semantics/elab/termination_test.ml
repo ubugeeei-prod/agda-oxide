@@ -128,6 +128,51 @@ go (edge (suc m) (suc n) i) = go (edge |}
         [
           "(suc m) (suc n) i"; "n m i"; "m n (primINeg i)"; "m (suc (suc n)) i";
         ]);
+  it "should check descent through a function returning a path" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source argument =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+module _ (S : Set) (s : S) (step : Nat → S) where
+  data D : Set where
+    pt : D
+    hub : {x y : D} → (p : S → x ≡ y) → x ≡ y
+  rec : D → Nat
+  rec pt = zero
+  rec (hub p i) = rec (|}
+        ^ argument ^ ")\n"
+      in
+      accepts ~bare:true ~options (source "p s i");
+      accepts ~bare:true ~options (source "p (step (rec (p s i))) i");
+      List.iter
+        (fun argument ->
+          rejects ~bare:true ~options (source argument)
+            "termination checking failed for rec")
+        [ "hub p i"; "hub (λ _ → hub p) i"; "p (step (rec (hub p i))) i" ]);
+  it "should retain a path field through a local function" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source argument =
+        {|open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+open import Agda.Primitive.Cubical
+
+module _ (S : Set) (s : S) where
+  data D : Set where
+    pt : D
+    hub : {x y : D} → (p : S → x ≡ y) → x ≡ y
+
+  rec : D → Nat
+  rec pt = zero
+  rec (hub p i) = local i
+    where
+    local : (j : I) → Nat
+    local j = rec (|}
+        ^ argument ^ ")\n"
+      in
+      accepts ~bare:true ~options (source "p s j");
+      rejects ~bare:true ~options (source "hub p j")
+        "termination checking failed");
   it "should require structural descent after an interval pattern" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source base step =

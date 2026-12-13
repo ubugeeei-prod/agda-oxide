@@ -436,8 +436,17 @@ let structural_parameters e type_ =
     match Core.force core type_ with
     | VPi (_, _, closure) ->
         target (level + 1) (Core.instantiate core closure (VRigid (level, [])))
-    | VDef (id, _) as type_ ->
-        datatype_of e id <> None || Option.is_some (Sizes.size_type e type_)
+    | VDef (id, _) as type_ -> (
+        (* Agda's setMasks uses telViewPath on each argument type.
+           A function returning a path can therefore carry a structural
+           argument through a lifted local definition. *)
+        match path_type e type_ with
+        | Some (_, family, _, _) ->
+            Core.tick core;
+            target (level + 1) (Core.apply core family (VRigid (level, [])))
+        | None ->
+            datatype_of e id <> None || Option.is_some (Sizes.size_type e type_)
+        )
     | _ -> false
   in
   let rec telescope level type_ =
@@ -1109,11 +1118,26 @@ let check e group =
             else opaque
         | _ -> opaque)
     | _ -> opaque
-  (* The path and both possible endpoints must descend through one
-     real split. Distinguish an ordinary argument of a path-valued
-     field from a previously applied interval. *)
+  (* Distinguish an ordinary argument of a path-valued field from
+     a previously applied interval. *)
   and path_field env syntax x y path =
+    (* In [p s i], [p s] must be a direct application of the
+       original variable. Calls in [s] are still scanned separately. *)
+    let direct p =
+      match syntax with
+      | App (Var index, _) -> (
+          match List.nth env index with VRigid (k, []) -> k = p | _ -> false)
+      | _ -> false
+    in
     match (x, y, path) with
+    | VRigid (_, []), VRigid (_, []), VRigid (p, ([ EApp _ ] as spine))
+      when direct p ->
+        (* Agda's compareTerm' treats a variable followed by ordinary
+           and interval applications as that variable. A lifted helper
+           can pass [p s i] through without seeing the caller's split.
+           The two applications add no descent. Only the caller's
+           constructor pattern can make the field strictly smaller. *)
+        VRigid (p, EApp opaque :: spine)
     | VRigid (a, []), VRigid (b, []), VRigid (p, spine)
       when List.for_all
              (fun elimination ->
@@ -1123,16 +1147,9 @@ let check e group =
         smaller_face env ~applied:false a b p spine
     | ( VRigid (a, [ EApp _ ]),
         VRigid (b, [ EApp _ ]),
-        VRigid (p, ([ EApp _ ] as spine)) ) -> (
-        (* In [p s i], [p s] must be a direct application of the
-           original field. Calls in [s] are still scanned separately. *)
-        match syntax with
-        | App (Var index, _) -> (
-            match List.nth env index with
-            | VRigid (k, []) when k = p ->
-                smaller_face env ~applied:true a b p spine
-            | _ -> opaque)
-        | _ -> opaque)
+        VRigid (p, ([ EApp _ ] as spine)) )
+      when direct p ->
+        smaller_face env ~applied:true a b p spine
     | _ -> opaque
   and smaller_face env ~applied a b p spine =
     let member slot fields =

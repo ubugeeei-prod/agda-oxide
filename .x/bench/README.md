@@ -2,6 +2,9 @@
 
 ## Cubical evaluation
 
+[Nullification](history/2026_12_13_nullification/README.md)
+checks four more roots, bringing the upstream total to 494.
+
 [Pushout induction](history/2026_12_13_pushout_induction/README.md)
 checks six more roots, bringing the upstream total to 490.
 

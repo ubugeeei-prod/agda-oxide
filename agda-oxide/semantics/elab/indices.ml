@@ -1029,6 +1029,10 @@ let path_cases e (outer : ctx) token ~direct data spine =
               (direct || (not corner)
               || (fields = 0 && parameters = [] && values = []))
               && (constructor_of e id).datatype = data
+          (* A parameter mapping a field to a nullary constructor
+             can specialize a previously checked square corner. *)
+          | VRigid (slot, [ EApp (VCon (_, [])) ]) when direct && corner ->
+              outer.level <= slot && slot < ctx.level
           | VRigid (slot, [ EApp arg ]) when direct ->
               applied_field e ~corner ~first:outer.level ~limit:ctx.level slot
                 arg

@@ -1609,6 +1609,18 @@ copy (face g h p a i j) = face (λ x → copy (g x)) (λ x → copy (h x)) (λ s
            "lift (λ x → copy (g x)) (λ x → copy (h x)) (λ s j → copy (p s i)) \
             a i")
         "!=");
+  it "should check specialized square corners at a constant constructor"
+    (fun () ->
+      let copy arg =
+        mapped_square
+        ^ {|copy : T Bool (λ _ → true) → T Bool (λ _ → true)
+copy (point a) = point a
+copy (lift g h p a i) = lift (λ x → copy (g x)) (λ x → copy (h x)) (λ s j → copy (p s j)) a i
+copy (face g h p a i j) = face (λ x → copy (g x)) (λ x → copy (h x)) (λ s k → copy (p s k)) |}
+        ^ arg ^ " i j\n"
+      in
+      accepts ~options:cubical (copy "a");
+      rejects ~options:cubical (copy "true") "at the endpoint i1");
   it "should check recursive path constructors and their boundaries" (fun () ->
       let data =
         interval

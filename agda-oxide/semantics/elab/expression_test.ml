@@ -3,6 +3,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should let a later argument distinguish a path from a function after a Pi"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source carrier binder body =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+use : {A : Set} (f : Nat → A) (a : A) → f zero ≡ f zero
+use f a i = f zero
+test : (x y : Nat) (p : |}
+        ^ carrier ^ {|) → p ≡ p
+test x y p = use (λ _ |} ^ binder ^ " → " ^ body
+        ^ ") p\n"
+      in
+      let path = source "x ≡ y" in
+      accepts ~bare:true ~options (path "i" "p i");
+      accepts ~bare:true ~options (source "Nat → Nat" "i" "p i");
+      rejects ~bare:true ~options (path "i" "p i0") "x != y of type Nat";
+      rejects ~bare:true ~options (path "i" "p i1") "y != x of type Nat";
+      rejects ~bare:true ~options (path "(i : I)" "p i") "!=< I → Nat";
+      rejects ~bare:true ~options (path "{i}" "p i") "!=< Nat";
+      rejects ~bare:true ~options (path "i" "_") "unsolved metavariable");
   it "should let a later argument determine a binder inside a path lambda"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
