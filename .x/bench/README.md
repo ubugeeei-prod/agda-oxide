@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Cone families and parameterized circle recursion](history/2026_12_13_cones/README.md)
+records the original module checks and paired timings.
+
 [Truncated types and dependent lists](history/2026_12_13_truncated_types/README.md)
 records the new Cubical imports, an equal-output control and
 [783 checked files](history/2026_12_13_truncated_types/projects.md)
