@@ -519,7 +519,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
     | Some _ -> Parse.preamble file
     | None -> Parse.declarations file);
   e.core.level_universe <- Options.level_universe e.options;
-  e.core.lossy <- Options.lossy_unification e.options;
+  update_call_inference e;
   e.core.max_inversion_depth <- Options.inversion_max_depth e.options;
   (if Options.import_sorts e.options then
      (* The implicit open gives access to the full qualified module and only
@@ -611,14 +611,16 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
 and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
     file =
   let outer = session.view in
+  let first = Core.global_count session.core in
   let view = Interface.view () in
+  Interface.imported_globals view ~first:0 ~limit:first;
   let core = session.core in
   let before = Core.remaining_steps core in
   let pending = Core.postponed core in
   let origin = Core.origin core in
   (* The imported module shares the core but reduces sorts in its own mode. *)
   let level_universe = core.level_universe in
-  let lossy = core.lossy in
+  let call_inference = core.call_inference in
   let rewriting = core.rewriting in
   core.rewriting <- Core.no_rewriting;
   let max_inversion_depth = core.max_inversion_depth in
@@ -643,13 +645,16 @@ and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
         session.view <- outer;
         core.postponed <- pending;
         core.level_universe <- level_universe;
-        core.lossy <- lossy;
         (* After the check, the root module's rules stay in use. *)
-        if not root then core.rewriting <- rewriting;
+        if not root then (
+          core.call_inference <- call_inference;
+          core.rewriting <- rewriting);
         core.max_inversion_depth <- max_inversion_depth;
         Core.set_origin core origin)
   in
   let steps = before - Core.remaining_steps core in
+  if not root then
+    Interface.imported_globals outer ~first ~limit:(Core.global_count core);
   Interface.spend outer steps;
   let id = session.interfaces in
   session.interfaces <- id + 1;
@@ -817,7 +822,6 @@ let check session ~load ?solve ?observe ?(library = No_library) ~path
   in
   Hashtbl.replace session.modules name (Checked interface);
   session.core.level_universe <- Options.level_universe interface.options;
-  session.core.lossy <- Options.lossy_unification interface.options;
   session.core.max_inversion_depth <-
     Options.inversion_max_depth interface.options;
   interface.warnings

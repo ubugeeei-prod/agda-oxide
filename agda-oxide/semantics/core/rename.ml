@@ -292,7 +292,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
   let term =
     match
       match value with
-      | VCall _ when st.lossy -> value
+      | VCall _ when st.call_inference <> Unique -> value
       | _ -> force_for_quote st value
     with
     | VRigid (variable, spine) -> (

@@ -244,6 +244,10 @@ let guardedness options = value options Guardedness
 let auto_inline options = value options Auto_inline
 let level_universe options = value options Level_universe
 let lossy_unification options = value options Lossy_unification
+
+let require_unique_meta_solutions options =
+  value options Require_unique_meta_solutions
+
 let universe_polymorphism options = value options Universe_polymorphism
 let import_sorts options = value options Import_sorts
 let cubical_compatible options = value options Cubical_compatible

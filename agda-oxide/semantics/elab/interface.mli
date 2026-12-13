@@ -47,6 +47,7 @@ and 'scope event =
       (** The constructors that natural literals stand for. *)
   | Boolean of { value : bool; constructor : int }
   | Instance of { head : int; candidate : int }
+  | Inference_mark of int
   | Rewrite_relation of int
       (** A relation bound by [BUILTIN REWRITE]. Agda keeps a set of them. *)
   | Rewrite_rule of int  (** The number of a checked rewrite rule. *)
@@ -58,6 +59,16 @@ val view : unit -> 'scope view
 
 val fork : 'scope view -> 'scope view
 (** Copy the writable indexes while sharing the immutable events and values. *)
+
+val imported_globals : 'scope view -> first:int -> limit:int -> unit
+(** The global ids allocated by a nested module check, excluding [limit]. *)
+
+val inference_marks : 'scope view -> Core.Inference_ids.t
+
+val mark_for_inference :
+  Core.t -> loaded:'scope view -> 'scope view -> int -> unit
+(** A mark on an imported function is local. Only a mark in the function's
+    defining file travels with its interface. *)
 
 val happened : loaded:'scope view -> 'scope view -> 'scope event -> unit
 (** The module being checked did something. Both views receive it, and it is

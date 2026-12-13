@@ -1799,20 +1799,21 @@ let import_warning e token body =
   Interface.warn_on_import e.session.view
     (warning_message e token "WARNING_ON_IMPORT" tokens message)
 
-let usage_warning e ctx token body =
-  let tokens = Lex.scan (Source.of_string body) in
+let pragma_name e token kind tokens =
   let rec name path index =
     if Lex.kind tokens index <> Lex.Name then
-      fail e token "WARNING_ON_USAGE expects a name";
+      fail e token (kind ^ " expects a name");
     let component = Lex.text tokens index in
     let next = pragma_token tokens (index + 1) in
     if Lex.kind tokens next = Lex.Dot then
       name (component :: path) (pragma_token tokens (next + 1))
     else (List.rev path, component, next)
   in
-  let path, name, message =
-    name [] (pragma_token tokens (pragma_token tokens 0 + 1))
-  in
+  name [] (pragma_token tokens (pragma_token tokens 0 + 1))
+
+let usage_warning e ctx token body =
+  let tokens = Lex.scan (Source.of_string body) in
+  let path, name, message = pragma_name e token "WARNING_ON_USAGE" tokens in
   let message = warning_message e token "WARNING_ON_USAGE" tokens message in
   Interface.note_usage_warning e.session.view;
   if path = [] && Context.lookup ctx name >= 0 then
@@ -1842,6 +1843,41 @@ let usage_warning e ctx token body =
     in
     match entry with
     | Some entry -> attach entry.entity
+    | None ->
+        warn e token NotInScope
+          ("Not in scope: " ^ String.concat "." (path @ [ name ]))
+
+let injective_for_inference e ctx token body =
+  let tokens = Lex.scan (Source.of_string body) in
+  let path, name, last = pragma_name e token "INJECTIVE_FOR_INFERENCE" tokens in
+  if Lex.has_errors tokens || Lex.kind tokens last <> Lex.End then
+    fail e token "INJECTIVE_FOR_INFERENCE expects one name";
+  let expects () =
+    warn e token PragmaExpectsDefinedSymbol
+      "Target of INJECTIVE_FOR_INFERENCE pragma should be a defined symbol"
+  in
+  if path = [] && Context.lookup ctx name >= 0 then expects ()
+  else
+    let entry =
+      Option.bind (Scope.find_module e.scope path) (fun scope ->
+          if scope.ambiguous then fail e token "ambiguous module name";
+          Scope.find scope name)
+    in
+    match entry with
+    | Some { entity = Global { id; _ }; _ }
+      when Option.is_some (projection_site e id) ->
+        expects ()
+    | Some { entity = Global { id; _ }; _ } -> (
+        match (Core.global e.core id).definition with
+        | Function { builtin = None; _ } ->
+            Interface.mark_for_inference e.core ~loaded:e.session.loaded
+              e.session.view id;
+            update_call_inference e
+        | _ ->
+            warn e token UselessPragma
+              "INJECTIVE_FOR_INFERENCE directive only applies to functions")
+    | Some { entity = Constructors _ | Synonym _; _ } -> expects ()
+    | Some _ -> unsupported e token ("INJECTIVE_FOR_INFERENCE for " ^ name)
     | None ->
         warn e token NotInScope
           ("Not in scope: " ^ String.concat "." (path @ [ name ]))
@@ -1960,6 +1996,7 @@ let pragma e (ctx : Context.t) token =
           undecided e token UselessPragma;
           undecided e token PragmaExpectsDefinedSymbol
       | None -> warn e token NotInScope ("Not in scope: " ^ name))
+  | "INJECTIVE_FOR_INFERENCE" :: _ -> injective_for_inference e ctx token body
   | [ "NOT_PROJECTION_LIKE"; name ] -> not_projection_like e ctx token name
   | "WARNING_ON_IMPORT" :: _ -> import_warning e token body
   | "WARNING_ON_USAGE" :: _ -> usage_warning e ctx token body

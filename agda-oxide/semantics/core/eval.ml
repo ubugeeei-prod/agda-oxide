@@ -964,13 +964,14 @@ let rec eval st env term =
       let arg = eval st env x in
       eval_application_from st env env 0 fn arg [ arg ]
   | App (App (head, Var previous), Var index)
-    when previous = index + 1 && st.operand_capture = None && not st.lossy -> (
+    when previous = index + 1
+         && st.operand_capture = None && st.call_inference = Unique -> (
       let supplied = drop_variables env index in
       match supplied with
       | _ :: _ :: tail -> eval_variable_call st env supplied tail index head
       | _ -> raise (Internal "unbound variable"))
   | App ((App (App (Def id, a), b) as fn), (App _ as arg))
-    when (not st.lossy) && st.operand_capture = None
+    when st.call_inference = Unique && st.operand_capture = None
          && not (rewriting_active st) -> (
       let result = descending_result st id in
       if result < 0 then eval_application st env fn (eval st env arg) []
@@ -1188,7 +1189,8 @@ and eval_application_from st env tail next head first rest =
   | Def id -> (
       let global = st.globals.(id) in
       match global.definition with
-      | Function _ when st.lossy -> apply_global st id (first :: rest)
+      | Function _ when st.call_inference <> Unique ->
+          apply_global st id (first :: rest)
       | Function { tree = Some (Bind tree); builtin = None; _ }
         when direct_case_entry st.evaluation global.call_plan rest ->
           (* The collector already holds [first] outside [rest]. A body can
@@ -1267,7 +1269,7 @@ and global_value st id =
   | _ -> VDef (id, [])
 
 and remember_call st id spine result =
-  if st.lossy then (
+  if st.call_inference <> Unique then (
     tick st;
     let result = match result with VCall (_, _, v) -> v | _ -> result in
     VCall (id, spine, result))
@@ -1277,7 +1279,9 @@ and apply_global st id arguments =
   let definition = st.globals.(id).definition in
   let value = apply_definition st id definition arguments in
   match definition with
-  | Function _ when st.lossy && arguments <> [] && st.operand_capture = None ->
+  | Function _
+    when st.call_inference <> Unique
+         && arguments <> [] && st.operand_capture = None ->
       charge st (List.length arguments);
       remember_call st id (spine_of arguments) value
   | _ -> value

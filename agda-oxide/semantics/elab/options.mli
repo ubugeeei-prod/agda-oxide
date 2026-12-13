@@ -56,6 +56,7 @@ val auto_inline : t -> bool
 
 val level_universe : t -> bool
 val lossy_unification : t -> bool
+val require_unique_meta_solutions : t -> bool
 val universe_polymorphism : t -> bool
 
 val import_sorts : t -> bool

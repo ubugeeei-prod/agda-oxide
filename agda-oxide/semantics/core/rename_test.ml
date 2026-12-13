@@ -60,7 +60,7 @@ let () =
   it "should retry a lossy field call only within the surviving scope"
     (fun () ->
       let st = create () in
-      st.lossy <- true;
+      st.call_inference <- Lossy;
       let meta = fresh_meta st in
       let call =
         VCall

@@ -89,10 +89,61 @@ Action A = IO A
       in
       accepts ~options (family ^ use ^ "{1} x\n");
       rejects ~options (family ^ use ^ "x\n") "unsolved metavariable";
-      (* Agda 2.8.0 infers n = 1 with this pragma and the option together. *)
+      let marked = family ^ "{-# INJECTIVE_FOR_INFERENCE F #-}\n" in
+      let inferred = marked ^ use ^ "x\n" in
+      accepts ~options inferred;
+      rejects inferred "unsolved";
+      rejects ~options:"{-# OPTIONS --require-unique-meta-solutions #-}\n"
+        inferred "unsolved";
       rejects ~options
-        (family ^ "{-# INJECTIVE_FOR_INFERENCE F #-}\n" ^ use ^ "x\n")
-        "unsupported: pragma INJECTIVE_FOR_INFERENCE");
+        (marked ^ "G : ℕ → ℕ\nG x = F x\ntest : G 1 ≡ G _\ntest = refl\n")
+        "unsolved");
+  it "should export only declaration-site inference marks" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --no-require-unique-meta-solutions #-}\n"
+      in
+      let family =
+        "{-# OPTIONS --safe #-}\n\
+         module Family where\n\
+         open import Agda.Builtin.Nat\n\
+         F : Nat → Nat\n\
+         F zero = 0\n\
+         F (suc n) = 0\n"
+      in
+      let mark = "{-# INJECTIVE_FOR_INFERENCE F #-}\n" in
+      let header =
+        "module Test where\n\
+         open import Agda.Builtin.Nat\n\
+         open import Agda.Builtin.Equality\n"
+      in
+      let use = "test : F 1 ≡ F _\ntest = refl\n" in
+      let direct = header ^ "open import Family\n" in
+      let modules = [ ("Family", family ^ mark) ] in
+      accepts ~bare:true ~options ~modules (direct ^ use);
+      rejects ~bare:true ~modules (direct ^ use) "unsolved";
+      let modules =
+        [
+          ("Family", family);
+          ( "Other",
+            "{-# OPTIONS --safe #-}\n\
+             module Other where\n\
+             open import Family public\n" ^ mark );
+        ]
+      in
+      accepts ~bare:true ~options ~modules (direct ^ mark ^ use);
+      rejects ~bare:true ~options ~modules
+        (header ^ "open import Other\n" ^ use)
+        "unsolved");
+  it "should diagnose inapplicable inference marks" (fun () ->
+      let fatal source warning =
+        rejects ~bare:true ~options:"{-# OPTIONS --warning=error #-}\n" source
+          warning
+      in
+      fatal "{-# INJECTIVE_FOR_INFERENCE Missing #-}\n" "[NotInScope]";
+      fatal "data D : Set where\n{-# INJECTIVE_FOR_INFERENCE D #-}\n"
+        "[UselessPragma]";
+      fatal "data D : Set where\n  d : D\n{-# INJECTIVE_FOR_INFERENCE d #-}\n"
+        "[PragmaExpectsDefinedSymbol]");
   let plain = "{-# OPTIONS --safe #-}\n" in
   let lossy = "{-# OPTIONS --safe --lossy-unification #-}\n" in
   let sum = "sum : 3 + 4 ≡ _ + _\nsum = refl\n" in

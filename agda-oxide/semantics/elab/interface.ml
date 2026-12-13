@@ -30,12 +30,17 @@ and 'scope event =
   | Naturals of { zero : int; suc : int }
   | Boolean of { value : bool; constructor : int }
   | Instance of { head : int; candidate : int }
+  | Inference_mark of int
   | Rewrite_relation of int
   | Rewrite_rule of int
 
 type 'scope view = {
   builtins : (string, int) Hashtbl.t;
   instances : int list Ids.t;
+  mutable inference_marks : Core.Inference_ids.t;
+  (* Global ids are dense. Nested imports allocate disjoint intervals
+     inside the id range of the module being checked. *)
+  mutable imported_ranges : (int * int) list;
   (* Rewrite relations and the numbers of rewrite rules, newest first. *)
   mutable rewrite_relations : int list;
   mutable rewrite_rules : int list;
@@ -62,6 +67,8 @@ let view () =
   {
     builtins = Hashtbl.create 16;
     instances = Ids.create 8;
+    inference_marks = Core.Inference_ids.of_list [];
+    imported_ranges = [];
     rewrite_relations = [];
     rewrite_rules = [];
     brought = Ids.create 16;
@@ -85,6 +92,8 @@ let fork view =
   {
     builtins = Hashtbl.copy view.builtins;
     instances = Ids.copy view.instances;
+    inference_marks = view.inference_marks;
+    imported_ranges = view.imported_ranges;
     rewrite_relations = view.rewrite_relations;
     rewrite_rules = view.rewrite_rules;
     brought = Ids.copy view.brought;
@@ -143,6 +152,8 @@ let rec apply : type scope. scope view -> scope event -> unit =
       Ids.replace view.instances head
         (candidate
         :: Option.value (Ids.find_opt view.instances head) ~default:[])
+  | Inference_mark id ->
+      view.inference_marks <- Core.Inference_ids.add id view.inference_marks
   | Rewrite_relation id ->
       if not (List.mem id view.rewrite_relations) then
         view.rewrite_relations <- id :: view.rewrite_relations
@@ -169,6 +180,23 @@ let happened ~loaded view event =
   apply view event;
   view.log <- event :: view.log;
   agree ~loaded view
+
+let imported_globals view ~first ~limit =
+  if first < limit then
+    view.imported_ranges <- (first, limit) :: view.imported_ranges
+
+let inference_marks view = view.inference_marks
+
+let mark_for_inference core ~loaded view id =
+  let event = Inference_mark id in
+  if
+    List.exists
+      (fun (first, limit) ->
+        Core.tick core;
+        first <= id && id < limit)
+      view.imported_ranges
+  then apply view event
+  else happened ~loaded view event
 
 let builtin ~loaded view name =
   let found = Hashtbl.find_opt loaded.builtins name in
@@ -203,7 +231,8 @@ let conflict view interface =
             | From_neg -> "FROMNEG"
             | From_string -> "FROMSTRING")
         else events rest
-    | (Naturals _ | Boolean _ | Instance _ | Rewrite_relation _ | Rewrite_rule _)
+    | ( Naturals _ | Boolean _ | Instance _ | Inference_mark _
+      | Rewrite_relation _ | Rewrite_rule _ )
       :: rest ->
         events rest
   and visit interface =

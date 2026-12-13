@@ -1665,10 +1665,22 @@ let literal_converter e kind =
         id
     | _ -> -1
 
+let update_call_inference e =
+  let ids = Interface.inference_marks e.session.view in
+  e.core.call_inference <-
+    (if Options.lossy_unification e.options then Lossy
+     else if
+       Options.require_unique_meta_solutions e.options
+       || Inference_ids.is_empty ids
+     then Unique
+     else Marked ids)
+
 let happened e event =
   let view = e.session.view in
   let before = Interface.rewrite_rules view in
+  let marks = Interface.inference_marks view in
   Interface.happened ~loaded:e.session.loaded view event;
+  if marks != Interface.inference_marks view then update_call_inference e;
   (* Reduction uses the rewrite rules that the module sees: its own and
      those of its imports, transitively, as Agda's signature holds them. *)
   let after = Interface.rewrite_rules view in

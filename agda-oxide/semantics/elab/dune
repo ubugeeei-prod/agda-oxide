@@ -36,7 +36,11 @@
  (name interface)
  (public_name agx-semantics.interface)
  (modules interface)
- (libraries agx-semantics.warnings agx-semantics.options agx-text-source)
+ (libraries
+  agx-semantics.warnings
+  agx-semantics.options
+  agx-semantics.core
+  agx-text-source)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

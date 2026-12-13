@@ -1640,7 +1640,10 @@ and postpone st (mode @ local) level left right =
 and unify st (mode @ local) level left right =
   if
     left != right
-    && not (st.lossy && mode = Solve && lossy_compare st level left right)
+    && not
+         (st.call_inference <> Unique
+         && mode = Solve
+         && lossy_compare st level left right)
   then (
     tick st;
     enter st;
@@ -2036,7 +2039,9 @@ and lossy_compare st level left right =
   let result =
     match (expose left, expose right) with
     | VCall (id, xs, a), VCall (other, ys, b)
-      when id = other && not (may_be_projection_like st id) ->
+      when id = other
+           && infer_arguments st.call_inference id
+           && not (may_be_projection_like st id) ->
         trial ~commit:true st (fun () ->
             unify_stuck_spines st Solve level id xs ys;
             unify st Read level a b)
