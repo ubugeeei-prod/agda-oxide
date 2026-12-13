@@ -2,6 +2,12 @@
 
 ## Project coverage
 
+[Composition occurrences](../decisions/1119_composition_occurrences.md)
+cover the positivity check on the second definition of the torus.
+
+[Discrete bouquets](history/2026_12_13_bouquet/README.md)
+bring upstream Cubical to 711 confirmed modules.
+
 [Projected compositions](../decisions/1117_composition_projections.md#matched-work)
 advance the torus and Klein bottle checks without adding a full module.
 
