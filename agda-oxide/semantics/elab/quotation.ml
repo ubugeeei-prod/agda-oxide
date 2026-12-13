@@ -172,7 +172,8 @@ let map_level f = function
 
 (* Visit free variables underneath their local binders. Both substitution
    of a lifted let and replay of a TC operand must preserve its syntax. *)
-let map_variables ?(expand = fun _ _ -> None) core replace term =
+let map_variables ?(lambda_annotations = false) ?(expand = fun _ _ -> None) core
+    replace term =
   let rec go bound term =
     tick core;
     let depth = Core.depth core in
@@ -182,7 +183,13 @@ let map_variables ?(expand = fun _ _ -> None) core replace term =
     let term =
       match term with
       | Var index when index >= bound -> replace bound (index - bound)
-      | Lam (binder, body) -> Lam (binder, under body)
+      | Lam (binder, body) ->
+          (* A carrier copied from a signature retains its open levels.
+            Reflected lambda syntax does not expose this metadata. *)
+          let binder =
+            if lambda_annotations then map_binder_terms same binder else binder
+          in
+          Lam (binder, under body)
       | Pi (binder, domain, body) ->
           Pi (map_binder_terms same binder, same domain, under body)
       | App _ | Def _ -> (
@@ -204,18 +211,18 @@ let map_variables ?(expand = fun _ _ -> None) core replace term =
 (* The newest argument is variable zero. Arguments from the caller move
    under the binders of the body. The outer variables of a beta redex
    lose the slots of the binders that have just been consumed. *)
-let substitute core arguments body =
+let substitute ?(lambda_annotations = false) core arguments body =
   match arguments with
   | [] -> body
   | _ ->
       let arguments = Array.of_list arguments in
       let count = Array.length arguments in
-      map_variables core
+      map_variables ~lambda_annotations core
         (fun bound index ->
           if index >= count then var (bound + index - count)
           else if bound = 0 then arguments.(index)
           else
-            map_variables core
+            map_variables ~lambda_annotations core
               (fun local index -> var (local + index + bound))
               arguments.(index))
         body

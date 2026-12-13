@@ -233,6 +233,107 @@ let waits_for_path_domain e ctx (expr : Parse.expr) expected =
       | _ -> false)
   | _ -> false
 
+(* The template belongs to a checked telescope. Limit substitution to a
+   small expression whose free variables all have entries. In particular
+   do not copy a metaprogram or an unresolved signature into the client. *)
+let carrier_template e arity body =
+  let rec count depth left = function
+    | _ when left <= 0 -> 0
+    | Var i when i >= 0 && i < depth -> left - 1
+    | Def _ -> left - 1
+    | Meta i when Option.is_some e.core.metas.(i).solution -> left - 1
+    | App (f, x) -> count depth (count depth (left - 1) f) x
+    | Lam
+        ( {
+            tactic = None;
+            transport_levels = Unknown_levels | Closed_levels _;
+            _;
+          },
+          b ) ->
+        count (depth + 1) (left - 1) b
+    | Lam ({ tactic = None; transport_levels = Open_levels (d, c); _ }, b) ->
+        let left = count depth (left - 1) d in
+        let left = count depth left c in
+        count (depth + 1) left b
+    | Sort (Universe l) -> count depth (left - 1) l
+    | _ -> 0
+  in
+  match body with
+  | App (App (App (App (Def eq, _), _), _), _) ->
+      builtin e "EQUIV" = Some eq && count arity 129 body > 0
+  | _ -> false
+
+(* Two visible operands after any leading ordinary hidden parameters.
+   Start from the actual closure so its syntax and environment agree. *)
+let equivalence_result e type_ =
+  let rec result arity count (binder : binder) body =
+    if arity > 16 || binder.irrelevant || binder.erased || binder.tactic <> None
+    then false
+    else
+      match (binder.visibility, count, body) with
+      | Explicit, 1, body -> carrier_template e arity body
+      | Explicit, 0, Pi (b, _, body) -> result (arity + 1) 1 b body
+      | Implicit, 0, Pi (b, _, body) -> result (arity + 1) 0 b body
+      | _ -> false
+  in
+  match type_ with
+  | VPi (b, _, { env = []; body }) -> result 1 0 b body
+  | _ -> false
+
+(* The closure of a local function type can come from a shorter
+   telescope. Reuse a slot only if it is still the very same rigid
+   variable. Refined, let-bound and inaccessible variables need the
+   ordinary check. *)
+let rigid_substitution ctx env =
+  let rec collect remaining acc = function
+    | [] -> Some (List.rev acc)
+    | VRigid (slot, []) :: rest
+      when remaining > 0 && slot >= 0 && slot < ctx.level -> (
+        let index = ctx.level - 1 - slot in
+        let binder = slot_binder ctx slot in
+        match slot_value ctx slot with
+        | VRigid (i, [])
+          when i = slot && List.nth ctx.bound index
+               && not (binder.irrelevant || binder.erased) ->
+            collect (remaining - 1) (Var index :: acc) rest
+        | _ -> None)
+    | _ -> None
+  in
+  collect 32 [] env
+
+(* Reuse the evaluated operands in this comparison. Only the corresponding
+   small syntax, with the caller's indices, escapes into the application. *)
+let supply_carriers e ctx term type_ raw env eq parameters =
+  let core = e.core in
+  let rec apply term ty family = function
+    | [] -> Some (term, ty)
+    | parameter :: rest -> (
+        match (Core.force core ty, Core.force core family) with
+        | ( VPi
+              ( {
+                  visibility = Implicit;
+                  irrelevant = false;
+                  erased = false;
+                  tactic = None;
+                  _;
+                },
+                wanted,
+                next ),
+            VPi (_, known, more) )
+          when Core.convertible core ctx.level known wanted ->
+            let value = Core.eval core env parameter in
+            let syntax =
+              Quotation.substitute ~lambda_annotations:true core raw parameter
+            in
+            apply
+              (App (term, syntax))
+              (Core.instantiate core next value)
+              (Core.instantiate core more value)
+              rest
+        | _ -> None)
+  in
+  apply term type_ (Core.global core eq).type_value parameters
+
 let rec check e ctx (expr : Parse.expr) expected =
   Core.tick e.core;
   Core.set_origin e.core expr.first;
@@ -2284,6 +2385,114 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
           let head, arguments = head_of_tree e ctx tree in
           check_application_head e ctx tree token head arguments expected)
 
+(* For [equivFun (f x y)] and [equivFun (g x)] the already checked
+   equivalence supplies its carriers without constructing type holes.
+   Keep the operand check against the instantiated domain, including
+   on a failed telescope comparison. No candidate enters the solver. *)
+and prepare_equivalence e ctx term type_ arguments =
+  let ordinary () = #(term, type_, arguments) in
+  match (term, arguments) with
+  | ( Def id,
+      ({
+         arg_visibility = Explicit;
+         arg_name = None;
+         arg_checker = None;
+         arg_binders = [];
+         arg_tree = Mixfix.Leaf { form = Parse.Paren expr; _ };
+       } as operand)
+      :: rest )
+    when Options.cubical e.options <> `None
+         && builtin e "EQUIVFUN" = Some id
+         && (not
+               (Options.erasure e.options || Sizes.active e
+               || Core.rewriting_active e.core))
+         && e.core.operand_capture = None
+         && e.generalizing = None -> (
+      let tree = tree_of e ctx expr in
+      let prepare origin head ty prefix last captured =
+        let fn, ty = apply_arguments e ctx origin head ty prefix in
+        match Core.force e.core ty with
+        | VPi
+            ( { visibility = Explicit; irrelevant = false; erased = false; _ },
+              domain,
+              ({ body = App (App (App (App (Def eq, l), r), a), b); _ } as
+               closure) )
+          when builtin e "EQUIV" = Some eq ->
+            let arg = check_argument e ctx last domain in
+            let app = App (fn, arg) in
+            let value = eval e ctx arg in
+            let actual = Core.instantiate e.core closure value in
+            check_kan_application e ctx origin app;
+            let raw =
+              match captured with
+              | Some vars -> arg :: vars
+              | None -> List.rev (snd (Core.spine_view [] app))
+            in
+            let term, type_ =
+              match
+                supply_carriers e ctx term type_ raw (value :: closure.env) eq
+                  [ l; r; a; b ]
+              with
+              | Some applied -> applied
+              | None -> (term, type_)
+            in
+            let check ctx expected =
+              check_implicit e ctx origin app actual expected
+            in
+            #(term, type_, { operand with arg_checker = Some check } :: rest)
+        | _ -> ordinary ()
+      in
+      match tree with
+      | Mixfix.Apply
+          ( Mixfix.Leaf ({ form = Parse.Ident; first; last } as atom),
+            (([ _ ] | [ _; _ ]) as args) )
+        when first = last && Option.is_none (macro_entity e ctx atom) -> (
+          let written = List.map (argument_of e) args in
+          if
+            not
+              (List.for_all
+                 (fun a ->
+                   a.arg_visibility = Explicit
+                   && a.arg_checker = None && a.arg_binders = [])
+                 written)
+          then ordinary ()
+          else
+            let index = lookup ctx (text e first) in
+            match (index, written) with
+            | -1, [ x; y ] -> (
+                match find_entity e atom with
+                | Some (Global { id; prefix = 0; _ })
+                  when equivalence_result e (Core.global e.core id).type_value
+                  -> (
+                    match head_of_atom e ctx atom with
+                    | Some (Head_term ((Def found as head), ty)) when found = id
+                      ->
+                        prepare first head ty [ x ] y None
+                    | _ -> ordinary ())
+                | _ -> ordinary ())
+            | i, [ x ] when i >= 0 -> (
+                match List.nth ctx.types i with
+                | VPi
+                    ( {
+                        visibility = Explicit;
+                        irrelevant = false;
+                        erased = false;
+                        _;
+                      },
+                      _,
+                      { body; env } ) as ty
+                  when List.compare_length_with env 32 <= 0
+                       && carrier_template e (List.length env + 1) body -> (
+                    match rigid_substitution ctx env with
+                    | Some vars ->
+                        relevant_use e ctx first i;
+                        prepare first (Var i) ty [] x (Some vars)
+                    | None -> ordinary ())
+                | _ -> ordinary ())
+            | _ -> ordinary ())
+      | _ -> ordinary ())
+  | _ -> ordinary ()
+
 and check_application_head e ctx tree token head arguments expected =
   match head with
   | Head_term (Def id, _) when is_sharp e id -> (
@@ -2345,6 +2554,9 @@ and check_application_head e ctx tree token head arguments expected =
                 (App (term, quote e ctx value), instantiate_pi e type_ value))
               (term, type_) [ level; carrier; face ]
         | _ -> (term, type_)
+      in
+      let #(term, type_, arguments) =
+        prepare_equivalence e ctx term type_ arguments
       in
       let term =
         check_application ~check:check_argument ~apply:apply_arguments e ctx
