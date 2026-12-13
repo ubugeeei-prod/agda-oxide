@@ -351,7 +351,8 @@ module SquareSplit where
   -- Substituting the face argument in the exposed slot reconstructs
   -- the call on the reduced square. Neither interval is an owner slot.
   module Calls (V : Set) where
-    open NestedOwner V using (prefix; owner; Selects; reverse-onto; substitute; endpoint)
+    open NestedOwner V using (prefix; owner; Selects; reverse-onto; substitute; endpoint;
+                              correct; skip; extend; expose)
 
     face-call : ∀ {ρ free exposed xs} → Selects ρ (exposed ++ prefix free) xs →
       ∀ (b : Boundary V) fill f t path →
@@ -360,6 +361,19 @@ module SquareSplit where
     face-call {free = free} {exposed} selected b fill f t path
       rewrite face-value b fill f t =
       endpoint {free = free} {exposed} selected path (argument b f t) []
+
+    -- A nested square refines a field of the exposed argument. On
+    -- each face pass the rebuilt constructor to the owner, skipping
+    -- the field itself and all other bindings introduced by the split.
+    field-call : ∀ {ρ free exposed xs} → Selects ρ (exposed ++ prefix free) xs →
+      ∀ (wrap : V → V) (b : Boundary V) fill f t fields →
+      owner (fields ++ argument b f t ∷ wrap (argument b f t) ∷ ρ)
+            free (size ρ ∷ exposed) ≡
+        just (reverse-onto xs (wrap (restrict (squash b fill) f t) ∷ []))
+    field-call selected wrap b fill f t fields
+      rewrite face-value b fill f t =
+      correct (skip fields (extend (argument b f t)
+        (expose (wrap (argument b f t)) selected))) []
 
   module CornersOnly where
     -- Both paths run from 0 to 1, with different values in the interior.

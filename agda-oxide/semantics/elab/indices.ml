@@ -1364,6 +1364,14 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
                       open_path inner value level family c d
                     in
                     finish inner value target
+                | None
+                  when (not direct) && info.indices = 0 && fresh x && fresh y
+                       && fresh a && fresh b ->
+                    (* A homogeneous square inside a constructor field.
+                       All four sides come from this split's own fields.
+                       Restricting either coordinate rebuilds the outer
+                       constructor before the owner checks that face. *)
+                    finish inner value target
                 | other -> (
                     if
                       not

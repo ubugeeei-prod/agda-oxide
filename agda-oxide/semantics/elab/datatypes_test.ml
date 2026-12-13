@@ -780,6 +780,43 @@ swap b (alt i) = edge i
       rejects ~bare:true
         (read ^ "read (squash x y p q i j) = false\n")
         "unsolved constraint");
+  it "should check all four faces of a square inside a constructor field"
+    (fun () ->
+      let points =
+        square
+        ^ {|data Box : Set where
+  wrap : T Bool → Box
+copy : Box → T Bool
+copy (wrap (point b)) = point b
+|}
+      in
+      let copy = points ^ "copy (wrap (squash x y p q i j)) =\n  " in
+      let image =
+        "squash (copy (wrap x)) (copy (wrap y)) (λ k → copy (wrap (p k))) (λ k \
+         → copy (wrap (q k))) "
+      in
+      let branch args = copy ^ image ^ args ^ "\n" in
+      accepts ~bare:true
+        (branch "i j"
+       ^ {|inside : (x y : T Bool) (p q : x ≡ y) (i j : I) →
+  copy (wrap (squash x y p q i j)) ≡
+  |}
+       ^ image ^ "i j\ninside x y p q i j l =\n  " ^ image ^ "i j\n");
+      rejects ~bare:true points "incomplete pattern matching";
+      rejects ~bare:true
+        (points ^ "copy (wrap (squash x y p q i)) = " ^ image ^ "i i\n")
+        "too few arguments";
+      rejects ~bare:true (branch "i1 j") "at the endpoint i0";
+      rejects ~bare:true (branch "i0 j") "at the endpoint i1";
+      rejects ~bare:true
+        (branch "i (primIMax j (primIMin i (primINeg i)))")
+        "unsolved constraint";
+      rejects ~bare:true
+        (branch "i (primIMin j (primIMax i (primINeg i)))")
+        "unsolved constraint";
+      rejects ~bare:true
+        (copy ^ "copy (wrap (squash x y p q i j))\n")
+        "termination checking failed");
   it "should check every face of a recursive square and compute inside"
     (fun () ->
       let copy =
