@@ -2,6 +2,9 @@
 
 ## Project coverage
 
+[Supplied copatterns](../decisions/1124_supplied_copatterns.md#cost-on-abgroupbase)
+reduce peak RSS on AbGroup.Base by about 10%.
+
 [Free categories](history/2026_12_13_free_categories/README.md)
 bring upstream Cubical to 720 confirmed modules.
 

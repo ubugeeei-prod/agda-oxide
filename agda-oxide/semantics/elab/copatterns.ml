@@ -512,34 +512,37 @@ let plan ~path_field e (ctx : ctx) id name head
                 (token, clause, rebuild (auxiliary_name index) after)
                 :: groups.(index)))
     clauses;
-  (* Agda lets a definition by copatterns omit the clauses of an instance
-     field; instance search supplies the field. *)
-  let instance_fields = Array.make count false in
-  let tactic_fields = Array.make count false in
-  (let rec fields index type_ =
-     match Core.force e.core type_ with
-     | VPi (binder, _, closure) when index < count ->
-         instance_fields.(index) <- binder.visibility = Instance;
-         tactic_fields.(index) <- Option.is_some binder.tactic;
-         fields (index + 1)
-           (Core.instantiate e.core closure (VRigid (index, [])))
-     | _ -> ()
-   in
-   fields 0
-     (List.fold_left (instantiate_pi e)
-        (Core.global e.core info.constructors.(0)).type_value
-        (take info.parameters (arguments_of_spine spine))));
-  (* A field without clauses is covered when one of its arguments has an
-     empty type, as every field of [Zero .Obj = ⊥] takes an object. That is
-     known once the given fields are defined; see [refute_missing]. *)
-  let missing =
-    List.filter
-      (fun index -> groups.(index) = [] && not instance_fields.(index))
-      (List.init count Fun.id)
-  in
-  (* The type of a field's function: the field's type at [id] applied to its
-     arguments. Earlier fields appear in it as projections of that value. *)
+  (* Only omitted clauses need the constructor binders. Supplied fields
+     are checked against their instantiated projection types below. *)
   let parameters = take info.parameters (arguments_of_spine spine) in
+  let instance_fields = Array.make count false in
+  let missing =
+    if Array.for_all (function [] -> false | _ -> true) groups then []
+    else
+      let tactic_fields = Array.make count false in
+      let rec fields index type_ =
+        match Core.force e.core type_ with
+        | VPi (binder, _, closure) when index < count ->
+            instance_fields.(index) <- binder.visibility = Instance;
+            tactic_fields.(index) <- Option.is_some binder.tactic;
+            fields (index + 1)
+              (Core.instantiate e.core closure (VRigid (index, [])))
+        | _ -> ()
+      in
+      fields 0
+        (List.fold_left (instantiate_pi e)
+           (Core.global e.core info.constructors.(0)).type_value parameters);
+      (* Instance search supplies omitted instance fields. Other omissions
+         may be covered by an empty argument after the given clauses are
+         checked. See [refute_missing]. *)
+      List.filter_map
+        (fun index ->
+          if groups.(index) = [] && not instance_fields.(index) then
+            Some (index, tactic_fields.(index))
+          else None)
+        (List.init count Fun.id)
+  in
+  (* Earlier fields appear as projections of this definition. *)
   let self =
     let rec go value slot =
       if slot = inner.level then value
@@ -560,7 +563,7 @@ let plan ~path_field e (ctx : ctx) id name head
         in
         if Ids.mem e.session.irrelevant projection then
           Ids.replace e.session.irrelevant auxiliary ();
-        (if groups.(index) = [] && not (List.mem index missing) then
+        (if groups.(index) = [] && instance_fields.(index) then
            let evidence =
              Instances.resolve e inner head
                ~irrelevant:(irrelevant_field info index)
@@ -669,12 +672,12 @@ let plan ~path_field e (ctx : ctx) id name head
   in
   let missing =
     List.map
-      (fun index ->
+      (fun (index, tactic) ->
         ( auxiliaries.(index),
           Printf.sprintf
             "incomplete pattern matching: no clause defines the field %s of %s"
             (field_name index) name,
-          if tactic_fields.(index) then Some (infer index) else None ))
+          if tactic then Some (infer index) else None ))
       missing
   in
   let boundaries =
