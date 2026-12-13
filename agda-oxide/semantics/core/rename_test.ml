@@ -74,6 +74,25 @@ let () =
         (Rename.rename st meta 1 2 [ (1, 0) ] call);
       assert_eq ~expected:0 (Term.depth st);
       escapes (fun () -> Rename.rename st meta 1 2 [ (0, 0) ] call));
+  it "should check every argument of a reduced lossy call" (fun () ->
+      let st = Term.create () in
+      st.Term.call_inference <- Term.Lossy;
+      let meta = Term.fresh_meta st in
+      let call argument =
+        Term.VCall
+          ( 17,
+            spine [ variable 0; variable 1 ],
+            Term.VRigid (1, spine [ argument ]) )
+      in
+      let rename argument =
+        Rename.rename st meta 2 3 [ (1, 0); (2, 1) ] (call argument)
+      in
+      assert_eq
+        ~expected:(Term.App (Term.Var 1, Term.Var 0))
+        (rename (variable 2));
+      assert_eq ~expected:0 (Term.depth st);
+      escapes (fun () -> rename (variable 0));
+      mismatch (fun () -> rename (Term.VFlex (meta, []))));
   it "should agree with sparse renaming at dense context boundaries" (fun () ->
       let reverse width =
         List.init width (fun index -> variable (width - index - 1))

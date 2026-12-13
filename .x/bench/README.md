@@ -2,6 +2,10 @@
 
 ## Project coverage
 
+[Pruned arguments in pointwise equalities](history/2026_12_14_pruned_map_arguments/README.md)
+let the checker infer the type of a local pair in the universal
+property of pushouts.
+
 [Waiting on arguments of a rigid level](history/2026_12_14_rigid_levels/README.md)
 unblocked three more agda-unimath modules in all four modes. The control
 used 0.16% more instructions and 5.16% less peak memory.

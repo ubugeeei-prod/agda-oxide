@@ -3,6 +3,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "metas" @@ fun it ->
+  it "should infer a pruned pair family through pointwise composition"
+    (fun () ->
+      let source fields result =
+        {|
+open import Agda.Builtin.Sigma
+compose : {A B C : Set} → (B → C) → (A → B) → A → C
+compose i f x = i (f x)
+point : {A B : Set} → (A → B) → (A → B) → A → Set
+point f g x = f x ≡ g x
+C : {A B S : Set} → (S → A) → (S → B) → Set → Set
+C {A} {B} f g X =
+  Σ (A → X) (λ i → Σ (B → X) (λ j → ∀ s → point (compose i f) (compose j g) s))
+make : {A B S X : Set} (f : S → A) (g : S → B) → C f g X → C f g X
+make f g (i , j , h) = let c = (|}
+        ^ fields ^ ") in " ^ result ^ "\n"
+      in
+      let options = "{-# OPTIONS --safe --lossy-unification #-}\n" in
+      accepts ~options (source "i , j , h" "c");
+      rejects ~options (source "j , i , h" "c") "!=<";
+      rejects ~options (source "i , j , i" "c") "!=<";
+      rejects ~options
+        (source "i , j , h" "(i , j , h)")
+        "unsolved metavariable");
   it "should avoid unfolding abstract calls and guessing predecessors"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

@@ -376,17 +376,33 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         | This position -> Term.Var (domain - position - 1)
         | Null ->
             flexible st meta domain codomain inverse (Term.Meta other) spine)
-    (* A pattern lambda can bind a field by a local function that also
-       receives the enclosing parameters. Pruning may drop those unused
-       parameters while retaining the record. Retry only the actual rigid
-       projection, which must itself fit the same inverse substitution. *)
-    | Term.VCall (id, spine, (Term.VRigid (_, Term.EProj _ :: _) as field)) -> (
+    (* Pruning can remove parameters of a projection or the intermediate
+       type of a composite map. Preserve a call that still fits. Otherwise
+       check the entire reduced result against the same inverse, including
+       the indices of a pointwise equality and both map applications. *)
+    | Term.VCall (id, spine, result) -> (
         let depth = st.depth in
         try flexible st meta domain codomain inverse (Term.Def id) spine
         with Exit ->
           st.depth <- depth;
-          rename_with st meta domain codomain inverse field)
-    | Term.VCall (id, spine, _) | Term.VBlocked (id, spine, _) ->
+          let retry =
+            match result with
+            | Term.VRigid (_, Term.EProj _ :: _) -> true
+            | _
+              when st.call_inference <> Term.Lossy
+                   || st.operand_capture <> None || Eval.rewriting_active st ->
+                false
+            | Term.VRigid (_, [ Term.EApp _ ]) -> true
+            | Term.VDef (head, Term.EApp _ :: _) when head >= 0 -> (
+                match (Term.global st head).definition with
+                | Term.Datatype data ->
+                    data.defined && (not data.record) && data.indices > 0
+                | _ -> false)
+            | _ -> false
+          in
+          if not retry then raise Exit;
+          rename_with st meta domain codomain inverse result)
+    | Term.VBlocked (id, spine, _) ->
         flexible st meta domain codomain inverse (Term.Def id) spine
     | Term.VDef (id, spine)
       when st.faces.path >= 0 && id <> Term.erased
