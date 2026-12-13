@@ -24,10 +24,10 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155) | 1,187 / 1,187 | 100% |
-| [Cubical upstream `f92da774`](.x/bench/history/2026_12_14_local_path_types/README.md) | ≥772 / 1,257 | 61.42% |
+| [Cubical upstream `f92da774`](.x/bench/history/2026_12_14_cubical_group/README.md) | ≥773 / 1,257 | 61.50% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_13_ag2o_replay/README.md#categories) | ≥457 / 502 | 91.04% |
-| [47 additional projects](.x/bench/history/2026_12_14_library_categories/README.md) | ≥1,573 / 9,424 | 16.69% |
+| [47 additional projects](.x/bench/history/2026_12_14_library_quantification/README.md) | ≥1,605 / 9,424 | 17.03% |
 
 <details>
 <summary>How does Cubical v0.9 compare?</summary>

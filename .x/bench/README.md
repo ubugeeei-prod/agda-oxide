@@ -2,6 +2,14 @@
 
 ## Project coverage
 
+[GroupStructure](history/2026_12_14_cubical_group/README.md) passed all 78
+definitions at the default limits. The Cubical total is now 773 modules.
+[Instance dependency measurements](history/2026_12_14_instance_blockers/README.md)
+compare equal results under a higher diagnostic limit.
+
+[Quantification and disjunction](history/2026_12_14_library_quantification/README.md)
+bring the total to 1,605.
+
 [Categories and pointed maps](history/2026_12_14_library_categories/README.md)
 bring the total to 1,573 confirmed files.
 
