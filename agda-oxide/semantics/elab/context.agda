@@ -487,6 +487,26 @@ module PointRefinement where
              f (point X) ≡ point Y → point Y ≡ point Y
   inferred {X} f refl = at-point (f (point X))
 
+-- A list constructor fixes the first projection of a dependent pair.
+-- Its fields are in scope after the split, so the second projection
+-- suffices to recover the original pair even for a dependent witness.
+module ListRefinement where
+  open import Agda.Builtin.Sigma using (Σ; fst; snd) renaming (_,_ to pair)
+
+  rebuild : ∀ {B : List ℕ → Set} (v : Σ (List ℕ) B) x xs →
+            fst v ≡ x ∷ xs → Σ (B (x ∷ xs)) (λ p → v ≡ pair (x ∷ xs) p)
+  rebuild v x xs refl = pair (snd v) refl
+
+  data Has : List ℕ → Set where
+    head : ∀ {x xs} → Has (x ∷ xs)
+
+  length-refl : ∀ {n : ℕ} → n ≡ n
+  length-refl = refl
+
+  empty : ∀ {B : List ℕ → Set} (v : Σ (List ℕ) B) → Has (fst v) →
+          Σ (List ℕ) (λ xs → size xs ≡ zero)
+  empty v head = pair [] length-refl
+
 -- Quantity soundness for `--erasure`. Each variable of the context is
 -- erased (@0) or runtime (@ω). Runtime code may use only runtime
 -- variables. Erased positions, such as a type annotation or the bound

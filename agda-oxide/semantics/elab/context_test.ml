@@ -131,6 +131,29 @@ let () =
       require
         (fresh (pair 2 (Core.VRigid (1, []))) = whole)
         "a bare variable was treated as an application");
+  it "should keep the second field when the first is a constructor application"
+    (fun () ->
+      let ctx = three (state ()) in
+      let pair owner fields =
+        let first = Core.VCon (10, fields) in
+        let second = Core.VRigid (owner, [ Core.EProj (1, 9) ]) in
+        { ctx with env = Core.VCon (8, [ second; first ]) :: List.tl ctx.env }
+      in
+      let args last =
+        Core.App
+          (Core.App (Core.App (Core.Meta 7, Core.Var 2), Core.Var 1), last)
+      in
+      let whole = args (Core.Var 0) in
+      let fields = [ Core.VRigid (1, []); Core.VRigid (0, []) ] in
+      let fresh ctx = Context.meta_term ~fresh:true ctx 7 in
+      require
+        (fresh (pair 2 fields) = args (Core.Proj (Core.Var 0, 1, 9)))
+        "lost the remaining free projection";
+      require
+        (Context.meta_term (pair 2 fields) 7 = whole)
+        "changed the argument of an existing meta";
+      require (fresh (pair 0 fields) = whole) "projected a different slot";
+      require (fresh (pair 2 []) = whole) "changed a nullary constructor");
   it "should ensure that refinement replaces a variable everywhere" (fun () ->
       let core = state () in
       let ctx = three core in

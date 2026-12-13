@@ -1134,6 +1134,40 @@ test {Y} f refl = same (a Y)|})
 test : {X Y : P} (f : A X → A Y) (z : A Y) → f (a X) ≡ a Y → a Y ≡ a Y
 test f z refl = same z|})
         "!=<");
+  it "should infer a length after refining the first projection to a cons"
+    (fun () ->
+      let source implicit target =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+
+size : List Nat → Nat
+size [] = zero
+size (_ ∷ xs) = suc (size xs)
+
+Vec : Nat → Set
+Vec n = Σ (List Nat) (λ xs → size xs ≡ n)
+data Has : List Nat → Set where
+  cons : ∀ {x xs} → Has (x ∷ xs)
+
+same : {%s : Nat} → n ≡ n
+same = refl
+drop : (v : Vec 1) → Has (fst v) → Vec %s
+drop v cons = [] , same
+inspect : {T : Set} (x : T) → x ≡ x
+inspect x = refl
+keep : (v : Vec 1) → Has (fst v) → snd v ≡ snd v
+keep v cons = inspect (snd v)
+|}
+          implicit target
+      in
+      accepts ~bare:true (source "n" "0");
+      rejects ~bare:true (source "n" "1") "!=<";
+      rejects ~bare:true (source "ghost n" "0") "unsolved metavariable");
   it "should refine one field of an eta record and keep its other fields"
     (fun () ->
       let options = "{-# OPTIONS --without-K #-}\n" in
