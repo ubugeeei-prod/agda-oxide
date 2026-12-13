@@ -29,6 +29,9 @@ and the [Circle.Induction timeout](../decisions/1066_circle_induction.md).
 
 ## Cubical evaluation
 
+[Deferred projection](history/2026_12_13_projection_demand/README.md)
+checks the Codata regression and the 652-module replay.
+
 [Record composition](history/2026_12_13_record_composition/README.md) covers
 25 additional Cubical modules, including the category of sets.
 
