@@ -92,6 +92,10 @@ not at the literal or at the definition whose evaluation overflowed. A
 specification of 128-bit arithmetic must avoid closed values of 2^128. It
 carries the limit only inside symbolic equations, as `nat128.agda` does.
 
+Update: `2ec7f023` replaced the 128-bit representation with `lib/natural`,
+which is bounded by 4,096 bytes. An ag2o built from `521288c6` checks both
+snippets above, so this gap is closed for constants below 2^32768.
+
 ### Modalities other than erasure
 
 Only `@0` and `@erased` are parsed. `@irr`, `@irrelevant`, `@shirr`,
