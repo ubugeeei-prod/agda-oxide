@@ -258,6 +258,42 @@ let () =
       assert_eq ~expected:None (Json.member ~max_fields:0 (fields 0) "x");
       ignore (Json.member (fields 100_000) "x");
       resource (fun () -> ignore (Json.member (fields 100_001) "x")));
+  it "should answer member lookups as the model settles them" (fun () ->
+      (* json.agda proves Members.within and Members.beyond: within the
+         budget a lookup is absent, the one value, or a duplicate; past the
+         budget it never answers. *)
+      let rec field_lists length =
+        if length = 0 then [ [] ]
+        else
+          field_lists (length - 1)
+          |> List.concat_map (fun rest ->
+                 List.map
+                   (fun name -> (name, Json.int (List.length rest)) :: rest)
+                   [ "a"; "b"; "c" ])
+      in
+      List.concat_map field_lists [ 0; 1; 2; 3; 4 ]
+      |> List.iter (fun fields ->
+             for max_fields = 0 to 5 do
+               let values =
+                 List.filter_map
+                   (fun (key, value) -> if key = "a" then Some value else None)
+                   fields
+               in
+               let within = List.length fields <= max_fields in
+               match Json.object_member ~max_fields fields "a" with
+               | found ->
+                   if not within then fail "answered past the budget";
+                   assert_eq
+                     ~expected:
+                       (match values with [] -> None | v :: _ -> Some v)
+                     found;
+                   if List.length values > 1 then fail "resolved a duplicate"
+               | exception Json.Duplicate_member _ ->
+                   if within && List.length values < 2 then
+                     fail "refused a unique member"
+               | exception Json.Resource_exhausted ->
+                   if within then fail "exhausted within the budget"
+             done));
   (* The defaults admit 16 MiB, 100,000 nodes, and 128 levels. *)
   it "should accept values at the default limits and refuse larger ones"
     (fun () ->

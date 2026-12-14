@@ -11,5 +11,7 @@ Nothing here depends on a third-party package.
 The safe model, over tokens for scalars and arrays, proves that parsing
 inverts rendering for every value within the nesting limit, that values within
 the limit that render alike are equal, that whatever the parser accepts is
-within the limit, and that with no level left no value is read. It does not
-model strings, numbers, or objects at the byte level.
+within the limit, and that with no level left no value is read. For member
+lookup it proves that within `max_fields` the answer is the absent member, the
+one value, or `Duplicate_member`, and that past the budget no value is
+returned. It does not model strings, numbers, or objects at the byte level.

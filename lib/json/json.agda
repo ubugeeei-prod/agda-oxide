@@ -506,3 +506,151 @@ written-injective bs cs k same = first (just-injective′
   just-injective′ refl = refl
   first : ∀ {x y r s : List ℕ} → (x , r) ≡ (y , s) → x ≡ y
   first refl = refl
+
+------------------------------------------------------------------------
+-- Member lookup
+
+-- `object_member` runs `find_field` over the decoded fields in order. Every
+-- field costs one unit of [max_fields] before its name is compared, so the
+-- scan stops with Resource_exhausted at the first field past the budget.
+-- A second field with the requested name raises Duplicate_member at once;
+-- otherwise the scan continues to the end, so a later duplicate is never
+-- hidden by an earlier match. Names are numbers here; `key <> name` is
+-- `_==_`.
+data _⊎_ (A B : Set) : Set where
+  inj₁ : A → A ⊎ B
+  inj₂ : B → A ⊎ B
+
+module Members (A : Set) where
+
+  data Lookup : Set where
+    answer : Maybe A → Lookup
+    duplicate-member : Lookup
+    fields-exhausted : Lookup
+
+  mutual
+    find : ℕ → ℕ → Maybe A → List (ℕ × A) → Lookup
+    find name r found [] = answer found
+    find name zero found (entry ∷ fields) = fields-exhausted
+    find name (suc r) found ((key , value) ∷ fields) =
+      visit name r found value fields (key == name)
+
+    visit : ℕ → ℕ → Maybe A → A → List (ℕ × A) → Bool → Lookup
+    visit name r found value fields false = find name r found fields
+    visit name r nothing value fields true = find name r (just value) fields
+    visit name r (just earlier) value fields true = duplicate-member
+
+  object-member : ℕ → List (ℕ × A) → ℕ → Lookup
+  object-member max-fields fields name = find name max-fields nothing fields
+
+  count : List (ℕ × A) → ℕ
+  count [] = zero
+  count (entry ∷ fields) = suc (count fields)
+
+  -- The values of the fields with the requested name, in order.
+  keep : Bool → A → List A → List A
+  keep true value values = value ∷ values
+  keep false value values = values
+
+  occurrences : ℕ → List (ℕ × A) → List A
+  occurrences name [] = []
+  occurrences name ((key , value) ∷ fields) =
+    keep (key == name) value (occurrences name fields)
+
+  -- The documented answer: no field, the one value, or a duplicate.
+  settle : Maybe A → List A → Lookup
+  settle found [] = answer found
+  settle nothing (value ∷ []) = answer (just value)
+  settle nothing (value ∷ other ∷ values) = duplicate-member
+  settle (just earlier) (value ∷ values) = duplicate-member
+
+  -- Within the budget the lookup is exactly the documented answer.
+  within : ∀ name r found fields → count fields ≤ r →
+    find name r found fields ≡ settle found (occurrences name fields)
+  within name r found [] le = refl
+  within name (suc r) found ((key , value) ∷ fields) (s≤s le) =
+    visit-step (key == name) found
+    where
+    visit-step : ∀ b found →
+      visit name r found value fields b ≡
+      settle found (keep b value (occurrences name fields))
+    visit-step false found = within name r found fields le
+    visit-step true nothing = trans (within name r (just value) fields le)
+      (shift (occurrences name fields))
+      where
+      shift : ∀ values →
+        settle (just value) values ≡ settle nothing (value ∷ values)
+      shift [] = refl
+      shift (other ∷ values) = refl
+    visit-step true (just earlier) = refl
+
+  member-within : ∀ max-fields fields name → count fields ≤ max-fields →
+    object-member max-fields fields name ≡
+    settle nothing (occurrences name fields)
+  member-within max-fields fields name = within name max-fields nothing fields
+
+  -- So a name that occurs twice is refused, never resolved to either value.
+  duplicate-refused : ∀ max-fields fields name {value other values} →
+    count fields ≤ max-fields →
+    occurrences name fields ≡ value ∷ other ∷ values →
+    object-member max-fields fields name ≡ duplicate-member
+  duplicate-refused max-fields fields name le eq =
+    trans (member-within max-fields fields name le)
+      (cong (settle nothing) eq)
+
+  -- Past the budget the lookup never answers: it is exhausted, or it has
+  -- already met a duplicate within the budget.
+  data Refused : Lookup → Set where
+    by-budget : Refused fields-exhausted
+    by-duplicate : Refused duplicate-member
+
+  beyond : ∀ name r found fields → r < count fields →
+    Refused (find name r found fields)
+  beyond name zero found (entry ∷ fields) lt = by-budget
+  beyond name (suc r) found ((key , value) ∷ fields) (s≤s lt) =
+    visit-step (key == name) found
+    where
+    visit-step : ∀ b found → Refused (visit name r found value fields b)
+    visit-step false found = beyond name r found fields lt
+    visit-step true nothing = beyond name r (just value) fields lt
+    visit-step true (just earlier) = by-duplicate
+
+  compare : ∀ m n → (m ≤ n) ⊎ (n < m)
+  compare zero n = inj₁ z≤n
+  compare (suc m) zero = inj₂ (s≤s z≤n)
+  compare (suc m) (suc n) = lift (compare m n)
+    where
+    lift : (m ≤ n) ⊎ (n < m) → (suc m ≤ suc n) ⊎ (suc n < suc m)
+    lift (inj₁ p) = inj₁ (s≤s p)
+    lift (inj₂ q) = inj₂ (s≤s q)
+
+  answer-within : ∀ max-fields fields name {m} →
+    object-member max-fields fields name ≡ answer m →
+    count fields ≤ max-fields
+  answer-within max-fields fields name {m} eq =
+    resolve (compare (count fields) max-fields)
+    where
+    refused-answer : ∀ {l} → Refused l → l ≡ answer m → ⊥
+    refused-answer by-budget ()
+    refused-answer by-duplicate ()
+    resolve : (count fields ≤ max-fields) ⊎ (max-fields < count fields) →
+      count fields ≤ max-fields
+    resolve (inj₁ le) = le
+    resolve (inj₂ lt) =
+      ⊥-elim (refused-answer (beyond name max-fields nothing fields lt) eq)
+
+-- The cases of json_test.ml: three fields fit a budget of three, a fourth
+-- exhausts it, and a value without members has none.
+module Example = Members ℕ
+
+three-fields : Example.object-member 3 ((0 , 10) ∷ (1 , 11) ∷ (2 , 12) ∷ []) 2
+  ≡ Example.answer (just 12)
+three-fields = refl
+
+four-fields :
+  Example.object-member 3 ((0 , 10) ∷ (1 , 11) ∷ (2 , 12) ∷ (3 , 13) ∷ []) 9
+  ≡ Example.fields-exhausted
+four-fields = refl
+
+no-fields : Example.object-member 0 [] 5 ≡ Example.answer nothing
+no-fields = refl
