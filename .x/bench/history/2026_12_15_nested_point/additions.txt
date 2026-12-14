@@ -1,0 +1,8 @@
+.x/fixtures/git/agda_unimath/src/group-theory/wild-representations-monoids.lagda.md
+.x/fixtures/git/agda_unimath/src/higher-group-theory/deloopable-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/higher-group-theory/deloopable-h-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/lists/universal-property-lists-wild-monoids.lagda.md
+.x/fixtures/git/agda_unimath/src/structured-types.lagda.md
+.x/fixtures/git/agda_unimath/src/structured-types/equivalences-h-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/structured-types/morphisms-h-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/structured-types/morphisms-wild-monoids.lagda.md

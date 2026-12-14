@@ -1,0 +1,9 @@
+path	exit	definitions	seconds	first_error
+structured-types/morphisms-h-spaces.lagda.md	1	-	4.75	structured-types/morphisms-h-spaces.lagda.md:223:71: typing: cannot decide whether the constructor refl applies: pr2 (pr1 N) ≟ pr1 (pr2 (pr1 M))
+structured-types/equivalences-h-spaces.lagda.md	1	-	4.56	structured-types/morphisms-h-spaces.lagda.md:223:71: typing: cannot decide whether the constructor refl applies: pr2 (pr1 N) ≟ pr1 (pr2 (pr1 M))
+structured-types/morphisms-wild-monoids.lagda.md	1	-	4.88	structured-types/morphisms-h-spaces.lagda.md:223:71: typing: cannot decide whether the constructor refl applies: pr2 (pr1 N) ≟ pr1 (pr2 (pr1 M))
+group-theory/wild-representations-monoids.lagda.md	1	-	4.92	structured-types/morphisms-h-spaces.lagda.md:223:71: typing: cannot decide whether the constructor refl applies: pr2 (pr1 N) ≟ pr1 (pr2 (pr1 M))
+higher-group-theory/deloopable-h-spaces.lagda.md	1	-	7.22	structured-types/morphisms-h-spaces.lagda.md:223:71: typing: cannot decide whether the constructor refl applies: pr2 (pr1 N) ≟ pr1 (pr2 (pr1 M))
+lists/universal-property-lists-wild-monoids.lagda.md	1	-	6.13	structured-types/morphisms-h-spaces.lagda.md:223:71: typing: cannot decide whether the constructor refl applies: pr2 (pr1 N) ≟ pr1 (pr2 (pr1 M))
+structured-types.lagda.md	1	-	18.57	structured-types/morphisms-h-spaces.lagda.md:223:71: typing: cannot decide whether the constructor refl applies: pr2 (pr1 N) ≟ pr1 (pr2 (pr1 M))
+higher-group-theory/deloopable-groups.lagda.md	1	-	5.98	structured-types/morphisms-h-spaces.lagda.md:223:71: typing: cannot decide whether the constructor refl applies: pr2 (pr1 N) ≟ pr1 (pr2 (pr1 M))

@@ -53,6 +53,29 @@ keeps-right : {I : Set} (A B : I → Set) (x : I) (u : A x) (v : B x) →
               Compare.keep A B (x , u) (x , v) refl ≡ v
 keeps-right A B x u v = refl
 
+-- Solving for the point of a nested eta pair preserves its carrier
+-- and transports the payload in the outer record.
+module NestedPoint where
+  record Pointed : Set₁ where
+    constructor pt
+    field Carrier : Set
+          point : Carrier
+  open Pointed using (Carrier; point)
+
+  record Bundle (P : Pointed → Set) : Set₁ where
+    constructor box
+    field base : Pointed
+          tag : P base
+  open Bundle using (base; tag)
+
+  keep : {P : Pointed → Set} (n : Bundle P) (f : ℕ → Carrier (base n)) (x : ℕ) →
+         point (base n) ≡ f x → P (pt (Carrier (base n)) (f x))
+  keep n f x refl = tag n
+
+  keep-β : {P : Pointed → Set} {A : Set} (f : ℕ → A) (x : ℕ) (v : P (pt A (f x))) →
+           keep {P} (box (pt A (f x)) v) f x refl ≡ v
+  keep-β f x v = refl
+
 -- Refining the first field against a constructor transports the payload
 -- to its selected type. The computation rule preserves the value.
 module Selected where

@@ -3,6 +3,60 @@ let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let () =
   describe "indices" @@ fun it ->
+  it "should refine a nested point without solving its carrier" (fun () ->
+      let source ?(inner = "") ?(outer = "") body =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; suc)
+record Pointed : Set₁ where
+%s  constructor pt
+  field Carrier : Set
+        point : Carrier
+open Pointed using (Carrier; point)
+record Bundle : Set₁ where
+%s  constructor box
+  field base : Pointed
+        tag : Carrier base
+open Bundle using (base; tag)
+%s
+|}
+          inner outer body
+      in
+      let equation = "point (base n) ≡ f x" in
+      let test premise conclusion =
+        Printf.sprintf
+          {|test : (n : Bundle) (f : Nat → Carrier (base n)) (x : Nat) →
+       %s → %s
+test n f x refl = refl|}
+          premise conclusion
+      in
+      let rebuild =
+        test equation "n ≡ box (pt (Carrier (base n)) (f x)) (tag n)"
+      in
+      accepts ~bare:true (source rebuild);
+      accepts ~bare:true (source (test "f x ≡ point (base n)" equation));
+      rejects ~bare:true (source (test equation "tag n ≡ f x")) "!=<";
+      rejects ~bare:true
+        (source (test equation "point (base n) ≡ f (suc x)"))
+        "!=<";
+      let no_eta = "  no-eta-equality\n" in
+      let stuck = "cannot decide whether the constructor refl applies" in
+      rejects ~bare:true (source ~inner:no_eta rebuild) stuck;
+      rejects ~bare:true (source ~outer:no_eta rebuild) stuck;
+      rejects ~bare:true
+        (source
+           {|test : (n : Bundle) (f : point (base n) ≡ tag n → Carrier (base n))
+          (x : point (base n) ≡ tag n) → point (base n) ≡ f x → point (base n) ≡ f x
+test n f x refl = refl|})
+        stuck;
+      rejects ~bare:true
+        (source
+           {|test : (n : Bundle) (f : Nat → Carrier (base n)) (x : Nat) →
+       point (base n) ≡ f x → point (base n) ≡ f x → point (base n) ≡ f x
+test n f x refl refl = refl|})
+        "without K");
   it "should refine an eta field from two projections of another slot"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

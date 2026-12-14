@@ -504,6 +504,85 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                || depends_through_types ~before_field:field e ctx slot term))
             && Metas.usable_index_solution ~expected e ctx slot replacement
       in
+      (* In [point (base n) = f x], the type of [f] may end in
+         [Carrier (base n)]. This projection precedes the point in
+         the inner eta telescope. Check the codomain under a fresh
+         variable and require both input and argument to be independent
+         of [n]. Rebuild [base n] with its original carrier, then let
+         [refine_field] retain the outer structure at the new point. *)
+      let solve_point slot first second fn argument value =
+        let live id =
+          not
+            (Session.Ids.mem e.session.erased id
+            || Session.Ids.mem e.session.irrelevant id)
+        in
+        let accessible x =
+          let b = Context.slot_binder ctx x in
+          not (b.Core.erased || b.irrelevant)
+        in
+        let independent v =
+          let t = Core.quote e.core ctx.level v in
+          not (Session.term_has_meta e t || depends_through_types e ctx slot t)
+        in
+        let compatible carrier expected =
+          match Core.force e.core (Context.slot_type ctx fn) with
+          | Core.VPi
+              ({ Core.erased = false; irrelevant = false; _ }, input, closure)
+            ->
+              let codomain =
+                Core.instantiate e.core closure (Core.VRigid (ctx.level, []))
+              in
+              (match Core.force e.core codomain with
+              | Core.VRigid (s, [ Core.EProj (0, c); Core.EProj (0, f) ]) ->
+                  s = slot && c = carrier && f = first
+              | _ -> false)
+              && Core.convertible e.core (ctx.level + 1) expected codomain
+              && Option.fold ~none:true
+                   ~some:(Core.convertible e.core ctx.level expected)
+                   domain
+              && independent input
+              && independent (Core.force_operand e.core argument)
+              && Metas.usable_index_solution ~expected e ctx slot value
+          | _ -> false
+        in
+        let parent = Context.slot_type ctx slot in
+        let old = Context.slot_value e.core ctx slot in
+        match
+          ( old,
+            Option.map (Core.force e.core)
+              (Session.spine_type e parent old [ Core.EProj (0, first) ]) )
+        with
+        | Core.VRigid (owner, []), Some (Core.VDef (data, _) as ty)
+          when owner = slot && accessible slot && accessible fn && live first
+               && live second -> (
+            match Session.datatype_of e data with
+            | Some
+                {
+                  Core.record = true;
+                  Core.eta = true;
+                  Core.defined = true;
+                  Core.projections = [| carrier; point |];
+                  Core.constructors = [| pack |];
+                  Core.irrelevant = [| false; false |];
+                  _;
+                }
+              when point = second && live carrier && live pack ->
+                let nested = Core.project e.core old 0 first in
+                let saved = Core.project e.core nested 0 carrier in
+                let base =
+                  Core.VCon
+                    ( pack,
+                      [
+                        { Core.operand_raw = value };
+                        { Core.operand_raw = saved };
+                      ] )
+                in
+                refine_field slot 0 first base (fun _ ->
+                    Option.fold ~none:false ~some:(compatible carrier)
+                      (Session.spine_type e ty nested [ Core.EProj (1, point) ]))
+            | _ -> undecided ())
+        | _ -> undecided ()
+      in
       let reflexive () =
         if (not strict) && Options.without_k e.options then
           blocked
@@ -547,6 +626,13 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
             solve_field x y field projection other_field other_projection right
           else
             solve_field y x other_field other_projection field projection left
+      | ( Core.VRigid (slot, [ Core.EProj (1, second); Core.EProj (0, first) ]),
+          (Core.VRigid (fn, [ Core.EApp argument ]) as value) )
+      | ( (Core.VRigid (fn, [ Core.EApp argument ]) as value),
+          Core.VRigid (slot, [ Core.EProj (1, second); Core.EProj (0, first) ])
+        )
+        when slot >= flexible && slot <> fn ->
+          solve_point slot first second fn argument value
       (* A field of a flexible eta record may be determined by two
          projections from a different slot. Keep the other record intact.
          [solve_projection] checks the field type and dependencies. *)

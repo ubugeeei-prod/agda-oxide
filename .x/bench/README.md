@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pointed maps](history/2026_12_15_nested_point/README.md) Eight more agda-unimath modules check after preserving the nested carrier.
+
 [Pointwise monotonicity](history/2026_12_15_pointwise_law/README.md) added the Posets module to agda-categories, bringing its count to 460.
 
 [Dirichlet products in subuniverses](history/2026_12_15_dirichlet_products/README.md) brought the additional projects to 3,086 checked files.
