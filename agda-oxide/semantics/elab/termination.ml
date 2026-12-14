@@ -1023,15 +1023,119 @@ let check e group =
     id >= first_member
     && (group_member id functions || Session.Ids.mem e.session.inline id)
   in
+  (* Whether the value can reach a definition at or after the first member,
+     or an unsolved metavariable, without evaluating anything. A definition
+     completed before the group's first id only mentions earlier ids, so it
+     cannot unfold to a possible call; evaluation rules only add those
+     definitions and the arguments they are given. Every later definition
+     and every unsolved metavariable counts as a possible call. The walk
+     reads each solved metavariable once and stops after [scan_limit]
+     nodes, answering that a call is possible. *)
+  let scan_limit = 1 lsl 16 in
+  let may_reach_member env term =
+    let remaining = ref scan_limit and read = ref [] in
+    let exception Possible in
+    let step () =
+      decr remaining;
+      if !remaining < 0 then raise Possible
+    in
+    let rec value = function
+      | Core.VRigid (_, spine) -> elims spine
+      | Core.VFlex _ -> raise Possible
+      | Core.VDef (id, spine)
+      | Core.VField_transport (id, spine)
+      | Core.VBlocked (id, spine, _)
+      | Core.VCall (id, spine, _) ->
+          if id >= first_member then raise Possible;
+          step ();
+          elims spine
+      | Core.VCon (_, fields) ->
+          step ();
+          List.iter value fields
+      | Core.VLam (binder, closure) ->
+          step ();
+          binder_terms binder;
+          closure_terms closure
+      | Core.VPi (binder, domain, closure) ->
+          step ();
+          binder_terms binder;
+          value domain;
+          closure_terms closure
+      | Core.VSort (Core.VUniverse v | Core.VProposition v | Core.VStrict v) ->
+          value v
+      | Core.VLevel (_, atoms) -> List.iter (fun (atom, _) -> value atom) atoms
+      | Core.VSort
+          ( Core.VOmega _ | Core.VStrict_omega _ | Core.VProposition_omega _
+          | Core.VInterval_universe | Core.VLevel_universe | Core.VSize_universe
+            )
+      | Core.VLit _ ->
+          ()
+    and elims spine =
+      List.iter (function Core.EApp v -> value v | Core.EProj _ -> ()) spine
+    and closure_terms { Core.env; body } =
+      List.iter value env;
+      syntax body
+    and binder_terms (binder : Core.binder) =
+      Option.iter syntax binder.tactic;
+      match binder.transport_levels with
+      | Core.Open_levels (a, b) ->
+          syntax a;
+          syntax b
+      | Core.Unknown_levels | Core.Closed_levels _ -> ()
+    and syntax term =
+      step ();
+      match term with
+      | Core.Def id -> if id >= first_member then raise Possible
+      | Core.Meta meta -> (
+          match core.Core.metas.(meta).Core.solution with
+          | None -> raise Possible
+          | Some solution ->
+              if not (List.mem meta !read) then (
+                read := meta :: !read;
+                value solution))
+      | Core.Var _ | Core.Con _ | Core.Lit _
+      | Core.Sort
+          ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+          | Core.Interval_universe | Core.Level_universe | Core.Size_universe )
+        ->
+          ()
+      | Core.Lam (binder, body) ->
+          binder_terms binder;
+          syntax body
+      | Core.Pi (binder, domain, body) ->
+          binder_terms binder;
+          syntax domain;
+          syntax body
+      | Core.App (fn, argument) ->
+          syntax fn;
+          syntax argument
+      | Core.Proj (record, _, _) -> syntax record
+      | Core.Sort (Core.Universe l | Core.Proposition l | Core.Strict l) ->
+          syntax l
+    in
+    match
+      List.iter value env;
+      syntax term
+    with
+    | () -> false
+    | exception Possible -> true
+  in
   let expand_meta size env term =
-    let value = Core.eval core env term in
     if
       core.Core.faces.path >= 0
       && core.operand_capture = None
       && (not (Core.rewriting_active core))
-      && not (Core.readback_may_call core size possible_call value)
+      && not (may_reach_member env term)
     then Null
-    else This (Core.quote core size value)
+    else
+      let value = Core.eval core env term in
+      if
+        core.Core.faces.path >= 0
+        && core.operand_capture = None
+        && (not (Core.rewriting_active core))
+        && not (Core.readback_may_call core size possible_call value)
+      then Null
+      else This (Core.quote core size value)
   in
   let rec meta_free = function
     | Core.Meta _ -> false

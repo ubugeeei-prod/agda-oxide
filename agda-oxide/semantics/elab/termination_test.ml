@@ -35,6 +35,35 @@ head f = |}
       rejects ~bare:true ~options
         (program "true" "get (out f)")
         "termination checking failed");
+  it "should find calls in later helpers and solved implicit arguments"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let header =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Box : Nat → Set where
+  box : (n : Nat) → Box n
+peek : {n : Nat} → Box n → Nat
+peek {n} _ = n
+|}
+      in
+      (* A where helper is declared after the function it belongs to. *)
+      rejects ~bare:true ~options
+        (header
+       ^ "f : Nat → Nat\n\
+          f zero = zero\n\
+          f (suc n) = h n\n\
+         \  where\n\
+         \    h : Nat → Nat\n\
+         \    h m = f (suc m)\n")
+        "termination checking failed for f";
+      let implicit argument =
+        header ^ "g : Nat → Nat\ng zero = zero\ng (suc n) = peek {" ^ argument
+        ^ "} (box _)\n"
+      in
+      accepts ~bare:true ~options (implicit "g n");
+      rejects ~bare:true ~options (implicit "g (suc n)")
+        "termination checking failed for g");
   it "should preserve a guard through ordinary mutually recursive paths"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in

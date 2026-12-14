@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Termination scan](history/2026_12_14_termination_scan/README.md) skips readback when no call can appear. A 160-line prefix of Cubical.Algebra.Group.GroupPath retired 26.3% fewer instructions.
+
 [Exact successors](history/2026_12_14_exact_successor/README.md) drop the range check on `suc k` for a matched predecessor. Linked one-seed and older-only folds retired 11.26% and 22.98% fewer instructions. The control object was identical.
 
 [Termination mentions](history/2026_12_14_termination_members/README.md) collect only group members. Cubical.Algebra.AbGroup.Base retired 6.46% fewer instructions.
