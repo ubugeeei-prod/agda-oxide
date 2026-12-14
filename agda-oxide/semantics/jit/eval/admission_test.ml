@@ -71,4 +71,33 @@ let () =
       assert_eq ~expected:None (select ~limit:1 ~fixed:(-1) (many 1));
       let indices = Option.get (choose (many max)) in
       require (Iarray.length indices = max) "lost an eligible slot";
-      Iarray.iteri (fun i index -> assert_eq ~expected:i index) indices)
+      Iarray.iteri (fun i index -> assert_eq ~expected:i index) indices);
+  it "should match a ranked list for sparse, tied and oversubscribed batches"
+    (fun () ->
+      let rec take n = function
+        | [] -> []
+        | _ when n = 0 -> []
+        | x :: xs -> x :: take (n - 1) xs
+      in
+      for bits = 0 to 1023 do
+        let gain i = (bits lsr (2 * i)) land 3 in
+        let offers = Iarray.init 5 (fun i -> cost (gain i)) in
+        let ranked =
+          List.init 5 Fun.id
+          |> List.filter (fun i -> gain i > 0)
+          |> List.stable_sort (fun i j -> Int.compare (gain j) (gain i))
+        in
+        for limit = 1 to 6 do
+          let chosen = take limit ranked in
+          let total = List.fold_left (fun n i -> n + gain i) 0 chosen in
+          List.iter
+            (fun fixed ->
+              let expected =
+                if total > fixed then
+                  Some (Iarray.of_list (List.sort Int.compare chosen))
+                else None
+              in
+              assert_eq ~expected (select ~limit ~fixed offers))
+            [ 0; max 0 (total - 1); total; total + 1 ]
+        done
+      done)
