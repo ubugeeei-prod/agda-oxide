@@ -1,0 +1,35 @@
+diff --git a/agda-oxide/jit/eval/transport_prefix.ml b/agda-oxide/jit/eval/transport_prefix.ml
+index 239c746..9964c22 100644
+--- a/agda-oxide/jit/eval/transport_prefix.ml
++++ b/agda-oxide/jit/eval/transport_prefix.ml
+@@ -129,10 +129,30 @@ let variable = function
+   | Term.VLam (_, { body = Term.Var _; _ }) -> true
+   | _ -> false
+
++let visits = Atomic.make 0
++
++let[@inline never] live () =
++  Gc.full_major ();
++  (Gc.stat ()).live_words
++
++let[@inline never] drop b =
++  Array.fill b.versions 0 (Array.length b.versions) Null;
++  b.next <- 0
++
++let measure t =
++  let words = Obj.reachable_words (Obj.repr t.buckets) in
++  let before = live () in
++  let stable = live () in
++  Array.iter drop t.buckets;
++  let after = live () in
++  Printf.eprintf "drop %d %d %d %d %d\n%!" (Atomic.get visits)
++    words stable (before - stable) (stable - after)
++
+ let read t st ~level ~left_level ~right_level ~left_family ~right_family
+     (ordinary @ local) =
+   if not (lambda left_family && lambda right_family && eligible t st) then (
+     ignore (ordinary () : int);
+     false)
+   else
++    let () = if Atomic.fetch_and_add visits 1 mod 65536 = 4095 then measure t in
+     let has_variable = variable left_family || variable right_family in

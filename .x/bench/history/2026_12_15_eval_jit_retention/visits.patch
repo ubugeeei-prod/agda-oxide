@@ -1,0 +1,31 @@
+diff --git a/agda-oxide/jit/eval/transport_prefix.ml b/agda-oxide/jit/eval/transport_prefix.ml
+index 239c746..d8de27d 100644
+--- a/agda-oxide/jit/eval/transport_prefix.ml
++++ b/agda-oxide/jit/eval/transport_prefix.ml
+@@ -95,3 +95,9 @@ let[@zero_alloc] same x y =
+
++let examined = Atomic.make 0
++let occupied = Atomic.make 0
++let published = Atomic.make 0
++let () = at_exit (fun () ->
++  Printf.eprintf "visits %d %d %d\n%!" (Atomic.get examined) (Atomic.get occupied) (Atomic.get published))
++
+ (* Preserve the two reflexivity shortcuts as well as operand order. *)
+ let[@inline] same_alias a b x y = Bool.equal (a == b) (x == y)
+@@ -103,6 +109,6 @@
+-    match versions.(i) with
++    match (Atomic.incr examined; versions.(i)) with
+     | This p
+-      when p.level = level
++      when (Atomic.incr occupied; p.level = level)
+            && same left_family p.left_family
+            && same right_family p.right_family
+            && same left_level p.left_level
+@@ -166,6 +172,7 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
+           && same_phase start threshold ticks captures
+           && eligible t st
+         then (
++          Atomic.incr published;
+           b.versions.(b.next) <-
+             This
+               {

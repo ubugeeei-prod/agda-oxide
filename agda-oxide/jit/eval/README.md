@@ -294,7 +294,7 @@ The [specification](transport_prefix.agda) assumes a stable key and
 a completed read. It also models the remaining warmup samples and
 fallback at any search limit.
 [Native tests](transport_prefix_test.ml) and
-[workload comparisons](../../../.x/bench/history/2026_12_15_eval_jit_warmup/README.md)
+[workload comparisons](../../../.x/bench/history/2026_12_15_eval_jit_retention/README.md)
 exercise the guards. This remains a private TrustedEval experiment.
 
 ## Decide which sites to compile

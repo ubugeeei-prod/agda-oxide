@@ -1,0 +1,5 @@
+variant,ring,observed_evictions,unused,visits_min,visits_median,visits_p95,visits_p99,visits_max,ticks_min,ticks_median,ticks_p95,ticks_p99,ticks_max
+original,general,519320,335022,8,24,171,202,539,103,689,9299,27095,75273
+original,variable,79256,35351,20,90,758,4294,8371,158,2302,63254,198618,389407
+pooled,general,519320,335022,8,24,171,202,539,103,689,9299,27095,75273
+pooled,variable,82152,37088,9,24,87,992,1601,69,677,22046,53564,74319

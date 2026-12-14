@@ -1,0 +1,143 @@
+diff --git a/agda-oxide/jit/eval/transport_prefix.ml b/agda-oxide/jit/eval/transport_prefix.ml
+index 77e22ba..481a701 100644
+--- a/agda-oxide/jit/eval/transport_prefix.ml
++++ b/agda-oxide/jit/eval/transport_prefix.ml
+@@ -17,2 +17,4 @@ type bucket = { versions : version or_null array; mutable next : int }
+ type t = {
++  owner : int;
++  mutable visits : int;
+   scope : Term.evaluation_scope;
+@@ -50,4 +52,8 @@ end
+
++let next_owner = Atomic.make 0
++
+ let create (st : Term.t) =
+   {
++    owner = Atomic.fetch_and_add next_owner 1;
++    visits = 0;
+     scope = st.scope;
+@@ -141,2 +147,40 @@ let variable = function
+
++let words x = Obj.reachable_words (Obj.repr x)
++
++let survey t incoming =
++  let levels = ref [] and families = ref [] and n = ref 0 in
++  Array.iter (fun b ->
++      Array.iter (function
++        | Null -> ()
++        | This p ->
++          incr n;
++          levels := p.left_level :: p.right_level :: !levels;
++          families := p.left_family :: p.right_family :: !families) b.versions) t.buckets;
++  let size = words t.buckets in
++  let extra = words (t.buckets, incoming) - words incoming - 3 in
++  let shells = 1 + (5 * Array.length t.buckets) + capacity in
++  let keys = size - shells - 9 * !n in
++  let level_words = words !levels - 6 * !n in
++  let family_words = words !families - 6 * !n in
++  Printf.eprintf "size %d %d %d %d %d %d %d %d\n" t.owner t.visits !n
++    size extra keys level_words family_words
++
++let report t (st : Term.t) group slot age ticks =
++  let group =
++    if Array.length t.buckets = 4 then group
++    else if group = level_groups then 1 else 2 * group
++  in
++  if t.owner < 128 && t.visits <= 250000 then
++    Printf.eprintf "event %d %d %d %d %d %d %d\n"
++      t.owner t.visits group slot age ticks st.fuel
++
++let hit t (st : Term.t) group b p =
++  Array.iteri (fun i v ->
++    match v with
++    | This x when x == p ->
++        let n = Array.length b.versions in
++        let age = (b.next + n - 1 - i) mod n + 1 in
++        report t st group i age p.ticks
++    | _ -> ()) b.versions
++
+ let read t st ~level ~left_level ~right_level ~left_family ~right_family
+@@ -147,2 +191,7 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
+   else
++    let () =
++      t.visits <- t.visits + 1;
++      if t.owner < 128 && t.visits <= 250000 && t.visits mod 4096 = 256 then
++        survey t (left_level, right_level, left_family, right_family)
++    in
+     let has_variable = variable left_family || variable right_family in
+@@ -161,2 +210,3 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
+            && same_phase st.fuel st.scope.capture_after p.ticks p.captures ->
++        hit t st group b p;
+         Term.charge st p.ticks;
+@@ -179,2 +229,3 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
+         then (
++          report t st group b.next 0 ticks;
+           b.versions.(b.next) <-
+diff --git a/residence.ml b/residence.ml
+new file mode 100644
+index 0000000..91ee868
+--- /dev/null
++++ b/residence.ml
+@@ -0,0 +1,62 @@
++(* Run on the two one-worker Woset traces produced by survey.patch.
++   Ignore entries that survived until inspection exit. *)
++let summarize variant path =
++  let seen = Array.make_matrix 4 8 (-1, 0, 0, false) in
++  let count = Array.make 2 0 and cold = Array.make 2 0 in
++  let visits = Array.make_matrix 2 650000 0 in
++  let steps = Array.make_matrix 2 650000 0 in
++  let event owner visit group index age fuel =
++    let k = group mod 2 in
++    let prev, old, saved, hit = seen.(group).(index) in
++    if age = 0 then (
++      if prev = owner then (
++        if count.(k) >= Array.length visits.(k) then
++          failwith "eviction sample bound exceeded";
++        if visit <= old || fuel > saved then failwith "invalid event order";
++        visits.(k).(count.(k)) <- visit - old;
++        steps.(k).(count.(k)) <- saved - fuel;
++        count.(k) <- count.(k) + 1;
++        if not hit then cold.(k) <- cold.(k) + 1);
++      seen.(group).(index) <- (owner, visit, fuel, false))
++    else (
++      if prev <> owner then failwith "missing installation";
++      seen.(group).(index) <- (owner, old, saved, true))
++  in
++  In_channel.with_open_text path (fun ic ->
++      let rec loop () =
++        match In_channel.input_line ic with
++        | None -> ()
++        | Some line ->
++            (match String.split_on_char ' ' line with
++            | "event" :: args -> (
++                match List.map int_of_string args with
++                | [ owner; visit; group; index; age; _; fuel ] ->
++                    event owner visit group index age fuel
++                | _ -> failwith "malformed event")
++            | _ -> ());
++            loop ()
++      in
++      loop ());
++  for k = 0 to 1 do
++    let n = count.(k) in
++    if n = 0 then failwith "no evictions observed";
++    let stats samples =
++      let d = Array.sub samples.(k) 0 n in
++      Array.sort Int.compare d;
++      List.iter
++        (fun i -> Printf.printf ",%d" d.(i))
++        [ 0; n / 2; n * 95 / 100; n * 99 / 100; n - 1 ]
++    in
++    Printf.printf "%s,%s,%d,%d" variant
++      (if k = 0 then "general" else "variable")
++      n cold.(k);
++    stats visits;
++    stats steps;
++    print_newline ()
++  done
++
++let () =
++  print_endline
++    "variant,ring,observed_evictions,unused,visits_min,visits_median,visits_p95,visits_p99,visits_max,ticks_min,ticks_median,ticks_p95,ticks_p99,ticks_max";
++  summarize "original" Sys.argv.(1);
++  summarize "pooled" Sys.argv.(2)
