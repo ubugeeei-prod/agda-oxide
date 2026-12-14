@@ -4055,3 +4055,79 @@ module EraseEquality where
   waits-for-endpoints : ∀ {a} {A : Set a} {x y : A} (proof : x ≡ y) →
     erase stuck proof ≡ proof
   waits-for-endpoints proof = refl
+
+------------------------------------------------------------------------
+-- Demanded operands
+
+-- A call to a function whose clause may discard an argument evaluates an
+-- operand only when the selected leaf reads its cell. Every other cell
+-- holds a fixed value. In this model a term can read a cell, combine two
+-- results, or bind a result for its body. If two environments agree on
+-- each cell that the term reads, evaluation gives the same result. Replacing
+-- the cells outside a read mask therefore preserves the value.
+module DemandedOperands (V : Set) (unread : V) (combine : V → V → V) where
+  data Term : Set where
+    var : ℕ → Term
+    lit : V → Term
+    node : Term → Term → Term
+    bind : Term → Term → Term
+
+  lookup : List V → ℕ → V
+  lookup [] _ = unread
+  lookup (x ∷ _) zero = x
+  lookup (_ ∷ xs) (suc n) = lookup xs n
+
+  evaluate : List V → Term → V
+  evaluate ρ (var n) = lookup ρ n
+  evaluate ρ (lit v) = v
+  evaluate ρ (node s t) = combine (evaluate ρ s) (evaluate ρ t)
+  evaluate ρ (bind s t) = evaluate (evaluate ρ s ∷ ρ) t
+
+  -- The cells a term reads, by de Bruijn index. A body under a binder
+  -- reads index n of the enclosing environment as index suc n.
+  data Reads : Term → ℕ → Set where
+    here : ∀ {n} → Reads (var n) n
+    left : ∀ {s t n} → Reads s n → Reads (node s t) n
+    right : ∀ {s t n} → Reads t n → Reads (node s t) n
+    bound : ∀ {s t n} → Reads s n → Reads (bind s t) n
+    under : ∀ {s t n} → Reads t (suc n) → Reads (bind s t) n
+
+  combine-both : ∀ {a a′ b b′} → a ≡ a′ → b ≡ b′ → combine a b ≡ combine a′ b′
+  combine-both refl refl = refl
+
+  demanded : ∀ ρ σ t → (∀ n → Reads t n → lookup ρ n ≡ lookup σ n) →
+    evaluate ρ t ≡ evaluate σ t
+  demanded ρ σ (var n) agree = agree n here
+  demanded ρ σ (lit v) agree = refl
+  demanded ρ σ (node s t) agree =
+    combine-both (demanded ρ σ s (λ n r → agree n (left r)))
+      (demanded ρ σ t (λ n r → agree n (right r)))
+  demanded ρ σ (bind s t) agree =
+    demanded (evaluate ρ s ∷ ρ) (evaluate σ s ∷ σ) t extended
+    where
+      extended : ∀ n → Reads t n →
+        lookup (evaluate ρ s ∷ ρ) n ≡ lookup (evaluate σ s ∷ σ) n
+      extended zero r = demanded ρ σ s (λ n r′ → agree n (bound r′))
+      extended (suc n) r = agree n (under r)
+
+  -- Keep the cells in a mask and put the unread value everywhere else.
+  pick : Bool → V → V
+  pick true x = x
+  pick false x = unread
+
+  restrict : (ℕ → Bool) → List V → List V
+  restrict mask [] = []
+  restrict mask (x ∷ xs) = pick (mask zero) x ∷ restrict (λ n → mask (suc n)) xs
+
+  picked : ∀ {b} x → b ≡ true → pick b x ≡ x
+  picked x refl = refl
+
+  kept : ∀ mask ρ n → mask n ≡ true → lookup (restrict mask ρ) n ≡ lookup ρ n
+  kept mask [] n read = refl
+  kept mask (x ∷ xs) zero read = picked x read
+  kept mask (x ∷ xs) (suc n) read = kept (λ k → mask (suc k)) xs n read
+
+  restricted : ∀ mask ρ t → (∀ n → Reads t n → mask n ≡ true) →
+    evaluate (restrict mask ρ) t ≡ evaluate ρ t
+  restricted mask ρ t covers =
+    demanded (restrict mask ρ) ρ t (λ n r → kept mask ρ n (covers n r))

@@ -1022,13 +1022,131 @@ let () =
         [ 1; 2; 32 ];
       List.iter
         (fun tree ->
-          assert_eq ~expected:Term.Ordinary_call (Term.compile_call tree))
+          match Term.compile_call tree with
+          | Term.Field_call _ -> fail "compiled an unsupported field call"
+          | _ -> ())
         [
           body;
           bind 33 body;
           bind 2 (Term.Body (Term.Proj (Term.Var 1, 0, 7)));
           bind 2 (Term.Bound (Term.Var 0, body));
         ]);
+  (* [select b x y] splits on [b] and returns [x] or [y]. [twice (suc n)]
+     calls [select true (twice n) (twice n)], so evaluating every operand
+     doubles its work at each level. *)
+  let selection st mode =
+    let nat, zero, suc, plus = naturals st in
+    Term.bind_naturals st ~zero ~suc;
+    let bool, true_, false_ = booleans st in
+    let select = add st "select" set (function_ ()) in
+    let twice = add st "twice" set (function_ ()) in
+    let define id tree =
+      install st id tree;
+      (Term.global st id).Term.call_plan <-
+        (if mode then Term.compile_call tree else Term.Ordinary_call)
+    in
+    define select
+      (Term.Bind
+         (Term.Bind
+            (Term.Bind
+               (Term.Split
+                  {
+                    slot = 0;
+                    data = bool;
+                    index_refinements = None;
+                    branches =
+                      [:
+                        Some (0, Term.Body (Term.Var 1));
+                        Some (0, Term.Body (Term.Var 0));
+                      :];
+                  }))));
+    let recursive = Term.App (Term.Def twice, Term.Var 0) in
+    define twice
+      (Term.Bind
+         (Term.Split
+            {
+              slot = 0;
+              data = nat;
+              index_refinements = None;
+              branches =
+                [:
+                  Some (0, Term.Body (Term.Con zero));
+                  Some
+                    ( 1,
+                      Term.Body
+                        (Term.App
+                           ( Term.App
+                               ( Term.App (Term.Def select, Term.Con true_),
+                                 recursive ),
+                             recursive )) );
+                :];
+            }));
+    (plus, true_, false_, select, twice)
+  in
+
+  it "should plan deferred operands only for a discarding clause" (fun () ->
+      let st = Term.create () in
+      let plus, _, _, select, _ = selection st true in
+      (match (Term.global st select).Term.call_plan with
+      | Term.Demand_call plan -> equal_int ~expected:0b110 plan.Term.discards
+      | _ -> fail "missing demand plan for select");
+      match (Term.global st plus).Term.definition with
+      | Term.Function { Term.tree = Some tree; _ } ->
+          assert_eq ~expected:Term.Ordinary_call (Term.compile_call tree)
+      | _ -> fail "missing addition tree");
+  it "should evaluate a discarded operand never and a selected one once"
+    (fun () ->
+      List.iter
+        (fun mode ->
+          let st = Term.create ~eval_mode:mode ~max_steps:1_000 () in
+          let _, _, _, _, twice = selection st true in
+          assert_eq ~expected:(Term.VLit (Term.Nat 0))
+            (Eval.eval st []
+               (Term.App (Term.Def twice, Term.Lit (Term.Nat 60))));
+          require (Term.remaining_steps st > 0) "spent the budget";
+          equal_int ~expected:0 (Term.depth st))
+        [ Term.Reference; Term.Cached; Term.Native ]);
+  it "should give the values of eager evaluation, including stuck calls"
+    (fun () ->
+      (* [outer b] runs [select b (1 + 2) (3 + 4)] from a function leaf,
+         where deferral applies. *)
+      let outcome mode operands =
+        let st = Term.create () in
+        let plus, true_, false_, select, _ = selection st mode in
+        let sum a b =
+          Term.App
+            ( Term.App (Term.Def plus, Term.Lit (Term.Nat a)),
+              Term.Lit (Term.Nat b) )
+        in
+        let outer = add st "outer" set (function_ ()) in
+        install st outer
+          (Term.Bind
+             (Term.Body
+                (Term.App
+                   ( Term.App (Term.App (Term.Def select, Term.Var 0), sum 1 2),
+                     sum 3 4 ))));
+        let scrutinee =
+          match operands with
+          | 0 -> Term.Con true_
+          | 1 -> Term.Con false_
+          | 2 -> Term.Var 0
+          | _ -> Term.Meta (Term.fresh_meta st)
+        in
+        let env = [ Term.VRigid (0, []) ] in
+        let before = Term.remaining_steps st in
+        let value = Eval.eval st env (Term.App (Term.Def outer, scrutinee)) in
+        ( (value, Eval.quote st 1 value, Term.depth st),
+          before - Term.remaining_steps st )
+      in
+      List.iter
+        (fun operands ->
+          let eager, eager_steps = outcome false operands in
+          let deferred, deferred_steps = outcome true operands in
+          assert_eq ~expected:eager deferred;
+          if operands < 2 then
+            require (deferred_steps < eager_steps) "evaluated a discarded sum"
+          else equal_int ~expected:eager_steps deferred_steps)
+        [ 0; 1; 2; 3 ]);
   it "should agree with the installed projection tree at each call boundary"
     (fun () ->
       let run compiled args fuel depth_limit update =

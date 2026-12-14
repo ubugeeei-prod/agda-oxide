@@ -1496,6 +1496,162 @@ type readback_query =
   | Pending of (int -> bool)
   | Calls of (int -> bool)
 
+(* An argument of a demand call, evaluated at most once and only when its
+   callee splits on it, reads it or gets stuck. A cell lives for one call:
+   it is never stored in a value, the state or another domain. *)
+type deferred = { operand : Term.term; mutable forced : Term.value or_null }
+type argument_cell = Evaluated of Term.value | Deferred of deferred
+
+(* The value standing for a cell that the selected leaf never reads.
+   Unread pattern variables already hold it, as in [eval]'s path case. *)
+let unread = Term.VDef (Term.erased, [])
+
+(* Evaluating these operands costs no step and nothing a callee can skip.
+   A definition is immediate unless it is a function without a constant. *)
+let[@inline] immediate_operand st = function
+  | Term.Var _ | Term.Con _ | Term.Lit _ | Term.Lam _ | Term.Meta _
+  | Term.Sort _ ->
+      true
+  | Term.Def id when id < 0 || id >= st.Term.global_count -> false
+  | Term.Def id -> (
+      match st.Term.globals.(id).Term.definition with
+      | Term.Function { Term.constant = None; _ } -> false
+      | Term.Function _ | Term.Axiom | Term.Datatype _ | Term.Constructor _
+      | Term.Primitive _ ->
+          true)
+  | Term.App _ | Term.Pi _ | Term.Proj _ -> false
+
+(* Whether a discardable position of the spine, counted from
+   [position] towards the head, holds an operand that costs work. *)
+let rec demand_costly st discards position = function
+  | Term.App (fn, operand) ->
+      (discards land (1 lsl position) <> 0 && not (immediate_operand st operand))
+      || demand_costly st discards (position - 1) fn
+  | _ -> false
+
+(* The evaluator state admits deferred operands. *)
+let[@inline] demand_enabled st =
+  match (st.Term.evaluation, st.operand_capture, st.call_inference) with
+  | (Term.Uncached | Term.Families _), None, Term.Unique ->
+      not (rewriting_active st)
+  | (Term.Uncached | Term.Families _ | Term.Projections _), _, _ -> false
+
+(* [extra] counts later operands that are already values. *)
+let rec demand_spine st whole extra count = function
+  | Term.App (fn, _) ->
+      if count >= Sys.int_size - 2 then -1
+      else demand_spine st whole extra (count + 1) fn
+  | Term.Def id when id >= 0 && id < st.Term.global_count -> (
+      let global = Array.unsafe_get st.globals id in
+      match global.Term.call_plan with
+      | Term.Demand_call plan -> (
+          match global.definition with
+          | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+            when tree == plan.Term.source
+                 && count + extra >= plan.arity
+                 && demand_costly st plan.discards (count - 1) whole ->
+              id
+          | _ -> -1)
+      | _ -> -1)
+  | _ -> -1
+
+(* The head of an application whose callee may discard one of its
+   operands, or [-1]. [term] holds the operands still to evaluate and
+   [evaluated] the values of any later ones. The plan must still describe
+   the installed tree, and some discardable position must hold an operand
+   that costs work. Every other application keeps the ordinary evaluation
+   order. *)
+let[@zero_alloc] demand_head st term evaluated =
+  if demand_enabled st then demand_spine st term (List.length evaluated) 0 term
+  else -1
+
+(* An operand that may cost work, judged without reading the store. *)
+let[@inline] maybe_costly = function
+  | Term.Var _ | Term.Con _ | Term.Lit _ | Term.Lam _ | Term.Meta _
+  | Term.Sort _ ->
+      false
+  | Term.Def _ | Term.App _ | Term.Pi _ | Term.Proj _ -> true
+
+exception Demand_site
+
+(* Whether some application in [tree] has a demand head. A walk past
+   65,536 nodes answers yes, which only costs the search for heads. *)
+let demand_sites_in st tree =
+  let budget = ref 65_536 in
+  let tick () =
+    decr budget;
+    if !budget < 0 then raise_notrace Demand_site
+  in
+  let rec term t =
+    tick ();
+    match t with
+    | Term.App _ ->
+        if demand_spine st t 0 0 t >= 0 then raise_notrace Demand_site;
+        spine t
+    | Term.Lam (binder, body) ->
+        bound binder;
+        term body
+    | Term.Pi (binder, domain, body) ->
+        bound binder;
+        term domain;
+        term body
+    | Term.Proj (record, _, _) -> term record
+    | Term.Sort
+        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
+        term level
+    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
+        ()
+  and spine = function
+    | Term.App (fn, operand) ->
+        tick ();
+        term operand;
+        spine fn
+    | head -> term head
+  and bound binder =
+    Option.iter term binder.Term.tactic;
+    match binder.transport_levels with
+    | Term.Open_levels (domain, codomain) ->
+        term domain;
+        term codomain
+    | Term.Unknown_levels | Term.Closed_levels _ -> ()
+  and leaves = function
+    | Term.Body body -> term body
+    | Term.Bind rest -> leaves rest
+    | Term.Bound (bound, rest) ->
+        term bound;
+        leaves rest
+    | Term.Split { branches; _ } ->
+        Iarray.iter (Option.iter (fun (_, subtree) -> leaves subtree)) branches
+    | Term.Split_literal { cases; fallback; _ } ->
+        Iarray.iter (fun (_, subtree) -> leaves subtree) cases;
+        leaves fallback
+    | Term.Unreachable | Term.Copattern _ -> ()
+  in
+  match leaves tree with () -> false | exception Demand_site -> true
+
+let[@inline never] find_demand_sites st global =
+  match global.Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } ->
+      let present = demand_sites_in st tree in
+      global.demand_sites <-
+        (if present then Term.Sites_present else Term.Sites_absent);
+      present
+  | _ -> false
+
+(* Whether running a leaf of [id] should look for demand heads. The answer
+   is found once per function and only affects evaluation speed. *)
+let[@inline] demand_leaf st id =
+  id >= 0 && id < st.Term.global_count
+  &&
+  let global = Array.unsafe_get st.globals id in
+  match global.Term.demand_sites with
+  | Term.Sites_absent -> false
+  | Term.Sites_present -> true
+  | Term.Sites_unknown -> find_demand_sites st global
+
 let rec eval st env term =
   match term with
   | Term.Var index -> Term.lookup env index
@@ -1556,7 +1712,10 @@ let rec eval st env term =
          && st.operand_capture = None
          && not (rewriting_active st) -> (
       let result = descending_result st id in
-      if result < 0 then eval_application st env fn (eval st env arg) []
+      if result < 0 then
+        let head = if st.demand_depth > 0 then demand_head st term [] else -1 in
+        if head >= 0 then demand_call st env head term []
+        else eval_application st env fn (eval st env arg) []
       else
         let y = eval st env b in
         let x = eval st env a in
@@ -1567,6 +1726,10 @@ let rec eval st env term =
             Term.tick st;
             eval st [] (Term.Con result)
         | _ -> apply_global st id [ x; y; eval st env arg ])
+  | Term.App (_, operand)
+    when st.Term.demand_depth > 0 && maybe_costly operand
+         && demand_head st term [] >= 0 ->
+      demand_call st env (demand_head st term []) term []
   | Term.App (fn, operand) -> (
       (* Most operands are variables: read them without the stack check,
          poll, and dispatch that a call to [eval] pays on entry. *)
@@ -1781,8 +1944,11 @@ and eval_application_from st env tail next head first rest =
           eval_application_from st env tail (index + 1) fn value (first :: rest)
       | [] -> raise (Term.Internal "unbound variable"))
   | Term.App (fn, argument) ->
-      let argument = eval st env argument in
-      eval_application_from st env tail next fn argument (first :: rest)
+      if st.Term.demand_depth > 0 && maybe_costly argument then
+        demand_operand st env tail next head fn argument first rest
+      else
+        let argument = eval st env argument in
+        eval_application_from st env tail next fn argument (first :: rest)
   | Term.Def id -> (
       let global = st.Term.globals.(id) in
       match global.Term.definition with
@@ -1820,7 +1986,7 @@ and eval_application_from st env tail next head first rest =
                       bind_call tree [ first ] 1 rest
                     in
                     match leaf with
-                    | Term.Body body -> case_body st body env surplus
+                    | Term.Body body -> leaf_body st id body env surplus
                     | _ -> run st id leaf env size surplus (first :: rest)))
           in
           st.depth <- st.depth - 1;
@@ -1846,6 +2012,16 @@ and eval_application_from st env tail next head first rest =
       Term.VCon (id, List.rev_append rest [ first ])
   | _ -> apply_from st (eval st env head) first rest
 
+(* Inside a leaf with demand sites, look for a demand head before
+   evaluating an operand that may cost work. *)
+and[@inline never] demand_operand st env tail next head fn argument first rest =
+  let evaluated = first :: rest in
+  let id = demand_head st head evaluated in
+  if id >= 0 then demand_call st env id head evaluated
+  else
+    let argument = eval st env argument in
+    eval_application_from st env tail next fn argument evaluated
+
 (* A restart at slot zero needs no traversal. For a gap, skip four cells
    per iteration as in [Term.lookup], retaining the original suffix. *)
 and[@zero_alloc] drop_variables env n =
@@ -1857,6 +2033,144 @@ and[@zero_alloc] drop_variables env n =
     | _ :: _ :: tail when n = 2 -> tail
     | _ :: _ :: _ :: tail when n = 3 -> tail
     | _ -> raise (Term.Internal "unbound variable")
+
+(* A call whose callee may discard an operand. Walk the demand evidence of
+   its tree with deferred operands, at the caller's depth like the ordinary
+   order that evaluates them first. A leaf evaluates exactly the cells it
+   reads, then charges the depth and step of [run]. Any other node
+   evaluates every remaining operand and makes the ordinary call, which
+   pays no step twice because a split charges none. *)
+and demand_call st env id term evaluated =
+  let rec collect cells = function
+    | Term.App (fn, operand) ->
+        let cell =
+          match operand with
+          | Term.Var index -> Evaluated (Term.lookup env index)
+          | operand when immediate_operand st operand ->
+              Evaluated (eval st env operand)
+          | operand -> Deferred { operand; forced = Null }
+        in
+        collect (cell :: cells) fn
+    | _ -> cells
+  in
+  let all = collect (List.map (fun value -> Evaluated value) evaluated) term in
+  match st.Term.globals.(id).Term.call_plan with
+  | Term.Demand_call plan -> demand_run st env id all plan.Term.demand [] 0 all
+  | _ -> raise (Term.Internal "demand call without a plan")
+
+and demand_run st env id all demand cells size remaining =
+  match demand with
+  | Term.Demand_bind rest -> (
+      match remaining with
+      | cell :: more ->
+          demand_run st env id all rest (cell :: cells) (size + 1) more
+      | [] -> demand_fallback st env id all)
+  | Term.Demand_alias { index; rest } ->
+      demand_run st env id all rest
+        (Term.lookup cells index :: cells)
+        (size + 1) remaining
+  | Term.Demand_split { slot; branches } -> (
+      let input = demand_force st env (Term.lookup cells (size - 1 - slot)) in
+      match force st input with
+      | Term.VCon (constructor, fields) ->
+          demand_branch st env id all branches
+            (Term.constructor_info st constructor).Term.ordinal fields cells
+            size remaining
+      | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+        when st.nat_zero >= 0 ->
+          if Term.natural_zero number then
+            demand_branch st env id all branches
+              (Term.constructor_info st st.nat_zero).Term.ordinal [] cells size
+              remaining
+          else
+            demand_branch st env id all branches
+              (Term.constructor_info st st.nat_suc).Term.ordinal
+              [ Term.VLit (Term.natural_pred number) ]
+              cells size remaining
+      | _ -> demand_fallback st env id all)
+  | Term.Demand_body { body; reads } ->
+      let surplus = demand_values st env remaining in
+      let values = demand_env st env cells reads in
+      Term.enter st;
+      let value = leaf_body st id body values surplus in
+      st.depth <- st.depth - 1;
+      value
+  | Term.Demand_stop -> demand_fallback st env id all
+
+(* Mirror [run]'s [branch]. A leaf that only aliases the newest value is
+   charged one step without [case_body]; the diagonal leaf stays with the
+   ordinary call. *)
+and demand_branch st env id all branches ordinal fields cells size remaining =
+  let[@tail_mod_cons] rec push = function
+    | [] -> cells
+    | field :: more -> Evaluated field :: push more
+  in
+  match Iarray.get branches ordinal with
+  | None -> demand_fallback st env id all
+  | Some
+      ( _,
+        Term.Demand_alias { index = 0; rest = Term.Demand_body { body; reads } }
+      ) -> (
+      match body with
+      | Term.App (Term.App (Term.Def target, Term.Var 0), Term.Var 2)
+        when target = id ->
+          demand_fallback st env id all
+      | _ ->
+          let value =
+            match fields with
+            | field :: _ -> Evaluated field
+            | [] -> Term.lookup cells 0
+          in
+          let surplus = demand_values st env remaining in
+          let values = demand_env st env (value :: push fields) reads in
+          Term.enter st;
+          Term.tick st;
+          let result = apply_all st (leaf_eval st id values body) surplus in
+          st.depth <- st.depth - 1;
+          result)
+  | Some (count, subtree) ->
+      demand_run st env id all subtree (push fields) (size + count) remaining
+
+(* Evaluate every operand from right to left, as the ordinary collector
+   does, and make the ordinary call. *)
+and demand_fallback st env id all =
+  match demand_values st env all with
+  | first :: rest -> eval_application_from st [] [] 0 (Term.Def id) first rest
+  | [] -> raise (Term.Internal "demand call without operands")
+
+and demand_values st env = function
+  | [] -> []
+  | cell :: more ->
+      let rest = demand_values st env more in
+      demand_force st env cell :: rest
+
+and demand_env st env cells reads =
+  let[@tail_mod_cons] rec build index = function
+    | [] -> []
+    | cell :: more ->
+        let value =
+          if
+            reads = -1
+            || (index < Sys.int_size - 2 && reads land (1 lsl index) <> 0)
+          then demand_force st env cell
+          else
+            match cell with
+            | Evaluated value | Deferred { forced = This value; _ } -> value
+            | Deferred { forced = Null; _ } -> unread
+        in
+        value :: build (index + 1) more
+  in
+  build 0 cells
+
+and demand_force st env = function
+  | Evaluated value -> value
+  | Deferred cell -> (
+      match cell.forced with
+      | This value -> value
+      | Null ->
+          let value = eval st env cell.operand in
+          cell.forced <- This value;
+          value)
 
 and global_value st id =
   match st.Term.globals.(id).Term.definition with
@@ -5128,7 +5442,7 @@ and eliminate_index st root fn slot a env args branch result codomain names make
 
 and run st id tree env size arguments all =
   match tree with
-  | Term.Body body -> case_body st body env arguments
+  | Term.Body body -> leaf_body st id body env arguments
   | Term.Bind rest -> (
       match arguments with
       | argument :: remaining ->
@@ -5210,8 +5524,8 @@ and run st id tree env size arguments all =
                           Term.VLit (Term.Nat (m - pairs));
                           Term.VLit (Term.Nat (n - pairs));
                         ]
-                  | _ -> eval st (value :: (fields @ env)) body)
-              | _ -> eval st (value :: (fields @ env)) body
+                  | _ -> leaf_eval st id (value :: (fields @ env)) body)
+              | _ -> leaf_eval st id (value :: (fields @ env)) body
             in
             apply_all st result arguments
         | Some (count, subtree) ->
@@ -5317,6 +5631,32 @@ and run st id tree env size arguments all =
           stuck_run st id all
             (Term.VBlocked (id, Term.spine_of all, Term.rigid))
       | _ -> raise (Term.Internal "split on a non-data value"))
+
+(* A leaf of a function with demand sites looks for demand heads while it
+   runs, including in the calls it makes. *)
+and[@inline] leaf_body st id body env arguments =
+  if demand_leaf st id then (
+    st.Term.demand_depth <- st.demand_depth + 1;
+    match case_body st body env arguments with
+    | value ->
+        st.demand_depth <- st.demand_depth - 1;
+        value
+    | exception error ->
+        st.demand_depth <- st.demand_depth - 1;
+        raise error)
+  else case_body st body env arguments
+
+and leaf_eval st id env body =
+  if demand_leaf st id then (
+    st.Term.demand_depth <- st.demand_depth + 1;
+    match eval st env body with
+    | value ->
+        st.demand_depth <- st.demand_depth - 1;
+        value
+    | exception error ->
+        st.demand_depth <- st.demand_depth - 1;
+        raise error)
+  else eval st env body
 
 and[@inline never] run_literal st id slot cases fallback env size arguments all
     =

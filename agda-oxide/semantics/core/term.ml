@@ -436,10 +436,37 @@ type definition =
   | Constructor of constructor
   | Primitive of primitive
 
+(* Which environment cells each leaf of a case tree reads, for a function
+   with a clause that discards an argument. It mirrors the nodes that
+   [Eval.run] passes without evaluating a term or observing more than a
+   constructor. [reads] is a mask by de Bruijn index, or [-1] for every
+   cell. [Demand_stop] stands for any other node, where every argument is
+   evaluated as before. Decision 1321 records the scheme. *)
+type demand =
+  | Demand_body of { body : term; reads : int }
+  | Demand_bind of demand
+  | Demand_alias of { index : int; rest : demand }
+  | Demand_split of { slot : int; branches : (int * demand) option iarray }
+  | Demand_stop
+
+(* [discards] marks, by position in call order, each argument that some
+   leaf neither splits on nor reads. [arity] counts the leading binders:
+   a call with fewer arguments is stuck at once. [source] is the tree the
+   plan describes. *)
+type demand_plan = {
+  source : tree;
+  demand : demand;
+  discards : int;
+  arity : int;
+}
+
+type demand_sites = Sites_unknown | Sites_absent | Sites_present
+
 (* These shapes are disjoint. Keep only the immutable tree evidence here.
    Native handles and promotion counters belong to a single evaluator. *)
 type call_plan =
   | Ordinary_call
+  | Demand_call of demand_plan
   | Pair_member of { owner : int; source : tree; sibling : tree }
   | Field_call of {
       after_first : tree;
@@ -456,6 +483,119 @@ type call_plan =
       second : int;
     }
 
+exception Unbounded_reads
+
+(* The cells [term] reads under [depth] binders, as a mask by de Bruijn
+   index. A tactic, an index past the mask or exhausting the shared node
+   budget [remaining] reads every cell. *)
+let term_reads remaining depth term =
+  let rec visit depth mask term =
+    decr remaining;
+    if !remaining < 0 then raise Unbounded_reads;
+    match term with
+    | Var index when index >= depth ->
+        let slot = index - depth in
+        if slot >= Sys.int_size - 2 then raise Unbounded_reads
+        else mask lor (1 lsl slot)
+    | Var _ | Def _ | Con _ | Meta _ | Lit _ -> mask
+    | Lam (binder, body) -> visit (depth + 1) (bound depth mask binder) body
+    | Pi (binder, domain, body) ->
+        visit (depth + 1) (visit depth (bound depth mask binder) domain) body
+    | App (fn, argument) -> visit depth (visit depth mask fn) argument
+    | Proj (record, _, _) -> visit depth mask record
+    | Sort (Universe level | Proposition level | Strict level) ->
+        visit depth mask level
+    | Sort
+        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
+        | Level_universe | Size_universe ) ->
+        mask
+  and bound depth mask binder =
+    match (binder.tactic, binder.transport_levels) with
+    | Some _, _ -> raise Unbounded_reads
+    | None, Open_levels (domain, codomain) ->
+        visit depth (visit depth mask domain) codomain
+    | None, (Unknown_levels | Closed_levels _) -> mask
+  in
+  match visit depth 0 term with mask -> mask | exception Unbounded_reads -> -1
+
+(* [origins] gives, for each cell by de Bruijn index, the call position of
+   the argument it holds, or [-1] for a constructor field. [observed] marks
+   the positions split on along this path. *)
+let demand_plan source =
+  let budget = ref 65_536 in
+  let reads term = term_reads budget 0 term in
+  let rec origin index = function
+    | o :: rest -> if index = 0 then o else origin (index - 1) rest
+    | [] -> -1
+  in
+  let rec unread_args mask observed index acc = function
+    | [] -> acc
+    | o :: rest ->
+        let read =
+          mask = -1 || (index < Sys.int_size - 2 && mask land (1 lsl index) <> 0)
+        in
+        let acc =
+          if o >= 0 && (not read) && observed land (1 lsl o) = 0 then
+            acc lor (1 lsl o)
+          else acc
+        in
+        unread_args mask observed (index + 1) acc rest
+  in
+  let rec visit origins size next observed tree =
+    decr budget;
+    if !budget <= 0 then #(Demand_stop, 0)
+    else
+      match tree with
+      | Body body ->
+          let reads = reads body in
+          #(Demand_body { body; reads }, unread_args reads observed 0 0 origins)
+      | Bind rest ->
+          if next >= Sys.int_size - 2 then #(Demand_stop, 0)
+          else
+            let #(rest, discards) =
+              visit (next :: origins) (size + 1) (next + 1) observed rest
+            in
+            #(Demand_bind rest, discards)
+      | Bound (Var index, rest) when index < size ->
+          let #(rest, discards) =
+            visit
+              (origin index origins :: origins)
+              (size + 1) next observed rest
+          in
+          #(Demand_alias { index; rest }, discards)
+      | Split { slot; branches; _ } when slot >= 0 && slot < size ->
+          let o = origin (size - 1 - slot) origins in
+          let observed = if o >= 0 then observed lor (1 lsl o) else observed in
+          let discards = ref 0 in
+          let branches =
+            Iarray.map
+              (function
+                | None -> None
+                | Some (count, subtree) ->
+                    let rec fields count origins =
+                      if count = 0 then origins
+                      else fields (count - 1) (-1 :: origins)
+                    in
+                    let #(demand, d) =
+                      visit (fields count origins) (size + count) next observed
+                        subtree
+                    in
+                    discards := !discards lor d;
+                    Some (count, demand))
+              branches
+          in
+          #(Demand_split { slot; branches }, !discards)
+      | Bound _ | Split _ | Split_literal _ | Unreachable | Copattern _ ->
+          #(Demand_stop, 0)
+  in
+  let #(demand, discards) = visit [] 0 0 0 source in
+  let rec arity count = function
+    | Bind rest -> arity (count + 1) rest
+    | _ -> count
+  in
+  if discards = 0 then Ordinary_call
+  else Demand_call { source; demand; discards; arity = arity 0 source }
+
 let compile_call = function
   | Bind
       (Split
@@ -466,13 +606,13 @@ let compile_call = function
           _;
         }) as source ->
       Family_call { source; data; no; yes }
-  | Bind after_first ->
+  | Bind after_first as source ->
       let rec scan remaining_binders = function
         | Bind next when remaining_binders < 31 ->
             scan (remaining_binders + 1) next
         | Body (Proj (Var 0, field, projection)) ->
             Field_call { after_first; remaining_binders; field; projection }
-        | _ -> Ordinary_call
+        | _ -> demand_plan source
       in
       scan 0 after_first
   | _ -> Ordinary_call
@@ -502,6 +642,10 @@ type global = {
      undefined function, and conversion treats them as stuck for good. A
      sealed datatype keeps its constructors but has no eta-equality. *)
   mutable sealed : bool;
+  (* Whether a leaf of this function calls a [Demand_call] function with
+     an operand that costs work at a discardable position, found when the
+     evaluator first runs a leaf. Only evaluation speed depends on it. *)
+  mutable demand_sites : demand_sites;
 }
 
 (* A frozen metavariable stands for something that is settled otherwise and
@@ -756,6 +900,10 @@ type t = {
      inside the original constraint. *)
   mutable argument_depth : int;
   mutable max_inversion_depth : int;
+  (* How many function leaves with demand sites enclose the current
+     evaluation. Only then does an application look for a [Demand_call]
+     head before evaluating an operand. *)
+  mutable demand_depth : int;
 }
 
 let level_type = 0
@@ -788,6 +936,7 @@ let dummy_global () =
     type_value = VLit (Nat 0);
     definition = Axiom;
     sealed = false;
+    demand_sites = Sites_unknown;
   }
 
 let dummy_meta () =
@@ -861,6 +1010,7 @@ let add_global st ~name ~type_ ~type_value definition =
       type_value;
       definition;
       sealed = false;
+      demand_sites = Sites_unknown;
     };
   st.global_count <- id + 1;
   id
@@ -906,6 +1056,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       inversion_depth = 0;
       argument_depth = 0;
       max_inversion_depth = default_max_inversion_depth;
+      demand_depth = 0;
     }
   in
   let level = Def level_type in
@@ -1008,6 +1159,7 @@ let fork st ~fuel =
     inversion_depth = st.inversion_depth;
     argument_depth = st.argument_depth;
     max_inversion_depth = st.max_inversion_depth;
+    demand_depth = 0;
   }
 
 let bind_naturals st ~zero ~suc =

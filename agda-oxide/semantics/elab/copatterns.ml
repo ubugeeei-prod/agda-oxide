@@ -1306,7 +1306,7 @@ let define e id (parts : part list) check =
       let second = Core.global e.core plan.second in
       let link field source sibling =
         match field.Core.call_plan with
-        | Core.Ordinary_call ->
+        | Core.Ordinary_call | Core.Demand_call _ ->
             field.call_plan <- Core.Pair_member { owner = id; source; sibling }
         | _ -> ()
       in
