@@ -839,6 +839,90 @@ main (N.suc (N.suc n)) = n
           assert_eq
             ~expected:(Ok [| 19; 19; 0; 1 |])
             (Nat_jit.batch code [| 0; 1; 2; 3 |])));
+  it "should reverse successor parameters while advancing the predecessor"
+    (fun () ->
+      let source =
+        {|fold : N.Nat → N.Nat → N.Nat → N.Nat → N.Nat
+fold a N.zero b c = N._+_ (N._*_ a b) c
+fold a (N.suc k) b c =
+  N._+_ (N._+_ (N._*_ a (N.suc k)) (N._*_ b c))
+         (fold (N.suc a) k (N.suc b) c)
+|}
+        ^ main "fold 2 x 5 7"
+      in
+      let rec expected a n b =
+        if n = 0 then (a * b) + 7
+        else (a * n) + (b * 7) + expected (a + 1) (n - 1) (b + 1)
+      in
+      let inputs = Array.init 100 (fun i -> 73 * i mod 100) in
+      both source (fun code ->
+          assert_eq
+            ~expected:(Ok (Array.map (fun n -> expected 2 n 5) inputs))
+            (Nat_jit.batch code inputs)));
+  it "should distinguish identical entry arguments when only one changes"
+    (fun () ->
+      both
+        ({|diff : N.Nat → N.Nat → N.Nat → N.Nat
+diff a b N.zero = N._-_ a b
+diff a b (N.suc k) = N._+_ (N._-_ a b) (diff (N.suc a) b k)
+|}
+       ^ main "diff x x x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 10; 0; 1; 8390656 |])
+            (Nat_jit.batch code [| 4; 0; 1; 4096 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4097)));
+  it "should share all occurrences of the same advancing call" (fun () ->
+      both
+        ({|twice : N.Nat → N.Nat → N.Nat
+twice a N.zero = a
+twice a (N.suc k) = N._+_ (twice (N.suc a) k) (twice (N.suc a) k)
+|}
+       ^ main "twice 1 x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 1; 4; 12; 32; 80 |])
+            (Nat_jit.batch code [| 0; 1; 2; 3; 4 |])));
+  it "should check the terminal argument even if the seed ignores it" (fun () ->
+      let source =
+        {|move : N.Nat → N.Nat → N.Nat
+move a N.zero = 0
+move a (N.suc k) = N.suc (move (N.suc a) k)
+|}
+        ^ main ("move " ^ string_of_int (max_int - 2) ^ " x")
+      in
+      both source (fun code ->
+          assert_eq ~expected:(Ok 2) (Nat_jit.call code 2);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.batch code [| 1; 3; 0 |]);
+          assert_eq ~expected:(Ok 0) (Nat_jit.call code 0)));
+  it "should skip terminal overflow on an inactive path" (fun () ->
+      let source =
+        {|move : N.Nat → N.Nat → N.Nat
+move a N.zero = a
+move a (N.suc k) = N.suc (move (N.suc a) k)
+main : N.Nat → N.Nat
+main N.zero = 42
+main (N.suc k) = move |}
+        ^ string_of_int max_int ^ " 1\n"
+      in
+      both source (fun code ->
+          assert_eq ~expected:(Ok 42) (Nat_jit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1)));
+  it "should share fuel with a seed computed at the terminal argument"
+    (fun () ->
+      both
+        (count
+       ^ {|move : N.Nat → N.Nat → N.Nat
+move a N.zero = count a
+move a (N.suc k) = N.suc (move (N.suc a) k)
+|}
+       ^ main "move 0 x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 4096; 0; 2; 4096 |])
+            (Nat_jit.batch code [| 2048; 0; 1; 2048 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 2049)));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -846,9 +930,21 @@ main (N.suc (N.suc n)) = n
           | Error (Scalar.Unsupported_entry _) -> ()
           | _ -> Test.fail ("unexpected runtime entry in " ^ body))
         [
-          "move : N.Nat → N.Nat → N.Nat\n\
-           move a N.zero = a\n\
-           move a (N.suc k) = N.suc (move (N.suc a) k)\n" ^ main "move 0 x";
+          {|move : N.Nat → N.Nat → N.Nat
+move a N.zero = a
+move a (N.suc k) = N._+_ (move (N.suc a) k) (move a k)
+|}
+          ^ main "move 0 x";
+          {|move : N.Nat → N.Nat → N.Nat
+move a N.zero = a
+move a (N.suc k) = N.suc (move (N.suc (N.suc a)) k)
+|}
+          ^ main "move 0 x";
+          {|copy : N.Nat → N.Nat → N.Nat → N.Nat
+copy a b N.zero = a
+copy a b (N.suc k) = N.suc (copy (N.suc b) b k)
+|}
+          ^ main "copy x x x";
           "swap : N.Nat → N.Nat → N.Nat → N.Nat\n\
            swap a N.zero b = a\n\
            swap a (N.suc k) b = N.suc (swap b k a)\n" ^ main "swap 1 x 2";

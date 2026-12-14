@@ -29,6 +29,7 @@ let () =
           [ "--primitive"; "--check" ];
           [ "--second-order"; "--check" ];
           [ "--fixed"; "--check" ];
+          [ "--changing"; "--check" ];
         ]);
   let rows file =
     In_channel.with_open_bin file In_channel.input_lines

@@ -260,6 +260,41 @@ Both backends supply the exponent at runtime. The same commands then
 print 1, 4, 8 and 32768. The forms `main n = pow 2 n` and
 `main = λ n → pow 2 n` produce [the same code](../../.x/bench/history/2026_12_14_unary_bodies/README.md).
 
+### Advancing parameters
+
+Save this definition as `sample.agda`. The sum starts at 3 and includes
+both endpoints. The first argument increases while the second decreases.
+
+```agda
+module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat → N.Nat
+sum a N.zero = a
+sum a (N.suc k) = N._+_ a (sum (N.suc a) k)
+
+main : N.Nat → N.Nat
+main n = sum 3 n
+```
+
+```sh
+ag2o run --nat 0,2,4096 sample.agda
+ag2o build --nat -o sum sample.agda
+./sum 0,2,4096
+```
+
+Both runs print 3, 12 and 8402947. At 4097 the loop exceeds its
+step budget. For input n the loop starts with the answer at 3 + n
+and adds 3 + n − 1 down through 3. The terminal addition must fit
+even if the base clause ignores its argument. A skipped branch
+performs no addition.
+
+Each parameter of a single-predecessor recurrence can stay fixed
+or increase by one. Every use of the recursive result must make
+the same updates. The two-predecessor form requires fixed parameters.
+
+[Measurements](../../.x/bench/history/2026_12_14_advancing/README.md)
+
 ### Using a recursive result
 
 The entry can continue computing after an unconditional call to a

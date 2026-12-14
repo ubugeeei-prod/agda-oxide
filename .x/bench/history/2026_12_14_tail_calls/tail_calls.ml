@@ -144,6 +144,19 @@ main N.zero = 0
 main (N.suc k) = N._+_ (N.suc k) (main k)
 |}
 
+let changing =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+series : N.Nat → N.Nat → N.Nat
+series a N.zero = a
+series a (N.suc k) = N._+_ a (series (N.suc a) k)
+
+main : N.Nat → N.Nat
+main n = series 0 n
+|}
+
 let fixed =
   Source.of_string
     {|module sample where
@@ -170,6 +183,7 @@ let () =
     | _ :: "--partial" :: args -> (partial, args)
     | _ :: "--second-order" :: args -> (second_order, args)
     | _ :: "--primitive" :: args -> (primitive, args)
+    | _ :: "--changing" :: args -> (changing, args)
     | _ :: "--fixed" :: args -> (fixed, args)
     | _ :: args -> (source, args)
     | [] -> invalid_arg "missing program name"
@@ -228,5 +242,5 @@ let () =
   | _ ->
       invalid_arg
         "usage: tail_calls \
-         [--primitive|--second-order|--fixed|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
+         [--primitive|--second-order|--fixed|--changing|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
          [--check]"

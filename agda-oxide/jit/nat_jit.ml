@@ -61,6 +61,15 @@ type pair = {
 
 type refinement = Plain | One | Two of operand
 
+(* The split position always descends. Other parameters either keep their
+   value or advance by one at every call. The arity limit leaves 63 bits. *)
+type progression = Fixed | Advancing of int64 | Paired of pair
+
+let advances progression i =
+  match progression with
+  | Advancing mask -> Int64.logand mask (Int64.shift_left 1L i) <> 0L
+  | Fixed | Paired _ -> false
+
 exception Recursive of int
 
 (* Only a saturated call at the root of a clause can replace the state.
@@ -154,41 +163,44 @@ let build checked entry targets =
     if id = owner && not (List.mem id targets) then raise_notrace (Recursive id);
     Scalar.earlier ~owner id
   in
-  (* Only the successor clause can use the previous answer. All actuals
-     must name the same operands except for the predecessor position.
-     Comparing registers also permits aliases introduced by [Bound]. *)
+  (* Only the successor clause can use a previous answer. Recheck each
+     argument against the same progression, including repeated uses of a
+     recursive result. Operand identity also permits aliases from [Bound]. *)
   let previous = ref None in
   let recurrence id env terms =
     match !previous with
-    | Some (fn, expected, answer, pair) when id = fn ->
+    | Some (fn, expected, answer, progression) when id = fn ->
         let mismatch () =
           Scalar.unsupported
-            "expected fixed parameters and a checked predecessor"
+            "expected consistent parameter updates and a checked predecessor"
         in
         let rec check i result = function
           | [] when i = Array.length expected -> result
           | Core.Var j :: rest when j >= 0 && i < Array.length expected -> (
               visit ();
               match List.nth_opt env j with
-              | Some arg when arg = expected.(i) ->
-                  (match pair with
-                  | Some p when i = p.position -> p.uses_older <- true
+              | Some arg when arg = expected.(i) && not (advances progression i)
+                ->
+                  (match progression with
+                  | Paired p when i = p.position -> p.uses_older <- true
                   | _ -> ());
                   check (i + 1) result rest
               | Some arg -> (
-                  match pair with
-                  | Some p when i = p.position && arg = p.recent_index ->
+                  match progression with
+                  | Paired p when i = p.position && arg = p.recent_index ->
                       p.uses_recent <- true;
                       check (i + 1) p.recent_answer rest
                   | _ -> mismatch ())
               | None -> mismatch ())
           | Core.App (Core.Con c, Core.Var j) :: rest
-            when c = layout.suc && j >= 0 -> (
+            when c = layout.suc && j >= 0 && i < Array.length expected -> (
               visit ();
               visit ();
-              match pair with
-              | Some p
-                when i = p.position && List.nth_opt env j = Some expected.(i) ->
+              if List.nth_opt env j <> Some expected.(i) then mismatch ();
+              match progression with
+              | Advancing _ when advances progression i ->
+                  check (i + 1) result rest
+              | Paired p when i = p.position ->
                   p.uses_recent <- true;
                   check (i + 1) p.recent_answer rest
               | _ -> mismatch ())
@@ -374,6 +386,46 @@ let build checked entry targets =
         else None
     | _ -> None
   in
+  (* Determine the terminal parameters before compiling the seed. Only
+     inspect the first self application. This lookahead is independently
+     bounded by the remaining visit budget. The ordinary reader still
+     charges every application and verifies each binder at every call. *)
+  let progression id arity slot tree =
+    if arity = 1 then Fixed
+    else
+      let budget = ref !remaining in
+      let spend () =
+        if !budget = 0 then raise_notrace (Scalar.Refused Scalar.Resource_limit);
+        decr budget
+      in
+      let rec find i mask = function
+        | Core.Def fn when fn = id && i = -1 -> Some mask
+        | Core.App (fn, arg) -> (
+            spend ();
+            let mask =
+              match arg with
+              | Core.App (Core.Con c, _)
+                when c = layout.suc && i >= 0 && i <> slot ->
+                  Int64.logor mask (Int64.shift_left 1L i)
+              | _ -> mask
+            in
+            match find (i - 1) mask fn with
+            | None -> find (arity - 1) 0L arg
+            | found -> found)
+        | _ -> None
+      in
+      let rec scan = function
+        | Core.Bind body | Core.Bound (_, body) ->
+            spend ();
+            scan body
+        | Core.Body term -> (
+            match find (arity - 1) 0L term with
+            | Some mask when mask <> 0L -> Advancing mask
+            | _ -> Fixed)
+        | _ -> Fixed
+      in
+      scan tree
+  in
   let clause id initial bound slot current predecessor refinement tree =
     let formal i = if i = slot then current else initial.(i) in
     let rec prefix i env =
@@ -433,13 +485,29 @@ let build checked entry targets =
         (* The base clause runs once, before the loop, and can itself
            suspend. Keep its own calls between the caller's prefix and
            this header. Inactive arms must skip the entire seed chain. *)
-        let initialize () =
-          clause id initial bound slot (Literal 0) None Plain z
-        in
         let guarded test compute =
           match test with
           | Literal 1 -> compute ()
           | _ -> under test false (branch test false compute)
+        in
+        let change = if paired then Fixed else progression id arity slot s in
+        (* Descending from n to zero increments each advancing parameter n
+           times. The checked sum detects overflow even when the seed
+           ignores the parameter. Inactive calls skip this check. *)
+        let terminal =
+          match change with
+          | Advancing _ ->
+              Array.mapi
+                (fun i arg ->
+                  if advances change i then
+                    guarded active (fun () ->
+                        emit Scalar.Plus arg initial.(slot))
+                  else arg)
+                initial
+          | Fixed | Paired _ -> initial
+        in
+        let initialize () =
+          clause id terminal bound slot (Literal 0) None Plain z
         in
         let state =
           if not paired then
@@ -503,7 +571,7 @@ let build checked entry targets =
                           }
                         in
                         previous :=
-                          Some (id, expected, Register (base + 3), Some p);
+                          Some (id, expected, Register (base + 3), Paired p);
                         let current = emit Scalar.Plus next (Literal 1) in
                         let value =
                           clause id initial bound slot current (Some next)
@@ -513,9 +581,21 @@ let build checked entry targets =
                           Scalar.unsupported "expected both predecessor results";
                         [| rest; next; value; answer |])
                       else (
-                        previous := Some (id, expected, answer, None);
+                        (* At step k + 1 the clause sees a + n - (k + 1).
+                           Use the index already carried by the loop rather
+                           than introducing another state slot per update. *)
+                        (match change with
+                        | Advancing _ ->
+                            Array.iteri
+                              (fun i last ->
+                                if advances change i then
+                                  expected.(i) <- emit Scalar.Minus last next)
+                              terminal
+                        | Fixed | Paired _ -> ());
+                        previous := Some (id, expected, answer, change);
                         let value =
-                          clause id initial bound slot next (Some index) Plain s
+                          clause id expected bound slot next (Some index) Plain
+                            s
                         in
                         [| rest; next; value |])
                     in
