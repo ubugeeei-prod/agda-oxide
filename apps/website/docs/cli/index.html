@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Run ag2o locally — Ag2O</title>
+    <meta
+      name="description"
+      content="Build the Ag2O toolchain with Nix and check an Agda module with the ag2o command line."
+    />
+  </head>
+  <body>
+    <article>
+      <h1>Run ag2o locally</h1>
+      <p>
+        The ag2o command checks, formats and lints Agda modules, searches for proofs, and serves
+        editors over the language server protocol.
+      </p>
+      <h2 id="build">Build the toolchain</h2>
+      <p>With Nix flakes enabled, build the toolchain from the repository root.</p>
+      <pre><code class="language-sh">git clone https://github.com/ubugeeei-prod/agda-oxide.git
+cd agda-oxide
+nix run .#x -- setup
+nix run .#x -- check</code></pre>
+      <h2 id="check">Check a module</h2>
+      <p>
+        Save the module from <a href="../">Getting started</a> as <code>Example.agda</code> in that
+        directory. Run the freshly built checker.
+      </p>
+      <pre><code class="language-sh">_build/default/agda-oxide/bin/ag2o.exe check Example.agda</code></pre>
+      <p>
+        The installed command is <code>ag2o</code>. Existing scripts can also use <code>agx</code>.
+      </p>
+      <h2 id="commands">Commands</h2>
+      <dl>
+        <dt><code>ag2o check</code></dt>
+        <dd>Check one or more modules and their imports.</dd>
+        <dt><code>ag2o fmt</code></dt>
+        <dd>Print formatted source.</dd>
+        <dt><code>ag2o lint</code></dt>
+        <dd>Report style issues and visible goals.</dd>
+        <dt><code>ag2o prove</code></dt>
+        <dd>Search for checked solutions to simple goals.</dd>
+        <dt><code>ag2o lsp</code></dt>
+        <dd>Start the language server over standard input and output.</dd>
+      </dl>
+      <p>
+        The
+        <a href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/bin/README.md"
+          >CLI reference</a
+        >
+        describes every command and option.
+      </p>
+    </article>
+  </body>
+</html>

@@ -3,270 +3,54 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#7c252b" />
+    <title>Documentation — Ag2O</title>
     <meta
       name="description"
       content="Check your first Agda module with Ag2O, run the ag2o CLI, and explore the compiler and its proofs."
     />
-    <title>Documentation — Ag2O</title>
-    <link rel="canonical" href="https://ag2o.dev/docs/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Ag2O" />
-    <meta property="og:title" content="Documentation — Ag2O" />
-    <meta
-      property="og:description"
-      content="Check your first Agda module with Ag2O, run the ag2o CLI, and explore the compiler and its proofs."
-    />
-    <meta property="og:url" content="https://ag2o.dev/docs/" />
-    <meta property="og:image" content="https://ag2o.dev/images/ag2o.jpg" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="Ag2O, an Agda toolchain in OxCaml, beside an engraving of Euclid."
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Documentation — Ag2O" />
-    <meta
-      name="twitter:description"
-      content="Check your first Agda module with Ag2O, run the ag2o CLI, and explore the compiler and its proofs."
-    />
-    <meta name="twitter:image" content="https://ag2o.dev/images/ag2o.jpg" />
-    <meta
-      name="twitter:image:alt"
-      content="Ag2O, an Agda toolchain in OxCaml, beside an engraving of Euclid."
-    />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/landing.css" />
-    <link rel="stylesheet" href="/docs/docs.css" />
   </head>
   <body>
-    <header>
-      <a class="home" href="../" aria-label="Ag2O home">Ag2O</a>
-      <nav aria-label="Project">
-        <a href="../tutorial/" lang="ja">Agda 入門</a>
-        <a href="../playground/">Playground</a>
-        <a href="https://github.com/ubugeeei-prod/agda-oxide">GitHub</a>
-      </nav>
-    </header>
-    <main>
-      <aside>
-        <p>Documentation</p>
-        <nav aria-label="On this page">
-          <a href="#start">First module</a>
-          <a href="#cli">Command line</a>
-          <a href="#tools">Compiler and proofs</a>
-          <a href="#progress">Development progress</a>
-          <a href="#agentic-trunk-based-development">How we develop</a>
-          <a href="#community">Community</a>
-        </nav>
-      </aside>
-      <article>
-        <h1>Getting started</h1>
-        <p>
-          Ag2O is the short name for <strong>agda-oxide</strong>, an Agda toolchain written in
-          OxCaml. The name plays on Agda 2 and Ag<sub>2</sub>O, the chemical formula for silver(I)
-          oxide.
-        </p>
-        <section id="start">
-          <h2>Check your first module</h2>
-          <p>
-            Open the <a href="../playground/">playground</a> and replace the editor contents with
-            this module. The checker runs in your browser.
-          </p>
-          <pre><code class="language-agda">module Example where
+    <article>
+      <h1>Getting started</h1>
+      <p>
+        Ag<span class="formula-index">2</span>O is the short name for <strong>agda-oxide</strong>,
+        an Agda toolchain written in OxCaml. The name plays on Agda 2 and Ag<sub>2</sub>O, the
+        chemical formula for silver(I) oxide.
+      </p>
+      <h2 id="start">Check your first module</h2>
+      <p>
+        Open the <a href="../playground/">playground</a> and replace the editor contents with this
+        module. The checker runs in your browser.
+      </p>
+      <pre><code class="language-agda">module Example where
 
 identity : {A : Set} → A → A
 identity value = value</code></pre>
-          <p>
-            The function returns its argument for any type <code>A</code>. Replace the last
-            <code>value</code> with <code>_</code> to see the checker report an unsolved goal. Press
-            <kbd>F8</kbd> to jump to the diagnostic.
-          </p>
-        </section>
-        <section id="cli">
-          <h2>Run ag2o locally</h2>
-          <p>With Nix flakes enabled, build the toolchain from the repository root.</p>
-          <pre><code>git clone https://github.com/ubugeeei-prod/agda-oxide.git
-cd agda-oxide
-nix run .#x -- setup
-nix run .#x -- check</code></pre>
-          <p>
-            Save the module above as <code>Example.agda</code> in that directory. Run the freshly
-            built checker.
-          </p>
-          <pre><code>_build/default/agda-oxide/bin/ag2o.exe check Example.agda</code></pre>
-          <p>
-            The installed command is <code>ag2o</code>. Existing scripts can also use
-            <code>agx</code>.
-          </p>
-          <dl>
-            <dt><code>ag2o check</code></dt>
-            <dd>Check one or more modules and their imports.</dd>
-            <dt><code>ag2o fmt</code></dt>
-            <dd>Print formatted source.</dd>
-            <dt><code>ag2o lint</code></dt>
-            <dd>Report style issues and visible goals.</dd>
-            <dt><code>ag2o prove</code></dt>
-            <dd>Search for checked solutions to simple goals.</dd>
-            <dt><code>ag2o lsp</code></dt>
-            <dd>Start the language server over standard input and output.</dd>
-          </dl>
-          <p>
-            <a href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/bin/README.md"
-              >CLI reference</a
-            >
-          </p>
-        </section>
-        <section id="tools">
-          <h2>Compiler and proofs</h2>
-          <p>
-            Save this function as <code>cases.agda</code>. It returns 7 at zero and squares the
-            predecessor of a positive input.
-          </p>
-          <pre><code class="language-agda">module cases where
-import Agda.Builtin.Nat as N
-
-main : N.Nat → N.Nat
-main N.zero = 7
-main (N.suc n) = N._*_ n n</code></pre>
-          <p>
-            The
-            <a href="https://github.com/ubugeeei-prod/agda-oxide/tree/main/agda-oxide/jit">JIT</a>
-            compiles the function once for a batch. The
-            <a href="https://github.com/ubugeeei-prod/agda-oxide/tree/main/agda-oxide/aot"
-              >Cranelift AOT compiler</a
-            >
-            produces an executable you can reuse with new inputs. Run these commands locally with
-            <code>ag2o</code> and a C linker on your path.
-          </p>
-          <pre><code>ag2o run --nat 0,2,7 cases.agda
-ag2o build --nat -o cases cases.agda
-./cases 0,2,7</code></pre>
-          <p>
-            Both runs print 7, 1 and 36 on separate lines. To inspect the generated function, run
-            <code>ag2o dump clif --nat cases.agda</code>. For a closed Boolean or natural
-            <code>main</code>, omit <code>--nat</code>.
-          </p>
-          <p>
-            Both backends compile
-            <a
-              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/README.md#two-preceding-answers"
-              >direct Fibonacci</a
-            >
-            by keeping the last two answers. Computing <code>fib 90</code> takes 89 steps. See also
-            <a
-              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/README.md#runtime-tail-calls"
-              >tail recursion</a
-            >
-            and
-            <a
-              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/README.md#primitive-recursion"
-              >primitive recursion for factorial</a
-            >. A recursive helper can keep
-            <a
-              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/README.md#fixed-parameters"
-              >a fixed base while the exponent decreases</a
-            >. It can also
-            <a
-              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/README.md#advancing-parameters"
-              >sum a progression such as 2, 5, 8, …</a
-            >
-            by increasing one argument by three while counting down another. Each input allows up to
-            4,096 recursive steps. If any input exceeds the limit, the program exits with status 3
-            before printing any results.
-          </p>
-          <p>
-            Individual components have colocated Agda specifications and proofs.
-            <a
-              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/aot/lower.agda"
-              >Read a lowering proof</a
-            >
-            or see the
-            <a href="https://github.com/ubugeeei-prod/agda-oxide#pinned-package-coverage"
-              >library compatibility results</a
-            >. End-to-end verification remains open.
-          </p>
-        </section>
-        <section id="progress">
-          <h2>Development progress</h2>
-          <p>
-            A module counts when <code>ag2o check</code> accepts it with its imports. The ≥ sign
-            marks a lower bound. Each package links to its results.
-          </p>
-          <table aria-label="Package coverage">
-            <thead>
-              <tr>
-                <th scope="col">Package</th>
-                <th scope="col">Checked</th>
-                <th scope="col">Coverage</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- package-results -->
-            </tbody>
-          </table>
-          <p>
-            For the additional projects, we count a file once if it passes with any of three Cubical
-            versions. The linked report gives results for each version.
-          </p>
-          <details>
-            <summary>How does Cubical v0.9 compare?</summary>
-            <p>
-              Cubical v0.9 passed <strong><!-- cubical-release --></strong>. Every remaining check
-              stops at the same
-              <a
-                href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/decisions/0705_square_endpoint_oracle.md"
-                >square endpoint</a
-              >
-              in <code>Equiv.Properties</code>. We track progress on the upstream revision that
-              fixes it.
-            </p>
-          </details>
-          <p>
-            The
-            <a href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/roadmap.md"
-              >roadmap</a
-            >
-            also covers native compilation and verification.
-          </p>
-        </section>
-        <section id="agentic-trunk-based-development">
-          <h2>Agentic Trunk Based Development</h2>
-          <p>
-            We propose a simple way to build software together. Several developers work in parallel,
-            each with AI agents. We push small, tested changes straight to
-            <code>main</code>, often several times while working on one feature.
-          </p>
-          <p>
-            We don’t let the fear of merge conflicts or failed CI slow us down. Agents can resolve
-            conflicts and fix failing tests while the changes are still fresh. Each developer stays
-            responsible for the result.
-          </p>
-          <p>
-            Suppose one developer changes how the checker handles a recursive call while another
-            adds a test for the same function. If their edits overlap, an agent brings in the latest
-            <code>main</code>, keeps both changes and runs the test. If CI catches a regression, the
-            agent reproduces it, pushes a small fix and checks CI again. When the two changes
-            disagree about what the language should accept, the developers decide together.
-          </p>
-        </section>
-        <section id="community">
-          <h2>Community</h2>
-          <p>
-            Ag2O is maintained by <a href="https://github.com/ubugeeei">ubugeeei</a>,
-            <a href="https://github.com/mizchi">mizchi</a> and
-            <a href="https://github.com/t3tra-dev">t3tra</a>.
-          </p>
-          <p>
-            Issues and pull requests are closed. Bring questions, bug reports and ideas to
-            <a href="https://github.com/ubugeeei-prod/agda-oxide/discussions">GitHub Discussions</a
-            >. To join development, reach out to
-            <a href="https://github.com/ubugeeei">@ubugeeei</a>.
-          </p>
-        </section>
-      </article>
-    </main>
+      <p>
+        The function returns its argument for any type <code>A</code>. Replace the last
+        <code>value</code> with <code>_</code> to see the checker report an unsolved goal. Press
+        <kbd>F8</kbd> to jump to the diagnostic.
+      </p>
+      <h2 id="contents">Contents</h2>
+      <p>The documentation continues in five short pages.</p>
+      <ol>
+        <li><a href="cli/">Run ag2o locally</a>: build the toolchain and check a file.</li>
+        <li>
+          <a href="compiler/">Compiler and proofs</a>: run and compile Agda functions, and read
+          their proofs.
+        </li>
+        <li>
+          <a href="progress/">Development progress</a>: the libraries <code>ag2o check</code>
+          accepts.
+        </li>
+        <li>
+          <a href="development/">Agentic Trunk Based Development</a>: how we build Ag<span
+            class="formula-index"
+            >2</span
+          >O together.
+        </li>
+        <li><a href="community/">Community</a>: the maintainers and where to talk to them.</li>
+      </ol>
+    </article>
   </body>
 </html>

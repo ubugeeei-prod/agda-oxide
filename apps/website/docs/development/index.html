@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agentic Trunk Based Development — Ag2O</title>
+    <meta
+      name="description"
+      content="How the Ag2O developers and their AI agents push small, tested changes straight to main."
+    />
+  </head>
+  <body>
+    <article>
+      <h1>Agentic Trunk Based Development</h1>
+      <p>
+        We propose a simple way to build software together. Several developers work in parallel,
+        each with AI agents. We push small, tested changes straight to <code>main</code>, often
+        several times while working on one feature.
+      </p>
+      <h2 id="conflicts">Conflicts and failing checks</h2>
+      <p>
+        We don’t let the fear of merge conflicts or failed CI slow us down. Agents can resolve
+        conflicts and fix failing tests while the changes are still fresh. Each developer stays
+        responsible for the result.
+      </p>
+      <h2 id="example">An example</h2>
+      <p>
+        Suppose one developer changes how the checker handles a recursive call while another adds a
+        test for the same function. If their edits overlap, an agent brings in the latest
+        <code>main</code>, keeps both changes and runs the test. If CI catches a regression, the
+        agent reproduces it, pushes a small fix and checks CI again. When the two changes disagree
+        about what the language should accept, the developers decide together.
+      </p>
+    </article>
+  </body>
+</html>

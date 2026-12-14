@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
-import { colorAgdaBlocks } from "./docs/code_blocks";
+import { colorAgdaBlocks, colorShellBlocks } from "./docs/code_blocks";
+import { docsPages, layoutDocsPage, pageIndex } from "./docs/layout";
 
 const generated = new URL("../../_build/default/apps/website/playground/", import.meta.url);
 const opam =
@@ -66,10 +67,17 @@ const designNotices = [
 ] as const;
 
 // The landing page is the site root with documentation and a playground in their own
-// directories. The checker worker lives with the playground.
+// directories. The checker worker lives with the playground. Each
+// documentation page is a directory under docs/, listed in docs/layout.ts.
+const docsDirectory = fileURLToPath(new URL("docs/", import.meta.url));
 const pages = {
   landing: fileURLToPath(new URL("index.html", import.meta.url)),
-  docs: fileURLToPath(new URL("docs/index.html", import.meta.url)),
+  ...Object.fromEntries(
+    docsPages.map(({ path }) => [
+      `docs${path ? "_" + path.slice(0, -1) : ""}`,
+      join(docsDirectory, path, "index.html"),
+    ]),
+  ),
   tutorial: fileURLToPath(new URL("tutorial/index.html", import.meta.url)),
   playground: fileURLToPath(new URL("playground/index.html", import.meta.url)),
   // A counter written in Agda and compiled by ag2o build --target js.
@@ -80,7 +88,7 @@ export default defineConfig({
   base: "./",
   build: { rolldownOptions: { input: pages } },
   define: { "import.meta.env.AGX_COMMIT": JSON.stringify(buildCommit()) },
-  test: { include: ["playground/src/**/*_test.ts"] },
+  test: { include: ["playground/src/**/*_test.ts", "docs/**/*_test.ts"] },
   fmt: {
     // The design handoff stays byte-identical to the owner's files, and so
     // does ag2o's output in agda_demo/generated/, which Dune compares.
@@ -101,10 +109,14 @@ export default defineConfig({
       name: "ag2o-documentation",
       transformIndexHtml: {
         order: "pre",
-        handler(html) {
+        handler(html, { filename }) {
+          // Documentation pages get their frame, and shell blocks their colors.
           // Agda code blocks are colored by the checker the playground runs.
+          const docs = relative(docsDirectory, filename).split(sep).join("/");
+          const page = docs.startsWith("..") ? -1 : pageIndex(docs);
+          const framed = page < 0 ? html : layoutDocsPage(html, page);
           return colorAgdaBlocks(
-            renderProgress(html),
+            colorShellBlocks(renderProgress(framed)),
             fileURLToPath(new URL("agx_worker.bc.wasm.js", generated)),
           );
         },

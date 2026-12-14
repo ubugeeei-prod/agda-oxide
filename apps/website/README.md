@@ -15,7 +15,12 @@ the repaired source with the Wasm worker.
 
 The landing page is `index.html` with `landing.css` and its test at the root of
 this directory, because Vite serves the root page from there. `docs/` holds the
-documentation. `playground/` holds the playground page with its TypeScript
+documentation: one directory per page, listed in reading order in
+[`docs/layout.ts`](docs/layout.ts). A page's source is a title, a description
+and one `<article>` of plain HTML; the build frames it with the frontispiece
+and its contents, a folio number, "On this page" and the previous and next
+links. The single page's old anchors, such as `docs/#tools`, lead to their
+pages. [Documentation pages record](../../.x/decisions/1357_documentation_pages.md) `playground/` holds the playground page with its TypeScript
 sources in `src/`, its examples, its Wasm worker `agx_worker.ml` with the Dune
 rules that build it, and its browser tests. `public/` holds the static assets,
 including the worker's JavaScript adapter.
@@ -24,7 +29,11 @@ The documentation's Agda code blocks, marked `class="language-agda"`, are
 colored at build time like the playground: `docs/code_blocks.ts` loads the
 same Wasm language server into the build, asks it for each block's semantic
 tokens, and renders them as spans with the playground's palette, so the build
-needs the Wasm worker first.
+needs the Wasm worker first. Shell blocks, marked `language-sh`, `language-shell`
+or `language-console`, are colored at build time by
+[`docs/shell_code.ts`](docs/shell_code.ts) with the same palette, and every code
+block gets a Copy button from [`docs/docs.ts`](docs/docs.ts) that leaves out
+prompts and output.
 [Landing page record](../../.x/decisions/0531_landing_page.md) ·
 [Design handoff record](../../.x/decisions/0537_site_design_handoff.md)
 

@@ -89,9 +89,10 @@ test("connects the Ag2O documentation and playground under the site base", async
   await page.goto("./");
   await page.getByRole("link", { name: "Read the documentation" }).click();
   await expect(page).toHaveTitle("Documentation — Ag2O");
-  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(246, 244, 236)");
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(124, 37, 43)");
+  await expect(page.locator("main")).toHaveCSS("background-color", "rgb(232, 230, 222)");
   await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
-  await expect(page.locator("article")).toContainText("ag2o check");
+  await expect(page.locator("article")).toContainText("Check your first module");
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page
@@ -105,13 +106,14 @@ test("connects the Ag2O documentation and playground under the site base", async
 
 test("connects the development model to the people and discussion forum", async ({ page }) => {
   await page.goto(documentation);
-  await page.getByRole("link", { name: "How we develop" }).click();
+  const contents = page.getByRole("navigation", { name: "Documentation" });
+  await contents.getByRole("link", { name: "How we develop" }).click();
   await expect(
     page.getByRole("heading", { name: "Agentic Trunk Based Development" }),
   ).toBeInViewport();
-  await page.getByRole("link", { name: "Community" }).click();
-  const community = page.locator("#community");
-  await expect(community).toBeInViewport();
+  await contents.getByRole("link", { name: "Community" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Community" })).toBeInViewport();
+  const community = page.locator("article");
   for (const [name, login] of [
     ["mizchi", "mizchi"],
     ["t3tra", "t3tra-dev"],
@@ -151,13 +153,12 @@ test("separates Cubical progress from the release comparison without JavaScript"
       /^https:\/\/github\.com\/ubugeeei-prod\/agda-oxide\/blob\/(?:[a-f0-9]{40}|main)\/\.x\/bench\/history\//,
     );
   }
-  const comparison = page.locator("#progress details");
+  const comparison = page.locator("article details");
   const result = comparison.locator("strong");
   await expect(result).toBeHidden();
   await comparison.getByText("How does Cubical v0.9 compare?").click();
   await expect(result).toBeVisible();
   await expect(result).toHaveText(/[\d,]+ \/ [\d,]+ \([\d.]+%\)/);
-  await expect(page.locator("pre").first()).toHaveCSS("border-left-width", "0px");
   await page.close();
 });
 
@@ -165,7 +166,7 @@ test("publishes a large image and canonical sharing links on every page", async 
   page,
   request,
 }) => {
-  for (const path of ["", "docs/", "playground/"]) {
+  for (const path of ["", "docs/", "docs/progress/", "playground/"]) {
     await page.goto("./" + path);
     const canonical = "https://ag2o.dev/" + path;
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
@@ -194,7 +195,8 @@ test("colors the documentation's Agda code like the playground", async ({ page }
   await expect(first.locator(".tok-function").first()).toHaveText("identity");
   await expect(first.locator(".tok-function").first()).toHaveCSS("color", "rgb(24, 89, 173)");
   await expect(first.locator(".tok-sort")).toHaveCSS("color", "rgb(27, 63, 134)");
-  const cases = page.locator("pre code.language-agda").nth(1);
+  await page.goto(`${documentation}compiler/`);
+  const cases = page.locator("pre code.language-agda").first();
   await expect(cases.locator(".tok-enumMember").first()).toHaveCSS("color", "rgb(26, 107, 49)");
   await expect(cases.locator(".tok-number")).toHaveText("7");
 });

@@ -10,6 +10,7 @@ export default defineConfig({
       testMatch: [
         "playground/browser_test.js",
         "landing_test.js",
+        "docs/browser_test.js",
         "tutorial/browser_test.js",
         "agda_demo/browser_test.js",
       ],
