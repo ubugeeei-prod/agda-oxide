@@ -2055,6 +2055,7 @@ and projection_source e (p : Session.problem) variable =
                   eta = true;
                   defined = true;
                   projections = [| _; _ |];
+                  irrelevant = [| false; false |];
                   _;
                 } ->
                 not (Core.global e.core data).Core.sealed
