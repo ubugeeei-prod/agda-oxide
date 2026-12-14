@@ -2647,6 +2647,72 @@ wrong A x = same
 |}
         )
         "!=");
+  it "should transport two independent fields at their own universe levels"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let prelude =
+        {|
+module Demo where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Primitive using (Level; _⊔_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; i0; primTransp)
+open import Agda.Builtin.List using (List; []; _∷_)
+data Pair {ℓ k : Level} (A : Set ℓ) (B : Set k) : Set (ℓ ⊔ k) where
+  pair : A → B → Pair A B
+|}
+      in
+      let accept body =
+        Source_cases.accepts ~bare:true ~options (prelude ^ body)
+      in
+      let reject body =
+        Source_cases.rejects ~bare:true ~options (prelude ^ body)
+          "at the endpoint i0"
+      in
+      accept
+        {|
+move : ∀ {ℓ k} (A : I → Set ℓ) (B : I → Set k) (x : A i0) (y : B i0)
+     → primTransp (λ i → Pair (A i) (B i)) i0 (pair x y)
+       ≡ pair (primTransp A i0 x) (primTransp B i0 y)
+move A B x y i = pair (primTransp A i0 x) (primTransp B i0 y)
+list : ∀ {ℓ} (A : I → Set ℓ) (x : A i0) (xs : List (A i0))
+     → primTransp (λ i → List (A i)) i0 (x ∷ xs)
+       ≡ primTransp A i0 x ∷ primTransp (λ i → List (A i)) i0 xs
+list A x xs i = primTransp A i0 x ∷ primTransp (λ j → List (A j)) i0 xs
+side : (A : Set) (x : A) (xs : List A) (r : I)
+     → primTransp (λ _ → List A) r (x ∷ xs)
+       ≡ primTransp (λ _ → A) r x ∷ primTransp (λ _ → List A) r xs
+side A x xs r i = primTransp (λ _ → A) r x ∷ primTransp (λ _ → List A) r xs
+check : primTransp (λ _ → List (Pair Nat Nat)) i0 (pair 1 2 ∷ []) ≡ pair 1 2 ∷ []
+check i = pair 1 2 ∷ []
+|};
+      reject
+        {|
+wrong : (A : Set) (x : A) → primTransp (λ _ → Pair A Nat) i0 (pair x 1) ≡ pair x 1
+wrong A x i = pair x 1
+|};
+      reject
+        {|
+drop : (xs : List Nat) → primTransp (λ _ → List Nat) i0 (1 ∷ xs) ≡ 1 ∷ xs
+drop xs i = 1 ∷ xs
+|};
+      reject
+        {|
+data Family (A : Set) (B : A → Set) : Set where
+  pack : (x : A) → B x → Family A B
+drop : (A : Set) (B : A → Set) (x : A) (y : B x)
+     → primTransp (λ _ → Family A B) i0 (pack x y) ≡ pack x y
+drop A B x y i = pack x y
+|};
+      reject
+        {|
+data Flip (A B : Set) : Set where
+  link : A → Flip B A → Flip A B
+drop : (A B : Set) (x : A) (xs : Flip B A)
+     → primTransp (λ _ → Flip A B) i0 (link x xs)
+       ≡ link (primTransp (λ _ → A) i0 x) xs
+drop A B x xs i = link (primTransp (λ _ → A) i0 x) xs
+|});
   it "should transport direct record parameters at the field universe"
     (fun () ->
       let prelude =

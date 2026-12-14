@@ -2925,7 +2925,9 @@ and partial_union st id left_face right_face left right rest arguments =
    - a point constructor of a parameterized datatype transports to itself
      when transport is the identity at every field. A single direct
      parameter field can move along its own line. At fixed parameters, a
-     recursive middle field can supply the filler for a final field;
+     recursive middle field can supply the filler for a final field. Two
+     independent fields may follow direct parameters or an unchanged
+     recursive application;
    - a function type, whose domain is the interval or a type known to be
      in a universe, transports an argument [u] backwards along the domain
      and the result forwards along the codomain.
@@ -3095,35 +3097,79 @@ and transport_constructor st id names size face head parameters constructor
     fields =
   let info = Term.constructor_info st constructor in
   let entry = Term.global st constructor in
+  (* Read direct parameter positions before substitution. Recover the
+     field universe from its own arrow, or from the datatype result
+     for an unchanged recursive application. *)
+  let rec follow n type_ args =
+    Term.tick st;
+    match (force st type_, args) with
+    | Term.VSort (Term.VUniverse level), [] when n = 0 ->
+        Some (level, Term.VDef (head, parameters))
+    | Term.VPi (_, sort, _), arg :: _ when n = 0 -> (
+        match force st sort with
+        | Term.VSort (Term.VUniverse level) -> Some (level, arg)
+        | _ -> None)
+    | Term.VPi (_, _, body), arg :: rest when n > 0 ->
+        follow (n - 1) (instantiate st body arg) rest
+    | _ -> None
+  in
+  let parameter index =
+    if index < 0 || index >= info.Term.parameters then None
+    else
+      follow
+        (info.parameters - index - 1)
+        entry.Term.type_value (arguments_of parameters)
+  in
+  let rec telescope n type_ =
+    match type_ with
+    | Term.Pi (_, _, body) when n > 0 ->
+        Term.tick st;
+        telescope (n - 1) body
+    | _ -> type_
+  in
   let move domain field =
-    (* Read the parameter index before substitution, then recover its
-       universe from the telescope. The result may live in a larger one. *)
-    let rec parameter n = function
-      | Term.Pi (_, _, body) when n > 0 ->
+    match telescope info.parameters entry.type_ with
+    | Term.Pi (_, Term.Var index, _) -> (
+        match parameter index with
+        | Some (level, arg) ->
+            Term.enter st;
+            let moved = transport_field st id size face level arg field in
+            st.Term.depth <- st.depth - 1;
+            `Moved (Term.VCon (constructor, [ moved ]))
+        | None -> `Stuck domain)
+    | _ -> `Stuck domain
+  in
+  (* In a product the second domain skips the first field. In a list
+     the tail must repeat every parameter in declaration order. The
+     result skips both fields. Neither case needs a dependent filler. *)
+  let move_pair domain first second =
+    let rec original offset n = function
+      | Term.App (fn, Term.Var index) when n > 0 && index = offset ->
           Term.tick st;
-          parameter (n - 1) body
-      | Term.Pi (_, Term.Var index, _)
-        when n = 0 && index < info.Term.parameters ->
-          follow
-            (info.parameters - index - 1)
-            entry.Term.type_value (arguments_of parameters)
-      | _ -> `Stuck domain
-    and follow n type_ args =
-      Term.tick st;
-      match (force st type_, args) with
-      | Term.VPi (_, sort, _), arg :: _ when n = 0 -> (
-          match force st sort with
-          | Term.VSort (Term.VUniverse level) ->
-              Term.enter st;
-              let moved = transport_field st id size face level arg field in
-              st.Term.depth <- st.depth - 1;
-              `Moved (Term.VCon (constructor, [ moved ]))
-          | _ -> `Stuck domain)
-      | Term.VPi (_, _, body), arg :: rest ->
-          follow (n - 1) (instantiate st body arg) rest
-      | _ -> `Stuck domain
+          original (offset + 1) (n - 1) fn
+      | Term.Def target -> n = 0 && target = head
+      | _ -> false
     in
-    parameter info.parameters entry.type_
+    let last = function
+      | Term.Var j when j > 0 -> parameter (j - 1)
+      | t when original 1 info.parameters t ->
+          follow info.parameters (Term.global st head).Term.type_value
+            (arguments_of parameters)
+      | _ -> None
+    in
+    match telescope info.parameters entry.type_ with
+    | Term.Pi (x, Term.Var i, Term.Pi (y, next, target))
+      when (not (x.Term.erased || x.irrelevant || y.erased || y.irrelevant))
+           && original 2 info.parameters target -> (
+        match (parameter i, last next) with
+        | Some (l, a), Some (m, b) ->
+            Term.enter st;
+            let first = transport_field st id size face l a first in
+            let second = transport_field st id size face m b second in
+            st.Term.depth <- st.depth - 1;
+            `Moved (Term.VCon (constructor, [ second; first ]))
+        | _ -> `Stuck domain)
+    | _ -> `Stuck domain
   in
   let rec check level type_ remaining =
     Term.tick st;
@@ -3145,6 +3191,9 @@ and transport_constructor st id names size face head parameters constructor
                 with
                 | Term.VDef (target, _) when target = head -> move domain field
                 | _ -> `Stuck domain)
+            | _, [ second; first ]
+              when st.operand_capture = None && not (rewriting_active st) ->
+                move_pair domain first second
             | _ -> `Stuck domain))
     | Term.VDef (target, _) when target = head && remaining = 0 -> `Base
     | other -> `Stuck other

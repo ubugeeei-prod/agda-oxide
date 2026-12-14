@@ -1,0 +1,12 @@
+case,agda,baseline,reference,cached,native,projection
+fields,0,1,0,0,0,0
+tails,0,1,0,0,0,0
+extent,0,1,0,0,0,0
+neutral,42,1,1,1,1,1
+badtail,42,1,1,1,1,1
+badhead,42,1,1,1,1,1
+badpair,42,1,1,1,1,1
+baddependent,42,1,1,1,1,1
+reindexed,42,1,1,1,1,1
+same,0,0,0,0,0,0
+nested,0,1,0,0,0,0

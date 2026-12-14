@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Two-field transport](history/2026_12_14_point_parameters/README.md) checks Cubical.Experiments.Generic. The control used 0.06% more instructions.
+
 [Two preceding answers](history/2026_12_14_second_order/README.md) support direct Fibonacci. The single-answer control costs 72 more bytes per preparation.
 
 [Projected partial elements](history/2026_12_14_projected_faces/README.md) cut Woset steps by 20.8% and CPU time by 11.0% through the later assignment. Six completed checks used 10,008 more bytes.
