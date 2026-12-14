@@ -215,8 +215,9 @@ const groups: readonly Group[] = [
         entries: [
           {
             id: "arithmetic",
-            title: "Arithmetic by induction",
-            description: "Laws of addition, proved by induction on the naturals.",
+            title: "Arithmetic by equational reasoning",
+            description:
+              "The commutative semiring and total order of the naturals, proved with reasoning chains.",
           },
         ],
       },
@@ -315,7 +316,7 @@ const groups: readonly Group[] = [
             id: "regular_expressions",
             title: "Regular expression derivatives",
             description:
-              "Brzozowski's matcher, proved sound against the language of an expression.",
+              "Brzozowski's matcher, proved sound and complete for the language of an expression.",
           },
         ],
       },
@@ -324,8 +325,9 @@ const groups: readonly Group[] = [
         entries: [
           {
             id: "pushdown_automata",
-            title: "A pushdown automaton",
-            description: "A bracket-matching automaton, proved correct against a grammar.",
+            title: "Pushdown and finite automata",
+            description:
+              "Deterministic pushdown and finite automata, with closure under intersection with regular languages.",
           },
         ],
       },
@@ -336,7 +338,7 @@ const groups: readonly Group[] = [
             id: "turing_machines",
             title: "Turing machines",
             description:
-              "A tape, a step function, and an incrementer proved correct for all inputs.",
+              "A tape, a step function, and unary and binary incrementers proved correct for all inputs.",
           },
         ],
       },
@@ -346,7 +348,8 @@ const groups: readonly Group[] = [
           {
             id: "cellular_automata",
             title: "Cellular automata",
-            description: "Elementary cellular automata and the linearity of rule 90.",
+            description:
+              "Wolfram's numbering, the linearity and symmetry of rule 90, and conservation of cars under rule 184.",
           },
         ],
       },
@@ -486,7 +489,7 @@ const groups: readonly Group[] = [
             id: "cryptography",
             title: "Ciphers and checksums",
             description:
-              "A stream cipher, the one-time pad, Feistel networks and a parity checksum, proved correct.",
+              "Stream, Caesar, Feistel and CBC ciphers that invert, a parity check and a rolling hash.",
           },
         ],
       },
