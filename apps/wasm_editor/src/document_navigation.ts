@@ -88,44 +88,55 @@ export function connectDocumentNavigation(model: monaco.editor.ITextModel, navig
     },
   });
 
+  // Checked hovers of the current revision by position. The editor can drop
+  // a pending hover when the page moves; a known answer is given at once.
+  const hovers = new Map<string, monaco.languages.Hover | null>();
+  let hoverVersion = -1;
+
+  async function hoverAt(position: monaco.Position) {
+    const current = model.getVersionId();
+    if (current !== hoverVersion) {
+      hovers.clear();
+      hoverVersion = current;
+    }
+    const key = `${position.lineNumber}:${position.column}`;
+    const known = hovers.get(key);
+    if (known !== undefined) return known ?? undefined;
+    const reply = await request("textDocument/hover", position);
+    if (reply.available) {
+      const hover = reply.result as { contents: { value: string }; range: ServerRange } | null;
+      const answer = hover
+        ? { range: fromServer(hover.range), contents: [{ value: hover.contents.value }] }
+        : null;
+      if (model.getVersionId() === current) hovers.set(key, answer);
+      return answer ?? undefined;
+    }
+    const declaration = textualDeclarationAt(position);
+    if (!declaration) return;
+    const { symbol, word } = declaration;
+    const source = model.getLineContent(symbol.location.range.start.line + 1).trim();
+    return {
+      range: new monaco.Range(
+        position.lineNumber,
+        word.startColumn,
+        position.lineNumber,
+        word.endColumn,
+      ),
+      contents: [
+        { value: "Textual match in this document; the checker has not indexed this revision" },
+        { value: `\`\`\`agda\n${source.slice(0, 512)}\n\`\`\`` },
+      ],
+    };
+  }
+
   monaco.languages.registerHoverProvider("agda", {
-    async provideHover(document, position, token) {
+    provideHover(document, position) {
       if (document !== model) return;
-      const reply = await request("textDocument/hover", position);
-      console.debug(
-        "agx hover",
-        JSON.stringify({
-          position,
-          modelVersion: model.getVersionId(),
-          outlineVersion: version,
-          cancelled: token.isCancellationRequested,
-          reply,
-        }),
-      );
-      if (reply.available) {
-        const hover = reply.result as { contents: { value: string }; range: ServerRange } | null;
-        if (!hover) return;
-        return {
-          range: fromServer(hover.range),
-          contents: [{ value: hover.contents.value }],
-        };
+      if (model.getVersionId() === hoverVersion) {
+        const known = hovers.get(`${position.lineNumber}:${position.column}`);
+        if (known !== undefined) return known ?? undefined;
       }
-      const declaration = textualDeclarationAt(position);
-      if (!declaration) return;
-      const { symbol, word } = declaration;
-      const source = model.getLineContent(symbol.location.range.start.line + 1).trim();
-      return {
-        range: new monaco.Range(
-          position.lineNumber,
-          word.startColumn,
-          position.lineNumber,
-          word.endColumn,
-        ),
-        contents: [
-          { value: "Textual match in this document; the checker has not indexed this revision" },
-          { value: `\`\`\`agda\n${source.slice(0, 512)}\n\`\`\`` },
-        ],
-      };
+      return hoverAt(position);
     },
   });
 
@@ -157,7 +168,7 @@ export function connectDocumentNavigation(model: monaco.editor.ITextModel, navig
     },
   });
 
-  return { update, definitionAt };
+  return { update, definitionAt, prefetchHover: hoverAt };
 }
 
 type ServerRange = { start: Position; end: Position };

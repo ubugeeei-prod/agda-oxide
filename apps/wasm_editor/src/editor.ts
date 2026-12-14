@@ -157,8 +157,13 @@ export function createAgdaEditor(
   return {
     model,
     updateOutline: navigation.update,
-    runAction: (action: string) => {
+    runAction: async (action: string) => {
       editor.focus();
+      // Ask the checker first, so the hover opens with its answer.
+      const position = editor.getPosition();
+      if (action === "editor.action.showHover" && position && editor.getModel() === model) {
+        await navigation.prefetchHover(position);
+      }
       editor.trigger("toolbar", action, undefined);
     },
     jumpToDeclaration: async () => {

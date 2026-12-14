@@ -92,7 +92,7 @@ for (const button of element("#editor-actions").querySelectorAll<HTMLButtonEleme
 )) {
   button.addEventListener("click", () => {
     const action = button.dataset.action;
-    if (action) editor.runAction(action);
+    if (action) void editor.runAction(action);
   });
 }
 element("#jump-to-declaration").addEventListener("click", () => void editor.jumpToDeclaration());
