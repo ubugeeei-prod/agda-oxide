@@ -26,6 +26,12 @@ dependent identity. The safe model, over blanks, line ends, and other bytes,
 proves that the output is canonical, that canonical text is exactly what
 formatting leaves unchanged, that formatting twice equals formatting once, that
 only blanks are deleted and at most one final line end added, and that the
-output is at most one byte longer than the source. The model covers sources
-without markup. Markup indentation can insert blanks and is outside it. It does not establish
+output is at most one byte longer than the source. Those bounds hold for
+sources without markup, because markup indentation can insert blanks. For
+markup, the model takes lines that carry their levels. It proves that
+indenting twice equals indenting once, that every line keeps its ink, and that
+lines inside splices and comments are unchanged. It also proves that changing
+the leading blanks of a text's later lines leaves the JSX reading unchanged,
+and that removing trailing blanks twice equals removing them once. It does not
+prove that the OxCaml code computes the levels from the tokens. It does not establish
 complete Agda layout preservation or implementation refinement.

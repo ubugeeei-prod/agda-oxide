@@ -270,9 +270,13 @@ blanks in markup text are removed. JSX drops the blanks around every line
 break inside text, so each text means the same before and after. The tests
 compare the `Lex.literal` value of every text token. Lines inside a splice and
 inside a comment keep their bytes, because a splice is Agda with its own layout.
-A block that a splice of another block holds keeps its layout. The safe
-formatter model in `fmt.agda` covers sources without markup only, because
-markup indentation can insert blanks.
+A block that a splice of another block holds keeps its layout. The
+markup section of `fmt.agda` models markup as lines that carry their levels.
+It proves that indentation is idempotent, keeps the ink of every line, and
+leaves kept lines alone. It also proves that respacing a text's later lines
+leaves the JSX reading unchanged, and that removing trailing blanks is
+idempotent. The model's byte bounds, at most one added byte and only blanks
+deleted, hold for sources without markup.
 
 ## Amended: keyed lists
 

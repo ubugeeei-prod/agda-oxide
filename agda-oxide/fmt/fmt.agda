@@ -181,6 +181,176 @@ fmt-length : ∀ cs → length (fmt cs) ≤ suc (length cs)
 fmt-length [] = z≤n
 fmt-length (c ∷ cs) = ◂-length c (fmt cs) (fmt-length cs)
 
+------------------------------------------------------------------------
+-- Markup indentation
+
+-- Under `--html-syntax`, the formatter also indents markup. A markup source
+-- is modelled as its lines. A markup line carries the level that the
+-- structure before it gives it: the elements open around it. A kept line lies
+-- inside a splice or a comment, and the formatter leaves it alone.
+
+data Line : Set where
+  markup : ℕ → List Char → Line
+  kept : List Char → Line
+
+infixr 5 _++_
+
+_++_ : List Char → List Char → List Char
+[] ++ ys = ys
+(x ∷ xs) ++ ys = x ∷ (xs ++ ys)
+
+-- A line without its leading blanks.
+strip : List Char → List Char
+strip (␣ ∷ cs) = strip cs
+strip cs = cs
+
+-- The blanks of an indentation of n columns.
+spaces : ℕ → List Char
+spaces zero = []
+spaces (suc n) = ␣ ∷ spaces n
+
+ink-app : List ℕ → List ℕ → List ℕ
+ink-app [] ys = ys
+ink-app (x ∷ xs) ys = x ∷ ink-app xs ys
+
+-- A line without its trailing blanks, folded as `fmt` folds.
+infixr 5 _⊲_
+
+_⊲_ : Char → List Char → List Char
+␣ ⊲ [] = []
+c ⊲ cs = c ∷ cs
+
+trim-end : List Char → List Char
+trim-end [] = []
+trim-end (c ∷ cs) = c ⊲ trim-end cs
+
+-- A line that does not end with a blank.
+data Trimmed : List Char → Set where
+  [] : Trimmed []
+  ↵∷_ : ∀ {cs} → Trimmed cs → Trimmed (↵ ∷ cs)
+  ‵∷_ : ∀ {n cs} → Trimmed cs → Trimmed (‵ n ∷ cs)
+  ␣∷_ : ∀ {c cs} → Trimmed (c ∷ cs) → Trimmed (␣ ∷ c ∷ cs)
+
+⊲-Trimmed : ∀ c {cs} → Trimmed cs → Trimmed (c ⊲ cs)
+⊲-Trimmed ␣ {[]} p = []
+⊲-Trimmed ␣ {d ∷ ds} p = ␣∷ p
+⊲-Trimmed ↵ p = ↵∷ p
+⊲-Trimmed (‵ n) p = ‵∷ p
+
+trim-Trimmed : ∀ cs → Trimmed (trim-end cs)
+trim-Trimmed [] = []
+trim-Trimmed (c ∷ cs) = ⊲-Trimmed c (trim-Trimmed cs)
+
+Trimmed⇒fixed : ∀ {cs} → Trimmed cs → trim-end cs ≡ cs
+Trimmed⇒fixed [] = refl
+Trimmed⇒fixed (↵∷ p) = cong (λ r → ↵ ∷ r) (Trimmed⇒fixed p)
+Trimmed⇒fixed (‵∷_ {n} p) = cong (λ r → ‵ n ∷ r) (Trimmed⇒fixed p)
+Trimmed⇒fixed (␣∷_ {c} {cs} p) = cong (_⊲_ ␣) (Trimmed⇒fixed p)
+
+-- Removing trailing blanks twice equals removing them once. JSX removes the
+-- trailing blanks of every line that a line break ends, so the formatter
+-- may remove them first without changing what a text reads as.
+trim-end-idem : ∀ cs → trim-end (trim-end cs) ≡ trim-end cs
+trim-end-idem cs = Trimmed⇒fixed (trim-Trimmed cs)
+
+module Indent (columns : ℕ → ℕ) where
+
+  -- A markup line starts with the indentation of its level; a kept line is
+  -- unchanged.
+  indent : Line → Line
+  indent (markup d cs) = markup d (spaces (columns d) ++ strip cs)
+  indent (kept cs) = kept cs
+
+  reindent : List Line → List Line
+  reindent [] = []
+  reindent (l ∷ ls) = indent l ∷ reindent ls
+
+  strip-strip : ∀ cs → strip (strip cs) ≡ strip cs
+  strip-strip [] = refl
+  strip-strip (␣ ∷ cs) = strip-strip cs
+  strip-strip (↵ ∷ cs) = refl
+  strip-strip (‵ n ∷ cs) = refl
+
+  strip-spaces : ∀ n cs → strip (spaces n ++ cs) ≡ strip cs
+  strip-spaces zero cs = refl
+  strip-spaces (suc n) cs = strip-spaces n cs
+
+  indent-idem : ∀ l → indent (indent l) ≡ indent l
+  indent-idem (markup d cs) =
+    cong (λ r → markup d (spaces (columns d) ++ r))
+      (trans′ (strip-spaces (columns d) (strip cs)) (strip-strip cs))
+    where
+    trans′ : ∀ {x y z : List Char} → x ≡ y → y ≡ z → x ≡ z
+    trans′ refl q = q
+  indent-idem (kept cs) = refl
+
+  -- Indenting twice equals indenting once, as long as the levels stay the
+  -- same. They do, because the structure is in the ink, which `indent` keeps.
+  reindent-idem : ∀ ls → reindent (reindent ls) ≡ reindent ls
+  reindent-idem [] = refl
+  reindent-idem (l ∷ ls) rewrite indent-idem l | reindent-idem ls = refl
+
+  ink-++ : ∀ xs ys → ink (xs ++ ys) ≡ ink-app (ink xs) (ink ys)
+  ink-++ [] ys = refl
+  ink-++ (␣ ∷ xs) ys = ink-++ xs ys
+  ink-++ (↵ ∷ xs) ys = ink-++ xs ys
+  ink-++ (‵ n ∷ xs) ys = cong (λ r → n ∷ r) (ink-++ xs ys)
+
+  ink-spaces : ∀ n → ink (spaces n) ≡ []
+  ink-spaces zero = refl
+  ink-spaces (suc n) = ink-spaces n
+
+  ink-strip : ∀ cs → ink (strip cs) ≡ ink cs
+  ink-strip [] = refl
+  ink-strip (␣ ∷ cs) = ink-strip cs
+  ink-strip (↵ ∷ cs) = refl
+  ink-strip (‵ n ∷ cs) = refl
+
+  line-ink : Line → List ℕ
+  line-ink (markup d cs) = ink cs
+  line-ink (kept cs) = ink cs
+
+  -- Indentation changes blanks only: every line keeps its ink, and kept
+  -- lines keep every byte.
+  indent-ink : ∀ l → line-ink (indent l) ≡ line-ink l
+  indent-ink (markup d cs)
+    rewrite ink-++ (spaces (columns d)) (strip cs) | ink-spaces (columns d) =
+    ink-strip cs
+  indent-ink (kept cs) = refl
+
+  ------------------------------------------------------------------------
+  -- JSX text keeps its meaning
+
+  -- JSX reads a text that spans lines by dropping the leading blanks of
+  -- every line but the first, and then (`finish`) the trailing blanks of
+  -- every line but the last and the lines left empty. Indentation changes
+  -- only the leading blanks of later lines, so the reading is the same.
+  module Text (finish : List (List Char) → List (List Char)) where
+
+    strips : List (List Char) → List (List Char)
+    strips [] = []
+    strips (l ∷ ls) = strip l ∷ strips ls
+
+    jsx : List (List Char) → List (List Char)
+    jsx [] = finish []
+    jsx (l ∷ ls) = finish (l ∷ strips ls)
+
+    respace : ℕ → List (List Char) → List (List Char)
+    respace n [] = []
+    respace n (l ∷ ls) = (spaces n ++ strip l) ∷ respace n ls
+
+    strips-respace : ∀ n ls → strips (respace n ls) ≡ strips ls
+    strips-respace n [] = refl
+    strips-respace n (l ∷ ls)
+      rewrite strip-spaces n (strip l) | strip-strip l | strips-respace n ls = refl
+
+    jsx-respace : ∀ n l ls → jsx (l ∷ respace n ls) ≡ jsx (l ∷ ls)
+    jsx-respace n l ls = cong (λ r → finish (l ∷ r)) (strips-respace n ls)
+
+-- The markup section models the indentation rule on lines that carry their
+-- levels. It does not prove that the OxCaml formatter computes those levels
+-- from the tokens, or that it splits a text at its line breaks this way.
+--
 -- This is a model of the two rules on classified bytes. It does not prove that
 -- the lexer classifies bytes this way, that rendering the planned edits in one
 -- forward pass equals this right-to-left fold, or that the edit budget and
