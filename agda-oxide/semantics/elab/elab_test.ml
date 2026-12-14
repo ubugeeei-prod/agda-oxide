@@ -2,6 +2,38 @@ let describe, require, failf = Test.(describe, require, failf)
 
 let () =
   describe "elab" @@ fun it ->
+  it "should expose a solved carrier when splitting a composition" (fun () ->
+      let source goal proof =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; primHComp)
+data S : Set where
+  a b : S
+  loop : a ≡ a
+f : S → S
+f a = b
+f b = a
+f (loop i) = b
+fill : {A : Set} → A → I → A
+fill {A} x i = primHComp {A = A} {φ = i} (λ _ _ → x) x
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+lemma : {A : Set} (g : A → S) (x : A) (i : I) → g (fill x i) ≡ g (fill x i)
+lemma g x i = refl
+test : (i : I) → |}
+        ^ goal ^ "\ntest i = " ^ proof ^ "\n"
+      in
+      let goal = "fill b i ≡ fill b i" in
+      let proof = "lemma f a i" in
+      Source_cases.accepts ~bare:true (source goal proof);
+      Source_cases.accepts ~bare:true (source goal "lemma {S} f a i");
+      Source_cases.rejects ~bare:true (source goal "lemma f b i") "!=<";
+      Source_cases.rejects ~bare:true
+        (source goal "lemma f _ i")
+        "unsolved metavariable";
+      Source_cases.rejects ~bare:true (source "fill b i ≡ fill a i" proof) "!=<";
+      Source_cases.rejects ~bare:true (source "b ≡ b" proof) "!=<");
   it "should skip the accumulator only on a strict descent to a constant branch"
     (fun () ->
       let source step =

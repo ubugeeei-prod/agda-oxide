@@ -5185,6 +5185,21 @@ and run st id tree env size arguments all =
             stuck_run st id all
               (Term.VBlocked (id, Term.spine_of all, Term.rigid))
       in
+      (* A polymorphic hcomp can retain a solved implicit argument in
+         its spine. Observe only that carrier before selecting the
+         datatype's composition clause. Keep the original stuck call. *)
+      let matching_carrier comp = function
+        | Term.VDef (head, _) -> head = data
+        | Term.VFlex (meta, _) as carrier
+          when comp >= 0 && comp = st.faces.hcomp && st.operand_capture = None
+               && (not (rewriting_active st))
+               && Term.meta_solved st meta -> (
+            Term.tick st;
+            match force st carrier with
+            | Term.VDef (head, _) -> head = data
+            | _ -> false)
+        | _ -> false
+      in
       match scrutinee with
       | Term.VCon (constructor, fields) ->
           branch (Term.constructor_info st constructor).Term.ordinal fields
@@ -5243,10 +5258,10 @@ and run st id tree env size arguments all =
               Term.EApp base;
               Term.EApp sides;
               Term.EApp face;
-              Term.EApp (Term.VDef (carrier, _));
+              Term.EApp carrier;
               _;
             ] )
-        when size = slot + 1 && data = carrier -> (
+        when size = slot + 1 && matching_carrier comp carrier -> (
           match
             split_composition st id data comp face sides base arguments slot env
               None
