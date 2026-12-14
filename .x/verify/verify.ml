@@ -1,6 +1,22 @@
 (* Developer orchestration only. None of these processes are part of agx's
    compiler pipeline or distributed runtime. Arguments never pass through a shell. *)
 
+exception Failed = Logged_command.Failed
+
+let fail, make_directory, read_file =
+  Logged_command.(fail, make_directory, read_file)
+
+let log_directory, next_log_base = Logged_command.(log_directory, next_log_base)
+
+let failed_with_logs, spawn_logged, command_output =
+  Logged_command.(failed_with_logs, spawn_logged, command_output)
+
+let run, log_and_check, run_stdout =
+  Logged_command.(run, log_and_check, run_stdout)
+
+let compact_output, excerpt_limit =
+  Logged_command.(compact_output, excerpt_limit)
+
 let contains text fragment =
   let length = String.length fragment in
   let rec search position =
@@ -9,16 +25,7 @@ let contains text fragment =
   in
   search 0
 
-exception Failed of string
-
-let fail message = raise (Failed message)
-let log_number = ref 0
-
 type verification = Incremental | Full | Uncached
-
-(* Concise output for logs and AI agents, which [x --output] sets. *)
-let compact_output () = Sys.getenv_opt "AGX_DEV_OUTPUT" = Some "compact"
-let excerpt_limit () = if compact_output () then 1600 else 8000
 
 let make_progress () =
   let mode = if compact_output () then Progress.Compact else Rich in
@@ -53,80 +60,6 @@ let audit ?announce progress label check =
   phase ?announce progress label (fun () ->
       check ();
       "")
-
-let rec make_directory path =
-  if path <> "." && not (Sys.file_exists path) then (
-    make_directory (Filename.dirname path);
-    Unix.mkdir path 0o755)
-
-let read_file = Exec.read_file
-let log_directory () = Printf.sprintf ".tools/check_logs/%d" (Unix.getpid ())
-
-(* The path, without an extension, of the next command's logs. *)
-let next_log_base () =
-  incr log_number;
-  let directory = log_directory () in
-  make_directory directory;
-  Printf.sprintf "%s/command_%04d" directory !log_number
-
-(* Fail with the command, its logs, and an excerpt of its output. *)
-let failed_with_logs arguments base ~stdout ~stderr =
-  fail
-    (Printf.sprintf "%s failed; full logs: %s.*.log\n%s"
-       (String.concat " " arguments)
-       base
-       (Progress.failure_excerpt ~limit:(excerpt_limit ()) ~stdout ~stderr))
-
-let spawn_logged arguments =
-  let path = next_log_base () ^ ".log" in
-  let descriptor =
-    Unix.openfile path [ Unix.O_WRONLY; Unix.O_CREAT; Unix.O_TRUNC ] 0o600
-  in
-  let process =
-    Fun.protect
-      ~finally:(fun () -> Unix.close descriptor)
-      (fun () ->
-        Unix.create_process arguments.(0) arguments Unix.stdin descriptor
-          descriptor)
-  in
-  (process, path)
-
-let command_output ~expected arguments status path =
-  let output = read_file path in
-  match status with
-  | Unix.WEXITED code when code = expected -> output
-  | _ ->
-      let excerpt =
-        Progress.failure_excerpt ~limit:(excerpt_limit ()) ~stdout:output
-          ~stderr:""
-      in
-      fail
-        (Printf.sprintf "%s failed; expected exit %d; full log: %s\n%s"
-           (String.concat " " arguments)
-           expected path excerpt)
-
-let run ?(expected = 0) arguments =
-  let process, path = spawn_logged (Array.of_list arguments) in
-  let _, status = Unix.waitpid [] process in
-  command_output ~expected arguments status path
-
-(* Keep both streams of a captured command as evidence, including failed and
-   cold-cache requests, and fail unless it exited successfully. *)
-let log_and_check arguments (result : Exec.result) =
-  let base = next_log_base () in
-  List.iter
-    (fun (suffix, text) ->
-      Out_channel.with_open_bin (base ^ suffix) (fun channel ->
-          output_string channel text))
-    [ (".stdout.log", result.stdout); (".stderr.log", result.stderr) ];
-  if result.status <> Exec.Exited 0 then
-    failed_with_logs arguments base ~stdout:result.stdout ~stderr:result.stderr
-
-(* Machine-readable output must never include progress messages from stderr. *)
-let run_stdout arguments =
-  let result = Exec.run ~timeout:300. ~max_output:8_388_608 arguments in
-  log_and_check arguments result;
-  result.stdout
 
 let progress_environment ~mode =
   Exec.environment_with

@@ -16,6 +16,7 @@
   agx-dev.upstream_case
   agx-dev.upstream_flags
   agx-exec
+  agx-dev.logged_command
   agx-dev.progress
   agx-dev.proof_stamp
   agx-dev.source_audit
@@ -82,6 +83,17 @@
  (name proof_stamp_test)
  (modules proof_stamp_test)
  (libraries agx-dev.agda_library agx-dev.proof_stamp agx-exec agx-test))
+
+(library
+ (name logged_command)
+ (public_name agx-dev.logged_command)
+ (modules logged_command)
+ (libraries agx-dev.progress agx-exec unix))
+
+(test
+ (name logged_command_test)
+ (modules logged_command_test)
+ (libraries agx-dev.logged_command agx-exec agx-test))
 
 (library
  (name dependency_policy)
