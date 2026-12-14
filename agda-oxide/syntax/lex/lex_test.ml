@@ -226,6 +226,54 @@ let () =
           (String.init (Random.State.int random 128) (fun _ ->
                Char.chr (Random.State.int random 256)))
       done);
+  it "should move forward in every branch at the end of the source" (fun () ->
+      (* lex.agda proves Branches.scan-one-progress and scan-one-within: every
+         branch of scan_one, lookahead included, moves at least one byte and
+         never past the end. Each first byte meets each edge case here. *)
+      let tails =
+        [
+          "";
+          "-";
+          "!";
+          "#";
+          "\n";
+          "\r";
+          "\r\n";
+          " ";
+          "\t";
+          "\x80";
+          "\xc3";
+          "\xc3\xa9";
+          "\xbb\xbf";
+          "\xbb";
+          "\\";
+          "\"";
+          "'";
+          "x";
+        ]
+      in
+      for byte = 0 to 255 do
+        List.iter
+          (fun tail ->
+            preserves_every_byte (String.make 1 (Char.chr byte) ^ tail))
+          tails
+      done;
+      List.iter preserves_every_byte
+        [
+          "{-";
+          "{!";
+          "--";
+          "{-#";
+          "\"\\";
+          "'\\ ";
+          "\\x";
+          "\xef\xbb";
+          "\xef\xbb\xbf";
+          "\xef\xbb\xbf\xef\xbb\xbf";
+          "{- {- -}";
+          "\"a\\  \\b\"";
+          "\xe2\x80\xa8";
+        ]);
   it "should tile every literate source built from random lines" (fun () ->
       (* lex.agda proves Layers.layers-tiles and layers-lossless: prose,
          delimiters, foreign blocks and code regions are consumed in order
