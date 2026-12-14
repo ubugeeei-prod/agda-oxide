@@ -1,0 +1,335 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -450,6 +450,28 @@
+ let policy = Option.value ~default:"all" (Sys.getenv_opt "POLICY")
+ let probe = Sys.getenv_opt "PROBE"
+ let probed = Atomic.make 0
++let later = Atomic.make 0
++(* One checker worker sleeps until the entire calibration is finished.
++   A private singleton is never installed at a live dispatch index. *)
++let keys = Atomic.make [::]
++let publish (functions, code) =
++  match Sys.getenv_opt "CALIBRATE" with
++  | None -> materialize (functions,code)
++  | Some direction ->
++      let ids = Atomic.get keys in
++      let singles = List.mapi (fun i body ->
++        let id = Iarray.get ids i in
++        (id,(if id = 4620 then functions else ""),[body])) code in
++      let trials = (0,"",[]) :: singles in
++      let compile (id, leaves, ops) =
++        Atomic.set Eval.published None;
++        Printf.eprintf "compiling,%d\n%!" id;
++        materialize (leaves,ops);
++        if Iarray.length (Option.get (Atomic.get Eval.published)) <> List.length ops
++        then failwith "wrong calibration publication"
++      in
++      List.iter compile (if direction = "reverse" then List.rev trials else trials);
++      compile (-1,functions,code)
+ let focus = 4620
+
+ let priced st spent record bodies =
+@@ -671,6 +693,7 @@
+            total := !total + len))
+        ranked;
+      let functions, bodies = priced st spent record (List.rev !batch) in
++     if Option.is_some probe then Atomic.set keys (Iarray.of_list (List.map fst bodies));
+      let mask = choose st spent record bodies in
+      let next = ref 0 in
+      let code =
+@@ -986,10 +1009,13 @@
+
+ (* Only the work loop lies between the two instruction reads. Perform
+    structural and budget comparisons on other states outside this interval. *)
+-let sample : _ @ portable = fun st id index p env ->
+-  let n = 65536 in
++let sample : _ @ portable = fun st id index p env phase ->
+   let expected = copy st in
+   ignore (compare_entry expected index p env);
++  let per_call = st.fuel - expected.fuel in
++  if per_call < 1 then failwith "missing fuel delta";
++  let n = max 4 (min 32768 (262144 / per_call)) in
++  Printf.eprintf "cold,%d,%s,%d\n%!" id phase per_call;
+   Atomic.set checking (Some Base);
+   let trial round label mode =
+     let scratch = copy st in
+@@ -1008,16 +1034,18 @@
+     let bytes = Gc.allocated_bytes () -. allocated in
+     if after <= before || scratch.depth <> st.depth then failwith "invalid interval";
+     let steps = start_fuel - scratch.fuel in
+-    Printf.eprintf "interval,%d,%d,%s,%d,%d,%.0f,%d\n%!" id round label n
++    if steps < n then failwith "missing loop fuel";
++    Printf.eprintf "interval,%d,%s,%d,%s,%d,%d,%.0f,%d\n%!" id phase round label n
+       (after - before) bytes steps;
+-    (value, steps, scratch.fuel)
++    let last = visit () in
++    (value, last, steps, start_fuel, scratch.fuel)
+   in
+   let plan r = trial r "plan" Plan and native r = trial r "native" Native_code in
+   for r = 1 to 4 do
+     let first, second = if r land 1 = 1 then (plan,native) else (native,plan) in
+-    let a,x,i = first r in
+-    let b,y,j = second r in
+-    if x <> y || i <> j || not (same_value a b) then failwith "probe mismatch"
++    let a,c,x,u,i = first r in
++    let b,d,y,v,j = second r in
++    if x <> y || i <> j || u <> v || not (same_value a b && same_value c d) then failwith "probe mismatch"
+   done;
+   Atomic.set checking None
+
+@@ -1049,10 +1077,12 @@
+                 This (prepare st config id source env)
+             | Some (Installed (idx, p)) when valid st id p source env -> (
+                 (match probe with
+-                | Some _ when idx >= 0 && member id <> 0 &&
+-                    Atomic.get probed land member id = 0 ->
+-                    Atomic.set probed (Atomic.get probed lor member id);
+-                    sample st id idx p env
++                | Some _ when idx >= 0 ->
++                    let seen, phase = if n < 524288 then probed,"early" else later,"late" in
++                    let bit = 1 lsl idx in
++                    if Atomic.get seen land bit = 0 then (
++                      Atomic.set seen (Atomic.get seen lor bit);
++                      sample st id idx p env phase)
+                 | _ -> ());
+                 Atomic.incr hits;
+                 match config.mode with
+@@ -1104,7 +1134,7 @@
+             do
+               Condition.wait changed mutex
+             done;
+-            (try Option.iter materialize (Atomic.get request)
++            (try Option.iter publish (Atomic.get request)
+              with e ->
+                Atomic.set Eval.published None;
+                Printf.eprintf "materialization failed: %s\n%!"
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -69,11 +69,11 @@
+     | "verify_small" -> "small"
+     | "verify_tight" -> "tight"
+     | "verify_short" -> "short"
+-    | "probe" -> "7"
++    | "probe" -> "all"
+     | "base" -> "0"
+     | _ -> variant
+   in
+-  let binary = Option.value (Sys.getenv_opt "CHECKER") ~default:"./final.exe" in
++  let binary = Option.value (Sys.getenv_opt "CHECKER") ~default:"./measured.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -105,7 +105,7 @@
+          "POLICY=pair";
+          "LEVELS=shared";
+        ]
+-      @ (if probe then ["PROBE=1"] else [])
++      @ (if probe then ["PROBE=1"; if round land 1 = 1 then "CALIBRATE=forward" else "CALIBRATE=reverse"] else [])
+       @ (Array.to_list (Unix.environment ())
+         |> List.filter (fun line ->
+                not
+@@ -115,6 +115,7 @@
+                       "BATCH=";
+                       "SUCCESSOR=";
+                       "LEVELS=";
++                      "CALIBRATE=";
+                       "PROBE=";
+                       "TRIAL=";
+                       "CUT=";
+@@ -149,8 +150,7 @@
+   expect "batch," [ "11463,19726,16,218" ];
+   expect "shift," ["4620,1,2"];
+   let intervals = get "interval," in
+-  require (List.length intervals = if probe then 24 else 0);
+-  List.iter prerr_endline intervals;
++  require (probe && cut = "guard" && List.length intervals = 256);
+   let gc = fields (only (get "collections,")) in
+   require (List.length gc = 5);
+   expect "reuse," [ "50,1,2"; "1544,2,3"; "1543,1,1" ];
+@@ -170,77 +170,37 @@
+         else None)
+       lines
+   in
+-  let mask = if base then "0" else field "chosen" 0 in
+-  let count = if base then "0" else field "chosen" 1 in
+-  let emitted = count <> "0" || batch = "empty" in
+-  let compiler, checker, emit, load, size, digest =
+-    match instructions with
+-    | [ c; v ] when emitted ->
+-        (c,v,field "phases" 0,field "phases" 1,field "build" 3,only (get "source,"))
+-    | [v] when not emitted && get "build," = [] && get "phases," = [] ->
+-        ("0",v,"0","0","0","none")
+-    | _ -> failwith errors
+-  in
+   expect "catalog," ["2,2"];
+   expect "schedules," ["14,1,402"];
+-  let expected_mask = match batch with
+-    | "short" | "below" | "split" | "0" | "empty" -> "0"
+-    | "all" | "long" | "joint" | "7" -> "7"
+-    | "small" -> "5"
+-    | "tight" -> "2"
+-    | _ -> batch
++  expect "chosen," ["7,16"];
++  require (List.length instructions = 19 && List.length (get "compiling,") = 18);
++  let nth name i = List.nth (get (name ^ ",")) i in
++  require (nth "source" 17 = "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd");
++  let traces = List.map fields (get "trace,") in
++  require (List.length traces = 16);
++  let trace body =
++    if body = "0" || body = "-1" then "0,0"
++    else
++      let f = List.find (fun a -> List.hd a = body) traces in
++      List.nth f 1 ^ "," ^ List.nth f 3
+   in
+-  require (mask = expected_mask);
+-  let expected_code = match mask with
+-    | "7" when batch = "all" -> "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd"
+-    | "5" -> "155e1bc89b0e300ccbe73dc9a104d6a0"
+-    | "7" -> "66934bcb22a3c2b34f503f98f9367ca0"
+-    | "2" -> "a1a3878ad17ded859b7ac37d4ced5655"
+-    | "0" -> if emitted then "064e02597ff26213732af4a71534c375" else "none"
+-    | _ -> digest
+-  in
+-  require (digest = expected_code);
+-  let start = int_of_string (field "begin" 0) in
+-  let stop = int_of_string (only (get "end,")) in
+-  require ((if base then start = 0 else start > 0) && stop > start);
+-  let steps =
+-    650000000
+-    - int_of_string
+-        (List.nth (String.split_on_char ' ' (List.hd (List.rev markers))) 1)
+-  in
+-  let allocated =
+-    List.nth (String.split_on_char ' ' (List.hd (List.rev markers))) 6
+-  in
+-  print_endline
+-    (String.concat ","
+-       ([
+-         string_of_int round;
+-         cut;
+-         variant;
+-         mask;
+-         count;
+-         size;
+-         string_of_int steps;
+-         stats 2;
+-         stats 3;
+-         stats 4;
+-         compiler;
+-         emit;
+-         load;
+-         checker;
+-         allocated;
+-         digest;
+-         (if base then "" else string_of_int (stop - start));
+-         (if base then "" else string_of_int (int_of_string allocated - int_of_string (field "begin" 1)));
+-       ] @ gc))
++  for i = 0 to 17 do
++    let id = nth "compiling" i in
++    Printf.printf "%d,%s,%s,%s,%s,%s,%s\n%!" round id (trace id)
++      (List.nth instructions i) (nth "phases" i)
++      (List.nth (fields (nth "build" i)) 3) (nth "source" i)
++  done;
++  let cold = List.map fields (get "cold,") in
++  require (List.length cold = 32);
++  List.iter (fun s ->
++      let input = fields s in
++      let first = List.find (fun f ->
++        List.hd f = List.hd input && List.nth f 1 = List.nth input 1) cold in
++      Printf.eprintf "%d,%s,%s\n%!" round (List.nth first 2) s) intervals
+
+ let () =
+-  let cut = Sys.argv.(1) in
+-  let rounds = int_of_string Sys.argv.(2) in
+-  print_endline
+-    "round,cut,variant,mask,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,execution,execution_bytes,minor_collections,major_collections,promoted_words,major_words,compactions";
+-  let variants = fields Sys.argv.(3) in
+-  for i = 1 to rounds do
+-    List.iter (measure i cut)
+-      (if i land 1 = 1 then variants else List.rev variants)
++  print_endline "process,body,hits,width,compiler,emit,load,bytes,digest";
++  prerr_endline "process,cold_steps,body,phase,round,mode,repeats,instructions,bytes,steps";
++  for i = 1 to 3 do
++    measure i "guard" "probe"
+   done
+diff --git a/prices.ml b/prices.ml
+new file mode 100644
+--- /dev/null
++++ b/prices.ml
+@@ -0,0 +1,74 @@
++(* The checker and the compiler each run in a separate process.
++   Price a fresh publication once and omit repeated private loader costs. *)
++let read file expected =
++  In_channel.with_open_bin file (fun ic ->
++      let rows = List.tl (In_channel.input_lines ic) in
++      if List.length rows <> expected then failwith file;
++      List.map (String.split_on_char ',') rows)
++
++let str = List.nth
++let num row i = int_of_string (str row i)
++
++let median values =
++  let sorted = Array.of_list values in
++  Array.sort Int.compare sorted;
++  let n = Array.length sorted in
++  (sorted.((n - 1) / 2) + sorted.(n / 2)) / 2
++
++let builds = read "generation.csv" 54
++let visits = read "calls.csv" 768
++
++let cost body =
++  let rows = List.filter (fun r -> num r 1 = body) builds in
++  assert (List.length rows = 3);
++  assert (List.for_all (fun r -> str r 8 = str (List.hd rows) 8) rows);
++  median (List.map (fun r -> num r 4 + num r 5) rows)
++
++let empty = cost 0
++
++let loader =
++  median
++    (List.init 3 (fun i -> num (List.find (fun r -> num r 0 = i + 1) builds) 6))
++
++let saving id phase =
++  let rows = List.filter (fun r -> num r 2 = id && str r 3 = phase) visits in
++  let pairs =
++    List.init 12 (fun i ->
++        let find mode =
++          List.find
++            (fun r ->
++              num r 0 = (i / 4) + 1 && num r 4 = (i mod 4) + 1 && str r 5 = mode)
++            rows
++        in
++        let plan = find "plan" and native = find "native" in
++        let n = num plan 6 in
++        assert (
++          n > 0
++          && n = num native 6
++          && num plan 9 = num native 9
++          && num plan 1 = num native 1);
++        let delta j = (num plan j - num native j) / n in
++        (delta 7, delta 8))
++  in
++  (median (List.map fst pairs), median (List.map snd pairs))
++
++let () =
++  print_endline
++    "body,width,recorded,early_saving,late_saving,early_bytes_saved,late_bytes_saved,price,setup";
++  Printf.printf "0,0,0,0,0,0,0,0,%d\n" (empty + loader);
++  let modeled = ref (empty + loader) in
++  List.iter
++    (fun r ->
++      let id = num r 1 in
++      if num r 0 = 1 && id > 0 then (
++        let a, b = saving id "early" and c, d = saving id "late" in
++        let setup = max 0 (cost id - empty) in
++        modeled := !modeled + setup;
++        Printf.printf "%d,%d,%d,%d,%d,%d,%d,%d,%d\n" id (num r 3) (num r 2) a c
++          b d
++          (max 0 (min a c))
++          setup))
++    builds;
++  Printf.eprintf "empty=%d loader=%d modeled=%d joint=%d\n" empty loader
++    !modeled
++    (cost (-1) + loader)

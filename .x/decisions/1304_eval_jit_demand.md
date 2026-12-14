@@ -59,7 +59,10 @@ The paired long trials save 2,300,727,776 allocated bytes and
 Immediate compilation of all bodies wins on those long trials and
 loses on both short trials. The paired trials precede an inlining
 change that saves about ten instructions per counted hit in a
-separate loop. The history includes the final control runs.
+separate loop. The final long control saves 2.32% against interpreting
+all plans and 1.28% against compiling all bodies. The latter reverses
+the paired result. Control variation exceeds the expected effect of
+inlining. No stable long-run win over immediate compilation is clear.
 
 The [Agda model](../../agda-oxide/semantics/jit/eval/demand.agda)
 proves bounds and maximality for the full-window count and the

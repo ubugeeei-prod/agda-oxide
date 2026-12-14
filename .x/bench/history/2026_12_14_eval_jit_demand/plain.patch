@@ -1,0 +1,12 @@
+diff --git a/agda-oxide/semantics/jit/eval/demand.ml b/agda-oxide/semantics/jit/eval/demand.ml
+--- a/agda-oxide/semantics/jit/eval/demand.ml
++++ b/agda-oxide/semantics/jit/eval/demand.ml
+@@ -53,7 +53,7 @@
+ let window t = t.width
+
+ (* A zero countdown waits for a decision. A negative one is terminal. *)
+-let[@inline] record t ~slot =
++let record t ~slot =
+   let active = t.active in
+   if t.left <= 0 || slot < 0 || slot >= Array.length active then false
+   else (

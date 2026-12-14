@@ -1,0 +1,60 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -596,6 +596,8 @@
+       Iarray.of_list (List.map read rows))
+
+ type watch = {
++  per_slot : int array;
++  mutable next : int;
+   demand : Demand.t;
+   entries : (int * plan) iarray;
+   functions : string;
+@@ -614,7 +616,8 @@
+       Demand.price ~operations:width ~saving_per_hit ~setup) entries in
+   let demand = Option.get (Demand.create ~initial:16384 ~limit:8388608
+     ~fixed:fee ~budget:218 charges) in
+-  let watch = { demand; entries; functions } in
++  let counts = Array.make (Iarray.length entries) 0 in
++  let watch = { demand; entries; functions; per_slot=counts; next = 16384 } in
+   Iarray.iteri (fun slot (id,p) -> installed.(id) <- Some (Pending (slot,p,watch))) entries
+
+ (* Change only subsequent entries. The triggering activation already
+@@ -1129,6 +1132,13 @@
+                 Atomic.incr hits;
+                 if selection = "audit" && id = config.target && Atomic.get comparisons = 0 then
+                   ignore (verify (copy st) (-1) p env);
++                watch.per_slot.(slot) <- watch.per_slot.(slot) + 1;
++                let n = Atomic.get hits in
++                if n = watch.next then (
++                  let snapshot = Array.to_list (Array.map string_of_int watch.per_slot) in
++                  Printf.eprintf "census,%d,%d,%s\n%!" n st.fuel (String.concat "," snapshot);
++                  watch.next <- if n = 16384 then 32768
++                    else if n land (n - 1) = 0 then n + n / 2 else n / 3 * 4);
+                 if Demand.record watch.demand ~slot then promote st watch;
+                 This (run st (-1) p env Plan)
+             | Some (Installed (idx, p)) when valid st id p source env -> (
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -66,7 +66,7 @@
+   let active = List.mem variant ["live";"audit";"watch";"fail"] in
+   let mode = if base then "base" else "trusted_jit" in
+   let batch = if base then "0" else variant in
+-  let binary = "./live.exe" in
++  let binary = "./census.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -192,6 +192,11 @@
+     | _ -> failwith errors
+   in
+   if all then require (digest = "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd");
++  let rows = get "census," in
++  require (List.length rows = 20);
++  prerr_endline ("entries,fuel," ^ String.concat ","
++    (List.map (fun line -> List.hd (fields line)) (get "trace,")));
++  List.iter prerr_endline rows;
+   let start = int_of_string (field "begin" 0) in
+   let stop = int_of_string (only (get "end,")) in
+   require ((if base then start = 0 else start > 0) && stop > start);

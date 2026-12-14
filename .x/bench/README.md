@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Observed EvalJIT demand](history/2026_12_14_eval_jit_demand/README.md) skips compilation on a short Woset prefix and selects eight of sixteen bodies on the longer one. It saves 2.30 GB and 1.22–2.32% of counted instructions on the long prefix against interpreting the plans. The comparison to compiling all bodies varies.
+
 [Navigation index](history/2026_12_14_navigation_index/README.md) records resolved names for hover and go to definition. Recording cost 12.6% and 9.7% more instructions on two safe models, and printing the index on the first request 18.9% and 14.3% more.
 
 [Natural program suite](history/2026_12_14_natural_suite/README.md) records nine representative JIT and AOT programs. Native loops ran 6.7–17.9× faster than the portable evaluator, while runtime division ran 6.3× slower.

@@ -1,0 +1,20 @@
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -66,7 +66,7 @@
+   let active = List.mem variant ["live";"audit";"watch";"fail"] in
+   let mode = if base then "base" else "trusted_jit" in
+   let batch = if base then "0" else variant in
+-  let binary = "./live.exe" in
++  let binary = "./inlined.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -192,6 +192,7 @@
+     | _ -> failwith errors
+   in
+   if all then require (digest = "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd");
++  if promoted && not fail then require (digest = "aae61182f1204721aefd5ad90f520e8c");
+   let start = int_of_string (field "begin" 0) in
+   let stop = int_of_string (only (get "end,")) in
+   require ((if base then start = 0 else start > 0) && stop > start);

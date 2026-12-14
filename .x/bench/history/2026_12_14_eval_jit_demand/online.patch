@@ -1,0 +1,321 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -403,7 +403,7 @@
+       in
+       let inc name = Filename.concat base ("." ^ name ^ ".objs/byte") in
+       let compiler =
+-        if (Atomic.get mode).mode = Broken then path "missing_compiler"
++        if (Atomic.get mode).mode = Broken || selection = "fail" then path "missing_compiler"
+         else Filename.concat (Sys.getenv "OPAM_SWITCH_PREFIX") "bin/ocamlopt"
+       in
+       let args =
+@@ -579,7 +579,82 @@
+       | Some indices ->
+           Iarray.fold_left (fun mask i ->
+             mask lor member (fst (Iarray.get candidates i))) 0 indices
++
++module Demand = Eval_jit.Demand
++
++let observing = List.mem selection ["live";"audit";"fail";"watch"]
++let prices =
++  if not observing then [::] else
++  In_channel.with_open_bin "prices.csv" (fun ic ->
++      let read line =
++        let row = String.split_on_char ',' line in
++        let n i = int_of_string (List.nth row i) in
++        (n 0,n 1,n 2,n 7,n 8)
++      in
++      let rows = List.tl (In_channel.input_lines ic) in
++      if List.length rows <> 17 then failwith "missing prices";
++      Iarray.of_list (List.map read rows))
++
++type watch = {
++  demand : Demand.t;
++  entries : (int * plan) iarray;
++  functions : string;
++}
++
++type trace += Pending of int * plan * watch
++
++let begin_watch functions bodies record installed =
++  let entries = Iarray.of_list bodies in
++  let _,_,_,_,fixed = Iarray.get prices 0 in
++  let fee = if selection = "watch" then max_int else fixed in
++  let charges = Iarray.mapi (fun slot (id,p) ->
++      let key,width,hits,saving_per_hit,setup = Iarray.get prices (slot + 1) in
++      if key <> id || width <> Array.length p.code || hits <> record.counts.(id)
++      then failwith "price does not belong to this recording";
++      Demand.price ~operations:width ~saving_per_hit ~setup) entries in
++  let demand = Option.get (Demand.create ~initial:16384 ~limit:8388608
++    ~fixed:fee ~budget:218 charges) in
++  let watch = { demand; entries; functions } in
++  Iarray.iteri (fun slot (id,p) -> installed.(id) <- Some (Pending (slot,p,watch))) entries
++
++(* Change only subsequent entries. The triggering activation already
++   passed its plan guard. Publish no code on a failed materialization. *)
++let promote st watch =
++  let width = Demand.window watch.demand in
++  let remaining = max 0 (st.fuel - 1) in
++  let outcome = Demand.decide watch.demand ~remaining in
++  let count = Atomic.get hits in
++  if count <> 2 * width then failwith "window drift";
++  let finish selected =
++    let next = ref 0 in
++    Iarray.iteri (fun slot (id,p) ->
++      let index =
++        if !next < Iarray.length selected && Iarray.get selected !next = slot then (
++          let i = !next in incr next; i)
++        else -1
++      in
++      st.experiment.(id) <- Some (Installed (index,p))) watch.entries;
++    if !next <> Iarray.length selected then failwith "invalid selection"
++  in
++  Printf.eprintf "review,%d,%d,%d\n%!" count width st.fuel;
++  match outcome with
++  | Demand.Continue -> ()
++  | Demand.Stop -> finish [::]
++  | Demand.Compile indices ->
++      let lookup slot = Iarray.get watch.entries slot in
++      let ids = Iarray.to_list (Iarray.map (fun slot -> fst (lookup slot)) indices) in
++      let functions = if List.mem 4620 ids then watch.functions else "" in
++      let code = Iarray.to_list (Iarray.map (fun slot ->
++        let _,p = lookup slot in (p.arity, Array.to_list p.code)) indices) in
++      Printf.eprintf "promotion,%d,%d,%s\n%!" count (List.length ids)
++        (String.concat "+" (List.map string_of_int ids));
++      let before = read () in
++      (try get_code (functions,code); finish indices
++       with Exit -> Atomic.incr rejected; finish [::]);
++      Printf.eprintf "publication,%d\n%!" (read () - before)
+
++let audited = Atomic.make 0
++
+ let since = Atomic.make 0
+ let baseline = Atomic.make 0
+
+@@ -671,7 +746,7 @@
+            total := !total + len))
+        ranked;
+      let functions, bodies = priced st spent record (List.rev !batch) in
+-     let mask = choose st spent record bodies in
++     let mask = if observing then 0 else choose st spent record bodies in
+      let next = ref 0 in
+      let code =
+        List.filter_map
+@@ -745,7 +820,7 @@
+            if selected then Some (p.arity, Array.to_list p.code) else None)
+          bodies
+      in
+-     let functions = if mask land 2 <> 0 then functions else "" in
++     let functions = if observing || mask land 2 <> 0 then functions else "" in
+      Printf.eprintf "chosen,%d,%d\n%!" mask !next;
+      Printf.eprintf "catalog,%d,%d\n%!" declared !admitted;
+      Printf.eprintf "batch,%d,%d,%d,%d\n%!" spent (32768 - record.remaining)
+@@ -753,6 +828,7 @@
+      (match config.mode with
+      | (Check | Native_code | Broken) when code <> [] || selection = "empty" -> get_code (functions, code)
+      | _ -> ());
++     if observing then begin_watch functions bodies record installed;
+      st.experiment <- installed;
+      Atomic.set baseline (int_of_float (Gc.allocated_bytes ()));
+      Atomic.set since (read ())
+@@ -1036,6 +1112,8 @@
+             match installed with
+             | Some (Installed (idx, p)) when valid st id p source env ->
+                 This (run st idx p env eval_mode)
++            | Some (Pending (_, p, _)) when valid st id p source env ->
++                This (run st (-1) p env Plan)
+             | _ -> Null)
+         | None -> (
+             let n = Atomic.fetch_and_add calls 1 in
+@@ -1047,7 +1125,18 @@
+                       = "Cubical.Displayed.Subst.Subst→DUA-uaᴰ"
+                    && not (Atomic.exchange recorded true) ->
+                 This (prepare st config id source env)
++            | Some (Pending (slot, p, watch)) when valid st id p source env ->
++                Atomic.incr hits;
++                if selection = "audit" && id = config.target && Atomic.get comparisons = 0 then
++                  ignore (verify (copy st) (-1) p env);
++                if Demand.record watch.demand ~slot then promote st watch;
++                This (run st (-1) p env Plan)
+             | Some (Installed (idx, p)) when valid st id p source env -> (
++                (if selection = "audit" && idx >= 0 then (
++                  let bit = 1 lsl idx in
++                  if Atomic.get audited land bit = 0 || n land 1023 = 0 then (
++                    Atomic.set audited (Atomic.get audited lor bit);
++                    ignore (verify (copy st) idx p env))));
+                 (match probe with
+                 | Some _ when idx >= 0 && member id <> 0 &&
+                     Atomic.get probed land member id = 0 ->
+@@ -1117,6 +1206,7 @@
+       Thread.join worker;
+
+       Printf.eprintf "begin,%d,%d\n%!" (Atomic.get since) (Atomic.get baseline);
++      Printf.eprintf "audited,%d\n%!" (Atomic.get audited);
+       let cpu = Sys.time () in
+       Printf.eprintf "stats,%s,%d,%d,%d,%d,%d,%.6f,%.0f\n%!" variant
+         (Atomic.get calls) (Atomic.get hits) (Atomic.get comparisons)
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -60,20 +60,13 @@
+   ]
+
+ let measure round cut variant =
+-  let verify = String.starts_with ~prefix:"verify" variant in
+   let base = variant = "base" in
+-  let mode = if base then "base" else if verify then "verify" else "trusted_jit" in
+-  let probe = variant = "probe" in
+-  let batch = match variant with
+-    | "verify" -> "joint"
+-    | "verify_small" -> "small"
+-    | "verify_tight" -> "tight"
+-    | "verify_short" -> "short"
+-    | "probe" -> "7"
+-    | "base" -> "0"
+-    | _ -> variant
+-  in
+-  let binary = Option.value (Sys.getenv_opt "CHECKER") ~default:"./final.exe" in
++  let verify = variant = "audit" in
++  let fail = variant = "fail" in
++  let active = List.mem variant ["live";"audit";"watch";"fail"] in
++  let mode = if base then "base" else "trusted_jit" in
++  let batch = if base then "0" else variant in
++  let binary = "./live.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -95,7 +88,7 @@
+   let env =
+     Array.of_list
+       ([
+-         "COUNT=1";
++         (if fail then "COUNT=0" else "COUNT=1");
+          "BATCH=" ^ batch;
+          "SUCCESSOR=12168";
+          "RULES=2";
+@@ -105,7 +98,6 @@
+          "POLICY=pair";
+          "LEVELS=shared";
+        ]
+-      @ (if probe then ["PROBE=1"] else [])
+       @ (Array.to_list (Unix.environment ())
+         |> List.filter (fun line ->
+                not
+@@ -148,20 +140,16 @@
+   let expect key values = require (get key = if base then [] else values) in
+   expect "batch," [ "11463,19726,16,218" ];
+   expect "shift," ["4620,1,2"];
+-  let intervals = get "interval," in
+-  require (List.length intervals = if probe then 24 else 0);
+-  List.iter prerr_endline intervals;
++  require (get "interval," = []);
+   let gc = fields (only (get "collections,")) in
+   require (List.length gc = 5);
+   expect "reuse," [ "50,1,2"; "1544,2,3"; "1543,1,1" ];
+   let field name i = List.nth (fields (only (get (name ^ ",")))) i in
+   let stats = field "stats" in
+   require
+-    (stats 0 = mode && stats 5 = "0" && int_of_string (stats 3) > 0 = verify);
++    (stats 0 = mode && stats 5 = (if fail then "1" else "0") && int_of_string (stats 3) > 0 = verify);
+   require (stats 4 = if base then "0" else "19");
+-  if verify then require (stats 3 = "7123");
+-  if not verify then
+-    require (stats 2 = if base then "0" else if cut = "guard" then "1420215" else "20637792");
++  require (stats 2 = if base then "0" else if cut = "guard" then "1420215" else "20637792");
+   let instructions =
+     List.filter_map
+       (fun s ->
+@@ -170,36 +158,40 @@
+         else None)
+       lines
+   in
+-  let mask = if base then "0" else field "chosen" 0 in
+-  let count = if base then "0" else field "chosen" 1 in
+-  let emitted = count <> "0" || batch = "empty" in
++  expect "catalog," ["2,2"];
++  expect "schedules," ["14,1,402"];
++  let all = batch = "all" in
++  expect "chosen," [if all then "7,16" else "0,0"];
++  let reviews =
++    if not active then 0 else if cut = "guard" then 6
++    else if variant = "watch" then 10 else 8 in
++  require (List.length (get "review,") = reviews);
++  List.iteri (fun i line ->
++    let x = fields line in
++    require (int_of_string (List.hd x) = 32768 lsl i &&
++             int_of_string (List.nth x 1) = 16384 lsl i))
++    (get "review,");
++  let promoted = active && variant <> "watch" && cut = "eighth" in
++  let selected = "4620+363+377+4439+50+1020+4440+4473" in
++  let trigger,ids,count =
++    if promoted then (
++      require (get "promotion," = ["4194304,8," ^ selected]);
++      ("4194304",selected,if fail then "0" else "8"))
++    else (
++      require (get "promotion," = []);
++      if all then ("0","all","16") else ("0","none","0")) in
++  let publication = if promoted then int_of_string (only (get "publication,")) else 0 in
++  require ((get "materialization failed: " <> []) = fail);
++  require (get "audited," = [if verify then "255" else "0"]);
+   let compiler, checker, emit, load, size, digest =
+     match instructions with
+-    | [ c; v ] when emitted ->
++    | [ c; v ] when count <> "0" ->
+         (c,v,field "phases" 0,field "phases" 1,field "build" 3,only (get "source,"))
+-    | [v] when not emitted && get "build," = [] && get "phases," = [] ->
++    | [v] when count = "0" && get "build," = [] && get "phases," = [] ->
+         ("0",v,"0","0","0","none")
+     | _ -> failwith errors
+   in
+-  expect "catalog," ["2,2"];
+-  expect "schedules," ["14,1,402"];
+-  let expected_mask = match batch with
+-    | "short" | "below" | "split" | "0" | "empty" -> "0"
+-    | "all" | "long" | "joint" | "7" -> "7"
+-    | "small" -> "5"
+-    | "tight" -> "2"
+-    | _ -> batch
+-  in
+-  require (mask = expected_mask);
+-  let expected_code = match mask with
+-    | "7" when batch = "all" -> "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd"
+-    | "5" -> "155e1bc89b0e300ccbe73dc9a104d6a0"
+-    | "7" -> "66934bcb22a3c2b34f503f98f9367ca0"
+-    | "2" -> "a1a3878ad17ded859b7ac37d4ced5655"
+-    | "0" -> if emitted then "064e02597ff26213732af4a71534c375" else "none"
+-    | _ -> digest
+-  in
+-  require (digest = expected_code);
++  if all then require (digest = "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd");
+   let start = int_of_string (field "begin" 0) in
+   let stop = int_of_string (only (get "end,")) in
+   require ((if base then start = 0 else start > 0) && stop > start);
+@@ -217,7 +209,9 @@
+          string_of_int round;
+          cut;
+          variant;
+-         mask;
++         string_of_int reviews;
++         trigger;
++         ids;
+          count;
+          size;
+          string_of_int steps;
+@@ -230,6 +224,7 @@
+          checker;
+          allocated;
+          digest;
++         string_of_int publication;
+          (if base then "" else string_of_int (stop - start));
+          (if base then "" else string_of_int (int_of_string allocated - int_of_string (field "begin" 1)));
+        ] @ gc))
+@@ -238,7 +233,7 @@
+   let cut = Sys.argv.(1) in
+   let rounds = int_of_string Sys.argv.(2) in
+   print_endline
+-    "round,cut,variant,mask,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,execution,execution_bytes,minor_collections,major_collections,promoted_words,major_words,compactions";
++    "round,cut,variant,reviews,trigger,indices,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,publication,execution,execution_bytes,minor_collections,major_collections,promoted_words,major_words,compactions";
+   let variants = fields Sys.argv.(3) in
+   for i = 1 to rounds do
+     List.iter (measure i cut)

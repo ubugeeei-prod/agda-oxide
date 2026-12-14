@@ -1,0 +1,161 @@
+diff --git a/inspection/dune b/inspection/dune
+new file mode 100644
+--- /dev/null
++++ b/inspection/dune
+@@ -0,0 +1,14 @@
++(copy_files ../agda-oxide/bin/meter.c)
++
++(executable
++ (name replay)
++ (modules replay)
++ (libraries agx-semantics.eval_jit)
++ (ocamlopt_flags (:standard -O3)))
++
++(executable
++ (name overhead)
++ (modules overhead)
++ (foreign_stubs (language c) (names meter))
++ (libraries agx-semantics.eval_jit)
++ (ocamlopt_flags (:standard -O3)))
+diff --git a/inspection/replay.ml b/inspection/replay.ml
+new file mode 100644
+--- /dev/null
++++ b/inspection/replay.ml
+@@ -0,0 +1,81 @@
++(* Predict from complete prefixes, then compare with the next half.
++   These rows are read only by this offline diagnostic. *)
++module A = Eval_jit.Admission
++
++let read file =
++  In_channel.with_open_bin file (fun ic ->
++      let rows = In_channel.input_lines ic in
++      let fields = String.split_on_char ',' in
++      let ints row = List.map int_of_string (fields row) in
++      (fields (List.hd rows), List.map ints (List.tl rows)))
++
++let headings, rows = read "census.csv"
++let ids = Array.of_list (List.map int_of_string (List.tl (List.tl headings)))
++let _, prices = read "prices.csv"
++let fixed = List.nth (List.hd prices) 8
++let bodies = Array.of_list (List.tl prices)
++let sum a = Array.fold_left ( + ) 0 a
++let column i = Array.map (fun row -> List.nth row i) bodies
++let widths = column 1
++let recorded = column 2
++let saving = column 7
++let setup = column 8
++
++let counts n =
++  let row = List.find (fun row -> List.hd row = n) rows in
++  let a = Array.of_list (List.tl (List.tl row)) in
++  assert (sum a = n && Array.length a = 16);
++  a
++
++let offers counts =
++  Iarray.init 16 (fun i ->
++      Option.map
++        (fun offer -> A.{ operations = widths.(i); offer })
++        (A.estimate ~hits:counts.(i) ~misses:0 ~windows:1
++           ~saving_per_hit:saving.(i) ~extra_per_miss:0 ~setup:setup.(i)))
++
++let select counts =
++  Option.value ~default:[::]
++    (A.select_bodies ~fixed ~budget:218 (offers counts))
++
++let payoff counts selected =
++  if Iarray.length selected = 0 then 0
++  else
++    Iarray.fold_left
++      (fun net i -> net + (counts.(i) * saving.(i)) - setup.(i))
++      (-fixed) selected
++
++let check width =
++  let older = counts width and seen = counts (2 * width) in
++  let recent = Array.map2 ( - ) seen older in
++  let common = Array.map2 min older recent in
++  let next = Array.map2 ( - ) (counts (3 * width)) seen in
++  let best = payoff next (select next) in
++  let report name estimate =
++    let selected = select estimate in
++    let absolute = sum (Array.map2 (fun x y -> abs (x - y)) estimate next) in
++    let excess = sum (Array.map2 (fun x y -> max 0 (x - y)) estimate next) in
++    Printf.printf "%d,%s,%d,%d,%d,%d,%d,%d,%d\n" width name (sum estimate)
++      absolute excess (Iarray.length selected) (payoff estimate selected)
++      (payoff next selected) best
++  in
++  report "common" common;
++  report "recent" recent;
++  report "initial" (Array.map (fun n -> n * width / sum recorded) recorded);
++  if width = 2097152 then
++    Array.iteri
++      (fun i id ->
++        Printf.eprintf "%d,%d,%d,%d,%d,%d,%d\n" id older.(i) recent.(i)
++          common.(i) next.(i)
++          ((common.(i) * saving.(i)) - setup.(i))
++          ((next.(i) * saving.(i)) - setup.(i)))
++      ids
++
++let () =
++  assert (ids = column 0);
++  print_endline
++    "width,policy,forecast,absolute_error,overprediction,chosen,predicted_net,next_net,best_next_net";
++  prerr_endline "body,older,recent,forecast,next,predicted_net,next_net";
++  for k = 14 to 22 do
++    check (1 lsl k)
++  done
+diff --git a/inspection/overhead.ml b/inspection/overhead.ml
+new file mode 100644
+--- /dev/null
++++ b/inspection/overhead.ml
+@@ -0,0 +1,51 @@
++module D = Eval_jit.Demand
++
++external counter : unit -> int = "trial_instructions" [@@noalloc]
++
++let read () =
++  let n = counter () in
++  if n <= 0 then failwith "counter unavailable";
++  n
++
++let row n active =
++  let calls = 4194304 in
++  let prices =
++    Iarray.init n (fun i ->
++        if i >= active then None
++        else D.price ~operations:1 ~saving_per_hit:1 ~setup:0)
++  in
++  let loop run =
++    let before = Gc.allocated_bytes () in
++    let a = read () in
++    let observed = run () in
++    let b = read () in
++    let bytes = Gc.allocated_bytes () -. before in
++    (observed, b - a, bytes)
++  in
++  let make initial =
++    Option.get
++      (D.create ~initial ~limit:calls ~budget:512 ~fixed:max_int prices)
++  in
++  let report label result expected =
++    let reviews, instructions, bytes = result in
++    assert (reviews = expected);
++    Printf.printf "%d,%d,%s,%d,%d,%d,%.0f\n" n active label calls reviews
++      instructions bytes
++  in
++  let visits d () =
++    let reviews = ref 0 in
++    for i = 0 to calls - 1 do
++      if D.record d ~slot:(i land (n - 1)) then (
++        incr reviews;
++        if D.decide d ~remaining:max_int <> D.Continue then failwith "fee")
++    done;
++    !reviews
++  in
++  report "hits" (loop (visits (make calls))) 0;
++  report "complete" (loop (fun () -> visits (make 16384) ())) 8
++
++let () =
++  print_endline "candidates,priced,scope,calls,reviews,instructions,bytes";
++  row 16 16;
++  row 512 16;
++  row 512 512
