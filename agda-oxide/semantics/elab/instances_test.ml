@@ -2032,7 +2032,27 @@ record Q : Set where
           f q = it\n\
          \  where open Q q\n");
       rejects "record R : Set₁ where\n  field instance {A} : Set\n"
-        "expected an explicit field signature");
+        "expected an explicit or instance field signature");
+  it "should retain instance visibility on a registered field projection"
+    (fun () ->
+      let source =
+        {|
+data P : Set where
+  ok : P
+record R : Set where
+  constructor make
+  field instance {{p}} : P
+get : {{x : P}} → P
+get {{x}} = x
+|}
+      in
+      let use = "use : R → P\nuse x = get where open R x\n" in
+      let build = "r : R\nr = make\n" in
+      let candidate = "instance\n  good : P\n  good = ok\n" in
+      accepts ~bare:true (source ^ use);
+      accepts ~bare:true (source ^ candidate ^ build);
+      rejects ~bare:true (source ^ build) "No instance of type P";
+      rejects ~bare:true (source ^ candidate ^ use) "Resolve instance argument");
   it "should search for a waiting instance once generalized variables are bound"
     (fun () ->
       let group =

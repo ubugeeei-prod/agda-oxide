@@ -210,14 +210,19 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                 List.concat_map
                   (fun (field : Parse.declaration) ->
                     match field.decl with
-                    (* [field instance p : P] declares the projection an
-                       instance; the field itself is ordinary. *)
+                    (* The block makes the projection an instance. The
+                       signature independently chooses whether constructor
+                       application searches for the field as well. *)
                     | Parse.Block (Parse.Instance_block, inner) ->
                         List.map
                           (fun (inner : Parse.declaration) ->
                             (match inner.decl with
                             | Parse.Signature
-                                { names; visibility = Parse.Explicit; _ } ->
+                                {
+                                  names;
+                                  visibility = Parse.Explicit | Parse.Instance;
+                                  _;
+                                } ->
                                 List.iter
                                   (fun name ->
                                     instances :=
@@ -225,7 +230,8 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                                   names
                             | _ ->
                                 Session.fail e inner.token
-                                  "expected an explicit field signature");
+                                  "expected an explicit or instance field \
+                                   signature");
                             inner)
                           inner
                     | Parse.Block (Parse.Overlap, inner) ->
