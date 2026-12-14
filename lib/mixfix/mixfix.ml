@@ -341,8 +341,8 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
           (reached, collision)
         in
         match
-          let tree, reached, position = start ~stop floor position in
-          continue ~stop floor tree reached false position
+          let tree, reached, next = start ~stop floor position in
+          continue ~root:(position = 0) ~stop floor tree reached false next
         with
         | tree, next ->
             let reached, collision = restore () in
@@ -360,7 +360,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
      left-associative form at that level, which may go on. A following
      operator takes it as its first operand if the operator is looser, or
      continues the chain. *)
-  and continue ~stop floor tree reached chain position =
+  and continue ~root ~stop floor tree reached chain position =
     let at_delimiter = stops stop position in
     if position >= count || (at_delimiter && delimiter_boundary position) then
       (tree, position)
@@ -382,7 +382,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
             let extended = here = reached in
             if open_ then
               (* The last hole is left open: a postfix operator. *)
-              continue ~stop floor
+              continue ~root ~stop floor
                 (Section
                    ( After,
                      notation.name,
@@ -390,7 +390,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
                      tree :: List.rev arguments ))
                 here true next
             else if not notation.trailing then
-              continue ~stop floor
+              continue ~root ~stop floor
                 (Operator
                    (notation.name, origin position, tree :: List.rev arguments))
                 here true next
@@ -400,7 +400,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
                    delimiter becomes visible. Inspect the first token
                    that the whole continuation could not consume. *)
                 let result =
-                  continue ~stop floor
+                  continue ~root ~stop floor
                     (Operator
                        ( notation.name,
                          origin position,
@@ -431,7 +431,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
       let sectioned =
         List.map
           (fun (notation : notation) () ->
-            continue ~stop floor
+            continue ~root ~stop floor
               (Section (After, notation.name, origin position, [ tree ]))
               (level notation) true (position + 1))
           (opened position After (fun notation ->
@@ -447,6 +447,10 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
         (* A nested operator starting on the awaited part must leave room
            for the enclosing delimiter, even when both spellings coincide. *)
         if at_delimiter && next = count then fail next;
+        (* In the collision retry a longer notation can still strand
+           a delimiter of a different operator. At the root only, no
+           enclosing expression could ever consume that suffix. *)
+        if root && !nested_before > 0 && next < count then fail next;
         if next < count then
           match tokens.(next) with
           | Atom _ -> fail next

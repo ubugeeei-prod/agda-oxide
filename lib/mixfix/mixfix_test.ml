@@ -33,6 +33,10 @@ let () =
       ("_step_more_", fixity Mixfix.Right 2.0);
       ("_∙∙_∙∙_", fixity Mixfix.Non 3.0);
       ("_more_ok_", fixity Mixfix.Non 5.0);
+      ("_⊢_≃_", fixity Mixfix.Non 4.0);
+      ("_⊢_≃_∶_", fixity Mixfix.Non 4.0);
+      ("_×_", fixity Mixfix.Right 2.0);
+      ("_∶_∈_", Mixfix.default_fixity);
       ("_⟦_≈_⟧", fixity Mixfix.Left 6.0);
     ]
   in
@@ -682,6 +686,16 @@ let () =
            (Mixfix.resolve
               (tokens [ "a"; "step"; "b"; "more"; "f"; "ok"; "c" ])))
         "the nested operator consumed the only enclosing delimiter");
+  it "should retry a shorter judgement when a delimiter would be stranded"
+    (fun () ->
+      equal_string ~expected:"[_×_ [_⊢_≃_ g a b] [_∶_∈_ x t d]]"
+        (resolve "g ⊢ a ≃ b × x ∶ t ∈ d");
+      equal_string ~expected:"[_⊢_≃_∶_ g a b t]" (resolve "g ⊢ a ≃ b ∶ t");
+      equal_string ~expected:"[[_] [_⊢_≃_∶_ g a b t]]"
+        (resolve "[ g ⊢ a ≃ b ∶ t ]");
+      require
+        (String.starts_with ~prefix:"error" (resolve "g ⊢ a ≃ b × x ∶ t ∈"))
+        "a missing final operand was accepted");
   it "should reserve the last repeated delimiter for the enclosing operator"
     (fun () ->
       equal_string ~expected:"[_∙∙_∙∙_ a [_∙∙_∙∙_ b c d] e]"
