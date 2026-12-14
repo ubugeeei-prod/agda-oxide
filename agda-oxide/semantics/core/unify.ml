@@ -208,11 +208,16 @@ let rec compute_nonvariant ~aliases st id =
               (mentions slots depth mask argument)
               (position + 1) rest
       in
+      (* A reachable clause bounds the arity from above. Later clauses
+         can only lower that bound and add uses. Once every bit in the
+         remaining prefix is used, no sibling can make one nonvariant. *)
       let rec walk slots bound = function
         | Term.Body body ->
             Term.tick st;
             mark (mentions slots 0 0 body);
-            patterns := min !patterns bound
+            patterns := min !patterns bound;
+            let arity = min !patterns max_polarity_arguments in
+            lnot !used land ((1 lsl arity) - 1) = 0
         | Term.Bind rest ->
             let mask =
               if bound < max_polarity_arguments then 1 lsl bound else 0
@@ -220,26 +225,29 @@ let rec compute_nonvariant ~aliases st id =
             walk (mask :: slots) (bound + 1) rest
         | Term.Bound (term, rest) ->
             walk (mentions slots 0 0 term :: slots) bound rest
-        | Term.Unreachable -> ()
+        | Term.Unreachable -> false
         | Term.Copattern _ ->
             (* The field functions take the same arguments. *)
             mark (-1);
-            patterns := min !patterns bound
+            patterns := min !patterns bound;
+            true
         | Term.Split_literal { slot = position; cases; fallback } ->
             mark (slot slots (List.length slots - 1 - position));
-            walk slots bound fallback;
-            Iarray.iter (fun (_, subtree) -> walk slots bound subtree) cases
+            walk slots bound fallback
+            || Iarray.exists
+                 (fun (_, subtree) -> walk slots bound subtree)
+                 cases
         | Term.Split { slot = position; data; branches; _ } ->
             let mask = slot slots (List.length slots - 1 - position) in
             if not (Term.eta_record st data) then mark mask;
-            Iarray.iter
+            Iarray.exists
               (function
-                | None -> ()
+                | None -> false
                 | Some (count, subtree) ->
                     walk (List.init count (fun _ -> mask) @ slots) bound subtree)
               branches
       in
-      walk [] 0 tree;
+      ignore (walk [] 0 tree);
       (* Without a reachable clause there is nothing to compare. *)
       let arity =
         if !patterns = max_int then 0 else min !patterns max_polarity_arguments

@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Polarity saturation](history/2026_12_14_polarity_saturation/README.md) brings 21 more logrel-mltt modules within the default budget. The control retired 2.04% fewer instructions.
+
 [Shared signatures](history/2026_12_14_shared_signature/README.md) check agda-prelude’s Text.Parse. Allocations increased by 0.013% on the control.
 
 [Advancing parameters](history/2026_12_14_advancing/README.md) let a fold increment its arguments. The fixed control costs 184 more bytes per preparation.

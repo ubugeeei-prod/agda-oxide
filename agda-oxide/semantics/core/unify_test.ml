@@ -4651,6 +4651,54 @@ let () =
       equal_int ~expected:0b100 (mask "left" (Term.Var 1) (Term.Var 1));
       equal_int ~expected:0b010 (mask "right" (Term.Var 0) (Term.Var 0));
       equal_int ~expected:0 (mask "both" (Term.Var 1) (Term.Var 0)));
+  it "should stop polarity analysis only after every eligible slot is used"
+    (fun () ->
+      let st = Term.create () in
+      let nat, _, _ = naturals st in
+      let n = Term.Def nat in
+      let binary =
+        Term.Pi (Term.explicit "x", n, Term.Pi (Term.explicit "y", n, n))
+      in
+      let body i = Term.Body (Term.Var i) in
+      let literal fallback later =
+        Term.Split_literal
+          { slot = 0; fallback; cases = [: (Term.Nat 0, later) :] }
+      in
+      let split first later =
+        Term.Split
+          {
+            slot = 0;
+            data = nat;
+            branches = [: Some (0, first); Some (1, later) :];
+            index_refinements = None;
+          }
+      in
+      let read fuel tree =
+        st.fuel <- 100;
+        let id = function_of st "f" binary (Term.Bind (Term.Bind tree)) in
+        st.fuel <- fuel;
+        Unify.nonvariant_arguments st id
+      in
+      let exhaust tree =
+        raises ~expected:"step budget"
+          ~matches:(function
+            | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+          (fun () -> ignore (read 1 tree))
+      in
+      (* The match uses x. A use of y in the first body decides the
+         result in one step, even when there are more alternatives. *)
+      equal_int ~expected:0 (read 1 (literal (body 0) (body 1)));
+      equal_int ~expected:0 (read 1 (split (body 0) (body 0)));
+      (* A later branch may still use y. The successor branch has an
+         additional field, so y is now one slot further away. *)
+      List.iter
+        (fun tree ->
+          exhaust tree;
+          equal_int ~expected:0 (read 2 tree))
+        [ literal (body 1) (body 0); split (body 1) (body 1) ];
+      equal_int ~expected:0b10 (read 2 (literal (body 1) (body 1)));
+      equal_int ~expected:0b10 (read 2 (split (body 1) (body 0)));
+      equal_int ~expected:0 (read 1 (split Term.Unreachable (body 1))));
   it "should find the arguments that upstream polarity makes nonvariant"
     (fun () ->
       let st = Term.create () in
