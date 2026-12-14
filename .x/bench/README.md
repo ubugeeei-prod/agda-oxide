@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pointwise monotonicity](history/2026_12_15_pointwise_law/README.md) added the Posets module to agda-categories, bringing its count to 460.
+
 [Dirichlet products in subuniverses](history/2026_12_15_dirichlet_products/README.md) brought the additional projects to 3,086 checked files.
 
 [EvalJIT Glue endpoints](history/2026_12_15_eval_jit_endpoints/README.md) omitted 164,791 fibre proofs and built the corresponding neutral transports directly. On the Woset Simulation prefix, instructions fell 1.23% and allocation fell 2.52% against the previous private EvalJIT.

@@ -1640,6 +1640,19 @@ let check_application ~check ~apply e ctx token term type_
         && Option.is_some (Session.path_type e expected)
     | _ -> false
   in
+  (* In [pack _ _ f (λ p → h p)] the target record can determine
+     both carriers. A pointwise relation on the second carrier may
+     hide a further implicit binder after [p]. *)
+  let record_law atom =
+    written_function atom
+    &&
+    match Core.force e.core expected with
+    | Core.VDef (data, _) -> (
+        match Session.datatype_of e data with
+        | Some { Core.record = true; defined = true; _ } -> true
+        | _ -> false)
+    | _ -> false
+  in
   (* In [combine _ ... (pass λ { ... })], the result can fix the
      missing map before the clauses apply it to a constructor. Scan
      once after a leading explicit hole. *)
@@ -1660,7 +1673,7 @@ let check_application ~check ~apply e ctx token term type_
                  || argument.arg_visibility = Core.Explicit
                     &&
                     match argument.arg_tree with
-                    | Mixfix.Leaf atom -> path_witness atom
+                    | Mixfix.Leaf atom -> path_witness atom || record_law atom
                     | _ -> false)
           | _ :: tail ->
               Core.tick e.core;

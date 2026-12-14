@@ -1859,6 +1859,43 @@ test = finish _ |}
       accepts ~bare:true ~options (source ~left:"a" "refl" "other");
       rejects ~bare:true ~options (source "l" "other") "!=<";
       rejects ~bare:true ~options (source "refl" "refl") "!=<");
+  it "should infer the target relation before checking a pointwise law"
+    (fun () ->
+      let source proof =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Bool using (Bool; true)
+record Rel : Set₁ where
+  field
+    A : Set
+    R : A → A → Set
+open Rel using (A; R)
+
+record Hom (P Q : Rel) : Set where
+  field
+    map : A P → A Q
+    mono : {x y : A P} → R P x y → R Q (map x) (map y)
+
+pack : (P Q : Rel) (f : A P → A Q) →
+  ({x y : A P} → R P x y → R Q (f x) (f y)) → Hom P Q
+pack P Q f h = record { map = f ; mono = h }
+
+pointwise : Rel → Rel
+pointwise Q = record { A = Bool → A Q ; R = λ f g → {i : Bool} → R Q (f i) (g i) }
+
+lift : (P Q : Rel) (f : A P → Bool → A Q) →
+  ({x y : A P} → R P x y → {j : Bool} → R Q (f x j) (f y j)) →
+  Hom P (pointwise Q)
+lift P Q f h = pack _ _ f (%s)
+|}
+          proof
+      in
+      accepts ~bare:true (source "λ p → h p");
+      accepts ~bare:true (source "λ p {i} → h p {i}");
+      rejects ~bare:true (source "λ p → h p {true}") "!=<";
+      rejects ~bare:true (source "λ p → h p {true} true") "is not a function";
+      rejects ~bare:true (source "λ p → _") "unsolved metavariable");
   it "should infer a missing map before checking a wrapped pattern lambda"
     (fun () ->
       let source map pattern body =
