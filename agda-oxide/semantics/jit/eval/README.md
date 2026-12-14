@@ -77,6 +77,21 @@ alone would decline. Unknown site costs can withhold the offer. A
 negative schedule price declines the entire batch. An inaccurate
 forecast never relaxes a guard or changes evaluator fuel.
 
+The priced path scans all candidates, then sorts only positive sites
+by action and input instructions. It reuses this ordering to emit
+code. When slots suffice, each profitable group can be accepted in
+full. Under contention, try the highest gains first. Subtract the
+highest excluded gain from each chosen site. If the remaining savings
+still cover each selected group's charge, the choice is optimal.
+Otherwise compare combinations of ranked prefixes, including skipping
+a group. Singletons pay their charges before ranking.
+
+For `n` candidates, `p` positive sites and `L` slots, admission and
+grouping take O(n + p log p) work for the bounded operand count. The
+exact fallback adds at most O(p L) work and O(g L) scratch for `g`
+competing groups. All counts are bounded by 512. Dispatch has no
+pricing step.
+
 A successful batch returns original site indices and a compact source
 table. Pair code slot `j` with the plan at `Iarray.get indices j`
 during installation. Leave skipped sites uninstalled. Discard the

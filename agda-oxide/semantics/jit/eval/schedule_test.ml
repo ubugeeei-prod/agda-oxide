@@ -91,6 +91,45 @@ let () =
       assert_eq ~expected:None (choose 6);
       let sites, _ = Option.get (choose 5) in
       assert_eq ~expected:[: 0; 2 :] sites);
+  it "should reject a single group if only the entire group could pay"
+    (fun () ->
+      let a = plan 1 in
+      let candidates = [: (a, offer 5); (a, offer 6); (a, offer 5) :] in
+      let choose fee =
+        Batch.emit_selected ~limit:2 ~fixed:0
+          ~schedule_cost:(fun _ _ -> fee)
+          candidates
+      in
+      assert_eq ~expected:None (choose 11);
+      let sites, _ = Option.get (choose 10) in
+      assert_eq ~expected:[: 0; 1 :] sites);
+  it "should match independent pricing with free code and tied offers"
+    (fun () ->
+      let a = plan 1 and b = plan 0 in
+      let candidates =
+        [: (a, offer 6); (b, offer 6); (b, None); (a, offer 6) :]
+      in
+      for limit = 1 to 4 do
+        let choose = Batch.emit_selected ~limit ~fixed:5 in
+        assert_eq ~expected:(choose candidates)
+          (choose ~schedule_cost:(fun _ _ -> 0) candidates)
+      done);
+  it "should reconsider a profitable spread when one schedule saves more"
+    (fun () ->
+      let a = plan 0 and b = plan 1 in
+      let candidates =
+        [: (a, offer 9); (b, offer 10); (a, offer 8); (b, offer 6) :]
+      in
+      (* Top raw gains give 9 + 10 - 2*5 = 9. The best pair saves 12. *)
+      let choose fixed =
+        Batch.emit_selected ~limit:2 ~fixed
+          ~schedule_cost:(fun _ _ -> 5)
+          candidates
+      in
+      assert_eq ~expected:None (choose 12);
+      let indices, source = Option.get (choose 11) in
+      assert_eq ~expected:[: 0; 2 :] indices;
+      assert_eq ~expected:(Batch.emit [: a; a :]) (Some source));
   it "should rank exact sums above max_int and preserve the strict fixed test"
     (fun () ->
       let a = plan 0 and b = plan 1 in

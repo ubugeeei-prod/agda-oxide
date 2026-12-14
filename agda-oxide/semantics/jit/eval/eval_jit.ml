@@ -174,8 +174,22 @@ module Batch = struct
   (* Sort bounded instructions once. Compare no syntax or evaluator values.
      Each site then gets a direct code slot in the original order. *)
   let compare_shape p q =
-    let order = Stdlib.compare p.rule q.rule in
-    if order <> 0 then order else Stdlib.compare p.inputs q.inputs
+    match (p.rule, q.rule) with
+    | Rules.Neutral, Rules.Transport -> -1
+    | Rules.Transport, Rules.Neutral -> 1
+    | Rules.Neutral, Rules.Neutral | Rules.Transport, Rules.Transport ->
+        let n = Iarray.length p.inputs in
+        let by_length = Int.compare n (Iarray.length q.inputs) in
+        let rec loop i =
+          if i = n then 0
+          else
+            match (Iarray.get p.inputs i, Iarray.get q.inputs i) with
+            | Variable a, Variable b | Evaluate a, Evaluate b ->
+                if a = b then loop (i + 1) else Int.compare a b
+            | Variable _, Evaluate _ -> -1
+            | Evaluate _, Variable _ -> 1
+        in
+        if by_length <> 0 then by_length else loop 0
 
   let render plan order ids =
     let source = Buffer.create 512 in
@@ -202,7 +216,7 @@ module Batch = struct
     else
       let order = Array.init count Fun.id in
       let plan i = Iarray.get plans i in
-      Array.sort (fun i j -> compare_shape (plan i) (plan j)) order;
+      Array.stable_sort (fun i j -> compare_shape (plan i) (plan j)) order;
       Some (render plan order (Array.make count 0))
 
   let priced ~limit ~fixed ~(schedule_cost @ local) candidates =
@@ -230,7 +244,7 @@ module Batch = struct
             i)
       in
       let compare i j = compare_shape (plan i) (plan j) in
-      Array.sort compare order;
+      Array.stable_sort compare order;
       let price i =
         let p = plan i in
         schedule_cost p.rule p.inputs

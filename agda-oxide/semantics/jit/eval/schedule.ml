@@ -14,26 +14,19 @@ let rank gains i j =
   let c = Int.compare gains.(j) gains.(i) in
   if c = 0 then Int.compare i j else c
 
-(* Under contention, all zero-cost sites and paid singletons form one
-   ordinary ranked prefix. Only real sharing needs a separate choice. *)
-let combine gains groups =
-  let independent = ref [] and shared = ref [] in
-  List.iter
-    (fun g ->
-      if g.cost = 0 || Array.length g.sites = 1 then
-        Array.iter
-          (fun i ->
-            gains.(i) <- gains.(i) - g.cost;
-            independent := i :: !independent)
-          g.sites
-      else shared := g :: !shared)
-    groups;
-  match !independent with
-  | [] -> !shared
-  | indices ->
-      let sites = Array.of_list indices in
-      Array.sort (rank gains) sites;
-      { sites; cost = 0 } :: !shared
+(* Put independent sites in one ranked prefix. Only genuinely shared
+   charges need a separate decision. Each singleton already paid its fee. *)
+let prefixes gains groups =
+  let independent, shared = List.partition (fun g -> g.cost = 0) groups in
+  let groups =
+    match independent with
+    | [] -> shared
+    | _ ->
+        let sites = Array.concat (List.map (fun g -> g.sites) independent) in
+        { sites; cost = 0 } :: shared
+  in
+  List.iter (fun g -> Array.stable_sort (rank gains) g.sites) groups;
+  groups
 
 let take selected g n =
   for j = 0 to n - 1 do
@@ -46,25 +39,40 @@ let take selected g n =
 let compete ~limit ~fixed gains groups selected =
   let high = Array.make (limit + 1) 0 and low = Array.make (limit + 1) 0 in
   let score k = #(high.(k), low.(k)) in
+  let prefix_high = Array.make (limit + 1) 0
+  and prefix_low = Array.make (limit + 1) 0 in
   let seen = ref 0 and rows = ref [] in
   List.iter
     (fun g ->
-      let n = Array.length g.sites in
-      seen := min limit (!seen + n);
+      (* Compute each prefix once. Skip nonpositive choices and combinations
+         asking for more sites than the previous groups contained. *)
+      let n = min limit (Array.length g.sites) in
+      let rec fill i first sum =
+        if i > n then first
+        else
+          let sum = add sum #(0, gains.(g.sites.(i - 1))) in
+          let #(h, l) = sum in
+          prefix_high.(i) <- h;
+          prefix_low.(i) <- l;
+          fill (i + 1) (if beats sum #(0, 0) then first else i + 1) sum
+      in
+      let first = fill 1 1 (charge g.cost) in
+      let previous = !seen in
+      seen := min limit (previous + n);
       let choices = Bytes.make (2 * (!seen + 1)) '\000' in
-      for slots = !seen downto 1 do
-        let rec prefix j sum =
-          if j <= n && j <= slots then (
-            let sum = add sum #(0, gains.(g.sites.(j - 1))) in
-            let next = add sum (score (slots - j)) in
-            if beats next (score slots) then (
-              let #(h, l) = next in
-              high.(slots) <- h;
-              low.(slots) <- l;
-              Bytes.set_uint16_ne choices (2 * slots) j);
-            prefix (j + 1) sum)
-        in
-        prefix 1 (charge g.cost)
+      for slots = !seen downto first do
+        let winner = ref 0 in
+        for j = max first (slots - previous) to min slots n do
+          let next =
+            add #(prefix_high.(j), prefix_low.(j)) (score (slots - j))
+          in
+          if beats next (score slots) then (
+            let #(h, l) = next in
+            high.(slots) <- h;
+            low.(slots) <- l;
+            winner := j)
+        done;
+        Bytes.set_uint16_ne choices (2 * slots) !winner
       done;
       rows := (g, choices) :: !rows)
     groups;
@@ -83,53 +91,80 @@ let compete ~limit ~fixed gains groups selected =
       !rows;
     Some selected)
 
+(* Subtract the largest excluded gain from every offer. If the chosen
+   members of each group still cover its charge, they maximize the adjusted
+   surplus independently. No other selection can add back more than [limit]
+   copies of the cutoff. Otherwise compare group prefixes exactly. *)
+let ranked ~limit ~fixed gains groups selected =
+  let order = Array.concat (List.map (fun g -> g.sites) groups) in
+  Array.stable_sort (rank gains) order;
+  for i = 0 to limit - 1 do
+    selected.(order.(i)) <- true
+  done;
+  let cutoff = match groups with [ _ ] -> 0 | _ -> gains.(order.(limit)) in
+  let rec check pending total =
+    match pending with
+    | [] -> if beats total #(0, fixed) then Some selected else None
+    | g :: rest ->
+        let n = Array.length g.sites in
+        let rec inspect j used remaining gain =
+          if j = n then
+            if not used then check rest total
+            else if remaining <= 0 then check rest (add total gain)
+            else if cutoff = 0 then None
+            else (
+              Array.fill selected 0 (Array.length selected) false;
+              compete ~limit ~fixed gains (prefixes gains groups) selected)
+          else
+            let i = g.sites.(j) in
+            if not selected.(i) then inspect (j + 1) used remaining gain
+            else
+              let value = gains.(i) in
+              let remaining =
+                if remaining <= 0 then 0 else remaining - (value - cutoff)
+              in
+              inspect (j + 1) true remaining (add gain #(0, value))
+        in
+        inspect 0 false g.cost (charge g.cost)
+  in
+  check groups #(0, 0)
+
 let select ~limit ~fixed ~order ~gains ~(same @ local) ~(price @ local) =
-  let selected = Array.make (Array.length gains) false in
   let n = Array.length order in
-  let groups = ref [] and count = ref 0 and invalid = ref false in
-  let rec collect first total =
-    if first = n || !invalid then total
+  let selected = Array.make (Array.length gains) false in
+  let rec collect first count groups total =
+    if first = n then
+      if not (beats total #(0, fixed)) then None
+      else if count > limit then
+        ranked ~limit ~fixed gains (List.rev groups) selected
+      else (
+        List.iter (fun g -> take selected g (Array.length g.sites)) groups;
+        Some selected)
     else
       let last = ref (first + 1) in
       while !last < n && same order.(first) order.(!last) do
         incr last
       done;
       let cost = price order.(first) in
-      if cost < 0 then (
-        invalid := true;
-        total)
+      if cost < 0 then None
       else
-        let sites = Array.sub order first (!last - first) in
-        if n > limit then Array.sort (rank gains) sites;
-        let size = min limit (Array.length sites) in
         let rec sum i acc =
-          if i = size then acc
-          else sum (i + 1) (add acc #(0, gains.(sites.(i))))
+          if i = !last then acc
+          else sum (i + 1) (add acc #(0, gains.(order.(i))))
         in
-        let gain = sum 0 (charge cost) in
-        if not (beats gain #(0, 0)) then collect !last total
-        else (
-          groups := { sites; cost } :: !groups;
-          count := !count + size;
-          collect !last (add total gain))
+        let gain = sum first (charge cost) in
+        if not (beats gain #(0, 0)) then collect !last count groups total
+        else
+          let sites = Array.sub order first (!last - first) in
+          let cost =
+            if Array.length sites > 1 then cost
+            else (
+              gains.(sites.(0)) <- gains.(sites.(0)) - cost;
+              0)
+          in
+          collect !last
+            (count + Array.length sites)
+            ({ sites; cost } :: groups)
+            (add total gain)
   in
-  let upper = collect 0 #(0, 0) in
-  if !invalid || not (beats upper #(0, fixed)) then None
-  else if !count <= limit then (
-    List.iter
-      (fun g -> take selected g (min limit (Array.length g.sites)))
-      !groups;
-    Some selected)
-  else
-    match combine gains !groups with
-    | [ g ] ->
-        let rec covers i remaining =
-          if remaining < 0 then true
-          else if i = limit then false
-          else covers (i + 1) (remaining - gains.(g.sites.(i)))
-        in
-        if covers 0 fixed then (
-          take selected g limit;
-          Some selected)
-        else None
-    | groups -> compete ~limit ~fixed gains groups selected
+  collect 0 0 [] #(0, 0) [@nontail]
