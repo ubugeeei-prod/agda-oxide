@@ -81,10 +81,20 @@ export default defineConfig({
   define: { "import.meta.env.AGX_COMMIT": JSON.stringify(buildCommit()) },
   test: { include: ["playground/src/**/*_test.ts"] },
   fmt: {
-    // The design handoff stays byte-identical to the owner's files.
-    ignorePatterns: ["dist/**", "playwright-report/**", "test-results/**", "public/design/**"],
+    // The design handoff stays byte-identical to the owner's files, and so
+    // does ag2o's output in agda_demo/generated/, which Dune compares.
+    ignorePatterns: [
+      "dist/**",
+      "playwright-report/**",
+      "test-results/**",
+      "public/design/**",
+      "agda_demo/generated/**",
+    ],
   },
-  lint: { options: { typeAware: true, typeCheck: true } },
+  lint: {
+    ignorePatterns: ["agda_demo/generated/**"],
+    options: { typeAware: true, typeCheck: true },
+  },
   plugins: [
     {
       name: "ag2o-documentation",
