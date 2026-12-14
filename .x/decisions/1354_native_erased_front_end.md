@@ -208,6 +208,27 @@ programs HIR refuses: the alias chains, the 65-argument helper and the
 record parameter of `Σ` listed above. Stage 4, switching the default, is
 next.
 
+## Stage 4: comparing objects
+
+The harnesses also compare, for every program both front ends accept,
+the host object of the backend tests and the object or CLIF dump of the
+command tests, byte for byte. The first comparison found one difference:
+a fold's seed that itself called a loop was guarded by the enclosing arms
+as well as by the fold's active flag, adding one redundant split. The
+HIR front end compiles a fold after reading its caller, with no enclosing
+arms, so the erased front end now guards a seed by the active flag alone.
+After that all 177 backend objects and all 39 command objects and dumps
+are identical, and so are the nine programs of the
+[natural suite](../bench/natural/README.md), so every recorded workload
+runs the same instructions.
+
+Lowering is slower. The [measurement](../bench/history/2026_12_14_erased_front_end/README.md)
+puts it at 7 to 10 µs more per entry, three to six times the HIR front
+end's, or 2 to 4% of native preparation. Most of it is `Erase.lower`
+lowering the program twice to erase datatypes that no code inspects,
+which native code does not need. The default stays HIR until this is
+decided.
+
 ## Open questions
 
 - The eraser keeps an argument whose erasure it cannot decide

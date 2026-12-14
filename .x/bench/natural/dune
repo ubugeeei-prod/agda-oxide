@@ -2,7 +2,11 @@
  (name natural)
  (modules natural)
  (modes native)
- (libraries agx-jit.natural agx-semantics.check agx-text-source))
+ (libraries
+  agx-jit.natural
+  agx-jit.erased
+  agx-semantics.check
+  agx-text-source))
 
 (test
  (name natural_test)

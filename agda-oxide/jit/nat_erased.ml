@@ -831,6 +831,11 @@ and one_seed st (d : Erase.definition) values position zero successor pred =
     emit st Minus start (distance Capped_product step depth)
   in
   let active = suspend st in
+  (* The enclosing arms are lifted into [active]. As in the HIR front end,
+     which compiles a fold after reading its caller, the seed and the
+     terminal values are guarded by [active] alone. *)
+  let outer_path = st.path in
+  st.path <- [];
   (* Check the total distance before adding it to the parameter. Even a
      discarded seed checks both operations on the active path. *)
   let terminal =
@@ -863,7 +868,7 @@ and one_seed st (d : Erase.definition) values position zero successor pred =
   let slot = fresh st in
   let base = st.count in
   st.count <- base + 6;
-  let outer_path = st.path and outer_pending = st.pending in
+  let outer_pending = st.pending in
   st.instructions <- [];
   st.path <-
     (match active with
@@ -1093,6 +1098,11 @@ and two_seeds st (d : Erase.definition) values position zero pred arms =
       d.parameters
   in
   let active = suspend st in
+  (* The enclosing arms are lifted into [active]. As in the HIR front end,
+     which compiles a fold after reading its caller, the seed and the
+     terminal values are guarded by [active] alone. *)
+  let outer_path = st.path in
+  st.path <- [];
   let outer_inlining = st.inlining in
   st.inlining <- d.id :: outer_inlining;
   let initialize () =
@@ -1165,7 +1175,7 @@ and two_seeds st (d : Erase.definition) values position zero pred arms =
   let slot = fresh st in
   let base = st.count in
   st.count <- base + (2 * width);
-  let outer_path = st.path and outer_pending = st.pending in
+  let outer_pending = st.pending in
   st.instructions <- [];
   st.path <-
     (match active with

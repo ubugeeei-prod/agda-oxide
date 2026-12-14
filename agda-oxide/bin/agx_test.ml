@@ -13,6 +13,7 @@ module Front_ends = struct
   (** [None] for an accepted program, or the refusal. *)
 
   let programs = Hashtbl.create 64
+  let artifacts = ref []
 
   let first_line text =
     match String.split_on_char '\n' (String.trim text) with
@@ -77,7 +78,17 @@ module Front_ends = struct
                erased.stdout erased.stderr);
           if running then (
             Test.equal_string ~expected:hir.stdout erased.stdout;
-            Test.equal_string ~expected:hir.stderr erased.stderr))
+            Test.equal_string ~expected:hir.stderr erased.stderr)
+          else if hir.status = Exec.Exited 0 && not (List.mem "-o" arguments)
+          then
+            (* An object or a CLIF dump, by bytes (decision 1354, stage 4). *)
+            artifacts :=
+              ( String.concat " " (List.filteri (fun i _ -> i < 2) arguments),
+                key,
+                String.equal hir.stdout erased.stdout,
+                String.length hir.stdout,
+                String.length erased.stdout )
+              :: !artifacts)
     | _ -> ()
 
   let report () =
@@ -102,7 +113,18 @@ module Front_ends = struct
         (List.sort compare rows)
     in
     list "HIR only" (fun o -> o.hir = None && o.erased <> None);
-    list "erased only" (fun o -> o.erased = None && o.hir <> None)
+    list "erased only" (fun o -> o.erased = None && o.hir <> None);
+    let unique = List.sort_uniq compare !artifacts in
+    Printf.printf "artifacts: %d compared; %d identical\n" (List.length unique)
+      (List.length (List.filter (fun (_, _, same, _, _) -> same) unique));
+    List.iter
+      (fun (command, key, same, hir, erased) ->
+        if not same then
+          Printf.printf "- %s: HIR %d bytes, erased %d bytes\n  %s\n" command
+            hir erased
+            (String.concat " / "
+               (List.filter (( <> ) "") (String.split_on_char '\n' key))))
+      unique
 
   let () = if Sys.getenv_opt "AGX_FRONT_END_REPORT" <> None then at_exit report
 end

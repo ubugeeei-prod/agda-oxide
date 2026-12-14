@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[The erased front end](history/2026_12_14_erased_front_end/README.md) emits byte-identical native objects for the nine natural programs, all 177 backend test programs and the 39 command-test objects and dumps. Lowering an entry costs 7–10 µs more than the HIR front end, 2–4% of native preparation.
+
 [Clause bodies in their own context](history/2026_12_14_clause_bodies_own_context/README.md) checks clauses that earlier clauses may refine before building the case tree. Owned fixtures and 163 Cubical modules gave equal verdicts and output. Retired instructions rose 4.5% on `unify.agda`, 0.65% on two standard-library modules and 0.98% on the Cubical sample.
 
 [Projection-mode demand calls](history/2026_12_14_projection_demand/README.md) let `walk 30` through both arms of `if_then_else_` check in 50.9 M instructions instead of exhausting the budget. Interleaved Cubical checks changed by −0.05% and 0.00%.

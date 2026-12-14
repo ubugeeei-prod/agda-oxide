@@ -14,12 +14,18 @@ module Front_ends = struct
   let remember checked body =
     sources := (checked, body) :: List.filteri (fun i _ -> i < 7) !sources
 
+  (* With the report, the object bytes and native code sizes of a program
+     both front ends accept (decision 1354, stage 4). *)
+  type objects = { same : bool; hir_bytes : int; erased_bytes : int }
+
   type outcome = {
     case : string;
     hir : (unit, string) result;
     erased : (unit, string) result;
+    objects : objects option;
   }
 
+  let reporting = Sys.getenv_opt "AGX_FRONT_END_REPORT" <> None
   let programs = Hashtbl.create 256
 
   let reason = function
@@ -29,15 +35,35 @@ module Front_ends = struct
   let refused error =
     String.starts_with ~prefix:"erased front end: " (reason error)
 
-  let record checked hir erased =
+  let record ?arena checked ~entry hir erased =
     let source = Option.value ~default:"" (List.assq_opt checked !sources) in
     let status = function
       | Ok _ -> Ok ()
       | Error error -> Error (reason error)
     in
     if not (Hashtbl.mem programs source) then
+      let objects =
+        match (hir, erased) with
+        | Ok _, Ok _ when reporting -> (
+            let object_code front_end =
+              Nat_jit.object_code ?front_end ?arena ~max_bytes:max_int checked
+                ~entry
+            in
+            match
+              (object_code None, object_code (Some Nat_erased.front_end))
+            with
+            | Ok h, Ok e ->
+                Some
+                  {
+                    same = String.equal h e;
+                    hir_bytes = String.length h;
+                    erased_bytes = String.length e;
+                  }
+            | _ -> None)
+        | _ -> None
+      in
       Hashtbl.replace programs source
-        { case = !case; hir = status hir; erased = status erased }
+        { case = !case; hir = status hir; erased = status erased; objects }
 
   let report () =
     let all =
@@ -64,9 +90,24 @@ module Front_ends = struct
         (List.sort compare rows)
     in
     list "HIR only" (fun o -> ok o.hir && not (ok o.erased));
-    list "erased only" (fun o -> ok o.erased && not (ok o.hir))
+    list "erased only" (fun o -> ok o.erased && not (ok o.hir));
+    let compared =
+      List.filter_map
+        (fun (source, o) -> Option.map (fun c -> (source, o, c)) o.objects)
+        all
+    in
+    Printf.printf "objects: %d compared; %d identical\n" (List.length compared)
+      (List.length (List.filter (fun (_, _, c) -> c.same) compared));
+    List.iter
+      (fun (source, o, c) ->
+        if not c.same then
+          Printf.printf "- %s: HIR %d bytes, erased %d bytes\n  %s\n" o.case
+            c.hir_bytes c.erased_bytes
+            (String.concat " / "
+               (List.filter (( <> ) "") (String.split_on_char '\n' source))))
+      (List.sort compare compared)
 
-  let () = if Sys.getenv_opt "AGX_FRONT_END_REPORT" <> None then at_exit report
+  let () = if reporting then at_exit report
 end
 
 module Nat_jit = struct
@@ -79,7 +120,7 @@ module Nat_jit = struct
   let prepare ?native ?arena checked ~entry =
     let hir = Nat_jit.prepare ?native ?arena checked ~entry in
     let erased = Nat_jit.prepare ~front_end ?native ?arena checked ~entry in
-    Front_ends.record checked hir erased;
+    Front_ends.record ?arena checked ~entry hir erased;
     Result.map (fun hir -> { hir; erased = Result.to_option erased }) hir
 
   let agree what show hir erased =

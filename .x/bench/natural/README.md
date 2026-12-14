@@ -26,7 +26,13 @@ compute the same function and that `sum` is the triangle number.
 dune build --root . --profile release .x/bench/natural/natural.exe
 ./_build/default/.x/bench/natural/natural.exe --check
 ./_build/default/.x/bench/natural/natural.exe --rounds 15
+./_build/default/.x/bench/natural/natural.exe --front-ends 31
 ```
+
+`--front-ends` compares the HIR and erased front ends of
+[decision 1354](../../decisions/1354_native_erased_front_end.md): whether
+their host objects are identical, the median time to lower an entry to a
+plan and to prepare native code, and the code sizes.
 
 `--check` compares both backends with every reference and prints the
 largest expected result of each program. The default run alternates
@@ -39,3 +45,4 @@ compare runs only on the same host.
 ## Recorded runs
 
 - [2026-12-14 at `cdb7030d`](../history/2026_12_14_natural_suite/README.md)
+- [Front ends at `01ae97e23`](../history/2026_12_14_erased_front_end/README.md)
