@@ -175,6 +175,18 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     description:
       "Exact search and the insertion point on a sorted array, with complete specifications.",
   },
+  quickselect: {
+    topic: "Searching",
+    title: "Quickselect",
+    description:
+      "Partition-based selection proved to return an element of exactly the requested rank.",
+  },
+  string_matching: {
+    topic: "String matching",
+    title: "Knuth–Morris–Pratt matching",
+    description:
+      "A one-pass matcher whose every report carries its occurrence, compared with a naive search proved complete.",
+  },
   divide_and_conquer: {
     topic: "Divide and conquer",
     title: "Divide and conquer",
@@ -315,6 +327,18 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     title: "Categories and functors",
     description:
       "Categories, functors and natural transformations, the category of types, and Yoneda.",
+  },
+  yoneda_lemma: {
+    topic: "Category theory",
+    title: "The Yoneda lemma",
+    description:
+      "Natural transformations from a representable functor correspond to elements, with both round trips and naturality proved.",
+  },
+  kan_extensions: {
+    topic: "Category theory",
+    title: "Kan extensions",
+    description:
+      "Right Kan extensions as ends and left ones as coends, with their universal properties proved.",
   },
   game_theory: {
     topic: "Game theory",

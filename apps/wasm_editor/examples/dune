@@ -438,6 +438,18 @@
     check
     --max-steps
     1000000
+    %{dep:03_algorithms/quickselect.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
     %{dep:03_algorithms/shortest_paths.agda}))))
 
 (rule
@@ -451,6 +463,18 @@
     --max-steps
     1000000
     %{dep:03_algorithms/sorting.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/string_matching.agda}))))
 
 (rule
  (alias runtest)
@@ -582,6 +606,18 @@
     check
     --max-steps
     1000000
+    %{dep:05_mathematics/kan_extensions.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
     %{dep:05_mathematics/linear_algebra.agda}))))
 
 (rule
@@ -607,6 +643,18 @@
     --max-steps
     1000000
     %{dep:05_mathematics/topology.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/yoneda_lemma.agda}))))
 
 (rule
  (alias runtest)
