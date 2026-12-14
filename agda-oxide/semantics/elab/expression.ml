@@ -768,7 +768,8 @@ let html_hint (diagnostic : Session.diagnostic) =
   let fails =
     (mentions "mayFail" && mentions "never")
     || mentions "(faults false false false)"
-       && (mentions "(faults true" || mentions "(faults false true"
+       && (mentions "(faults true"
+          || mentions "(faults false true"
           || mentions "(faults false false true")
   in
   let hint =
