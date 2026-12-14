@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[EvalJIT Glue openings](history/2026_12_15_eval_jit_glue/README.md) skipped 128,544 intermediate constructions on a Woset Simulation prefix. Instructions fell 1.63% and allocation fell 3.49%. Peak RSS rose 0.51%.
+
 [Operand forcing](history/2026_12_15_operand_forcing/README.md) reads every operand through one forcing function. Interleaved checks moved by −0.22% to +0.28%; the `Int.Properties` change follows a shift in its adaptive space overhead. 28 Cubical modules gave identical results.
 
 [Small naturals in Wasm](history/2026_12_15_wasm_small_naturals/README.md) hold naturals below 2³⁰ − 2 as `i31ref`, below 2⁶³ as `i64` structs, and above as limbs, with no trap. Loading 10 MB into the Wasm build of the editor rope took 182 ms instead of 194 ms at the median and retained 15.1 MB instead of 20.5 MB.

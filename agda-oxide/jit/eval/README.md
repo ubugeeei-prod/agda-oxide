@@ -41,6 +41,7 @@ boundary. They do not implement CertificateEval.
 | Recognize a head and arity | [`Rules`](rules.mli) | A worker's bounded directory for one preparation batch |
 | Validate the solution and bind a schedule | [`prepare`, `interpret`](eval_jit.mli) | One original site, with fresh inputs on every call |
 | Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
+| Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Two openings per active evaluation or conversion |
 | Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
 | Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
 | Specialize rigid levels | [`Rigid_level`](rigid_level.mli), [`Rigid_maximum`](rigid_maximum.mli) | Observed input patterns, with bindings local to one activation |
@@ -134,6 +135,52 @@ extension can disappear. For an identity, run the producer first and
 check entry depth before returning its result. On a local guard miss,
 execute the ordinary applications once. Never reuse a captured value
 from another call. See the [Woset trial](../../../.x/bench/history/2026_12_15_eval_jit_edges/README.md).
+
+## Skip a repeated Glue opening
+
+Use [`Glue`](glue.mli) for a zero-extent transport in one
+`Eval.with_record_lines` activation. This interpreted version crosses
+several evaluation sites. It is independent of the full-slice compiler.
+On Woset, different solved metas create fresh lambdas over the same
+operands. Opening one of them builds a dependent Glue type. Its consumer
+sometimes needs only two branch bodies and inputs already in the caller.
+
+1. Keep one `Glue.create ()` per active scope and worker. Discard it
+   on return or exception. A fork starts empty. Keep the scope's
+   fixed globals and original solution state. An equal solved count
+   in a later scope cannot validate an earlier plan.
+2. Run the ordinary face and family selection, record lookup and
+   fresh-variable bound first. On the zero face with no further
+   arguments, try `Glue.run` at the opening. A hit completes transport.
+3. On `Null`, call `Glue.observe` once. It performs the original
+   application and force. Continue ordinary classification with the
+   returned line regardless of whether an observation was installed.
+   The driver must veto a stateful opening. The
+   [private driver](../../../.x/bench/history/2026_12_15_eval_jit_glue/trial.patch)
+   watches access to nested lines, variable bounds, family promotion,
+   demand discovery and flexible scrutinee recording.
+4. Only a literal pair of endpoint faces, a checked forward projection,
+   a shared partial union and constant captured level and base type
+   qualify. Every selected input must have a slot in the source closure.
+   A plan retains that closure as evidence, two branch bodies and
+   indices. It discards the opened line and the result of transport.
+
+Keep the two most recent installations. Each guard visits at most 48
+syntax nodes and 16 environment cells. Distinct list spines can match
+when every operand is identical. The guard rejects changed fresh points,
+modes, primitive evidence, scope and demand state. It requires at least
+the observed opening fuel and as much available depth as on the completed
+visit. With less headroom the ordinary path determines the failure site.
+
+Charge the exact opening cost, then read the current slots and rebuild
+the branch bindings. Run the kernel's endpoint selections, forward map,
+base transport and centre projection with the current base. These
+operations still produce fresh results and can block or exhaust resources.
+Never restart a hit. The [Agda model](glue.agda) assumes exact cost and
+slot evidence. The [tests](glue_test.ml) and
+[workload comparison](../../../.x/bench/history/2026_12_15_eval_jit_glue/README.md)
+check the implementation separately. The installed checker has no
+observation hook.
 
 ## Decide which sites to compile
 

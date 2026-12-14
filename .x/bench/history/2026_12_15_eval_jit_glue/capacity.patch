@@ -1,0 +1,49 @@
+diff --git a/agda-oxide/jit/eval/glue.ml b/agda-oxide/jit/eval/glue.ml
+index 9a5614f..f996396 100644
+--- a/agda-oxide/jit/eval/glue.ml
++++ b/agda-oxide/jit/eval/glue.ml
+@@ -22,13 +22,11 @@ type plan = {
+   type_ : int;
+ }
+
+-type t = { mutable last : plan or_null; mutable previous : plan or_null }
++let capacity = 1
++type t = { entries : plan or_null array; mutable next : int }
+
+-let create () = { last = Null; previous = Null }
+-
+-let clear t =
+-  t.last <- Null;
+-  t.previous <- Null
++let create () = { entries = Array.make capacity Null; next = 0 }
++let clear t = Array.fill t.entries 0 capacity Null
+
+ let max_slots = 16
+ let max_nodes = 48
+@@ -164,8 +162,8 @@ let observe t st ~transport ~names ~size ~family ~(stable @ local) =
+     | Term.VLam (_, source) when cost > 0 && stable () && eligible st -> (
+         match prepare st transport names size family source cost line with
+         | plan ->
+-            t.previous <- t.last;
+-            t.last <- This plan;
++            t.entries.(t.next) <- This plan;
++            t.next <- (t.next + 1) mod capacity;
+             true
+         | exception Exit -> false)
+     | _ -> false
+@@ -216,6 +214,12 @@ let try_plan opt st ~transport ~names ~size ~family ~base =
+   | _ -> Null
+
+ let run t st ~transport ~names ~size ~family ~base =
+-  match try_plan t.last st ~transport ~names ~size ~family ~base with
+-  | This _ as value -> value
+-  | Null -> try_plan t.previous st ~transport ~names ~size ~family ~base
++  let rec find distance =
++    if distance > capacity then Null
++    else
++      let index = (t.next + capacity - distance) mod capacity in
++      match try_plan t.entries.(index) st ~transport ~names ~size ~family ~base with
++      | This _ as value -> value
++      | Null -> find (distance + 1)
++  in
++  find 1

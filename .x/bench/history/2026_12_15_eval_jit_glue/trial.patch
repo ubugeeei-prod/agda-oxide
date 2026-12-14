@@ -1,0 +1,342 @@
+diff --git a/agda-oxide/bin/ag2o.ml b/agda-oxide/bin/ag2o.ml
+index a1e6799..e9e30f2 100644
+--- a/agda-oxide/bin/ag2o.ml
++++ b/agda-oxide/bin/ag2o.ml
+@@ -1 +1,3 @@
+-let () = Agx.main ()
++let () =
++  Eval_trial.setup ();
++  Agx.main ()
+diff --git a/agda-oxide/bin/dune b/agda-oxide/bin/dune
+index 966a970..18f3479 100644
+--- a/agda-oxide/bin/dune
++++ b/agda-oxide/bin/dune
+@@ -38,10 +38,13 @@
+  (name ag2o)
+  (public_name ag2o)
+  (package agx)
+- (modules ag2o agx)
++ (modules ag2o agx eval_trial)
+  (modes native)
+  (libraries
+   agx_cli
++  agx-semantics.term
++  agx-semantics.eval
++  agx-jit.eval
+   agx-text-build
+   agx-syntax.agda_lib
+   agx-text-source
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 7607b66..3bd343c 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -453,6 +453,9 @@ let direct_path_constructor st = function
+       | _ -> None)
+   | _ -> None
+
++let taint st =
++  if st.Term.watch == Term.Watching then st.watch <- Term.Tainted
++
+ (* Reinstalling the same immutable tree may produce a fresh call plan.
+    Keep promotion local to this evaluator and keyed by the original tree. *)
+ let family_plan cache id tree =
+@@ -497,10 +500,11 @@ let family_target st cache id tree = function
+             info.Term.datatype <> data
+             || (info.ordinal <> 0 && info.ordinal <> 1)
+           then -1
+-          else
++          else (
++            taint st;
+             match family_plan cache id tree with
+             | Some plan -> select_family cache plan no yes (info.ordinal = 1)
+-            | None -> -1)
++            | None -> -1))
+       | _ -> -1)
+   | _ -> -1
+
+@@ -1159,6 +1163,8 @@ let with_record_lines st (check @ local) =
+     (* Only large comparisons justify inspecting captured graphs. *)
+     cache.capture_after <- st.fuel - 4096;
+     let clear () =
++      st.trace <- Null;
++      st.watch <- Term.Idle;
+       cache.opening_at <- -1;
+       cache.bounds_at <- -1;
+       cache.capture_after <- -1;
+@@ -1808,6 +1814,7 @@ let[@inline never] find_demand_sites st global =
+   match global.Term.definition with
+   | Term.Function { Term.tree = Some tree; _ } ->
+       let present = demand_sites_in st tree in
++      taint st;
+       global.demand_sites <-
+         (if present then Term.Sites_present else Term.Sites_absent);
+       present
+@@ -1824,6 +1831,12 @@ let[@inline] demand_leaf st id =
+   | Term.Sites_present -> true
+   | Term.Sites_unknown -> find_demand_sites st global
+
++type observer = {
++  open_zero : Term.t -> int -> Term.kan_names -> int -> Term.value ->
++              Term.value -> #(bool * Term.value) @@ portable;
++}
++let workload = Atomic.make (None : observer option)
++
+ let rec eval st env term =
+   match term with
+   | Term.Var index -> read_cell st env index
+@@ -3537,7 +3550,27 @@ and reduce_transport st id names level family face base rest arguments =
+           (* No live rigid variable of [family] is at [size] or above, so a
+              variable there is fresh, and quotation at [size + 1] abstracts
+              it. *)
+-          let #(size, line) = open_record_line st family in
++          let #(moved, size, line) =
++            match family with
++            | Term.VLam (_, {body=Term.App (Term.Var _, Term.App (_, Term.Var 0)); _})
++              when st.watch == Term.Idle && rest = [] && can_reuse_opening st
++                   && interval_endpoint st face = Some Term.Interval_zero ->
++                (match Atomic.get workload with
++                | Some hook ->
++                    let #(found, size, line) = lookup_record_line st family in
++                    if found then #(false,size,line) else
++                    let size = transport_bound st family in
++                    let #(moved, line) = hook.open_zero st id names size family base in
++                    if not moved then remember_line st family size line;
++                    #(moved,size,line)
++                | None ->
++                    let #(size,line) = open_record_line st family in
++                    #(false,size,line))
++            | _ ->
++                let #(size,line) = open_record_line st family in
++                #(false,size,line)
++          in
++          if moved then line else
+           (* A path projection can expose a composition of universes. Demand
+              the transported point only when it supplies the type line.
+              Ordinary projections keep the path's endpoints for conversion. *)
+@@ -4969,6 +5002,7 @@ and transport_bound st family =
+   variable_bound st live family
+
+ and variable_bound st live value =
++  taint st;
+   (* A traversal can skip a subtree once it has contributed to the
+      running maximum. To share across traversals, store its own bound
+      computed from zero, never the maximum of preceding siblings. *)
+@@ -6213,6 +6247,7 @@ and run st id tree env size arguments all =
+       (match (input, scrutinee) with
+       | Term.VFlex _, Term.VFlex _
+         when input != scrutinee && can_reuse_opening st ->
++          taint st;
+           st.scope.flexible_scrutinee <- This input
+       | _ -> ());
+       (* A higher inductive split observes the point of a transported
+@@ -6918,26 +6953,30 @@ and remember_line st family size line =
+       | _ -> ())
+   | _ -> ()
+
++and lookup_record_line st family =
++  let cache = st.Term.scope in
++  let rec find i =
++    if i < 0 then #(false,0,family)
++    else
++      match cache.Term.lines.(i) with
++      | Some (original, size, line) when original == family ->
++          Term.tick st;
++          #(true,size,line)
++      | _ -> find (i - 1)
++  in
++  find (min (Array.length cache.lines) cache.line_count - 1)
++
+ and open_record_line st family =
+-  let open_line () =
++  taint st;
++  let #(found, size, line) =
++    if can_reuse_opening st then lookup_record_line st family
++    else #(false,0,family)
++  in
++  if found then #(size,line) else
+     let size = transport_bound st family in
+     let line = force st (apply st family (Term.VRigid (size, []))) in
+     remember_line st family size line;
+     #(size, line)
+-  in
+-  let cache = st.Term.scope in
+-  if can_reuse_opening st then
+-    let rec find i =
+-      if i < 0 then open_line ()
+-      else
+-        match cache.Term.lines.(i) with
+-        | Some (original, size, line) when original == family ->
+-            Term.tick st;
+-            #(size, line)
+-        | _ -> find (i - 1)
+-    in
+-    find (min (Array.length cache.lines) cache.line_count - 1)
+-  else open_line ()
+
+ (* Transport the second component of a dependent pair at empty extent.
+    At i its type is B i (transp (λ j → A (i ∧ j)) (~ i) a).
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index 20fe9a3..c553e74 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -899,7 +899,12 @@ let infer_arguments mode id =
+   | Marked ids -> Inference_ids.mem id ids
+   | Lossy -> true
+
++type trace = ..
++type watch = Idle | Watching | Tainted
++
+ type t = {
++  mutable trace : trace or_null;
++  mutable watch : watch;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;
+   mutable globals : global array;
+@@ -1065,6 +1070,8 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+   let st =
+     {
+       evaluation = evaluation_cache eval_mode;
++      trace = Null;
++      watch = Idle;
+       scope = evaluation_scope ();
+       globals = [||];
+       global_count = 0;
+@@ -1167,6 +1174,8 @@ let fork st ~fuel =
+   done;
+   {
+     evaluation = fresh_evaluation_cache st.evaluation;
++    trace = Null;
++    watch = Idle;
+     scope = evaluation_scope ();
+     globals;
+     global_count = st.global_count;
+@@ -1310,12 +1319,17 @@ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
+
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then (
++    Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed);
++    raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - 1
+
+ let charge st steps =
+   if steps > st.fuel then (
+     st.fuel <- 0;
++    Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed);
+     raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - steps
+
+diff --git a/agda-oxide/bin/eval_trial.ml b/agda-oxide/bin/eval_trial.ml
+new file mode 100644
+index 0000000..d67a9ac
+--- /dev/null
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -0,0 +1,105 @@
++module Glue = Eval_jit.Glue
++
++type Term.trace += Active of Glue.t
++
++let calls = Atomic.make 0
++let installed = Atomic.make 0
++let hits = Atomic.make 0
++let tainted = Atomic.make 0
++let checked = Atomic.make 0
++let credited = Atomic.make 0
++let steps = Atomic.make 0
++let increment x = Atomic.incr x
++let verify = Atomic.make false
++
++let snapshot st =
++  let open Term in
++  let scope = st.scope in
++  let bounds =
++    Option.map
++      (fun (keys, levels) -> (Array.copy keys, Array.copy levels))
++      scope.bounds
++  in
++  {
++    st with
++    trace = Null;
++    evaluation = fresh_evaluation_cache st.evaluation;
++    scope = { scope with bounds; lines = Array.copy scope.lines };
++  }
++
++let compare st transport names size family base moved original =
++  let open Term in
++  let fuel = original.fuel in
++  let line =
++    Eval.force original (Eval.apply original family (VRigid (size, [])))
++  in
++  ignore (Atomic.fetch_and_add credited (fuel - original.fuel));
++  match Eval.transport_line original names size line with
++  | `Glue (kit, la, lt, a, side, equiv) ->
++      Term.enter original;
++      let expected =
++        Eval.transport_glue original transport names size kit family la lt a
++          side equiv base
++      in
++      original.depth <- original.depth - 1;
++      if
++        st.fuel <> original.fuel || st.depth <> original.depth
++        || moved <> expected
++      then failwith "mismatch on live Glue reduction";
++      increment checked
++  | _ -> failwith "not an endpoint Glue line"
++
++let open_zero : _ @ portable =
++ fun st transport names size family base ->
++  let open Term in
++  let plan =
++    match st.trace with
++    | This (Active p) -> p
++    | _ ->
++        let p = Glue.create () in
++        st.trace <- This (Active p);
++        p
++  in
++  increment calls;
++  let start = st.fuel in
++  let before = if Atomic.get verify then Some (snapshot st) else None in
++  match Glue.run plan st ~transport ~names ~size ~family ~base with
++  | This moved ->
++      Option.iter (compare st transport names size family base moved) before;
++      increment hits;
++      ignore (Atomic.fetch_and_add steps (start - st.fuel));
++      #(true, moved)
++  | Null ->
++      st.watch <- Watching;
++      let stable () =
++        if st.watch = Watching then true
++        else (
++          increment tainted;
++          false)
++      in
++      let line =
++        try
++          let #(ok, line) =
++            Glue.observe plan st ~transport ~names ~size ~family ~stable
++          in
++          st.watch <- Idle;
++          if ok then increment installed;
++          line
++        with exn ->
++          st.watch <- Idle;
++          raise exn
++      in
++      #(false, line)
++
++let setup () =
++  let trial = Sys.getenv "TRIAL" in
++  Atomic.set verify (trial = "verify");
++  (match trial with
++  | "off" -> ()
++  | "verify" | "plan" -> Atomic.set Eval.workload (Some { Eval.open_zero })
++  | _ -> invalid_arg "TRIAL");
++  at_exit (fun () ->
++      Printf.eprintf "stats %s %d %d %d %d %d %d %d %.0f\n%!" trial
++        (Atomic.get calls) (Atomic.get installed) (Atomic.get hits)
++        (Atomic.get tainted) (Atomic.get steps) (Atomic.get checked)
++        (Atomic.get credited) (Gc.allocated_bytes ()))
