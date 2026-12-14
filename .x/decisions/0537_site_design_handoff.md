@@ -83,3 +83,12 @@ On desktop both links sit on one row, as in the reference. Both pages use
 a local favicon in the handoff colors so a project Pages deployment does
 not request an icon from the host root. Browser tests verify both paths
 under `/agda-oxide/`.
+
+## Later note: the site moved to apps/website
+
+The site moved from `apps/wasm_editor/` to `apps/website/`, because it holds
+the landing page and the documentation as well as the playground. The
+playground's sources, examples, Wasm worker, and browser tests are now in
+`apps/website/playground/`, and the workflow that builds and deploys the site
+is `.github/workflows/website.yml`, named Website. The page URLs did not
+change. Paths above name the directory as it was when this record was written.

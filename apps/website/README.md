@@ -4,6 +4,13 @@ One Vite build produces the project's static site. The landing page is the
 root at [ag2o.dev](https://ag2o.dev/). The [documentation](https://ag2o.dev/docs/)
 and [playground](https://ag2o.dev/playground/) use relative links so both
 also work under a repository path.
+
+The landing page is `index.html` with `landing.css` and its test at the root of
+this directory, because Vite serves the root page from there. `docs/` holds the
+documentation. `playground/` holds the playground page with its TypeScript
+sources in `src/`, its examples, its Wasm worker `agx_worker.ml` with the Dune
+rules that build it, and its browser tests. `public/` holds the static assets,
+including the worker's JavaScript adapter.
 [Landing page record](../../.x/decisions/0531_landing_page.md) ·
 [Design handoff record](../../.x/decisions/0537_site_design_handoff.md)
 
@@ -76,25 +83,25 @@ such as Dynamic programming, share a subheading. A filter narrows the list by
 number, title, description, field, or topic. The arrow keys, Home, and End
 move between the shown examples, and Enter in the filter opens the first.
 
-Each example is the module `examples/NN_field/<name>.agda`, named `<name>`
+Each example is the module `playground/examples/NN_field/<name>.agda`, named `<name>`
 after its file as Agda requires, in lowercase snake case. Module names cannot
 start with a digit, so the numbers live in the field directories and in
-[`example_labels.ts`](src/example_labels.ts): the directories' two-digit
+[`example_labels.ts`](playground/src/example_labels.ts): the directories' two-digit
 numbers order the fields, and within a field examples follow the order of the
 label table, which also gives each one's topic, title, and description, and
 names the module the page opens on. Names are stable when examples are
-renumbered. The blank module is `examples/blank.agda` and closes the list. The
+renumbered. The blank module is `playground/examples/blank.agda` and closes the list. The
 modules use only Agda's builtin and primitive modules, because the worker has
-no library. [The catalog](src/example_catalog.ts) derives the menu from the
+no library. [The catalog](playground/src/example_catalog.ts) derives the menu from the
 paths and the labels and rejects misnumbered fields, malformed or repeated
-names, and unlabelled fields or modules. [Its unit test](src/examples_test.ts)
+names, and unlabelled fields or modules. [Its unit test](playground/src/examples_test.ts)
 checks those invariants, that every module and label is in use, that each
 module is named after its file, and that each imports builtin names
 explicitly.
 
 `dune test` checks each complete example with the native Ag2O and the browser
 language server's budget of 1,000,000 checking steps, and compares the opening
-module's diagnostic with [a snapshot](examples/.snap/vectors.diagnostic). The
+module's diagnostic with [a snapshot](playground/examples/.snap/vectors.diagnostic). The
 browser test checks each one again in the Wasm worker. Each was also checked
 by the pinned upstream Agda 2.8.0 with `--no-libraries`.
 
@@ -102,39 +109,39 @@ The worker checks the document as the file named after its top-level module,
 so `module red_black_trees where` is checked as `red_black_trees.agda` and a
 document without a header as `playground.agda`. The running head and the
 diagnostics show that name, and renaming the module reopens the document under
-the new name. [The naming rule](src/document_file.ts)
+the new name. [The naming rule](playground/src/document_file.ts)
 [Examples record](../../.x/decisions/1296_playground_examples.md)
 
 The page loads the handoff's `styles.css` and `playground-refinement.css`,
-then [`playground.css`](playground.css), which fits them to Monaco and to the
+then [`playground.css`](playground/playground.css), which fits them to Monaco and to the
 checker's panels. The body carries `class="playground-page"` and
 `data-texture="subtle"`. The design is light only.
 
 ### Modules
 
-The TypeScript entrypoint `src/main.ts` composes the page.
+The TypeScript entrypoint `playground/src/main.ts` composes the page.
 
-- `src/checker.ts` schedules edits and accepts diagnostics for the current
+- `playground/src/checker.ts` schedules edits and accepts diagnostics for the current
   document version.
-- `src/editor.ts` owns the Monaco configuration, markers, and the input
-  method binding. `src/agda_language.ts` holds the lexical grammar.
-- `src/document_navigation.ts` connects Monaco hover and definition to the
+- `playground/src/editor.ts` owns the Monaco configuration, markers, and the input
+  method binding. `playground/src/agda_language.ts` holds the lexical grammar.
+- `playground/src/document_navigation.ts` connects Monaco hover and definition to the
   checker's navigation index, with the outline as the textual fallback, and
   completion to the current document outline.
-- `src/input_method.ts` translates `\abbreviation` to its symbol with a
+- `playground/src/input_method.ts` translates `\abbreviation` to its symbol with a
   subset of Agda's Emacs input method. Space keeps the space and Tab is
   consumed. Undo restores the abbreviation.
-  [Unit tests](src/input_method_test.ts)
-- `src/themes.ts` sets the design's code palette in Monaco. Names, keywords,
+  [Unit tests](playground/src/input_method_test.ts)
+- `playground/src/themes.ts` sets the design's code palette in Monaco. Names, keywords,
   and numbers share one ink; sorts take the type color, and `≡` and `refl` the
   proof color. The grammar is lexical, so declared type names stay in ink.
-- `src/status_readout.ts` and `src/diagnostics_view.ts` render the check
+- `playground/src/status_readout.ts` and `playground/src/diagnostics_view.ts` render the check
   state. The readout shows the time from a request to its reply as measured by
   the page. Selecting a diagnostic moves the editor to its range.
-- `src/example_catalog.ts` orders and numbers the curated modules from their
-  paths, `src/example_labels.ts` names them, `src/examples.ts` bundles their
-  sources from `examples/`, and `src/examples_menu.ts` opens them from the
-  running head. `src/inspector_tabs.ts` switches the
+- `playground/src/example_catalog.ts` orders and numbers the curated modules from their
+  paths, `playground/src/example_labels.ts` names them, `playground/src/examples.ts` bundles their
+  sources from `playground/examples/`, and `playground/src/examples_menu.ts` opens them from the
+  running head. `playground/src/inspector_tabs.ts` switches the
   marginal panel between diagnostics and the input method.
 - `public/playground/backend/worker.js` adapts the browser worker to Ag2O's LSP entrypoint.
 
@@ -147,21 +154,21 @@ Run these commands from the repository root. [Package pins](package.json)
 
 ```sh
 opam install --switch=. --yes 'wasm_of_ocaml-compiler.6.4.1+ox'
-opam exec --switch=. -- dune build --profile wasm apps/wasm_editor/agx_worker.bc.wasm.js
-pnpm --dir apps/wasm_editor install --frozen-lockfile
-pnpm --dir apps/wasm_editor check
-pnpm --dir apps/wasm_editor unit
-pnpm --dir apps/wasm_editor build
-pnpm --dir apps/wasm_editor exec playwright install chromium webkit
-pnpm --dir apps/wasm_editor test
+opam exec --switch=. -- dune build --profile wasm apps/website/playground/agx_worker.bc.wasm.js
+pnpm --dir apps/website install --frozen-lockfile
+pnpm --dir apps/website check
+pnpm --dir apps/website unit
+pnpm --dir apps/website build
+pnpm --dir apps/website exec playwright install chromium webkit
+pnpm --dir apps/website test
 ```
 
-The deployable directory is `apps/wasm_editor/dist/`. Serve it over HTTP and
+The deployable directory is `apps/website/dist/`. Serve it over HTTP and
 keep the JavaScript loader beside its generated Wasm assets in
 `playground/backend/`. The browser tests serve the build under
 `/agda-oxide/`. [The landing test](landing_test.js) checks the heading, the
 links, the illustration's description, self-hosted resources, and the layout
-at 320 pixels. [The playground test](browser_test.js) opens `playground/` and
+at 320 pixels. [The playground test](playground/browser_test.js) opens `playground/` and
 verifies the downloaded Wasm. It expects the opening module's diagnostic and error marker, corrects the index,
 and expects a clean check. It checks every other example from the menu,
 filters the menu and moves through it with the keyboard, edits
@@ -169,7 +176,7 @@ a Word64 proof from a false equality to a checked one, types input method
 abbreviations, switches the inspector's tabs, and follows the cursor. It
 checks the page at 320 pixels and exercises the phone toolbar with an
 emulated touchscreen, including checked hovers and a jump into the embedded
-`Agda.Builtin.Nat`. The [iPhone test](iphone_test.js) runs the Wasm checker
+`Agda.Builtin.Nat`. The [iPhone test](playground/iphone_test.js) runs the Wasm checker
 and exercises diagnostics, outline jumps, and Unicode input through WebKit.
 The build embeds the current commit from
 `GITHUB_SHA` or Git in the status line.
@@ -178,7 +185,7 @@ The Wasm build uses the pinned OxCaml fork of Wasm_of_ocaml. Its
 `--enable=portable-int` flag preserves the native 63-bit integer semantics
 needed by the lexer, parser, LSP, and literal checker. The default Wasm
 integer mode is 31-bit and truncated their constants during compilation.
-[array_local.wat](array_local.wat) forwards the missing local-array primitive
+[array_local.wat](playground/array_local.wat) forwards the missing local-array primitive
 to the same generic allocator used by `Array.make` on the garbage-collected
 Wasm heap. Checking the imported builtin module in the browser exercises this
 path. [Wasm_of_ocaml overview](https://ocsigen.org/js_of_ocaml/latest/js_of_ocaml/wasm_overview.html)
@@ -189,8 +196,8 @@ The build carries the Ag2O, Monaco, Wasm_of_ocaml, font, and image notices in
 
 ## GitHub Pages
 
-The Wasm editor workflow builds and tests changes to the checker and app on
+The Website workflow builds and tests changes to the checker and app on
 `main` and retains a Pages artifact. To publish, enable GitHub Actions as the
-repository's Pages source, then dispatch the Wasm editor workflow on `main`
+repository's Pages source, then dispatch the Website workflow on `main`
 with its `deploy` input enabled. The deploy job uses the artifact from the
 same tested run.

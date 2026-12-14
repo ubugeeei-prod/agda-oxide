@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import rules from "../examples/dune?raw";
-import workspace from "../../../agda-oxide/workspace/workspace.ml?raw";
+import workspace from "../../../../agda-oxide/workspace/workspace.ml?raw";
 import { blankPath, catalogOf } from "./example_catalog";
 import { exampleLabels, fieldNames, initialExample } from "./example_labels";
 import { examples, initial, sources } from "./examples";

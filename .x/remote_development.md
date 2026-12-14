@@ -32,7 +32,7 @@ successful job ends. Concurrent jobs never share a live disk.
 | `agx-cargo-registry-v1` | `~/.cargo/registry` | arch, Cranelift `Cargo.toml` and `Cargo.lock` |
 | `agx-cranelift-v1` | `.tools/cranelift` (Cargo target) | arch, Cargo files, `flake.nix`, `flake.lock` |
 | `agx-wasm-nix-v1`, `agx-wasm-opam-v2` | as above, plus Binaryen and `wasm_of_ocaml` | as above, plus the pinned versions |
-| `agx-playwright-v1` | `~/.cache/ms-playwright` | arch, `apps/wasm_editor/pnpm-lock.yaml` |
+| `agx-playwright-v1` | `~/.cache/ms-playwright` | arch, `apps/website/pnpm-lock.yaml` |
 
 - **Key on what defines the content.** No key has a prefix fallback, so the opam
   key hashes the printed setup plan, not all of `.x/x.ml`. Editing a task keeps
@@ -76,7 +76,7 @@ and [Wasm run 48834919059](https://github.com/ubugeeei-prod/agda-oxide/actions/r
 | verification x64 | 25 s | 6 s | 109 s | 73 s |
 | verification arm64 | 58 s | 12 s | 152 s | 110 s |
 | oracle (8 vCPU) | 30 s | 6 s | 139 s | 90 s |
-| Wasm editor build | 34 s | 9 s | 96 s | 54 s |
+| Website build | 34 s | 9 s | 96 s | 54 s |
 
 The Wasm build-and-test step also fell from 28 s to 13 s because the Playwright
 browsers come from a disk. Formatting a new opam key builds OxCaml from source.

@@ -1,12 +1,12 @@
-name: Wasm editor
+name: Website
 
 on:
   push:
     branches: [main]
     paths:
-      - apps/wasm_editor/**
+      - apps/website/**
       - README.md
-      - .github/workflows/wasm_editor_pages.yml
+      - .github/workflows/website.yml
       - .x/x.ml
       - agda-oxide/**
       - lib/**
@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: wasm-editor-${{ github.ref }}-${{ inputs.deploy && 'publish' || github.event_name }}
+  group: website-${{ github.ref }}-${{ inputs.deploy && 'publish' || github.event_name }}
 
 jobs:
   build:
@@ -69,7 +69,7 @@ jobs:
         run: |
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c wasm-opt --version
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam install --switch=. --yes --assume-depexts "$WASM_OF_OCAML_PACKAGE"
-          nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam exec --switch=. -- dune build --profile wasm apps/wasm_editor/agx_worker.bc.wasm.js
+          nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam exec --switch=. -- dune build --profile wasm apps/website/playground/agx_worker.bc.wasm.js
       - name: Retain a freshly built local switch
         run: test -L _opam || cp -a _opam ~/.agx_opam/
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -78,14 +78,14 @@ jobs:
           package-manager-cache: false
       - uses: useblacksmith/stickydisk@61dac6a8aa5927f7d3343d9dbdc8153787d08a1c # v1.8.0
         with:
-          key: agx-playwright-v2-${{ runner.arch }}-${{ hashFiles('apps/wasm_editor/pnpm-lock.yaml') }}
+          key: agx-playwright-v2-${{ runner.arch }}-${{ hashFiles('apps/website/pnpm-lock.yaml') }}
           path: ~/.cache/ms-playwright
           commit: if-missing
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: apps/wasm_editor/package.json
+          package_json_file: apps/website/package.json
       - name: Build and test the static editor
-        working-directory: apps/wasm_editor
+        working-directory: apps/website
         run: |
           pnpm install --frozen-lockfile
           pnpm check
@@ -95,7 +95,7 @@ jobs:
           pnpm test
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: apps/wasm_editor/dist
+          path: apps/website/dist
 
   deploy:
     if: github.ref == 'refs/heads/main' && inputs.deploy

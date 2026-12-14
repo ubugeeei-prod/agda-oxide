@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
 
-const generated = new URL("../../_build/default/apps/wasm_editor/", import.meta.url);
+const generated = new URL("../../_build/default/apps/website/playground/", import.meta.url);
 const opam =
   process.env.OPAM_SWITCH_PREFIX ?? fileURLToPath(new URL("../../_opam/", import.meta.url));
 
@@ -76,7 +76,7 @@ export default defineConfig({
   base: "./",
   build: { rolldownOptions: { input: pages } },
   define: { "import.meta.env.AGX_COMMIT": JSON.stringify(buildCommit()) },
-  test: { include: ["src/**/*_test.ts"] },
+  test: { include: ["playground/src/**/*_test.ts"] },
   fmt: {
     // The design handoff stays byte-identical to the owner's files.
     ignorePatterns: ["dist/**", "playwright-report/**", "test-results/**", "public/design/**"],
@@ -96,7 +96,7 @@ export default defineConfig({
       name: "agx-wasm-artifacts",
       apply: "build",
       writeBundle({ dir }) {
-        if (!dir) throw new Error("The Wasm editor build requires an output directory");
+        if (!dir) throw new Error("The website build requires an output directory");
         for (const asset of ["agx_worker.bc.wasm.js", "agx_worker.bc.wasm.assets"]) {
           cpSync(new URL(asset, generated), join(dir, "playground", "backend", asset), {
             recursive: true,

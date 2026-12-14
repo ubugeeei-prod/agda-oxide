@@ -183,3 +183,12 @@ differences from Agda 2.8.0 were found, each with a workaround in the file:
 
 - Whether to run the upstream Agda check of the examples in CI, as the proof
   inventory does for colocated specifications.
+
+## Later note: the site moved to apps/website
+
+The site moved from `apps/wasm_editor/` to `apps/website/`, because it holds
+the landing page and the documentation as well as the playground. The
+playground's sources, examples, Wasm worker, and browser tests are now in
+`apps/website/playground/`, and the workflow that builds and deploys the site
+is `.github/workflows/website.yml`, named Website. The page URLs did not
+change. Paths above name the directory as it was when this record was written.
