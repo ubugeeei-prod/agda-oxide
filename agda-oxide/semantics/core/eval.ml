@@ -3620,14 +3620,17 @@ and compose_successors st id level type_ face sides base arguments =
   if literal = None && predecessor = None then stuck ()
   else
     let size = max (rigid_bound st face) (transport_bound st sides) in
-    match (nat_walls st literal (predecessor <> None) size sides, predecessor) with
+    match
+      (nat_walls st literal (predecessor <> None) size sides, predecessor)
+    with
     | Same_literal, _ -> base
     | Peeled body, Some pred ->
         Term.charge st size;
         let env = List.init size (fun i -> Term.VRigid (size - i - 1, [])) in
         let walls = Term.VLam (Term.explicit "j", { Term.env; Term.body }) in
         Term.VCon
-          (st.nat_suc, [ apply_global st id [ level; type_; face; walls; pred ] ])
+          ( st.nat_suc,
+            [ apply_global st id [ level; type_; face; walls; pred ] ] )
     | (Peeled _ | Mixed_walls), _ -> stuck ()
 
 (* One walk over the wall at coordinate [size], reading each leaf of its
@@ -3652,7 +3655,7 @@ and nat_walls st literal peel size sides =
           :: Term.EApp lhs
           :: ([ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ] as prefix)
         )
-      when u = st.Term.faces.union ->
+      when u = st.Term.faces.union -> (
         Term.enter st;
         let left = walk peeling lhs in
         let right =
@@ -3660,7 +3663,7 @@ and nat_walls st literal peel size sides =
           else walk (peeling && left <> None) rhs
         in
         st.depth <- st.depth - 1;
-        (match (left, right) with
+        match (left, right) with
         | Some l, Some r ->
             let head = quote_line st (size + 1) (Term.VDef (u, prefix)) in
             Some (Term.App (Term.App (head, l), r))

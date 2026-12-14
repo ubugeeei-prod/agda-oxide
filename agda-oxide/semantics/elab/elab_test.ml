@@ -3593,8 +3593,7 @@ four _ = 4
 data T : Nat → Set where
   t : (n : Nat) → T (suc n)
 test : (s : 4 ≡ 4) (q : 3 ≡ 3) (i : I) → T (join |}
-        ^ left ^ " " ^ base ^ " " ^ right
-        ^ {| i)
+        ^ left ^ " " ^ base ^ " " ^ right ^ {| i)
 test s q i = t _
 |}
       in
