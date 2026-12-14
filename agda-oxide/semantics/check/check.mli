@@ -172,6 +172,79 @@ val from_syntax_serial :
 (** Reuse the same validated import prefix in a caller-ordered batch. The cache
     and results belong to its calling domain. *)
 
+(** {1 Editor rechecks}
+
+    An editor checks the same document again after every edit. Its leading
+    imports usually stay the same, so a recheck can restore the checked imports
+    instead of elaborating them again. *)
+
+type editor_imports
+(** An owned cache of checked import prefixes for one editor session and its
+    calling domain. Each prefix is the checker state after a root's leading
+    imports: the imports without module arguments that follow the root's OPTIONS
+    pragmas, continuing into the body of a module without parameters. *)
+
+type editor_limits = {
+  max_prefixes : int;
+  max_steps : int;  (** Kernel steps that the retained imports took. *)
+  max_entries : int;  (** Retained kernel globals and metavariables. *)
+  max_bytes : int;  (** Source bytes of the retained imports. *)
+  max_inputs : int;  (** Recorded module loads in one prefix. *)
+}
+(** Bounds on everything the cache retains, summed over its prefixes. *)
+
+val default_editor_limits : editor_limits
+(** Eight prefixes, 16M steps, 1M kernel entries, 32 MiB of source, and 4096
+    loads per prefix. *)
+
+val editor_imports :
+  ?eval_mode:Core.eval_mode ->
+  ?safe:bool ->
+  ?rewriting:bool ->
+  ?limits:editor_limits ->
+  unit ->
+  editor_imports
+(** An empty cache whose checks use these session options. *)
+
+val from_syntax_editor :
+  ?library:library ->
+  editor_imports ->
+  max_steps:int ->
+  ?navigate:(navigation -> unit) ->
+  path:string ->
+  load:loader ->
+  speculate:(unit -> loader * (unit -> loader)) ->
+  Parse.t ->
+  (t, diagnostic) result
+(** Check as [from_syntax], restoring a private copy of the checked leading
+    imports when the cache holds them. A prefix is found by the root's library
+    and its source up to the end of its last leading import. It is used only
+    when every module it loaded resolves through [speculate]'s loader to the
+    same path, library, and bytes, in the original order, and the budget covers
+    its recorded steps. The restored check spends the steps a check of every
+    import would. A changed input removes the prefix and the check records it
+    again. A check without a usable prefix records the state after its last
+    leading import once each of them has been checked, so a failed, exhausted,
+    or interrupted import is never kept. The least recently used prefixes make
+    room for a new one; one larger than the limits is not kept.
+    [speculate]'s rewind restores the byte accounting of [load] before
+    checking from scratch. *)
+
+type editor_statistics = {
+  prefixes : int;
+  retained_steps : int;
+  retained_entries : int;
+  retained_bytes : int;
+  hits : int;  (** Checks that restored a prefix. *)
+  captures : int;  (** Prefixes recorded. *)
+  invalidations : int;  (** Prefixes removed because an input changed. *)
+  evictions : int;  (** Prefixes removed to make room. *)
+  refusals : int;  (** Prefixes that could not be kept. *)
+}
+
+val editor_statistics : editor_imports -> editor_statistics
+(** What the cache retains and how often it was used. *)
+
 val builtin_source : string -> string option
 (** The embedded source of a builtin module. *)
 

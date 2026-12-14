@@ -73,6 +73,41 @@ let create ?(max_uses = 65_536) ?(max_sites = 262_144) () =
     root = None;
   }
 
+(* The declaration sites and builtin bindings recorded for checked imports,
+   without the root's occurrences, kept with a checkpoint of those imports.
+   A check that restores the checkpoint starts from a private copy, so its
+   index locates imported declarations as a check of every import does. *)
+type imported = {
+  imported_sites : Navigation.site Ints.t;
+  imported_generalizable_sites : Navigation.site Ints.t;
+  imported_module_sites : (string, Navigation.site) Hashtbl.t;
+  imported_builtins : string list Ints.t;
+}
+
+(* Taken before the root declares anything: the only root entry is its own
+   module's site, which the restored check records again. *)
+let imported recorder =
+  let module_sites = Hashtbl.copy recorder.module_sites in
+  Option.iter
+    (fun (_, name, _) -> Hashtbl.remove module_sites name)
+    recorder.root;
+  {
+    imported_sites = Ints.copy recorder.sites;
+    imported_generalizable_sites = Ints.copy recorder.generalizable_sites;
+    imported_module_sites = module_sites;
+    imported_builtins = Ints.copy recorder.builtins;
+  }
+
+let restore ?max_uses ?max_sites imported =
+  let recorder = create ?max_uses ?max_sites () in
+  {
+    recorder with
+    sites = Ints.copy imported.imported_sites;
+    generalizable_sites = Ints.copy imported.imported_generalizable_sites;
+    module_sites = Hashtbl.copy imported.imported_module_sites;
+    builtins = Ints.copy imported.imported_builtins;
+  }
+
 let span tokens ~first ~last =
   let first = Lex.token tokens first and last = Lex.token tokens last in
   (first.#start, last.#start + last.#length - first.#start)

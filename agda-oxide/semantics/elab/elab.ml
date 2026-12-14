@@ -222,6 +222,17 @@ module Import_snapshot : sig @@ portable
   val is_large : serial -> bool
   val serial_fits : serial -> max_steps:int -> bool
   val restore_serial : serial -> max_steps:int -> session option
+
+  val capture_forked : session -> max_steps:int -> serial option
+  (** A structural checkpoint of any size, for a cache that bounds what it
+      retains itself. Refused where [capture_serial] refuses, except that a
+      cheap import is kept too. *)
+
+  val serial_steps : serial -> int
+  (** The kernel steps that a restoration charges. *)
+
+  val serial_entries : serial -> int
+  (** Kernel globals and metavariables that the checkpoint holds. *)
 end = struct
   type t = { image : string; steps : int }
 
@@ -288,7 +299,7 @@ end = struct
       Session.bound_generalized = [];
     }
 
-  let capture_with (session : session) ~max_steps capture =
+  let capture_with ?(min_steps = 1_024) (session : session) ~max_steps capture =
     let steps = max_steps - Core.remaining_steps session.Session.core in
     if
       session.core.depth <> 0
@@ -296,7 +307,7 @@ end = struct
       || Option.is_some session.core.solution_trail
       || session.core.preserved_meta_scopes <> []
       || Option.is_some session.core.operand_capture
-      || session.definitions <> 0 || steps < 1_024
+      || session.definitions <> 0 || steps < min_steps
     then None
     else
       try
@@ -365,6 +376,31 @@ end = struct
         if fits && ready_to_share state then
           Forked { state = fork state ~fuel:state.core.fuel; steps; large }
         else Encoded (encoded state steps))
+
+  let entries (state : session) =
+    Core.global_count state.Session.core + Core.meta_count state.core
+
+  (* [capture_with] keeps [Failure] and allocation failures from escaping;
+     a state that cannot be shared yet is refused rather than encoded. *)
+  let capture_forked session ~max_steps =
+    Option.join
+      (capture_with ~min_steps:0 session ~max_steps (fun state steps ->
+           if ready_to_share state then
+             Some
+               (Forked
+                  {
+                    state = fork state ~fuel:state.core.fuel;
+                    steps;
+                    large = steps > 65_536 || entries state > 4_096;
+                  })
+           else None))
+
+  let serial_steps = function
+    | Encoded { steps; _ } | Forked { steps; _ } -> steps
+
+  let serial_entries = function
+    | Encoded _ -> 0
+    | Forked { state; _ } -> entries state
 
   let is_large = function Encoded _ -> false | Forked { large; _ } -> large
   let fits snapshot ~max_steps = snapshot.steps <= max_steps
@@ -832,6 +868,64 @@ let leading_import file =
       let name = Parse.name_text tokens name in
       if String.equal name "Agda.Primitive" then None else Some name
   | _ -> None
+
+(* The imports that an editor recheck can restore at once: the run of
+   imports without module arguments that follows the OPTIONS pragmas at the
+   start of the file, before any other declaration. The run continues from
+   the preamble into the body of a module without parameters, whose header
+   binds nothing, and a file without a header begins with its body. Each
+   import of the run is observed in order, and after the last one the
+   session holds only checked imports and what the root itself did up to
+   there, which [bytes], the source up to the end of the last import,
+   determines. *)
+type import_prefix = { imports : string list; bytes : int }
+
+let import_prefix file =
+  let tokens = Parse.tokens file in
+  let rec after_options = function
+    | declaration :: rest when options_pragma tokens declaration ->
+        after_options rest
+    | rest -> rest
+  in
+  (* The leading imports and the declaration after them, if any. *)
+  let rec imports names = function
+    | [] -> (List.rev names, None)
+    | ({ decl = Parse.Import { name; arguments = []; _ }; _ } :
+        Parse.declaration)
+      :: rest ->
+        imports (Parse.name_text tokens name :: names) rest
+    | declaration :: _ -> (List.rev names, Some declaration)
+  in
+  let names, next =
+    match Parse.header file with
+    | None -> imports [] (after_options (Parse.declarations file))
+    | Some (_, parameters) -> (
+        match
+          (imports [] (after_options (Parse.preamble file)), parameters)
+        with
+        | (before, None), [] ->
+            let after, next = imports [] (Parse.declarations file) in
+            (before @ after, next)
+        | (before, None), _ :: _ -> (
+            match Parse.declarations file with
+            | [] -> (before, None)
+            | next :: _ -> (before, Some next))
+        | prefix, _ -> prefix)
+  in
+  (* The end of the last significant token before the next declaration. *)
+  let limit =
+    match next with Some { token; _ } -> token | None -> Lex.count tokens
+  in
+  let rec last token =
+    if token < 0 then 0
+    else if Lex.is_trivia (Lex.kind tokens token) then last (token - 1)
+    else
+      let position = Lex.token tokens token in
+      position.#start + position.#length
+  in
+  match names with
+  | [] -> { imports = []; bytes = 0 }
+  | _ :: _ -> { imports = names; bytes = last (limit - 1) }
 
 (* The module A.B.C belongs in a file with stem A/B/C. Standard input
    and in-memory documents have no source suffix to match. *)

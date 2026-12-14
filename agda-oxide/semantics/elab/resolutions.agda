@@ -130,3 +130,60 @@ stays-truncated max k v (table es dropped) d with member k es
 ... | false with length es < max
 ...   | true = d
 ...   | false = refl
+
+-- Declaration sites of checked imports (`imported` and `restore`). A check
+-- of every import records the root module's site first, at the root's
+-- header, and then each import's sites. A check that restores checked
+-- imports starts from a copy of the imports' sites without the root's and
+-- records the root's site on top. Module names differ from the root's, or
+-- the import would be a cycle, so both tables answer every lookup alike.
+append : List (Entry A) → List (Entry A) → List (Entry A)
+append [] later = later
+append (e ∷ es) later = e ∷ append es later
+
+==-sound : ∀ m n → (m == n) ≡ true → m ≡ n
+==-sound zero zero _ = refl
+==-sound zero (suc n) ()
+==-sound (suc m) zero ()
+==-sound (suc m) (suc n) p with ==-sound m n p
+... | refl = refl
+
+or-else : Maybe A → Maybe A → Maybe A
+or-else (just v) _ = just v
+or-else nothing later = later
+
+find-append :
+  ∀ k (es later : List (Entry A)) →
+  find k (append es later) ≡ or-else (find k es) (find k later)
+find-append k [] later = refl
+find-append k ((k′ ↦ w) ∷ es) later with k == k′
+... | true = refl
+... | false = find-append k es later
+
+impossible′ : true ≡ false → A
+impossible′ ()
+
+absent : ∀ k (es : List (Entry A)) → member k es ≡ false → find k es ≡ nothing
+absent k [] _ = refl
+absent k ((k′ ↦ w) ∷ es) missing with k == k′
+... | true = impossible′ missing
+... | false = absent k es missing
+
+or-else-nothing : ∀ (found : Maybe A) → or-else found nothing ≡ found
+or-else-nothing (just v) = refl
+or-else-nothing nothing = refl
+
+restored-sites :
+  ∀ k (root : Entry A) imported →
+  member (Entry.key root) imported ≡ false →
+  find k (root ∷ imported) ≡ find k (append imported (root ∷ []))
+restored-sites k (r ↦ v) imported distinct
+  rewrite find-append k imported ((r ↦ v) ∷ [])
+  with k == r in at-root
+... | true with ==-sound k r at-root
+...   | refl rewrite absent k imported distinct = refl
+restored-sites k (r ↦ v) imported distinct
+    | false = sym (or-else-nothing (find k imported))
+  where
+    sym : ∀ {x y : Maybe A} → x ≡ y → y ≡ x
+    sym refl = refl
