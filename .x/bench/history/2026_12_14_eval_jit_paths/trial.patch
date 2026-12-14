@@ -1,0 +1,1202 @@
+diff --git a/agda-oxide/bin/agx.ml b/agda-oxide/bin/agx.ml
+--- a/agda-oxide/bin/agx.ml
++++ b/agda-oxide/bin/agx.ml
+@@ -353,4 +353,6 @@
+           : Gc.alarm)
+   | None -> ()
+
+-let main () = exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
++let main () =
++  Trace_trial.setup ();
++  exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
+diff --git a/agda-oxide/bin/dune b/agda-oxide/bin/dune
+--- a/agda-oxide/bin/dune
++++ b/agda-oxide/bin/dune
+@@ -34,10 +34,14 @@
+  (name ag2o)
+  (public_name ag2o)
+  (package agx)
+- (modules ag2o agx)
++ (modules ag2o agx trace_trial)
+  (modes native)
+  (libraries
+   agx_cli
++  threads.posix
++  dynlink
++  agx-semantics.eval
++  agx-semantics.term
+   agx-text-build
+   agx-syntax.agda_lib
+   agx-text-source
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -718,7 +718,18 @@
+   | Marked ids -> Inference_ids.mem id ids
+   | Lossy -> true
+
++type trace = ..
++
++type recording = {
++  mutable remaining : int;
++  sites : (int * value option) option array;
++  bodies : (term * int) option array;
++  counts : int array;
++}
++
+ type t = {
++  mutable experiment : trace option array;
++  mutable recording : recording option;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;
+   mutable globals : global array;
+@@ -875,6 +886,8 @@
+     invalid_arg "Core.create: invalid resource limit";
+   let st =
+     {
++      experiment = [||];
++      recording = None;
+       evaluation = evaluation_cache eval_mode;
+       scope = evaluation_scope ();
+       globals = [||];
+@@ -977,6 +990,8 @@
+     metas.(id) <- { solution; origin; birth; frozen; kept; irrelevant_goal }
+   done;
+   {
++    experiment = [||];
++    recording = None;
+     evaluation = fresh_evaluation_cache st.evaluation;
+     scope = evaluation_scope ();
+     globals;
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1491,6 +1491,20 @@
+   | Parent of int
+   | Pending of (int -> bool)
+   | Calls of (int -> bool)
++
++(* The diagnostic entry can only propose a body value, never a conversion. *)
++type runner = {
++  run : Term.t -> Term.term array -> Term.value list -> Term.value @@ portable;
++}
++
++type observer = {
++  dispatch : Term.t -> int -> Term.term -> Term.value list -> Term.value or_null
++  @@ portable;
++}
++
++let published = Atomic.make (None : runner iarray option)
++let site = Atomic.make (-1)
++let observer = Atomic.make (None : observer option)
+
+ let rec eval st env term =
+   match term with
+@@ -1672,6 +1686,12 @@
+       eval_application_from st env tail next head first rest
+
+ and eval_meta_slice st id supplied tail count =
++  (match st.Term.recording with
++  | Some r when r.remaining > 0 ->
++      r.remaining <- r.remaining - 1;
++      if id >= 0 && id < Array.length r.sites && r.sites.(id) = None then
++        r.sites.(id) <- Some (count, st.metas.(id).solution)
++  | _ -> ());
+   match st.Term.metas.(id).Term.solution with
+   | None -> This (Term.VFlex (id, slice_spine supplied tail))
+   | Some (Term.VLam (_, closure)) -> (
+@@ -1816,7 +1836,7 @@
+                       bind_call tree [ first ] 1 rest
+                     in
+                     match leaf with
+-                    | Term.Body body -> case_body st body env surplus
++                    | Term.Body body -> observed_body st id body env surplus
+                     | _ -> run st id leaf env size surplus (first :: rest)))
+           in
+           st.depth <- st.depth - 1;
+@@ -4335,6 +4355,30 @@
+         This (eval st [] (Term.Con result))
+     | _ -> Null
+   with Constructor_tag.Unknown -> Null
++
++and observed_body st id body env arguments =
++  (match st.Term.recording with
++  | Some r
++    when r.remaining > 0 && arguments = [] && id >= 0
++         && id < Array.length r.bodies ->
++      r.remaining <- r.remaining - 1;
++      if r.bodies.(id) = None then r.bodies.(id) <- Some (body, List.length env);
++      r.counts.(id) <- r.counts.(id) + 1
++  | _ -> ());
++  let plans = st.experiment in
++  if
++    (if Array.length plans = 0 then id = Atomic.get site
++     else id >= 0 && id < Array.length plans && plans.(id) <> None)
++    && arguments = [] && can_reuse_opening st
++    && st.call_inference = Term.Unique
++  then
++    match Atomic.get observer with
++    | None -> case_body st body env arguments
++    | Some hook -> (
++        match hook.dispatch st id body env with
++        | Null -> case_body st body env arguments
++        | This v -> v)
++  else case_body st body env arguments
+
+ and case_body st body env arguments =
+   Term.tick st;
+@@ -5001,7 +5045,7 @@
+
+ and run st id tree env size arguments all =
+   match tree with
+-  | Term.Body body -> case_body st body env arguments
++  | Term.Body body -> observed_body st id body env arguments
+   | Term.Bind rest -> (
+       match arguments with
+       | argument :: remaining ->
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5880,7 +5880,42 @@
+           p = m && projected 8 args
+       | _ -> false)
+   | _ -> false
++
++let visits = Atomic.make 0
+
++let equate_retried st (eq : Term.postponed) =
++  let pending = List.length st.Term.postponed and solved = st.solved in
++  equate_retried st eq;
++  let mark tag =
++    Printf.eprintf "MARK %s %d %d %d %d %d %.0f %.6f\n%!" tag st.fuel st.origin
++      st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
++      (Sys.time ());
++    if Sys.getenv_opt "CUT" = Some tag then (
++      Gc.full_major ();
++      Printf.eprintf "live %d\n%!"
++        ((Gc.stat ()).live_words * (Sys.word_size / 8));
++      ignore (Sys.opaque_identity st);
++      raise (Term.Resource_exhausted Term.Steps))
++  in
++  if
++    st.origin = 11452 && eq.level = 11 && pending = 11
++    && List.length st.postponed = 12
++  then mark "guard";
++  if
++    st.origin = 11452 && eq.level = 10 && pending = 32 && st.solved = solved + 2
++  then mark "assign";
++  if st.origin = 11577 && eq.level = 9 && pending = 65 && st.solved = solved + 1
++  then mark "later";
++  if st.origin = 11452 && solved >= 64890 && st.solved = solved && pending = 0
++  then (
++    (match st.evaluation with
++    | Term.Families c -> Printf.eprintf "SELECT %d %d\n%!" c.hits c.native_hits
++    | _ -> ());
++    let n = Atomic.fetch_and_add visits 1 in
++    Printf.eprintf "RETRY %d %d %d %d %d\n%!" n eq.level st.solved st.meta_count
++      st.fuel;
++    if n = 7 && eq.level = 20 then mark "eighth")
++
+ (* Upstream's [solveAwakeConstraints], run where a trial has just solved
+    metavariables: a postponed equation that is now definitely false makes
+    the trial fail. [awake] selects the equations that the solved
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+new file mode 100644
+--- /dev/null
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -0,0 +1,766 @@
++(* Checker-only experiment. Compile observed, saturated case bodies. *)
++open Term
++
++type op =
++  | Slot of int
++  | Residual of int
++  | Solved of int * int
++  | Call of int * int list
++  | Projection of int * int * int * int
++  | Level_suc_of of int * int
++  | Level_max_of of int * int * int
++  | Neutral of int * int list
++  | Field of int * int * int
++
++type plan = {
++  source : term;
++  tree : tree;
++  arity : int;
++  dependencies : (int * value option) array;
++  helpers : (int * definition * call_plan) array;
++  code : op array;
++  terms : term array;
++}
++
++type mode = Base | Record | Plan | Native_code | Check | Stale | Broken
++type config = { target : int; mode : mode; limit : int }
++
++let mode = Atomic.make { target = -1; mode = Base; limit = 0 }
++let calls = Atomic.make 0
++let hits = Atomic.make 0
++let comparisons = Atomic.make 0
++let misses = Atomic.make 0
++let rejected = Atomic.make 0
++
++(* A single native artifact and one checker worker per fresh process. *)
++let recorded = Atomic.make false
++let checking = Atomic.make (None : mode option)
++
++type trace += Installed of int * plan
++
++let rec root n = function
++  | Bind t when n < 32 -> root (n + 1) t
++  | Body source when n >= 2 -> (n, source)
++  | _ -> raise Exit
++
++let visible st id =
++  if id < 0 || id >= st.global_count then raise Exit;
++  let g = st.globals.(id) in
++  match g.definition with
++  | Function { tree = Some t; builtin = None; _ } when not g.sealed -> t
++  | _ -> raise Exit
++
++let valid st id p source env =
++  st.operand_capture = None && st.call_inference = Unique
++  && Eval.can_reuse_opening st && p.source == source
++  && List.compare_length_with env p.arity = 0
++  && st.max_depth - st.depth >= 8
++  && (try visible st id == p.tree with Exit -> false)
++  && Array.for_all
++       (fun (i, s) -> i >= 0 && i < st.meta_count && st.metas.(i).solution == s)
++       p.dependencies
++  && Array.for_all
++       (fun (k, d, c) ->
++         k >= 0 && k < st.global_count
++         &&
++         let g = st.globals.(k) in
++         (not g.sealed) && g.definition == d && g.call_plan == c)
++       p.helpers
++
++(* Recognize only a full variable slice, in de Bruijn order, whose
++   solution was observed in this invocation. The leaf may use the
++   supplied variables. The solution itself must have no captures. *)
++let lower st id source supplied recording =
++  let tree = visible st id in
++  let arity, body = root 0 tree in
++  if source != body || supplied <> arity then raise Exit;
++  let rec slice i = function
++    | App (f, Var j) when j = i && i < arity -> slice (i + 1) f
++    | Meta k when i = arity -> k
++    | _ -> -1
++  in
++  let deps = ref [] and helpers = ref [] in
++  let remember k =
++    let g = st.globals.(k) in
++    if not (List.exists (fun (i, _, _) -> i = k) !helpers) then
++      helpers := (k, g.definition, g.call_plan) :: !helpers
++  in
++  let rec resolve depth t =
++    let k = slice 0 t in
++    if k < 0 || k >= st.meta_count || depth = 8 then (depth, t)
++    else
++      let solution = st.metas.(k).solution in
++      match solution with
++      | Some (VLam (_, { env = []; body }))
++        when k < Array.length recording.sites
++             &&
++             match recording.sites.(k) with
++             | Some (n, s) -> n = arity && s == solution
++             | None -> false -> (
++          match Eval.applied_leaf body (arity - 1) with
++          | Null -> (depth, t)
++          | This leaf ->
++              if not (List.mem_assq k !deps) then deps := (k, solution) :: !deps;
++              resolve (depth + 1) leaf)
++      | _ -> (depth, t)
++  in
++  let limit = 256 in
++  let operations = Array.make limit (Slot 0)
++  and pool = Array.make limit source in
++  let next = ref 0 in
++  let emit term op =
++    let i = !next in
++    if i >= limit then raise Exit;
++    operations.(i) <- op;
++    pool.(i) <- term;
++    incr next;
++    i
++  in
++  let rec gather n acc = function
++    | App (h, x) when n < 32 -> gather (n + 1) (x :: acc) h
++    | h -> (h, n, acc)
++  in
++  let rec partial n = function
++    | Bind t -> n = 0 || partial (n - 1) t
++    | _ -> false
++  in
++  let call head k n slots =
++    let g = st.globals.(k) in
++    let direct op =
++      remember k;
++      emit head op
++    in
++    let generic () = emit head (Call (!next, slots)) in
++    if g.sealed then generic ()
++    else
++      match g.definition with
++      | Axiom | Datatype _ -> direct (Neutral (k, slots))
++      | Function { tree = Some (Bind t as tree); builtin = None; _ } -> (
++          match g.call_plan with
++          | Field_call f
++            when f.after_first == t
++                 && f.remaining_binders = n - 1
++                 && f.field >= 0 && f.projection >= 0 ->
++              direct (Field (List.hd (List.rev slots), f.field, f.projection))
++          | Field_call _ -> generic ()
++          | _ when partial n tree -> direct (Neutral (k, slots))
++          | _ -> generic ())
++      | _ -> generic ()
++  in
++  let primitive k expected =
++    k >= 0 && k < st.global_count
++    && (not st.globals.(k).sealed)
++    &&
++    match st.globals.(k).definition with
++    | Primitive p when p = expected ->
++        remember k;
++        true
++    | _ -> false
++  in
++  let rec lower_node depth t =
++    if depth > 24 then raise Exit;
++    let nesting, leaf = resolve 0 t in
++    match leaf with
++    | Var k when k >= 0 && k < arity -> emit t (Slot k)
++    | Proj (Var k, i, p) when k >= 0 && k < arity && i >= 0 && p >= 0 ->
++        emit leaf (Projection (nesting, k, i, p))
++    | App (Def k, Var x)
++      when nesting > 0 && x >= 0 && x < arity && primitive k Level_suc ->
++        emit leaf (Level_suc_of (nesting, x))
++    | App (App (Def k, Var x), Var y)
++      when nesting > 0 && x >= 0 && x < arity && y >= 0 && y < arity
++           && primitive k Level_max ->
++        emit leaf (Level_max_of (nesting, x, y))
++    | _ when nesting > 0 -> emit leaf (Solved (nesting, !next))
++    | _ -> (
++        let head, n, args = gather 0 [] t in
++        match (head, n, List.rev args) with
++        | Def _, n, Var a :: Var b :: _ when b = a + 1 ->
++            emit t (Residual !next)
++        | Def _, 2, [ y; (App _ as x) ] when x == y -> emit t (Residual !next)
++        | Def _, 3, App _ :: _ -> emit t (Residual !next)
++        | Def k, n, rev when k >= 0 && k < st.global_count && n >= 2 && n <> 6
++          ->
++            let slots = List.rev_map (lower_node (depth + 1)) rev in
++            call head k n slots
++        | _ -> emit t (Residual !next))
++  in
++  let head, n, _ = gather 0 [] source in
++  (match head with Def _ when n >= 2 -> () | _ -> raise Exit);
++  let last = lower_node 0 source in
++  (match operations.(last) with
++  | Call _ | Neutral _ | Field _ -> ()
++  | _ -> raise Exit);
++  if List.length !deps < 2 then raise Exit;
++  {
++    source;
++    tree;
++    arity;
++    helpers = Array.of_list !helpers;
++    dependencies = Array.of_list !deps;
++    code = Array.sub operations 0 !next;
++    terms = Array.sub pool 0 !next;
++  }
++
++let solved st env term nesting =
++  for _ = 1 to nesting do
++    enter st
++  done;
++  let result = Eval.eval st (Eval.bind_slice env [] []) term in
++  st.depth <- st.depth - nesting;
++  result
++
++let interpret st env p =
++  let slots = Array.make (Array.length p.code) (VDef (erased, [])) in
++  Array.iteri
++    (fun i op ->
++      let value =
++        match op with
++        | Slot k -> lookup env k
++        | Residual k -> Eval.eval st env p.terms.(k)
++        | Call (k, first :: rest) ->
++            Eval.eval_application_from st env env 0 p.terms.(k) slots.(first)
++              (List.map (Array.get slots) rest)
++        | Call (_, []) -> assert false
++        | Solved (n, k) -> solved st env p.terms.(k) n
++        | Field (x, i, d) -> Eval.project_field_call st slots.(x) i d
++        | Neutral (k, xs) ->
++            VDef (k, List.fold_left (fun es i -> EApp slots.(i) :: es) [] xs)
++        | Level_suc_of (n, k) ->
++            st.depth <- st.depth + n;
++            let v = Eval.level_successor st (lookup env k) in
++            st.depth <- st.depth - n;
++            v
++        | Level_max_of (n, x, y) ->
++            st.depth <- st.depth + n;
++            let v = Eval.level_maximum st (lookup env x) (lookup env y) in
++            st.depth <- st.depth - n;
++            v
++        | Projection (n, k, i, d) ->
++            for _ = 1 to n do
++              enter st
++            done;
++            let v = Eval.project st (lookup env k) i d in
++            st.depth <- st.depth - n;
++            v
++      in
++      slots.(i) <- value)
++    p.code;
++  slots.(Array.length slots - 1)
++
++let request = Atomic.make (None : (int * op list) list option)
++let mutex = Mutex.create ()
++let changed = Condition.create ()
++let done_ = Atomic.make false
++
++let get_code code =
++  Mutex.protect mutex (fun () ->
++      Atomic.set request (Some code);
++      Condition.broadcast changed;
++      while not (Atomic.get done_) do
++        Condition.wait changed mutex
++      done;
++      if Option.is_none (Atomic.get Eval.published) then raise Exit)
++
++(* Only numeric operands enter the plugin. All Agda
++   values, including the solution leaves, are supplied on every call. *)
++let materialize operations =
++  let started = Unix.gettimeofday () in
++  let buffer = Buffer.create 4096 in
++  let emit fmt = Printf.bprintf buffer fmt in
++  emit "[@@@warning \"-26\"]\nopen Term\n";
++  let name i = Printf.sprintf "v%d" i in
++  let compile index (arity, ops) =
++    emit "let run%d st terms env = match env with\n| %s ->\n" index
++      (String.concat "::"
++         (List.init arity (fun i -> Printf.sprintf "_a%d" i) @ [ "[]" ]));
++    let nested n fmt =
++      Printf.ksprintf
++        (fun expression ->
++          if n = 0 then emit "%s" expression
++          else
++            emit
++              "st.depth <- st.depth + %d; let x = %s in st.depth <- st.depth - \
++               %d; x"
++              n expression n)
++        fmt
++    in
++    List.iteri
++      (fun i op ->
++        emit "let v%d = (" i;
++        (match op with
++        | Slot k -> emit "_a%d" k
++        | Residual k -> emit "Eval.eval st env terms.(%d)" k
++        | Neutral (k, xs) ->
++            emit "VDef (%d,[%s])" k
++              (String.concat ";" (List.rev_map (fun i -> "EApp " ^ name i) xs))
++        | Field (x, i, d) -> emit "Eval.project_field_call st v%d %d %d" x i d
++        | Level_suc_of (n, k) -> nested n "Eval.level_successor st _a%d" k
++        | Level_max_of (n, x, y) ->
++            nested n "Eval.level_maximum st _a%d _a%d" x y
++        | Projection (n, k, i, d) -> nested n "Eval.project st _a%d %d %d" k i d
++        | Solved (n, k) ->
++            nested n "Eval.eval st (Eval.bind_slice env [] []) terms.(%d)" k
++        | Call (k, x :: xs) ->
++            emit "Eval.eval_application_from st env env 0 terms.(%d) v%d [%s]" k
++              x
++              (String.concat ";" (List.map name xs))
++        | Call (_, []) -> assert false);
++        emit ") in\n")
++      ops;
++    emit "v%d\n| _ -> assert false\n" (List.length ops - 1)
++  in
++  List.iteri compile operations;
++  emit "let () = Atomic.set Eval.published (Some [:%s:])\n"
++    (String.concat ";"
++       (List.mapi (fun i _ -> Printf.sprintf "{Eval.run=run%d}" i) operations));
++  let dir = Filename.temp_dir ~perms:0o700 "eval_trace" "" in
++  let path = Filename.concat dir in
++  Fun.protect
++    ~finally:(fun () ->
++      Array.iter (fun f -> Sys.remove (path f)) (Sys.readdir dir);
++      Unix.rmdir dir)
++    (fun () ->
++      let source = path "body.ml" and artifact = path "body.cmxs" in
++      Out_channel.with_open_bin source (fun ch ->
++          output_string ch (Buffer.contents buffer));
++      let base =
++        Filename.concat
++          (Filename.dirname Sys.executable_name)
++          "_build/default/agda-oxide/semantics/core"
++      in
++      let inc name = Filename.concat base ("." ^ name ^ ".objs/byte") in
++      let compiler =
++        if (Atomic.get mode).mode = Broken then path "missing_compiler"
++        else Filename.concat (Sys.getenv "OPAM_SWITCH_PREFIX") "bin/ocamlopt"
++      in
++      let args =
++        [|
++          compiler;
++          "-O3";
++          "-shared";
++          "-I";
++          Filename.concat base ".term.objs/native";
++          "-I";
++          Filename.concat base ".eval.objs/native";
++          "-I";
++          inc "term";
++          "-I";
++          inc "eval";
++          source;
++          "-o";
++          artifact;
++        |]
++      in
++      let pid =
++        Unix.create_process compiler args Unix.stdin Unix.stdout Unix.stderr
++      in
++      if snd (Unix.waitpid [] pid) <> Unix.WEXITED 0 then
++        failwith "trial compilation";
++      let linked = Unix.gettimeofday () in
++      (try Dynlink.loadfile_private artifact
++       with Dynlink.Error err -> failwith (Dynlink.error_message err));
++      let ready = Unix.gettimeofday () in
++      Printf.eprintf "build,%.6f,%.6f,%d,%d\n%!" (linked -. started)
++        (ready -. linked) (Unix.stat artifact).st_size (Buffer.length buffer))
++
++let prepare st config id source env =
++  let size = min st.global_count 8192 in
++  let record =
++    {
++      remaining = 32768;
++      sites = Array.make (min st.meta_count 131072) None;
++      bodies = Array.make size None;
++      counts = Array.make size 0;
++    }
++  in
++  record.bodies.(id) <- Some (source, List.length env);
++  record.counts.(id) <- 1;
++  st.recording <- Some record;
++  let before = st.fuel in
++  let answer =
++    Fun.protect
++      ~finally:(fun () -> st.recording <- None)
++      (fun () -> Eval.case_body st source env [])
++  in
++  let spent = before - st.fuel in
++  (try
++     if spent < 64 || record.remaining = 0 then raise Exit;
++     let candidates = ref [] in
++     Array.iteri
++       (fun k -> function
++         | Some (body, n) when k = id || record.counts.(k) >= 2 -> (
++             try
++               let p = lower st k body n record in
++               let score =
++                 if k = id then max_int
++                 else record.counts.(k) * Array.length p.dependencies
++               in
++               candidates := (score, k, p) :: !candidates
++             with Exit -> ())
++         | _ -> ())
++       record.bodies;
++     let ranked =
++       List.sort (fun (a, _, _) (b, _, _) -> Int.compare b a) !candidates
++     in
++     (match ranked with
++     | (_, k, p) :: _ when k = id && valid st id p source env -> ()
++     | _ -> raise Exit);
++     let count = ref 0 and total = ref 0 and batch = ref [] in
++     let installed = Array.make size None in
++     List.iter
++       (fun (_, k, p) ->
++         let len = Array.length p.code in
++         if !count < config.limit && !total + len <= 512 then (
++           let num f =
++             Array.fold_left
++               (fun acc op -> if f op then acc + 1 else acc)
++               0 p.code
++           in
++           Printf.eprintf "trace,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n%!" k
++             record.counts.(k)
++             (Array.length p.dependencies)
++             len
++             (num (function Slot _ -> true | _ -> false))
++             (num (function Solved _ -> true | _ -> false))
++             (num (function Projection _ | Field _ -> true | _ -> false))
++             (num (function Call _ -> true | _ -> false))
++             (num (function Neutral _ -> true | _ -> false))
++             (num (function
++               | Level_suc_of _ | Level_max_of _ -> true
++               | _ -> false))
++             (num (function Residual _ -> true | _ -> false));
++           (if config.mode = Stale then
++              let i, _ = p.dependencies.(0) in
++              p.dependencies.(0) <- (i, None));
++           installed.(k) <- Some (Installed (!count, p));
++           batch := (p.arity, Array.to_list p.code) :: !batch;
++           incr count;
++           total := !total + len))
++       ranked;
++     Printf.eprintf "batch,%d,%d,%d,%d\n%!" spent (32768 - record.remaining)
++       !count !total;
++     (match config.mode with
++     | Check | Native_code | Broken -> get_code (List.rev !batch)
++     | _ -> ());
++     st.experiment <- installed
++   with Exit ->
++     Atomic.incr rejected;
++     st.experiment <- [| None |]);
++  answer
++
++(* Bounded structural comparison for the differential run. *)
++let remembered () =
++  let table = ref [||] and visits = ref 0 in
++  fun same d a b ->
++    if a == b then true
++    else (
++      incr visits;
++      if !visits < 256 then same d a b
++      else (
++        if Array.length !table = 0 then table := Array.make 4096 [];
++        let i = Hashtbl.hash_param 20 40 a land 4095 in
++        if List.exists (fun (x, y) -> x == a && y == b) !table.(i) then true
++        else
++          let ok = same d a b in
++          if ok && List.length !table.(i) < 16 then
++            !table.(i) <- (a, b) :: !table.(i);
++          ok))
++
++let same_term more =
++  let memo = remembered () in
++  let rec same d a b = memo compare d a b
++  and compare d a b =
++    a == b
++    || more d
++       &&
++       match (a, b) with
++       | Var i, Var j | Def i, Def j | Con i, Con j | Meta i, Meta j -> i = j
++       | Lam (a, l), Lam (b, r) -> binder d a b && same (d - 1) l r
++       | App (f, x), App (g, y) -> same (d - 1) f g && same (d - 1) x y
++       | Pi (a, x, l), Pi (b, y, r) ->
++           binder d a b && same (d - 1) x y && same (d - 1) l r
++       | Proj (x, i, p), Proj (y, j, q) -> i = j && p = q && same (d - 1) x y
++       | Lit l, Lit r -> equal_literals l r
++       | Sort (Universe x), Sort (Universe y)
++       | Sort (Strict x), Sort (Strict y)
++       | Sort (Proposition x), Sort (Proposition y) ->
++           same (d - 1) x y
++       | Sort (Omega x), Sort (Omega y)
++       | Sort (Strict_omega x), Sort (Strict_omega y)
++       | Sort (Proposition_omega x), Sort (Proposition_omega y) ->
++           x = y
++       | Sort x, Sort y -> x == y
++       | _ -> false
++  and binder d (a : binder) b =
++    a == b
++    || a.name = b.name
++       && a.visibility = b.visibility
++       && a.irrelevant = b.irrelevant
++       && a.erased = b.erased
++       && (match (a.tactic, b.tactic) with
++          | None, None -> true
++          | Some x, Some y -> same (d - 1) x y
++          | _ -> false)
++       &&
++       match (a.transport_levels, b.transport_levels) with
++       | Open_levels (a, b), Open_levels (c, e) ->
++           same (d - 1) a c && same (d - 1) b e
++       | Closed_levels (a, b), Closed_levels (c, e) -> a = c && b = e
++       | Unknown_levels, Unknown_levels -> true
++       | _ -> false
++  in
++  (same, binder)
++
++let same_value a b =
++  let left = ref 1000000 in
++  let more d =
++    decr left;
++    if d <= 0 || !left <= 0 then
++      failwith (Printf.sprintf "verification limit %d %d" d !left);
++    true
++  in
++  let term, binder = same_term more in
++  let memo = remembered () in
++  let rec same d a b = memo compare d a b
++  and compare d a b =
++    a == b
++    || more d
++       &&
++       match (a, b) with
++       | VRigid (i, x), VRigid (j, y)
++       | VDef (i, x), VDef (j, y)
++       | VField_transport (i, x), VField_transport (j, y)
++       | VFlex (i, x), VFlex (j, y) ->
++           i = j && spine (d - 1) x y
++       | VBlocked (i, x, u), VBlocked (j, y, v) ->
++           i = j && u = v && spine (d - 1) x y
++       | VCall (i, x, r), VCall (j, y, s) ->
++           i = j && spine (d - 1) x y && same (d - 1) r s
++       | VCon (i, x), VCon (j, y) -> i = j && env (d - 1) x y
++       | VLam (x, l), VLam (y, r) ->
++           binder d x y && term d l.body r.body && env (d - 1) l.env r.env
++       | VPi (x, a, l), VPi (y, b, r) ->
++           binder d x y && term d l.body r.body
++           && same (d - 1) a b
++           && env (d - 1) l.env r.env
++       | VSort (VUniverse x), VSort (VUniverse y)
++       | VSort (VStrict x), VSort (VStrict y)
++       | VSort (VProposition x), VSort (VProposition y) ->
++           same (d - 1) x y
++       | VSort (VOmega i), VSort (VOmega j)
++       | VSort (VStrict_omega i), VSort (VStrict_omega j)
++       | VSort (VProposition_omega i), VSort (VProposition_omega j) ->
++           i = j
++       | VSort x, VSort y -> x == y
++       | VLevel (k, xs), VLevel (l, ys) -> k = l && levels (d - 1) xs ys
++       | VLit l, VLit r -> equal_literals l r
++       | _ -> false
++  and env d a b =
++    a == b
++    || more d
++       &&
++       match (a, b) with
++       | x :: xs, y :: ys -> same d x y && env (d - 1) xs ys
++       | _ -> false
++  and levels d a b =
++    a == b
++    || more d
++       &&
++       match (a, b) with
++       | (x, i) :: xs, (y, j) :: ys ->
++           i = j && same d x y && levels (d - 1) xs ys
++       | _ -> false
++  and spine d a b =
++    a == b
++    || more d
++       &&
++       match (a, b) with
++       | EApp x :: xs, EApp y :: ys -> same d x y && spine (d - 1) xs ys
++       | EProj (i, p) :: xs, EProj (j, q) :: ys ->
++           i = j && p = q && spine (d - 1) xs ys
++       | _ -> false
++  in
++  same 512 a b
++
++(* Only the explicit trusted modes feed generated results to the ordinary
++   conversion loop. Verification runs both variants on private evaluator
++   state and always returns the reference result, including exhaustion. *)
++let run st index p env variant =
++  tick st;
++  match variant with
++  | Plan -> interpret st env p
++  | _ ->
++      (Iarray.get (Option.get (Atomic.get Eval.published)) index).run st p.terms
++        env
++
++let copy st =
++  let c = st.scope in
++  let scope =
++    {
++      c with
++      lines = Array.copy c.lines;
++      bounds =
++        Option.map
++          (fun (keys, values) -> (Array.copy keys, Array.copy values))
++          c.bounds;
++      captures = Array.copy c.captures;
++      nonvariant = Array.copy c.nonvariant;
++    }
++  in
++  let evaluation =
++    match st.evaluation with
++    | Families cache ->
++        Families
++          {
++            cache with
++            slots =
++              Array.map
++                (Option.map (fun (p : family_plan) ->
++                     { p with calls = p.calls }))
++                cache.slots;
++          }
++    | _ -> assert false
++  in
++  { st with scope; evaluation }
++
++let compare_entry st index p env =
++  let initial = st.fuel and level = st.depth in
++  let capture f = try Ok (f ()) with Resource_exhausted r -> Error r in
++  let trial mode =
++    let scratch = copy st in
++    Atomic.set checking (Some mode);
++    let answer = capture (fun () -> run scratch index p env mode) in
++    (answer, scratch.fuel, scratch.depth)
++  in
++  let check = trial Check in
++  let plan = trial Plan in
++  Atomic.set checking (Some Base);
++  let normal = capture (fun () -> Eval.case_body st p.source env []) in
++  let compare label (answer, fuel, depth) =
++    if st.fuel <> fuel || st.depth <> depth then (
++      Printf.eprintf "budget,%s,%d,%d,%d,%d,%d,%d\n%!" label initial fuel
++        st.fuel level depth st.depth;
++      failwith "budget differential");
++    match (normal, answer) with
++    | Ok a, Ok b when same_value a b -> ()
++    | Error a, Error b when a = b -> ()
++    | _ -> failwith ("value differential " ^ label)
++  in
++  Atomic.set checking None;
++  compare "jit" check;
++  compare "plan" plan;
++  match normal with Ok x -> x | Error r -> raise (Resource_exhausted r)
++
++let verify st index p env =
++  if Atomic.get comparisons = 0 then (
++    let expect r scratch =
++      match compare_entry scratch index p env with
++      | _ -> failwith "expected exhaustion"
++      | exception Resource_exhausted got when got = r -> ()
++    in
++    expect Steps { (copy st) with fuel = 0 };
++    expect Steps { (copy st) with fuel = 17 };
++    expect Depth { (copy st) with max_depth = st.depth + 8 };
++    if
++      valid
++        { st with max_depth = st.depth + 7 }
++        (Atomic.get mode).target p p.source env
++    then failwith "insufficient stack accepted";
++    Printf.eprintf "limits,steps,steps,depth,miss\n%!");
++  Atomic.incr comparisons;
++  compare_entry st index p env
++
++let dispatch st id source env =
++  let config = Atomic.get mode in
++  if st.origin <> 11452 then Null
++  else
++    match st.evaluation with
++    | Families { mode = Native; _ } -> (
++        let installed =
++          if Array.length st.experiment = 0 then None else st.experiment.(id)
++        in
++        match Atomic.get checking with
++        | Some Base -> Null
++        | Some eval_mode -> (
++            match installed with
++            | Some (Installed (idx, p)) when valid st id p source env ->
++                This (run st idx p env eval_mode)
++            | _ -> Null)
++        | None -> (
++            let n = Atomic.fetch_and_add calls 1 in
++            match installed with
++            | None
++              when id = config.target && id < 8192 && st.recording = None
++                   && n >= 7
++                   && st.globals.(id).name
++                      = "Cubical.Displayed.Subst.Subst→DUA-uaᴰ"
++                   && not (Atomic.exchange recorded true) ->
++                This (prepare st config id source env)
++            | Some (Installed (idx, p)) when valid st id p source env -> (
++                Atomic.incr hits;
++                match config.mode with
++                | Record -> Null
++                | Check when idx = 0 || n land 1023 = 0 ->
++                    This (verify st idx p env)
++                | Check -> Null
++                | Plan | Native_code -> This (run st idx p env config.mode)
++                | Stale | Broken | Base -> failwith "unexpected trace admission"
++                )
++            | _ ->
++                Atomic.incr misses;
++                Null))
++    | _ -> Null
++
++let setup () =
++  let target = 4426 in
++  let variant = Option.value ~default:"base" (Sys.getenv_opt "TRIAL") in
++  let config =
++    {
++      target;
++      limit = (if Sys.getenv_opt "SINGLE" = Some "1" then 1 else 16);
++      mode =
++        (match variant with
++        | "base" -> Base
++        | "record" -> Record
++        | "trusted_plan" -> Plan
++        | "trusted_jit" -> Native_code
++        | "verify" -> Check
++        | "stale" -> Stale
++        | "broken" -> Broken
++        | _ -> invalid_arg "unknown trace experiment");
++    }
++  in
++  Atomic.set mode config;
++  if config.mode <> Base then (
++    Atomic.set Eval.observer (Some { Eval.dispatch });
++    Atomic.set Eval.site target);
++  let finish () =
++    Atomic.set done_ true;
++    Condition.broadcast changed
++  in
++  let worker =
++    Thread.create
++      (fun () ->
++        Mutex.protect mutex (fun () ->
++            while
++              Option.is_none (Atomic.get request) && not (Atomic.get done_)
++            do
++              Condition.wait changed mutex
++            done;
++            (try Option.iter materialize (Atomic.get request)
++             with e ->
++               Atomic.set Eval.published None;
++               Printf.eprintf "materialization failed: %s\n%!"
++                 (Printexc.to_string e));
++            finish ()))
++      ()
++  in
++  at_exit (fun () ->
++      Mutex.protect mutex finish;
++      Thread.join worker;
++
++      let cpu = Sys.time () in
++      Printf.eprintf "stats,%s,%d,%d,%d,%d,%d,%.6f,%.0f\n%!" variant
++        (Atomic.get calls) (Atomic.get hits) (Atomic.get comparisons)
++        (Atomic.get misses) (Atomic.get rejected) cpu (Gc.allocated_bytes ()))
+diff --git a/measure.ml b/measure.ml
+new file mode 100644
+--- /dev/null
++++ b/measure.ml
+@@ -0,0 +1,224 @@
++(* Reproduce the single-worker evaluator experiment. Each sample uses
++   a fresh process, including any compiler and private loader costs. *)
++let woset = "Cubical/Relation/Binary/Order/Woset/Simulation"
++
++let controls =
++  [
++    ("Cubical/Foundations/Cubes", 42);
++    ("Cubical/Foundations/Cubes/Subtypes", 24);
++    ("Cubical/Categories/Constructions/Slice/Base", 126);
++    ("Cubical/Categories/Isomorphism", 78);
++    ("Cubical/Foundations/HLevels", 195);
++    ("Data/Nat/Properties", 2099);
++  ]
++
++let select prefix lines =
++  List.filter_map
++    (fun line ->
++      if String.starts_with ~prefix line then
++        Some
++          (String.sub line (String.length prefix)
++             (String.length line - String.length prefix))
++      else None)
++    lines
++
++let only = function
++  | [ s ] -> s
++  | _ -> failwith "missing or duplicate measurement"
++
++let fields = String.split_on_char ','
++let read path = In_channel.with_open_bin path In_channel.input_all
++
++let run binary env args =
++  let out = Filename.temp_file "trial" ".out"
++  and err = Filename.temp_file "trial" ".err" in
++  Fun.protect ~finally:(fun () ->
++      Sys.remove out;
++      Sys.remove err)
++  @@ fun () ->
++  let use path f =
++    let file = Unix.openfile path [ O_WRONLY; O_TRUNC ] 0o600 in
++    Fun.protect ~finally:(fun () -> Unix.close file) (fun () -> f file)
++  in
++  let start = Unix.gettimeofday () in
++  let pid =
++    use out (fun stdout ->
++        use err (fun stderr ->
++            Unix.create_process_env binary args env Unix.stdin stdout stderr))
++  in
++  let _, status = Unix.waitpid [] pid in
++  let wall = Unix.gettimeofday () -. start in
++  (status, wall, read out, read err)
++
++let retries =
++  [
++    "0 16 64898 69288 384078006";
++    "1 16 64898 69288 334018267";
++    "2 18 64898 69288 285182101";
++    "3 18 64898 69288 236345935";
++    "4 20 64898 69288 233164810";
++    "5 20 64898 69288 231573865";
++    "6 20 64898 69288 131113894";
++    "7 20 64898 69288 126354893";
++  ]
++
++let landmarks =
++  [
++    "guard 606726009 11452 64848 69287 12";
++    "assign 578358186 11452 64850 69287 32";
++    "later 472446180 11577 64883 69288 65";
++    "eighth 126354893 11452 64898 69288 0";
++  ]
++
++let markers = Sys.getenv_opt "MARKERS" = Some "1"
++
++let measure binary round cut variant (name, count) =
++  let target = name = woset in
++  let single = variant = "single" in
++  let reference = variant = "reference" in
++  let mode = if single || reference then "trusted_jit" else variant in
++  let root =
++    if target then Sys.getenv "UPSTREAM"
++    else
++      Filename.concat (Sys.getenv "FIXTURES")
++        (if name.[0] = 'C' then "cubical" else "standard_library/src")
++  in
++  let input = root ^ "/" ^ name ^ ".agda" in
++  let args =
++    [|
++      binary;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      (if reference then "reference" else "native");
++      "--max-steps";
++      "650000000";
++      "--include";
++      root;
++      input;
++    |]
++  in
++  let env =
++    Array.append
++      [|
++        "TRIAL=" ^ mode; "CUT=" ^ cut; ("SINGLE=" ^ if single then "1" else "0");
++      |]
++      (Array.of_list
++         (List.filter
++            (fun line ->
++              not
++                (List.exists
++                   (fun prefix -> String.starts_with ~prefix line)
++                   [ "TRIAL="; "CUT="; "SINGLE=" ]))
++            (Array.to_list (Unix.environment ()))))
++  in
++  let status, wall, output, errors = run binary env args in
++  let lines = String.split_on_char '\n' errors in
++  let get key = select key lines in
++  let require condition = if not condition then failwith (output ^ errors) in
++  let enabled = target && not reference in
++  let must_build = enabled && List.mem mode [ "trusted_jit"; "verify" ] in
++  if target then (
++    require
++      (status = Unix.WEXITED 3 && output = ""
++      && List.exists
++           (String.ends_with ~suffix:"checking resource budget exhausted")
++           lines);
++    let expected = if cut = "guard" then [ List.hd landmarks ] else landmarks in
++    let markers = get "MARK " in
++    require
++      (List.length markers = List.length expected
++      && List.for_all2
++           (fun m prefix -> String.starts_with ~prefix:(prefix ^ " ") m)
++           markers expected);
++    require (get "RETRY " = if cut = "guard" then [] else retries);
++    require
++      (get "SELECT "
++      =
++      if cut = "guard" || reference then []
++      else List.init 8 (fun _ -> "273 259"));
++    require (get "limits," = [ "steps,steps,depth,miss" ] = (mode = "verify"));
++    require (get "materialization failed" <> [] = (mode = "broken"));
++    if enabled && mode <> "base" then
++      require
++        (get "batch,"
++        = [ (if single then "11463,19726,1,68" else "11463,19726,16,218") ]))
++  else
++    require
++      (status = Unix.WEXITED 0
++      && output = Printf.sprintf "checked %s (%d definitions)\n" input count);
++  let stats = fields (only (get "stats,")) in
++  let calls, hits, verified, misses, rejected, cpu, bytes =
++    match stats with
++    | [ m; c; h; v; f; r; t; b ] when m = mode -> (c, h, v, f, r, t, b)
++    | _ -> failwith errors
++  in
++  let active = enabled && not (List.mem mode [ "stale"; "broken"; "base" ]) in
++  require
++    (int_of_string hits > 0 = active
++    && int_of_string verified > 0 = (target && mode = "verify")
++    && int_of_string rejected = if target && mode = "broken" then 1 else 0);
++  if target && mode = "stale" then require (int_of_string misses > 1000);
++  if (not enabled) || mode = "base" then
++    require (calls = "0" && get "trace," = []);
++  let build =
++    if must_build then only (get "build,")
++    else (
++      require (get "build," = []);
++      "0,0,0,0")
++  in
++  (match get "cost," with
++  | [] -> ()
++  | rows ->
++      prerr_endline "operation,visits,exclusive_steps";
++      List.iter prerr_endline rows);
++  if mode = "verify" && cut = "guard" then (
++    prerr_endline
++      "body,visits,solutions,ops,slots,solved,projections,calls,neutral,levels,residual";
++    List.iter prerr_endline (get "trace,"));
++  let point label =
++    match
++      List.rev (String.split_on_char ' ' (only (get ("MARK " ^ label ^ " "))))
++    with
++    | t :: b :: _ -> (t, b)
++    | _ -> failwith errors
++  in
++  (if cut = "eighth" && markers then
++     let first, allocated = point "guard"
++     and later, allocated_later = point "later" in
++     Printf.eprintf "%d,%s,%s,%s,%s,%s\n%!" round variant allocated first
++       allocated_later later);
++  let cpu, bytes, live =
++    if not target then (cpu, bytes, "")
++    else
++      let cpu, bytes = point cut in
++      (cpu, bytes, only (get "live "))
++  in
++  Printf.printf "%d,%s,%s,%s,%.6f,%s,%s,%s,%s,%s,%s,%s,%s,%s\n%!" round cut name
++    variant wall cpu bytes live calls hits verified misses rejected build
++
++let () =
++  let binary = Sys.argv.(1)
++  and cut = Sys.argv.(2)
++  and rounds = int_of_string Sys.argv.(3) in
++  let variants = fields Sys.argv.(4) in
++  let inputs =
++    match cut with
++    | "guard" | "eighth" -> [ (woset, 0) ]
++    | "controls" -> controls
++    | _ -> invalid_arg "choose guard, eighth or controls"
++  in
++  print_endline
++    "round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes";
++  if cut = "eighth" && markers then
++    prerr_endline "round,mode,guard_bytes,guard_cpu_s,later_bytes,later_cpu_s";
++  let rec loop i variants =
++    if i <= rounds then (
++      List.iter
++        (fun input ->
++          List.iter (fun v -> measure binary i cut v input) variants)
++        inputs;
++      loop (i + 1) (List.tl variants @ [ List.hd variants ]))
++  in
++  loop 1 variants

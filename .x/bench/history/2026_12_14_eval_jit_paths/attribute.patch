@@ -1,0 +1,137 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -209,11 +209,117 @@
+   let result = Eval.eval st (Eval.bind_slice env [] []) term in
+   st.depth <- st.depth - nesting;
+   result
++
++(* Separate allocation-free counters for the attributed run only.
++   One evaluator. Exclude child intervals already assigned to another op. *)
++let attributed = Atomic.make 0
++
++type counter = { uses : int Atomic.t; work : int Atomic.t }
++
++let counter () = { uses = Atomic.make 0; work = Atomic.make 0 }
++let operations = Iarray.init 9 (fun _ -> counter ())
++let calls_by_id = Iarray.init 8192 (fun _ -> counter ())
++let solved_by_head = Iarray.init 8197 (fun _ -> counter ())
++let residual_by_head = Iarray.init 8197 (fun _ -> counter ())
++let labels = Iarray.init 8192 (fun _ -> Atomic.make "")
++
++let rec head n = function
++  | App (f, _) when n > 0 -> head (n - 1) f
++  | Def i when i >= 0 && i < 8192 -> i
++  | Var _ -> 8192
++  | Lam _ -> 8193
++  | Pi _ -> 8194
++  | Proj _ -> 8195
++  | _ -> 8196
++
++let label st i =
++  if i < 8192 && i < st.global_count then
++    let slot = Iarray.get labels i in
++    if Atomic.get slot = "" then Atomic.set slot st.globals.(i).name
++
++let add c amount =
++  Atomic.incr c.uses;
++  ignore (Atomic.fetch_and_add c.work amount)
++
++let note amount st p op =
++  let operand counts k =
++    let i = head 32 p.terms.(k) in
++    label st i;
++    add (Iarray.get counts i) amount
++  in
++  let kind =
++    match op with
++    | Slot _ -> 1
++    | Solved (_, k) ->
++        operand solved_by_head k;
++        2
++    | Residual k ->
++        operand residual_by_head k;
++        3
++    | Call (k, _) ->
++        (match p.terms.(k) with
++        | Def id when id >= 0 && id < Iarray.length calls_by_id ->
++            label st id;
++            add (Iarray.get calls_by_id id) amount
++        | _ -> ());
++        4
++    | Projection _ -> 5
++    | Field _ -> 6
++    | Neutral _ -> 7
++    | Level_max_of _ | Level_suc_of _ -> 8
++  in
++  add (Iarray.get operations kind) amount;
++  ignore (Atomic.fetch_and_add attributed amount)
+
++let report () =
++  let names =
++    [|
++      "entry";
++      "slot";
++      "solved";
++      "residual";
++      "call";
++      "projection";
++      "field";
++      "neutral";
++      "level";
++    |]
++  in
++  let emit label c =
++    let n = Atomic.get c.uses in
++    if n > 0 then Printf.eprintf "cost,%s,%d,%d\n%!" label n (Atomic.get c.work)
++  in
++  Iarray.iteri (fun i -> emit names.(i)) operations;
++  let details kind table =
++    Iarray.iteri
++      (fun i c ->
++        if Atomic.get c.uses > 0 then
++          let name =
++            match i with
++            | 8192 -> "variable"
++            | 8193 -> "lambda"
++            | 8194 -> "pi"
++            | 8195 -> "projection"
++            | 8196 -> "other"
++            | _ -> string_of_int i ^ "_" ^ Atomic.get (Iarray.get labels i)
++          in
++          let safe =
++            String.map (function ',' | '\n' | '\r' -> '_' | c -> c) name
++          in
++          emit (kind ^ "_" ^ safe) c)
++      table
++  in
++  details "call" calls_by_id;
++  details "solved" solved_by_head;
++  details "residual" residual_by_head
++
+ let interpret st env p =
++  add (Iarray.get operations 0) 1;
++  Atomic.incr attributed;
+   let slots = Array.make (Array.length p.code) (VDef (erased, [])) in
+   Array.iteri
+     (fun i op ->
++      let before = st.fuel and charged = Atomic.get attributed in
+       let value =
+         match op with
+         | Slot k -> lookup env k
+@@ -244,6 +350,7 @@
+             st.depth <- st.depth - n;
+             v
+       in
++      note (before - st.fuel - (Atomic.get attributed - charged)) st p op;
+       slots.(i) <- value)
+     p.code;
+   slots.(Array.length slots - 1)
+@@ -759,6 +866,7 @@
+   at_exit (fun () ->
+       Mutex.protect mutex finish;
+       Thread.join worker;
++      report ();
+
+       let cpu = Sys.time () in
+       Printf.eprintf "stats,%s,%d,%d,%d,%d,%d,%.6f,%.0f\n%!" variant
