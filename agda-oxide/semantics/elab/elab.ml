@@ -652,7 +652,29 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
   in
   e.session.section_count <- e.session.section_count + 1;
   e.sections <- [ (e.session.section_count, ctx.Context.level) ];
-  ignore (Declarations.declarations e ctx (Parse.declarations file));
+  (* Agda's scope checker reports a clause without a signature before it
+     type-checks any declaration of the file, so an error of an earlier
+     declaration of this file gives way to it. The scope checker has by
+     then checked the modules imported above the clause, whose errors stay
+     first. The search runs only once the file has failed. *)
+  (try ignore (Declarations.declarations e ctx (Parse.declarations file))
+   with
+   | Session.Error diagnostic as error
+   when String.equal diagnostic.path e.path
+   -> (
+     match Declaration_warnings.clause_without_signature e file with
+     | Some (clause : Parse.clause)
+       when diagnostic.start < (Lex.token e.tokens clause.lhs.first).#start ->
+         (* Name the clause as checking it in order would: an operator
+            imported above can be its head. *)
+         let head = clause.lhs.first in
+         let name, head =
+           match Patterns.lhs_root (Patterns.lhs e ctx clause) with
+           | Some root -> root
+           | None | (exception Session.Error _) -> (Session.text e head, head)
+         in
+         Session.fail e head ("missing type signature for " ^ name)
+     | Some _ | None -> raise error));
   (match e.deferred with
   | [] -> ()
   | deferred ->

@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex26_clause_names_its_signature.agda
+exit 1
+features/ch07_function_definitions/ex26_clause_names_its_signature.agda:1:1: native: expected a top-level main

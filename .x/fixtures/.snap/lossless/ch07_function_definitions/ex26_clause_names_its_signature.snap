@@ -1,0 +1,247 @@
+== features/ch07_function_definitions/ex26_clause_names_its_signature.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..594
+    comment/line_comment 0..45 "-- feature: function_definitions/general form"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..96 "ch07_function_definitions"
+    text/dot 96..97 "."
+    text/name 97..128 "ex26_clause_names_its_signature"
+    space/whitespace 128..129 " "
+    text/keyword 129..134 "where"
+    space/newline 134..135 "\n"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..207 "-- A clause belongs to a signature of its block when its left-hand side"
+    space/newline 207..208 "\n"
+    comment/line_comment 208..280 "-- names the function, even as an operator between two patterns or after"
+    space/newline 280..281 "\n"
+    comment/line_comment 281..352 "-- another signature. A definition without patterns and a function in a"
+    space/newline 352..353 "\n"
+    comment/line_comment 353..378 "-- let need no signature."
+    space/newline 378..379 "\n"
+    space/newline 379..380 "\n"
+    text/keyword 380..384 "data"
+    space/whitespace 384..385 " "
+    text/name 385..386 "N"
+    space/whitespace 386..387 " "
+    text/colon 387..388 ":"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Set"
+    space/whitespace 392..393 " "
+    text/keyword 393..398 "where"
+    space/newline 398..399 "\n"
+    space/whitespace 399..401 "  "
+    text/name 401..405 "zero"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..409 "N"
+    space/newline 409..410 "\n"
+    space/whitespace 410..412 "  "
+    text/name 412..415 "suc"
+    space/whitespace 415..417 "  "
+    text/colon 417..418 ":"
+    space/whitespace 418..419 " "
+    text/name 419..420 "N"
+    space/whitespace 420..421 " "
+    text/arrow 421..424 "\xe2\x86\x92"
+    space/whitespace 424..425 " "
+    text/name 425..426 "N"
+    space/newline 426..427 "\n"
+    space/newline 427..428 "\n"
+    text/name 428..431 "_+_"
+    space/whitespace 431..432 " "
+    text/colon 432..433 ":"
+    space/whitespace 433..434 " "
+    text/name 434..435 "N"
+    space/whitespace 435..436 " "
+    text/arrow 436..439 "\xe2\x86\x92"
+    space/whitespace 439..440 " "
+    text/name 440..441 "N"
+    space/whitespace 441..442 " "
+    text/arrow 442..445 "\xe2\x86\x92"
+    space/whitespace 445..446 " "
+    text/name 446..447 "N"
+    space/newline 447..448 "\n"
+    text/name 448..454 "double"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..458 "N"
+    space/whitespace 458..459 " "
+    text/arrow 459..462 "\xe2\x86\x92"
+    space/whitespace 462..463 " "
+    text/name 463..464 "N"
+    space/newline 464..465 "\n"
+    space/newline 465..466 "\n"
+    text/name 466..470 "zero"
+    space/whitespace 470..472 "  "
+    text/name 472..473 "+"
+    space/whitespace 473..474 " "
+    text/name 474..475 "m"
+    space/whitespace 475..476 " "
+    text/equals 476..477 "="
+    space/whitespace 477..478 " "
+    text/name 478..479 "m"
+    space/newline 479..480 "\n"
+    text/name 480..483 "suc"
+    space/whitespace 483..484 " "
+    text/name 484..485 "n"
+    space/whitespace 485..486 " "
+    text/name 486..487 "+"
+    space/whitespace 487..488 " "
+    text/name 488..489 "m"
+    space/whitespace 489..490 " "
+    text/equals 490..491 "="
+    space/whitespace 491..492 " "
+    text/name 492..495 "suc"
+    space/whitespace 495..496 " "
+    text/left_paren 496..497 "("
+    text/name 497..498 "n"
+    space/whitespace 498..499 " "
+    text/name 499..500 "+"
+    space/whitespace 500..501 " "
+    text/name 501..502 "m"
+    text/right_paren 502..503 ")"
+    space/newline 503..504 "\n"
+    space/newline 504..505 "\n"
+    text/name 505..511 "double"
+    space/whitespace 511..512 " "
+    text/name 512..513 "n"
+    space/whitespace 513..514 " "
+    text/equals 514..515 "="
+    space/whitespace 515..516 " "
+    text/name 516..517 "n"
+    space/whitespace 517..518 " "
+    text/name 518..519 "+"
+    space/whitespace 519..520 " "
+    text/name 520..521 "n"
+    space/newline 521..522 "\n"
+    space/newline 522..523 "\n"
+    text/name 523..526 "two"
+    space/whitespace 526..527 " "
+    text/equals 527..528 "="
+    space/whitespace 528..529 " "
+    text/name 529..532 "suc"
+    space/whitespace 532..533 " "
+    text/left_paren 533..534 "("
+    text/name 534..537 "suc"
+    space/whitespace 537..538 " "
+    text/name 538..542 "zero"
+    text/right_paren 542..543 ")"
+    space/newline 543..544 "\n"
+    space/newline 544..545 "\n"
+    text/name 545..549 "four"
+    space/whitespace 549..550 " "
+    text/colon 550..551 ":"
+    space/whitespace 551..552 " "
+    text/name 552..553 "N"
+    space/newline 553..554 "\n"
+    text/name 554..558 "four"
+    space/whitespace 558..559 " "
+    text/equals 559..560 "="
+    space/whitespace 560..561 " "
+    text/keyword 561..564 "let"
+    space/whitespace 564..565 " "
+    text/name 565..570 "twice"
+    space/whitespace 570..571 " "
+    text/name 571..572 "x"
+    space/whitespace 572..573 " "
+    text/equals 573..574 "="
+    space/whitespace 574..575 " "
+    text/name 575..576 "x"
+    space/whitespace 576..577 " "
+    text/name 577..578 "+"
+    space/whitespace 578..579 " "
+    text/name 579..580 "x"
+    space/whitespace 580..581 " "
+    text/keyword 581..583 "in"
+    space/whitespace 583..584 " "
+    text/name 584..589 "twice"
+    space/whitespace 589..590 " "
+    text/name 590..593 "two"
+    space/newline 593..594 "\n"
+concrete
+  module_header
+    name/ident 71..128
+  data anchor 380..384
+    name 385..386
+    type/ident 389..392
+    constructors
+      signature explicit anchor 401..405
+        name 401..405
+        type/ident 408..409
+      signature explicit anchor 412..415
+        name 412..415
+        type/arrow 419..426
+          domain/ident 419..420
+          codomain/ident 425..426
+  signature explicit anchor 428..431
+    name 428..431
+    type/arrow 434..447
+      domain/ident 434..435
+      codomain/arrow 440..447
+        domain/ident 440..441
+        codomain/ident 446..447
+  signature explicit anchor 448..454
+    name 448..454
+    type/arrow 457..464
+      domain/ident 457..458
+      codomain/ident 463..464
+  clause anchor 466..470
+    lhs/raw_app 466..475
+      argument/ident 466..470
+      argument/ident 472..473
+      argument/ident 474..475
+    rhs/ident 478..479
+  clause anchor 480..483
+    lhs/raw_app 480..489
+      argument/ident 480..483
+      argument/ident 484..485
+      argument/ident 486..487
+      argument/ident 488..489
+    rhs/raw_app 492..503
+      argument/ident 492..495
+      argument/paren 496..503
+        body/raw_app 497..502
+          argument/ident 497..498
+          argument/ident 499..500
+          argument/ident 501..502
+  clause anchor 505..511
+    lhs/raw_app 505..513
+      argument/ident 505..511
+      argument/ident 512..513
+    rhs/raw_app 516..521
+      argument/ident 516..517
+      argument/ident 518..519
+      argument/ident 520..521
+  clause anchor 523..526
+    lhs/ident 523..526
+    rhs/raw_app 529..543
+      argument/ident 529..532
+      argument/paren 533..543
+        body/raw_app 534..542
+          argument/ident 534..537
+          argument/ident 538..542
+  signature explicit anchor 545..549
+    name 545..549
+    type/ident 552..553
+  clause anchor 554..558
+    lhs/ident 554..558
+    rhs/let 561..593
+      clause anchor 565..570
+        lhs/raw_app 565..572
+          argument/ident 565..570
+          argument/ident 571..572
+        rhs/raw_app 575..580
+          argument/ident 575..576
+          argument/ident 577..578
+          argument/ident 579..580
+      body/raw_app 584..593
+        argument/ident 584..589
+        argument/ident 590..593

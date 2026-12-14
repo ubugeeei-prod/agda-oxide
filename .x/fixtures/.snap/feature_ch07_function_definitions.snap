@@ -22,3 +22,5 @@ ex21_reject_exact_split_violation	reject	rejected	ch07_function_definitions/ex21
 ex22_no_exact_split_override	accept	accepted
 ex23_useless_catchall_warning	accept	accepted
 ex24_reject_catchall_body_refinement	reject	rejected	ch07_function_definitions/ex24_reject_catchall_body_refinement.agda:22:9: typing: f x y ≡ f x y !=< f x y ≡ y
+ex25_reject_clause_without_signature	reject	rejected	ch07_function_definitions/ex25_reject_clause_without_signature.agda:17:1: typing: missing type signature for half
+ex26_clause_names_its_signature	accept	accepted

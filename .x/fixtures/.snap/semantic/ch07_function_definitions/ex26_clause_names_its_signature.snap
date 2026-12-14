@@ -1,0 +1,44 @@
+== features/ch07_function_definitions/ex26_clause_names_its_signature.agda
+exit 0
+agx-ir hir v2
+module ch07_function_definitions.ex26_clause_names_its_signature [bytes=594, own=8, checked=8]
+
+data @ch07_function_definitions.ex26_clause_names_its_signature.N : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch07_function_definitions.ex26_clause_names_its_signature.zero, #ch07_function_definitions.ex26_clause_names_its_signature.suc]
+}
+
+ctor #ch07_function_definitions.ex26_clause_names_its_signature.zero : @ch07_function_definitions.ex26_clause_names_its_signature.N [data=@ch07_function_definitions.ex26_clause_names_its_signature.N, ordinal=0, params=0, fields=0]
+
+ctor #ch07_function_definitions.ex26_clause_names_its_signature.suc : (_ : @ch07_function_definitions.ex26_clause_names_its_signature.N) → @ch07_function_definitions.ex26_clause_names_its_signature.N [data=@ch07_function_definitions.ex26_clause_names_its_signature.N, ordinal=1, params=0, fields=1]
+
+fn @"ch07_function_definitions.ex26_clause_names_its_signature._+_" : (_ : @ch07_function_definitions.ex26_clause_names_its_signature.N) → (_ : @ch07_function_definitions.ex26_clause_names_its_signature.N) → @ch07_function_definitions.ex26_clause_names_its_signature.N {
+  bind
+  split $0 : @ch07_function_definitions.ex26_clause_names_its_signature.N {
+    | #ch07_function_definitions.ex26_clause_names_its_signature.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #ch07_function_definitions.ex26_clause_names_its_signature.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #ch07_function_definitions.ex26_clause_names_its_signature.suc (@"ch07_function_definitions.ex26_clause_names_its_signature._+_" %1 %0)
+    }
+  }
+}
+
+fn @ch07_function_definitions.ex26_clause_names_its_signature.double : (_ : @ch07_function_definitions.ex26_clause_names_its_signature.N) → @ch07_function_definitions.ex26_clause_names_its_signature.N {
+  bind
+  return @"ch07_function_definitions.ex26_clause_names_its_signature._+_" %0 %0
+}
+
+fn @ch07_function_definitions.ex26_clause_names_its_signature.two : @ch07_function_definitions.ex26_clause_names_its_signature.N {
+  return #ch07_function_definitions.ex26_clause_names_its_signature.suc (#ch07_function_definitions.ex26_clause_names_its_signature.suc #ch07_function_definitions.ex26_clause_names_its_signature.zero)
+}
+
+fn @ch07_function_definitions.ex26_clause_names_its_signature.four : @ch07_function_definitions.ex26_clause_names_its_signature.N {
+  return @ch07_function_definitions.ex26_clause_names_its_signature.twice @ch07_function_definitions.ex26_clause_names_its_signature.two
+}
+
+fn @ch07_function_definitions.ex26_clause_names_its_signature.twice : (x : @ch07_function_definitions.ex26_clause_names_its_signature.N) → @ch07_function_definitions.ex26_clause_names_its_signature.N {
+  return λ (x) → @"ch07_function_definitions.ex26_clause_names_its_signature._+_" %0 %0
+}

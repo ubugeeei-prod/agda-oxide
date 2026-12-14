@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex25_reject_clause_without_signature.agda
+exit 1
+features/ch07_function_definitions/ex25_reject_clause_without_signature.agda:17:1: typing: missing type signature for half
