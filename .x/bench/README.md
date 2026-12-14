@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[EvalJIT on Woset](history/2026_12_14_eval_jit_paths/README.md) generated one batch for 16 evaluator bodies. Allocation fell 1.40% and median wall time rose 1.52% through eight retries.
+
 [Dependent splits in Torus](history/2026_12_14_torus_path/README.md) added three Cubical files. Instructions rose 0.004% on the shared prefix and 54.6% on 128 repeated splits.
 
 [Project dependencies](history/2026_12_14_project_dependencies/README.md) distinguish 2,932 checked paths with the manifest dependency from 2,985 across three Cubical pins.

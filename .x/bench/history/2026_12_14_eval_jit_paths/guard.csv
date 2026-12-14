@@ -1,0 +1,9 @@
+round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,base,5.239068,4.966687,12476097944,103109152,0,0,0,0,0,0,0,0,0
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,verify,8.587429,7.417609,19043470232,103286416,505479,505459,7123,19,0,0.643597,0.270576,72360,14333
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,stale,5.177859,4.921613,12477177928,103175432,1420235,0,0,1420234,0,0,0,0,0
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,broken,5.183020,4.926428,12477466632,103123968,20,0,0,19,1,0,0,0,0
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,single,5.595311,4.861755,12459701584,103267768,8543,8523,0,19,0,0.197976,0.283315,52072,3524
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,record,5.163162,4.907448,12477177544,103175432,1420235,1420215,0,19,0,0,0,0,0
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,trusted_plan,5.138146,4.881793,12518642952,103175440,1420235,1420215,0,19,0,0,0,0,0
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,trusted_jit,5.630682,4.776057,12309452008,103286424,1420235,1420215,0,19,0,0.317066,0.267803,72360,14333

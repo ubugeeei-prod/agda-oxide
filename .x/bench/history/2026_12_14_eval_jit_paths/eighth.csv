@@ -1,0 +1,10 @@
+round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes
+1,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,base,59.671463,57.325730,174472489976,774841496,0,0,0,0,0,0,0,0,0
+1,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,trusted_plan,65.724192,60.623914,175076833240,774907784,20637812,20637792,0,19,0,0,0,0,0
+1,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,trusted_jit,63.912405,59.504743,172025410624,775018768,20637812,20637792,0,19,0,0.386686,0.280446,72360,14333
+2,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,trusted_plan,116.185424,92.086761,175076833240,774907784,20637812,20637792,0,19,0,0,0,0,0
+2,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,trusted_jit,62.379764,58.612831,172025410624,775018768,20637812,20637792,0,19,0,0.701342,0.320640,72360,14333
+2,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,base,68.328409,64.140795,174472489976,774841496,0,0,0,0,0,0,0,0,0
+3,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,trusted_jit,67.404836,62.135122,172025410624,775018768,20637812,20637792,0,19,0,0.735834,0.307319,72360,14333
+3,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,base,62.955881,60.420981,174472489976,774841496,0,0,0,0,0,0,0,0,0
+3,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,trusted_plan,58.922662,56.963059,175076833240,774907784,20637812,20637792,0,19,0,0,0,0,0

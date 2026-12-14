@@ -1,0 +1,13 @@
+round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes
+1,controls,Cubical/Foundations/Cubes,base,0.371712,0.361382,851999568,,0,0,0,0,0,0,0,0,0
+1,controls,Cubical/Foundations/Cubes,trusted_jit,0.364080,0.362272,851999576,,0,0,0,0,0,0,0,0,0
+1,controls,Cubical/Foundations/Cubes/Subtypes,base,0.176603,0.175095,520166488,,0,0,0,0,0,0,0,0,0
+1,controls,Cubical/Foundations/Cubes/Subtypes,trusted_jit,0.176550,0.175009,520166496,,0,0,0,0,0,0,0,0,0
+1,controls,Cubical/Categories/Constructions/Slice/Base,base,0.331681,0.328328,911430752,,0,0,0,0,0,0,0,0,0
+1,controls,Cubical/Categories/Constructions/Slice/Base,trusted_jit,0.322789,0.320986,911430760,,0,0,0,0,0,0,0,0,0
+1,controls,Cubical/Categories/Isomorphism,base,0.175567,0.172729,531439104,,0,0,0,0,0,0,0,0,0
+1,controls,Cubical/Categories/Isomorphism,trusted_jit,0.179162,0.176923,531439112,,0,0,0,0,0,0,0,0,0
+1,controls,Cubical/Foundations/HLevels,base,0.134266,0.132195,367648848,,0,0,0,0,0,0,0,0,0
+1,controls,Cubical/Foundations/HLevels,trusted_jit,0.132031,0.130362,367648856,,0,0,0,0,0,0,0,0,0
+1,controls,Data/Nat/Properties,base,0.245008,0.224205,514179904,,0,0,0,0,0,0,0,0,0
+1,controls,Data/Nat/Properties,trusted_jit,0.219937,0.218238,514179912,,0,0,0,0,0,0,0,0,0
