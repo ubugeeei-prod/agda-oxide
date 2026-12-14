@@ -402,6 +402,27 @@ let () =
         (fun text ->
           if Json.integer (Json.parse text) <> None then failf "rounded %s" text)
         [ "1.0"; "1e0"; "123456789012345678901234567890" ]);
+  it "should read exactly the integer lexemes in the machine range" (fun () ->
+      (* json.agda proves Integers.short-lexeme, integer-in-range, and
+         integer-out-of-range: the 20-byte guard never refuses an in-range
+         integer, and every integral lexeme reads as int_of_string_opt. *)
+      equal_int ~expected:20 (String.length (string_of_int min_int));
+      List.iter
+        (fun value ->
+          assert_eq ~expected:(Some value)
+            (Json.integer (Json.parse (string_of_int value))))
+        [ min_int; min_int + 1; -1; 0; 1; max_int - 1; max_int ];
+      assert_eq ~expected:(Some 0) (Json.integer (Json.parse "-0"));
+      List.iter
+        (fun text -> assert_eq ~expected:None (Json.integer (Json.parse text)))
+        [
+          "4611686018427387904";
+          "-4611686018427387905";
+          "10000000000000000000";
+          "-10000000000000000000";
+          "1.5";
+          "-0e0";
+        ]);
   it "should decode Unicode and every control in strings" (fun () ->
       let text = "a\000\b\012\n\r\t\"\\/λ😀" in
       equal_string

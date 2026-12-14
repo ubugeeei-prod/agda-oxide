@@ -654,3 +654,212 @@ four-fields = refl
 
 no-fields : Example.object-member 0 [] 5 ≡ Example.answer nothing
 no-fields = refl
+
+------------------------------------------------------------------------
+-- Integer lexemes
+
+-- `integer` reads a Number whose lexeme has at most 20 bytes and contains
+-- no '.', 'e' or 'E' with int_of_string_opt, and refuses every other
+-- lexeme. The parser admits only RFC 8259 lexemes: an optional minus sign,
+-- the digit 0 or digits without a leading zero, then an optional fraction
+-- and exponent. The model reads a lexeme through its sign and digits. It
+-- takes int_of_string_opt as exact decimal reading with a check against the
+-- 63-bit range [min_int, max_int]; it does not model the standard library.
+module Integers where
+
+  open import Agda.Builtin.Nat using () renaming (_<_ to _<ᵇ_)
+
+  data Digits : Set where
+    zero-digit : Digits
+    -- A leading digit suc d, which is not 0, and the digits after it.
+    leading : ℕ → List ℕ → Digits
+
+  data Lexeme : Set where
+    integral : (negative : Bool) → Digits → Lexeme
+    -- A lexeme with a fraction or an exponent, whatever its value.
+    fractional : Lexeme
+
+  digits-length : List ℕ → ℕ
+  digits-length [] = zero
+  digits-length (d ∷ ds) = suc (digits-length ds)
+
+  horner : ℕ → List ℕ → ℕ
+  horner acc [] = acc
+  horner acc (d ∷ ds) = horner (acc * 10 + d) ds
+
+  magnitude : Digits → ℕ
+  magnitude zero-digit = 0
+  magnitude (leading d ds) = horner (suc d) ds
+
+  digit-count : Digits → ℕ
+  digit-count zero-digit = 1
+  digit-count (leading d ds) = suc (digits-length ds)
+
+  sign-bytes : Bool → ℕ
+  sign-bytes true = 1
+  sign-bytes false = 0
+
+  not : Bool → Bool
+  not true = false
+  not false = true
+
+  max-int : ℕ
+  max-int = 4611686018427387903
+
+  -- int_of_string_opt accepts a magnitude up to max_int, or up to
+  -- max_int + 1 after a minus sign.
+  in-range : Bool → ℕ → Bool
+  in-range false m = not (max-int <ᵇ m)
+  in-range true m = not (suc max-int <ᵇ m)
+
+  integer : Lexeme → Maybe (Bool × ℕ)
+  integer fractional = nothing
+  integer (integral negative ds) =
+    if 20 <ᵇ (sign-bytes negative + digit-count ds) then nothing
+    else (if in-range negative (magnitude ds)
+          then just (negative , magnitude ds) else nothing)
+
+  -- No rounding: a fraction or an exponent is refused even when the value
+  -- is an integer.
+  fraction-refused : integer fractional ≡ nothing
+  fraction-refused = refl
+
+  data _⊎′_ (A B : Set) : Set where
+    left : A → A ⊎′ B
+    right : B → A ⊎′ B
+
+  -- Bool comparisons against the order.
+  not-true : ∀ {b} → not b ≡ true → b ≡ false
+  not-true {false} p = refl
+
+  <ᵇ-false : ∀ m n → (m <ᵇ n) ≡ false → n ≤ m
+  <ᵇ-false m zero p = z≤n
+  <ᵇ-false (suc m) (suc n) p = s≤s (<ᵇ-false m n p)
+
+  ≤-<ᵇ : ∀ {m n} → n ≤ m → (m <ᵇ n) ≡ false
+  ≤-<ᵇ {m} {zero} z≤n = refl
+  ≤-<ᵇ (s≤s p) = ≤-<ᵇ p
+
+  <ᵇ-true : ∀ m n → (m <ᵇ n) ≡ true → suc m ≤ n
+  <ᵇ-true zero (suc n) p = s≤s z≤n
+  <ᵇ-true (suc m) (suc n) p = s≤s (<ᵇ-true m n p)
+
+  ≤-step : ∀ {m n} → m ≤ n → m ≤ suc n
+  ≤-step z≤n = z≤n
+  ≤-step (s≤s p) = s≤s (≤-step p)
+
+  -- A magnitude in range is at most max_int + 1.
+  range-bound : ∀ negative m → in-range negative m ≡ true → m ≤ suc max-int
+  range-bound false m p = ≤-step (<ᵇ-false max-int m (not-true p))
+  range-bound true m p = <ᵇ-false (suc max-int) m (not-true p)
+
+  -- Reading more digits multiplies by ten: k digits after an accumulator
+  -- give at least acc · 10^k.
+  shift : ℕ → ℕ → ℕ
+  shift acc zero = acc
+  shift acc (suc k) = shift (acc * 10) k
+
+  shift-mono : ∀ {a b} k → a ≤ b → shift a k ≤ shift b k
+  shift-mono zero le = le
+  shift-mono (suc k) le = shift-mono k (*-mono 10 le)
+
+  ≤-+ˡ : ∀ k m → m ≤ k + m
+  ≤-+ˡ zero m = ≤-refl m
+  ≤-+ˡ (suc k) m = ≤-step (≤-+ˡ k m)
+
+  ≤-*10 : ∀ a → a ≤ a * 10
+  ≤-*10 zero = z≤n
+  ≤-*10 (suc a) = s≤s (≤-trans (≤-*10 a) (≤-+ˡ 9 (a * 10)))
+
+  shift-more : ∀ a j k → shift a k ≤ shift a (j + k)
+  shift-more a zero k = ≤-refl (shift a k)
+  shift-more a (suc j) k =
+    ≤-trans (shift-more a j k) (shift-mono (j + k) (≤-*10 a))
+
+  horner-grows : ∀ acc ds → shift acc (digits-length ds) ≤ horner acc ds
+  horner-grows acc [] = ≤-refl acc
+  horner-grows acc (d ∷ ds) =
+    ≤-trans (shift-mono (digits-length ds) (≤-+ʳ (acc * 10) d))
+      (horner-grows (acc * 10 + d) ds)
+
+  -- Twenty digits without a leading zero are at least 10^19, which is past
+  -- max_int + 1 = 2^62.
+  ten-to-19 : shift 1 19 ≡ 10000000000000000000
+  ten-to-19 = refl
+
+  past-range : suc (suc max-int) ≤ shift 1 19
+  past-range = <ᵇ-true (suc max-int) (shift 1 19) refl
+
+  -- n is m plus a gap.
+  data Gap (n m : ℕ) : Set where
+    gap : (k : ℕ) → n ≡ k + m → Gap n m
+
+  split : ∀ {m n} → m ≤ n → Gap n m
+  split {zero} {n} z≤n = gap n (sym (+-zero n))
+  split {suc m} {suc n} (s≤s le) = widen (split le)
+    where
+    widen : Gap n m → Gap (suc n) (suc m)
+    widen (gap k eq) = gap k (trans (cong suc eq) (sym (+-suc k m)))
+
+  compare′ : ∀ m n → (m ≤ n) ⊎′ (n < m)
+  compare′ zero n = left z≤n
+  compare′ (suc m) zero = right (s≤s z≤n)
+  compare′ (suc m) (suc n) = lift (compare′ m n)
+    where
+    lift : (m ≤ n) ⊎′ (n < m) → (suc m ≤ suc n) ⊎′ (suc n < suc m)
+    lift (left p) = left (s≤s p)
+    lift (right q) = right (s≤s q)
+
+  -- So an in-range magnitude has at most 19 digits.
+  short-digits : ∀ ds → magnitude ds ≤ suc max-int → digit-count ds ≤ 19
+  short-digits zero-digit le = s≤s z≤n
+  short-digits (leading d ds) le = count (compare′ (digits-length ds) 18)
+    where
+    long : Gap (digits-length ds) 19 → ⊥
+    long (gap k eq) = ≤-irrefl
+      (≤-trans past-range
+        (≤-trans (shift-more 1 k 19)
+          (≤-trans (≡-≤ (cong (shift 1) (sym eq)))
+            (≤-trans (shift-mono (digits-length ds) (s≤s z≤n))
+              (≤-trans (horner-grows (suc d) ds) le)))))
+    count : (digits-length ds ≤ 18) ⊎′ (18 < digits-length ds) →
+      digit-count (leading d ds) ≤ 19
+    count (left few) = s≤s few
+    count (right many) = ⊥-elim (long (split many))
+
+  -- The 20-byte guard never refuses an in-range integer, so `integer` is
+  -- exactly int_of_string_opt on every integral lexeme: the exact value
+  -- in range, and nothing outside it.
+  short-lexeme : ∀ negative ds → in-range negative (magnitude ds) ≡ true →
+    sign-bytes negative + digit-count ds ≤ 20
+  short-lexeme false ds p = ≤-step (short-digits ds (range-bound false _ p))
+  short-lexeme true ds p = s≤s (short-digits ds (range-bound true _ p))
+
+  integer-in-range : ∀ negative ds → in-range negative (magnitude ds) ≡ true →
+    integer (integral negative ds) ≡ just (negative , magnitude ds)
+  integer-in-range negative ds p
+    rewrite ≤-<ᵇ (short-lexeme negative ds p) | p = refl
+
+  integer-out-of-range : ∀ negative ds →
+    in-range negative (magnitude ds) ≡ false →
+    integer (integral negative ds) ≡ nothing
+  integer-out-of-range negative ds p
+    with 20 <ᵇ (sign-bytes negative + digit-count ds)
+  ... | true = refl
+  ... | false rewrite p = refl
+
+  -- max_int and min_int themselves are read back.
+  max-int-read : integer (integral false (leading 3 (6 ∷ 1 ∷ 1 ∷ 6 ∷ 8 ∷ 6 ∷
+    0 ∷ 1 ∷ 8 ∷ 4 ∷ 2 ∷ 7 ∷ 3 ∷ 8 ∷ 7 ∷ 9 ∷ 0 ∷ 3 ∷ [])))
+    ≡ just (false , max-int)
+  max-int-read = refl
+
+  min-int-read : integer (integral true (leading 3 (6 ∷ 1 ∷ 1 ∷ 6 ∷ 8 ∷ 6 ∷
+    0 ∷ 1 ∷ 8 ∷ 4 ∷ 2 ∷ 7 ∷ 3 ∷ 8 ∷ 7 ∷ 9 ∷ 0 ∷ 4 ∷ [])))
+    ≡ just (true , suc max-int)
+  min-int-read = refl
+
+  past-max-refused : integer (integral false (leading 3 (6 ∷ 1 ∷ 1 ∷ 6 ∷ 8 ∷
+    6 ∷ 0 ∷ 1 ∷ 8 ∷ 4 ∷ 2 ∷ 7 ∷ 3 ∷ 8 ∷ 7 ∷ 9 ∷ 0 ∷ 4 ∷ [])))
+    ≡ nothing
+  past-max-refused = refl
