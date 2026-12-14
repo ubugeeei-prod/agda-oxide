@@ -150,6 +150,23 @@ let () =
         equal_string ~expected:spelling (Tree.to_string token)
       done;
       equal_int ~expected:1 (Tree.cached_nodes store));
+  it "should share every node cached within the capacity, and only those"
+    (fun () ->
+      (* tree.agda proves Interning.bounded, persist, and shared: the cache
+         never exceeds its capacity, never forgets, and returns the cached
+         node for every later equal token; a node that found no room is not
+         shared. *)
+      let store = Tree.create_store ~capacity:3 in
+      let source = Source.of_string "abcdef" in
+      let token start = Tree.token store Tree.Text source ~start ~length:1 in
+      let first = Array.init 6 token in
+      equal_int ~expected:3 (Tree.cached_nodes store);
+      let again = Array.init 6 token in
+      for index = 0 to 5 do
+        let shared = Tree.same first.(index) again.(index) in
+        require (shared = (index < 3)) "sharing does not follow the cache"
+      done;
+      equal_int ~expected:3 (Tree.cached_nodes store));
   it "should traverse 20,000 nested groups without the native call stack"
     (fun () ->
       let example = example () in

@@ -527,3 +527,129 @@ at-byte-native : ∀ widths relative →
     (search (starts-before widths relative) halve (length widths) zero
       (length widths))
 at-byte-native widths relative = at-byte widths relative halve halve-picks
+
+------------------------------------------------------------------------
+-- The bounded interning cache
+
+-- `intern` looks the candidate up by structural equality. A hit returns
+-- the cached node. A miss adds the candidate while the cache holds fewer
+-- than `capacity` nodes, and returns the candidate either way. The model
+-- reads a node through its structural key, which stands for kind, width,
+-- and spelling or children, and its identity, which stands for physical
+-- identity. Hashing is abstracted: the lookup finds an equal key or none.
+module Interning where
+
+  open import Agda.Builtin.Nat using (_==_) renaming (_<_ to _<ᵇ_)
+
+  record Entry : Set where
+    constructor entry
+    field
+      key id : ℕ
+
+  choose : Bool → ℕ → Maybe ℕ → Maybe ℕ
+  choose true i rest = just i
+  choose false i rest = rest
+
+  lookup : ℕ → List Entry → Maybe ℕ
+  lookup k [] = nothing
+  lookup k (entry k′ i ∷ rest) = choose (k′ == k) i (lookup k rest)
+
+  record Result : Set where
+    constructor result
+    field
+      returned : ℕ
+      cache : List Entry
+
+  -- On a miss: add while there is room.
+  on-miss : Bool → List Entry → ℕ → ℕ → Result
+  on-miss true cache k i = result i (entry k i ∷ cache)
+  on-miss false cache k i = result i cache
+
+  on-lookup : ℕ → List Entry → ℕ → ℕ → Maybe ℕ → Result
+  on-lookup capacity cache k i (just existing) = result existing cache
+  on-lookup capacity cache k i nothing = on-miss (length cache <ᵇ capacity) cache k i
+
+  intern : ℕ → List Entry → ℕ → ℕ → Result
+  intern capacity cache k i = on-lookup capacity cache k i (lookup k cache)
+
+  <ᵇ-suc : ∀ m n → (m <ᵇ n) ≡ true → suc m ≤ n
+  <ᵇ-suc zero (suc n) p = s≤s z≤n
+  <ᵇ-suc (suc m) (suc n) p = s≤s (<ᵇ-suc m n p)
+
+  -- `cached_nodes` never exceeds the capacity.
+  bounded : ∀ capacity cache k i → length cache ≤ capacity →
+    length (Result.cache (intern capacity cache k i)) ≤ capacity
+  bounded capacity cache k i le = on (lookup k cache)
+    where
+    miss : ∀ b → (length cache <ᵇ capacity) ≡ b →
+      length (Result.cache (on-miss b cache k i)) ≤ capacity
+    miss true room = <ᵇ-suc (length cache) capacity room
+    miss false full = le
+    on : ∀ m → length (Result.cache (on-lookup capacity cache k i m)) ≤ capacity
+    on (just existing) = le
+    on nothing = miss (length cache <ᵇ capacity) refl
+
+  -- A hit returns the cached node and leaves the cache alone.
+  hit : ∀ capacity cache k i existing → lookup k cache ≡ just existing →
+    intern capacity cache k i ≡ result existing cache
+  hit capacity cache k i existing found = cong (on-lookup capacity cache k i) found
+
+  ==-sound : ∀ m n → (m == n) ≡ true → m ≡ n
+  ==-sound zero zero p = refl
+  ==-sound (suc m) (suc n) p = cong suc (==-sound m n p)
+
+  -- Interning never forgets: every key cached before is cached after with
+  -- the same node.
+  persist : ∀ capacity cache k i k′ i′ → lookup k′ cache ≡ just i′ →
+    lookup k′ (Result.cache (intern capacity cache k i)) ≡ just i′
+  persist capacity cache k i k′ i′ found = on (lookup k cache) refl
+    where
+    miss : ∀ b → lookup k cache ≡ nothing →
+      lookup k′ (Result.cache (on-miss b cache k i)) ≡ just i′
+    miss true absent = settle (k == k′) refl
+      where
+      settle : ∀ c → (k == k′) ≡ c →
+        lookup k′ (entry k i ∷ cache) ≡ just i′
+      settle true same = ⊥-elim (absurd (trans (sym absent)
+        (trans (cong (λ x → lookup x cache) (==-sound k k′ same)) found)))
+        where
+        absurd : nothing ≡ just i′ → ⊥
+        absurd ()
+      settle false other = trans (cong (λ c → choose c i (lookup k′ cache)) other) found
+    miss false absent = found
+    on : ∀ m → lookup k cache ≡ m →
+      lookup k′ (Result.cache (on-lookup capacity cache k i m)) ≡ just i′
+    on (just existing) eq = found
+    on nothing eq = miss (length cache <ᵇ capacity) eq
+
+  -- A miss with room caches the candidate under its key.
+  ==-refl : ∀ n → (n == n) ≡ true
+  ==-refl zero = refl
+  ==-refl (suc n) = ==-refl n
+
+  added : ∀ capacity cache k i → lookup k cache ≡ nothing →
+    (length cache <ᵇ capacity) ≡ true →
+    lookup k (Result.cache (intern capacity cache k i)) ≡ just i
+  added capacity cache k i absent room =
+    trans (cong (λ m → lookup k (Result.cache (on-lookup capacity cache k i m))) absent)
+      (trans (cong (λ b → lookup k (Result.cache (on-miss b cache k i))) room)
+        (cong (λ c → choose c i (lookup k cache)) (==-refl k)))
+
+  -- So within the capacity a store shares: once a node is cached, every
+  -- later structurally equal node, after any other interning, is it.
+  run : ℕ → List Entry → List Entry → List Entry
+  run capacity cache [] = cache
+  run capacity cache (entry k i ∷ rest) =
+    run capacity (Result.cache (intern capacity cache k i)) rest
+
+  run-persist : ∀ capacity cache steps k i → lookup k cache ≡ just i →
+    lookup k (run capacity cache steps) ≡ just i
+  run-persist capacity cache [] k i found = found
+  run-persist capacity cache (entry k′ i′ ∷ rest) k i found =
+    run-persist capacity _ rest k i (persist capacity cache k′ i′ k i found)
+
+  shared : ∀ capacity cache k i steps j → lookup k cache ≡ just i →
+    Result.returned (intern capacity (run capacity cache steps) k j) ≡ i
+  shared capacity cache k i steps j found =
+    cong Result.returned (hit capacity (run capacity cache steps) k j i
+      (run-persist capacity cache steps k i found))
