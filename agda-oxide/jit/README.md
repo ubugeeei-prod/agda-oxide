@@ -646,9 +646,10 @@ HIR front end stays the default.
 It inlines straight code, flattens records into words, allocates data
 cells in the arena and turns each definition whose body contains `Again`
 into a tail loop, including loops in a branch, in sequence and inside
-another loop's body. A primitive recursion on a natural parameter whose
-recursive calls keep every other parameter becomes the one-seed fold of
-[Primitive recursion](#primitive-recursion). A selector such as
+another loop's body. A primitive recursion on a natural parameter becomes the one-seed fold of
+[Primitive recursion](#primitive-recursion), with its other parameters
+[fixed](#fixed-parameters) or [advancing](#advancing-parameters) by a fixed
+stride. A selector such as
 `if_then_else_` evaluates its condition and both branches in the order it
 takes them, as the HIR front end's strict call does, so an overflow in the
 discarded branch still rejects the input. Closures, strings, characters,

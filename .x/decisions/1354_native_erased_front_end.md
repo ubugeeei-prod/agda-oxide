@@ -166,6 +166,7 @@ command tests:
 | --- | ---: | ---: | --- |
 | Stages 1 and 2 | 87 (83) | 23 (23) | yes |
 | One seed, unchanged parameters | 140 (136) | 31 (31) | yes |
+| Parameters with fixed strides | 165 (161) | 37 (37) | yes |
 
 **One seed, unchanged parameters.** A definition that calls itself other
 than by `Again` and whose body splits on a natural parameter becomes the
@@ -178,10 +179,20 @@ call fixes to a literal settles before the natural split, a Boolean
 literal may stand for a parameter an enclosing Boolean arm fixes to it,
 and a successor clause that splits again on anything but a Boolean is
 left to another schedule. Seeds and steps may call tail loops and other
-folds, which become loops before this one or inside its body. The
-remaining refusals are 25 backend and 6 command programs whose recursive
-call changes a parameter, and 16 backend and 3 command programs that
-split their predecessor again, the two-seed schedule.
+folds, which become loops before this one or inside its body. 
+
+**Parameters with fixed strides.** A recursive call may move a parameter
+by a positive literal or by another parameter it passes unchanged, up
+with `+` or `suc` and down with `∸`. The first recursive call of the step
+fixes the strides, as the HIR front end's lookahead does, and every
+recursive call is read without evaluating its arguments. Before the seed,
+an increase checks the product of its stride and the depth and the
+terminal sum under the call's guard. The step recovers each parameter at
+its index: an increase from the terminal value with a bounded product, a
+decrease from the original value with a capped product, so a decrease
+that reaches zero stays there. The remaining refusals are the 16 backend
+and 3 command programs that split their predecessor again, the
+two-seed schedule.
 
 ## Open questions
 

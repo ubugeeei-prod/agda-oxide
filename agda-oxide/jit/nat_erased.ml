@@ -45,13 +45,20 @@ type call = {
   prior : call option;
 }
 
+(* How a fold's recursive call changes a parameter: a runtime stride can
+   be zero, so an unchanged parameter is distinct from adding a value. *)
+type stride =
+  | Unchanged
+  | Increase of Nat_jit.Plan.operand
+  | Decrease of Nat_jit.Plan.operand
+
 (* The step of a fold reads the previous answer wherever the definition
-   calls itself with its predecessor and unchanged parameters. *)
+   calls itself with its predecessor and each parameter changed by its
+   stride from the value the step's clause sees. *)
 type recurrence = {
   fold : int;
-  position : int;
-  arguments : value list;
-  index : Nat_jit.Plan.operand;
+  expected : value array;
+  strides : stride array;
   answer : Nat_jit.Plan.operand;
 }
 
@@ -397,6 +404,84 @@ let divide st quotient k m n j =
               successor = { steps = successor_steps; output = successor_output };
             })
 
+let changed name =
+  name
+  ^ " changes a parameter or skips a predecessor in its recursive call, which \
+     needs another fold schedule"
+
+(* The argument of a recursive call that moves a parameter by a stride:
+   [x + y] or [x ∸ y] with a fixed [y], [y + x] with a fixed [y], [x + n],
+   [x ∸ n] or [n + x] with a positive literal, or [suc] applied n times.
+   Return the moved local and the stride. *)
+let update ~spend name fixed (e : Erase.expr) =
+  let mismatch () = refuse (changed name) in
+  let literal digits =
+    match natural digits with
+    | n when n > 0 -> Nat_jit.Plan.Literal n
+    | _ -> mismatch ()
+  in
+  let right (op : Erase.primitive) step =
+    match op with
+    | Nat_add -> Increase step
+    | Nat_sub -> Decrease step
+    | _ -> mismatch ()
+  in
+  match e with
+  | Primitive (((Nat_add | Nat_sub | Nat_mul) as op), [ Local j; Local k ]) -> (
+      spend ();
+      match fixed k with
+      | Some step -> (j, right op step)
+      | None -> (
+          if op <> Nat_add then mismatch ();
+          match fixed j with
+          | Some step -> (k, Increase step)
+          | None -> mismatch ()))
+  | Primitive
+      (((Nat_add | Nat_sub | Nat_mul) as op), [ Local j; Literal (Natural n) ])
+    ->
+      spend ();
+      (j, right op (literal n))
+  | Primitive (op, [ Literal (Natural n); Local j ]) ->
+      spend ();
+      if op <> Nat_add then mismatch ();
+      (j, Increase (literal n))
+  | _ ->
+      let rec count n (e : Erase.expr) =
+        match e with
+        | Construct (Natural_suc, [ e ]) ->
+            spend ();
+            count (n + 1) e
+        | Local j when n > 0 -> (j, Increase (Nat_jit.Plan.Literal n))
+        | _ -> mismatch ()
+      in
+      count 0 e
+
+(* The first recursive call of a step clause, before any split, fixes each
+   parameter's stride, as in the HIR front end's lookahead. *)
+let rec first_call id (e : Erase.expr) =
+  match e with
+  | Call (callee, args) when callee = id -> Some args
+  | Call (_, args)
+  | Closure (_, args)
+  | Construct (_, args)
+  | Primitive (_, args) ->
+      List.find_map (first_call id) args
+  | Apply (fn, args) -> List.find_map (first_call id) (fn :: args)
+  | If (c, t, f, _) -> List.find_map (first_call id) [ c; t; f ]
+  | Lambda (_, body) | Field (body, _, _) -> first_call id body
+  | Lazy_record (_, values) ->
+      List.find_map (first_call id) (Array.to_list values)
+  | Local _ | Erased | Literal _ | Constant _ | Foreign _ -> None
+
+let rec first_step_call id (s : Erase.stmt) =
+  match s with
+  | Return e -> first_call id e
+  | Let (_, e, rest) -> (
+      match first_call id e with
+      | Some args -> Some args
+      | None -> first_step_call id rest)
+  | Switch _ | Literal_switch _ | Again _ | Unreachable -> None
+
 (* Evaluate left to right, as the eraser fixes (decision 1338). *)
 let rec in_order f = function
   | [] -> []
@@ -416,7 +501,10 @@ let rec expression st env (e : Erase.expr) =
   | Literal (Float _) -> refuse "floats are not lowered to native code"
   | Literal (Word _) -> refuse "machine words are not lowered to native code"
   | Constant id -> call st env id []
-  | Call (id, args) -> call st env id (in_order (expression st env) args)
+  | Call (id, args) -> (
+      match st.recurrence with
+      | Some r when r.fold = id -> recur st env r id args
+      | _ -> call st env id (in_order (expression st env) args))
   | Apply _ ->
       refuse "a call of an unknown function is not lowered to native code"
   | Lambda _ | Closure _ -> refuse "closures are not lowered to native code"
@@ -499,25 +587,19 @@ and primitive st env (op : Erase.primitive) args =
 and call st env id values =
   match Hashtbl.find_opt st.definitions id with
   | None -> refuse ("no erased definition " ^ string_of_int id)
-  | Some (d : Erase.definition) -> (
-      match st.recurrence with
-      | Some r when r.fold = id -> previous env d r values
-      | _ ->
-          if List.mem id st.inlining then
-            refuse
-              (d.agda_name
-             ^ " recurses other than by a tail call, which needs a fold \
-                schedule");
-          if List.length d.parameters <> List.length values then
-            refuse
-              ("a call of " ^ d.agda_name ^ " with the wrong argument count");
-          if d.loops then (
-            if calls_itself d then
-              refuse
-                (d.agda_name ^ " mixes a tail call with another recursive call");
-            tail_loop st d values)
-          else if calls_itself d then fold st d values
-          else inline st env d values)
+  | Some (d : Erase.definition) ->
+      if List.mem id st.inlining then
+        refuse
+          (d.agda_name
+         ^ " recurses other than by a tail call, which needs a fold schedule");
+      if List.length d.parameters <> List.length values then
+        refuse ("a call of " ^ d.agda_name ^ " with the wrong argument count");
+      if d.loops then (
+        if calls_itself d then
+          refuse (d.agda_name ^ " mixes a tail call with another recursive call");
+        tail_loop st d values)
+      else if calls_itself d then fold st d values
+      else inline st env d values
 
 and inline st env (d : Erase.definition) values =
   let callee =
@@ -533,34 +615,46 @@ and inline st env (d : Erase.definition) values =
   st.inlining <- outer;
   result
 
-(* A recursive call inside a fold's step must pass the predecessor at the
-   split position and every other parameter unchanged. Its value is the
-   previous answer. *)
-and previous env (d : Erase.definition) r values =
-  (* Inside a Boolean arm, a Boolean literal may stand for a parameter the
-     arm has fixed to it, as in the HIR front end. *)
-  let same value argument =
-    value = argument
-    ||
-    match (value, argument) with
-    | Word (Nat_jit.Plan.Literal word), Word operand ->
-        List.assoc_opt operand env.known = Some word
-    | _ -> false
+(* A recursive call inside a fold's step is read without evaluating its
+   arguments, as the HIR front end reads it: each must be the value the
+   clause sees, changed by the parameter's stride. A Boolean literal may
+   stand for a parameter an enclosing Boolean arm fixes to it. *)
+and recur st env r id args =
+  let name =
+    match Hashtbl.find_opt st.definitions id with
+    | Some (d : Erase.definition) -> d.agda_name
+    | None -> string_of_int id
   in
-  let matches =
-    List.length values = List.length r.arguments
-    && List.for_all2
-         (fun position (value, argument) ->
-           if position = r.position then value = Word r.index
-           else same value argument)
-         (List.init (List.length values) Fun.id)
-         (List.combine values r.arguments)
-  in
-  if not matches then
-    refuse
-      (d.agda_name
-     ^ " changes a parameter or skips a predecessor in its recursive call, \
-        which needs another fold schedule");
+  let mismatch () = refuse (changed name) in
+  if List.length args <> Array.length r.expected then mismatch ();
+  List.iteri
+    (fun i (arg : Erase.expr) ->
+      visit st;
+      let expected = r.expected.(i) in
+      match (r.strides.(i), arg) with
+      | ((Increase step | Decrease step) as wanted), _ ->
+          let fixed local =
+            match List.assoc_opt local env.locals with
+            | Some (Word operand) when operand = step -> Some step
+            | _ -> None
+          in
+          let local, stride =
+            update ~spend:(fun () -> visit st) name fixed arg
+          in
+          if
+            stride <> wanted || List.assoc_opt local env.locals <> Some expected
+          then mismatch ()
+      | Unchanged, (Construct (Boolean_constructor b, []) | Literal (Boolean b))
+        -> (
+          let word = if b then 1 else 0 in
+          match expected with
+          | Word (Nat_jit.Plan.Literal w) when w = word -> ()
+          | Word operand when List.assoc_opt operand env.known = Some word -> ()
+          | _ -> mismatch ())
+      | Unchanged, Local local ->
+          if List.assoc_opt local env.locals <> Some expected then mismatch ()
+      | Unchanged, _ -> mismatch ())
+    args;
   Word r.answer
 
 (* A primitive recursion on one natural parameter with every other
@@ -626,16 +720,73 @@ and fold st (d : Erase.definition) values =
       (d.agda_name
      ^ " splits again in its successor clause, which needs another fold \
         schedule");
+  let arity = List.length values in
+  let initial = Array.of_list values in
+  let strides =
+    let strides = Array.make arity Unchanged in
+    (match if arity = 1 then None else first_step_call d.id successor with
+    | None -> ()
+    | Some args ->
+        (* A stride given by a local is fixed when the call passes that
+           local unchanged at another position. *)
+        let fixed local =
+          let rec from i = function
+            | [] -> None
+            | (Erase.Local l : Erase.expr) :: _ when l = local && i <> position
+              ->
+                Some (word initial.(i))
+            | _ :: rest -> from (i - 1) rest
+          in
+          from (arity - 1) (List.rev args)
+        in
+        List.iteri
+          (fun i (arg : Erase.expr) ->
+            match arg with
+            | Local _
+            | Construct (Boolean_constructor _, [])
+            | Literal (Boolean _) ->
+                ()
+            | _ when i = position -> refuse (changed d.agda_name)
+            | _ ->
+                strides.(i) <- snd (update ~spend:ignore d.agda_name fixed arg))
+          args);
+    strides
+  in
   if st.loops = max_loops then raise_notrace Loops;
   st.loops <- st.loops + 1;
-  let n = word (List.nth values position) in
-  let formals current =
+  let n = word initial.(position) in
+  let formals current values =
     List.mapi
       (fun i parameter ->
-        (parameter, if i = position then Word current else List.nth values i))
+        (parameter, if i = position then Word current else values.(i)))
       d.parameters
   in
+  let distance product step depth =
+    match step with
+    | Nat_jit.Plan.Literal 1 -> depth
+    | _ -> emit st product step depth
+  in
+  (* Recover a decreasing parameter from its original value. Once
+     subtraction reaches zero the terminal value alone loses the
+     distance. *)
+  let decrease start step depth =
+    emit st Minus start (distance Capped_product step depth)
+  in
   let active = suspend st in
+  (* Check the total distance before adding it to the parameter. Even a
+     discarded seed checks both operations on the active path. *)
+  let terminal =
+    Array.mapi
+      (fun i value ->
+        match strides.(i) with
+        | Increase step ->
+            Word
+              (guarded st active (fun () ->
+                   emit st Plus (word value) (distance Times step n)))
+        | Decrease step -> Word (decrease (word value) step n)
+        | Unchanged -> value)
+      initial
+  in
   let outer_inlining = st.inlining in
   st.inlining <- d.id :: outer_inlining;
   (* The seed's own loops become calls before this one. *)
@@ -643,10 +794,13 @@ and fold st (d : Erase.definition) values =
     guarded st active (fun () ->
         word
           (statement st None
-             { empty_env with locals = formals (Nat_jit.Plan.Literal 0) }
+             {
+               empty_env with
+               locals = formals (Nat_jit.Plan.Literal 0) terminal;
+             }
              zero))
   in
-  let initial = [| n; Nat_jit.Plan.Literal 0; seed |] in
+  let state = [| n; Nat_jit.Plan.Literal 0; seed |] in
   let setup = st.instructions in
   let slot = fresh st in
   let base = st.count in
@@ -665,14 +819,38 @@ and fold st (d : Erase.definition) values =
     branch st test false (fun () ->
         let rest = emit st Difference test (Nat_jit.Plan.Literal 1) in
         let next = emit st Index_sum index (Nat_jit.Plan.Literal 1) in
+        (* For an increase, k + 1 <= n bounds the product by the checked
+           distance. For a decrease, rest is the depth of the original
+           recursive call. *)
+        let expected =
+          Array.mapi
+            (fun i value ->
+              match strides.(i) with
+              | Unchanged -> value
+              | Decrease step -> Word (decrease (word initial.(i)) step rest)
+              | Increase step ->
+                  Word
+                    (emit st Difference (word value)
+                       (distance Bounded_product step next)))
+            terminal
+        in
         let outer_recurrence = st.recurrence in
         st.recurrence <-
-          Some { fold = d.id; position; arguments = values; index; answer };
+          Some
+            {
+              fold = d.id;
+              expected =
+                Array.mapi
+                  (fun i value -> if i = position then Word index else value)
+                  expected;
+              strides;
+              answer;
+            };
         let value =
           word
             (statement st None
                {
-                 locals = (pred, Word index) :: formals next;
+                 locals = (pred, Word index) :: formals next expected;
                  successors = [ (index, next) ];
                  known = [];
                }
@@ -704,7 +882,7 @@ and fold st (d : Erase.definition) values =
         active;
         slot;
         base;
-        initial;
+        initial = state;
         body;
         copies = empty;
         prior = outer_pending;

@@ -251,6 +251,31 @@ let () =
           pick false n = parity true n\n" ^ main "pick (N._<_ x 10) x")
         [ 3; 10; 4096; 4097 ]
         [ Ok 8; Ok 10; Ok 4096; exhausted ]);
+  it "should fold a recursion whose parameters move by fixed strides" (fun () ->
+      (* The loop recovers each parameter from the terminal value of an
+         increase, or from the original value of a decrease, which
+         saturates at zero. *)
+      let series =
+        "series : N.Nat → N.Nat → N.Nat → N.Nat\n\
+         series a d N.zero = a\n\
+         series a d (N.suc k) = N._+_ a (series (N._+_ a d) d k)\n\
+         down : N.Nat → N.Nat → N.Nat\n\
+         down a N.zero = a\n\
+         down a (N.suc k) = N._+_ a (down (N._-_ a 3) k)\n"
+      in
+      agree
+        (series ^ main "series 2 x x")
+        [ 0; 1; 3; 4096; 4097 ]
+        [ Ok 2; Ok 5; Ok 26; Ok 34368135170; exhausted ];
+      agree
+        (series ^ main "down 10 x")
+        [ 0; 2; 5; 100 ]
+        [ Ok 10; Ok 21; Ok 22; Ok 22 ];
+      (* The terminal sum is checked before the seed. *)
+      agree
+        (series ^ main "series 4611686018427387900 2 x")
+        [ 1; 2 ]
+        [ Error Scalar.out_of_range; Error Scalar.out_of_range ]);
   it "should divide with the checked helpers" (fun () ->
       agree
         (main "N._+_ (N.div-helper 0 6 x 6) (N.mod-helper 0 6 x 6)")
