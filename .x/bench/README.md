@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Indexed squares](history/2026_12_15_indexed_squares/README.md) brings Cubical to 816 modules.
+
 [Opaque instances and branch placeholders](../decisions/1431_instance_and_branch_scopes.md) compares two changes on untyped booleans.
 
 [Untyped booleans and lists](history/2026_12_15_untyped_lists/README.md) verifies 2 more modules.
