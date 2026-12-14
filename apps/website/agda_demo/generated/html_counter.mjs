@@ -7,7 +7,8 @@ function $natSub(a, b) { return a > b ? a - b : 0n; }
 function $divHelper(k, m, n, j) { return n > j ? k + 1n + (n - j - 1n) / (m + 1n) : k; }
 function $modHelper(k, m, n, j) { return n > j ? (n - j - 1n) % (m + 1n) : k + n; }
 function $natToChar(n) { let c = Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
-function $charToNat(c) { return BigInt(c.codePointAt(0)); }
+const $smallNats = Array.from({ length: 256 }, (_, i) => BigInt(i));
+function $charToNat(c) { const n = c.codePointAt(0); return n < 256 ? $smallNats[n] : BigInt(n); }
 function $toList(s, nil, cons) { const cs = Array.from(s); let r = { tag: nil }; for (let i = cs.length - 1; i >= 0; i--) r = { tag: cons, f0: cs[i], f1: r }; return r; }
 function $fromList(l, cons) { let s = ""; while (l.tag === cons) { s += l.f0; l = l.f1; } return s; }
 function $uncons(s, nothing, just, pair) { if (s === "") return { tag: nothing }; const c = String.fromCodePoint(s.codePointAt(0)); return { tag: just, f0: pair(c, s.slice(c.length)) }; }
@@ -25,35 +26,35 @@ const $k1 = Object.freeze({ tag: 1 });
 const $k2 = Object.freeze({ tag: 2 });
 const $k12 = Object.freeze({ tag: 12 });
 // prelude.string._++ˢ_
-function prelude$string$_$2b$$2b$ˢ_(v30, v31) {
-  return (v30 + v31);
+function prelude$string$_$2b$$2b$ˢ_(v28, v29) {
+  return (v28 + v29);
 }
 // prelude.string.digit
-function prelude$string$digit(v168, v169) {
-  return $natToChar(((48n) + v169));
+function prelude$string$digit(v166, v167) {
+  return $natToChar(((48n) + v167));
 }
 // prelude.string.go
-function prelude$string$go(v156, v157, v158, v159) {
-  if (v157 === 0n) {
-    return v159;
+function prelude$string$go(v154, v155, v156, v157) {
+  if (v155 === 0n) {
+    return v157;
   } else {
-    const v160 = v157 - 1n;
-    return prelude$string$go_with_6(v156, v158, $divHelper(0n, 9n, v158, 9n), v160, v159);
+    const v158 = v155 - 1n;
+    return prelude$string$go_with_6(v154, v156, $divHelper(0n, 9n, v156, 9n), v158, v157);
   }
 }
 // prelude.string.go-with-6
-function prelude$string$go_with_6(v161, v162, v163, v164, v165) {
-  const v166 = (v164 + 1n);
-  if (v163 === 0n) {
-    return { tag: 1, f0: prelude$string$digit(v161, $modHelper(0n, 9n, v162, 9n)), f1: v165 };
+function prelude$string$go_with_6(v159, v160, v161, v162, v163) {
+  const v164 = (v162 + 1n);
+  if (v161 === 0n) {
+    return { tag: 1, f0: prelude$string$digit(v159, $modHelper(0n, 9n, v160, 9n)), f1: v163 };
   } else {
-    const v167 = v163 - 1n;
-    return prelude$string$go(v161, v164, (v167 + 1n), { tag: 1, f0: prelude$string$digit(v161, $modHelper(0n, 9n, v162, 9n)), f1: v165 });
+    const v165 = v161 - 1n;
+    return prelude$string$go(v159, v162, (v165 + 1n), { tag: 1, f0: prelude$string$digit(v159, $modHelper(0n, 9n, v160, 9n)), f1: v163 });
   }
 }
 // ui.html.tag-name
-function ui$html$tag_name(v33) {
-  switch (v33.tag) {
+function ui$html$tag_name(v31) {
+  switch (v31.tag) {
     case 0: {
       return "div";
     }
@@ -116,48 +117,48 @@ function ui$html$tag_name(v33) {
   }
 }
 // ui.html.attr-name
-function ui$html$attr_name(v16, v17, v18) {
-  switch (v18.tag) {
+function ui$html$attr_name(v14, v16) {
+  switch (v16.tag) {
     case 0: {
-      const v19 = v18.f0;
+      const v17 = v16.f0;
       return "class";
     }
     case 1: {
-      const v20 = v18.f0;
+      const v18 = v16.f0;
       return "id";
     }
     case 2: {
-      const v21 = v18.f0;
+      const v19 = v16.f0;
       return "title";
     }
     case 3: {
-      const v22 = v18.f0;
+      const v20 = v16.f0;
       return "role";
     }
     case 4: {
-      const v23 = v18.f0;
+      const v21 = v16.f0;
       return "hidden";
     }
     case 5: {
-      const v24 = v18.f0;
+      const v22 = v16.f0;
       return "tabindex";
     }
     case 6: {
-      const v25 = v18.f0;
+      const v23 = v16.f0;
       return "aria-selected";
     }
     case 7: {
-      const v26 = v18.f0;
+      const v24 = v16.f0;
       return "aria-expanded";
     }
     case 8: {
-      const v27 = v18.f0;
+      const v25 = v16.f0;
       return "aria-labelledby";
     }
     case 9: {
-      const v28 = v18.f0;
-      const v29 = v18.f1;
-      return prelude$string$_$2b$$2b$ˢ_("data-", v29);
+      const v26 = v16.f0;
+      const v27 = v16.f1;
+      return prelude$string$_$2b$$2b$ˢ_("data-", v27);
     }
     case 10: {
       return "href";
@@ -182,21 +183,21 @@ function ui$html$attr_name(v16, v17, v18) {
   }
 }
 // ui.html.event-name
-function ui$html$event_name(v5, v6, v7) {
-  switch (v7.tag) {
+function ui$html$event_name(v4, v6) {
+  switch (v6.tag) {
     case 0: {
-      const v8 = v7.f0;
+      const v7 = v6.f0;
       return "click";
     }
     case 1: {
-      const v9 = v7.f0;
+      const v8 = v6.f0;
       return "keydown";
     }
     case 2: {
       return "input";
     }
     case 3: {
-      const v10 = v7.f0;
+      const v9 = v6.f0;
       return "focus";
     }
     default:
@@ -204,105 +205,101 @@ function ui$html$event_name(v5, v6, v7) {
   }
 }
 // ui.core._>>=_
-function ui$core$_$3e$$3e$$3d$_(v209, v210, v211, v214, v215) {
-  switch (v214.tag) {
+function ui$core$_$3e$$3e$$3d$_(v207, v212, v213) {
+  switch (v212.tag) {
     case 0: {
-      const v216 = v214.f0;
-      return v215(v216);
+      const v214 = v212.f0;
+      return v213(v214);
     }
     case 1: {
-      const v217 = v214.f0;
-      const v218 = v214.f1;
-      return { tag: 1, f0: v217, f1: ((v219) => ui$core$_$3e$$3e$$3d$_(v209, ((v220) => ((v221) => ((v222) => ((v223) => ((v224) => ((v225) => ((v226) => ((v227) => ((v228) => ((v229) => ((v230) => v222)))))))))))($E)(v209)(v210)(v211)($E)($E)($E)(v217)(v218)(v215)(v219), ((v231) => ((v232) => ((v233) => ((v234) => ((v235) => ((v236) => ((v237) => ((v238) => ((v239) => ((v240) => ((v241) => v234)))))))))))($E)(v209)(v210)(v211)($E)($E)($E)(v217)(v218)(v215)(v219), v218(v219), v215)) };
+      const v215 = v212.f0;
+      const v216 = v212.f1;
+      return { tag: 1, f0: v215, f1: ((v217) => ui$core$_$3e$$3e$$3d$_(v207, v216(v217), v213)) };
     }
     default:
       return $unreachable();
   }
 }
-// ui.core.signal
-function ui$core$signal(v196, v197) {
-  return { tag: 1, f0: { tag: 0, f0: v197 }, f1: ((v198) => ({ tag: 0, f0: v198 })) };
-}
 // ui.core.set
-function ui$core$set(v96, v97, v98) {
-  return { tag: 1, f0: { tag: 3, f0: v97, f1: v98 }, f1: ((v99) => ({ tag: 0, f0: v99 })) };
+function ui$core$set(v95, v96) {
+  return { tag: 1, f0: { tag: 3, f0: v95, f1: v96 }, f1: ((v97) => ({ tag: 0, f0: v97 })) };
 }
 // ui.core.modify
-function ui$core$modify(v106, v107, v108) {
-  return { tag: 1, f0: { tag: 4, f0: v107, f1: v108 }, f1: ((v109) => ({ tag: 0, f0: v109 })) };
+function ui$core$modify(v105, v106) {
+  return { tag: 1, f0: { tag: 4, f0: v105, f1: v106 }, f1: ((v107) => ({ tag: 0, f0: v107 })) };
 }
 // ui.core.computed
-function ui$core$computed(v145, v146, v147, v148) {
-  return { tag: 2, f0: ((v149) => ((v150) => ((v151) => ((v152) => ((v153) => ($k0))))))($E)(v145)(v146)(v147)(v148), f1: v148, f2: { tag: 0, f0: v147 } };
+function ui$core$computed(v145, v146) {
+  return { tag: 2, f0: ((v147) => ((v148) => ((v149) => ((v150) => ((v151) => ($k0))))))($E)($E)($E)(v145)(v146), f1: v146, f2: { tag: 0, f0: v145 } };
 }
 // ui.core._<$>_
-function ui$core$_$3c$$24$$3e$_(v180, v181, v182, v183, v184, v185) {
-  return { tag: 2, f0: ((v186) => ((v187) => ((v188) => ((v189) => ((v190) => v187)))))($E)(v180)(v181)(v182)(v183), f1: v184, f2: v185 };
+function ui$core$_$3c$$24$$3e$_(v178, v179, v182, v183) {
+  return { tag: 2, f0: ((v184) => ((v185) => ((v186) => ((v187) => ((v188) => v185)))))($E)(v178)(v179)($E)($E), f1: v182, f2: v183 };
 }
 // ui.core.react
-function ui$core$react(v116, v117, v118, v119, v120) {
-  switch (v119.tag) {
+function ui$core$react(v115, v117, v118) {
+  switch (v117.tag) {
     case 0: {
-      const v121 = v119.f0;
-      return { tag: 0, f0: { tag: 0, f0: ((v122) => ((v123) => ((v124) => v123)))(v116)(v117)(v120) }, f1: ((v125) => v120) };
+      const v119 = v117.f0;
+      return { tag: 0, f0: { tag: 0, f0: ((v120) => ((v121) => ((v122) => v121)))($E)(v115)(v118) }, f1: ((v123) => v118) };
     }
     case 1: {
-      const v126 = v119.f0;
-      return { tag: 0, f0: { tag: 1, f0: ((v127) => ((v128) => ((v129) => v128)))(v116)(v117)(v120) }, f1: v120 };
+      const v124 = v117.f0;
+      return { tag: 0, f0: { tag: 1, f0: ((v125) => ((v126) => ((v127) => v126)))($E)(v115)(v118) }, f1: v118 };
     }
     case 2: {
-      return { tag: 0, f0: $k2, f1: v120 };
+      return { tag: 0, f0: $k2, f1: v118 };
     }
     case 3: {
-      const v130 = v119.f0;
-      return { tag: 0, f0: { tag: 3, f0: ((v131) => ((v132) => ((v133) => v132)))(v116)(v117)(v120) }, f1: ((v134) => v120) };
+      const v128 = v117.f0;
+      return { tag: 0, f0: { tag: 3, f0: ((v129) => ((v130) => ((v131) => v130)))($E)(v115)(v118) }, f1: ((v132) => v118) };
     }
     default:
       return $unreachable();
   }
 }
 // html_counter._<$>_
-function html_counter$_$3c$$24$$3e$_(v172, v173, v176, v177) {
-  return ui$core$_$3c$$24$$3e$_(v172, v173, $E, $E, v176, v177);
+function html_counter$_$3c$$24$$3e$_(v170, v171, v174, v175) {
+  return ui$core$_$3c$$24$$3e$_(v170, v171, v174, v175);
 }
 // html_counter._>>=_
-function html_counter$_$3e$$3e$$3d$_(v200, v205, v206) {
-  return ui$core$_$3e$$3e$$3d$_(v200, $E, $E, v205, v206);
+function html_counter$_$3e$$3e$$3d$_(v198, v203, v204) {
+  return ui$core$_$3e$$3e$$3d$_(v198, v203, v204);
 }
 // html_counter.computed
-function html_counter$computed(v141, v142) {
-  return ui$core$computed($E, $E, v141, v142);
+function html_counter$computed(v139, v140) {
+  return ui$core$computed(v139, v140);
 }
 // html_counter.modify
-function html_counter$modify(v102, v103) {
-  return ui$core$modify($E, v102, v103);
+function html_counter$modify(v100, v101) {
+  return ui$core$modify(v100, v101);
 }
 // html_counter.react
-function html_counter$react(v111, v113, v114) {
-  return ui$core$react($E, v111, $E, v113, v114);
+function html_counter$react(v109, v111, v112) {
+  return ui$core$react(v109, v111, v112);
 }
 // html_counter.set
-function html_counter$set(v92, v93) {
-  return ui$core$set($E, v92, v93);
+function html_counter$set(v90, v91) {
+  return ui$core$set(v90, v91);
 }
 // html_counter.decimal
-function html_counter$decimal(v154) {
-  return ((v170) => $fromList(v170, 1))(((v155) => prelude$string$go(v155, (v155 + 1n), v155, $k0))(v154));
+function html_counter$decimal(v152) {
+  return ((v168) => $fromList(v168, 1))(((v153) => prelude$string$go(v153, (v153 + 1n), v153, $k0))(v152));
 }
 // html_counter.counter
-function html_counter$counter(v34) {
-  return html_counter$_$3e$$3e$$3d$_({ tag: 0, f0: $k1 }, ((v193) => ui$core$signal($E, v193))(0n), ((v35) => ({ tag: 0, f0: { tag: 2, f0: ((v36) => ($k0))(v35), f1: ((v37) => ($k0))(v35), f2: $k0, f3: { tag: 1, f0: ((v38) => ($k0))(v35), f1: ((v39) => ($k0))(v35), f2: ((v40) => ($k0))(v35), f3: { tag: 0, f0: ((v41) => ($k0))(v35), f1: ((v42) => ($k0))(v35), f2: { tag: 0, f0: ((v43) => ($k0))(v35) }, f3: { tag: 1, f0: "counter" } }, f4: { tag: 0, f0: ((v44) => ($k0))(v35) } }, f4: $k0, f5: { tag: 1, f0: ((v45) => ($k0))(v35), f1: ((v46) => ($k0))(v35), f2: { tag: 2, f0: ((v47) => ($k0))(v35), f1: ((v48) => ($k0))(v35), f2: $k1, f3: { tag: 0, f0: ((v49) => ($k1))(v35) }, f4: $k0, f5: { tag: 1, f0: ((v50) => ($k0))(v35), f1: ((v51) => ($k0))(v35), f2: { tag: 0, f0: "Count: " }, f3: { tag: 1, f0: ((v52) => ($k0))(v35), f1: ((v53) => ($k0))(v35), f2: { tag: 1, f0: ((v54) => ($k0))(v35), f1: html_counter$_$3c$$24$$3e$_(((v55) => ($k0))(v35), ((v56) => ($k0))(v35), ((v57) => html_counter$decimal(v57)), { tag: 0, f0: v35 }) }, f3: $k0 } } }, f3: { tag: 1, f0: ((v58) => ($k0))(v35), f1: ((v59) => ($k0))(v35), f2: { tag: 2, f0: ((v60) => ($k0))(v35), f1: ((v61) => ($k0))(v35), f2: $k1, f3: { tag: 0, f0: ((v62) => ($k1))(v35) }, f4: $k0, f5: { tag: 1, f0: ((v63) => ($k0))(v35), f1: ((v64) => ($k0))(v35), f2: { tag: 0, f0: "Doubled: " }, f3: { tag: 1, f0: ((v65) => ($k0))(v35), f1: ((v66) => ($k0))(v35), f2: { tag: 1, f0: ((v67) => ($k0))(v35), f1: html_counter$_$3c$$24$$3e$_(((v68) => ($k0))(v35), ((v69) => ($k0))(v35), ((v70) => html_counter$decimal(v70)), ((v136) => html_counter$computed(v136, ((v137) => (v137 * (2n)))))(v35)) }, f3: $k0 } } }, f3: { tag: 1, f0: ((v71) => ($k0))(v35), f1: ((v72) => ($k0))(v35), f2: { tag: 2, f0: ((v73) => ($k0))(v35), f1: ((v74) => ($k0))(v35), f2: $k12, f3: { tag: 0, f0: ((v75) => ($k12))(v35) }, f4: { tag: 1, f0: html_counter$react(((v76) => ($k12))(v35), { tag: 0, f0: ((v77) => ($k12))(v35) }, html_counter$modify(v35, ((v78) => (v78 + 1n)))), f1: $k0 }, f5: { tag: 1, f0: ((v79) => ($k0))(v35), f1: ((v80) => ($k0))(v35), f2: { tag: 0, f0: "Increment" }, f3: $k0 } }, f3: { tag: 1, f0: ((v81) => ($k0))(v35), f1: ((v82) => ($k0))(v35), f2: { tag: 2, f0: ((v83) => ($k0))(v35), f1: ((v84) => ($k0))(v35), f2: $k12, f3: { tag: 0, f0: ((v85) => ($k12))(v35) }, f4: { tag: 1, f0: html_counter$react(((v86) => ($k12))(v35), { tag: 0, f0: ((v87) => ($k12))(v35) }, html_counter$set(v35, 0n)), f1: $k0 }, f5: { tag: 1, f0: ((v88) => ($k0))(v35), f1: ((v89) => ($k0))(v35), f2: { tag: 0, f0: "Reset" }, f3: $k0 } }, f3: $k0 } } } } } })));
+function html_counter$counter(v32) {
+  return html_counter$_$3e$$3e$$3d$_({ tag: 0, f0: $k1 }, ((v191) => ((v195) => ({ tag: 1, f0: { tag: 0, f0: v195 }, f1: ((v196) => ({ tag: 0, f0: v196 })) }))(v191))(0n), ((v33) => ({ tag: 0, f0: { tag: 2, f0: ((v34) => ($k0))(v33), f1: ((v35) => ($k0))(v33), f2: $k0, f3: { tag: 1, f0: ((v36) => ($k0))(v33), f1: ((v37) => ($k0))(v33), f2: ((v38) => ($k0))(v33), f3: { tag: 0, f0: ((v39) => ($k0))(v33), f1: ((v40) => ($k0))(v33), f2: { tag: 0, f0: ((v41) => ($k0))(v33) }, f3: { tag: 1, f0: "counter" } }, f4: { tag: 0, f0: ((v42) => ($k0))(v33) } }, f4: $k0, f5: { tag: 1, f0: ((v43) => ($k0))(v33), f1: ((v44) => ($k0))(v33), f2: { tag: 2, f0: ((v45) => ($k0))(v33), f1: ((v46) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v47) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v48) => ($k0))(v33), f1: ((v49) => ($k0))(v33), f2: { tag: 0, f0: "Count: " }, f3: { tag: 1, f0: ((v50) => ($k0))(v33), f1: ((v51) => ($k0))(v33), f2: { tag: 1, f0: ((v52) => ($k0))(v33), f1: html_counter$_$3c$$24$$3e$_(((v53) => ($k0))(v33), ((v54) => ($k0))(v33), ((v55) => html_counter$decimal(v55)), { tag: 0, f0: v33 }) }, f3: $k0 } } }, f3: { tag: 1, f0: ((v56) => ($k0))(v33), f1: ((v57) => ($k0))(v33), f2: { tag: 2, f0: ((v58) => ($k0))(v33), f1: ((v59) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v60) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v61) => ($k0))(v33), f1: ((v62) => ($k0))(v33), f2: { tag: 0, f0: "Doubled: " }, f3: { tag: 1, f0: ((v63) => ($k0))(v33), f1: ((v64) => ($k0))(v33), f2: { tag: 1, f0: ((v65) => ($k0))(v33), f1: html_counter$_$3c$$24$$3e$_(((v66) => ($k0))(v33), ((v67) => ($k0))(v33), ((v68) => html_counter$decimal(v68)), ((v134) => html_counter$computed(v134, ((v135) => (v135 * (2n)))))(v33)) }, f3: $k0 } } }, f3: { tag: 1, f0: ((v69) => ($k0))(v33), f1: ((v70) => ($k0))(v33), f2: { tag: 2, f0: ((v71) => ($k0))(v33), f1: ((v72) => ($k0))(v33), f2: $k12, f3: { tag: 0, f0: ((v73) => ($k12))(v33) }, f4: { tag: 1, f0: html_counter$react(((v74) => ($k12))(v33), { tag: 0, f0: ((v75) => ($k12))(v33) }, html_counter$modify(v33, ((v76) => (v76 + 1n)))), f1: $k0 }, f5: { tag: 1, f0: ((v77) => ($k0))(v33), f1: ((v78) => ($k0))(v33), f2: { tag: 0, f0: "Increment" }, f3: $k0 } }, f3: { tag: 1, f0: ((v79) => ($k0))(v33), f1: ((v80) => ($k0))(v33), f2: { tag: 2, f0: ((v81) => ($k0))(v33), f1: ((v82) => ($k0))(v33), f2: $k12, f3: { tag: 0, f0: ((v83) => ($k12))(v33) }, f4: { tag: 1, f0: html_counter$react(((v84) => ($k12))(v33), { tag: 0, f0: ((v85) => ($k12))(v33) }, html_counter$set(v33, 0n)), f1: $k0 }, f5: { tag: 1, f0: ((v86) => ($k0))(v33), f1: ((v87) => ($k0))(v33), f2: { tag: 0, f0: "Reset" }, f3: $k0 } }, f3: $k0 } } } } } })));
 }
 // html_counter.tag
-function html_counter$tag(v32) {
-  return ui$html$tag_name(v32);
+function html_counter$tag(v30) {
+  return ui$html$tag_name(v30);
 }
 // html_counter.attribute
-function html_counter$attribute(v11, v12, v13) {
-  return ui$html$attr_name(((v14) => v11)(v12), ((v15) => v15)(v12), v13);
+function html_counter$attribute(v10, v12) {
+  return ui$html$attr_name(((v13) => v10)($E), v12);
 }
 // html_counter.event
-function html_counter$event(v0, v1, v2) {
-  return ui$html$event_name(((v3) => v0)(v1), ((v4) => v4)(v1), v2);
+function html_counter$event(v0, v2) {
+  return ui$html$event_name(((v3) => v0)($E), v2);
 }
 export { html_counter$counter as counter, html_counter$tag as tag, html_counter$attribute as attribute, html_counter$event as event };

@@ -155,7 +155,9 @@ where those apply, and add one whole-program rule:
    erased datatype, so no result can depend on an erased value. Bounds such
    as `_≤_` and `All`/`Any` witnesses that only proofs inspect vanish with
    those proofs; a `Dec` that code matches on stays. A program with foreign
-   bindings skips this rule, because foreign code may inspect anything.
+   bindings skips this rule, because foreign code may inspect anything, and
+   so does a program with an export whose type is not fully known, such as a
+   UI component behind a type alias, whose values a JavaScript runtime reads.
 
 On the Markdown renderer (`markdown.batch`) the rules together cut retired
 instructions by 33% on the CommonMark examples and by 50–61% on 7 KB pages,

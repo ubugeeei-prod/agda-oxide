@@ -1490,6 +1490,15 @@ let lift program =
   let definitions = List.map lift_definition program.definitions in
   { program with definitions = definitions @ List.rev !lifted }
 
+let rec unknown_in = function
+  | Ty_unknown -> true
+  | Ty_data (_, args) -> List.exists unknown_in args
+  | Ty_function (params, result) -> List.exists unknown_in (result :: params)
+  | Ty_closure (a, b) -> unknown_in a || unknown_in b
+  | Ty_natural | Ty_boolean | Ty_string | Ty_character | Ty_float | Ty_word
+  | Ty_variable _ ->
+      false
+
 let lower_once ?roots ~foreign ctx checked ~module_name =
   try
     if Check.Hir.rewriting_active checked then
@@ -1587,6 +1596,14 @@ let lower ?roots ?(foreign = no_foreign) checked ~module_name =
   match lower_once ?roots ~foreign first checked ~module_name with
   | Error _ as error -> error
   | Ok program when program.trusted <> [] -> Ok program
+  (* JavaScript may read any value an export returns or takes. When an
+     export's type is not fully known, as for a component behind a type
+     alias, its datatypes cannot be listed, so nothing more is erased. *)
+  | Ok program
+    when List.exists
+           (fun (export : export) -> unknown_in export.ty)
+           program.exports ->
+      Ok program
   | Ok program ->
       let exported = Hashtbl.create 16 in
       List.iter

@@ -46,5 +46,5 @@ export type Event =
   | { readonly tag: 3; readonly f0: Tag } /* focus */;
 export declare function counter(a0: unknown): unknown;
 export declare function tag(a0: Tag): string;
-export declare function attribute(a0: unknown, a1: unknown, a2: Attr): string;
-export declare function event(a0: unknown, a1: unknown, a2: Event): string;
+export declare function attribute(a0: unknown, a1: Attr): string;
+export declare function event(a0: unknown, a1: Event): string;

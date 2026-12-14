@@ -7,7 +7,12 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testMatch: ["playground/browser_test.js", "landing_test.js", "tutorial/browser_test.js"],
+      testMatch: [
+        "playground/browser_test.js",
+        "landing_test.js",
+        "tutorial/browser_test.js",
+        "agda_demo/browser_test.js",
+      ],
     },
     { name: "iphone", testMatch: "playground/iphone_test.js", use: devices["iPhone 15"] },
   ],

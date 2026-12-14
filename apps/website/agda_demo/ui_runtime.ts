@@ -22,11 +22,19 @@
 
 type Data = { readonly tag: number; readonly [field: string]: unknown };
 
+// The name functions take the value last; any arguments before it are
+// implicit arguments the backend kept, which the runtime passes as unknown.
 export interface Names {
-  tag(t: unknown): string;
-  attribute(a: unknown, b: unknown, attr: unknown): string;
-  event(a: unknown, b: unknown, event: unknown): string;
+  tag: (...args: never[]) => string;
+  attribute: (...args: never[]) => string;
+  event: (...args: never[]) => string;
 }
+
+const named = (f: (...args: never[]) => string, value: unknown): string =>
+  (f as (...args: unknown[]) => string)(
+    ...Array.from({ length: Math.max(0, f.length - 1) }, () => undefined),
+    value,
+  );
 
 // What the host lends the runtime for tasks: effects stay at the root.
 export interface Host {
@@ -267,10 +275,10 @@ export function mount(root: Element, component: unknown, names: Names, host: Hos
   };
 
   const element = (t: unknown, props: unknown, list: unknown): Element => {
-    const el = document.createElement(names.tag(t));
+    const el = document.createElement(named(names.tag, t));
     for (const prop of consItems(props)) {
       const p = prop as Data;
-      const attribute = names.attribute(undefined, undefined, last(p, 2));
+      const attribute = named(names.attribute, last(p, 2));
       bind(
         (v) => {
           // An input's value is its live property, not its default.
@@ -289,7 +297,7 @@ export function mount(root: Element, component: unknown, names: Names, host: Hos
     const own = new Map<string, (payload: unknown) => unknown>();
     for (const handler of items(list)) {
       const h = handler as Data;
-      const name = names.event(undefined, undefined, last(h, 2));
+      const name = named(names.event, last(h, 2));
       own.set(name, (x) => apply(last(h, 1), x));
       listen(name);
     }
