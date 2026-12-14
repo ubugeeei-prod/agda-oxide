@@ -408,3 +408,197 @@ _ = refl
 
 _ : read-digits 1 6 0 (0 ∷ 0 ∷ 1 ∷ 6 ∷ []) ≡ just 16
 _ = refl
+
+------------------------------------------------------------------------
+-- Header budgets
+
+-- `read_length` reads header lines through `header_line`, which charges
+-- each byte against one shared counter before reading it and fails when
+-- the counter reaches `header_limit` (8 KiB). A line ends with CRLF; a bare
+-- CR or LF and any byte other than TAB and 32 .. 126 are framing errors. An
+-- end of input is a clean framed boundary only before the first header
+-- byte. The field loop fails at 32 fields. The model reads the input as a
+-- list of byte codes and abstracts the parsing of one field.
+module Headers (limit : ℕ) where
+
+  data Line : Set where
+    -- The line's bytes in reverse, the counter after its CRLF, the input
+    -- after it.
+    line : List ℕ → ℕ → List ℕ → Line
+    clean-end : Line
+    failed : ℕ → Line
+
+  allowed : ℕ → Bool
+  allowed b = or (b ≡ᵇ 9) (and (31 <ᵇ b) (b <ᵇ 127))
+    where
+    or : Bool → Bool → Bool
+    or true c = true
+    or false c = c
+    and : Bool → Bool → Bool
+    and true c = c
+    and false c = false
+
+  choose : ∀ {A : Set} → Bool → A → A → A
+  choose true x y = x
+  choose false x y = y
+
+  mutual
+    collect : List ℕ → ℕ → List ℕ → Line
+    collect acc c input = choose (c ≡ᵇ limit) (failed c) (read-byte acc c input)
+
+    read-byte : List ℕ → ℕ → List ℕ → Line
+    read-byte acc c [] = choose (c ≡ᵇ 0) clean-end (failed c)
+    read-byte acc c (b ∷ rest) =
+      choose (b ≡ᵇ 13) (after-cr acc (suc c) rest)
+        (choose (b ≡ᵇ 10) (failed (suc c))
+          (choose (allowed b) (collect (b ∷ acc) (suc c) rest) (failed (suc c))))
+
+    -- After CR the next byte must be LF, charged like any other.
+    after-cr : List ℕ → ℕ → List ℕ → Line
+    after-cr acc c input = choose (c ≡ᵇ limit) (failed c) (lf acc c input)
+
+    lf : List ℕ → ℕ → List ℕ → Line
+    lf acc c [] = failed c
+    lf acc c (b ∷ rest) = choose (b ≡ᵇ 10) (line acc (suc c) rest) (failed (suc c))
+
+  data Field : Set where
+    content-length : ℕ → Field
+    content-type other malformed : Field
+
+  data Outcome : Set where
+    framed : ℕ → ℕ → Outcome
+    none : Outcome
+    error : ℕ → Outcome
+
+  -- The field loop with r = 32 - count fields left.
+  mutual
+    headers : (List ℕ → Field) → ℕ → Maybe ℕ → Bool → Line → Outcome
+    headers classify r length seen clean-end = none
+    headers classify r length seen (failed c) = error c
+    headers classify r length seen (line [] c rest) = finish length c
+    headers classify r length seen (line (b ∷ bs) c rest) =
+      another classify r c rest (b ∷ bs) length seen
+
+    -- An empty line ends the header: a frame needs a Content-Length.
+    finish : Maybe ℕ → ℕ → Outcome
+    finish (just n) c = framed n c
+    finish nothing c = error c
+
+    -- A field line: the 33rd is refused.
+    another : (List ℕ → Field) → ℕ → ℕ → List ℕ → List ℕ → Maybe ℕ → Bool → Outcome
+    another classify zero c rest bytes length seen = error c
+    another classify (suc r) c rest bytes length seen =
+      on-field classify r c rest (classify bytes) length seen
+
+    on-field : (List ℕ → Field) → ℕ → ℕ → List ℕ → Field → Maybe ℕ → Bool → Outcome
+    on-field classify r c rest (content-length n) nothing seen =
+      headers classify r (just n) seen (collect [] c rest)
+    on-field classify r c rest (content-length n) (just m) seen = error c
+    on-field classify r c rest content-type length false =
+      headers classify r length true (collect [] c rest)
+    on-field classify r c rest content-type length true = error c
+    on-field classify r c rest other length seen =
+      headers classify r length seen (collect [] c rest)
+    on-field classify r c rest malformed length seen = error c
+
+  read-length : (List ℕ → Field) → List ℕ → Outcome
+  read-length classify input = headers classify 32 nothing false (collect [] 0 input)
+
+  -- The counter never passes the limit: every outcome has consumed at most
+  -- `header_limit` bytes, whatever the input.
+  data Within : Line → Set where
+    line-within : ∀ {bs c rest} → c ≤ limit → Within (line bs c rest)
+    end-within : Within clean-end
+    failed-within : ∀ {c} → c ≤ limit → Within (failed c)
+
+  ≡ᵇ-false-< : ∀ m n → m ≤ n → (m ≡ᵇ n) ≡ false → suc m ≤ n
+  ≡ᵇ-false-< zero zero z≤n ()
+  ≡ᵇ-false-< zero (suc n) z≤n p = s≤s z≤n
+  ≡ᵇ-false-< (suc m) (suc n) (s≤s le) p = s≤s (≡ᵇ-false-< m n le p)
+
+  choose-within : ∀ b {x y} → (b ≡ true → Within x) → (b ≡ false → Within y) →
+    Within (choose b x y)
+  choose-within true t f = t refl
+  choose-within false t f = f refl
+
+  mutual
+    collect-within : ∀ acc c input → c ≤ limit → Within (collect acc c input)
+    collect-within acc c input le =
+      choose-within (c ≡ᵇ limit) (λ _ → failed-within le)
+        (λ below → read-within acc c input (≡ᵇ-false-< c limit le below))
+
+    read-within : ∀ acc c input → suc c ≤ limit → Within (read-byte acc c input)
+    read-within acc c [] lt =
+      choose-within (c ≡ᵇ 0) (λ _ → end-within) (λ _ → failed-within (≤-trans (≤-step (≤-refl c)) lt))
+    read-within acc c (b ∷ rest) lt =
+      choose-within (b ≡ᵇ 13) (λ _ → cr-within acc (suc c) rest lt)
+        (λ _ → choose-within (b ≡ᵇ 10) (λ _ → failed-within lt)
+          (λ _ → choose-within (allowed b) (λ _ → collect-within (b ∷ acc) (suc c) rest lt)
+            (λ _ → failed-within lt)))
+
+    cr-within : ∀ acc c input → c ≤ limit → Within (after-cr acc c input)
+    cr-within acc c input le =
+      choose-within (c ≡ᵇ limit) (λ _ → failed-within le)
+        (λ below → lf-within acc c input (≡ᵇ-false-< c limit le below))
+
+    lf-within : ∀ acc c input → suc c ≤ limit → Within (lf acc c input)
+    lf-within acc c [] lt = failed-within (≤-trans (≤-step (≤-refl c)) lt)
+    lf-within acc c (b ∷ rest) lt =
+      choose-within (b ≡ᵇ 10) (λ _ → line-within lt) (λ _ → failed-within lt)
+
+  data Consumed : Outcome → Set where
+    frame-within : ∀ {n c} → c ≤ limit → Consumed (framed n c)
+    none-within : Consumed none
+    error-within : ∀ {c} → c ≤ limit → Consumed (error c)
+
+  mutual
+    headers-within : ∀ classify r length seen l → Within l →
+      Consumed (headers classify r length seen l)
+    headers-within classify r length seen clean-end end-within = none-within
+    headers-within classify r length seen (failed c) (failed-within le) = error-within le
+    headers-within classify r (just n) seen (line [] c rest) (line-within le) = frame-within le
+    headers-within classify r nothing seen (line [] c rest) (line-within le) = error-within le
+    headers-within classify zero length seen (line (b ∷ bs) c rest) (line-within le) = error-within le
+    headers-within classify (suc r) length seen (line (b ∷ bs) c rest) (line-within le) =
+      field-within classify r c rest le (classify (b ∷ bs)) length seen
+
+    field-within : ∀ classify r c rest → c ≤ limit → ∀ f length seen →
+      Consumed (on-field classify r c rest f length seen)
+    field-within classify r c rest le (content-length n) nothing seen =
+      headers-within classify r (just n) seen _ (collect-within [] c rest le)
+    field-within classify r c rest le (content-length n) (just m) seen = error-within le
+    field-within classify r c rest le content-type length false =
+      headers-within classify r length true _ (collect-within [] c rest le)
+    field-within classify r c rest le content-type length true = error-within le
+    field-within classify r c rest le other length seen =
+      headers-within classify r length seen _ (collect-within [] c rest le)
+    field-within classify r c rest le malformed length seen = error-within le
+
+  read-length-within : ∀ classify input → Consumed (read-length classify input)
+  read-length-within classify input =
+    headers-within classify 32 nothing false (collect [] 0 input) (collect-within [] 0 input z≤n)
+
+  -- An end of input is a clean boundary before the first byte, and a
+  -- truncated header after any byte.
+  clean-before-any : (0 ≡ᵇ limit) ≡ false → collect [] 0 [] ≡ clean-end
+  clean-before-any p = cong (λ b → choose b (failed 0) clean-end) p
+
+  truncated-after : ∀ acc c → (suc c ≡ᵇ limit) ≡ false →
+    collect acc (suc c) [] ≡ failed (suc c)
+  truncated-after acc c p = cong (λ b → choose b (failed (suc c)) (failed (suc c))) p
+
+-- One field, then the blank line: "a\r\n\r\n" is five header bytes. It is
+-- read within an 8 KiB budget and refused within a 4-byte one.
+module Example = Headers 8192
+module Tight = Headers 4
+
+one-field : Example.read-length (λ _ → Example.content-length 5) (97 ∷ 13 ∷ 10 ∷ 13 ∷ 10 ∷ [])
+  ≡ Example.framed 5 5
+one-field = refl
+
+over-budget : Tight.read-length (λ _ → Tight.content-length 5) (97 ∷ 13 ∷ 10 ∷ 13 ∷ 10 ∷ [])
+  ≡ Tight.error 4
+over-budget = refl
+
+no-frame : Example.read-length (λ _ → Example.other) [] ≡ Example.none
+no-frame = refl

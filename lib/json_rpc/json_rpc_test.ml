@@ -54,6 +54,16 @@ let () =
         (String.sub (header 8193) 0 8192);
       fails_with "message header byte budget exhausted" (header 8193);
       fails_with "message header byte budget exhausted" (header 8194));
+  it "should admit 32 header fields and refuse the 33rd" (fun () ->
+      (* json_rpc.agda proves Headers.read-length-within: the field loop
+         stops at 32 fields, and no outcome reads past the byte budget. *)
+      let fields count =
+        List.init (count - 1) (fun index -> Printf.sprintf "X-%d: y\r\n" index)
+        @ [ "Content-Length: 1\r\n" ]
+      in
+      equal_string ~expected:"0" (Option.get (read (framed (fields 32) "0")));
+      fails_with "message header field budget exhausted"
+        (framed (fields 33) "0"));
   it "should read short fields after a long line without using stale bytes"
     (fun () ->
       List.iter
