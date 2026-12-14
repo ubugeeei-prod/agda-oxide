@@ -229,6 +229,23 @@ let () =
       Test.assert_eq ~expected:(0xdead_beef, 0x1234_5678)
         (Natural.low_word
            (Option.get (Natural.of_digits ~radix:16 "abcdef00deadbeef12345678"))));
+  it "should read digits by the radix and underscore rules" (fun () ->
+      (* natural.agda proves Numerals.loop-exact and the grammar lemmas:
+         radixes outside 2 .. 16 are refused, digits at or above the radix
+         are refused, a single underscore between digits is neutral, and the
+         bound refuses exactly the values that do not fit. *)
+      let read radix text = Natural.of_digits ~radix text in
+      Test.assert_eq ~expected:None (read 1 "0");
+      Test.assert_eq ~expected:None (read 17 "0");
+      Test.assert_eq ~expected:None (read 2 "2");
+      Test.assert_eq ~expected:None (read 10 "a");
+      Test.assert_eq ~expected:(Some (Natural.of_int 255)) (read 16 "fF");
+      Test.assert_eq ~expected:(Some (Natural.of_int 35)) (read 16 "2_3");
+      Test.assert_eq ~expected:(read 10 "1234") (read 10 "1_2_3_4");
+      Test.assert_eq ~expected:(read 2 "101") (read 2 "1_0_1");
+      List.iter
+        (fun text -> Test.assert_eq ~expected:None (read 10 text))
+        [ ""; "_"; "_1"; "1_"; "1__2"; "1_\x00" ]);
   it "should refuse results past the bound" (fun () ->
       let top =
         Option.get

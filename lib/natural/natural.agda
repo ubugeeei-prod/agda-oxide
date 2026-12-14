@@ -1653,3 +1653,207 @@ word-round-trip = Bytes.halves-round-trip 4
 -- of_int reads back every n below 2^64, max_int included.
 of-int-bytes : ∀ n → n < Bytes.pow 8 → Bytes.value (Bytes.of-int n) ≡ n
 of-int-bytes = Bytes.of-int-value
+
+------------------------------------------------------------------------
+-- of_digits
+
+-- `of_digits ~radix` over character codes. A digit is '0'..'9', 'A'..'F'
+-- or 'a'..'f', and anything else counts as 16, which no radix admits. An
+-- underscore directly after a digit is skipped, and the input must end
+-- after a digit. Each digit takes `mul value radix` and then `add … digit`.
+-- By `mul-published` and `add-published`, each refuses exactly when its
+-- result reaches 2^(8 · max_bytes); `checked` stands for that limit L.
+module Numerals where
+
+  open import Agda.Builtin.Nat using (_==_)
+
+  and : Bool → Bool → Bool
+  and true b = b
+  and false b = false
+
+  within : ℕ → ℕ → ℕ → Bool
+  within low high c = and (low <ᵇ suc c) (c <ᵇ suc high)
+
+  digit-of : ℕ → ℕ
+  digit-of c =
+    if within 48 57 c then c ∸ 48
+    else (if within 65 70 c then c ∸ 55
+    else (if within 97 102 c then c ∸ 87 else 16))
+
+  underscore : ℕ
+  underscore = 95
+
+  checked : ℕ → ℕ → Maybe ℕ
+  checked L w = if w <ᵇ L then just w else nothing
+
+  mutual
+    -- The loop with the bound, as natural.ml runs it.
+    loop : ℕ → ℕ → List ℕ → Bool → ℕ → Maybe ℕ
+    loop r L [] after v = if after then just v else nothing
+    loop r L (c ∷ cs) after v = skip-or-digit r L c cs v (and after (c == underscore))
+
+    skip-or-digit : ℕ → ℕ → ℕ → List ℕ → ℕ → Bool → Maybe ℕ
+    skip-or-digit r L c cs v true = loop r L cs false v
+    skip-or-digit r L c cs v false =
+      if digit-of c <ᵇ r then scaled r L cs (digit-of c) (checked L (v * r)) else nothing
+
+    scaled : ℕ → ℕ → List ℕ → ℕ → Maybe ℕ → Maybe ℕ
+    scaled r L cs n nothing = nothing
+    scaled r L cs n (just s) = added r L cs (checked L (s + n))
+
+    added : ℕ → ℕ → List ℕ → Maybe ℕ → Maybe ℕ
+    added r L cs nothing = nothing
+    added r L cs (just w) = loop r L cs true w
+
+  of-digits : ℕ → ℕ → List ℕ → Maybe ℕ
+  of-digits r L cs =
+    if r <ᵇ 2 then nothing else (if 16 <ᵇ r then nothing else loop r L cs false 0)
+
+  mutual
+    -- The same grammar and value with no bound.
+    parse : ℕ → List ℕ → Bool → ℕ → Maybe ℕ
+    parse r [] after v = if after then just v else nothing
+    parse r (c ∷ cs) after v = parse-step r c cs v (and after (c == underscore))
+
+    parse-step : ℕ → ℕ → List ℕ → ℕ → Bool → Maybe ℕ
+    parse-step r c cs v true = parse r cs false v
+    parse-step r c cs v false =
+      if digit-of c <ᵇ r then parse r cs true (v * r + digit-of c) else nothing
+
+  bound : ℕ → Maybe ℕ → Maybe ℕ
+  bound L nothing = nothing
+  bound L (just w) = checked L w
+
+  -- The accumulator only grows, for a radix of at least one.
+  ≤-*r : ∀ v r → 1 ≤ r → v ≤ v * r
+  ≤-*r v (suc r) p = ≤-trans (≡-≤′ (sym (+-identityʳ v)))
+    (≤-trans (+-monoʳ v z≤n) (≡-≤′ (sym (*-suc v r))))
+    where
+    ≡-≤′ : ∀ {m n} → m ≡ n → m ≤ n
+    ≡-≤′ {m} refl = ≤-refl m
+
+  data Grows (v : ℕ) : Maybe ℕ → Set where
+    none : Grows v nothing
+    some : ∀ {w} → v ≤ w → Grows v (just w)
+
+  mutual
+    parse-grows : ∀ r cs after v → 1 ≤ r → Grows v (parse r cs after v)
+    parse-grows r [] true v p = some (≤-refl v)
+    parse-grows r [] false v p = none
+    parse-grows r (c ∷ cs) after v p =
+      step-grows r c cs v p (and after (c == underscore))
+
+    step-grows : ∀ r c cs v → 1 ≤ r → ∀ b → Grows v (parse-step r c cs v b)
+    step-grows r c cs v p true = parse-grows r cs false v p
+    step-grows r c cs v p false =
+      decide (digit-of c <ᵇ r)
+        (λ ok → subst-grows (if-true ok)
+          (weaken (≤-trans (≤-*r v r p) (≤-+ʳ (v * r) (digit-of c)))
+            (parse-grows r cs true (v * r + digit-of c) p)))
+        (λ bad → subst-grows (if-false bad) none)
+      where
+      subst-grows : ∀ {m n} → m ≡ n → Grows v n → Grows v m
+      subst-grows refl g = g
+      weaken : ∀ {u m} → v ≤ u → Grows u m → Grows v m
+      weaken le none = none
+      weaken le (some p) = some (≤-trans le p)
+
+  <ᵇ-true′ : ∀ m n → (m <ᵇ n) ≡ true → m < n
+  <ᵇ-true′ zero (suc n) p = s≤s z≤n
+  <ᵇ-true′ (suc m) (suc n) p = s≤s (<ᵇ-true′ m n p)
+
+  <ᵇ-false′ : ∀ m n → (m <ᵇ n) ≡ false → n ≤ m
+  <ᵇ-false′ m zero p = z≤n
+  <ᵇ-false′ (suc m) (suc n) p = s≤s (<ᵇ-false′ m n p)
+
+  ≤-<ᵇ′ : ∀ {m n} → n ≤ m → (m <ᵇ n) ≡ false
+  ≤-<ᵇ′ {m} {zero} z≤n = refl
+  ≤-<ᵇ′ (s≤s p) = ≤-<ᵇ′ p
+
+  -- A result at or past the limit is refused.
+  past-bound : ∀ L {u} m → L ≤ u → Grows u m → bound L m ≡ nothing
+  past-bound L m le none = refl
+  past-bound L (just w) le (some p) = if-false (≤-<ᵇ′ (≤-trans le p))
+
+  -- The bound is exact: the bounded loop is the unbounded parse with its
+  -- result checked against the limit. A refusal from mul or add happens
+  -- exactly when the final value would reach the limit.
+  mutual
+    loop-exact : ∀ r L cs after v → 1 ≤ r → v < L →
+      loop r L cs after v ≡ bound L (parse r cs after v)
+    loop-exact r L [] true v p lt = sym (if-true (<ᵇ-true″ lt))
+      where
+      <ᵇ-true″ : ∀ {m n} → m < n → (m <ᵇ n) ≡ true
+      <ᵇ-true″ {zero} {suc n} (s≤s le) = refl
+      <ᵇ-true″ {suc m} {suc n} (s≤s le) = <ᵇ-true″ le
+    loop-exact r L [] false v p lt = refl
+    loop-exact r L (c ∷ cs) after v p lt =
+      step-exact r L c cs v p lt (and after (c == underscore))
+
+    step-exact : ∀ r L c cs v → 1 ≤ r → v < L → ∀ b →
+      skip-or-digit r L c cs v b ≡ bound L (parse-step r c cs v b)
+    step-exact r L c cs v p lt true = loop-exact r L cs false v p lt
+    step-exact r L c cs v p lt false =
+      decide (digit-of c <ᵇ r)
+        (λ ok → trans (if-true ok) (trans (digit-exact ok) (cong (bound L) (sym (if-true ok)))))
+        (λ bad → trans (if-false bad) (cong (bound L) (sym (if-false bad))))
+      where
+      n = digit-of c
+      digit-exact : (n <ᵇ r) ≡ true →
+        scaled r L cs n (checked L (v * r)) ≡ bound L (parse r cs true (v * r + n))
+      digit-exact ok =
+        decide (v * r <ᵇ L)
+          (λ s< → trans (cong (scaled r L cs n) (if-true s<))
+            (decide (v * r + n <ᵇ L)
+              (λ w< → trans (cong (added r L cs) (if-true w<))
+                (loop-exact r L cs true (v * r + n) p (<ᵇ-true′ _ _ w<)))
+              (λ w≥ → trans (cong (added r L cs) (if-false w≥))
+                (sym (past-bound L (parse r cs true (v * r + n)) (<ᵇ-false′ _ _ w≥)
+                  (parse-grows r cs true (v * r + n) p))))))
+          (λ s≥ → trans (cong (scaled r L cs n) (if-false s≥))
+            (sym (past-bound L (parse r cs true (v * r + n))
+              (≤-trans (<ᵇ-false′ _ _ s≥) (≤-+ʳ (v * r) n))
+              (parse-grows r cs true (v * r + n) p))))
+
+  -- The grammar: an empty input and a trailing underscore are refused, a
+  -- leading or doubled underscore is not a digit in any radix up to 16,
+  -- and an underscore between two digits does not change the value.
+  empty-refused : ∀ r v → parse r [] false v ≡ nothing
+  empty-refused r v = refl
+
+  underscore-not-digit : ∀ r → r ≤ 16 → (digit-of underscore <ᵇ r) ≡ false
+  underscore-not-digit r le = ≤-<ᵇ′ le
+
+  leading-underscore : ∀ r cs v → r ≤ 16 → parse r (underscore ∷ cs) false v ≡ nothing
+  leading-underscore r cs v le = if-false (underscore-not-digit r le)
+
+  doubled-underscore : ∀ r cs v → r ≤ 16 →
+    parse r (underscore ∷ underscore ∷ cs) true v ≡ nothing
+  doubled-underscore r cs v le = if-false (underscore-not-digit r le)
+
+  -- A digit reads the same after a digit or after a skipped underscore.
+  digit-any-state : ∀ r c cs v → (c == underscore) ≡ false →
+    parse r (c ∷ cs) true v ≡ parse r (c ∷ cs) false v
+  digit-any-state r c cs v not-sep = cong (parse-step r c cs v) not-sep
+
+  separator-neutral : ∀ r c cs v → (c == underscore) ≡ false →
+    parse r (underscore ∷ c ∷ cs) true v ≡ parse r (c ∷ cs) true v
+  separator-neutral r c cs v not-sep = sym (digit-any-state r c cs v not-sep)
+
+  -- With the radix check: radixes outside 2 .. 16 are refused.
+  radix-small : ∀ L cs → of-digits 1 L cs ≡ nothing
+  radix-small L cs = refl
+
+  radix-large : ∀ L cs → of-digits 17 L cs ≡ nothing
+  radix-large L cs = refl
+
+  -- "1_0" in radix 10 is ten; "f" in radix 16 is fifteen.
+  ten : of-digits 10 1000 (49 ∷ 95 ∷ 48 ∷ []) ≡ just 10
+  ten = refl
+
+  fifteen : of-digits 16 1000 (102 ∷ []) ≡ just 15
+  fifteen = refl
+
+  -- The limit: 1000 in radix 10 is refused with a limit of 1000.
+  at-limit : of-digits 10 1000 (49 ∷ 48 ∷ 48 ∷ 48 ∷ []) ≡ nothing
+  at-limit = refl
