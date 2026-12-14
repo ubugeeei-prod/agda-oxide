@@ -1,0 +1,150 @@
+/* The Agda editor page. The text layer holds one text node per visible line;
+   colour comes from ::highlight() rules, and selections and cursors live in
+   their own layer, so drawing them never lays the text out again. */
+.editor-page {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 15px/1.4 var(--font-ui);
+}
+.editor-header {
+  padding: 12px 20px 8px;
+  border-block-end: 1px solid var(--line);
+}
+.editor-header h1 {
+  margin: 0;
+  font: 600 20px/1.2 var(--font-ui);
+}
+.editor-header h1 span {
+  color: var(--muted);
+  font-weight: 400;
+}
+.editor-header p {
+  margin: 4px 0 8px;
+  color: var(--muted);
+}
+.editor-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.editor-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  height: calc(100vh - 110px);
+}
+.editor-problems {
+  overflow: auto;
+  padding: 8px 16px;
+  border-inline-start: 1px solid var(--line);
+  font-size: 13px;
+}
+.editor-problems h2 {
+  margin: 0 0 8px;
+  font: 600 13px/1.4 var(--font-ui);
+}
+.editor-problems ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.editor-problems li {
+  margin-block-end: 6px;
+  white-space: pre-wrap;
+  font-family: var(--font-code);
+}
+.editor-problems li.error {
+  color: var(--red);
+}
+
+.agx-editor {
+  position: relative;
+  overflow: hidden;
+  outline: none;
+  font: 14px/22px var(--font-code);
+  caret-color: transparent;
+}
+.agx-scroller {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  cursor: text;
+}
+.agx-spacer {
+  position: relative;
+  min-width: 100%;
+}
+.agx-gutter {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  float: left;
+  width: 64px;
+  height: 100%;
+  background: var(--surface);
+  color: var(--muted);
+  text-align: right;
+  user-select: none;
+}
+.agx-gutter > div {
+  position: absolute;
+  right: 12px;
+}
+.agx-lines,
+.agx-overlay {
+  position: absolute;
+  top: 0;
+  left: 72px;
+}
+.agx-line {
+  position: absolute;
+  left: 0;
+  height: 22px;
+  white-space: pre;
+}
+.agx-overlay {
+  pointer-events: none;
+}
+.agx-selection {
+  position: absolute;
+  height: 22px;
+  background: var(--selection);
+  mix-blend-mode: multiply;
+}
+.agx-cursor {
+  position: absolute;
+  width: 2px;
+  height: 22px;
+  background: var(--ink);
+}
+.agx-editor:not(:focus-within) .agx-cursor {
+  opacity: 0.4;
+}
+.agx-input {
+  position: absolute;
+  left: 72px;
+  width: 1px;
+  height: 22px;
+  opacity: 0;
+  resize: none;
+  border: 0;
+  padding: 0;
+}
+.agx-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+::highlight(agx-error) {
+  text-decoration: wavy underline var(--red);
+}
+::highlight(agx-warning) {
+  text-decoration: wavy underline var(--warning);
+}
+::highlight(agx-composition) {
+  text-decoration: underline;
+}

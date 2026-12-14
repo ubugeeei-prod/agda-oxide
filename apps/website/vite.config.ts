@@ -82,6 +82,10 @@ const pages = {
   playground: fileURLToPath(new URL("playground/index.html", import.meta.url)),
   // A counter written in Agda and compiled by ag2o build --target js.
   agdaDemo: fileURLToPath(new URL("agda_demo/index.html", import.meta.url)),
+  // An editor whose core is the Agda library ag2o-editor, beside the playground.
+  editor: fileURLToPath(new URL("editor/index.html", import.meta.url)),
+  // The same page hosts the Agda editor or Monaco for .x/bench/editor.
+  editorBench: fileURLToPath(new URL("editor/bench.html", import.meta.url)),
 };
 
 export default defineConfig({
@@ -98,10 +102,11 @@ export default defineConfig({
       "test-results/**",
       "public/design/**",
       "agda_demo/generated/**",
+      "editor/generated/**",
     ],
   },
   lint: {
-    ignorePatterns: ["agda_demo/generated/**"],
+    ignorePatterns: ["agda_demo/generated/**", "editor/generated/**"],
     options: { typeAware: true, typeCheck: true },
   },
   plugins: [

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Editor benchmark · agda-oxide</title>
+    <link rel="stylesheet" href="/design/agda-oxide/styles.css" />
+    <style>
+      body {
+        margin: 0;
+      }
+      #host {
+        width: 1000px;
+        height: 700px;
+        position: relative;
+      }
+    </style>
+  </head>
+  <body class="editor-page">
+    <!-- One editor per load, chosen by ?editor=agda or ?editor=monaco; the
+         harness in .x/bench/editor drives it through globalThis.bench. -->
+    <div id="host" aria-label="Benchmark editor"></div>
+    <script type="module" src="./src/bench.ts"></script>
+  </body>
+</html>

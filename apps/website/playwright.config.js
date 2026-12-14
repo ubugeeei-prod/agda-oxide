@@ -13,6 +13,7 @@ export default defineConfig({
         "docs/browser_test.js",
         "tutorial/browser_test.js",
         "agda_demo/browser_test.js",
+        "editor/browser_test.js",
       ],
     },
     { name: "iphone", testMatch: "playground/iphone_test.js", use: devices["iPhone 15"] },

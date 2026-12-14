@@ -329,6 +329,41 @@ the [benchmark history](../bench/history/2026_12_14_agda_editor_core/README.md):
 A 10,000-cursor edit takes 39–54 ms. A 1M-line file keeps 77 MB of break
 offsets, because naturals are `bigint`s.
 
+### First results against Monaco
+
+The page is [`apps/website/editor/`](../../apps/website/editor/README.md),
+beside the playground. Monaco stays in the playground. The
+[benchmark history](../bench/history/2026_12_14_agda_editor_core/README.md#against-monaco-in-chromium)
+has the full table, which
+[`browser_bench.mjs`](../bench/editor/browser_bench.mjs) produced in
+Chromium 159.
+
+- **10,000 cursors.** A keystroke takes 28–52 ms against Monaco's 119–312 ms.
+- **100 KB paste.** 8–13 ms against 12–133 ms.
+- **Opening 1M lines.** 199–216 ms against 381–390 ms.
+- **Heap after edits.** Lower on every input.
+- **Single keystrokes and scroll steps.** Both editors reach the next frame
+  (16.7 ms).
+- **Opening 10 MB.** About 450 ms against Monaco's 141–146 ms.
+- **Heap after opening large files.** Larger than Monaco's.
+
+The bundle is a fraction of Monaco's. The page's own chunk is 32 KB
+(10 KB gzipped), and the Agda core is 57 KB before minification. Monaco's
+chunk in the same build is 3.3 MB (847 KB gzipped).
+
+Both losses come from the representation of naturals and from measuring
+each chunk through a list of characters. They are the first targets for the
+backend.
+
+Before Monaco is replaced, the editor still needs:
+
+- hover, go to definition and completion;
+- the playground's input method for Agda's Unicode;
+- word-wise movement;
+- line wrapping;
+- a WebKit run (EditContext is absent there, so the textarea path needs a
+  test).
+
 ## Open questions
 
 - **Packed break offsets.** The break offsets of a buffer are a list of

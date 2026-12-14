@@ -59,6 +59,42 @@ compares with `_<ᵇ_` instead.
   representation for small naturals, as decision 1341 already proposes, or a
   Wasm GC array.
 
+## Against Monaco in Chromium
+
+[`browser_bench.mjs`](../../editor/browser_bench.mjs) loads
+`apps/website/editor/bench.html` with each editor, in a fresh page per
+input. Both editors use the same frame (1000 × 700 px), font, size (14 px)
+and line height (22 px). Monaco has no minimap and uses the playground's
+Agda tokenizer. The setup was Chromium 159 headless under Playwright 1.65,
+on the same loaded host (load average 18–33). Two runs gave the ranges
+below.
+
+| Input | Editor | Open | Keystroke median | Scroll step median / p95 | 100 KB paste | Keystroke at 10,000 cursors | Heap after open | Heap after edits |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `unify.agda` | Agda | 37–40 ms | 13–15 ms | 16.5–16.7 / 18.3 ms | 8–11 ms | 28–32 ms | 0.6 MB | 8.3 MB |
+| `unify.agda` | Monaco | 43–57 ms | 13–16 ms | 16.6–16.7 / 19–20 ms | 17–18 ms | 119–126 ms | 1.7–2.1 MB | 21–22 MB |
+| `eval.agda` | Agda | 37–40 ms | 13–15 ms | 16.7–16.8 / 19–20 ms | 11–12 ms | 35 ms | 0.7 MB | 8.6 MB |
+| `eval.agda` | Monaco | 40–51 ms | 13–15 ms | 16.6 / 19–20 ms | 17–18 ms | 133 ms | 2.3 MB | 22–24 MB |
+| 10 MB | Agda | 442–457 ms | 11–14 ms | 16.4–16.7 / 18–20 ms | 9–10 ms | 47–52 ms | 28.9 MB | 40.0 MB |
+| 10 MB | Monaco | 141–146 ms | 13 ms | 16.7–16.8 / 20–21 ms | 12–27 ms | 134–145 ms | 23.6–24.2 MB | 47 MB |
+| 1M lines | Agda | 199–216 ms | 10–13 ms | 16.5–16.7 / 18–20 ms | 12–13 ms | 46 ms | 45.4 MB | 58.6 MB |
+| 1M lines | Monaco | 381–390 ms | 13–16 ms | 16.7 / 23–30 ms | 125–133 ms | 311–312 ms | 27–28 MB | 105–106 MB |
+
+- **Keystroke and scroll** latencies end at the next frame, so both editors
+  sit at the 16.7 ms frame floor. Neither has a long task there; p95 is
+  where they differ.
+- **10,000 cursors.** A keystroke takes 28–52 ms here against 119–312 ms
+  for Monaco. The core performs one transaction in loops, and the view
+  draws only the visible cursors.
+- **Opening 10 MB** is 3× slower than Monaco, because each chunk is
+  converted to a list of characters to measure it. Opening 1M lines is
+  faster: the core keeps a few hundred bytes per chunk, where Monaco builds
+  a line structure that also trips its large-file mode (over 300K lines).
+- **Heap after opening** is larger for big files. The break offsets are
+  lists of `bigint`s, as the Node figures above show.
+- **Heap after edits** is smaller than Monaco's for every input. The
+  multi-cursor edit's undo entry shares the removed text with the tree.
+
 ## Backend observations
 
 - **Dead allocation from `with`.** A `with` on a constructor pattern

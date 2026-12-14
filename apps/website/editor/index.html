@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agda editor preview · agda-oxide</title>
+    <meta
+      name="description"
+      content="A code editor whose core is written in Agda and compiled by ag2o, beside the playground."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/design/agda-oxide/styles.css" />
+  </head>
+  <body class="editor-page">
+    <header class="editor-header">
+      <h1>Agda editor <span>preview</span></h1>
+      <p>
+        The text, selections and undo history of this editor are an Agda library,
+        <code>ag2o-editor</code>, compiled to JavaScript by ag2o. The
+        <a href="../playground/">playground</a> still uses Monaco.
+      </p>
+      <div class="editor-actions">
+        <button type="button" id="open-example">Example</button>
+        <button type="button" id="open-large">10 MB file</button>
+        <button type="button" id="open-lines">1M lines</button>
+        <span id="input-kind"></span>
+        <span id="check-status" role="status"></span>
+      </div>
+    </header>
+    <main class="editor-main">
+      <div id="editor" aria-label="Agda source"></div>
+      <section class="editor-problems" aria-labelledby="problems-title">
+        <h2 id="problems-title">Problems</h2>
+        <ul id="diagnostics"></ul>
+      </section>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
