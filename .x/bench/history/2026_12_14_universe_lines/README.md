@@ -39,3 +39,23 @@ contributes no file to the count.
 ag2o check --jobs 1 --diagnostics compact --include "$ROOT" \
   "$ROOT/Cubical/HITs/SmashProduct/Hexagon.agda"
 ```
+
+## Combined replay at aa9be853
+
+The 812 paths were rechecked with the implementation at `b6c5009c`.
+The same 127 direct and grouped checks as in the
+[previous replay](../2026_12_14_iterative_sets_sum/README.md) covered
+807 distinct inputs. Two more invocations checked CategorySolver's
+Solver and Reflection, then KcompPrelims and IterativeSets.Sum.
+The separate Hexagon run completed the inventory. Deduplication
+left exactly the paths in [checked.txt](checked.txt).
+
+Agda 2.8.0 also accepted Pentagon. The Git blob IDs for both inputs
+match the pinned upstream checkout. From that checkout, run
+
+```sh
+agda --no-libraries --safe --cubical --no-import-sorts \
+  -WnoUnsupportedIndexedMatch --guardedness -i . Cubical/HITs/SmashProduct/Hexagon.agda
+agda --no-libraries --safe --cubical --no-import-sorts \
+  -WnoUnsupportedIndexedMatch --guardedness -i . Cubical/HITs/SmashProduct/Pentagon.agda
+```
