@@ -77,6 +77,26 @@ path and the embedded source. Editors open them as read-only documents named
 name with the `.agda` suffix as the path. `Agda.Primitive` is provided by the
 kernel and has no source, so its names (`Set`, `Level`, `lsuc`) have no site.
 
+## Semantic highlighting
+
+Semantic tokens use the same recorded resolutions. `Check.navigation_highlights`
+gives each occurrence its kind, whether an embedded builtin module or the
+kernel declares it, and whether it is the name's own declaration, without
+printing any type. The language server combines these kinds with what lexing
+knows about every other token. The legend uses the protocol's standard types
+where one fits (`namespace`, `type`, `struct`, `enumMember`, `function`,
+`property`, `variable`, `keyword`, `operator`, `comment`, `string`,
+`number`, `macro`) and adds `postulate`, `primitive`, `sort`, `pragma`, and
+`hole`, which Agda's own highlighting tells apart. Clients that do not know
+an added type ignore it.
+
+The playground shows the lexical grammar until the checker has indexed the
+current revision. Names that were not resolved, such as those after the
+first error, keep the ink. The grammar does not guess kinds from spellings:
+in Agda a capitalised name need not be a type, and `refl` need not be a
+constructor. Only the universe names keep a lexical guess, which the
+semantic tokens correct.
+
 ## Evidence
 
 - `agda-oxide/semantics/elab/resolutions_test.ml` checks builtins (`Nat`,
@@ -89,6 +109,11 @@ kernel and has no source, so its names (`Set`, `Level`, `lsuc`) have no site.
   specification; `navigation_test.ml` compares the native lookup with it.
 
 ## Open questions
+
+- Dotted and inaccessible patterns, and unsolved metavariables other than
+  written holes, have no token of their own.
+- Semantic tokens are sent in full; `/delta` and `/range` are not
+  implemented.
 
 - Field names in `record { f = … }` expressions and prefix projections in
   clause heads, as `fst p = …`, are recorded. Postfix copattern heads
