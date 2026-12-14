@@ -52,9 +52,36 @@ pays one comparison per application outside those leaves.
 
 ## `Cubical.Algebra.Group.GroupPath`
 
-Both builds exhaust the default budget. The baseline retired 200.0 G
-instructions with a peak RSS of 682 MB. The candidate retired 189.5 G
-with a peak RSS of 1,445 MB. With `--max-steps 1000000000`, both the
+Both builds exhaust the default budget. The first pair of runs was made
+while eight other checks ran, and it recorded only the maximum resident
+set. In that pair the baseline retired 200.0 G instructions with 682 MB
+and the candidate 189.5 G with 1,445 MB. Two later interleaved pairs also
+recorded the peak memory footprint. Both pairs reach the same exhaustion:
+
+| Build | Instructions | Peak RSS (MB) | Peak footprint (MB) |
+| --- | ---: | ---: | ---: |
+| baseline | 190,898,261,232 | 1,515.6 | 1,522.5 |
+| candidate | 188,539,089,690 | 1,454.7 | 1,449.5 |
+| baseline | 188,818,606,523 | 1,526.6 | 1,521.5 |
+| candidate | 188,513,801,083 | 1,454.2 | 1,449.0 |
+
+In these pairs the candidate used 4.8% less memory than the baseline. The
+682 MB figure was therefore an artifact of the first measurement and not
+a property of the baseline. A probable cause is memory pressure
+from the other checks, which can shrink the resident set without changing
+the footprint. Lines 1–152 of the module, which stop before
+`uaCompGroupEquiv`, reached 1,165 MB with the baseline and 1,142 MB with
+the candidate. In the same interleaved runs the peak footprint of
+`Int.Properties` was 445.6 and 445.4 MB with the baseline and 447.8 and
+448.2 MB with the candidate. `AbGroup.Base` used 386.0 and 387.5 MB with
+the baseline and 387.2 and 386.6 MB with the candidate.
+
+The plans retain only references to existing tree and body terms. A
+`Demand_call` plan holds one node per mirrored tree node, plus an
+immutable branch array per split. Deferred cells are allocated per call
+and are reachable only from that call's frames.
+
+With `--max-steps 1000000000`, both the
 baseline (1.918 T instructions, 8.71 GB) and the ungated prototype
 (1.959 T, 8.39 GB) still exhausted the budget. The gated candidate was
 not rerun at that budget. A 25-second sample of the baseline during

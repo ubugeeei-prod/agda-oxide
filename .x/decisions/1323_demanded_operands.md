@@ -137,7 +137,10 @@ compare release builds of `caea863b` with and without this change.
   `Cubical.Algebra.AbGroup.Base`. Small owned fixtures pay a fixed
   1.5 M, or about 3%, for planning and the site scan.
 - `Cubical.Algebra.Group.GroupPath` still exhausts both the default
-  budget and a budget of 1,000,000,000 steps. A sample points at GC,
+  budget and a budget of 1,000,000,000 steps. In interleaved runs that
+  recorded the peak footprint, its peak memory was 4.8% lower than the
+  baseline's. An earlier reading of 682 MB for the baseline against
+  1,445 MB was a measurement artifact. A sample points at GC,
   unification trials, readback sharing and termination checking rather
   than discarded operands.
 - A differential covered 186 sampled Cubical modules, including four
