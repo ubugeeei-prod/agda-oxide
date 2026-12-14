@@ -97,8 +97,12 @@ the handoff's filter.
 
 ## Landing page
 
-`index.html` and `landing.css` port the handoff's brand page. The page has no
-script. Its lengths are the handoff's container units on an 8 : 5 canvas,
+[`site/landing.ts`](site/landing.ts) and `landing.css` port the handoff's brand
+page. Its words are Markdown in [`site/content/index.md`](site/content/index.md):
+the description, the name, the sentence and the two links. The build renders
+it with the documentation's generator into `index.html`, and `landing.ts`
+frames it with the sharing metadata, the masthead and the figure. The page
+has no script. Its lengths are the handoff's container units on an 8 : 5 canvas,
 limited by the window's height so the composition fits wide windows. Below
 56rem the name, the sentence, and the figure stack in that order. The red
 stone lies in soft light at opacity 0.7 over `#7c252b` and over the figure,

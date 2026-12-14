@@ -6,7 +6,8 @@
     "build": "vp build",
     "check": "vp check",
     "dev": "vp dev",
-    "preview": "vp preview"
+    "preview": "vp preview",
+    "unit": "vp test run"
   },
   "dependencies": {
     "@ag2o/brand": "workspace:*"

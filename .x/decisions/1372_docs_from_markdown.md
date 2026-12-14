@@ -54,6 +54,16 @@ pages can come from Markdown through a site generator written in Agda.
   the headings lose their generated anchors, which the hand-written lessons
   did not have.
 
+- The landing page's words are Markdown in `apps/site/content/index.md`:
+  the description, the heading, the tagline and a paragraph of the two
+  links, written as raw `<a class="read-link">` because the generator drops
+  Markdown links whose target it does not build. The site build writes its
+  source with the same generator, and `apps/site/landing.ts` frames it as
+  `layoutDocsPage` frames a documentation page: the sharing metadata, the
+  masthead, the engraving, and the links as the calls to action. The
+  `ui.core` server renderer has no tags for `figure`, `picture` or `source`
+  and no serializer to text, so the Markdown path fits better.
+
 ## Alternatives
 
 - Committing the built page sources and checking them with a Dune `diff`
@@ -75,10 +85,11 @@ pages can come from Markdown through a site generator written in Agda.
 - The tutorial's `dist/index.html`, built before and after moving its
   prose to Markdown, is equal by the same two comparisons; its assets are
   identical.
+- The landing page's `dist/index.html` is equal before and after by the same
+  two comparisons, and its assets are identical.
 - Compiling the generator takes about 3 s; generating the six pages takes
   about 1 s in the Vite build.
 
 ## Open questions
 
-- The playground's examples and the landing page are still written in
-  HTML and TypeScript.
+- The playground's example catalogue is still written in TypeScript.

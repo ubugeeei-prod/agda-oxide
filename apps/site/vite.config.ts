@@ -2,7 +2,9 @@ import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brandApp, brandPublic, designNotices } from "@ag2o/brand/site";
+import { writePages } from "@ag2o/docs/markdown_pages";
 import { defineConfig } from "vite-plus";
+import { layoutLandingPage } from "./landing";
 
 // The landing page at the site root, and the assembly of the one static site:
 // the brand's public files at the root, every other app's build in its own
@@ -13,12 +15,34 @@ const apps = ["docs", "tutorial", "playground", "editor", "agda_demo"] as const;
 const opam =
   process.env.OPAM_SWITCH_PREFIX ?? fileURLToPath(new URL("../../_opam/", import.meta.url));
 const monaco = new URL("../playground/node_modules/monaco-editor/", import.meta.url);
+const root = fileURLToPath(new URL(".", import.meta.url));
+const content = join(root, "content");
 
 export default defineConfig({
   ...brandApp(""),
-  root: fileURLToPath(new URL(".", import.meta.url)),
+  root,
+  test: { include: ["*_test.ts"] },
+  // The landing page's source is built from content/index.md.
+  fmt: { ignorePatterns: ["index.html"] },
   lint: { options: { typeAware: true, typeCheck: true } },
   plugins: [
+    {
+      name: "ag2o-landing-page",
+      async buildStart() {
+        await writePages(content, root);
+      },
+      configureServer(server) {
+        server.watcher.add(content);
+        server.watcher.on("all", (_, file) => {
+          if (!file.startsWith(content)) return;
+          void writePages(content, root).then(
+            () => server.ws.send({ type: "full-reload" }),
+            (error: unknown) => server.config.logger.error(String(error)),
+          );
+        });
+      },
+      transformIndexHtml: { order: "pre", handler: layoutLandingPage },
+    },
     {
       name: "ag2o-site-assembly",
       apply: "build",
