@@ -554,6 +554,9 @@ and constructor_operands =
       operand_notations : (Core.term Lazy.t list * Mixfix.notation) list;
       operand_erasing : int;
       operand_compile_time : int;
+      (* The instances in scope, for a candidate with an instance
+         argument. *)
+      operand_instances : scoped_instance list;
     }
   (* A lambda with clauses that matches on an argument of a type still to
      be found waits here as well, as Agda postpones it. *)

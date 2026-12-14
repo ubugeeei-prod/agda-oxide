@@ -2247,14 +2247,17 @@ let postpone_constructor e ctx token ~head ids arguments expected =
     not
       (List.for_all
          (fun arg -> Option.is_none arg.Operators.arg_checker)
-         arguments
-      && List.for_all no_instance_arguments ids)
+         arguments)
   then
     Session.fail e token
       "ambiguous constructor: the expected type is not yet known";
+  (* A candidate with an instance argument searches the instances of the
+     written scope when it is chosen, so keep that scope as for operands. *)
+  let searches = not (List.for_all no_instance_arguments ids) in
   let operands =
     match (head, arguments) with
-    | Session.Direct_constructor use, [] -> Session.Bare_constructor use
+    | Session.Direct_constructor use, [] when not searches ->
+        Session.Bare_constructor use
     | _ ->
         Session.Written_constructor
           {
@@ -2275,6 +2278,7 @@ let postpone_constructor e ctx token ~head ids arguments expected =
             operand_notations = e.field_notations;
             operand_erasing = e.erasing;
             operand_compile_time = e.compile_time;
+            operand_instances = e.scoped_instances;
           }
   in
   Core.set_origin e.core token;

@@ -3946,6 +3946,7 @@ and resolve_written_constructor e obligation =
               operand_notations;
               operand_erasing;
               operand_compile_time;
+              operand_instances;
             } ->
             let arguments =
               List.map
@@ -3960,13 +3961,15 @@ and resolve_written_constructor e obligation =
                   })
                 operands
             in
-            let scope, fixities, notations, erasing, compile_time =
+            let scope, fixities, notations, erasing, compile_time, instances =
               ( e.Session.scope,
                 e.fixities,
                 e.field_notations,
                 e.erasing,
-                e.compile_time )
+                e.compile_time,
+                e.scoped_instances )
             in
+            e.scoped_instances <- operand_instances;
             e.scope <- operand_scope;
             e.fixities <- operand_fixities;
             e.field_notations <- operand_notations;
@@ -3985,7 +3988,8 @@ and resolve_written_constructor e obligation =
                 e.fixities <- fixities;
                 e.field_notations <- notations;
                 e.erasing <- erasing;
-                e.compile_time <- compile_time)
+                e.compile_time <- compile_time;
+                e.scoped_instances <- instances)
       in
       Core.set_origin e.core token;
       match

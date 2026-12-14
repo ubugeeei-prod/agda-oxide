@@ -41,6 +41,34 @@ test = lift (%s)
         "!=<";
       rejects ~bare:true (source "λ p → p") "!=<";
       rejects ~bare:true (source "λ p → _") "unsolved metavariable");
+  it "should postpone an overloaded constructor with an instance argument"
+    (fun () ->
+      (* One candidate takes an instance argument. Inside the lambda the
+         expected type is still unknown, and the goal decides it later. *)
+      let source carrier body =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+data A : Set where
+  c : A → A
+  z : A
+data Ok : Set where
+  instance ok : Ok
+data B : Set where
+  c : ⦃ _ : Ok ⦄ → B → B
+  z : B
+cong : {X Y : Set} (f : X → Y) {x y : X} → x ≡ y → f x ≡ f y
+cong f refl = refl
+test : (x : %s) → c x ≡ c x
+test x = cong (λ v → %s) refl
+|}
+          carrier body
+      in
+      accepts ~bare:true (source "A" "c v");
+      accepts ~bare:true (source "B" "c v");
+      rejects ~bare:true (source "A" "c (c v)") "!=< c x";
+      rejects ~bare:true (source "B" "c (c v)") "!=< c ok x");
   it "should insert hidden arguments once a blocked result type unfolds"
     (fun () ->
       let source ?(use = "Sem fun") code =
