@@ -7,6 +7,9 @@ also work under a repository path.
 
 The Japanese [Agda tutorial](https://ag2o.dev/tutorial/) puts four editing
 exercises beside a Monaco editor connected to the playground's Wasm worker.
+It shares the documentation's folio, `public/design/agda-oxide/folio.css`:
+the lessons are the frontispiece's contents, and each lesson links to its
+neighbours by their headings.
 Each exercise starts with an error. The lesson explains what to change and
 the checker reports the result as the reader edits. Lesson links can be
 bookmarked, and edits survive switching lessons until the page is reloaded.

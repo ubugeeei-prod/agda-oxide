@@ -1,43 +1,13 @@
-.tutorial-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 4rem;
-  padding: 0.65rem clamp(1rem, 4.5vw, 4.5rem);
-  color: #fffaf0;
-  background: var(--red);
-}
+/* The tutorial on the shared folio (design/agda-oxide/folio.css, after
+   styles.css): the lessons in the frontispiece's contents, and on the
+   paper the title, the lesson beside the editor, and the previous and
+   next lessons. Headings and menus are EB Garamond with a Mincho for
+   Japanese; code is IBM Plex Mono. */
 
-.tutorial-header .wordmark {
-  font:
-    550 2rem/1 Archivo,
-    sans-serif;
-  letter-spacing: -0.06em;
-}
-
-.tutorial-header nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem 1.4rem;
-  font-size: 0.86rem;
-}
-
-.tutorial-header a:focus-visible {
-  outline-color: #fffaf0;
-}
-
-body {
-  background: #f6f4ed;
-}
-
-.tutorial {
-  max-width: 99rem;
-  margin-inline: auto;
-  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4.5vw, 4.5rem) 4rem;
-  color: var(--ink);
-  font-family: Archivo, "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+/* Lining figures: an old-style 0 reads as a letter beside kana. */
+.tutorial-page {
+  font-variant-numeric: lining-nums proportional-nums;
+  line-break: strict;
 }
 
 .tutorial h1,
@@ -48,50 +18,35 @@ body {
 }
 
 .tutorial h1 {
-  color: var(--red);
-  font-size: clamp(2rem, 4.4vw, 4rem);
-  font-weight: 620;
-  line-height: 1.2;
-}
-
-.steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin-block: 1.25rem 1.75rem;
-  border-bottom: 1px solid #c6beb0;
-}
-
-.steps a {
-  padding: 0.55rem 0.15rem 0.7rem;
-  border-bottom: 2px solid transparent;
-  font-size: 0.95rem;
-  white-space: nowrap;
-}
-
-.steps a[aria-current="step"] {
-  border-color: var(--red);
-  color: var(--red);
-  font-weight: 650;
+  margin: 0.5rem 0 clamp(1.5rem, 3vw, 2.5rem);
+  font-size: clamp(2.375rem, 4.2vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 
 .tutorial-layout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: start;
-  gap: clamp(1.5rem, 4vw, 4.5rem);
+  gap: clamp(1.5rem, 3.5vw, 4rem);
 }
 
 .lesson {
   min-width: 0;
-  padding-block: 0.5rem;
-  line-height: 1.85;
+  line-height: 1.8;
 }
 
 .lesson h2 {
   color: var(--red);
-  font-size: clamp(1.38rem, 2.4vw, 2.35rem);
-  line-height: 1.4;
+  font-size: clamp(1.5rem, 2.3vw, 2rem);
+  font-weight: 400;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.lesson h2:focus {
+  outline: none;
 }
 
 .lesson p {
@@ -99,26 +54,29 @@ body {
 }
 
 .lesson code {
-  font: 0.9em/1.65 var(--font-code);
-  color: #573035;
-  background: #ebe6d9;
+  font: 0.8em/1.6 var(--font-code);
   overflow-wrap: anywhere;
 }
 
+.lesson strong {
+  font-weight: 600;
+}
+
+/* The exercise: a hairline and a red label, no box. */
 .exercise {
-  margin-top: 1.4rem;
-  padding: 0.8rem 1rem;
-  border-inline-start: 3px solid var(--red);
-  background: #ece6d8;
+  margin-top: 1.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
 }
 
 .exercise h3 {
   color: var(--red);
-  font-size: 0.92rem;
+  font-size: 1.0625rem;
+  font-weight: 400;
 }
 
 .exercise p {
-  margin-top: 0.35rem;
+  margin-top: 0.3rem;
 }
 
 .lesson details {
@@ -126,68 +84,48 @@ body {
 }
 
 .lesson details details {
-  padding-inline-start: 0.75rem;
-}
-
-.lesson summary,
-.lesson details a {
-  color: var(--red);
+  padding-inline-start: 1rem;
 }
 
 .lesson summary {
+  width: fit-content;
+  color: var(--red);
   cursor: pointer;
 }
 
 .lesson details a {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
-.lesson pre {
-  overflow: auto;
-  padding: 0.75rem;
-  background: #ebe6d9;
-}
-
-.lesson-navigation {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
-
-.lesson-navigation a {
-  padding: 0.25rem 0.75rem;
-  border: 1px solid #c6beb0;
   color: var(--red);
-  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgb(124 37 43 / 45%);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
 
-#next-step {
-  margin-inline-start: auto;
+.lesson .pager {
+  margin-top: 2.5rem;
 }
 
+/* The editor's panel: hairline rules and quiet text buttons on the paper. */
 .workbench-panel {
   position: sticky;
   top: 1rem;
   min-width: 0;
-  border: 1px solid #c6beb0;
-  background: #ece8dd;
+  border-block: 1px solid var(--line);
 }
 
 .editor-header,
 .symbols,
 .feedback {
-  padding-inline: 1rem;
+  padding-inline: 0;
 }
 
 .editor-header,
 .symbols {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding-block: 0.5rem;
-  border-bottom: 1px solid #c6beb0;
+  gap: 0.5rem 1rem;
+  padding-block: 0.45rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .editor-header {
@@ -197,30 +135,45 @@ body {
 
 .editor-header h2,
 .feedback h3 {
-  font-size: 0.9rem;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
 }
 
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.25rem 1rem;
 }
 
-.controls button,
-.symbols button {
-  padding: 0.3rem 0.55rem;
-  border: 1px solid #bdb3a4;
+.controls button {
+  padding: 0.2rem 0;
   color: var(--red);
-  font-size: 0.83rem;
+  font-size: 1rem;
+}
+
+.controls button:hover:not(:disabled) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
 .symbols {
-  border-top: 1px solid #c6beb0;
+  border-top: 1px solid var(--line);
 }
 
 .symbols button {
-  min-width: 2rem;
-  font-family: var(--font-code);
+  min-width: 2.25rem;
+  min-height: 2rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1px;
+  color: var(--red);
+  font: 1rem var(--font-code);
+}
+
+.symbols button:hover {
+  background: var(--hover);
 }
 
 #editor {
@@ -237,15 +190,15 @@ body {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.4rem 1rem;
-  padding-block: 0.85rem;
+  padding-block: 0.75rem;
 }
 
 #check-status {
-  font-size: 0.9rem;
+  font-size: 1.0625rem;
 }
 
 #check-status[data-state="checked"] {
-  color: #28523b;
+  color: var(--success);
 }
 
 #check-status[data-state="error"],
@@ -272,12 +225,13 @@ body {
 
 #diagnostics li {
   margin-block: 0.35rem;
-  font-size: 0.86rem;
+  font: 0.8125rem/1.6 var(--font-code);
   overflow-wrap: anywhere;
 }
 
 #diagnostics button {
   padding: 0;
+  color: var(--red);
   text-align: left;
   white-space: pre-wrap;
 }
@@ -293,10 +247,5 @@ body {
 
   .workbench-panel {
     position: static;
-  }
-
-  .steps {
-    gap: 0 1rem;
-    margin-bottom: 1rem;
   }
 }

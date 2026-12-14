@@ -80,7 +80,7 @@ test("copies a block's commands without prompts or output", async ({ page, conte
   const session = page.getByRole("button", { name: "Copy the commands" });
   await session.click();
   await expect(page.getByRole("button", { name: "Copied" })).toHaveText("Copied");
-  await expect(page.getByRole("status")).toHaveText("Copied to the clipboard");
+  await expect(page.locator("[aria-live=polite]")).toHaveText("Copied to the clipboard");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "ag2o run --nat 0,2,7 cases.agda\nag2o build --nat -o cases cases.agda\n./cases 0,2,7",
   );

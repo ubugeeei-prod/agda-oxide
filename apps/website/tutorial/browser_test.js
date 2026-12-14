@@ -39,10 +39,10 @@ test("checks all four tutorial edits with the browser's Agda worker", async ({ p
     await page.keyboard.insertText(text);
     await expect(status).toHaveText("型チェック成功");
     await expect(diagnostics).toBeHidden();
-    if (index < edits.length - 1) await page.getByRole("link", { name: "次へ →" }).click();
+    if (index < edits.length - 1) await page.getByRole("link", { name: /^次へ / }).click();
   }
 
-  await page.getByRole("link", { name: "← 前へ" }).click();
+  await page.getByRole("link", { name: "前へ 渡した件数が戻り値の型になる" }).click();
   await expect(status).toHaveText("型チェック成功");
   await page.getByRole("button", { name: "初期コードに戻す" }).click();
   await expect(status).toHaveText("型エラーがあります");
@@ -99,4 +99,34 @@ test("draws a themed diagnostic hover above the editor content", async ({ page }
   });
   await expect(hover).toBeVisible();
   await expect(hover).toHaveCSS("background-color", "rgb(244, 243, 238)");
+});
+
+test("names the neighbouring lessons and copies the worked answer", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("tutorial/#length");
+  await expect(page.locator(".folio")).toHaveText("3 / 4");
+  const steps = page.getByRole("navigation", { name: "チュートリアルのステップ" });
+  await expect(steps.locator('[aria-current="step"]')).toHaveText("戻り値の長さ");
+  const pager = page.getByRole("navigation", { name: "前後のステップ" });
+  await expect(pager.getByRole("link")).toHaveText([
+    "前へ 先頭を取るには 1 件いる",
+    "次へ 先頭に入る値まで確かめる",
+  ]);
+  await pager.getByRole("link", { name: /^次へ/ }).click();
+  await expect(page).toHaveURL(/#equality$/);
+  await expect(page.locator(".folio")).toHaveText("4 / 4");
+  await expect(pager.getByRole("link")).toHaveCount(1);
+
+  await page.getByText("もう一問：2 番目の値を取る").click();
+  await page.getByText("解答例").click();
+  const answer = page.locator("pre code.language-agda");
+  // The answer alone does not check, so it keeps the lexical colours.
+  await expect(answer.locator(".tok-operator").first()).toHaveText(":");
+  await expect(answer.locator(".tok-operator").first()).toHaveCSS("color", "rgb(107, 94, 78)");
+  await page.getByRole("button", { name: "Agda のコードをコピー" }).click();
+  await expect(page.getByRole("button", { name: "コピーしました" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    await answer.evaluate((code) => code.textContent),
+  );
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^second : /);
 });

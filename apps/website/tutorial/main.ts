@@ -5,6 +5,7 @@ import {
   type NavigationReply,
   type NavigationRequest,
 } from "../playground/src/checker";
+import { addCopyButtons } from "../playground/src/code_copy";
 import { createAgdaEditor } from "../playground/src/editor";
 import fillReadings from "./fill_readings.agda?raw";
 import firstFilled from "./first_filled.agda?raw";
@@ -98,9 +99,15 @@ editor.model.onDidChangeContent(checker.documentChanged);
 const stepLinks = document.querySelectorAll<HTMLAnchorElement>(".steps a");
 const previous = element<HTMLAnchorElement>("#previous-step");
 const next = element<HTMLAnchorElement>("#next-step");
+const folio = element("#lesson-folio");
+// Each neighbour link names the lesson it opens by the lesson's heading.
 function setLink(link: HTMLAnchorElement, target: (typeof lessons)[number] | undefined) {
   link.hidden = target === undefined;
-  if (target) link.href = `#${target.id}`;
+  if (!target) return;
+  link.href = `#${target.id}`;
+  element(`#${link.id} .pager-title`).textContent = element(
+    `[data-lesson="${target.id}"] h2`,
+  ).textContent;
 }
 
 function showLesson(focus: boolean) {
@@ -114,6 +121,7 @@ function showLesson(focus: boolean) {
   }
   setLink(previous, lessons[current - 1]);
   setLink(next, lessons[current + 1]);
+  folio.textContent = `${current + 1} / ${lessons.length}`;
   if (focus) element(`[data-lesson="${id}"] h2`).focus();
 }
 
@@ -135,3 +143,12 @@ element("#reset").addEventListener("click", () => editor.replaceSource(lessons[c
 for (const button of document.querySelectorAll<HTMLButtonElement>(".symbols button")) {
   button.addEventListener("click", () => editor.insertSymbol(button.textContent.trim()));
 }
+
+addCopyButtons(element(".lesson"), {
+  copy: "コピー",
+  copied: "コピーしました",
+  failed: "コピーできませんでした",
+  announceCopied: "クリップボードにコピーしました",
+  announceFailed: "コピーできませんでした",
+  label: (language) => (language === "agda" ? "Agda のコードをコピー" : "コードをコピー"),
+});

@@ -67,6 +67,21 @@ stone-slab material.
   "Copied" and announces it in a status region. A block with prompts or
   output carries its bare commands in `data-copy`, derived at build time,
   so the copy has neither.
+- The Japanese tutorial はじめての Agda shares the folio: the same
+  frontispiece with its four lessons as the contents, the slab sheet with a
+  folio number ("3 / 4") and no label above the title, the lesson beside
+  the editor on the paper, and previous and next links that name the
+  neighbouring lessons by their headings. Japanese falls back from
+  EB Garamond to a system Mincho (Hiragino Mincho ProN, Yu Mincho, Noto
+  Serif JP) with no new font download, and the tutorial uses lining
+  figures, because an old-style 0 reads as a letter beside kana. Its worked
+  answer is an Agda block coloured at build time with a copy button.
+- The frame's rules shared by both live in
+  `public/design/agda-oxide/folio.css`, after `styles.css`; `docs/docs.css`
+  and `tutorial/tutorial.css` keep only their own. The copy buttons are
+  `playground/src/code_copy.ts`, beside `code_html.ts`, with each page's
+  words; they announce through a polite live region rather than a second
+  `status` role.
 - The Agda colouring keeps one language server session per build process,
   shared by pages transformed concurrently, because the server accepts one
   `initialize`.
@@ -76,6 +91,8 @@ stone-slab material.
 - Unit tests: `docs/shell_code_test.ts` (tokens, continuation, sessions,
   copy text, escaping, palette) and `docs/layout_test.ts` (page list, old
   anchors, frame, neighbours).
+- The tutorial's browser test also checks the folio number, the current
+  lesson, the named neighbours, and copying the coloured worked answer.
 - Browser tests: `docs/browser_test.js` follows every next link, checks the
   current page, the sections list, the old anchors, shell colours, copying
   by pointer and keyboard against the clipboard, and 320 px layouts.

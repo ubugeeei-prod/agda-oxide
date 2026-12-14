@@ -109,6 +109,7 @@ export function layoutDocsPage(html: string, index: number) {
     `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />`,
     `<link rel="preload" href="/design/agda-oxide/assets/fonts/eb-garamond-roman-variable.woff2" as="font" type="font/woff2" crossorigin />`,
     `<link rel="stylesheet" href="/design/agda-oxide/styles.css" />`,
+    `<link rel="stylesheet" href="/design/agda-oxide/folio.css" />`,
     `<link rel="stylesheet" href="/docs/docs.css" />`,
     `<script type="module" src="/docs/docs.ts"></script>`,
   ];

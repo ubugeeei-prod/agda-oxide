@@ -6,24 +6,47 @@
     <meta name="description" content="ブラウザでコードを直しながら学ぶ、日本語の Agda 入門。" />
     <title>はじめての Agda — Ag2O</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      href="/design/agda-oxide/assets/fonts/eb-garamond-roman-variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/design/agda-oxide/styles.css" />
+    <link rel="stylesheet" href="/design/agda-oxide/folio.css" />
   </head>
-  <body data-texture="off">
-    <header class="tutorial-header">
-      <a class="wordmark" href="../" aria-label="Ag2O ホーム">Ag2O</a>
-      <nav aria-label="プロジェクト">
+  <body class="tutorial-page">
+    <a class="skip-link" href="#content">本文へ移動</a>
+    <header class="frontispiece">
+      <a class="folio-wordmark" href="../" aria-label="Ag2O ホーム"
+        >Ag<span class="formula-index">2</span>O</a
+      >
+      <p class="frontispiece-tagline">OxCaml で書かれた<br />Agda ツールチェーン</p>
+      <nav class="contents steps" aria-label="チュートリアルのステップ">
+        <p class="margin-label">レッスン</p>
+        <ol>
+          <li><a href="#patterns" aria-current="step">場合分け</a></li>
+          <li><a href="#nonempty">空でない列</a></li>
+          <li><a href="#length">戻り値の長さ</a></li>
+          <li><a href="#equality">等式の証明</a></li>
+        </ol>
+      </nav>
+      <figure class="frontispiece-figure">
+        <picture>
+          <source type="image/webp" srcset="/images/euclid_figure.webp" />
+          <img src="/images/euclid_figure.png" width="480" height="1040" alt="" />
+        </picture>
+      </figure>
+      <nav class="project" aria-label="プロジェクト">
         <a href="../docs/">ドキュメント</a>
         <a href="../playground/">Playground</a>
+        <a href="https://github.com/ubugeeei-prod/agda-oxide">GitHub</a>
       </nav>
     </header>
-    <main class="tutorial">
+    <main class="sheet tutorial" id="content">
+      <p class="folio" id="lesson-folio">1 / 4</p>
       <h1>はじめての Agda</h1>
-      <nav class="steps" aria-label="チュートリアルのステップ">
-        <a href="#patterns" aria-current="step">1. 場合分け</a>
-        <a href="#nonempty">2. 空でない列</a>
-        <a href="#length">3. 戻り値の長さ</a>
-        <a href="#equality">4. 等式の証明</a>
-      </nav>
       <div class="tutorial-layout">
         <div class="lesson">
           <section data-lesson="patterns">
@@ -143,7 +166,7 @@
               </p>
               <details>
                 <summary>解答例</summary>
-                <pre><code>second : {n : Nat} → Readings (suc (suc n)) → Nat
+                <pre><code class="language-agda">second : {n : Nat} → Readings (suc (suc n)) → Nat
 second (cons _ (cons value _)) = value
 
 second-example : second (cons 12 (cons 27 nil)) ≡ 27
@@ -176,9 +199,14 @@ second-example = refl</code></pre>
               </ul>
             </details>
           </section>
-          <nav class="lesson-navigation" aria-label="前後のステップ">
-            <a id="previous-step" hidden>← 前へ</a>
-            <a id="next-step" href="#nonempty">次へ →</a>
+          <nav class="pager" aria-label="前後のステップ">
+            <a id="previous-step" class="pager-previous" rel="prev" hidden
+              ><span class="pager-label">前へ</span> <span class="pager-title"></span
+            ></a>
+            <a id="next-step" class="pager-next" rel="next" href="#nonempty"
+              ><span class="pager-label">次へ</span>
+              <span class="pager-title">先頭を取るには 1 件いる</span></a
+            >
           </nav>
         </div>
         <section class="workbench-panel" aria-labelledby="editor-title">
