@@ -974,6 +974,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
         match name with
         | "Suspense" -> boundary markup tag "suspense" attributes children
         | "ErrorBoundary" -> boundary markup tag "catch" attributes children
+        | "For" -> keyed markup tag attributes children
         | _ when name.[0] >= 'A' && name.[0] <= 'Z' ->
             component markup tag attributes children
         | _ -> element markup tag name attributes children)
@@ -1055,6 +1056,40 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
         Session.fail e tag
           ("<" ^ written
          ^ "> needs exactly one child element: wrap several in one element")
+  (* [<For each={s} key={f} by={eq}>{g}</For>] is [for (eq) (f) (s) (g)]:
+     a list keyed by [f], whose keys [eq] decides, with [g] rendering an
+     item. *)
+  and keyed markup tag attributes children =
+    let value name =
+      match
+        List.filter
+          (fun ({ attribute; _ } : Parse.markup_attribute) ->
+            spelling attribute = name)
+          attributes
+      with
+      | [ { value = Parse.Html_braced value; _ } ] -> braced value
+      | _ ->
+          Session.fail e tag
+            "<For> takes each={…}, key={…} and by={…}, once each"
+    in
+    if
+      List.exists
+        (fun ({ attribute; _ } : Parse.markup_attribute) ->
+          not (List.mem (spelling attribute) [ "each"; "key"; "by" ]))
+        attributes
+    then
+      Session.fail e tag "<For> takes each={…}, key={…} and by={…}, once each";
+    let item =
+      match Option.map flatten children with
+      | Some [ ({ node = Parse.Html_splice body; _ } as child) ] ->
+          spliced child body
+      | _ ->
+          Session.fail e tag
+            "<For> takes one child, the function {λ item → …} that renders an \
+             item"
+    in
+    call markup.Parse.markup_first "for"
+      [ value "by"; value "key"; value "each"; item ]
   (* [<C a={x} b="s"/>] is [nested (C (x) "s")], with the values in the
      order they are written. *)
   and component markup tag attributes children =

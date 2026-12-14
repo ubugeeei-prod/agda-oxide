@@ -14,6 +14,7 @@ describes the architecture.
 | `ui.core` | The typed core: cells, signals, actions, tasks, server functions, components and views |
 | `ui.core_examples` | The components of the design notes and their first renders, checked by both checkers |
 | `ui.ssr` | The first render, server pages, and hydration |
+| `ui.keyed` | Keyed reconciliation of a list view, and the proof that a kept key keeps its node |
 | `ui.generation` | Generations of asynchronous work, boundary commits, and submissions |
 | `ui.optimistic` | Optimistic layers: replay, folding, rejection and rebasing |
 | `ui.dom` | The untyped DOM and structural patches |
@@ -62,6 +63,12 @@ so `async (debounce 200 (observe query)) search` needs both boundaries, as
 the `search` example shows. The markup of
 [decision 1352](../../../.x/decisions/1352_html_syntax.md) elaborates
 `onInput={set query}` to that `react`.
+
+`for eq key s f` is a list view keyed by `key`, whose keys `eq` decides. When
+the list changes, `ui.keyed.reconcile` gives each item whose key was shown
+before that key's node, and `keeps-nodes` proves that every key present in
+both the old and the new list keeps its node. The markup
+`<For each={s} key={key} by={eq}>{f}</For>` elaborates to it.
 
 `ui.core` uses `--erasure`, so a module that imports it needs the flag too:
 Agda treats `--erasure` as infective. The fault and kind indices of signals,

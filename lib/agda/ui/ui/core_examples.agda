@@ -8,10 +8,11 @@ module ui.core_examples where
 open import prelude.list using (List; []; _∷_)
 open import prelude.logic using (⊤; tt)
 open import prelude.nat using (ℕ; zero; suc; _*_)
-open import prelude.string using (String; _++ˢ_; from-list; show-ℕ)
+open import prelude.string using (String; _++ˢ_; _≟ˢ_; from-list; show-ℕ)
 open import ui.availability using (ready; mayWait; never; mayFail; server; client)
 open import ui.html using
-  ( flow; div; p; h1; button; section; main; a; input; class; href; placeholder
+  ( flow; div; p; h1; button; section; main; a; input; ul; li; class; href
+  ; placeholder
   ; click; input-event
   )
   renaming (value to input-value)
@@ -27,7 +28,7 @@ open import ui.core Backend using
   ( Task; done; fetch; _>>=_; _>>_; return; signal; query; Remote; expose; UI
   ; Signal; observe; constant; computed; _<$>_; async; set; modify; call-remote
   ; optimistic; call; on; react; debounce; attr; View; text; show; element
-  ; void; suspense; catch; island; []; _∷_; Component; ClientView
+  ; void; suspense; catch; island; for; []; _∷_; Component; ClientView
   )
 
 open import prelude.equality using (_≡_; refl)
@@ -116,6 +117,20 @@ search = do
       ∷ catch (element p [] [] (text "Search failed." ∷ []))
           (suspense (element p [] [] (text "Searching…" ∷ []))
             (element p [] [] (text "Results: " ∷ show results ∷ [])))
+      ∷ []))
+
+------------------------------------------------------------------------
+-- A keyed list
+
+-- Each todo is keyed by its text, so a todo keeps its node when others
+-- are added, removed or moved (`ui.keyed.keeps-nodes`).
+todos : ClientView
+todos = do
+  items ← signal ("milk" ∷ "eggs" ∷ [])
+  return
+    (element ul [] []
+      ( for _≟ˢ_ (λ item → item) (observe items)
+          (λ item → element li [] [] (show (constant item) ∷ []))
       ∷ []))
 
 ------------------------------------------------------------------------

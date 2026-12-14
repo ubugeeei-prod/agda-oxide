@@ -67,6 +67,7 @@ and the data parameter `R` omitted:
 | `catch` | `{p} fallback content` |
 | `island` | `{p} component` |
 | `nested` | `{p} component` |
+| `for` | `{p q} {A K} eq key signal item` |
 | `Children.[]` | none |
 | `Children._∷_` | `{p q} view children` |
 
@@ -78,3 +79,8 @@ and the data parameter `R` omitted:
 Pinned Agda 2.8.0 checks every module of `lib/agda/ui`. Ag2O checks the same
 modules, the website demos, and the `html_syntax` cases, whose desugaring is
 unchanged.
+
+The keyed list `for` came after this record. It keeps its decision of
+equality `eq` and its key function at run time, because reconciliation needs
+both.
+

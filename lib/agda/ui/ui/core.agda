@@ -28,6 +28,7 @@ module ui.core (Backend : Set) where
 
 open import Agda.Primitive using (lsuc; lzero) renaming (_⊔_ to _⊔ˡ_)
 open import prelude.bool using (Bool)
+open import prelude.decidable using (DecEq)
 open import prelude.list using (List)
 open import prelude.logic using (⊤)
 open import prelude.nat using (ℕ)
@@ -268,6 +269,10 @@ data View R where
     View R p ε k
   -- A child component, set up when its parent mounts.
   nested : ∀ {p} {@0 ε k} → Client R (View R p ε k) → View R p ε k
+  -- A list keyed by a decidable key. When the list changes, an item whose
+  -- key was shown before keeps its node (`ui.keyed.keeps-nodes`).
+  for : ∀ {p q} {@0 ε φ k} {A K : Set} → DecEq K → (A → K) → Signal R p ε (List A) →
+    (A → View R q φ k) → View R (p ⊔ q) (ε ∪ φ) k
 
 data Children R where
   [] : ∀ {@0 k} → Children R ready never k

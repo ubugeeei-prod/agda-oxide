@@ -274,3 +274,14 @@ A block that a splice of another block holds keeps its layout. The safe
 formatter model in `fmt.agda` covers sources without markup only, because
 markup indentation can insert blanks.
 
+## Amended: keyed lists
+
+`<For each={s} key={f} by={eq}>{g}</For>` elaborates to `for (eq) (f) (s) (g)`,
+the keyed list view of `ui.core`. It takes exactly these three braced
+attributes and one splice child, the function that renders an item. Anything
+else is reported at the tag. The name `for` is resolved in scope like the
+others. The item function usually returns a nested
+`html⟦ … ⟧`. `ui.keyed.keeps-nodes` proves that a key present in both the
+old and the new list keeps its node. The accept case `todos.agda` and the
+reject case `for_without_key.agda` cover the syntax.
+

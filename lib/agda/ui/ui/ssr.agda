@@ -29,7 +29,7 @@ open import ui.html using (Kind; tag-name; attr-name; encode)
 open import ui.core Backend using
   ( Prog; return; step; Op; new-cell; read-backend; await-task; Signal
   ; observe; constant; map; combine; async; View; text; show; element; void
-  ; switch; each; suspense; catch; island; nested; Children; Props; Prop; attr; []; _∷_
+  ; switch; each; suspense; catch; island; nested; for; Children; Props; Prop; attr; []; _∷_
   ; Component; Client; Server; Task
   )
 
@@ -111,6 +111,14 @@ render (switch {p} {q} {r} c a b) =
   pick (value β) = choose β a b
   pick waiting = choose true a b
 render (each {p} {q} s f) =
+  map-avail (p ⊔ q) (λ { (_ , ns) → ns })
+    (both p q (current s) (items f (list (status p (current s)))))
+  where
+  list : ∀ {A} → Status (List A) → List A
+  list (value xs) = xs
+  list waiting = []
+-- A keyed list renders its items in order, as `each` does.
+render (for {p} {q} _ _ s f) =
   map-avail (p ⊔ q) (λ { (_ , ns) → ns })
     (both p q (current s) (items f (list (status p (current s)))))
   where
