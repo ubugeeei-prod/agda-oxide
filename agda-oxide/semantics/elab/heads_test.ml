@@ -2497,7 +2497,8 @@ Family = (ℓ : Level) → SSet ℓ
         "!=<";
       rejects ~bare:true ~options:omega (import ^ small) "!=<";
       rejects ~bare:true ~options:"{-# OPTIONS --omega-in-omega --prop #-}\n"
-        (import ^ "NotAProp : Propω\nNotAProp = Setω\n") "!=<";
+        (import ^ "NotAProp : Propω\nNotAProp = Setω\n")
+        "!=<";
       rejects ~bare:true ~options:"{-# OPTIONS --omega-in-omega --safe #-}\n"
         (import ^ big) "SafeFlagPragma";
       accepts ~bare:true
