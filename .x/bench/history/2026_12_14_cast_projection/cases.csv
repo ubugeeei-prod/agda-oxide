@@ -1,0 +1,16 @@
+case,agda,baseline,reference,cached,native,projection
+first,0,1,0,0,0,0
+functions,0,1,0,0,0,0
+simple,0,0,0,0,0,0
+neutral,42,1,1,1,1,1
+payload,42,1,1,1,1,1
+second,42,1,1,1,1,1
+unknown,42,1,1,1,1,1
+wrong,42,1,1,1,1,1
+branch,42,1,1,1,1,1
+whole,42,1,1,1,1,1
+swapped,0,1,0,0,0,0
+changed,42,1,1,1,1,1
+hit,0,1,0,0,0,0
+hitbad,42,1,1,1,1,1
+hitpoint,0,1,0,0,0,0

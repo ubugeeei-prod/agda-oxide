@@ -1,0 +1,6 @@
+build,mode,status,wall_s,user_s,rss_bytes,instructions
+candidate,reference,0,6.04,5.92,499122176,57280862240
+baseline,reference,1,6.08,5.98,465027072,57588729728
+candidate,cached,0,6.01,5.91,463929344,57610551459
+candidate,native,0,6.02,5.91,464306176,57620427671
+candidate,projection,0,6.34,6.15,449691648,58323289190

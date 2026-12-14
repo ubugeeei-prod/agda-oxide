@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Cast projection](history/2026_12_14_cast_projection/README.md) checks Cubical.Experiments.HoTT-UF. The repeated control used 0.67% more instructions.
+
 [Rewriting defaults](history/2026_12_14_cart_cube/README.md) add cart-cube to the inventory. Median peak RSS grew by 264 KiB on the default control.
 
 [Polarity saturation](history/2026_12_14_polarity_saturation/README.md) brings 21 more logrel-mltt modules within the default budget. The control retired 2.04% fewer instructions.

@@ -5359,6 +5359,85 @@ and constructor_argument st id spine =
   in
   match spine with Term.EApp argument :: _ -> concrete 8 argument | _ -> false
 
+(* The trX clause for a cast of transported reflexivity moves the
+   input in the starting fiber and then along the corrected index.
+   A direct field of a fixed parameterless datatype is unchanged by
+   both moves. Never expose the rest of the record or the proof. *)
+and project_identity_cast st fn prefix con family motive arg projection =
+  let data = (Term.constructor_info st con).Term.datatype in
+  let info = Term.datatype_info st data in
+  let cast () =
+    match identity_split st data fn with
+    | Some
+        ( n,
+          x,
+          _,
+          Term.Pi
+            ( b,
+              Term.App (Term.Var 3, Term.Var 2),
+              Term.App (Term.Var 4, Term.Var 2) ),
+          _,
+          Term.Bind (Term.Body (Term.Var 0)) ) ->
+        n = prefix + 3 && x = n - 2 && not (b.Term.erased || b.irrelevant)
+    | _ -> false
+  in
+  let fixed_parameters () =
+    let #(size, line) = open_record_line st family in
+    match line with
+    | Term.VDef (d, [ Term.EApp _; Term.EApp x; Term.EApp a; Term.EApp l ])
+      when d = data ->
+        not
+          (mentions_parent st size l || mentions_parent st size a
+         || mentions_parent st size x)
+    | _ -> false
+  in
+  let constant = function
+    | Term.EApp (Term.VDef (ty, [])) when ty >= 0 -> (
+        let d = Term.global st ty in
+        match (d.Term.definition, d.type_value) with
+        | ( Term.Datatype
+              { parameters = 0; indices = 0; record = false; defined = true; _ },
+            Term.VSort (Term.VUniverse _) ) ->
+            not d.sealed
+        | _ -> false)
+    | _ -> false
+  in
+  let direct head params =
+    match (Term.global st head).Term.definition with
+    | Term.Datatype entry
+      when entry.Term.defined && entry.record && entry.eta
+           && Array.length entry.transport_parameters > 0
+           && Array.length entry.projections > 0
+           && entry.projections.(0) = projection
+           && entry.parameters <= 32
+           && List.compare_length_with params entry.parameters = 0
+           && List.for_all (function Term.EApp _ -> true | _ -> false) params
+      -> (
+        match entry.transport_parameters.(0) with
+        | Term.Type_parameter pos when pos >= 0 && pos < entry.parameters ->
+            constant (List.nth params (entry.parameters - pos - 1))
+        | _ -> false)
+    | _ -> false
+  in
+  if
+    info.defined && (not info.record) && info.indices = 1 && info.parameters = 3
+    && (not (Term.global st data).Term.sealed)
+    && (not (Term.global st con).Term.sealed)
+    && Array.length info.constructors = 1
+    && info.constructors.(0) = con
+    && identity_family st data con
+    && cast () && fixed_parameters ()
+  then
+    let #(_, record) = open_record_line st motive in
+    match record with
+    | Term.VDef (head, params)
+      when head >= 0
+           && (not (Term.global st head).Term.sealed)
+           && direct head params ->
+        This (project st arg 0 projection)
+    | _ -> Null
+  else Null
+
 and project st record field projection =
   match record with
   | Term.VField_transport (id, spine)
@@ -5424,6 +5503,41 @@ and project st record field projection =
       | Term.VBlocked (id, spine, blocker) -> (
           let mapped =
             match spine with
+            | Term.EApp arg
+              :: Term.EApp
+                   (Term.VDef
+                     ( transport,
+                       [
+                         Term.EApp (Term.VCon (con, []));
+                         Term.EApp face;
+                         Term.EApp family;
+                         Term.EApp _;
+                       ] ))
+              :: Term.EApp _ :: Term.EApp _
+              :: Term.EApp motive
+              :: prefix
+              when blocker = Term.rigid && id >= 0 && field = 0
+                   && transport >= 0
+                   && transport = st.faces.transport
+                   && (match (Term.global st transport).Term.definition with
+                      | Term.Primitive (Term.Kan (Term.Transport, names)) ->
+                          path_transport_ready st names
+                      | _ -> false)
+                   && st.operand_capture = None
+                   && (not (rewriting_active st))
+                   && List.compare_length_with prefix 32 <= 0
+                   && List.for_all
+                        (function Term.EApp _ -> true | _ -> false)
+                        prefix
+                   && interval_endpoint st (force st face)
+                      = Some Term.Interval_zero ->
+                Term.enter st;
+                let result =
+                  project_identity_cast st id (List.length prefix) con family
+                    motive arg projection
+                in
+                st.depth <- st.depth - 1;
+                result
             | [
              Term.EApp
                (Term.VDef

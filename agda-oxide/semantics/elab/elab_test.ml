@@ -1554,6 +1554,125 @@ f $ a = no zero|}
 test = refl
 |})
         "!=<");
+  it "should project a fixed field after casting along transported reflexivity"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let prelude =
+        {|
+module Demo where
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Cubical.Path using () renaming (_≡_ to Path)
+open import Agda.Primitive.Cubical using (I; i0; primTransp)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+toEq : {A : Set} {x y : A} → Path x y → x ≡ y
+toEq {x = x} p = primTransp (λ i → x ≡ p i) i0 refl
+move : {A : Set} (P : A → Set) {x y : A} → x ≡ y → P x → P y
+move P refl b = b
+|}
+      in
+      let accept body =
+        Source_cases.accepts ~bare:true ~options (prelude ^ body)
+      in
+      let reject body =
+        Source_cases.rejects ~bare:true ~options (prelude ^ body) "!=<"
+      in
+      accept
+        {|
+data Circle : Set where
+  base : Circle
+  loop : Path base base
+test : {A : Set} {x y : A} (p : Path x y) (P : A → Circle → Set) (u : Σ Circle (P x))
+     → fst (move (λ z → Σ Circle (P z)) (toEq p) u) ≡ fst u
+test p P u = refl
+|};
+      reject
+        {|
+data Circle : Set where
+  base : Circle
+  loop : Path base base
+test : {A : Set} {x y : A} (p : Path x y) (P : A → Circle → Set) (u : Σ Circle (P x))
+     → fst (move (λ z → Σ Circle (P z)) (toEq p) u) ≡ base
+test p P u = refl
+|};
+      accept
+        {|
+data Circle : Set where
+  base : Circle
+  loop : Path base base
+test : {A : Set} {x y : A} (p : Path x y) (i : I)
+     → fst (move (λ z → Σ Circle (λ _ → Nat)) (toEq p) (loop i , zero)) ≡ loop i
+test p i = refl
+|};
+      accept
+        {|
+test : {A : Set} {x y : A} (p : Path x y) (P : A → Nat → Set) (u : Σ Nat (P x))
+     → fst (move (λ z → Σ Nat (P z)) (toEq p) u) ≡ fst u
+test p P u = refl
+|};
+      accept
+        {|
+test : {f g : Nat → Nat} (p : Path f g) (n : Nat)
+     → fst (move (λ h → Σ Nat (λ k → h k ≡ f n)) (toEq p) (n , refl)) ≡ n
+test p n = refl
+|};
+      accept
+        {|
+record R (X Y : Set) : Set where
+  field get : Y
+open R using (get)
+test : {A : Set} {x y : A} (p : Path x y) (P : A → Set) (u : R (P x) Nat)
+     → get (move (λ z → R (P z) Nat) (toEq p) u) ≡ get u
+test p P u = refl
+|};
+      reject
+        {|
+test : {A : Set} {x y : A} (p : Path x y) (P : A → Nat → Set) (u : Σ Nat (P x))
+     → fst (move (λ z → Σ Nat (P z)) (toEq p) u) ≡ suc (fst u)
+test p P u = refl
+|};
+      reject
+        {|
+test : {A : Set} {x y : A} (p : x ≡ y) (P : A → Nat → Set) (u : Σ Nat (P x))
+     → fst (move (λ z → Σ Nat (P z)) p u) ≡ fst u
+test p P u = refl
+|};
+      reject
+        {|
+test : {A : Set} {x y : A} (p : Path x y) (q : x ≡ x) (P : A → Nat → Set) (u : Σ Nat (P x))
+     → fst (move (λ z → Σ Nat (P z)) {x} {y} (primTransp (λ i → x ≡ p i) i0 q) u) ≡ fst u
+test p q P u = refl
+|};
+      reject
+        {|
+test : {A B : Set} {x y : A} (p : Path x y) (u : Σ Nat (λ _ → B))
+     → snd (move (λ z → Σ Nat (λ _ → B)) (toEq p) u) ≡ snd u
+test p u = refl
+|};
+      reject
+        {|
+test : {A B : Set} {x y : A} (p : Path x y) (u : Σ B (λ _ → Nat))
+     → fst (move (λ z → Σ B (λ _ → Nat)) (toEq p) u) ≡ fst u
+test p u = refl
+|};
+      reject
+        {|
+record R (X Y : Set) : Set where
+  field get : Y
+open R using (get)
+test : {A B : Set} {x y : A} (p : Path x y) (u : R Nat B)
+     → get (move (λ z → R Nat B) (toEq p) u) ≡ get u
+test p u = refl
+|};
+      reject
+        {|
+twist : {A : Set} (f : (X : Set) → X → X) (P : A → Set) {x y : A} → x ≡ y → P x → P y
+twist f P refl b = f _ b
+test : {A : Set} {x y : A} (p : Path x y) (P : A → Nat → Set) (u : Σ Nat (P x))
+       (f : (X : Set) → X → X) → fst (twist f (λ z → Σ Nat (P z)) (toEq p) u) ≡ fst u
+test p P u f = refl
+|});
+
   it "should observe constructor tags through indexed transport" (fun () ->
       let source =
         {|{-# OPTIONS --cubical --safe #-}
