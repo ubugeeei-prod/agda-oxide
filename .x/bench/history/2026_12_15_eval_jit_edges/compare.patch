@@ -1,0 +1,238 @@
+diff --git a/agda-oxide/bin/eval_trial.ml b/agda-oxide/bin/eval_trial.ml
+index 2536750..bf3f0dd 100644
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -1,8 +1,20 @@
+ (* Single-worker experiment in a disposable checker, outside the installed CLI. *)
+ open Term
+ module Batch = Eval_jit.Batch
++module Edge = Eval_jit.Edge
+
+-type Term.sample += Seen of int * value option * int | Live of int * Eval_jit.t
++let edge_limit =
++  int_of_string (Option.value ~default:"512" (Sys.getenv_opt "EDGE_LIMIT"))
++
++type group = {
++  sites : (int * Eval_jit.t * Edge.profile option) array;
++  mutable remaining : int;
++}
++
++type Term.sample +=
++  | Seen of int * value option * int
++  | Pilot of int * Eval_jit.t * Edge.profile option * group
++  | Live of int * Eval_jit.t * Eval_jit.t * Batch.code option
+
+ let window = Eval.observation_window
+ let max_sites = 32
+@@ -140,26 +152,66 @@ let choose : _ @ portable =
+   let plans = List.rev !plans in
+   Printf.eprintf "selected %d fuel %d solved %d metas %d\n%!" !accepted st.fuel
+     st.solved st.meta_count;
+-  if plans <> [] && mode <> "observe" then (
+-    if mode <> "plan" then (
+-      let source =
+-        Option.get
+-          (Batch.emit (Iarray.of_list (List.map (fun (_, _, p) -> p) plans)))
++  if plans <> [] && mode <> "observe" then
++    let sites =
++      Array.of_list
++        (List.map
++           (fun (meta, _, p) -> (meta, p, Edge.create ~limit:edge_limit p))
++           plans)
++    in
++    let group = { sites; remaining = 65536 } in
++    Array.iteri
++      (fun i (meta, p, profile) ->
++        st.samples.(meta) <-
++          Some
++            (if mode = "plan" then Live (i, p, p, None)
++             else Pilot (i, p, profile, group)))
++      sites
++
++let install : _ @ portable =
++ fun st group ->
++  let before = instructions () in
++  let plans =
++    Iarray.init (Array.length group.sites) (fun i ->
++        let id, plan, profile = group.sites.(i) in
++        match profile with
++        | None -> plan
++        | Some sample -> (
++            let c = Edge.count sample in
++            let chosen =
++              Edge.select sample ~windows:1 ~saving_per_hit:1 ~extra_per_miss:1
++                ~setup:0
++            in
++            Printf.eprintf "edges %d %d %d %d %d %d %d %d %d %d %d %d %b\n%!" id
++              (Edge.misses sample) (Edge.repeated sample) (c Read Identity)
++              (c Read Capture) (c Read Other) (c Extend Identity)
++              (c Extend Capture) (c Extend Other) (c Call Identity)
++              (c Call Capture) (c Call Other) (Option.is_some chosen);
++            match chosen with None -> plan | Some (p, _) -> p))
++  in
++  let batch =
++    if mode = "edge" || mode = "survey" then None
++    else
++      let source = Option.get (Batch.emit plans) in
++      let prepared = instructions () in
++      load source;
++      let product = Option.get (Atomic.get Eval.product) in
++      Printf.eprintf "generated %d %d %d\n%!" (String.length source)
++        (prepared - before)
++        (instructions () - prepared);
++      Some product
++  in
++  Array.iteri
++    (fun index (meta, base, _) ->
++      let code =
++        Option.map (fun product -> Iarray.get product.Eval.code index) batch
+       in
+-      Printf.eprintf "source %d %s\n%!" (String.length source)
+-        (Digest.to_hex (Digest.string source));
+-      load source);
+-    List.iteri
+-      (fun index (meta, count, p) ->
+-        Printf.eprintf "site %d %d %d %s\n" index meta count
+-          (match Eval_jit.rule p with
+-          | Apply -> "slot"
+-          | Neutral -> "neutral"
+-          | Transport -> "transport");
+-        st.samples.(meta) <- Some (Live (index, p)))
+-      plans)
++      st.samples.(meta) <-
++        Some (Live (index, base, Iarray.get plans index, code)))
++    group.sites;
++  Printf.eprintf "installed %d %d\n%!" st.fuel (instructions () - before)
+
+-let verify st id env count index plan code =
++let verify st id env count index base plan code =
+   let sample = Atomic.fetch_and_add (Iarray.get verified index) 1 in
+   let fresh () =
+     let copy = Term.fork st ~fuel:st.fuel in
+@@ -177,7 +229,8 @@ let verify st id env count index plan code =
+   in
+   let expected = trial (fun s -> Eval.ordinary_slice s id env [] count) in
+   if
+-    expected <> trial (fun s -> Eval_jit.interpret plan s env)
++    expected <> trial (fun s -> Eval_jit.interpret base s env)
++    || expected <> trial (fun s -> Eval_jit.interpret plan s env)
+     || expected <> trial (fun s -> Batch.run plan code s env)
+   then failwith (Printf.sprintf "mismatch at slot %d" index);
+   let loop kind f =
+@@ -196,18 +249,27 @@ let verify st id env count index plan code =
+       (Gc.allocated_bytes () -. bytes)
+       (st.fuel - s.fuel)
+   in
+-  let generic () =
+-    loop "ordinary" (fun s -> Eval.ordinary_slice s id env [] count)
+-  in
++  let plan_run () = loop "plan" (fun s -> Eval_jit.interpret base s env) in
++  let edge_run () = loop "edge" (fun s -> Eval_jit.interpret plan s env) in
+   let native () = loop "native" (fun s -> Batch.run plan code s env) in
+   if sample = 0 then (
+-    generic ();
++    plan_run ();
++    edge_run ();
+     native ())
+   else (
+     native ();
+-    generic ());
++    edge_run ();
++    plan_run ());
+   Atomic.incr checked
+
++let account index answer =
++  (match answer with
++  | Null -> Atomic.incr misses
++  | This _ ->
++      Atomic.incr hits;
++      Atomic.incr (Iarray.get per_site index));
++  answer
++
+ let observe : _ @ portable =
+  fun st id env count ->
+   if st.events < 0 then Null
+@@ -228,26 +290,26 @@ let observe : _ @ portable =
+     Null)
+   else
+     match st.samples.(id) with
+-    | Some (Live (index, plan)) ->
++    | Some (Pilot (i, base, profile, group)) ->
++        (match profile with
++        | None -> ()
++        | Some p -> ignore (Edge.record p st env));
++        group.remaining <- group.remaining - 1;
++        if group.remaining = 0 then install st group;
++        account i (Eval_jit.interpret base st env)
++    | Some (Live (index, base, plan, code)) ->
+         let answer =
+-          if mode = "plan" then Eval_jit.interpret plan st env
+-          else
+-            let code =
+-              Iarray.get (Option.get (Atomic.get Eval.product)).code index
+-            in
+-            if
+-              mode = "verify"
+-              && Atomic.get (Iarray.get verified index) < 2
+-              && Eval_jit.valid plan st ~arity:count
+-            then verify st id env count index plan code;
+-            Batch.run plan code st env
++          match code with
++          | None -> Eval_jit.interpret plan st env
++          | Some code ->
++              if
++                mode = "verify"
++                && Atomic.get (Iarray.get verified index) < 2
++                && Eval_jit.valid plan st ~arity:count
++              then verify st id env count index base plan code;
++              Batch.run plan code st env
+         in
+-        (match answer with
+-        | Null -> Atomic.incr misses
+-        | This _ ->
+-            Atomic.incr hits;
+-            Atomic.incr (Iarray.get per_site index));
+-        answer
++        account index answer
+     | _ -> Null
+
+ let setup () =
+diff --git a/measure.ml b/measure.ml
+index 70484ed..a5a95ad 100644
+--- a/measure.ml
++++ b/measure.ml
+@@ -7,7 +7,7 @@ let roots = [
+   "s","Displayed/Subst"
+ ]
+ let root = Sys.getenv "UPSTREAM"
+-let measure exe prefix steps mode key =
++let measure exe prefix steps mode key environment =
+   let path = root ^ "/Cubical/" ^ List.assoc key roots ^ ".agda" in
+   let invoke = [|exe;"check";"--jobs";"1";"--eval-mode";mode;"--diagnostics";"compact";"--max-steps";steps;"--include";root;path|] in
+   let args = if Sys.getenv_opt "METER" = Some "1" then Array.append [|"/usr/bin/time";"-lp"|] invoke else invoke in
+@@ -16,9 +16,21 @@ let measure exe prefix steps mode key =
+     Fun.protect ~finally:(fun () -> Unix.close fd) (fun () -> f fd)
+   in
+   let pid = with_file "out" (fun stdout -> with_file "err" (fun stderr ->
+-    Unix.create_process args.(0) args Unix.stdin stdout stderr)) in
++    Unix.create_process_env args.(0) args environment Unix.stdin stdout stderr)) in
+   match snd (Unix.waitpid [] pid) with
+-  | Unix.WEXITED status -> Printf.printf "%s %s %s %d\n%!" key mode steps status
++  | Unix.WEXITED 3 -> Printf.printf "%s %s %s 3\n%!" prefix mode steps
+   | _ -> failwith "abnormal exit"
+-let () = String.split_on_char ',' Sys.argv.(5)
+-         |> List.iter (measure Sys.argv.(1) Sys.argv.(2) Sys.argv.(3) Sys.argv.(4))
++let () =
++  let exe = Sys.argv.(1) in
++  let run prefix steps mode =
++    let limit = if mode = "survey" then "65536" else "512" in
++    let env = Array.append
++      [|"TRIAL=" ^ mode; "EDGE_LIMIT=" ^ limit; "SLOTS=1"; "MIN_HITS=256"|]
++      (Unix.environment ()) in
++    measure exe prefix steps "native" "w" env
++  in
++  run "survey" "24000000" "survey";
++  run "verify" "24000000" "verify";
++  List.iteri (fun i modes ->
++    List.iter (fun mode -> run (mode ^ string_of_int (i+1)) "100000000" mode) modes)
++    [["plan";"edge";"native"];["edge";"native";"plan"];["native";"plan";"edge"]]

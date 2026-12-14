@@ -123,3 +123,49 @@ module Application (Value Syntax State Failure : Set) where
            run (reverse fs (f ∷ [])) (ok (lookup x) s) ≡
            ordinary (f ∷ fs) x s
     site f fs x s = order (f ∷ fs) [] x s
+
+  -- Classify the live outer closure. Its depth check and any capture
+  -- lookup remain part of the continuation, including their failures.
+  module Edge (enter : Value → State → Result Value)
+              (capture : State → Result Value)
+              (apply : Value → State → Result Value) where
+    data Consumer : Set where
+      identity constant other : Consumer
+
+    -- A pure producer returns a slot value or extends a neutral spine
+    -- without changing state. The second form can block or exhaust.
+    data Producer : Set where
+      pure : Value → Producer
+      call : (State → Result Value) → Producer
+
+    produce : Producer → State → Result Value
+    produce (pure x) s = ok x s
+    produce (call f) s = f s
+
+    continue : Consumer → Result Value → Result Value
+    continue c (stop why s) = stop why s
+    continue identity (ok x s) = enter x s
+    continue constant (ok x s) = capture s
+    continue other (ok x s) = apply x s
+
+    forward : Result Value → Result Value
+    forward (stop why s) = stop why s
+    forward (ok x s) = enter x s
+
+    version : Bool → Consumer → Producer → State → Result Value
+    version true identity p s = forward (produce p s)
+    version false constant (pure x) s = capture s
+    version _ c p s = continue c (produce p s)
+
+    forwards : ∀ r → forward r ≡ continue identity r
+    forwards (stop why s) = refl
+    forwards (ok x s) = refl
+
+    agrees : ∀ v c p s → version v c p s ≡ continue c (produce p s)
+    agrees true identity p s = forwards (produce p s)
+    agrees true constant p s = refl
+    agrees true other p s = refl
+    agrees false identity p s = refl
+    agrees false constant (pure x) s = refl
+    agrees false constant (call f) s = refl
+    agrees false other p s = refl

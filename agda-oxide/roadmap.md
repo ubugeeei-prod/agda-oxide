@@ -44,12 +44,13 @@ two consumers of generated code. Track their acceptance separately.
   and check each proposed target against the current leaf.
 - [x] Compile and compare [solved applications](semantics/jit/eval/README.md)
   in private experiments. The installed checker has no dependency on this library.
-- [ ] Measure transitions between evaluator operations and the checks or
-  constructions repeated across them. Bound visits independently of fuel.
-- [ ] Test propagation of guarded facts into one successor using interpreted
-  plans. Recheck blockers, rollback, depth, fuel and the generic continuation.
-- [ ] Compare a baseline compiler for profitable sequences with those same
-  plans interpreted. Include the costs of misses, generation and loading.
+- [x] Measure [slot transitions](../.x/bench/history/2026_12_15_eval_jit_edges/README.md),
+  repeated callees and discardable spine extensions with a separate visit bound.
+- [x] Propagate the use of one argument through a guarded slot plan. Check
+  blockers, rollback, depth, fuel and the generic continuation.
+- [x] Compare the same guarded schedules in the interpreter and baseline
+  compiler, including observation, misses, generation and loading. The
+  Woset sample did not recover the cost of compilation.
 - [ ] Revisit copy-and-patch if execution savings justify a cheaper generator.
   See the [experiment criteria](../.x/decisions/1390_jit_responsibilities.md).
 

@@ -4,6 +4,7 @@ let describe, assert_eq, require, fail =
   Test.(describe, assert_eq, require, fail)
 
 module Rules = Eval_jit.Rules
+module Edge = Eval_jit.Edge
 
 let apply, binder, fixture, env, path, prepare =
   Eval_jit_fixture_test.(apply, binder, fixture, env, path, prepare)
@@ -78,6 +79,104 @@ let () =
       st.scope.opening_at <- st.solved;
       st.metas.(m).solution <- None;
       miss p st env);
+  it "should close a bounded edge window even with zero fuel and failed guards"
+    (fun () ->
+      let st, _, meta, o =
+        fixture (fun _ -> Term.App (Term.Var 1, Term.Var 0))
+      in
+      let plan = prepare ~slot_calls:true st meta o in
+      let id = Eval.eval st [] (Term.Lam (binder, Term.Var 0)) in
+      let same = cells [ id; id ] in
+      let st = { st with fuel = 0 } in
+      List.iter
+        (fun limit -> assert_eq ~expected:None (Edge.create ~limit plan))
+        [ min_int; 0; Edge.max_visits + 1; max_int ];
+      let sample = Option.get (Edge.create ~limit:3 plan) in
+      let select setup =
+        Edge.select sample ~windows:2 ~saving_per_hit:7 ~extra_per_miss:4 ~setup
+      in
+      assert_eq ~expected:false (Edge.record sample st same);
+      assert_eq ~expected:None (select 0);
+      st.metas.(meta).solution <- None;
+      assert_eq ~expected:false (Edge.record sample st same);
+      st.metas.(meta).solution <- o;
+      assert_eq ~expected:true (Edge.record sample st same);
+      assert_eq ~expected:false (Edge.record sample st []);
+      assert_eq ~expected:1 (Edge.misses sample);
+      assert_eq ~expected:2 (Edge.count sample Read Identity);
+      assert_eq ~expected:0 (Edge.repeated sample);
+      assert_eq ~expected:(0, 0) (st.depth, st.fuel);
+      assert_eq ~expected:None (select 20);
+      let version, offer = Option.get (select 19) in
+      assert_eq ~expected:1 offer.net;
+      assert_eq ~expected:None (Edge.create ~limit:1 version);
+      assert_eq ~expected:id (run version st same);
+      miss version st [];
+      miss version { st with meta_count = meta } same;
+      miss version { st with call_inference = Term.Lossy } same;
+      st.scope.opening_at <- -1;
+      miss version st same;
+      st.scope.opening_at <- st.solved;
+      st.metas.(meta).solution <- Some id;
+      miss version st same);
+  it "should count repeated callees and decline unstable continuations"
+    (fun () ->
+      let st, h, _, plan, _ =
+        Eval_jit_fixture_test.make_edge ~nested:true ~capture:0
+      in
+      let id = Eval.eval st [] (Term.Lam (binder, Term.Var 0)) in
+      let capture = Eval.eval st env (Term.Lam (binder, Term.Var 1)) in
+      let sample = Option.get (Edge.create ~limit:4 plan) in
+      List.iter
+        (fun values -> ignore (Edge.record sample st (cells values)))
+        [
+          [ id; id ];
+          [ Term.VDef (h, []); capture ];
+          [ id; capture ];
+          [ Term.VRigid (1, []); id ];
+        ];
+      assert_eq ~expected:1 (Edge.repeated sample);
+      assert_eq ~expected:1 (Edge.count sample Call Identity);
+      assert_eq ~expected:1 (Edge.count sample Extend Capture);
+      assert_eq ~expected:1 (Edge.count sample Call Capture);
+      assert_eq ~expected:1 (Edge.count sample Extend Identity);
+      assert_eq ~expected:None
+        (Edge.select sample ~windows:3 ~saving_per_hit:100 ~extra_per_miss:0
+           ~setup:0));
+  it "should charge different guards separately and share an identical version"
+    (fun () ->
+      let st, h, _, base, forward =
+        Eval_jit_fixture_test.make_edge ~nested:true ~capture:0
+      in
+      let _, _, _, _, discard =
+        Eval_jit_fixture_test.make_edge ~nested:true ~capture:1
+      in
+      let offer =
+        Eval_jit.Admission.estimate ~hits:4 ~misses:0 ~windows:1
+          ~saving_per_hit:1 ~extra_per_miss:0 ~setup:0
+      in
+      let prices = ref 0 in
+      let selected, _ =
+        Option.get
+          (Eval_jit.Batch.emit_selected ~limit:4 ~fixed:0
+             ~schedule_cost:(fun _ _ ->
+               incr prices;
+               1)
+             [:
+               (base, offer);
+               (discard, offer);
+               (forward, offer);
+               (discard, offer);
+             :])
+      in
+      assert_eq ~expected:[: 0; 1; 2; 3 :] selected;
+      assert_eq ~expected:3 !prices;
+      let rewriting =
+        { Term.no_rewriting with heads = [: h :]; rules = [: [] :] }
+      in
+      miss forward { st with rewriting } env;
+      Eval.with_operand_capture st ~quotation:h ~return:None (fun () ->
+          miss forward st env));
   it "should price one slot schedule for different outer functions" (fun () ->
       let make k =
         let st, _, m, o =

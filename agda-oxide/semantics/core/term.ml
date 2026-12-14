@@ -1379,7 +1379,7 @@ let preserve_meta_scope st id (check @ local) =
 
 (* Environments of record-heavy signatures are deep. Skip four cells per
    iteration and finish within the last four. *)
-let rec lookup env index =
+let[@zero_alloc] rec lookup env index =
   match env with
   | _ :: _ :: _ :: _ :: rest when index >= 4 -> lookup rest (index - 4)
   | value :: rest -> (

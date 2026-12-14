@@ -52,6 +52,45 @@ val rule : t -> Rules.rule
     operand. Shared code executes these instructions right to left. *)
 type input = private Variable of int | Evaluate of int
 
+module Edge : sig
+  type profile
+  type producer = Read | Extend | Call
+  type consumer = Identity | Capture | Other
+
+  val create : limit:int -> t -> profile option
+  (** Observe one unversioned slot plan for [f x] or [f (g x)]. Use one profile
+      per site and worker, with [1 <= limit <= max_visits]. *)
+
+  val record : profile -> Term.t -> Term.operand list -> bool
+  [@@zero_alloc]
+  (** Sample the live operands before evaluation. Count every attempt, including
+      site misses and zero-tick applications. Return true only on the visit
+      closing the window. Never force operands or run the plan. *)
+
+  val select :
+    profile ->
+    windows:int ->
+    saving_per_hit:int ->
+    extra_per_miss:int ->
+    setup:int ->
+    (t * Admission.offer) option
+  (** At a closed window, price one strict majority against the unversioned
+      plan. An identity forwards a read or application. A capture can drop a
+      read or pure neutral extension. Charge all other visits as misses and
+      include recording in [setup]. Use [interpret] or [Batch] on the result. No
+      observed value is embedded in the selected plan. *)
+
+  val count : profile -> producer -> consumer -> int
+  (** Eligible edges at entry. A producer can still fail before its consumer. *)
+
+  val misses : profile -> int
+
+  val repeated : profile -> int
+  (** Nested pairs with physically identical function values. *)
+
+  val max_visits : int
+end
+
 module Batch : sig
   type code =
     Term.t -> Term.operand list -> int -> Term.term iarray -> Term.value
@@ -68,13 +107,14 @@ module Batch : sig
     (t * Admission.offer option) iarray ->
     (int iarray * string) option
   (** Price the batch before emitting any functions. If provided, call
-      [schedule_cost] once per distinct action and input sequence with positive
-      offers. A negative price declines the batch. Charge each selected sequence
-      just once, in the same units as site offers and [fixed]. Maximize net
-      savings under [limit] and require a strict surplus over [fixed]. Without
-      [schedule_cost], use [Admission.select] directly. Result slot [j] belongs
-      to the input plan at index [Iarray.get sites j]. Install at the original
-      sites only. Unselected sites retain ordinary evaluation. *)
+      [schedule_cost] once per distinct action, version and input sequence with
+      positive offers. All slot versions use the [Rules.Apply] price. A negative
+      price declines the batch. Charge each selected sequence just once, in the
+      same units as site offers and [fixed]. Maximize net savings under [limit]
+      and require a strict surplus over [fixed]. Without [schedule_cost], use
+      [Admission.select] directly. Result slot [j] belongs to the input plan at
+      index [Iarray.get sites j]. Install at the original sites only. Unselected
+      sites retain ordinary evaluation. *)
 
   val run : t -> code -> Term.t -> Term.operand list -> Term.value or_null
   (** Pair a plan with code at the same index of its own compiled batch. Check

@@ -65,3 +65,33 @@ let make (_, definition, body) =
       st.faces <- { st.faces with path = -1; transport = head }
   | _ -> ());
   (st, meta, prepare ~slot_calls:true st meta observed)
+
+module Edge = Eval_jit.Edge
+
+let edge_cases =
+  [:
+    ("forward a read", false, 0);
+    ("drop a read", false, 1);
+    ("forward a call", true, 0);
+    ("drop a spine extension", true, 1);
+  :]
+
+let make_edge ~nested ~capture =
+  let argument =
+    if nested then Term.App (Term.Var 0, Term.Var 0) else Term.Var 0
+  in
+  let st, h, meta, solution =
+    fixture (fun _ -> Term.App (Term.Var 1, argument))
+  in
+  let base = prepare ~slot_calls:true st meta solution in
+  let profile = Option.get (Edge.create ~limit:1 base) in
+  let outer = Eval.eval st env (Term.Lam (binder, Term.Var capture)) in
+  let input =
+    [ { Term.unforced = Term.VDef (h, []) }; { Term.unforced = outer } ]
+  in
+  if not (Edge.record profile st input) then failwith "open window";
+  match
+    Edge.select profile ~windows:1 ~saving_per_hit:1 ~extra_per_miss:0 ~setup:0
+  with
+  | None -> failwith "missing edge version"
+  | Some (plan, _) -> (st, h, meta, base, plan)

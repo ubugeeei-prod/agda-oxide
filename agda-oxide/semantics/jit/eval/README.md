@@ -63,6 +63,36 @@ different outer functions and equal remaining instructions can pay for
 one shared function. The [Woset measurements](../../../../.x/bench/history/2026_12_15_eval_jit_slot_calls/README.md)
 separate these savings from recording, dispatch, compilation and loading.
 
+## Observe the producer of one argument
+
+Use `Edge.create` on a prepared `f x` or `f (g x)` plan. Keep the
+profile in that worker's site slot. Call `Edge.record` before evaluation
+until it returns true, then stop sampling. It spends one visit on every
+attempt, even when a guard misses or no fuel would be charged. A fixed
+three-by-three table counts the possible transitions at entry.
+
+| Producer | Identity consumer | Capturing consumer | Other consumer |
+| --- | --- | --- | --- |
+| Read a slot | Forward its value | Skip the read | Ordinary plan |
+| Extend a rigid, axiom or datatype spine | Forward the extension | Skip the extension and its argument read | Ordinary plan |
+| Apply any other function | Forward its result | Ordinary plan | Ordinary plan |
+
+A capturing consumer here has body `Var k` for positive `k`.
+`Edge.select` prices a strict majority with `Admission.estimate` against
+the existing interpreter. Supply measured incremental prices and a
+forecast in whole observation windows. A tie or an unfinished window
+keeps the original plan. A selected plan uses the same interpreter and
+batch interfaces. Shared code distinguishes ordinary, forwarding and
+discarding schedules even for identical slot numbers.
+
+On each invocation, first recheck the site. A test on the live outer
+closure establishes how its successor uses the argument. The slot
+cells and closure body are immutable. Only a read or a verified pure
+extension can disappear. For an identity, run the producer first and
+check entry depth before returning its result. On a local guard miss,
+execute the ordinary applications once. Never reuse a captured value
+from another call. See the [Woset trial](../../../../.x/bench/history/2026_12_15_eval_jit_edges/README.md).
+
 ## Decide which sites to compile
 
 Call `Admission.estimate` once per observed plan at preparation. Choose a

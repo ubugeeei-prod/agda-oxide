@@ -12,6 +12,8 @@ type action =
   | Neutral of Term.definition
   | Transport of Term.definition
   | Apply
+  | Forward
+  | Discard
 
 type t = {
   meta : int;
@@ -29,7 +31,7 @@ let rule p =
   match p.action with
   | Neutral _ -> Rules.Neutral
   | Transport _ -> Rules.Transport
-  | Apply -> Rules.Apply
+  | Apply | Forward | Discard -> Rules.Apply
 
 let[@inline] native (st : Term.t) =
   match st.evaluation with
@@ -43,7 +45,7 @@ let[@zero_alloc] valid p (st : Term.t) ~arity =
   && st.metas.(p.meta).solution == p.solution
   &&
   match p.action with
-  | Apply -> true
+  | Apply | Forward | Discard -> true
   | Neutral definition | Transport definition ->
       p.head < st.global_count
       &&
@@ -143,6 +145,127 @@ let prepare ?(slot_calls = false) rules (st : Term.t) ~meta ~observed ~arity =
 let[@inline] accepts p st env =
   List.compare_length_with env p.arity = 0 && valid p st ~arity:p.arity
 
+let[@inline] slot p i =
+  match Iarray.get p.inputs i with
+  | Variable k -> k
+  | Evaluate _ -> assert false
+
+(* [accepts] has excluded rewriting. These two apply branches only
+   extend a spine. In particular, never force a flexible head here. *)
+let[@inline] extends (st : Term.t) = function
+  | Term.VRigid _ -> true
+  | Term.VDef (id, _) when id >= 0 && id < st.global_count -> (
+      match st.globals.(id).definition with
+      | Term.Axiom | Term.Datatype _ -> true
+      | _ -> false)
+  | _ -> false
+
+module Edge = struct
+  type producer = Read | Extend | Call
+  type consumer = Identity | Capture | Other
+
+  type profile = {
+    plan : t;
+    limit : int;
+    counts : int array;
+    mutable visits : int;
+    mutable misses : int;
+    mutable repeated : int;
+  }
+
+  let max_visits = 65536
+
+  let create ~limit plan =
+    match plan.action with
+    | Apply
+      when limit > 0 && limit <= max_visits && Iarray.length plan.inputs <= 2 ->
+        Some
+          {
+            plan;
+            limit;
+            counts = Array.make 9 0;
+            visits = 0;
+            misses = 0;
+            repeated = 0;
+          }
+    | _ -> None
+
+  let[@inline] index producer consumer =
+    (match producer with Read -> 0 | Extend -> 3 | Call -> 6)
+    + match consumer with Identity -> 0 | Capture -> 1 | Other -> 2
+
+  let count p producer consumer = p.counts.(index producer consumer)
+  let misses p = p.misses
+  let repeated p = p.repeated
+
+  let[@zero_alloc] record p st env =
+    if p.visits = p.limit then false
+    else (
+      p.visits <- p.visits + 1;
+      let plan = p.plan in
+      (if not (accepts plan st env) then p.misses <- p.misses + 1
+       else
+         let outer = Eval.read_cell env plan.head in
+         let consumer =
+           match outer with
+           | Term.VLam (_, { body = Term.Var 0; _ }) -> Identity
+           | Term.VLam (_, { body = Term.Var k; _ }) when k > 0 -> Capture
+           | _ -> Other
+         in
+         let producer =
+           if Iarray.length plan.inputs = 1 then Read
+           else
+             let inner = Eval.read_cell env (slot plan 0) in
+             if inner == outer then p.repeated <- p.repeated + 1;
+             if extends st inner then Extend else Call
+         in
+         let i = index producer consumer in
+         p.counts.(i) <- p.counts.(i) + 1);
+      p.visits = p.limit)
+
+  let select p ~windows ~saving_per_hit ~extra_per_miss ~setup =
+    if p.visits <> p.limit then None
+    else
+      let forward =
+        count p Read Identity + count p Extend Identity + count p Call Identity
+      and discard = count p Read Capture + count p Extend Capture in
+      let hits, action =
+        if forward > discard then (forward, Forward) else (discard, Discard)
+      in
+      if hits <= p.limit / 2 then None
+      else
+        match
+          Admission.estimate ~hits ~misses:(p.limit - hits) ~windows
+            ~saving_per_hit ~extra_per_miss ~setup
+        with
+        | None -> None
+        | Some offer -> Some ({ p.plan with action }, offer)
+end
+
+(* Read only immutable cells before the producer. A capture can bypass
+   a slot read or a pure spine extension. An identity still needs the
+   producer's exact outcome. On a guard miss run both operations once. *)
+let edge p st env =
+  let f = Eval.read_cell env p.head in
+  let last = Iarray.length p.inputs - 1 in
+  let produce () =
+    let x = Eval.read_cell env (slot p last) in
+    if last = 0 then x else Eval.apply st (Eval.read_cell env (slot p 0)) x
+  in
+  match (p.action, f) with
+  | Forward, Term.VLam (_, { body = Term.Var 0; _ }) ->
+      let value = produce () in
+      Term.enter st;
+      st.Term.depth <- st.depth - 1;
+      value
+  | Discard, Term.VLam (_, { body = Term.Var k; env = captured })
+    when k > 0 && (last = 0 || extends st (Eval.read_cell env (slot p 0))) ->
+      Term.enter st;
+      let value = Eval.read_cell captured (k - 1) in
+      st.Term.depth <- st.depth - 1;
+      value
+  | _ -> Eval.apply st f (produce ())
+
 (* Preserve fresh binding cells whenever a residual expression might
    capture its environment. Evaluate each input on every invocation. *)
 let interpret p st env =
@@ -168,6 +291,7 @@ let interpret p st env =
       | Neutral _ -> Term.VDef (p.head, Term.spine_of (collect last []))
       | Transport definition ->
           Eval.apply_definition st p.head definition (collect last [])
+      | Forward | Discard -> edge p st env
       | Apply ->
           let read i =
             match Iarray.get p.inputs i with
@@ -191,32 +315,61 @@ let emit_function source p ~shared =
   else out "(fun st env _operands -> Term.enter st;\n";
   if Iarray.length p.operands > 0 then
     out "let bound=Eval.bind_slice env [] [] in\n";
-  let n = Iarray.length p.inputs in
-  for i = n - 1 downto 0 do
-    out "let a%d=" i;
-    (match Iarray.get p.inputs i with
-    | Variable k when p.action = Apply && i < n - 1 ->
-        out "Eval.apply st (Eval.read_cell env %d) a%d" k (i + 1)
-    | Variable k -> out "Eval.read_cell env %d" k
-    | Evaluate k -> out "Eval.eval st bound (Iarray.get _operands %d)" k);
-    out " in\n"
-  done;
-  let names () = List.init n (Printf.sprintf "a%d") in
   let head = if shared then "head" else string_of_int p.head in
   (match p.action with
-  | Neutral _ ->
-      let spine =
-        let app name = "Term.EApp {Term.unforced=" ^ name ^ "}" in
-        String.concat ";" (List.rev_map app (names ()))
-      in
-      out "let answer=Term.VDef (%s,[%s]) in\n" head spine
-  | Apply -> out "let answer=Eval.apply st (Eval.read_cell env %s) a0 in\n" head
-  | Transport _ ->
-      out
-        "let answer=Eval.apply_definition st %s \
-         st.Term.globals.(%s).definition [%s] in\n"
-        head head
-        (String.concat ";" (names ())));
+  | Forward | Discard ->
+      let last = Iarray.length p.inputs - 1 in
+      out "let f=Eval.read_cell env %s in\n" head;
+      if last = 1 then out "let g=Eval.read_cell env %d in\n" (slot p 0);
+      let x = Printf.sprintf "(Eval.read_cell env %d)" (slot p last) in
+      let producer = if last = 0 then x else "(Eval.apply st g " ^ x ^ ")" in
+      out "let answer=match f with\n";
+      (match p.action with
+      | Forward ->
+          out "| Term.VLam (_, {body=Term.Var 0; _}) ->\n";
+          out
+            "let v=%s in Term.enter st; st.Term.depth <- st.Term.depth - 1; v\n"
+            producer
+      | _ ->
+          out "| Term.VLam (_, {body=Term.Var k; env=c}) when k>0";
+          if last = 1 then
+            out
+              " && (match g with Term.VRigid _ -> true | Term.VDef (i, _) when \
+               i>=0 && i<st.Term.global_count -> (match \
+               st.Term.globals.(i).definition with Term.Axiom | Term.Datatype \
+               _ -> true | _ -> false) | _ -> false)";
+          out
+            " -> Term.enter st; let v=Eval.read_cell c (k-1) in st.Term.depth \
+             <- st.Term.depth - 1; v\n");
+      out "| _ -> Eval.apply st f %s in\n" producer
+  | Neutral _ | Transport _ | Apply -> (
+      let n = Iarray.length p.inputs in
+      for i = n - 1 downto 0 do
+        out "let a%d=" i;
+        (match Iarray.get p.inputs i with
+        | Variable k when p.action = Apply && i < n - 1 ->
+            out "Eval.apply st (Eval.read_cell env %d) a%d" k (i + 1)
+        | Variable k -> out "Eval.read_cell env %d" k
+        | Evaluate k -> out "Eval.eval st bound (Iarray.get _operands %d)" k);
+        out " in\n"
+      done;
+      let names () = List.init n (Printf.sprintf "a%d") in
+      match p.action with
+      | Forward | Discard -> assert false
+      | Neutral _ ->
+          let spine =
+            let app name = "Term.EApp {Term.unforced=" ^ name ^ "}" in
+            String.concat ";" (List.rev_map app (names ()))
+          in
+          out "let answer=Term.VDef (%s,[%s]) in\n" head spine
+      | Apply ->
+          out "let answer=Eval.apply st (Eval.read_cell env %s) a0 in\n" head
+      | Transport _ ->
+          out
+            "let answer=Eval.apply_definition st %s \
+             st.Term.globals.(%s).definition [%s] in\n"
+            head head
+            (String.concat ";" (names ()))));
   out "st.Term.depth <- st.Term.depth - 1; answer)"
 
 let emit p =
@@ -237,7 +390,15 @@ module Batch = struct
   (* Sort bounded instructions once. Compare no syntax or evaluator values.
      Each site then gets a direct code slot in the original order. *)
   let compare_shape p q =
-    let by_action = compare (rule p) (rule q) in
+    let kind p =
+      match p.action with
+      | Neutral _ -> 0
+      | Transport _ -> 1
+      | Apply -> 2
+      | Forward -> 3
+      | Discard -> 4
+    in
+    let by_action = Int.compare (kind p) (kind q) in
     if by_action <> 0 then by_action
     else
       let n = Iarray.length p.inputs in

@@ -42,7 +42,9 @@ let[@tail_mod_cons] rec combine_values left right =
   | _ -> invalid_arg "List.combine"
 
 (* The value in an environment cell. *)
-let[@inline] read_cell env index = (Term.lookup env index).Term.unforced
+let[@inline] [@zero_alloc] read_cell env index =
+  (Term.lookup env index).Term.unforced
+
 let ascii_digit scalar = scalar >= 0x30 && scalar <= 0x39
 
 let character_property property scalar =

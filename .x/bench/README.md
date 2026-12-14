@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[EvalJIT argument use](history/2026_12_15_eval_jit_edges/README.md) saved 74 instructions per sampled direct call. The Woset prefix moved by +0.02% with interpreted versions and another +0.23% with online compilation.
+
 [EvalJIT execution choices](history/2026_12_15_eval_jit_contexts/README.md) compared five Woset sites. Native generation added 0.55% over interpreting plans. Linking in advance and testing closure shapes changed rank across runs.
 
 [EvalJIT slot calls](history/2026_12_15_eval_jit_slot_calls/README.md) on a Woset Simulation prefix saved 0.33% of median instructions with five interpreted plans. Native generation cost 0.20% more than the control.
