@@ -1,0 +1,8 @@
+.x/fixtures/git/graded_type_theory/Configuration-types/Configuration.agda
+.x/fixtures/git/graded_type_theory/Configuration-types/Configuration/Zero-one.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Bool/Erased.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Sum.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Omega/Zero-one.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Assumptions.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Morphism/Type-configuration/Examples.agda
+.x/fixtures/git/graded_type_theory/Graded/Usage/Inversion.agda

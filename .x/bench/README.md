@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Graded configurations and usage inversion](history/2026_12_15_graded_inversion/README.md) verifies 8 more modules.
+
 [Decidable assumptions and erasure](history/2026_12_15_instance_fields/README.md) verifies 3 more modules.
 
 [Record pattern binders](../decisions/1435_matchable_binders.md) compares projection and reconstruction in usage inversion.
