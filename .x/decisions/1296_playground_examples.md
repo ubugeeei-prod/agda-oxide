@@ -63,31 +63,109 @@ and rejected the opening module at 15.18–20 as before. The native release
 machine, and reported `Vec A n !=< Vec A (n + 0)` at 15:18 for the opening
 module. `pnpm check` and `pnpm unit` passed.
 
+The owner then asked for full developments rather than toy examples. Each
+example now covers the main operations of its topic and their theorems, in
+commented sections, from 200 to 700 lines. Red-black, AVL, and search trees
+are ordered and balanced by their types, with insertion and deletion proved
+against sorted lists; merge sort and quicksort are proved to return the unique
+sorted permutation; the longest increasing subsequence is proved optimal for
+every input; Hindley–Milner unification is proved most general; the
+λ-calculus and combinatory logic are proved Church–Rosser; the simply typed
+λ-calculus is normalised by evaluation; and the loop space of the circle is
+proved equivalent to the integers. Each native check stays below 0.2 seconds.
+
 The examples prove what their comments say and no more. Some state limits
 explicitly: the ε–N limits over the naturals are eventual equality, greedy
-change-making is proved optimal only for the coins 1, 2, and 5, and the
-Hindley–Milner example proves that a returned unifier unifies and that the
-inferred types are derivable, not that the unifier is most general. The
-longest increasing subsequence is proved increasing and a subsequence for
-every input, and optimal only for two inputs, by comparison with an
-exhaustive search. The circle example proves that ℤ is a retract of the loop
-space, `winding (loop^ n) ≡ n`, but not the other half of ΩS¹ ≃ ℤ.
+change-making is proved optimal only for the coins 1, 2, and 5, the counting
+step of Lagrange's theorem is not formalised, finite unions of closed sets
+need excluded middle and are not proved, completeness of Hindley–Milner
+constraint generation against the declarative rules is not proved, the loops
+of the imperative language are bounded, and nothing in the cryptography
+example concerns computational security.
 
 ## Checker differences found
 
-No example needed a rewrite because Ag2O rejected a correct construction.
-One clause cost Ag2O more than Agda. In the longest increasing subsequence,
+No example needed to give up a theorem because Ag2O rejected it. These
+differences from Agda 2.8.0 were found, each with a workaround in the file:
 
-```agda
-longest (s ∷ ss) = select (increasing 0 s) (longer s (longest ss)) (longest ss)
-```
+1. Ag2O evaluates an argument that is never used. Agda checks this in 0.12
+   seconds; Ag2O reports "checking resource budget exhausted" after about
+   eight seconds. Passing `z` for the unused `(g n)` makes Ag2O finish at
+   once. A clause that names a recursive call twice and uses one copy is
+   therefore exponential under Ag2O.
 
-names the recursive call twice. Agda accepted it. Ag2O reported "checking
-resource budget exhausted" after about eleven seconds on the closed eight-
-and twelve-element inputs, which suggests that the two occurrences of
-`longest ss` are evaluated separately. Passing the recursive result to a
-helper, `consider s rest = select … (longer s rest) rest`, checks in 0.04
-seconds. A minimal reproduction was not found.
+   ```agda
+   data N : Set where
+     z : N
+     s : N → N
+   select : Bool → N → N → N
+   select true  a b = a
+   select false a b = b
+   g : N → N
+   g z     = z
+   g (s n) = select true (s (g n)) (g n)
+   test : g (s (s … thirty times … z)) ≡ s (s … thirty times … z)
+   test = refl
+   ```
+
+2. An underscore in a `where` helper's signature is left unsolved. Ag2O
+   reports `cannot decide whether the constructor here applies: y occurs in
+   _17 A x y m` at `there`; Agda accepts it.
+
+   ```agda
+   first : {A : Set} {x y : A} → x ∈ y ∷ [] → x ∈ y ∷ []
+   first {y = y} m = go m
+     where
+       go : _ ∈ y ∷ [] → _ ∈ y ∷ []
+       go here = here
+       go (there ())
+   ```
+
+3. When a type only becomes an implicit function type after a definition
+   unfolds, Ag2O does not insert the implicit application. Ag2O reports
+   `{n₁ : Nat} → n₁ ≡ n₁ → Nat !=< n ≡ n → Nat` at `use (ev k)`; Agda
+   accepts it.
+
+   ```agda
+   Sem : Ty → Set
+   Sem nat = Nat
+   Sem fun = ∀ {n : Nat} → n ≡ n → Nat
+   ev : ∀ {t} → Code t → Sem t
+   ev {nat} c = 0
+   ev {fun} c = λ _ → 0
+   use : Sem fun → Nat
+   use f = 0
+   test : Code fun → Nat
+   test k = use (ev k)
+   ```
+
+4. Ag2O accepts some clauses that Agda rejects, because it checks a later
+   clause knowing that earlier clauses did not match. Agda checks the clause as
+   written and reports `f x y != y of type Bool`. The equation is still true,
+   and Ag2O rejects it when no earlier clause fixes the variable.
+
+   ```agda
+   f : Bool → Bool → Bool
+   f true y = true
+   f x    y = y
+   g : ∀ x y → f x y ≡ f x y
+   g true y = refl
+   g x    y = h
+     where
+       h : f x y ≡ y
+       h = refl
+   ```
+
+   The same refinement made Ag2O accept an AVL rebalancing proof whose
+   clauses were ordered as in the standard library, where Agda's case tree
+   splits on a nested pattern first and gets stuck. No minimal reproduction
+   was found for that instance.
+
+5. Diagnostics: a mismatch between two different variables both named `ys`
+   printed as `A !=< A`, pattern variables `a` and `b` printed as `x` and
+   `xs`, the section `([] •_)` printed as `λ •_ → [] • •_`, and an
+   unparseable section `(n *ℕ p +_)` was reported as a typing error rather
+   than `NoParseForApplication`.
 
 ## Open questions
 
