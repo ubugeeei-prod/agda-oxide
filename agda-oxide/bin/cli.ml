@@ -466,12 +466,20 @@ let serial_cache ~safe ~rewriting ~eval_mode files =
       Some
         (Sequential (Check.serial_import_cache ~safe ~rewriting ~eval_mode ()))
 
+(* Process files in order until the first failure. *)
 let rec process_files process = function
   | [] -> Ok ()
   | file :: rest -> (
       match process file with
       | Ok () -> process_files process rest
       | Error _ as failure -> failure)
+
+(* Publish worker results in input order. The first failure ends the request
+   after the results before it. *)
+let publish_checked results =
+  match process_files (Result.map write_checked) results with
+  | Ok () -> 0
+  | Error report -> write_failure report
 
 let dump_byte_limit = 1024 * 1024
 
@@ -1021,15 +1029,10 @@ let execute ~reader
         match jobs with Some value -> value | None -> Parallel.available ()
       in
       match parallel_files ~jobs files with
-      | Some paths -> (
-          let results =
-            check_files ~reader ~use_libraries ~mode:diagnostic_mode ~color
-              ~jobs ~max_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode
-              paths
-          in
-          match process_files (Result.map write_checked) results with
-          | Ok () -> 0
-          | Error failure -> write_failure failure)
+      | Some paths ->
+          check_files ~reader ~use_libraries ~mode:diagnostic_mode ~color ~jobs
+            ~max_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode paths
+          |> publish_checked
       | None ->
           let cache = serial_cache ~safe ~rewriting ~eval_mode files in
           process_inputs
