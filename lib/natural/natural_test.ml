@@ -197,6 +197,38 @@ let () =
       Test.assert_eq
         ~expected:(Some (Natural.of_int 0, small))
         (Natural.div_mod small large));
+  it "should convert machine integers and words exactly at their limits"
+    (fun () ->
+      (* natural.agda proves Base.of-int-value, to-int-exact with the
+         max_int lsr 8 guard, halves-round-trip, and halves-split: of_int and
+         to_int are inverse up to max_int and to_int refuses everything
+         above it; low_word reads back of_word and the low 64 bits. *)
+      List.iter
+        (fun n ->
+          Test.assert_eq ~expected:(Some n) (Natural.to_int (Natural.of_int n)))
+        [ 0; 1; 255; 256; (1 lsl 54) - 1; 1 lsl 54; max_int - 1; max_int ];
+      let above =
+        Option.get (Natural.add (Natural.of_int max_int) (Natural.of_int 1))
+      in
+      Test.assert_eq ~expected:None (Natural.to_int above);
+      Test.assert_eq ~expected:None
+        (Natural.to_int
+           (Option.get (Natural.of_digits ~radix:16 "1ffffffffffffffff")));
+      List.iter
+        (fun (high, low) ->
+          Test.assert_eq ~expected:(high, low)
+            (Natural.low_word (Natural.of_word ~high ~low)))
+        [
+          (0, 0);
+          (0, 0xffff_ffff);
+          (0xffff_ffff, 0);
+          (0xffff_ffff, 0xffff_ffff);
+          (1, 2);
+        ];
+      (* Only the low 64 bits survive. *)
+      Test.assert_eq ~expected:(0xdead_beef, 0x1234_5678)
+        (Natural.low_word
+           (Option.get (Natural.of_digits ~radix:16 "abcdef00deadbeef12345678"))));
   it "should refuse results past the bound" (fun () ->
       let top =
         Option.get
