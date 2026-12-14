@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Hidden lambda domains](history/2026_12_14_hidden_domains/README.md) added 35 agda-unimath modules. The control allocated 1.19% less.
+
 [Record witnesses for paths](history/2026_12_14_path_witness/README.md) added two category solver modules. Repeated self paths used 0.83% more instructions.
 
 [Decreasing arguments](history/2026_12_14_decreasing/README.md) support truncated subtraction in JIT and AOT. The increasing control used 6.0% less portable CPU on reuse and 3.4% more native CPU with preparation.

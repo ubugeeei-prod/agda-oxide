@@ -1250,7 +1250,18 @@ let check_application ~check ~apply e ctx token term type_
           domain,
           _,
           _ ) ->
-        (written_function atom && unknown_domain ctx.level domain)
+        (* In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
+           needs the hidden domain too. Its result may determine ?A as
+           an eta record before the body compares x and y. *)
+        written_function atom
+        && (unknown_domain ctx.level domain
+           ||
+           match Core.force e.core domain with
+           | Core.VPi ({ Core.visibility = Core.Implicit; _ }, input, _) -> (
+               match Core.force e.core input with
+               | Core.VFlex _ -> true
+               | _ -> false)
+           | _ -> false)
         || (match domain with
            | Core.VPi _ | Core.VFlex _ ->
                unknown_domain ctx.level domain && needs_operand_type atom

@@ -3,6 +3,44 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "heads" @@ fun it ->
+  it "should learn a hidden lambda domain from the application result"
+    (fun () ->
+      let source ?(unit = "record Unit : Set where\n  constructor star")
+          ?(domain = "Unit") proof =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+%s
+Emb : {A B : Set} → (A → B) → Set
+Emb {A} f = (x y : A) → f x ≡ f y → x ≡ y
+Inj : {A B : Set} → (A → B) → Set
+Inj {A} f = {x y : A} → f x ≡ f y → x ≡ y
+lift : {A B : Set} {f : A → B} → Inj f → Emb f
+lift p x y = p
+point : %s → Nat
+point _ = zero
+test : Emb point
+test = lift (%s)
+|}
+          unit domain proof
+      in
+      let proof = "λ p → refl" in
+      accepts ~bare:true
+        (source proof
+       ^ "reduction : test star star refl ≡ refl\nreduction = refl\n");
+      accepts ~bare:true (source "λ {x y} p → refl");
+      rejects ~bare:true (source ~domain:"Nat" proof) "!=<";
+      rejects ~bare:true
+        (source
+           ~unit:
+             "record Unit : Set where\n  no-eta-equality\n  constructor star"
+           proof)
+        "!=<";
+      rejects ~bare:true (source "λ p → p") "!=<";
+      rejects ~bare:true (source "λ p → _") "unsolved metavariable");
   it "should check a recursive premise at the hidden index fixed by the result"
     (fun () ->
       let source tail head proof =

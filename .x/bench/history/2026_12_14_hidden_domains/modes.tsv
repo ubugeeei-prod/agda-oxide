@@ -1,0 +1,5 @@
+mode	exit	definitions	wall_seconds	user_seconds	peak_rss_bytes
+reference	0	93	17.70	17.35	2113208320
+cached	0	93	17.70	17.38	2134687744
+native	0	93	17.74	17.38	2134556672
+projection	0	93	17.85	17.49	2107932672

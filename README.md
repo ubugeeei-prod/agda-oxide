@@ -28,9 +28,9 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [Cubical upstream `f92da774`](.x/bench/history/2026_12_14_path_witness/README.md) | ≥809 / 1,257 | 64.36% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_13_ag2o_replay/README.md#categories) | ≥457 / 502 | 91.04% |
-| [47 additional projects](.x/bench/history/2026_12_14_binder_projections/README.md) | ≥3,017 / 9,424 | 32.01% |
+| [47 additional projects](.x/bench/history/2026_12_14_hidden_domains/README.md) | ≥3,052 / 9,424 | 32.39% |
 
-The additional projects count each file once across [three Cubical versions](.x/bench/history/2026_12_14_binder_projections/README.md#additional-projects).
+The additional projects count each file once across [three Cubical versions](.x/bench/history/2026_12_14_hidden_domains/README.md#additional-projects).
 
 <details>
 <summary>How does Cubical v0.9 compare?</summary>
