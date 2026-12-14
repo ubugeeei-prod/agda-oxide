@@ -13,6 +13,7 @@ layout and the checks.
 | [`signals`](signals/README.md) | `ag2o-signals` | `ag2o-prelude` | A reactive graph after alien-signals: batches, effects, disposal, glitch freedom |
 | [`ui`](ui/README.md) | `ag2o-ui` | `ag2o-prelude`, `ag2o-signals` | Typed DOM, views without a virtual DOM, agdax, Suspense |
 | [`styles`](styles/README.md) | `ag2o-styles` | `ag2o-prelude` | Typed atomic styles after StyleX, merging and static extraction |
+| [`validation`](validation/README.md) | `ag2o-validation` | `ag2o-prelude` | Applicative validation that accumulates errors, with its laws |
 
 ## Layout
 
