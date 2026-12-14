@@ -21,3 +21,4 @@ ex20_exact_split_catchall	accept	accepted
 ex21_reject_exact_split_violation	reject	rejected	ch07_function_definitions/ex21_reject_exact_split_violation.agda:14:1: typing: [CoverageNoExactSplit] Exact splitting is enabled, but the following clauses could not be preserved as definitional equal
 ex22_no_exact_split_override	accept	accepted
 ex23_useless_catchall_warning	accept	accepted
+ex24_reject_catchall_body_refinement	reject	accepted

@@ -4,3 +4,4 @@
 # in feature_test.ml fails on any other wrong acceptance, and on a listed case
 # that agx no longer accepts: remove its entry with the fix.
 
+ch07_function_definitions/ex24_reject_catchall_body_refinement.agda: core: Agda checks each clause body against its own patterns; agx checks it at the case-tree leaf refined by earlier clauses (decision 1296, gap 4).
