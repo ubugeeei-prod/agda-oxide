@@ -277,8 +277,11 @@ let () =
               position := !position + token.#length
             done;
             equal_int ~expected:(String.length text) !position;
-            equal_string ~expected:text (Buffer.contents spelled))
-          [ "M.lagda.md"; "M.lagda.tex"; "M.lagda" ]
+            equal_string ~expected:text (Buffer.contents spelled);
+            equal_string ~expected:text
+              (Tree.to_string
+                 (Lex.tree (Tree.create_store ~capacity:0) tokens)))
+          [ "M.lagda.md"; "M.lagda.tex"; "M.lagda" ])
       done);
   it "should read maximal names and keywords only at boundaries" (fun () ->
       let tokens =
