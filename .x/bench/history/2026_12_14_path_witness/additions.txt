@@ -1,0 +1,2 @@
+Cubical/Tactics/CategorySolver/Reflection.agda
+Cubical/Tactics/CategorySolver/Solver.agda

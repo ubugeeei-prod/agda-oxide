@@ -1,0 +1,13 @@
+case,goal,arguments,agreement,path,agda,before,reference,cached,native,projection
+original,a ≡ d,_ _ _,refl,other,0,1,0,0,0,0
+wrongfield,a ≡ d,_ _ _,l,other,42,1,1,1,1,1
+wrongpath,a ≡ d,_ _ _,refl,refl,42,1,1,1,1,1
+reverse,d ≡ a,_ _ _,refl,other,42,1,1,1,1,1
+self,a ≡ a,_ _ _,refl,refl,0,0,0,0,0,0
+badself,a ≡ a,_ _ _,refl,other,42,1,1,1,1,1
+concrete,a ≡ d,S a d,refl,other,0,0,0,0,0,0
+concreteerror,a ≡ d,S a d,refl,refl,42,1,1,1,1,1
+hole,a ≡ d,_ _ _,refl,_,42,1,1,1,1,1
+missing,a ≡ d,_ _ _,_,other,42,1,1,1,1,1
+explicit,a ≡ d,_ a _,refl,other,0,1,0,0,0,0
+typed,a ≡ d,_ _ _,refl {x = b},other,0,0,0,0,0,0

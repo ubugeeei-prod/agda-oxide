@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Record witnesses for paths](history/2026_12_14_path_witness/README.md) added two category solver modules. Repeated self paths used 0.83% more instructions.
+
 [Decreasing arguments](history/2026_12_14_decreasing/README.md) support truncated subtraction in JIT and AOT. The increasing control used 6.0% less portable CPU on reuse and 3.4% more native CPU with preparation.
 
 [Projections in abstract signatures](history/2026_12_14_binder_projections/README.md) added 28 agda-unimath files. Repeated signatures allocated 39% less on the control.

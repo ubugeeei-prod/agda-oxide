@@ -1531,10 +1531,32 @@ let check_application ~check ~apply e ctx token term type_
     | Core.VSort _ -> true
     | _ -> false
   in
+  (* A record can witness a path between maps. If the first field
+     proves pointwise agreement, checking it first can identify the
+     maps from just one observation. Let the path fix both endpoints. *)
+  let rec path_witness (atom : Parse.expr) =
+    match atom.form with
+    | Parse.Paren inner ->
+        Core.tick e.core;
+        path_witness inner
+    | Parse.Record_expr
+        (( _,
+           {
+             form =
+               Parse.Lambda
+                 ( [ { visibility = Explicit; type_ = None; pattern = None; _ } ],
+                   _ );
+             _;
+           } )
+        :: _) ->
+        Options.cubical e.options <> `None
+        && Option.is_some (Session.path_type e expected)
+    | _ -> false
+  in
   (* In [combine _ ... (pass λ { ... })], the result can fix the
      missing map before the clauses apply it to a constructor. Scan
-     once, only for a leading explicit hole and a final clause operand. *)
-  let map_before_clauses =
+     once after a leading explicit hole. *)
+  let map_before_proof =
     match arguments with
     | {
         Operators.arg_tree = Mixfix.Leaf { form = Parse.Underscore; _ };
@@ -1547,7 +1569,12 @@ let check_application ~check ~apply e ctx token term type_
           | [] -> false
           | [ argument ] ->
               argument.Operators.arg_checker = None
-              && clausal_operand argument.arg_tree
+              && (clausal_operand argument.arg_tree
+                 || argument.arg_visibility = Core.Explicit
+                    &&
+                    match argument.arg_tree with
+                    | Mixfix.Leaf atom -> path_witness atom
+                    | _ -> false)
           | _ :: tail ->
               Core.tick e.core;
               last tail
@@ -1788,7 +1815,7 @@ let check_application ~check ~apply e ctx token term type_
         check_final term applied_family defer_functions operands argument domain
           closure
     | Core.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
-      when map_before_clauses
+      when map_before_proof
            && binder.Core.visibility = Core.Explicit
            && (not (binder.erased || binder.irrelevant))
            && argument.Operators.arg_visibility = Core.Explicit

@@ -1607,6 +1607,55 @@ data Apart : List ℕ → Set where
        ^ "bad : Apart (0 ∷ 0 ∷ [])\nbad = (λ { (there ()) }) ∷ ((λ ()) ∷ nil)\n"
         )
         "incomplete pattern matching");
+  it "should infer both endpoints before checking a pointwise record field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let source ?(left = "_") agreement path =
+        {|
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+data S : Set where
+  b c : S
+  l : b ≡ c
+
+record Point (A : Set) : Set where
+  constructor pt
+  field
+    key : A → S
+    extra : S
+
+open Point using (key; extra)
+
+a d : Point S
+a = pt (λ _ → b) b
+d = pt (λ _ → b) c
+
+other : a ≡ d
+other i = pt (λ _ → b) (l i)
+
+value : {A : Set} → Point A → A → S
+value x = key x
+
+record Witness (A : Set) (x y : Point A) : Set where
+  field
+    agree : (z : A) → value x z ≡ value y z
+    path : x ≡ y
+
+finish : (A : Set) (x y : Point A) → Witness A x y → x ≡ y
+finish A x y w = Witness.path w
+
+refl : ∀ {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+
+test : a ≡ d
+test = finish _ |}
+        ^ left ^ " _ (record { agree = λ _ → " ^ agreement ^ " ; path = " ^ path
+        ^ " })\n"
+      in
+      accepts ~bare:true ~options (source "refl" "other");
+      accepts ~bare:true ~options (source ~left:"a" "refl" "other");
+      rejects ~bare:true ~options (source "l" "other") "!=<";
+      rejects ~bare:true ~options (source "refl" "refl") "!=<");
   it "should infer a missing map before checking a wrapped pattern lambda"
     (fun () ->
       let source map pattern body =
