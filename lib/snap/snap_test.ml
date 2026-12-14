@@ -271,4 +271,12 @@ let () =
                 (Snap.pending
                    ~directory:(String.concat "/" (List.init 70 (fun _ -> "x")))));
           fails ~expected:"directory path contains .." (fun () ->
-              ignore (Snap.pending ~directory:(Filename.concat root "..")))))
+              ignore (Snap.pending ~directory:(Filename.concat root "..")))));
+  it "should find the proposal store in AGX_SNAP_DIR or below the root"
+    (fun () ->
+      with_store "" (fun () ->
+          equal_string ~expected:"/work/.tools/snap" (Snap.store ~root:"/work"));
+      with_store "custom" (fun () ->
+          equal_string ~expected:"/work/custom" (Snap.store ~root:"/work"));
+      with_store "/elsewhere/snap" (fun () ->
+          equal_string ~expected:"/elsewhere/snap" (Snap.store ~root:"/work")))

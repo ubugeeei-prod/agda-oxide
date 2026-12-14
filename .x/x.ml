@@ -5,7 +5,7 @@ exception Child_failed of int
 
 let dry_run = ref false
 let system_environment = ref false
-let capture_snapshots = ref false
+let use_snapshot_store = ref false
 
 let output_mode =
   ref
@@ -53,14 +53,25 @@ let environment_with replacements =
   in
   Array.of_list (assignments @ retained)
 
+(* The snapshot proposal store: the caller's AGX_SNAP_DIR when it is set and
+   nonempty, else .tools/snap in the workspace. A relative store names a
+   directory below the workspace, since tests run in other directories.
+   lib/snap's Snap.store applies the same rule. *)
+let snapshot_store () =
+  let root = Sys.getcwd () in
+  match Sys.getenv_opt "AGX_SNAP_DIR" with
+  | Some directory when directory <> "" ->
+      if Filename.is_relative directory then Filename.concat root directory
+      else directory
+  | _ -> Filename.concat root ".tools/snap"
+
 let child_environment () =
   (* Keep Cargo's cache outside Dune's cleaned action directories without
-     mutating the environment of this process. *)
+     mutating the environment of this process. Only snapshot collection and
+     review see the proposal store; other tests fail on a mismatch. *)
   let cache = Filename.concat (Sys.getcwd ()) ".tools/cranelift" in
   let snapshots =
-    if !capture_snapshots then
-      Some (Filename.concat (Sys.getcwd ()) ".tools/snap")
-    else None
+    if !use_snapshot_store then Some (snapshot_store ()) else None
   in
   environment_with
     [
@@ -393,11 +404,12 @@ let dispatch = function
   | "snap" :: "test" :: targets ->
       if not (List.for_all (String.starts_with ~prefix:"@") targets) then
         invalid_arg "x snap test: expected Dune aliases beginning with @";
-      capture_snapshots := true;
+      use_snapshot_store := true;
       if targets = [] then verify "native" [ "--full" ]
       else build ("--force" :: targets)
   | "snap" :: arguments ->
       build [ ".x/snap/snap_run.exe" ];
+      use_snapshot_store := true;
       opam (snapshots :: arguments)
   | ([ "benchmark" ] | [ "benchmark"; _ ]) as arguments ->
       let output =

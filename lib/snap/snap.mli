@@ -11,6 +11,12 @@ val check : file:string -> path:string -> string -> unit
 
 (** {1 Staged proposals} *)
 
+val store : root:string -> string
+(** The directory that holds staged proposals: [AGX_SNAP_DIR] when it is set and
+    nonempty, else [root/.tools/snap]. A relative [AGX_SNAP_DIR] names a
+    directory below [root]. [./x snap test] stages into this directory and the
+    [./x snap] commands read it. *)
+
 type proposal = { before : string option; after : string }
 (** The baseline at comparison time and the proposed bytes. [None] represents a
     missing baseline. *)

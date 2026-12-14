@@ -174,26 +174,33 @@ let () =
         "the review path changed before reaching the driver";
       assert_eq ~expected:(Exec.Exited 2)
         (invoke [ "--plan"; "snap"; "test"; "--root" ]).status);
-  it "should enable proposals only during snapshot collection" (fun () ->
+  it "should give the proposal store only to snapshot collection and review"
+    (fun () ->
       Exec.with_directory (fun directory ->
           mock_tool directory "opam";
-          let environment =
-            [| "PATH=" ^ directory; "AGX_X_MOCK=1"; "AGX_SNAP_DIR=stale" |]
+          let root = Filename.dirname (Sys.getcwd ()) in
+          let environment store =
+            Array.append
+              [| "PATH=" ^ directory; "AGX_X_MOCK=1" |]
+              (match store with
+              | Some store -> [| "AGX_SNAP_DIR=" ^ store |]
+              | None -> [||])
           in
-          let normal = invoke ~environment [ "--system"; "test" ] in
-          require (normal.status = Exec.Exited 0) normal.stderr;
-          require
-            (contains normal.stdout "snapshot=missing")
-            "a regular test inherited proposal mode";
-          let capture = invoke ~environment [ "--system"; "snap"; "test" ] in
-          require (capture.status = Exec.Exited 0) capture.stderr;
-          require
-            (contains capture.stdout
-               ("snapshot="
-               ^ Filename.concat
-                   (Filename.dirname (Sys.getcwd ()))
-                   ".tools/snap"))
-            "snapshot tests did not receive the workspace proposal directory"));
+          let receives ?store arguments expected =
+            let result =
+              invoke ~environment:(environment store) ("--system" :: arguments)
+            in
+            require (result.status = Exec.Exited 0) result.stderr;
+            require
+              (contains result.stdout ("snapshot=" ^ expected ^ "\n"))
+              (String.concat " " arguments ^ " did not receive " ^ expected)
+          in
+          receives ~store:"stale" [ "test" ] "missing";
+          receives [ "snap"; "test" ] (Filename.concat root ".tools/snap");
+          receives ~store:"custom" [ "snap"; "test" ]
+            (Filename.concat root "custom");
+          receives ~store:"/elsewhere/snap" [ "snap"; "list" ] "/elsewhere/snap";
+          receives [ "snap"; "review" ] (Filename.concat root ".tools/snap")));
   it "should build the exact executable passed to the corpus runner" (fun () ->
       let result =
         invoke [ "--plan"; "corpus"; "--fixture"; "agda"; "--jobs"; "3" ]

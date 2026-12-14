@@ -220,6 +220,13 @@ let check ~file ~path after =
           stage ~directory path { before; after };
           fail path "proposal staged, review it before accepting")
 
+let store ~root =
+  match Sys.getenv_opt "AGX_SNAP_DIR" with
+  | Some directory when directory <> "" ->
+      if Filename.is_relative directory then Filename.concat root directory
+      else directory
+  | _ -> Filename.concat root ".tools/snap"
+
 (* The snapshot path a proposal file below [prefix] stages, if its name is a
    valid [.snap.new] record. *)
 let staged_path ~prefix name =

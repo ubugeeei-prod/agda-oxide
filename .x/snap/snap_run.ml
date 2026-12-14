@@ -142,7 +142,7 @@ let show_pending ~directory ~limit show =
           (if omitted = 1 then "proposal" else "proposals")
 
 let run root arguments =
-  let directory = Filename.concat root ".tools/snap" in
+  let directory = Snap.store ~root in
   let review path =
     match Snap.read ~directory ~path with
     | Some proposal -> print_review path proposal

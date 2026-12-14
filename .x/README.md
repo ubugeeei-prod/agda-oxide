@@ -96,7 +96,8 @@ in the existing build directory during a forced verification.
 Keep snapshot baselines in `.snap/` next to their test suites. Run
 `./x snap test` to collect snapshot mismatches. Pass Dune aliases to limit
 the run. `./x snap list` names the pending proposals, `./x snap review [PATH]`
-displays them, and `./x snap accept PATH` or `./x snap reject PATH` settles one. [Snapshot tests](../lib/snap/README.md)
+displays them, and `./x snap accept PATH` or `./x snap reject PATH` settles one. All of them use `AGX_SNAP_DIR` as the proposal store when it is
+set, and `.tools/snap` otherwise. [Snapshot tests](../lib/snap/README.md)
 
 After accepting feature snapshots, run `./x feature-matrix` and commit
 the chapter, matrix and root README changes together. `./x check` verifies

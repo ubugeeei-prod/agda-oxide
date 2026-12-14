@@ -8,12 +8,12 @@ let repository action =
       let root = Unix.realpath root in
       Exec.in_directory root (fun () -> action root))
 
-let stage root path bytes =
+let stage ?(store = ".tools/snap") root path bytes =
   let key = "AGX_SNAP_DIR" in
   let previous = Option.value ~default:"" (Sys.getenv_opt key) in
   (* The suite stages snapshots on its only domain. *)
   let set value = (Unix.putenv [@alert "-unsafe_multidomain"]) key value in
-  set (Filename.concat root ".tools/snap");
+  set (Filename.concat root store);
   Fun.protect
     ~finally:(fun () -> set previous)
     (fun () ->
@@ -31,8 +31,11 @@ let read path = In_channel.with_open_bin path In_channel.input_all
 
 let () =
   let executable = Exec.absolute Sys.argv.(1) in
-  let run ?(status = 0) arguments =
-    let result = Exec.run (executable :: arguments) in
+  (* The runner reads AGX_SNAP_DIR, which [./x snap test] sets for this suite
+     too. Run it with the default store unless a case names another. *)
+  let run ?(status = 0) ?store arguments =
+    let environment = Exec.environment_with [ ("AGX_SNAP_DIR", store) ] in
+    let result = Exec.run ~environment (executable :: arguments) in
     assert_eq ~expected:(Exec.Exited status) result.status;
     result
   in
@@ -204,4 +207,18 @@ let () =
           let pending = run [ "list" ] in
           equal_string ~expected:"changed.snap\n" pending.stdout;
           ignore (run [ "reject"; path ]);
-          equal_string ~expected:"external write\n" (read path)))
+          equal_string ~expected:"external write\n" (read path)));
+  it "should read and settle the proposals in the store AGX_SNAP_DIR names"
+    (fun () ->
+      repository (fun root ->
+          stage ~store:"custom" root "a.snap" "body\n";
+          equal_string ~expected:"No pending snapshots.\n"
+            (run [ "list" ]).stdout;
+          equal_string ~expected:"a.snap\n"
+            (run ~store:"custom" [ "list" ]).stdout;
+          equal_string ~expected:"a.snap\n"
+            (run ~store:(Filename.concat root "custom") [ "list" ]).stdout;
+          ignore (run ~store:"custom" [ "accept"; "a.snap" ]);
+          equal_string ~expected:"body\n" (read "a.snap");
+          equal_string ~expected:"No pending snapshots.\n"
+            (run ~store:"custom" [ "list" ]).stdout))
