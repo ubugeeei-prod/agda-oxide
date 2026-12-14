@@ -167,6 +167,36 @@ let () =
         Test.require (Natural.compare power ones > 0) "compare disagrees";
         Test.require (Natural.compare power power = 0) "compare disagrees"
       done);
+  it "should divide with a searched digit at every byte" (fun () ->
+      (* natural.agda proves Base.div-loop-valid and div-mod-exact: every
+         searched digit leaves a remainder below the divisor, so
+         x = q * y + r with r < y; a zero divisor alone is refused. *)
+      let hex = Natural.of_digits ~radix:16 in
+      let get = Option.get in
+      Test.assert_eq ~expected:None
+        (Natural.div_mod (Natural.of_int 7) (Natural.of_int 0));
+      for n = 1 to 12 do
+        for m = 1 to n do
+          let x = get (hex (String.make (2 * n) 'f' ^ "ed")) in
+          List.iter
+            (fun y ->
+              let q, r = get (Natural.div_mod x y) in
+              Test.require
+                (Natural.compare r y < 0)
+                "the remainder is not reduced";
+              Test.assert_eq ~expected:(Some x)
+                (Natural.add (get (Natural.mul q y)) r))
+            [
+              get (hex ("1" ^ String.make (2 * m) '0'));
+              get (hex (String.make (2 * m) 'f'));
+              get (hex ("8" ^ String.make ((2 * m) - 1) '1'));
+            ]
+        done
+      done;
+      let small = Natural.of_int 5 and large = Natural.of_int 9 in
+      Test.assert_eq
+        ~expected:(Some (Natural.of_int 0, small))
+        (Natural.div_mod small large));
   it "should refuse results past the bound" (fun () ->
       let top =
         Option.get
