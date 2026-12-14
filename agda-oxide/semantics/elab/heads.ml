@@ -1988,6 +1988,26 @@ let check_application ~check ~apply e ctx token term type_
           ~value:(lazy (Session.eval e ctx term))
           e ctx token result expected;
         term
+    | Core.VBlocked (_, _, blocker), []
+      when blocker >= 0
+           && List.exists (function Waiting _ -> true | _ -> false) operands
+           && List.for_all
+                (function
+                  | Waiting (_, domain, _, _) -> (
+                      match Core.force e.core domain with
+                      | Core.VBlocked _ | Core.VFlex _ -> false
+                      | _ -> true)
+                  | Constrained _ -> false
+                  | Ready _ | Erased_instance _ -> true)
+                operands ->
+        (* Agda compares a target early only when it is rigid. A call
+           blocked on a metavariable, such as [Sem ?t] in [ev k], can
+           unfold to a hidden function type once the operands solve the
+           metavariable. Check them first, then insert hidden arguments.
+           Agda would postpone an operand whose own type is blocked, such
+           as a lambda against [CubeRelConst₀₁ ?n …]. Ag2O keeps comparing
+           the result first for those, so that it can fix that type. *)
+        in_order term operands type_ []
     | result, [] ->
         Sizes.subtype e ctx token (comparison_family e type_ result) expected;
         build term operands

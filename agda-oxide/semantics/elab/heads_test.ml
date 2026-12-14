@@ -41,6 +41,36 @@ test = lift (%s)
         "!=<";
       rejects ~bare:true (source "λ p → p") "!=<";
       rejects ~bare:true (source "λ p → _") "unsolved metavariable");
+  it "should insert hidden arguments once a blocked result type unfolds"
+    (fun () ->
+      let source ?(use = "Sem fun") code =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_)
+data Ty : Set where
+  nat fun : Ty
+data Code : Ty → Set where
+  cn : Code nat
+  cf : Code fun
+Sem : Ty → Set
+Sem nat = Nat
+Sem fun = ∀ {n : Nat} → n ≡ n → Nat
+ev : ∀ {t} → Code t → Sem t
+ev {nat} c = zero
+ev {fun} c = λ _ → zero
+use : %s → Nat
+use f = zero
+test : Code %s → Nat
+test k = use (ev k)
+|}
+          use code
+      in
+      accepts ~bare:true (source "fun");
+      rejects ~bare:true (source "nat") "Nat !=< n ≡ n → Nat";
+      rejects ~bare:true (source ~use:"(Nat → Nat)" "fun") "!=< Nat → Nat");
   it "should check a recursive premise at the hidden index fixed by the result"
     (fun () ->
       let source tail head proof =
