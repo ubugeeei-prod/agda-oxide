@@ -785,8 +785,9 @@ attributes instead.
 * Dynamic dependency tracking, where a computed node's dependency list
   changes between runs, is in `signals.dynamic`
   ([decision 1364](1364_dynamic_signal_dependencies.md)). Lazy computed
-  nodes are in `signals.lazy`; its read refreshes every stale node rather
-  than only the ancestors of the node read.
+  nodes are in `signals.lazy`, whose read refreshes only the stale
+  ancestors of the node read
+  ([decision 1365](1365_lazy_reads_pull_ancestors.md)).
 * Keyed list reconciliation (Solid's `For`). The first model replaces a
   list's children when the list signal changes.
 * Transitions: showing the previous content while a new resource value is

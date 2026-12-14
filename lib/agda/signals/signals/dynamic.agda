@@ -27,7 +27,8 @@ open import prelude.logic using (⊤; tt; _×_; _,_; fst; snd; ⊥-elim)
 open import prelude.maybe using (Maybe; nothing; just)
 open import prelude.nat using (ℕ)
 open import signals.graph using
-  ( Ctx; _∋_; here; there; Env; lookup; Mask; bit; none; Flag; same; differs
+  ( Ctx; _∋_; here; there; Env; lookup; Mask; bit; mark; mark-here; mark-keeps
+  ; none; Flag; same; differs
   ; flag-differs; Changes; unchanged-node; changed-node; length
   )
 
@@ -38,11 +39,6 @@ open import signals.graph using
 data Reader (Γ : Ctx) (A : Set) : Set₁ where
   give : A → Reader Γ A
   read : ∀ {B} → Γ ∋ B → (B → Reader Γ A) → Reader Γ A
-
--- Add a node to a set of reads.
-mark : ∀ {Γ A} → Γ ∋ A → Mask Γ → Mask Γ
-mark here (_ , m) = true , m
-mark (there x) (b , m) = b , mark x m
 
 marked : ∀ {Γ} {A B : Set} → Γ ∋ B → A × Mask Γ → A × Mask Γ
 marked x wm = fst wm , mark x (snd wm)
@@ -61,17 +57,6 @@ reads r vs = snd (run r vs)
 -- Two stores agree on the nodes a mask marks.
 Agree : ∀ {Γ} → Mask Γ → Env Γ → Env Γ → Set₁
 Agree {Γ} m old new = ∀ {A} (x : Γ ∋ A) → bit m x ≡ true → lookup new x ≡ lookup old x
-
-mark-here : ∀ {Γ A} (x : Γ ∋ A) (m : Mask Γ) → bit (mark x m) x ≡ true
-mark-here here (_ , _) = refl
-mark-here (there x) (_ , m) = mark-here x m
-
-mark-keeps : ∀ {Γ A B} (x : Γ ∋ A) (y : Γ ∋ B) (m : Mask Γ) → bit m y ≡ true →
-  bit (mark x m) y ≡ true
-mark-keeps here here (_ , _) _ = refl
-mark-keeps here (there y) (_ , _) b = b
-mark-keeps (there x) here (_ , _) b = b
-mark-keeps (there x) (there y) (_ , m) b = mark-keeps x y m b
 
 -- A reader depends only on the nodes it read: a store that agrees on them
 -- gives the same value and the same reads.

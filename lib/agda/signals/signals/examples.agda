@@ -11,7 +11,7 @@ open import prelude.list using (List; []; _∷_)
 open import prelude.logic using (tt; _,_; _×_)
 open import prelude.maybe using (nothing; just)
 open import prelude.nat using (ℕ; zero; suc; _+_; _≟ℕ_)
-open import signals.lazy using (Lazy; sweep; log; stale; values; read)
+open import signals.lazy using (Lazy; sweep; log; stale; values; read; Pulled; pull; ancestors)
 open import signals.dynamic using (Reader; give; Reads; track; deps)
   renaming
   ( Graph to Dynamic; ∅ to ∅ᵈ; signal to signalᵈ; computed to computedᵈ
@@ -102,6 +102,27 @@ lazy-stale = refl
 -- A read refreshes it: parity of 3 is odd, so `shown` is 0.
 lazy-read : read counter (values lazily) (stale lazily) here ≡ 0
 lazy-read = refl
+
+-- With nothing observed, both computed nodes go stale.
+unobserved : Lazy (ℕ ∷ Bool ∷ ℕ ∷ [])
+unobserved = sweep counter (none {ℕ ∷ Bool ∷ ℕ ∷ []}) (write count 3 (unchanged counter))
+  start (none {ℕ ∷ Bool ∷ ℕ ∷ []})
+
+unobserved-stale : stale unobserved ≡ (true , true , false , tt)
+unobserved-stale = refl
+
+-- Reading the parity refreshes the parity alone: `shown` is not its
+-- ancestor, so it stays stale with its old value.
+parity-read : read counter (values unobserved) (stale unobserved) (there here) ≡ false
+parity-read = refl
+
+parity-pull : Pulled.log (pull counter (values unobserved) (stale unobserved)
+  (ancestors counter (there here))) ≡ 1 ∷ []
+parity-pull = refl
+
+parity-left : Pulled.stale (pull counter (values unobserved) (stale unobserved)
+  (ancestors counter (there here))) ≡ (true , false , false , tt)
+parity-left = refl
 
 ------------------------------------------------------------------------
 -- Dynamic dependencies

@@ -132,6 +132,22 @@ bit : ∀ {Γ A} → Mask Γ → Γ ∋ A → Bool
 bit (b , _) here = b
 bit (_ , m) (there x) = bit m x
 
+-- Add a node to a mask.
+mark : ∀ {Γ A} → Γ ∋ A → Mask Γ → Mask Γ
+mark here (_ , m) = true , m
+mark (there x) (b , m) = b , mark x m
+
+mark-here : ∀ {Γ A} (x : Γ ∋ A) (m : Mask Γ) → bit (mark x m) x ≡ true
+mark-here here (_ , _) = refl
+mark-here (there x) (_ , m) = mark-here x m
+
+mark-keeps : ∀ {Γ A B} (x : Γ ∋ A) (y : Γ ∋ B) (m : Mask Γ) → bit m y ≡ true →
+  bit (mark x m) y ≡ true
+mark-keeps here here (_ , _) _ = refl
+mark-keeps here (there y) (_ , _) b = b
+mark-keeps (there x) here (_ , _) b = b
+mark-keeps (there x) (there y) (_ , m) b = mark-keeps x y m b
+
 anyDep : ∀ {Γ Δ} → Mask Γ → Deps Γ Δ → Bool
 anyDep m [] = false
 anyDep m (x ∷ ds) = bit m x ∨ anyDep m ds

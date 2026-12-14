@@ -39,13 +39,16 @@ once, and runs each effect with a changed dependency once.
 dependency. `signals.lazy` adds alien-signals' pull phase. Only observed
 nodes, a set closed under dependencies, recompute in a sweep; any other
 computed node whose inputs may have changed goes stale and keeps its old
-value, and a read refreshes the stale nodes.
+value. A read refreshes the stale ancestors of the node it reads, the node
+and everything it depends on, and no other node.
 
 | Name | Statement |
 | --- | --- |
 | `lazy-sweep` | After a lazy sweep every clean node agrees with evaluation from scratch with an exact change bit, every observed node is clean, and the invariant holds for the next sweep |
 | `only-live` | Only observed nodes recompute |
 | `read-fresh` | A read after any lazy sweep returns the value of evaluation from scratch |
+| `read-local`, `read-only-ancestors` | A read refreshes only the stale ancestors of the node it reads: every other node keeps its value and stale bit, and only ancestors are recomputed |
+| `read-before` | After a read the invariant holds again, with the read's ancestors refreshed |
 
 `signals.dynamic` replaces a computed node's fixed dependency list with a
 `Reader`, a program that reads earlier nodes one at a time, so the nodes it
