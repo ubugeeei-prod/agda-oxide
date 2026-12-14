@@ -22,6 +22,12 @@ async function showInfo(page, ...expected) {
   }).toPass({ timeout: 20_000 });
 }
 
+// Each key is checked by the cursor it leaves, so the next one cannot race
+// an edit that the editor has not applied yet.
+async function cursorAt(page, position) {
+  await expect(page.locator("#cursor-position")).toHaveText(position);
+}
+
 async function replaceSource(page, text) {
   const editor = page.getByRole("textbox", { name: "Agda source" });
   await editor.press("ControlOrMeta+A");
@@ -48,16 +54,28 @@ test.describe("phone editing", () => {
     await expect(editor).toBeFocused();
     await chooseExample(page, "Blank module");
     await expect(status).toHaveText("Checked");
+    await cursorAt(page, "Ln 1, Col 1");
     await editor.press("ArrowDown");
+    await cursorAt(page, "Ln 2, Col 1");
     await page.keyboard.insertText("postulate\n  A : Set");
+    await cursorAt(page, "Ln 3, Col 10");
+    await editor.press("Escape");
     await editor.press("Enter");
+    await cursorAt(page, "Ln 4, Col 3");
     await page.keyboard.insertText("arrow : A  A");
+    await cursorAt(page, "Ln 4, Col 15");
+    // A suggestion for the declared [A] would take the Enter.
+    await editor.press("Escape");
     await editor.press("Enter");
+    await cursorAt(page, "Ln 5, Col 3");
     await editor.press("ArrowUp");
+    await cursorAt(page, "Ln 4, Col 3");
     await expect(status).toContainText("1 error");
     await editor.press("End");
+    await cursorAt(page, "Ln 4, Col 15");
     await editor.press("ArrowLeft");
     await editor.press("ArrowLeft");
+    await cursorAt(page, "Ln 4, Col 13");
     await page.getByRole("button", { name: "Insert →" }).tap();
     await expect(page.locator(".view-lines")).toContainText("arrow : A → A");
     await expect(status).toHaveText("Checked");
@@ -69,18 +87,31 @@ test.describe("phone editing", () => {
     await chooseExample(page, "Blank module");
     await expect(page.getByRole("status")).toHaveText("Checked");
     const editor = page.getByRole("textbox", { name: "Agda source" });
+    await cursorAt(page, "Ln 1, Col 1");
     await editor.press("ArrowDown");
+    await cursorAt(page, "Ln 2, Col 1");
     await page.keyboard.insertText("postulate\n  Widget : Set");
+    await cursorAt(page, "Ln 3, Col 15");
+    await editor.press("Escape");
     await editor.press("Enter");
+    await cursorAt(page, "Ln 4, Col 3");
     await page.keyboard.insertText("item : Widget");
+    await cursorAt(page, "Ln 4, Col 16");
+    // A suggestion for the declared [Widget] would take the Enter.
+    await editor.press("Escape");
     await editor.press("Enter");
+    await cursorAt(page, "Ln 5, Col 3");
     await editor.press("Shift+Home");
     await editor.press("Backspace");
+    await cursorAt(page, "Ln 5, Col 1");
     await editor.press("ArrowUp");
+    await cursorAt(page, "Ln 4, Col 1");
     await expect(page.locator(".view-lines")).toContainText("item : Widget");
     await expect(page.getByRole("status")).toHaveText("Checked");
     await editor.press("End");
+    await cursorAt(page, "Ln 4, Col 16");
     await editor.press("ArrowLeft");
+    await cursorAt(page, "Ln 4, Col 15");
     await showInfo(page, "Widget : Set");
     await editor.press("Escape");
     await page.getByRole("button", { name: "Jump", exact: true }).tap();
@@ -88,7 +119,9 @@ test.describe("phone editing", () => {
 
     await editor.press("ArrowDown");
     await editor.press("End");
+    await cursorAt(page, "Ln 4, Col 16");
     for (let i = 0; i < 3; i++) await editor.press("Backspace");
+    await cursorAt(page, "Ln 4, Col 13");
     await page.getByRole("button", { name: "Suggest", exact: true }).tap();
     const suggestions = page.locator("#editor-overlays .suggest-widget");
     await expect(suggestions).toBeVisible();
