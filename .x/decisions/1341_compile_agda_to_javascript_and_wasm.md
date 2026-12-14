@@ -92,7 +92,8 @@ record asks for:
   characters, floats and words have their primitives too.
 - **Constructors carry their datatype and ordinal.** A record constructor
   carries its datatype and its retained field names, so a backend may
-  flatten it.
+  flatten it, and a projection `Field (record, index, name)` carries the
+  field's position among the retained fields as well as its name.
 - **Known calls are first-order.** `Call (f, args)` passes exactly the
   retained parameters of a definition; a constant is `Constant f`.
   Closures are the explicit forms `Lambda` and `Apply`. `Erase.lift` turns
@@ -204,8 +205,8 @@ struct type with datatype, tag and a field array, closures a struct of a
 table slot and captured values applied through `call_indirect` and
 trampolines, and erased values `null`. Constants are cached in globals and
 self tail calls are loops. Every conformance module also runs as Wasm under
-Node with the same comparison against the evaluator: 151 values in 110
-modules agree and 12 modules are refused, all for strings or characters.
+Node with the same comparison against the evaluator: 151 values in 111
+modules agree and 11 modules are refused, all for strings or characters.
 Next: strings as JS strings through the host (or `array i8`), naturals as
 `i31ref` with a bignum fallback, `return_call` for mutual tail calls, and
 measuring the signal graph in Wasm against JavaScript, as the UI design asks.

@@ -154,7 +154,7 @@ let () =
         | Erase.Closure (_, args) ->
             List.exists lambdas args
         | Erase.Apply (fn, args) -> lambdas fn || List.exists lambdas args
-        | Erase.Field (e, _) -> lambdas e
+        | Erase.Field (e, _, _) -> lambdas e
         | Erase.Lazy_record (_, values) -> Array.exists lambdas values
         | _ -> false
       in

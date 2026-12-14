@@ -24,6 +24,6 @@ no third-party encoder.
 
 Every module of the JavaScript backend's [conformance runs](../js/README.md)
 also runs as Wasm under Node and must give the evaluator's values: 151 values
-in 110 modules agree, and 12 modules are refused for strings or characters.
+in 111 modules agree, and 11 modules are refused for strings or characters.
 [Decision 1341](../../.x/decisions/1341_compile_agda_to_javascript_and_wasm.md) ·
 [LEB128 model](wasm_emit.agda) · [Tests](wasm_emit_test.ml)

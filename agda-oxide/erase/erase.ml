@@ -76,7 +76,7 @@ type expr =
   | If of expr * expr * expr
   | Closure of int * expr list
   | Construct of shape * expr list
-  | Field of expr * string
+  | Field of expr * int * string
   | Primitive of primitive * expr list
   | Foreign of string
   | Lazy_record of string array * expr array
@@ -791,7 +791,13 @@ and project ctx value field projection =
       in
       let names = record_fields ctx data in
       match if field < Array.length names then names.(field) else None with
-      | Some name -> Field (value, name)
+      | Some name ->
+          (* The position counts only the retained fields before it. *)
+          let position = ref 0 in
+          for earlier = 0 to field - 1 do
+            if names.(earlier) <> None then incr position
+          done;
+          Field (value, !position, name)
       | None -> Erased)
 
 and global ctx id args =
@@ -1315,7 +1321,7 @@ let rec free (e : expr) =
   | Apply (fn, args) -> Locals.union (free fn) (free_list args)
   | If (c, t, f) -> free_list [ c; t; f ]
   | Lambda (bound, body) -> Locals.remove bound (free body)
-  | Field (record, _) -> free record
+  | Field (record, _, _) -> free record
   | Lazy_record (_, values) -> free_list (Array.to_list values)
 
 and free_list args =
@@ -1346,7 +1352,7 @@ let lift program =
       | Construct (shape, args) -> Construct (shape, List.map expr args)
       | Primitive (op, args) -> Primitive (op, List.map expr args)
       | Closure (id, args) -> Closure (id, List.map expr args)
-      | Field (record, name) -> Field (expr record, name)
+      | Field (record, index, name) -> Field (expr record, index, name)
       | If (c, t, f) -> If (expr c, expr t, expr f)
       | Lazy_record (names, values) -> Lazy_record (names, Array.map expr values)
       | Lambda (bound, body) ->

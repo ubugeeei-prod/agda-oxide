@@ -1,5 +1,5 @@
 0 values agree
-wasm refused: the record field to
+wasm: 0 values agree, 0 trapped
 refused J: the primitive Agda.Primitive.Cubical.primTransp is not compiled
 refused J′: the primitive Agda.Primitive.Cubical.primTransp is not compiled
 refused _∙_: the primitive Agda.Primitive.Cubical.primHComp is not compiled

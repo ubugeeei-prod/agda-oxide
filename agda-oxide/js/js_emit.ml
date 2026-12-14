@@ -337,7 +337,7 @@ let rec expr names (e : Erase.expr) =
   | Erase.Lambda (index, body) ->
       "((" ^ local index ^ ") => " ^ body_expr names body ^ ")"
   | Erase.Construct (shape, args) -> construct names shape args
-  | Erase.Field (record, name) -> atom names record ^ access name
+  | Erase.Field (record, _, name) -> atom names record ^ access name
   | Erase.Primitive (op, args) -> primitive names op args
   | Erase.Foreign code -> "(" ^ code ^ ")"
   | Erase.Lazy_record (fields, values) ->
@@ -776,7 +776,7 @@ let inlined program =
     | Erase.Construct (_, args) | Erase.Primitive (_, args) ->
         List.iter expr args
     | Erase.Lambda (_, body) -> expr body
-    | Erase.Field (record, _) -> expr record
+    | Erase.Field (record, _, _) -> expr record
     | Erase.If (c, t, f) -> List.iter expr [ c; t; f ]
     | Erase.Lazy_record (_, values) -> Array.iter expr values
     | Erase.Local _ | Erase.Erased | Erase.Literal _ | Erase.Foreign _ -> ()

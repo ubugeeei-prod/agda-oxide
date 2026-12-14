@@ -169,7 +169,6 @@ let scratch_any f =
 type context = {
   indices : (int, int) Hashtbl.t;  (** Definition id to function index. *)
   constants : (int, int) Hashtbl.t;  (** Constant id to its cache global. *)
-  fields : (string, int) Hashtbl.t;  (** Record field name to position. *)
   records : (int, string array) Hashtbl.t;
   slots : (int, int) Hashtbl.t;  (** Closure target to its table slot. *)
   mutable apply : int;  (** The function that applies a closure. *)
@@ -179,11 +178,6 @@ let function_index ctx id =
   match Hashtbl.find_opt ctx.indices id with
   | Some n -> n
   | None -> refuse "a call outside the program"
-
-let field_index ctx name =
-  match Hashtbl.find_opt ctx.fields name with
-  | Some n -> n
-  | None -> refuse ("the record field " ^ name)
 
 (* A natural from two unboxed operands, trapping when it leaves i64. *)
 let checked_add f b =
@@ -242,13 +236,13 @@ let rec expr ctx f b (e : Erase.expr) =
       Hashtbl.replace ctx.records datatype names;
       construct ctx f b ~datatype ~tag:0 args
   | Erase.Construct (Erase.Natural_suc, _) -> refuse "a successor arity"
-  | Erase.Field (record, field) ->
+  | Erase.Field (record, index, _) ->
       expr ctx f b record;
       cast_data b;
       gc b 0x02;
       unsigned b data_type;
       unsigned b 2;
-      i32_const b (field_index ctx field);
+      i32_const b index;
       gc b 0x0b;
       unsigned b fields_type
   | Erase.If (condition, yes, no) ->
@@ -452,8 +446,10 @@ let rec stmt ctx f b ~parameters ~depth (s : Erase.stmt) =
         | None -> stmt ctx f b ~parameters ~depth fallback
       in
       let bind_fields (arm : Erase.arm) =
-        List.iter
-          (fun (index, field) ->
+        (* A record split binds every retained field in order; a constructor's
+           fields are named f0, f1, …. *)
+        List.iteri
+          (fun position (index, field) ->
             local_get b s;
             cast_data b;
             gc b 0x02;
@@ -461,7 +457,7 @@ let rec stmt ctx f b ~parameters ~depth (s : Erase.stmt) =
             unsigned b 2;
             i32_const b
               (match kind with
-              | Erase.Record_split -> field_index ctx field
+              | Erase.Record_split -> position
               | _ ->
                   int_of_string (String.sub field 1 (String.length field - 1)));
             gc b 0x0b;
@@ -685,29 +681,14 @@ let emit ~exports program =
       {
         indices = Hashtbl.create 64;
         constants = Hashtbl.create 16;
-        fields = Hashtbl.create 16;
         records = Hashtbl.create 8;
         slots = Hashtbl.create 16;
         apply = 0;
       }
     in
     let closures = ref [] in
-    (* Record fields by name, from every record the program builds or
-       splits. A name used at two positions is refused. *)
-    let note names =
-      Array.iteri
-        (fun i field ->
-          match Hashtbl.find_opt ctx.fields field with
-          | Some j when j <> i ->
-              refuse ("the record field " ^ field ^ " at two positions")
-          | _ -> Hashtbl.replace ctx.fields field i)
-        names
-    in
     let rec scan_expr (e : Erase.expr) =
       match e with
-      | Erase.Construct (Erase.Record { names; _ }, args) ->
-          note names;
-          List.iter scan_expr args
       | Erase.Closure (id, args) ->
           if not (Hashtbl.mem ctx.slots id) then (
             Hashtbl.replace ctx.slots id (Hashtbl.length ctx.slots);
@@ -719,7 +700,7 @@ let emit ~exports program =
           List.iter scan_expr args
       | Erase.Apply (fn, args) -> List.iter scan_expr (fn :: args)
       | Erase.Lambda (_, body) -> scan_expr body
-      | Erase.Field (record, _) -> scan_expr record
+      | Erase.Field (record, _, _) -> scan_expr record
       | Erase.If (c, t, f) -> List.iter scan_expr [ c; t; f ]
       | Erase.Lazy_record (_, values) -> Array.iter scan_expr values
       | Erase.Local _ | Erase.Erased | Erase.Literal _ | Erase.Constant _
@@ -731,13 +712,8 @@ let emit ~exports program =
       | Erase.Let (_, e, rest) ->
           scan_expr e;
           scan_stmt rest
-      | Erase.Switch { kind; arms; default; _ } ->
-          List.iter
-            (fun (arm : Erase.arm) ->
-              if kind = Erase.Record_split then
-                note (Array.of_list (List.map snd arm.binds));
-              scan_stmt arm.body)
-            arms;
+      | Erase.Switch { arms; default; _ } ->
+          List.iter (fun (arm : Erase.arm) -> scan_stmt arm.body) arms;
           Option.iter scan_stmt default
       | Erase.Literal_switch { arms; default; _ } ->
           List.iter (fun (_, body) -> scan_stmt body) arms;

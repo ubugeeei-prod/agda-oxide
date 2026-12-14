@@ -133,7 +133,9 @@ type expr =
           one argument calls the function with the captured values followed by
           that argument. *)
   | Construct of shape * expr list
-  | Field of expr * string
+  | Field of expr * int * string
+      (** A record field by its position among the retained fields, and its
+          property name. *)
   | Primitive of primitive * expr list
   | Foreign of string  (** A trusted JavaScript expression. *)
   | Lazy_record of string array * expr array
