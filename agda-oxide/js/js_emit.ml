@@ -61,6 +61,9 @@ let reserved =
     "Symbol";
     "Array";
     "Error";
+    "natToNumber";
+    "natFromNumber";
+    "natCompare";
   ]
 
 let code_points text f =
@@ -157,12 +160,34 @@ let runtime =
   {|const $E = function $E() { return $E; };
 const $U = Symbol("unset");
 function $unreachable() { throw new Error("agda-oxide: reached a clause the checker proved unreachable"); }
-function $natSub(a, b) { return a > b ? a - b : 0n; }
-function $divHelper(k, m, n, j) { return n > j ? k + 1n + (n - j - 1n) / (m + 1n) : k; }
-function $modHelper(k, m, n, j) { return n > j ? (n - j - 1n) % (m + 1n) : k + n; }
-function $natToChar(n) { let c = Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
-const $smallNats = Array.from({ length: 256 }, (_, i) => BigInt(i));
-function $charToNat(c) { const n = c.codePointAt(0); return n < 256 ? $smallNats[n] : BigInt(n); }
+function $nat(x) { return x <= 9007199254740991n ? Number(x) : x; }
+function $big(x) { return typeof x === "bigint" ? x : BigInt(x); }
+function $suc(x) { return typeof x === "number" && x < 9007199254740991 ? x + 1 : $nat($big(x) + 1n); }
+function $pred(x) { return typeof x === "number" ? x - 1 : $nat(x - 1n); }
+function $natAdd(a, b) { if (typeof a === "number" && typeof b === "number") { const s = a + b; if (s <= 9007199254740991) return s; } return $nat($big(a) + $big(b)); }
+function $natSub(a, b) { return a > b ? (typeof a === "number" ? a - b : $nat(a - $big(b))) : 0; }
+function $natMul(a, b) { if (typeof a === "number" && typeof b === "number") { const p = a * b; if (p <= 9007199254740991) return p; } return $nat($big(a) * $big(b)); }
+function $divHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n <= j) return k;
+    const t = n - j - 1, d = m + 1, q = k + 1 + (t - t % d) / d;
+    if (q <= 9007199254740991) return q;
+  }
+  return $big(n) > $big(j) ? $nat($big(k) + 1n + ($big(n) - $big(j) - 1n) / ($big(m) + 1n)) : k;
+}
+function $modHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n > j) return (n - j - 1) % (m + 1);
+    const s = k + n;
+    if (s <= 9007199254740991) return s;
+  }
+  return $nat($big(n) > $big(j) ? ($big(n) - $big(j) - 1n) % ($big(m) + 1n) : $big(k) + $big(n));
+}
+function $natToChar(n) { let c = typeof n === "number" ? n % 1114112 : Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
+function $charToNat(c) { return c.codePointAt(0); }
+function natToNumber(n) { if (typeof n === "number") return n; throw new RangeError("agda-oxide: " + n + " is beyond Number.MAX_SAFE_INTEGER"); }
+function natFromNumber(x) { if (Number.isSafeInteger(x) && x >= 0) return x; throw new RangeError("agda-oxide: " + x + " is not a natural number below 2^53"); }
+function natCompare(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 function $toList(s, nil, cons) { const cs = Array.from(s); let r = { tag: nil }; for (let i = cs.length - 1; i >= 0; i--) r = { tag: cons, f0: cs[i], f1: r }; return r; }
 function $fromList(l, cons) { let s = ""; while (l.tag === cons) { s += l.f0; l = l.f1; } return s; }
 function $uncons(s, nothing, just, pair) { if (s === "") return { tag: nothing }; const c = String.fromCodePoint(s.codePointAt(0)); return { tag: just, f0: pair(c, s.slice(c.length)) }; }
@@ -300,9 +325,27 @@ let global names id =
   | Some name -> name
   | None -> failwith ("Js_emit: unnamed global " ^ string_of_int id)
 
+(* A natural up to 2⁵³ − 1 is a number, a larger one a bigint, as [$nat]
+   normalises them, so equal naturals are [===]. *)
+let natural_literal digits =
+  let digits =
+    let rec skip i =
+      if i < String.length digits - 1 && digits.[i] = '0' then skip (i + 1)
+      else i
+    in
+    let i = skip 0 in
+    String.sub digits i (String.length digits - i)
+  in
+  if
+    String.length digits < 16
+    || String.length digits = 16
+       && String.compare digits "9007199254740991" <= 0
+  then digits
+  else digits ^ "n"
+
 let literal (value : Erase.literal) =
   match value with
-  | Erase.Natural digits -> digits ^ "n"
+  | Erase.Natural digits -> natural_literal digits
   | Erase.Text text -> string_literal text
   | Erase.Character scalar -> character_literal scalar
   | Erase.Float x -> float_literal x
@@ -396,8 +439,8 @@ and arguments names args = String.concat ", " (List.map (expr names) args)
 
 and construct names shape args =
   match (shape, args) with
-  | Erase.Natural_zero, _ -> "0n"
-  | Erase.Natural_suc, [ x ] -> "(" ^ expr names x ^ " + 1n)"
+  | Erase.Natural_zero, _ -> "0"
+  | Erase.Natural_suc, [ x ] -> "$suc(" ^ expr names x ^ ")"
   | Erase.Boolean_constructor b, _ -> if b then "true" else "false"
   | Erase.Tagged { tag; fields = 0; _ }, _ ->
       if names.standalone then "{ tag: " ^ string_of_int tag ^ " }"
@@ -434,11 +477,12 @@ and primitive names op args =
     match a with [ x ] -> f x | _ -> failwith "Js_emit: unary primitive arity"
   in
   match (op : Erase.primitive) with
-  | Erase.Nat_add -> binary "+"
+  | Erase.Nat_add -> call "$natAdd"
   | Erase.Nat_sub -> call "$natSub"
-  | Erase.Nat_mul -> binary "*"
-  (* Comparing the code points of two characters, or one with a small
-     literal, needs no bigint. *)
+  | Erase.Nat_mul -> call "$natMul"
+  (* Naturals are normalised, so [===] and [<] compare a number with a
+     bigint correctly. Comparing the code points of two characters, or one
+     with a small literal, reads no natural at all. *)
   | Erase.Nat_equal | Erase.Nat_less -> (
       let operator = if op = Erase.Nat_equal then " === " else " < " in
       let code e =
@@ -484,7 +528,7 @@ and primitive names op args =
   | Erase.Show_int { positive } ->
       unary (fun x ->
           "(" ^ x ^ ".tag === " ^ string_of_int positive ^ " ? String(" ^ x
-          ^ ".f0) : \"-\" + String(" ^ x ^ ".f0 + 1n))")
+          ^ ".f0) : \"-\" + String($suc(" ^ x ^ ".f0)))")
   | Erase.String_to_list { nil; cons } ->
       unary (fun x -> Printf.sprintf "$toList(%s, %d, %d)" x nil cons)
   | Erase.String_from_list { cons; _ } ->
@@ -517,8 +561,8 @@ and primitive names op args =
   | Erase.Float_negate -> unary (fun x -> "(-" ^ x ^ ")")
   | Erase.Float_sqrt -> call "Math.sqrt"
   | Erase.Float_from_nat -> call "Number"
-  | Erase.Word_to_nat -> unary Fun.id
-  | Erase.Word_from_nat -> call "$word"
+  | Erase.Word_to_nat -> call "$nat"
+  | Erase.Word_from_nat -> unary (fun x -> "$word($big(" ^ x ^ "))")
   | Erase.Force -> (
       match a with
       | [ x; f ] -> f ^ "(" ^ x ^ ")"
@@ -614,7 +658,7 @@ let rec stmt names buffer indent (s : Erase.stmt) =
       match kind with
       | Erase.Natural_switch ->
           (* The successor arm binds its predecessor. *)
-          line ("if (" ^ local scrutinee ^ " === 0n) {");
+          line ("if (" ^ local scrutinee ^ " === 0) {");
           (match find 0 with
           | Some arm -> block inner arm.body
           | None -> block inner fallback);
@@ -624,8 +668,8 @@ let rec stmt names buffer indent (s : Erase.stmt) =
               List.iter
                 (fun (index, _) ->
                   Buffer.add_string buffer
-                    (inner ^ "const " ^ local index ^ " = " ^ local scrutinee
-                   ^ " - 1n;\n"))
+                    (inner ^ "const " ^ local index ^ " = $pred("
+                   ^ local scrutinee ^ ");\n"))
                 arm.binds;
               block inner arm.body
           | None -> block inner fallback);
@@ -694,7 +738,8 @@ let export_names program =
 
 let rec ts_type datatypes (ty : Erase.ty) =
   match ty with
-  | Erase.Ty_natural | Erase.Ty_word -> "bigint"
+  | Erase.Ty_natural -> "Nat"
+  | Erase.Ty_word -> "bigint"
   | Erase.Ty_boolean -> "boolean"
   | Erase.Ty_string | Erase.Ty_character -> "string"
   | Erase.Ty_float -> "number"
@@ -735,7 +780,17 @@ let declarations ~module_name program =
   add
     ("// Generated by ag2o from the Agda module " ^ module_name
    ^ ". Do not edit.\n");
+  add
+    "/** A natural: a number up to Number.MAX_SAFE_INTEGER, a bigint above. */\n\
+     export type Nat = number | bigint;\n\
+     /** The number of a natural; throws a RangeError beyond 2⁵³ − 1. */\n\
+     export declare function natToNumber(n: Nat): number;\n\
+     /** A non-negative safe integer as a natural; throws a RangeError \
+     otherwise. */\n\
+     export declare function natFromNumber(x: number): Nat;\n\
+     export declare function natCompare(a: Nat, b: Nat): -1 | 0 | 1;\n";
   let used = Hashtbl.create 16 in
+  Hashtbl.replace used "Nat" ();
   let datatypes = Hashtbl.create 16 in
   List.iter
     (fun (data : Erase.datatype) ->
@@ -1019,6 +1074,7 @@ let emit ?(inline = true) ~module_name program =
     (fun (name, (export : Erase.export)) ->
       add ("export const " ^ name ^ " = " ^ global names export.target ^ "();\n"))
     constants;
+  add "export { natToNumber, natFromNumber, natCompare };\n";
   if functions <> [] then
     add
       ("export { "

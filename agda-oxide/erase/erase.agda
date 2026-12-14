@@ -125,11 +125,11 @@ erase-preserves {m} {xs} (ifz c z s) same (ifz rc rz rs) =
     sym refl = refl
 
 ------------------------------------------------------------------------
--- Natural numbers as JavaScript bigints
+-- Natural numbers in JavaScript
 
--- A builtin natural is a bigint: zero is 0n, suc n is n + 1n, and a split
--- tests n === 0n and binds n - 1n. The split selects the clause that
--- pattern matching selects.
+-- A builtin natural is a number, or a bigint beyond 2⁵³ − 1 (decision
+-- 1397): zero is 0, suc n is $suc(n), and a split tests n === 0 and binds
+-- $pred(n). The split selects the clause that pattern matching selects.
 
 split : {A : Set} → Nat → A → (Nat → A) → A
 split zero z s = z
@@ -139,13 +139,13 @@ if_then_else_ : {A : Set} → Bool → A → A → A
 if true then x else y = x
 if false then x else y = y
 
-bigint-split : {A : Set} → Nat → A → (Nat → A) → A
-bigint-split n z s = if n == 0 then z else s (n - 1)
+emitted-split : {A : Set} → Nat → A → (Nat → A) → A
+emitted-split n z s = if n == 0 then z else s (n - 1)
 
-bigint-split-correct : {A : Set} (n : Nat) (z : A) (s : Nat → A) →
-                       bigint-split n z s ≡ split n z s
-bigint-split-correct zero z s = refl
-bigint-split-correct (suc n) z s = cong s (minus-one n)
+emitted-split-correct : {A : Set} (n : Nat) (z : A) (s : Nat → A) →
+                        emitted-split n z s ≡ split n z s
+emitted-split-correct zero z s = refl
+emitted-split-correct (suc n) z s = cong s (minus-one n)
   where
     minus-one : (k : Nat) → (suc k - 1) ≡ k
     minus-one zero = refl

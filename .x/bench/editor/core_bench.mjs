@@ -9,7 +9,8 @@
 //
 // A `synthetic:UNITS:long` input repeats a 63-unit line of Agda-like text;
 // `synthetic:UNITS:short` repeats "x\n". Every load is compared with the
-// source text, so a wrong rope fails the run.
+// source text, so a wrong rope fails the run. Offsets and counts are plain
+// numbers, as the backend holds naturals below 2⁵³.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -54,7 +55,7 @@ const list = (items) => {
 function read(segs) {
   let out = "";
   for (let l = segs; l.tag === 1; l = l.f1) {
-    out += l.f0.source.slice(Number(l.f0.from), Number(l.f0.to));
+    out += l.f0.source.slice(l.f0.from, l.f0.to);
   }
   return out;
 }
@@ -89,30 +90,30 @@ for (const input of inputs) {
   });
   globalThis.gc?.();
   const retained = (process.memoryUsage().heapUsed - before) / 1e6;
-  if (read(segments(0n, size(r), r)) !== text) throw new Error(`${name}: the rope differs`);
+  if (read(segments(0, size(r), r)) !== text) throw new Error(`${name}: the rope differs`);
   time(name, "insert one unit", 10000, () => {
     for (let k = 0; k < 10000; k++) {
-      r = replace(BigInt(random(Number(size(r)) + 1)), 0n, of_string("x"), r).fst;
+      r = replace(random(size(r) + 1), 0, of_string("x"), r).fst;
     }
   });
-  const lines = Number(breaks(r)) + 1;
+  const lines = breaks(r) + 1;
   time(name, "line-start", 100000, () => {
-    for (let k = 0; k < 100000; k++) line_start(BigInt(random(lines)), r);
+    for (let k = 0; k < 100000; k++) line_start(random(lines), r);
   });
   time(name, "line-of", 100000, () => {
-    for (let k = 0; k < 100000; k++) line_of(BigInt(random(Number(size(r)))), r);
+    for (let k = 0; k < 100000; k++) line_of(random(size(r)), r);
   });
   time(name, "read a 60-line window", 1000, () => {
     for (let k = 0; k < 1000; k++) {
       const j = random(Math.max(1, lines - 60));
-      read(segments(line_start(BigInt(j), r), line_start(BigInt(j + 60), r), r));
+      read(segments(line_start(j, r), line_start(j + 60, r), r));
     }
   });
   const cursors = Math.min(10000, lines);
   time(name, `insert at ${cursors} cursors`, 1, () => {
     const step = Math.floor(lines / cursors);
     for (let k = cursors - 1; k >= 0; k--) {
-      r = replace(line_start(BigInt(k * step), r), 0n, of_string("y"), r).fst;
+      r = replace(line_start(k * step, r), 0, of_string("y"), r).fst;
     }
   });
   console.log(

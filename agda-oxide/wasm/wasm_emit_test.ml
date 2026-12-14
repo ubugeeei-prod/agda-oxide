@@ -73,7 +73,7 @@ $load(fs.readFileSync(wasm)).then((instance) => {
   };
   const decode = (v) => {
     switch (x.__kind(v)) {
-      case 0: return x.__nat(v);
+      case 0: { const n = x.__nat(v); return n <= 9007199254740991n ? Number(n) : n; }
       case 1: return x.__bool(v) === 1;
       case 3: return null;
       case 4: return String.fromCodePoint(x.__char(v));

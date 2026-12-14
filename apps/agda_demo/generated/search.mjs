@@ -3,12 +3,34 @@
 const $E = function $E() { return $E; };
 const $U = Symbol("unset");
 function $unreachable() { throw new Error("agda-oxide: reached a clause the checker proved unreachable"); }
-function $natSub(a, b) { return a > b ? a - b : 0n; }
-function $divHelper(k, m, n, j) { return n > j ? k + 1n + (n - j - 1n) / (m + 1n) : k; }
-function $modHelper(k, m, n, j) { return n > j ? (n - j - 1n) % (m + 1n) : k + n; }
-function $natToChar(n) { let c = Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
-const $smallNats = Array.from({ length: 256 }, (_, i) => BigInt(i));
-function $charToNat(c) { const n = c.codePointAt(0); return n < 256 ? $smallNats[n] : BigInt(n); }
+function $nat(x) { return x <= 9007199254740991n ? Number(x) : x; }
+function $big(x) { return typeof x === "bigint" ? x : BigInt(x); }
+function $suc(x) { return typeof x === "number" && x < 9007199254740991 ? x + 1 : $nat($big(x) + 1n); }
+function $pred(x) { return typeof x === "number" ? x - 1 : $nat(x - 1n); }
+function $natAdd(a, b) { if (typeof a === "number" && typeof b === "number") { const s = a + b; if (s <= 9007199254740991) return s; } return $nat($big(a) + $big(b)); }
+function $natSub(a, b) { return a > b ? (typeof a === "number" ? a - b : $nat(a - $big(b))) : 0; }
+function $natMul(a, b) { if (typeof a === "number" && typeof b === "number") { const p = a * b; if (p <= 9007199254740991) return p; } return $nat($big(a) * $big(b)); }
+function $divHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n <= j) return k;
+    const t = n - j - 1, d = m + 1, q = k + 1 + (t - t % d) / d;
+    if (q <= 9007199254740991) return q;
+  }
+  return $big(n) > $big(j) ? $nat($big(k) + 1n + ($big(n) - $big(j) - 1n) / ($big(m) + 1n)) : k;
+}
+function $modHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n > j) return (n - j - 1) % (m + 1);
+    const s = k + n;
+    if (s <= 9007199254740991) return s;
+  }
+  return $nat($big(n) > $big(j) ? ($big(n) - $big(j) - 1n) % ($big(m) + 1n) : $big(k) + $big(n));
+}
+function $natToChar(n) { let c = typeof n === "number" ? n % 1114112 : Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
+function $charToNat(c) { return c.codePointAt(0); }
+function natToNumber(n) { if (typeof n === "number") return n; throw new RangeError("agda-oxide: " + n + " is beyond Number.MAX_SAFE_INTEGER"); }
+function natFromNumber(x) { if (Number.isSafeInteger(x) && x >= 0) return x; throw new RangeError("agda-oxide: " + x + " is not a natural number below 2^53"); }
+function natCompare(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 function $toList(s, nil, cons) { const cs = Array.from(s); let r = { tag: nil }; for (let i = cs.length - 1; i >= 0; i--) r = { tag: cons, f0: cs[i], f1: r }; return r; }
 function $fromList(l, cons) { let s = ""; while (l.tag === cons) { s += l.f0; l = l.f1; } return s; }
 function $uncons(s, nothing, just, pair) { if (s === "") return { tag: nothing }; const c = String.fromCodePoint(s.codePointAt(0)); return { tag: just, f0: pair(c, s.slice(c.length)) }; }
@@ -267,7 +289,7 @@ function search$search_for(v81, v82) {
 }
 // search.search
 function search$search(v32) {
-  return search$_$3e$$3e$$3d$_({ tag: 0, f0: $k1 }, ((v208) => ((v212) => ({ tag: 1, f0: { tag: 0, f0: v212 }, f1: ((v213) => ({ tag: 0, f0: v213 })) }))(v208))(""), ((v33) => ({ tag: 0, f0: { tag: 2, f0: ((v34) => ($k0))(v33), f1: ((v35) => ($k0))(v33), f2: $k0, f3: { tag: 0, f0: ((v36) => ($k0))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v37) => ($k0))(v33), f1: ((v38) => ($k0))(v33), f2: { tag: 3, f0: ((v39) => ($k0))(v33), f1: $k17, f2: { tag: 1, f0: ((v40) => ($k0))(v33), f1: ((v41) => ($k0))(v33), f2: ((v42) => ($k17))(v33), f3: { tag: 0, f0: ((v43) => ($k0))(v33), f1: ((v44) => ($k17))(v33), f2: $k14, f3: { tag: 0, f0: v33 } }, f4: { tag: 1, f0: ((v45) => ($k0))(v33), f1: ((v46) => ($k0))(v33), f2: ((v47) => ($k17))(v33), f3: { tag: 0, f0: ((v48) => ($k0))(v33), f1: ((v49) => ($k17))(v33), f2: $k15, f3: { tag: 1, f0: "Search" } }, f4: { tag: 0, f0: ((v50) => ($k17))(v33) } } }, f3: { tag: 1, f0: search$react(((v51) => ($k17))(v33), $k2, ((v52) => search$set(v33, v52))), f1: $k0 } }, f3: { tag: 1, f0: ((v53) => ($k0))(v33), f1: ((v54) => ($k0))(v33), f2: { tag: 7, f0: ((v55) => ($k0))(v33), f1: { tag: 2, f0: ((v56) => ($k0))(v33), f1: ((v57) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v58) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v59) => ($k0))(v33), f1: ((v60) => ($k0))(v33), f2: { tag: 0, f0: "Search failed." }, f3: $k0 } }, f2: { tag: 6, f0: { tag: 2, f0: ((v61) => ($k0))(v33), f1: ((v62) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v63) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v64) => ($k0))(v33), f1: ((v65) => ($k0))(v33), f2: { tag: 0, f0: "Searching\u{2026}" }, f3: $k0 } }, f1: { tag: 2, f0: ((v66) => ($k0))(v33), f1: ((v67) => ($k1))(v33), f2: $k1, f3: { tag: 0, f0: ((v68) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v69) => ($k0))(v33), f1: ((v70) => ($k1))(v33), f2: { tag: 0, f0: "Results: " }, f3: { tag: 1, f0: ((v71) => ($k1))(v33), f1: ((v72) => ($k0))(v33), f2: { tag: 1, f0: ((v73) => ($k1))(v33), f1: ((v75) => ({ tag: 4, f0: ((v76) => ($k1))(v75), f1: search$debounce(((v77) => ($k0))(v75), ((v78) => ({ rejects: false, unreachable: false, remotes: false }))(v75), 200n, { tag: 0, f0: v75 }), f2: ((v79) => ((v80) => search$search_for(v79, v80))) }))(v33) }, f3: $k0 } } } } }, f3: $k0 } } } })));
+  return search$_$3e$$3e$$3d$_({ tag: 0, f0: $k1 }, ((v208) => ((v212) => ({ tag: 1, f0: { tag: 0, f0: v212 }, f1: ((v213) => ({ tag: 0, f0: v213 })) }))(v208))(""), ((v33) => ({ tag: 0, f0: { tag: 2, f0: ((v34) => ($k0))(v33), f1: ((v35) => ($k0))(v33), f2: $k0, f3: { tag: 0, f0: ((v36) => ($k0))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v37) => ($k0))(v33), f1: ((v38) => ($k0))(v33), f2: { tag: 3, f0: ((v39) => ($k0))(v33), f1: $k17, f2: { tag: 1, f0: ((v40) => ($k0))(v33), f1: ((v41) => ($k0))(v33), f2: ((v42) => ($k17))(v33), f3: { tag: 0, f0: ((v43) => ($k0))(v33), f1: ((v44) => ($k17))(v33), f2: $k14, f3: { tag: 0, f0: v33 } }, f4: { tag: 1, f0: ((v45) => ($k0))(v33), f1: ((v46) => ($k0))(v33), f2: ((v47) => ($k17))(v33), f3: { tag: 0, f0: ((v48) => ($k0))(v33), f1: ((v49) => ($k17))(v33), f2: $k15, f3: { tag: 1, f0: "Search" } }, f4: { tag: 0, f0: ((v50) => ($k17))(v33) } } }, f3: { tag: 1, f0: search$react(((v51) => ($k17))(v33), $k2, ((v52) => search$set(v33, v52))), f1: $k0 } }, f3: { tag: 1, f0: ((v53) => ($k0))(v33), f1: ((v54) => ($k0))(v33), f2: { tag: 7, f0: ((v55) => ($k0))(v33), f1: { tag: 2, f0: ((v56) => ($k0))(v33), f1: ((v57) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v58) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v59) => ($k0))(v33), f1: ((v60) => ($k0))(v33), f2: { tag: 0, f0: "Search failed." }, f3: $k0 } }, f2: { tag: 6, f0: { tag: 2, f0: ((v61) => ($k0))(v33), f1: ((v62) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v63) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v64) => ($k0))(v33), f1: ((v65) => ($k0))(v33), f2: { tag: 0, f0: "Searching\u{2026}" }, f3: $k0 } }, f1: { tag: 2, f0: ((v66) => ($k0))(v33), f1: ((v67) => ($k1))(v33), f2: $k1, f3: { tag: 0, f0: ((v68) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v69) => ($k0))(v33), f1: ((v70) => ($k1))(v33), f2: { tag: 0, f0: "Results: " }, f3: { tag: 1, f0: ((v71) => ($k1))(v33), f1: ((v72) => ($k0))(v33), f2: { tag: 1, f0: ((v73) => ($k1))(v33), f1: ((v75) => ({ tag: 4, f0: ((v76) => ($k1))(v75), f1: search$debounce(((v77) => ($k0))(v75), ((v78) => ({ rejects: false, unreachable: false, remotes: false }))(v75), 200, { tag: 0, f0: v75 }), f2: ((v79) => ((v80) => search$search_for(v79, v80))) }))(v33) }, f3: $k0 } } } } }, f3: $k0 } } } })));
 }
 // search.tag
 function search$tag(v30) {
@@ -281,4 +303,5 @@ function search$attribute(v10, v12) {
 function search$event(v0, v2) {
   return ui$html$event_name(((v3) => v0)($E), v2);
 }
+export { natToNumber, natFromNumber, natCompare };
 export { search$search as search, search$tag as tag, search$attribute as attribute, search$event as event };

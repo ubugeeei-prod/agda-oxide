@@ -3,12 +3,34 @@
 const $E = function $E() { return $E; };
 const $U = Symbol("unset");
 function $unreachable() { throw new Error("agda-oxide: reached a clause the checker proved unreachable"); }
-function $natSub(a, b) { return a > b ? a - b : 0n; }
-function $divHelper(k, m, n, j) { return n > j ? k + 1n + (n - j - 1n) / (m + 1n) : k; }
-function $modHelper(k, m, n, j) { return n > j ? (n - j - 1n) % (m + 1n) : k + n; }
-function $natToChar(n) { let c = Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
-const $smallNats = Array.from({ length: 256 }, (_, i) => BigInt(i));
-function $charToNat(c) { const n = c.codePointAt(0); return n < 256 ? $smallNats[n] : BigInt(n); }
+function $nat(x) { return x <= 9007199254740991n ? Number(x) : x; }
+function $big(x) { return typeof x === "bigint" ? x : BigInt(x); }
+function $suc(x) { return typeof x === "number" && x < 9007199254740991 ? x + 1 : $nat($big(x) + 1n); }
+function $pred(x) { return typeof x === "number" ? x - 1 : $nat(x - 1n); }
+function $natAdd(a, b) { if (typeof a === "number" && typeof b === "number") { const s = a + b; if (s <= 9007199254740991) return s; } return $nat($big(a) + $big(b)); }
+function $natSub(a, b) { return a > b ? (typeof a === "number" ? a - b : $nat(a - $big(b))) : 0; }
+function $natMul(a, b) { if (typeof a === "number" && typeof b === "number") { const p = a * b; if (p <= 9007199254740991) return p; } return $nat($big(a) * $big(b)); }
+function $divHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n <= j) return k;
+    const t = n - j - 1, d = m + 1, q = k + 1 + (t - t % d) / d;
+    if (q <= 9007199254740991) return q;
+  }
+  return $big(n) > $big(j) ? $nat($big(k) + 1n + ($big(n) - $big(j) - 1n) / ($big(m) + 1n)) : k;
+}
+function $modHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n > j) return (n - j - 1) % (m + 1);
+    const s = k + n;
+    if (s <= 9007199254740991) return s;
+  }
+  return $nat($big(n) > $big(j) ? ($big(n) - $big(j) - 1n) % ($big(m) + 1n) : $big(k) + $big(n));
+}
+function $natToChar(n) { let c = typeof n === "number" ? n % 1114112 : Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
+function $charToNat(c) { return c.codePointAt(0); }
+function natToNumber(n) { if (typeof n === "number") return n; throw new RangeError("agda-oxide: " + n + " is beyond Number.MAX_SAFE_INTEGER"); }
+function natFromNumber(x) { if (Number.isSafeInteger(x) && x >= 0) return x; throw new RangeError("agda-oxide: " + x + " is not a natural number below 2^53"); }
+function natCompare(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 function $toList(s, nil, cons) { const cs = Array.from(s); let r = { tag: nil }; for (let i = cs.length - 1; i >= 0; i--) r = { tag: cons, f0: cs[i], f1: r }; return r; }
 function $fromList(l, cons) { let s = ""; while (l.tag === cons) { s += l.f0; l = l.f1; } return s; }
 function $uncons(s, nothing, just, pair) { if (s === "") return { tag: nothing }; const c = String.fromCodePoint(s.codePointAt(0)); return { tag: just, f0: pair(c, s.slice(c.length)) }; }
@@ -83,12 +105,12 @@ function prelude$list$foldl(a0, a1, a2) {
 function prelude$list$length(v774) {
   switch (v774.tag) {
     case 0: {
-      return 0n;
+      return 0;
     }
     case 1: {
       const v775 = v774.f0;
       const v776 = v774.f1;
-      return (prelude$list$length(v776) + 1n);
+      return $suc(prelude$list$length(v776));
     }
     default:
       return $unreachable();
@@ -115,7 +137,7 @@ function prelude$list$concat(v286) {
 }
 // prelude.nat._≤ᵇ_
 function prelude$nat$_$2264$ᵇ_(v79, v80) {
-  return (v79 < ((v80 + 1n)));
+  return (v79 < ($suc(v80)));
 }
 // editor.units.larger
 function editor$units$larger(v310, v311) {
@@ -127,14 +149,14 @@ function editor$units$smaller(v50, v51) {
 }
 // editor.units.advance
 function editor$units$advance(v755, v756) {
-  return editor$units$advance_with_6(v755, (v755 < (65536n)), v756);
+  return editor$units$advance_with_6(v755, (v755 < (65536)), v756);
 }
 // editor.units.advance-with-6
 function editor$units$advance_with_6(v757, v758, v759) {
   if (v758) {
-    return (v759 + 1n);
+    return $suc(v759);
   } else {
-    return ((v759 + 1n) + 1n);
+    return $suc($suc(v759));
   }
 }
 // editor.units.size-of
@@ -266,21 +288,21 @@ function editor$units$count_below(v110, v111, v112) {
 function editor$units$count_below_with_8(v115, v116, v117, v118, v119) {
   const v120 = { tag: 1, f0: v116, f1: v118 };
   if (v117) {
-    return editor$units$count_below(v115, v118, (v119 + 1n));
+    return editor$units$count_below(v115, v118, $suc(v119));
   } else {
     return v119;
   }
 }
 // editor.units.count-range
 function editor$units$count_range(v98, v99, v100) {
-  return editor$units$count_below(v99, editor$units$from_offset(v98, v100), 0n);
+  return editor$units$count_below(v99, editor$units$from_offset(v98, v100), 0);
 }
 // editor.units.nth-below
 function editor$units$nth_below(v149, v150, v151, v152) {
-  if (v149 === 0n) {
-    return 0n;
+  if (v149 === 0) {
+    return 0;
   } else {
-    const v153 = v149 - 1n;
+    const v153 = $pred(v149);
     switch (v152.tag) {
       case 0: {
         return $natSub(v151, v150);
@@ -297,16 +319,16 @@ function editor$units$nth_below(v149, v150, v151, v152) {
 }
 // editor.units.found
 function editor$units$found(v164, v165, v166, v167, v168) {
-  if (v164 === 0n) {
-    return $natSub((v165 + 1n), v166);
+  if (v164 === 0) {
+    return $natSub($suc(v165), v166);
   } else {
-    const v169 = v164 - 1n;
-    return editor$units$nth_below((v169 + 1n), v166, v167, v168);
+    const v169 = $pred(v164);
+    return editor$units$nth_below($suc(v169), v166, v167, v168);
   }
 }
 // editor.units.nth-below-with-9
 function editor$units$nth_below_with_9(v156, v157, v158, v159, v160, v161) {
-  const v162 = (v159 + 1n);
+  const v162 = $suc(v159);
   const v163 = { tag: 1, f0: v157, f1: v161 };
   if (v158) {
     return editor$units$found(v159, v157, v160, v156, v161);
@@ -337,14 +359,14 @@ function editor$rope$empty() {
   return editor$rope$empty$v;
 }
 function editor$rope$empty$init() {
-  return { tag: 0, f0: { source: { text: "", size: 0n, feeds: $k0 }, start: 0n, size: 0n, breaks: 0n } };
+  return { tag: 0, f0: { source: { text: "", size: 0, feeds: $k0 }, start: 0, size: 0, breaks: 0 } };
 }
 // editor.rope.height
 function editor$rope$height(v455) {
   switch (v455.tag) {
     case 0: {
       const v456 = v455.f0;
-      return 0n;
+      return 0;
     }
     case 1: {
       const v457 = v455.f0;
@@ -398,7 +420,7 @@ function editor$rope$breaks(v89) {
 }
 // editor.rope.mk
 function editor$rope$mk(v517, v518) {
-  return { tag: 1, f0: (editor$units$larger(editor$rope$height(v517), editor$rope$height(v518)) + 1n), f1: (editor$rope$size(v517) + editor$rope$size(v518)), f2: (editor$rope$breaks(v517) + editor$rope$breaks(v518)), f3: v517, f4: v518 };
+  return { tag: 1, f0: $suc(editor$units$larger(editor$rope$height(v517), editor$rope$height(v518))), f1: $natAdd(editor$rope$size(v517), editor$rope$size(v518)), f2: $natAdd(editor$rope$breaks(v517), editor$rope$breaks(v518)), f3: v517, f4: v518 };
 }
 // editor.rope.rotate-left
 function editor$rope$rotate_left(v499) {
@@ -470,7 +492,7 @@ function editor$rope$rotate_right(v486) {
 }
 // editor.rope.settle-right
 function editor$rope$settle_right(v481, v482) {
-  return editor$rope$settle_right_with_1(v481, v482, prelude$nat$_$2264$ᵇ_(editor$rope$height(v482), (editor$rope$height(v481) + 1n)));
+  return editor$rope$settle_right_with_1(v481, v482, prelude$nat$_$2264$ᵇ_(editor$rope$height(v482), $suc(editor$rope$height(v481))));
 }
 // editor.rope.settle-right-with-1
 function editor$rope$settle_right_with_1(v483, v484, v485) {
@@ -482,7 +504,7 @@ function editor$rope$settle_right_with_1(v483, v484, v485) {
 }
 // editor.rope.lean-right
 function editor$rope$lean_right(v512, v513) {
-  return editor$rope$lean_right_with_2(v512, v513, prelude$nat$_$2264$ᵇ_(editor$rope$height(v513), (editor$rope$height(v512) + 1n)));
+  return editor$rope$lean_right_with_2(v512, v513, prelude$nat$_$2264$ᵇ_(editor$rope$height(v513), $suc(editor$rope$height(v512))));
 }
 // editor.rope.lean-right-with-2
 function editor$rope$lean_right_with_2(v514, v515, v516) {
@@ -494,7 +516,7 @@ function editor$rope$lean_right_with_2(v514, v515, v516) {
 }
 // editor.rope.settle-left
 function editor$rope$settle_left(v539, v540) {
-  return editor$rope$settle_left_with_3(v539, v540, prelude$nat$_$2264$ᵇ_(editor$rope$height(v539), (editor$rope$height(v540) + 1n)));
+  return editor$rope$settle_left_with_3(v539, v540, prelude$nat$_$2264$ᵇ_(editor$rope$height(v539), $suc(editor$rope$height(v540))));
 }
 // editor.rope.settle-left-with-3
 function editor$rope$settle_left_with_3(v541, v542, v543) {
@@ -506,7 +528,7 @@ function editor$rope$settle_left_with_3(v541, v542, v543) {
 }
 // editor.rope.lean-left
 function editor$rope$lean_left(v544, v545) {
-  return editor$rope$lean_left_with_4(v544, v545, prelude$nat$_$2264$ᵇ_(editor$rope$height(v544), (editor$rope$height(v545) + 1n)));
+  return editor$rope$lean_left_with_4(v544, v545, prelude$nat$_$2264$ᵇ_(editor$rope$height(v544), $suc(editor$rope$height(v545))));
 }
 // editor.rope.lean-left-with-4
 function editor$rope$lean_left_with_4(v546, v547, v548) {
@@ -529,7 +551,7 @@ function editor$rope$join_right(v465, v466) {
       const v470 = v465.f2;
       const v471 = v465.f3;
       const v472 = v465.f4;
-      return editor$rope$join_right_with_5(v472, v466, prelude$nat$_$2264$ᵇ_(editor$rope$height(v472), (editor$rope$height(v466) + 1n)), v468, v469, v470, v471);
+      return editor$rope$join_right_with_5(v472, v466, prelude$nat$_$2264$ᵇ_(editor$rope$height(v472), $suc(editor$rope$height(v466))), v468, v469, v470, v471);
     }
     default:
       return $unreachable();
@@ -557,7 +579,7 @@ function editor$rope$join_left(v523, v524) {
       const v528 = v524.f2;
       const v529 = v524.f3;
       const v530 = v524.f4;
-      return editor$rope$join_left_with_6(v523, v529, prelude$nat$_$2264$ᵇ_(editor$rope$height(v529), (editor$rope$height(v523) + 1n)), v526, v527, v528, v530);
+      return editor$rope$join_left_with_6(v523, v529, prelude$nat$_$2264$ᵇ_(editor$rope$height(v529), $suc(editor$rope$height(v523))), v526, v527, v528, v530);
     }
     default:
       return $unreachable();
@@ -574,14 +596,14 @@ function editor$rope$join_left_with_6(v531, v532, v533, v534, v535, v536, v537) 
 }
 // editor.rope.join
 function editor$rope$join(v453, v454) {
-  return editor$rope$join_with_7(v453, v454, (((editor$rope$height(v454) + 1n)) < editor$rope$height(v453)));
+  return editor$rope$join_with_7(v453, v454, (($suc(editor$rope$height(v454))) < editor$rope$height(v453)));
 }
 // editor.rope.join-with-7
 function editor$rope$join_with_7(v462, v463, v464) {
   if (v464) {
     return editor$rope$join_right(v462, v463);
   } else {
-    return editor$rope$join_with_7_with_8(v462, v463, (((editor$rope$height(v462) + 1n)) < editor$rope$height(v463)));
+    return editor$rope$join_with_7_with_8(v462, v463, (($suc(editor$rope$height(v462))) < editor$rope$height(v463)));
   }
 }
 // editor.rope.join-with-7-with-8
@@ -595,14 +617,14 @@ function editor$rope$join_with_7_with_8(v519, v520, v521) {
 }
 // editor.rope._⊕_
 function editor$rope$_$2295$_(v444, v445) {
-  return editor$rope$_$2295$__with_9(v444, (editor$rope$size(v444) === (0n)), v445);
+  return editor$rope$_$2295$__with_9(v444, (editor$rope$size(v444) === (0)), v445);
 }
 // editor.rope._⊕_-with-9
 function editor$rope$_$2295$__with_9(v446, v447, v448) {
   if (v447) {
     return v448;
   } else {
-    return editor$rope$_$2295$__with_9_with_10(v448, (editor$rope$size(v448) === (0n)), v446);
+    return editor$rope$_$2295$__with_9_with_10(v448, (editor$rope$size(v448) === (0)), v446);
   }
 }
 // editor.rope._⊕_-with-9-with-10
@@ -618,11 +640,11 @@ function editor$rope$_$2295$__with_9_with_10(v449, v450, v451) {
 function editor$rope$whole(v768, v769) {
   const v770 = v769.fst;
   const v771 = v769.snd;
-  return { tag: 0, f0: { source: { text: v768, size: v770, feeds: v771 }, start: 0n, size: v770, breaks: prelude$list$length(v771) } };
+  return { tag: 0, f0: { source: { text: v768, size: v770, feeds: v771 }, start: 0, size: v770, breaks: prelude$list$length(v771) } };
 }
 // editor.rope.of-string
 function editor$rope$of_string(v745) {
-  return editor$rope$_$2295$_(editor$rope$whole(v745, ((v746) => ({ fst: editor$units$size_of$chars0_1(v746, 0n), snd: editor$units$reverse_onto(editor$units$feeds_onto$chars0_1(v746, 0n, $k0), $k0) }))(v745)), editor$rope$empty());
+  return editor$rope$_$2295$_(editor$rope$whole(v745, ((v746) => ({ fst: editor$units$size_of$chars0_1(v746, 0), snd: editor$units$reverse_onto(editor$units$feeds_onto$chars0_1(v746, 0, $k0), $k0) }))(v745)), editor$rope$empty());
 }
 // editor.rope.push
 function editor$rope$push(v743, v744) {
@@ -638,24 +660,24 @@ function editor$rope$cut(v562, v563, v564) {
   const v566 = v563.start;
   const v567 = v563.size;
   const v568 = v563.breaks;
-  return { fst: { tag: 0, f0: { source: v565, start: v566, size: v562, breaks: v564 } }, snd: { tag: 0, f0: { source: v565, start: (v566 + v562), size: $natSub(v567, v562), breaks: $natSub(v568, v564) } } };
+  return { fst: { tag: 0, f0: { source: v565, start: v566, size: v562, breaks: v564 } }, snd: { tag: 0, f0: { source: v565, start: $natAdd(v566, v562), size: $natSub(v567, v562), breaks: $natSub(v568, v564) } } };
 }
 // editor.rope.split-piece
 function editor$rope$split_piece(v553, v554) {
-  if (v553 === 0n) {
+  if (v553 === 0) {
     return { fst: editor$rope$empty(), snd: { tag: 0, f0: v554 } };
   } else {
-    const v555 = v553 - 1n;
-    return editor$rope$split_piece_with_11(v555, v554, prelude$nat$_$2264$ᵇ_(editor$rope$Piece$size(v554), (v555 + 1n)));
+    const v555 = $pred(v553);
+    return editor$rope$split_piece_with_11(v555, v554, prelude$nat$_$2264$ᵇ_(editor$rope$Piece$size(v554), $suc(v555)));
   }
 }
 // editor.rope.split-piece-with-11
 function editor$rope$split_piece_with_11(v556, v557, v558) {
-  const v559 = (v556 + 1n);
+  const v559 = $suc(v556);
   if (v558) {
     return { fst: { tag: 0, f0: v557 }, snd: editor$rope$empty() };
   } else {
-    return editor$rope$cut((v556 + 1n), v557, editor$units$count_range(editor$rope$Piece$start(v557), (editor$rope$Piece$start(v557) + ((v556 + 1n))), editor$rope$Buffer$feeds(((v560) => v560.source)(v557))));
+    return editor$rope$cut($suc(v556), v557, editor$units$count_range(editor$rope$Piece$start(v557), $natAdd(editor$rope$Piece$start(v557), $suc(v556)), editor$rope$Buffer$feeds(((v560) => v560.source)(v557))));
   }
 }
 // editor.rope.after-left
@@ -716,10 +738,10 @@ function editor$rope$replace(v420, v421, v422, v423) {
 }
 // editor.rope.line-start
 function editor$rope$line_start(v123, v124) {
-  if (v123 === 0n) {
-    return 0n;
+  if (v123 === 0) {
+    return 0;
   } else {
-    const v125 = v123 - 1n;
+    const v125 = $pred(v123);
     switch (v124.tag) {
       case 0: {
         const v126 = v124.f0;
@@ -727,7 +749,7 @@ function editor$rope$line_start(v123, v124) {
         const v128 = v126.start;
         const v129 = v126.size;
         const v130 = v126.breaks;
-        return editor$units$nth_end((v125 + 1n), v128, (v128 + v129), editor$rope$Buffer$feeds(v127));
+        return editor$units$nth_end($suc(v125), v128, $natAdd(v128, v129), editor$rope$Buffer$feeds(v127));
       }
       case 1: {
         const v131 = v124.f0;
@@ -735,7 +757,7 @@ function editor$rope$line_start(v123, v124) {
         const v133 = v124.f2;
         const v134 = v124.f3;
         const v135 = v124.f4;
-        return editor$rope$line_start_with_13(v125, v134, prelude$nat$_$2264$ᵇ_((v125 + 1n), editor$rope$breaks(v134)), v131, v132, v133, v135);
+        return editor$rope$line_start_with_13(v125, v134, prelude$nat$_$2264$ᵇ_($suc(v125), editor$rope$breaks(v134)), v131, v132, v133, v135);
       }
       default:
         return $unreachable();
@@ -744,12 +766,12 @@ function editor$rope$line_start(v123, v124) {
 }
 // editor.rope.line-start-with-13
 function editor$rope$line_start_with_13(v136, v137, v138, v139, v140, v141, v142) {
-  const v143 = (v136 + 1n);
+  const v143 = $suc(v136);
   const v144 = { tag: 1, f0: v139, f1: v140, f2: v141, f3: v137, f4: v142 };
   if (v138) {
-    return editor$rope$line_start((v136 + 1n), v137);
+    return editor$rope$line_start($suc(v136), v137);
   } else {
-    return (editor$rope$size(v137) + editor$rope$line_start($natSub((v136 + 1n), editor$rope$breaks(v137)), v142));
+    return $natAdd(editor$rope$size(v137), editor$rope$line_start($natSub($suc(v136), editor$rope$breaks(v137)), v142));
   }
 }
 // editor.rope.line-of
@@ -761,7 +783,7 @@ function editor$rope$line_of(v67, v68) {
       const v71 = v69.start;
       const v72 = v69.size;
       const v73 = v69.breaks;
-      return editor$units$count_range(v71, (v71 + v67), editor$rope$Buffer$feeds(v70));
+      return editor$units$count_range(v71, $natAdd(v71, v67), editor$rope$Buffer$feeds(v70));
     }
     case 1: {
       const v74 = v68.f0;
@@ -781,7 +803,7 @@ function editor$rope$line_of_with_14(v81, v82, v83, v84, v85, v86, v87) {
   if (v83) {
     return editor$rope$line_of(v81, v82);
   } else {
-    return (editor$rope$breaks(v82) + editor$rope$line_of($natSub(v81, editor$rope$size(v82)), v87));
+    return $natAdd(editor$rope$breaks(v82), editor$rope$line_of($natSub(v81, editor$rope$size(v82)), v87));
   }
 }
 // editor.rope.segments-node
@@ -818,7 +840,7 @@ function editor$rope$segments_into_with_15(v52, v53, v54, v55, v56, v57, v58, v5
   const v62 = { source: v56, start: v57, size: v54, breaks: v58 };
   const v63 = { source: v56, start: v57, size: v54, breaks: v58 };
   if (v55) {
-    return { tag: 1, f0: { source: ((v64) => v64.text)(v56), from: (v57 + v52), to: (v57 + editor$units$smaller(v53, v54)) }, f1: v59 };
+    return { tag: 1, f0: { source: ((v64) => v64.text)(v56), from: $natAdd(v57, v52), to: $natAdd(v57, editor$units$smaller(v53, v54)) }, f1: v59 };
   } else {
     return v59;
   }
@@ -880,7 +902,7 @@ function editor$selection$count(a0, a1) {
         const v252 = v249.f1;
         {
           const t0 = v252;
-          const t1 = (v250 + 1n);
+          const t1 = $suc(v250);
           a0 = t0;
           a1 = t1;
           continue;
@@ -937,10 +959,10 @@ function editor$selection$merge_into(a0, a1, a2, a3) {
           case 1: {
             const v274 = v270.f0;
             const v275 = v270.f1;
-            if (v268 === 0n) {
+            if (v268 === 0) {
               return editor$selection$reverse_onto(v275, editor$selection$reverse_onto(v273, { tag: 1, f0: v274, f1: { tag: 1, f0: v272, f1: v271 } }));
             } else {
-              const v276 = v268 - 1n;
+              const v276 = $pred(v268);
               {
                 const t0 = v276;
                 const t1 = (((editor$selection$start(v274) < editor$selection$start(v272))) ? { tag: 1, f0: v272, f1: v273 } : v273);
@@ -965,7 +987,7 @@ function editor$selection$merge_into(a0, a1, a2, a3) {
 }
 // editor.selection.merge
 function editor$selection$merge(v266, v267) {
-  return prelude$list$reverse(editor$selection$merge_into(editor$selection$count(v266, editor$selection$count(v267, 0n)), v266, v267, $k0));
+  return prelude$list$reverse(editor$selection$merge_into(editor$selection$count(v266, editor$selection$count(v267, 0)), v266, v267, $k0));
 }
 // editor.selection.pass
 function editor$selection$pass(a0, a1) {
@@ -1047,10 +1069,10 @@ function editor$selection$passes(a0, a1) {
           case 1: {
             const v257 = v256.f0;
             const v258 = v256.f1;
-            if (v253 === 0n) {
+            if (v253 === 0) {
               return prelude$list$concat(v254);
             } else {
-              const v259 = v253 - 1n;
+              const v259 = $pred(v253);
               {
                 const t0 = v259;
                 const t1 = editor$selection$pass(v254, $k0);
@@ -1115,7 +1137,7 @@ function editor$selection$coalesce(a0, a1, a2) {
 }
 // editor.selection.normalize
 function editor$selection$normalize(v243) {
-  return editor$selection$normalize_with_6(v243, ((v244) => editor$selection$passes(editor$selection$count(v244, 0n), editor$selection$singletons(v244, $k0)))(v243));
+  return editor$selection$normalize_with_6(v243, ((v244) => editor$selection$passes(editor$selection$count(v244, 0), editor$selection$singletons(v244, $k0)))(v243));
 }
 // editor.selection.normalize-with-6
 function editor$selection$normalize_with_6(v295, v296) {
@@ -1338,7 +1360,7 @@ function editor$document$joins(v698, v699, v700) {
           const v705 = v701["selections-after"];
           const v706 = v701.kind;
           const v707 = v701.time;
-          return prelude$bool$_$2227$_(editor$document$same_kind(v698, v706), (($natSub(v699, v707)) < (500n)));
+          return prelude$bool$_$2227$_(editor$document$same_kind(v698, v706), (($natSub(v699, v707)) < (500)));
         }
         default:
           return $unreachable();
@@ -1357,7 +1379,7 @@ function editor$document$joins(v698, v699, v700) {
           const v712 = v708["selections-after"];
           const v713 = v708.kind;
           const v714 = v708.time;
-          return prelude$bool$_$2227$_(editor$document$same_kind(v698, v713), (($natSub(v699, v714)) < (500n)));
+          return prelude$bool$_$2227$_(editor$document$same_kind(v698, v713), (($natSub(v699, v714)) < (500)));
         }
         default:
           return $unreachable();
@@ -1407,7 +1429,7 @@ function editor$document$commit(v680, v681, v682, v683, v684) {
   const v689 = v684.done;
   const v690 = v684.undone;
   const v691 = v684.version;
-  return { text: v685, selections: v683, done: editor$document$push(v680, v681, v686, v688, v683, v689), undone: $k0, version: (v691 + 1n) };
+  return { text: v685, selections: v683, done: editor$document$push(v680, v681, v686, v688, v683, v689), undone: $k0, version: $suc(v691) };
 }
 // editor.document.undo-changes
 function editor$document$undo_changes(a0, a1) {
@@ -1478,7 +1500,7 @@ function editor$document$undo(v585) {
       const v595 = v591["selections-after"];
       const v596 = v591.kind;
       const v597 = v591.time;
-      return { text: editor$document$undo_changes(v593, v586), selections: v594, done: v592, undone: { tag: 1, f0: v591, f1: v589 }, version: (v590 + 1n) };
+      return { text: editor$document$undo_changes(v593, v586), selections: v594, done: v592, undone: { tag: 1, f0: v591, f1: v589 }, version: $suc(v590) };
     }
     default:
       return $unreachable();
@@ -1503,7 +1525,7 @@ function editor$document$redo(v390) {
       const v400 = v396["selections-after"];
       const v401 = v396.kind;
       const v402 = v396.time;
-      return { text: editor$document$redo_changes(prelude$list$reverse(v398), v391), selections: v400, done: { tag: 1, f0: v396, f1: v393 }, undone: v397, version: (v395 + 1n) };
+      return { text: editor$document$redo_changes(prelude$list$reverse(v398), v391), selections: v400, done: { tag: 1, f0: v396, f1: v393 }, undone: v397, version: $suc(v395) };
     }
     default:
       return $unreachable();
@@ -1555,9 +1577,9 @@ function editor$document$placed(a0, a1, a2, a3, a4) {
         {
           const t0 = v642;
           const t1 = v637;
-          const t2 = (v638 + v637);
-          const t3 = (v639 + ($natSub(editor$selection$end(v641), editor$selection$start(v641))));
-          const t4 = { tag: 1, f0: editor$selection$cursor((($natSub((editor$selection$start(v641) + v638), v639)) + v637)), f1: v640 };
+          const t2 = $natAdd(v638, v637);
+          const t3 = $natAdd(v639, $natSub(editor$selection$end(v641), editor$selection$start(v641)));
+          const t4 = { tag: 1, f0: editor$selection$cursor($natAdd($natSub($natAdd(editor$selection$start(v641), v638), v639), v637)), f1: v640 };
           a0 = t0;
           a1 = t1;
           a2 = t2;
@@ -1573,7 +1595,7 @@ function editor$document$placed(a0, a1, a2, a3, a4) {
 }
 // editor.document.insert
 function editor$document$insert(v777, v778, v779) {
-  return editor$document$commit($k0, v777, editor$edit$perform_all(editor$document$descending(editor$document$sel(v777, v778, v779), v778, $k0), editor$document$Document$text(v779)), editor$document$placed(editor$document$sel(v777, v778, v779), editor$rope$size(v778), 0n, 0n, $k0), v779);
+  return editor$document$commit($k0, v777, editor$edit$perform_all(editor$document$descending(editor$document$sel(v777, v778, v779), v778, $k0), editor$document$Document$text(v779)), editor$document$placed(editor$document$sel(v777, v778, v779), editor$rope$size(v778), 0, 0, $k0), v779);
 }
 // editor.document.sel
 function editor$document$sel(v780, v781, v782) {
@@ -1581,7 +1603,7 @@ function editor$document$sel(v780, v781, v782) {
 }
 // editor.document.insert-apart
 function editor$document$insert_apart(v786, v787, v788) {
-  return editor$document$commit($k2, v786, editor$edit$perform_all(editor$document$descending(editor$document$sel$1(v786, v787, v788), v787, $k0), editor$document$Document$text(v788)), editor$document$placed(editor$document$sel$1(v786, v787, v788), editor$rope$size(v787), 0n, 0n, $k0), v788);
+  return editor$document$commit($k2, v786, editor$edit$perform_all(editor$document$descending(editor$document$sel$1(v786, v787, v788), v787, $k0), editor$document$Document$text(v788)), editor$document$placed(editor$document$sel$1(v786, v787, v788), editor$rope$size(v787), 0, 0, $k0), v788);
 }
 // editor.document.sel
 function editor$document$sel$1(v789, v790, v791) {
@@ -1603,9 +1625,9 @@ function editor$document$widen_with_2(v624, v625, v626, v627) {
 function editor$document$widen_with_2_with_3(v628, v629, v630, v631) {
   const v632 = true;
   if (v629) {
-    return { anchor: $natSub(editor$selection$start(v630), 1n), head: editor$selection$start(v630) };
+    return { anchor: $natSub(editor$selection$start(v630), 1), head: editor$selection$start(v630) };
   } else {
-    return { anchor: editor$selection$start(v630), head: editor$units$smaller((editor$selection$start(v630) + 1n), v631) };
+    return { anchor: editor$selection$start(v630), head: editor$units$smaller($suc(editor$selection$start(v630)), v631) };
   }
 }
 // editor.document.widen-all
@@ -1641,7 +1663,7 @@ function editor$document$widen_all(a0, a1, a2, a3) {
 }
 // editor.document.delete-ranges
 function editor$document$delete_ranges(v633, v634, v635) {
-  return editor$document$commit($k1, v633, editor$edit$perform_all(editor$document$descending(editor$document$sel$2(v633, v634, v635), editor$rope$empty(), $k0), editor$document$Document$text(v635)), editor$document$placed(editor$document$sel$2(v633, v634, v635), 0n, 0n, 0n, $k0), v635);
+  return editor$document$commit($k1, v633, editor$edit$perform_all(editor$document$descending(editor$document$sel$2(v633, v634, v635), editor$rope$empty(), $k0), editor$document$Document$text(v635)), editor$document$placed(editor$document$sel$2(v633, v634, v635), 0, 0, 0, $k0), v635);
 }
 // editor.document.sel
 function editor$document$sel$2(v643, v644, v645) {
@@ -1775,9 +1797,9 @@ function editor$document$horizontal_with_4_with_5(v340, v341, v342, v343, v344, 
   const v346 = true;
   const v347 = { anchor: v344, head: v345 };
   if (v341) {
-    return { anchor: v344, head: $natSub(v345, 1n) };
+    return { anchor: v344, head: $natSub(v345, 1) };
   } else {
-    return { anchor: v344, head: editor$units$smaller((v345 + 1n), v343) };
+    return { anchor: v344, head: editor$units$smaller($suc(v345), v343) };
   }
 }
 // editor.document.horizontal-with-4-with-6
@@ -1786,9 +1808,9 @@ function editor$document$horizontal_with_4_with_6(v351, v352, v353, v354, v355, 
   const v359 = { anchor: v352, head: v353 };
   if (v354) {
     if (v355) {
-      return editor$selection$cursor($natSub(editor$selection$start(v359), 1n));
+      return editor$selection$cursor($natSub(editor$selection$start(v359), 1));
     } else {
-      return editor$selection$cursor(editor$units$smaller((editor$selection$start(v359) + 1n), v357));
+      return editor$selection$cursor(editor$units$smaller($suc(editor$selection$start(v359)), v357));
     }
   } else {
     if (v355) {
@@ -1800,7 +1822,7 @@ function editor$document$horizontal_with_4_with_6(v351, v352, v353, v354, v355, 
 }
 // editor.document.column-in
 function editor$document$column_in(v202, v203, v204) {
-  return editor$units$smaller((editor$rope$line_start(v204, v202) + ($natSub(v203, editor$rope$line_start(editor$rope$line_of(v203, v202), v202)))), editor$document$line_end(v202, v203, v204, v204));
+  return editor$units$smaller($natAdd(editor$rope$line_start(v204, v202), $natSub(v203, editor$rope$line_start(editor$rope$line_of(v203, v202), v202))), editor$document$line_end(v202, v203, v204, v204));
 }
 // editor.document.line-end
 function editor$document$line_end(v205, v206, v207, v208) {
@@ -1809,7 +1831,7 @@ function editor$document$line_end(v205, v206, v207, v208) {
 // editor.document.line-end-with-7
 function editor$document$line_end_with_7(v209, v210, v211, v212, v213) {
   if (v213) {
-    return $natSub(editor$rope$line_start((v212 + 1n), v209), 1n);
+    return $natSub(editor$rope$line_start($suc(v212), v209), 1);
   } else {
     return editor$rope$size(v209);
   }
@@ -1836,7 +1858,7 @@ function editor$document$target(v194, v195, v196) {
 function editor$document$target_with_8(v214, v215, v216) {
   const v217 = false;
   if (v216) {
-    return editor$document$column_in(v214, v215, (editor$rope$line_of(v215, v214) + 1n));
+    return editor$document$column_in(v214, v215, $suc(editor$rope$line_of(v215, v214)));
   } else {
     return editor$rope$size(v214);
   }
@@ -1844,10 +1866,10 @@ function editor$document$target_with_8(v214, v215, v216) {
 // editor.document.target-with-9
 function editor$document$target_with_9(v197, v198, v199) {
   const v200 = true;
-  if (v199 === 0n) {
-    return 0n;
+  if (v199 === 0) {
+    return 0;
   } else {
-    const v201 = v199 - 1n;
+    const v201 = $pred(v199);
     return editor$document$column_in(v197, v198, v201);
   }
 }
@@ -1875,7 +1897,7 @@ function editor$document$move_vertical(v180, v181, v182) {
 }
 // editor.host.open-text
 function editor$host$open_text(v795) {
-  return ((v796) => ({ text: editor$rope$of_strings(v796), selections: { tag: 1, f0: editor$selection$cursor(0n), f1: $k0 }, done: $k0, undone: $k0, version: 0n }))(v795);
+  return ((v796) => ({ text: editor$rope$of_strings(v796), selections: { tag: 1, f0: editor$selection$cursor(0), f1: $k0 }, done: $k0, undone: $k0, version: 0 }))(v795);
 }
 // editor.host.type-text
 function editor$host$type_text(v792, v793, v794) {
@@ -1931,7 +1953,7 @@ function editor$host$text_size(v172) {
 }
 // editor.host.line-count
 function editor$host$line_count(v170) {
-  return ((v171) => (editor$rope$breaks(v171) + 1n))(editor$document$Document$text(v170));
+  return ((v171) => $suc(editor$rope$breaks(v171)))(editor$document$Document$text(v170));
 }
 // editor.host.line-start
 function editor$host$line_start(v121, v122) {
@@ -1984,4 +2006,5 @@ function editor$units$feeds_onto$chars0_1($s, a1, a2) {
     }
   }
 }
+export { natToNumber, natFromNumber, natCompare };
 export { editor$host$open_text as open_text, editor$host$type_text as type_text, editor$host$type_apart as type_apart, editor$host$paste as paste, editor$host$backspace as backspace, editor$host$delete_forward as delete_forward, editor$host$undo as undo, editor$host$redo as redo, editor$host$select as select, editor$host$move_horizontal as move_horizontal, editor$host$move_vertical as move_vertical, editor$host$selections as selections, editor$host$version as version, editor$host$text_size as text_size, editor$host$line_count as line_count, editor$host$line_start as line_start, editor$host$line_of as line_of, editor$host$segments as segments };

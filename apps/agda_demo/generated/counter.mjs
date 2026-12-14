@@ -3,12 +3,34 @@
 const $E = function $E() { return $E; };
 const $U = Symbol("unset");
 function $unreachable() { throw new Error("agda-oxide: reached a clause the checker proved unreachable"); }
-function $natSub(a, b) { return a > b ? a - b : 0n; }
-function $divHelper(k, m, n, j) { return n > j ? k + 1n + (n - j - 1n) / (m + 1n) : k; }
-function $modHelper(k, m, n, j) { return n > j ? (n - j - 1n) % (m + 1n) : k + n; }
-function $natToChar(n) { let c = Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
-const $smallNats = Array.from({ length: 256 }, (_, i) => BigInt(i));
-function $charToNat(c) { const n = c.codePointAt(0); return n < 256 ? $smallNats[n] : BigInt(n); }
+function $nat(x) { return x <= 9007199254740991n ? Number(x) : x; }
+function $big(x) { return typeof x === "bigint" ? x : BigInt(x); }
+function $suc(x) { return typeof x === "number" && x < 9007199254740991 ? x + 1 : $nat($big(x) + 1n); }
+function $pred(x) { return typeof x === "number" ? x - 1 : $nat(x - 1n); }
+function $natAdd(a, b) { if (typeof a === "number" && typeof b === "number") { const s = a + b; if (s <= 9007199254740991) return s; } return $nat($big(a) + $big(b)); }
+function $natSub(a, b) { return a > b ? (typeof a === "number" ? a - b : $nat(a - $big(b))) : 0; }
+function $natMul(a, b) { if (typeof a === "number" && typeof b === "number") { const p = a * b; if (p <= 9007199254740991) return p; } return $nat($big(a) * $big(b)); }
+function $divHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n <= j) return k;
+    const t = n - j - 1, d = m + 1, q = k + 1 + (t - t % d) / d;
+    if (q <= 9007199254740991) return q;
+  }
+  return $big(n) > $big(j) ? $nat($big(k) + 1n + ($big(n) - $big(j) - 1n) / ($big(m) + 1n)) : k;
+}
+function $modHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n > j) return (n - j - 1) % (m + 1);
+    const s = k + n;
+    if (s <= 9007199254740991) return s;
+  }
+  return $nat($big(n) > $big(j) ? ($big(n) - $big(j) - 1n) % ($big(m) + 1n) : $big(k) + $big(n));
+}
+function $natToChar(n) { let c = typeof n === "number" ? n % 1114112 : Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
+function $charToNat(c) { return c.codePointAt(0); }
+function natToNumber(n) { if (typeof n === "number") return n; throw new RangeError("agda-oxide: " + n + " is beyond Number.MAX_SAFE_INTEGER"); }
+function natFromNumber(x) { if (Number.isSafeInteger(x) && x >= 0) return x; throw new RangeError("agda-oxide: " + x + " is not a natural number below 2^53"); }
+function natCompare(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 function $toList(s, nil, cons) { const cs = Array.from(s); let r = { tag: nil }; for (let i = cs.length - 1; i >= 0; i--) r = { tag: cons, f0: cs[i], f1: r }; return r; }
 function $fromList(l, cons) { let s = ""; while (l.tag === cons) { s += l.f0; l = l.f1; } return s; }
 function $uncons(s, nothing, just, pair) { if (s === "") return { tag: nothing }; const c = String.fromCodePoint(s.codePointAt(0)); return { tag: just, f0: pair(c, s.slice(c.length)) }; }
@@ -31,7 +53,7 @@ function counter$init() {
   return counter$init$v;
 }
 function counter$init$init() {
-  return { count: 0n, clicks: 0n };
+  return { count: 0, clicks: 0 };
 }
 // counter.update
 function counter$update(v7, v8) {
@@ -39,17 +61,17 @@ function counter$update(v7, v8) {
     case 0: {
       const v9 = v8.count;
       const v10 = v8.clicks;
-      return { count: (v9 + 1n), clicks: (v10 + 1n) };
+      return { count: $suc(v9), clicks: $suc(v10) };
     }
     case 1: {
       const v11 = v8.count;
       const v12 = v8.clicks;
-      return { count: $natSub(v11, 1n), clicks: (v12 + 1n) };
+      return { count: $natSub(v11, 1), clicks: $suc(v12) };
     }
     case 2: {
       const v13 = v8.count;
       const v14 = v8.clicks;
-      return { count: 0n, clicks: (v14 + 1n) };
+      return { count: 0, clicks: $suc(v14) };
     }
     default:
       return $unreachable();
@@ -68,4 +90,5 @@ function counter$view(v0) {
   return { tag: 1, f0: "section", f1: { tag: 1, f0: { tag: 0, f0: "counter" }, f1: $k0 }, f2: { tag: 1, f0: { tag: 1, f0: "output", f1: $k0, f2: { tag: 1, f0: { tag: 0, f0: String(((v6) => v6.count)(v0)) }, f1: $k0 } }, f1: { tag: 1, f0: counter$button("\u{2212}", $k1), f1: { tag: 1, f0: counter$button("+", $k0), f1: { tag: 1, f0: counter$button("Reset", $k2), f1: { tag: 1, f0: { tag: 1, f0: "p", f1: $k0, f2: { tag: 1, f0: { tag: 0, f0: counter$_$2b$$2b$_("Rendered by Agda compiled to JavaScript after ", counter$_$2b$$2b$_(String(((v1) => v1.clicks)(v0)), " clicks.")) }, f1: $k0 } }, f1: $k0 } } } } } };
 }
 export const init = counter$init();
+export { natToNumber, natFromNumber, natCompare };
 export { counter$update as update, counter$view as view };

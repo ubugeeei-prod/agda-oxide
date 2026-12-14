@@ -168,5 +168,5 @@ postulate Window-document : Window → JS Document
 {-# COMPILE JS Window-document = self => () => self.document #-}
 {-# COMPILE WASM Window-document = action any -> any | (self) => self.document #-}
 postulate Window-setTimeout : Window → (Event → JS ⊤) → Nat → JS Nat
-{-# COMPILE JS Window-setTimeout = self => a0 => a1 => () => BigInt(self.setTimeout(((e) => a0(e)()), Number(a1))) #-}
+{-# COMPILE JS Window-setTimeout = self => a0 => a1 => () => self.setTimeout(((e) => a0(e)()), Number(a1)) #-}
 {-# COMPILE WASM Window-setTimeout = action any callback nat -> nat | (self, a0, a1) => BigInt(self.setTimeout(a0, Number(a1))) #-}

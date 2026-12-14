@@ -288,7 +288,12 @@ export function mount(root: Element, component: unknown, names: Names, host: Hos
           else
             el.setAttribute(
               attribute,
-              typeof v === "string" ? v : typeof v === "bigint" ? v.toString() : "",
+              // A natural is a number, or a bigint beyond 2⁵³ − 1.
+              typeof v === "string"
+                ? v
+                : typeof v === "number" || typeof v === "bigint"
+                  ? String(v)
+                  : "",
             );
         },
         last(p, 1),

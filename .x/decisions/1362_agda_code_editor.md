@@ -427,7 +427,9 @@ optimization in the backend that keeps the program's meaning:
     Builtins of Wasm 3.0.
 - **Small naturals.** The same loop with offsets as numbers is another four
   times faster. The Wasm lane's small naturals with a `bigint` fallback
-  give that, and pack the break offsets for the heap row.
+  give that, and pack the break offsets for the heap row. Both backends now
+  have them ([decision 1365](1365_wasm_strings.md#naturals-amended),
+  [decision 1397](1397_javascript_small_naturals.md)).
 
 When fusion lands, `editor.units` will compute the break offsets as a left
 fold with an accumulator, so that both of its scans have this shape. Today

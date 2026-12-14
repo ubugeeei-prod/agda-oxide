@@ -22,8 +22,8 @@ ag2o build --target js -o sum.mjs sum.agda
 node -e 'import("./sum.mjs").then(m => console.log(m.total, m.sum({ tag: 0 })))'
 ```
 
-prints `6n 0n`, and `sum.d.mts` declares
-`export declare function sum(a0: List<bigint>): bigint;`.
+prints `6 0`, and `sum.d.mts` declares
+`export declare function sum(a0: List<Nat>): Nat;`.
 
 - [`Erase`](../erase/erase.mli), shared with the other backends, lowers the checker's arena: it erases types, levels,
   `@0` and irrelevant arguments, and turns each case tree into a statement
@@ -33,7 +33,12 @@ prints `6n 0n`, and `sum.d.mts` declares
 - [`Js_emit`](js_emit.mli) prints the ES module, with its runtime inlined, and
   the declarations. Output depends only on the source.
 
-Naturals are `bigint`, `Bool` is `boolean`, `String` and `Char` are
+A natural is a `number` up to `Number.MAX_SAFE_INTEGER` and a `bigint`
+above, always in that normal form, so `===` and `<` compare naturals
+directly; the declarations call it `Nat = number | bigint`, and every module
+exports `natToNumber`, `natFromNumber` and `natCompare` for hosts
+([decision 1397](../../.x/decisions/1397_javascript_small_naturals.md)).
+`Bool` is `boolean`, `String` and `Char` are
 `string`, other constructors are `{ tag, f0, … }` objects, and records are
 objects with their field names. [Decision 1341](../../.x/decisions/1341_compile_agda_to_javascript_and_wasm.md)
 records the representation, the evaluation order and the trust boundary;

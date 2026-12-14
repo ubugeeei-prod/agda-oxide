@@ -167,7 +167,7 @@ with identical output.
 
 | Agda | JavaScript |
 | --- | --- |
-| `Nat` (builtin) | `bigint`; `zero`/`suc` are `0n`/`x + 1n`, a split tests `x === 0n` |
+| `Nat` (builtin) | a `number` up to 2⁵³ − 1, else a `bigint` ([decision 1397](1397_javascript_small_naturals.md)); `zero`/`suc` are `0`/`$suc(x)`, a split tests `x === 0` |
 | `Bool` (builtin) | `boolean` |
 | `String` | `string` |
 | `Char` | a `string` of one code point |
@@ -272,7 +272,7 @@ against JavaScript, as the UI design asks.
 
 The [erasure model](../../agda-oxide/erase/erase.agda) shows that a body that
 reads only retained positions computes the same value after its reads are
-renumbered into the retained arguments, that the `bigint` split selects the
+renumbered into the retained arguments, that the emitted split selects the
 clause pattern matching selects, and that the self-call loop computes the
 recursive definition. The [object model](../../agda-oxide/js/js_emit.agda)
 shows that a constructor object read back with the constructor's arity gives

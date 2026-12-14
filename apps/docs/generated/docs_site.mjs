@@ -3,12 +3,34 @@
 const $E = function $E() { return $E; };
 const $U = Symbol("unset");
 function $unreachable() { throw new Error("agda-oxide: reached a clause the checker proved unreachable"); }
-function $natSub(a, b) { return a > b ? a - b : 0n; }
-function $divHelper(k, m, n, j) { return n > j ? k + 1n + (n - j - 1n) / (m + 1n) : k; }
-function $modHelper(k, m, n, j) { return n > j ? (n - j - 1n) % (m + 1n) : k + n; }
-function $natToChar(n) { let c = Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
-const $smallNats = Array.from({ length: 256 }, (_, i) => BigInt(i));
-function $charToNat(c) { const n = c.codePointAt(0); return n < 256 ? $smallNats[n] : BigInt(n); }
+function $nat(x) { return x <= 9007199254740991n ? Number(x) : x; }
+function $big(x) { return typeof x === "bigint" ? x : BigInt(x); }
+function $suc(x) { return typeof x === "number" && x < 9007199254740991 ? x + 1 : $nat($big(x) + 1n); }
+function $pred(x) { return typeof x === "number" ? x - 1 : $nat(x - 1n); }
+function $natAdd(a, b) { if (typeof a === "number" && typeof b === "number") { const s = a + b; if (s <= 9007199254740991) return s; } return $nat($big(a) + $big(b)); }
+function $natSub(a, b) { return a > b ? (typeof a === "number" ? a - b : $nat(a - $big(b))) : 0; }
+function $natMul(a, b) { if (typeof a === "number" && typeof b === "number") { const p = a * b; if (p <= 9007199254740991) return p; } return $nat($big(a) * $big(b)); }
+function $divHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n <= j) return k;
+    const t = n - j - 1, d = m + 1, q = k + 1 + (t - t % d) / d;
+    if (q <= 9007199254740991) return q;
+  }
+  return $big(n) > $big(j) ? $nat($big(k) + 1n + ($big(n) - $big(j) - 1n) / ($big(m) + 1n)) : k;
+}
+function $modHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n > j) return (n - j - 1) % (m + 1);
+    const s = k + n;
+    if (s <= 9007199254740991) return s;
+  }
+  return $nat($big(n) > $big(j) ? ($big(n) - $big(j) - 1n) % ($big(m) + 1n) : $big(k) + $big(n));
+}
+function $natToChar(n) { let c = typeof n === "number" ? n % 1114112 : Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
+function $charToNat(c) { return c.codePointAt(0); }
+function natToNumber(n) { if (typeof n === "number") return n; throw new RangeError("agda-oxide: " + n + " is beyond Number.MAX_SAFE_INTEGER"); }
+function natFromNumber(x) { if (Number.isSafeInteger(x) && x >= 0) return x; throw new RangeError("agda-oxide: " + x + " is not a natural number below 2^53"); }
+function natCompare(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 function $toList(s, nil, cons) { const cs = Array.from(s); let r = { tag: nil }; for (let i = cs.length - 1; i >= 0; i--) r = { tag: cons, f0: cs[i], f1: r }; return r; }
 function $fromList(l, cons) { let s = ""; while (l.tag === cons) { s += l.f0; l = l.f1; } return s; }
 function $uncons(s, nothing, just, pair) { if (s === "") return { tag: nothing }; const c = String.fromCodePoint(s.codePointAt(0)); return { tag: just, f0: pair(c, s.slice(c.length)) }; }
@@ -158,12 +180,12 @@ function prelude$list$foldl(a0, a1, a2) {
 function prelude$list$length(v11) {
   switch (v11.tag) {
     case 0: {
-      return 0n;
+      return 0;
     }
     case 1: {
       const v12 = v11.f0;
       const v13 = v11.f1;
-      return (prelude$list$length(v13) + 1n);
+      return $suc(prelude$list$length(v13));
     }
     default:
       return $unreachable();
@@ -217,10 +239,10 @@ function prelude$list$drop(a0, a1) {
   for (;;) {
     const v6042 = a0;
     const v6043 = a1;
-    if (v6042 === 0n) {
+    if (v6042 === 0) {
       return v6043;
     } else {
-      const v6044 = v6042 - 1n;
+      const v6044 = $pred(v6042);
       switch (v6043.tag) {
         case 0: {
           return $k0;
@@ -244,10 +266,10 @@ function prelude$list$drop(a0, a1) {
 }
 // prelude.list.replicate
 function prelude$list$replicate(v6033, v6034) {
-  if (v6033 === 0n) {
+  if (v6033 === 0) {
     return $k0;
   } else {
-    const v6035 = v6033 - 1n;
+    const v6035 = $pred(v6033);
     return { tag: 1, f0: v6034, f1: prelude$list$replicate(v6035, v6034) };
   }
 }
@@ -283,31 +305,31 @@ function prelude$list$any(v836, v837) {
 }
 // prelude.nat._≤ᵇ_
 function prelude$nat$_$2264$ᵇ_(v1678, v1679) {
-  return (v1678 < ((v1679 + 1n)));
+  return (v1678 < ($suc(v1679)));
 }
 // prelude.nat._≟ℕ_
 function prelude$nat$_$225f$ℕ_(v5899, v5900) {
-  if (v5899 === 0n) {
-    if (v5900 === 0n) {
+  if (v5899 === 0) {
+    if (v5900 === 0) {
       return { tag: 0, f0: $k0 };
     } else {
-      const v5901 = v5900 - 1n;
+      const v5901 = $pred(v5900);
       return $k1;
     }
   } else {
-    const v5902 = v5899 - 1n;
-    if (v5900 === 0n) {
+    const v5902 = $pred(v5899);
+    if (v5900 === 0) {
       return $k1;
     } else {
-      const v5903 = v5900 - 1n;
+      const v5903 = $pred(v5900);
       return prelude$nat$_$225f$ℕ__with_3(v5902, v5903, prelude$nat$_$225f$ℕ_(v5902, v5903));
     }
   }
 }
 // prelude.nat._≟ℕ_-with-3
 function prelude$nat$_$225f$ℕ__with_3(v5904, v5905, v5906) {
-  const v5907 = (v5904 + 1n);
-  const v5908 = (v5905 + 1n);
+  const v5907 = $suc(v5904);
+  const v5908 = $suc(v5905);
   switch (v5906.tag) {
     case 0: {
       const v5909 = v5906.f0;
@@ -377,7 +399,7 @@ function prelude$char$to_lower(v197) {
 // prelude.char.to-lower-with-2
 function prelude$char$to_lower_with_2(v203, v204) {
   if (v204) {
-    return $natToChar((($charToNat(v203)) + (32n)));
+    return $natToChar($natAdd($charToNat(v203), 32));
   } else {
     return v203;
   }
@@ -1316,19 +1338,19 @@ function prelude$ordering$compare_ℕ(a0, a1) {
   for (;;) {
     const v7372 = a0;
     const v7373 = a1;
-    if (v7372 === 0n) {
-      if (v7373 === 0n) {
+    if (v7372 === 0) {
+      if (v7373 === 0) {
         return $k1;
       } else {
-        const v7374 = v7373 - 1n;
+        const v7374 = $pred(v7373);
         return $k0;
       }
     } else {
-      const v7375 = v7372 - 1n;
-      if (v7373 === 0n) {
+      const v7375 = $pred(v7372);
+      if (v7373 === 0) {
         return $k2;
       } else {
-        const v7376 = v7373 - 1n;
+        const v7376 = $pred(v7373);
         {
           const t0 = v7375;
           const t1 = v7376;
@@ -1537,29 +1559,29 @@ function prelude$string$_$225f$ᶜˢ__with_3_clause_4(v5924, v5925, v5926, v5927
 }
 // prelude.string.show-ℕ
 function prelude$string$show_ℕ(v6946) {
-  return prelude$string$go(v6946, (v6946 + 1n), v6946, $k0);
+  return prelude$string$go(v6946, $suc(v6946), v6946, $k0);
 }
 // prelude.string.digit
 function prelude$string$digit(v6959, v6960) {
-  return $natToChar(((48n) + v6960));
+  return $natToChar($natAdd(48, v6960));
 }
 // prelude.string.go
 function prelude$string$go(v6947, v6948, v6949, v6950) {
-  if (v6948 === 0n) {
+  if (v6948 === 0) {
     return v6950;
   } else {
-    const v6951 = v6948 - 1n;
-    return prelude$string$go_with_6(v6947, v6949, $divHelper(0n, 9n, v6949, 9n), v6951, v6950);
+    const v6951 = $pred(v6948);
+    return prelude$string$go_with_6(v6947, v6949, $divHelper(0, 9, v6949, 9), v6951, v6950);
   }
 }
 // prelude.string.go-with-6
 function prelude$string$go_with_6(v6952, v6953, v6954, v6955, v6956) {
-  const v6957 = (v6955 + 1n);
-  if (v6954 === 0n) {
-    return { tag: 1, f0: prelude$string$digit(v6952, $modHelper(0n, 9n, v6953, 9n)), f1: v6956 };
+  const v6957 = $suc(v6955);
+  if (v6954 === 0) {
+    return { tag: 1, f0: prelude$string$digit(v6952, $modHelper(0, 9, v6953, 9)), f1: v6956 };
   } else {
-    const v6958 = v6954 - 1n;
-    return prelude$string$go(v6952, v6955, (v6958 + 1n), { tag: 1, f0: prelude$string$digit(v6952, $modHelper(0n, 9n, v6953, 9n)), f1: v6956 });
+    const v6958 = $pred(v6954);
+    return prelude$string$go(v6952, v6955, $suc(v6958), { tag: 1, f0: prelude$string$digit(v6952, $modHelper(0, 9, v6953, 9)), f1: v6956 });
   }
 }
 // markdown.front_matter.map-key
@@ -1903,7 +1925,7 @@ function markdown$position$locate_from(v14, v15, v16, v17, v18) {
     case 1: {
       const v20 = v18.f0;
       const v21 = v18.f1;
-      return { tag: 1, f0: { char: v20, at: {  } }, f1: markdown$position$locate_after(v14, v15, v16, (v17 + 1n), v21, prelude$char$_$3d$$3d$ᶜ_(v20, "\n")) };
+      return { tag: 1, f0: { char: v20, at: {  } }, f1: markdown$position$locate_after(v14, v15, v16, $suc(v17), v21, prelude$char$_$3d$$3d$ᶜ_(v20, "\n")) };
     }
     default:
       return $unreachable();
@@ -1912,9 +1934,9 @@ function markdown$position$locate_from(v14, v15, v16, v17, v18) {
 // markdown.position.locate-after
 function markdown$position$locate_after(v24, v25, v26, v27, v28, v30) {
   if (v30) {
-    return markdown$position$locate_from(v24, (v25 + 1n), 1n, v27, v28);
+    return markdown$position$locate_from(v24, $suc(v25), 1, v27, v28);
   } else {
-    return markdown$position$locate_from(v24, v25, (v26 + 1n), v27, v28);
+    return markdown$position$locate_from(v24, v25, $suc(v26), v27, v28);
   }
 }
 // markdown.tree.children
@@ -2235,7 +2257,7 @@ function markdown$lines$drop_while_with_3(v554, v555, v556, v557) {
 function markdown$lines$indentation(v1669) {
   switch (v1669.tag) {
     case 0: {
-      return 0n;
+      return 0;
     }
     case 1: {
       const v1670 = v1669.f0;
@@ -2250,21 +2272,21 @@ function markdown$lines$indentation(v1669) {
 function markdown$lines$indentation_with_4(v1673, v1674, v1675, v1676) {
   const v1677 = { tag: 1, f0: v1673, f1: v1676 };
   if (v1674) {
-    return (markdown$lines$indentation(v1676) + 1n);
+    return $suc(markdown$lines$indentation(v1676));
   } else {
     if (v1675) {
-      return ((4n) + markdown$lines$indentation(v1676));
+      return $natAdd(4, markdown$lines$indentation(v1676));
     } else {
-      return 0n;
+      return 0;
     }
   }
 }
 // markdown.lines.unindent
 function markdown$lines$unindent(v245, v246) {
-  if (v245 === 0n) {
+  if (v245 === 0) {
     return v246;
   } else {
-    const v247 = v245 - 1n;
+    const v247 = $pred(v245);
     switch (v246.tag) {
       case 0: {
         return $k0;
@@ -2281,13 +2303,13 @@ function markdown$lines$unindent(v245, v246) {
 }
 // markdown.lines.unindent-with-5
 function markdown$lines$unindent_with_5(v251, v252, v253, v254, v255) {
-  const v256 = (v254 + 1n);
+  const v256 = $suc(v254);
   const v257 = { tag: 1, f0: v251, f1: v255 };
   if (v252) {
     return markdown$lines$unindent(v254, v255);
   } else {
     if (v253) {
-      return markdown$lines$unindent($natSub(v254, 3n), v255);
+      return markdown$lines$unindent($natSub(v254, 3), v255);
     } else {
       return { tag: 1, f0: v251, f1: v255 };
     }
@@ -2390,7 +2412,7 @@ function markdown$lines$head_is(v933, v934) {
 function markdown$lines$count(v1135, v1136) {
   switch (v1136.tag) {
     case 0: {
-      return 0n;
+      return 0;
     }
     case 1: {
       const v1137 = v1136.f0;
@@ -2405,17 +2427,17 @@ function markdown$lines$count(v1135, v1136) {
 function markdown$lines$count_with_6(v1140, v1141, v1142, v1143) {
   const v1144 = { tag: 1, f0: v1141, f1: v1143 };
   if (v1142) {
-    return (markdown$lines$count(v1140, v1143) + 1n);
+    return $suc(markdown$lines$count(v1140, v1143));
   } else {
-    return 0n;
+    return 0;
   }
 }
 // markdown.lines.take
 function markdown$lines$take(v2877, v2878) {
-  if (v2877 === 0n) {
+  if (v2877 === 0) {
     return $k0;
   } else {
-    const v2879 = v2877 - 1n;
+    const v2879 = $pred(v2877);
     switch (v2878.tag) {
       case 0: {
         return $k0;
@@ -2435,10 +2457,10 @@ function markdown$lines$drop(a0, a1) {
   for (;;) {
     const v841 = a0;
     const v842 = a1;
-    if (v841 === 0n) {
+    if (v841 === 0) {
       return v842;
     } else {
-      const v843 = v841 - 1n;
+      const v843 = $pred(v841);
       switch (v842.tag) {
         case 0: {
           return $k0;
@@ -2585,7 +2607,7 @@ function markdown$text$between(v1012, v1013, v1014) {
 }
 // markdown.text.unicode-space
 function markdown$text$unicode_space(v2082) {
-  return prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, " "), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, "\t"), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, "\n"), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, "\u{c}"), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, "\r"), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 160n), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 5760n), prelude$bool$_$2228$_(markdown$text$between(8192n, 8202n, v2082), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 8239n), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 8287n), markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 12288n)))))))))));
+  return prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, " "), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, "\t"), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, "\n"), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, "\u{c}"), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v2082, "\r"), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 160), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 5760), prelude$bool$_$2228$_(markdown$text$between(8192, 8202, v2082), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 8239), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 8287), markdown$text$_$3d$$3d$ᴺ_(v2082, markdown$text$code(v2082), 12288)))))))))));
 }
 // markdown.text._==ᴺ_
 function markdown$text$_$3d$$3d$ᴺ_(v2083, v2084, v2085) {
@@ -2598,13 +2620,13 @@ function markdown$text$_$3d$$3d$ᴺ_$1(v4128, v4129, v4130) {
 // markdown.text.hex-value-with-1
 function markdown$text$hex_value_with_1(v1016, v1017, v1018, v1019) {
   if (v1017) {
-    return { tag: 0, f0: $natSub(markdown$text$code(v1016), 48n) };
+    return { tag: 0, f0: $natSub(markdown$text$code(v1016), 48) };
   } else {
     if (v1018) {
-      return { tag: 0, f0: $natSub(markdown$text$code(v1016), 87n) };
+      return { tag: 0, f0: $natSub(markdown$text$code(v1016), 87) };
     } else {
       if (v1019) {
-        return { tag: 0, f0: $natSub(markdown$text$code(v1016), 55n) };
+        return { tag: 0, f0: $natSub(markdown$text$code(v1016), 55) };
       } else {
         return $k1;
       }
@@ -2614,7 +2636,7 @@ function markdown$text$hex_value_with_1(v1016, v1017, v1018, v1019) {
 // markdown.text.decimal-with-2
 function markdown$text$decimal_with_2(v1021, v1022) {
   if (v1022) {
-    return { tag: 0, f0: $natSub(markdown$text$code(v1021), 48n) };
+    return { tag: 0, f0: $natSub(markdown$text$code(v1021), 48) };
   } else {
     return $k1;
   }
@@ -2624,7 +2646,7 @@ function markdown$text$valid(v1055, v1056) {
   if (v1056) {
     return $natToChar(v1055);
   } else {
-    return $natToChar(65533n);
+    return $natToChar(65533);
   }
 }
 // markdown.text.number
@@ -2647,10 +2669,10 @@ function markdown$text$number_step(v1031, v1032, v1033, v1034, v1035, v1036, v10
   switch (v1038.tag) {
     case 0: {
       const v1039 = v1038.f0;
-      return markdown$text$more(v1031, v1032, v1033, (v1034 + 1n), (((v1035 * v1031)) + v1039), v1037, (v1034 < v1033));
+      return markdown$text$more(v1031, v1032, v1033, $suc(v1034), $natAdd($natMul(v1035, v1031), v1039), v1037, (v1034 < v1033));
     }
     case 1: {
-      return markdown$text$ends(v1035, v1037, prelude$bool$_$2227$_(prelude$bool$not(prelude$nat$_$2264$ᵇ_(v1034, 0n)), prelude$char$_$3d$$3d$ᶜ_(v1036, ";")));
+      return markdown$text$ends(v1035, v1037, prelude$bool$_$2227$_(prelude$bool$not(prelude$nat$_$2264$ᵇ_(v1034, 0)), prelude$char$_$3d$$3d$ᶜ_(v1036, ";")));
     }
     default:
       return $unreachable();
@@ -2694,7 +2716,7 @@ function markdown$text$numeric_from(v1050) {
       const v1051 = v1050.f0;
       const v1052 = v1051.fst;
       const v1053 = v1051.snd;
-      return { tag: 0, f0: { fst: { tag: 1, f0: ((v1054) => markdown$text$valid(v1054, prelude$bool$_$2227$_(prelude$bool$not(prelude$nat$_$2264$ᵇ_(v1054, 0n)), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(v1054, 1114111n), prelude$bool$not(prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(55296n, v1054), prelude$nat$_$2264$ᵇ_(v1054, 57343n)))))))(v1052), f1: $k0 }, snd: v1053 } };
+      return { tag: 0, f0: { fst: { tag: 1, f0: ((v1054) => markdown$text$valid(v1054, prelude$bool$_$2227$_(prelude$bool$not(prelude$nat$_$2264$ᵇ_(v1054, 0)), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(v1054, 1114111), prelude$bool$not(prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(55296, v1054), prelude$nat$_$2264$ᵇ_(v1054, 57343)))))))(v1052), f1: $k0 }, snd: v1053 } };
     }
     case 1: {
       return $k1;
@@ -2706,9 +2728,9 @@ function markdown$text$numeric_from(v1050) {
 // markdown.text.hex-or-decimal
 function markdown$text$hex_or_decimal(v1006, v1007, v1008) {
   if (v1008) {
-    return markdown$text$numeric_from(markdown$text$number(16n, ((v1010) => ((v1011) => markdown$text$hex_value_with_1(v1011, prelude$char$is_digit(v1011), markdown$text$between(97n, 102n, v1011), markdown$text$between(65n, 70n, v1011)))(v1010)), 6n, 0n, 0n, v1007));
+    return markdown$text$numeric_from(markdown$text$number(16, ((v1010) => ((v1011) => markdown$text$hex_value_with_1(v1011, prelude$char$is_digit(v1011), markdown$text$between(97, 102, v1011), markdown$text$between(65, 70, v1011)))(v1010)), 6, 0, 0, v1007));
   } else {
-    return markdown$text$numeric_from(markdown$text$number(10n, ((v1009) => ((v1020) => markdown$text$decimal_with_2(v1020, prelude$char$is_digit(v1020)))(v1009)), 7n, 0n, 0n, { tag: 1, f0: v1006, f1: v1007 }));
+    return markdown$text$numeric_from(markdown$text$number(10, ((v1009) => ((v1020) => markdown$text$decimal_with_2(v1020, prelude$char$is_digit(v1020)))(v1009)), 7, 0, 0, { tag: 1, f0: v1006, f1: v1007 }));
   }
 }
 // markdown.text.name-chars
@@ -2800,14 +2822,14 @@ function markdown$text$reference(v1000) {
 }
 // markdown.text.unescape
 function markdown$text$unescape(v976) {
-  return markdown$text$go(v976, (prelude$list$length(v976) + 1n), v976);
+  return markdown$text$go(v976, $suc(prelude$list$length(v976)), v976);
 }
 // markdown.text.go
 function markdown$text$go(v977, v978, v979) {
-  if (v978 === 0n) {
+  if (v978 === 0) {
     return v979;
   } else {
-    const v980 = v978 - 1n;
+    const v980 = $pred(v978);
     switch (v979.tag) {
       case 0: {
         return $k0;
@@ -2875,14 +2897,14 @@ function markdown$text$amp(v1110, v1111, v1112, v1113) {
 }
 // markdown.text.decode-references
 function markdown$text$decode_references(v6544) {
-  return markdown$text$go$1(v6544, (prelude$list$length(v6544) + 1n), v6544);
+  return markdown$text$go$1(v6544, $suc(prelude$list$length(v6544)), v6544);
 }
 // markdown.text.go
 function markdown$text$go$1(v6545, v6546, v6547) {
-  if (v6546 === 0n) {
+  if (v6546 === 0) {
     return v6547;
   } else {
-    const v6548 = v6546 - 1n;
+    const v6548 = $pred(v6546);
     switch (v6547.tag) {
       case 0: {
         return $k0;
@@ -2923,7 +2945,7 @@ function markdown$text$amp$1(v6556, v6557, v6558, v6559) {
 }
 // markdown.text.fold
 function markdown$text$fold(v2110) {
-  return markdown$text$fold_with_3(v2110, prelude$bool$_$2228$_(markdown$text$between(65n, 90n, v2110), prelude$bool$_$2228$_(prelude$bool$_$2227$_(markdown$text$between(192n, 222n, v2110), prelude$bool$not(markdown$text$_$3d$$3d$ᴺ_$2(v2110, markdown$text$code(v2110), 215n))), prelude$bool$_$2228$_(markdown$text$between(913n, 937n, v2110), markdown$text$between(1040n, 1071n, v2110)))), markdown$text$between(1024n, 1039n, v2110), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_$2(v2110, markdown$text$code(v2110), 223n), markdown$text$_$3d$$3d$ᴺ_$2(v2110, markdown$text$code(v2110), 7838n)));
+  return markdown$text$fold_with_3(v2110, prelude$bool$_$2228$_(markdown$text$between(65, 90, v2110), prelude$bool$_$2228$_(prelude$bool$_$2227$_(markdown$text$between(192, 222, v2110), prelude$bool$not(markdown$text$_$3d$$3d$ᴺ_$2(v2110, markdown$text$code(v2110), 215))), prelude$bool$_$2228$_(markdown$text$between(913, 937, v2110), markdown$text$between(1040, 1071, v2110)))), markdown$text$between(1024, 1039, v2110), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_$2(v2110, markdown$text$code(v2110), 223), markdown$text$_$3d$$3d$ᴺ_$2(v2110, markdown$text$code(v2110), 7838)));
 }
 // markdown.text._==ᴺ_
 function markdown$text$_$3d$$3d$ᴺ_$2(v2111, v2112, v2113) {
@@ -2932,10 +2954,10 @@ function markdown$text$_$3d$$3d$ᴺ_$2(v2111, v2112, v2113) {
 // markdown.text.fold-with-3
 function markdown$text$fold_with_3(v2114, v2115, v2116, v2117) {
   if (v2115) {
-    return { tag: 1, f0: $natToChar((markdown$text$code(v2114) + (32n))), f1: $k0 };
+    return { tag: 1, f0: $natToChar($natAdd(markdown$text$code(v2114), 32)), f1: $k0 };
   } else {
     if (v2116) {
-      return { tag: 1, f0: $natToChar((markdown$text$code(v2114) + (80n))), f1: $k0 };
+      return { tag: 1, f0: $natToChar($natAdd(markdown$text$code(v2114), 80)), f1: $k0 };
     } else {
       if (v2117) {
         return { tag: 1, f0: "s", f1: { tag: 1, f0: "s", f1: $k0 } };
@@ -3022,27 +3044,27 @@ function markdown$text$label(v2078) {
 }
 // markdown.text.hex-digit
 function markdown$text$hex_digit(v7008) {
-  return markdown$text$hex_digit_with_6(v7008, (v7008 < (10n)));
+  return markdown$text$hex_digit_with_6(v7008, (v7008 < (10)));
 }
 // markdown.text.hex-digit-with-6
 function markdown$text$hex_digit_with_6(v7009, v7010) {
   if (v7010) {
-    return $natToChar(((48n) + v7009));
+    return $natToChar($natAdd(48, v7009));
   } else {
-    return $natToChar(((55n) + v7009));
+    return $natToChar($natAdd(55, v7009));
   }
 }
 // markdown.text.byte
 function markdown$text$byte(v7007) {
-  return { tag: 1, f0: "%", f1: { tag: 1, f0: markdown$text$hex_digit($divHelper(0n, 15n, v7007, 15n)), f1: { tag: 1, f0: markdown$text$hex_digit($modHelper(0n, 15n, v7007, 15n)), f1: $k0 } } };
+  return { tag: 1, f0: "%", f1: { tag: 1, f0: markdown$text$hex_digit($divHelper(0, 15, v7007, 15)), f1: { tag: 1, f0: markdown$text$hex_digit($modHelper(0, 15, v7007, 15)), f1: $k0 } } };
 }
 // markdown.text.div
 function markdown$text$div(v7005, v7006) {
-  return $divHelper(0n, $natSub(v7006, 1n), v7005, $natSub(v7006, 1n));
+  return $divHelper(0, $natSub(v7006, 1), v7005, $natSub(v7006, 1));
 }
 // markdown.text.mod
 function markdown$text$mod(v7003, v7004) {
-  return $modHelper(0n, $natSub(v7004, 1n), v7003, $natSub(v7004, 1n));
+  return $modHelper(0, $natSub(v7004, 1), v7003, $natSub(v7004, 1));
 }
 // markdown.text.utf8-with-7
 function markdown$text$utf8_with_7(v6999, v7000, v7001, v7002) {
@@ -3050,12 +3072,12 @@ function markdown$text$utf8_with_7(v6999, v7000, v7001, v7002) {
     return markdown$text$byte(v6999);
   } else {
     if (v7001) {
-      return prelude$list$_$2b$$2b$_(markdown$text$byte(((192n) + markdown$text$div(v6999, 64n))), markdown$text$byte(((128n) + markdown$text$mod(v6999, 64n))));
+      return prelude$list$_$2b$$2b$_(markdown$text$byte($natAdd(192, markdown$text$div(v6999, 64))), markdown$text$byte($natAdd(128, markdown$text$mod(v6999, 64))));
     } else {
       if (v7002) {
-        return prelude$list$_$2b$$2b$_(markdown$text$byte(((224n) + markdown$text$div(v6999, 4096n))), prelude$list$_$2b$$2b$_(markdown$text$byte(((128n) + markdown$text$mod(markdown$text$div(v6999, 64n), 64n))), markdown$text$byte(((128n) + markdown$text$mod(v6999, 64n)))));
+        return prelude$list$_$2b$$2b$_(markdown$text$byte($natAdd(224, markdown$text$div(v6999, 4096))), prelude$list$_$2b$$2b$_(markdown$text$byte($natAdd(128, markdown$text$mod(markdown$text$div(v6999, 64), 64))), markdown$text$byte($natAdd(128, markdown$text$mod(v6999, 64)))));
       } else {
-        return prelude$list$_$2b$$2b$_(markdown$text$byte(((240n) + markdown$text$div(v6999, 262144n))), prelude$list$_$2b$$2b$_(markdown$text$byte(((128n) + markdown$text$mod(markdown$text$div(v6999, 4096n), 64n))), prelude$list$_$2b$$2b$_(markdown$text$byte(((128n) + markdown$text$mod(markdown$text$div(v6999, 64n), 64n))), markdown$text$byte(((128n) + markdown$text$mod(v6999, 64n))))));
+        return prelude$list$_$2b$$2b$_(markdown$text$byte($natAdd(240, markdown$text$div(v6999, 262144))), prelude$list$_$2b$$2b$_(markdown$text$byte($natAdd(128, markdown$text$mod(markdown$text$div(v6999, 4096), 64))), prelude$list$_$2b$$2b$_(markdown$text$byte($natAdd(128, markdown$text$mod(markdown$text$div(v6999, 64), 64))), markdown$text$byte($natAdd(128, markdown$text$mod(v6999, 64))))));
       }
     }
   }
@@ -3069,7 +3091,7 @@ function markdown$text$pick(v6996, v6997) {
   if (v6997) {
     return { tag: 1, f0: v6996, f1: $k0 };
   } else {
-    return ((v6998) => markdown$text$utf8_with_7(v6998, (v6998 < (128n)), (v6998 < (2048n)), (v6998 < (65536n))))(markdown$text$code(v6996));
+    return ((v6998) => markdown$text$utf8_with_7(v6998, (v6998 < (128)), (v6998 < (2048)), (v6998 < (65536))))(markdown$text$code(v6996));
   }
 }
 // markdown.inline.char
@@ -3208,11 +3230,11 @@ function markdown$inline$to_inlines(v4713) {
 }
 // markdown.inline.mod3
 function markdown$inline$mod3(v4487) {
-  return $modHelper(0n, 2n, v4487, 2n);
+  return $modHelper(0, 2, v4487, 2);
 }
 // markdown.inline.three
 function markdown$inline$three(v4482, v4483, v4484, v4485) {
-  return prelude$bool$_$2228$_(prelude$bool$not(prelude$bool$_$2228$_(v4482, v4483)), prelude$bool$_$2228$_(prelude$bool$not((markdown$inline$mod3((v4484 + v4485)) === (0n))), prelude$bool$_$2227$_((markdown$inline$mod3(v4484) === (0n)), (markdown$inline$mod3(v4485) === (0n)))));
+  return prelude$bool$_$2228$_(prelude$bool$not(prelude$bool$_$2228$_(v4482, v4483)), prelude$bool$_$2228$_(prelude$bool$not((markdown$inline$mod3($natAdd(v4484, v4485)) === (0))), prelude$bool$_$2227$_((markdown$inline$mod3(v4484) === (0)), (markdown$inline$mod3(v4485) === (0)))));
 }
 // markdown.inline.compatible
 function markdown$inline$compatible(v4442, v4443, v4444, v4445, v4446) {
@@ -3251,7 +3273,7 @@ function markdown$inline$compatible(v4442, v4443, v4444, v4445, v4446) {
 // markdown.inline.choose
 function markdown$inline$choose(v4463, v4464, v4465, v4466, v4467, v4468, v4469, v4470, v4471, v4472, v4473, v4474, v4475, v4476, v4477, v4478, v4479, v4480) {
   if (v4480) {
-    return (((prelude$list$length(v4479) + 1n)) === v4466);
+    return (($suc(prelude$list$length(v4479))) === v4466);
   } else {
     return markdown$inline$three(v4477, v4465, v4475, v4464);
   }
@@ -3337,10 +3359,10 @@ function markdown$inline$process(a0, a1, a2) {
     const v4402 = a0;
     const v4403 = a1;
     const v4404 = a2;
-    if (v4402 === 0n) {
+    if (v4402 === 0) {
       return prelude$list$_$2b$$2b$_(prelude$list$reverse(v4403), v4404);
     } else {
-      const v4405 = v4402 - 1n;
+      const v4405 = $pred(v4402);
       switch (v4404.tag) {
         case 0: {
           return prelude$list$reverse(v4403);
@@ -3424,7 +3446,7 @@ function markdown$inline$process(a0, a1, a2) {
 }
 // markdown.inline.closing
 function markdown$inline$closing(v4424, v4425, v4426, v4427, v4428, v4429, v4430, v4431) {
-  return markdown$inline$paired(v4424, v4425, v4426, v4427, v4428, v4429, v4430, v4431, markdown$inline$find_opener(v4426, v4427, v4428, (prelude$list$length(v4430) + 1n), $k0, v4425));
+  return markdown$inline$paired(v4424, v4425, v4426, v4427, v4428, v4429, v4430, v4431, markdown$inline$find_opener(v4426, v4427, v4428, $suc(prelude$list$length(v4430)), $k0, v4425));
 }
 // markdown.inline.paired
 function markdown$inline$paired(v4498, v4499, v4500, v4501, v4502, v4503, v4504, v4505, v4506) {
@@ -3488,10 +3510,10 @@ function markdown$inline$wrapped(v4538, v4539, v4540, v4541, v4542, v4543, v4544
 }
 // markdown.inline.resume
 function markdown$inline$resume(v4688, v4689, v4690, v4691, v4692, v4693, v4694) {
-  if (v4688 === 0n) {
+  if (v4688 === 0) {
     return prelude$list$_$2b$$2b$_(prelude$list$reverse(v4689), v4693);
   } else {
-    const v4695 = v4688 - 1n;
+    const v4695 = $pred(v4688);
     switch (v4694.tag) {
       case 0: {
         const v4696 = v4694.f0;
@@ -3537,17 +3559,17 @@ function markdown$inline$resume(v4688, v4689, v4690, v4691, v4692, v4693, v4694)
 }
 // markdown.inline.use
 function markdown$inline$use(v4574, v4575, v4576, v4577, v4578, v4579, v4580, v4581, v4582, v4583, v4584, v4585, v4586, v4587, v4588, v4589) {
-  return markdown$inline$choose$1(v4574, v4575, v4576, v4577, v4578, v4579, v4580, v4581, v4582, v4583, v4584, v4585, v4586, v4587, v4588, v4589, prelude$char$_$3d$$3d$ᶜ_(v4576, "~"), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(2n, (prelude$list$length(v4580) + 1n)), prelude$nat$_$2264$ᵇ_(2n, (prelude$list$length(v4589) + 1n))));
+  return markdown$inline$choose$1(v4574, v4575, v4576, v4577, v4578, v4579, v4580, v4581, v4582, v4583, v4584, v4585, v4586, v4587, v4588, v4589, prelude$char$_$3d$$3d$ᶜ_(v4576, "~"), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(2, $suc(prelude$list$length(v4580))), prelude$nat$_$2264$ᵇ_(2, $suc(prelude$list$length(v4589)))));
 }
 // markdown.inline.choose
 function markdown$inline$choose$1(v4591, v4592, v4593, v4594, v4595, v4596, v4597, v4598, v4599, v4600, v4601, v4602, v4603, v4604, v4605, v4606, v4607, v4608) {
   if (v4607) {
-    return (prelude$list$length(v4597) + 1n);
+    return $suc(prelude$list$length(v4597));
   } else {
     if (v4608) {
-      return 2n;
+      return 2;
     } else {
-      return 1n;
+      return 1;
     }
   }
 }
@@ -3557,7 +3579,7 @@ function markdown$inline$inside(v4671, v4672, v4673, v4674, v4675, v4676, v4677,
 }
 // markdown.inline.wrap
 function markdown$inline$wrap(v4633, v4634, v4635, v4636, v4637, v4638, v4639, v4640, v4641, v4642, v4643, v4644, v4645, v4646, v4647, v4648) {
-  return markdown$inline$pick(v4633, v4634, v4635, v4636, v4637, v4638, v4639, v4640, v4641, v4642, v4643, v4644, v4645, v4646, v4647, v4648, prelude$char$_$3d$$3d$ᶜ_(v4635, "~"), (markdown$inline$use(v4633, v4634, v4635, v4636, v4637, v4638, v4639, v4640, v4641, v4642, v4643, v4644, v4645, v4646, v4647, v4648) === (2n)));
+  return markdown$inline$pick(v4633, v4634, v4635, v4636, v4637, v4638, v4639, v4640, v4641, v4642, v4643, v4644, v4645, v4646, v4647, v4648, prelude$char$_$3d$$3d$ᶜ_(v4635, "~"), (markdown$inline$use(v4633, v4634, v4635, v4636, v4637, v4638, v4639, v4640, v4641, v4642, v4643, v4644, v4645, v4646, v4647, v4648) === (2)));
 }
 // markdown.inline.pick
 function markdown$inline$pick(v4651, v4652, v4653, v4654, v4655, v4656, v4657, v4658, v4659, v4660, v4661, v4662, v4663, v4664, v4665, v4666, v4668, v4669) {
@@ -3573,13 +3595,13 @@ function markdown$inline$pick(v4651, v4652, v4653, v4654, v4655, v4656, v4657, v
 }
 // markdown.inline.emphasize
 function markdown$inline$emphasize(v4380) {
-  return markdown$inline$process((((2n) * markdown$inline$weight(v4380, v4380)) + 1n), $k0, v4380);
+  return markdown$inline$process($suc($natMul(2, markdown$inline$weight(v4380, v4380))), $k0, v4380);
 }
 // markdown.inline.weight
 function markdown$inline$weight(v4382, v4383) {
   switch (v4383.tag) {
     case 0: {
-      return 0n;
+      return 0;
     }
     case 1: {
       const v4384 = v4383.f0;
@@ -3587,13 +3609,13 @@ function markdown$inline$weight(v4382, v4383) {
       switch (v4384.tag) {
         case 0: {
           const v4386 = v4384.f0;
-          return (markdown$inline$weight(v4382, v4385) + 1n);
+          return $suc(markdown$inline$weight(v4382, v4385));
         }
         case 1: {
           const v4387 = v4384.f0;
           const v4388 = v4384.f1;
           const v4389 = v4384.f2;
-          return (markdown$inline$weight(v4382, v4385) + 1n);
+          return $suc(markdown$inline$weight(v4382, v4385));
         }
         case 2: {
           const v4390 = v4384.f0;
@@ -3602,7 +3624,7 @@ function markdown$inline$weight(v4382, v4383) {
           const v4393 = v4384.f3;
           const v4394 = v4384.f4;
           const v4395 = v4384.f5;
-          return ((((prelude$list$length(v4395) + 1n) + 1n)) + markdown$inline$weight(v4382, v4385));
+          return $natAdd($suc($suc(prelude$list$length(v4395))), markdown$inline$weight(v4382, v4385));
         }
         case 3: {
           const v4396 = v4384.f0;
@@ -3610,7 +3632,7 @@ function markdown$inline$weight(v4382, v4383) {
           const v4398 = v4384.f2;
           const v4399 = v4384.f3;
           const v4400 = v4384.f4;
-          return (markdown$inline$weight(v4382, v4385) + 1n);
+          return $suc(markdown$inline$weight(v4382, v4385));
         }
         default:
           return $unreachable();
@@ -3665,7 +3687,7 @@ function markdown$inline$find_run(v4200, v4201, v4202, v4203) {
     case 1: {
       const v4204 = v4203.f0;
       const v4205 = v4203.f1;
-      return markdown$inline$find_run_at(v4200, v4201, v4202, v4204, v4205, prelude$bool$_$2227$_(markdown$lines$is(v4200, v4204), prelude$bool$_$2227$_(markdown$inline$previous_ok(v4200, v4202), markdown$inline$exact_run(v4200, $natSub(v4201, 1n), v4205))));
+      return markdown$inline$find_run_at(v4200, v4201, v4202, v4204, v4205, prelude$bool$_$2227$_(markdown$lines$is(v4200, v4204), prelude$bool$_$2227$_(markdown$inline$previous_ok(v4200, v4202), markdown$inline$exact_run(v4200, $natSub(v4201, 1), v4205))));
     }
     default:
       return $unreachable();
@@ -3674,7 +3696,7 @@ function markdown$inline$find_run(v4200, v4201, v4202, v4203) {
 // markdown.inline.find-run-at
 function markdown$inline$find_run_at(v4216, v4217, v4218, v4219, v4220, v4221) {
   if (v4221) {
-    return { tag: 0, f0: { fst: $k0, snd: { fst: markdown$lines$last_of(v4219, markdown$lines$take($natSub(v4217, 1n), v4220)), snd: markdown$lines$drop($natSub(v4217, 1n), v4220) } } };
+    return { tag: 0, f0: { fst: $k0, snd: { fst: markdown$lines$last_of(v4219, markdown$lines$take($natSub(v4217, 1), v4220)), snd: markdown$lines$drop($natSub(v4217, 1), v4220) } } };
   } else {
     return markdown$inline$found_inside(v4219, markdown$inline$find_run(v4216, v4217, { tag: 0, f0: markdown$inline$char(v4219) }, v4220));
   }
@@ -3833,7 +3855,7 @@ function markdown$inline$cons2(v2174, v2175, v2176, v2177, v2178, v2179, v2180, 
 }
 // markdown.inline.control
 function markdown$inline$control(v2361) {
-  return prelude$nat$_$2264$ᵇ_($charToNat(markdown$inline$char(v2361)), 32n);
+  return prelude$nat$_$2264$ᵇ_($charToNat(markdown$inline$char(v2361)), 32);
 }
 // markdown.inline.bare
 function markdown$inline$bare(v2356, v2357) {
@@ -3863,14 +3885,14 @@ function markdown$inline$bare_at(v2363, v2364, v2365, v2366, v2367, v2368, v2369
           if (v2368) {
             return markdown$inline$bare_at_clause_2(v2363, v2364, v2365, v2366, v2367, v2368, v2369);
           } else {
-            if (v2363 === 0n) {
+            if (v2363 === 0) {
               if (v2369) {
                 return { fst: $k0, snd: { tag: 1, f0: v2364, f1: v2365 } };
               } else {
                 return markdown$inline$bare_at_clause_4(v2363, v2364, v2365, v2366, v2367, v2368, v2369);
               }
             } else {
-              const v2370 = v2363 - 1n;
+              const v2370 = $pred(v2363);
               if (v2369) {
                 return markdown$inline$bare_at_clause_3(v2363, v2364, v2365, v2366, v2367, v2368, v2369);
               } else {
@@ -3889,14 +3911,14 @@ function markdown$inline$bare_at(v2363, v2364, v2365, v2366, v2367, v2368, v2369
           if (v2368) {
             return markdown$inline$bare_at_clause_2(v2363, v2364, v2365, v2366, v2367, v2368, v2369);
           } else {
-            if (v2363 === 0n) {
+            if (v2363 === 0) {
               if (v2369) {
                 return { fst: $k0, snd: { tag: 1, f0: v2364, f1: v2365 } };
               } else {
                 return markdown$inline$bare_at_clause_4(v2363, v2364, v2365, v2366, v2367, v2368, v2369);
               }
             } else {
-              const v2373 = v2363 - 1n;
+              const v2373 = $pred(v2363);
               if (v2369) {
                 return markdown$inline$bare_at_clause_3(v2363, v2364, v2365, v2366, v2367, v2368, v2369);
               } else {
@@ -3920,7 +3942,7 @@ function markdown$inline$bare_at_clause_2(v2390, v2391, v2392, v2393, v2394, v23
       if (v2393) {
         return $unreachable();
       } else {
-        return (((v2390 < (32n))) ? markdown$inline$cons$1(v2390, v2391, v2392, v2393, v2394, v2395, v2396, markdown$inline$bare((v2390 + 1n), v2392)) : { fst: $k0, snd: { tag: 1, f0: v2391, f1: v2392 } });
+        return (((v2390 < (32))) ? markdown$inline$cons$1(v2390, v2391, v2392, v2393, v2394, v2395, v2396, markdown$inline$bare($suc(v2390), v2392)) : { fst: $k0, snd: { tag: 1, f0: v2391, f1: v2392 } });
       }
     }
   } else {
@@ -3945,10 +3967,10 @@ function markdown$inline$bare_at_clause_3(v2409, v2410, v2411, v2412, v2413, v24
         if (v2412) {
           return $unreachable();
         } else {
-          if (v2409 === 0n) {
+          if (v2409 === 0) {
             return $unreachable();
           } else {
-            const v2416 = v2409 - 1n;
+            const v2416 = $pred(v2409);
             return markdown$inline$cons$2(v2409, v2410, v2411, v2412, v2413, v2414, v2415, v2416, v2416, markdown$inline$bare(v2416, v2411));
           }
         }
@@ -4222,7 +4244,7 @@ function markdown$inline$destination_with_9(v3268, v3269, v3270, v3271) {
     if (v3270) {
       return markdown$inline$from_angle(v3268, v3269, v3270, v3271, v3272, v3268, v3271, v3268, v3271, markdown$inline$angle(v3271));
     } else {
-      return markdown$inline$from_bare(v3268, v3269, v3270, v3271, v3272, v3268, v3271, v3268, v3271, markdown$inline$bare(0n, { tag: 1, f0: v3268, f1: v3271 }));
+      return markdown$inline$from_bare(v3268, v3269, v3270, v3271, v3272, v3268, v3271, v3268, v3271, markdown$inline$bare(0, { tag: 1, f0: v3268, f1: v3271 }));
     }
   }
 }
@@ -4342,7 +4364,7 @@ function markdown$inline$bounded(v2042, v2043, v2044, v2045, v2046, v2047, v2048
       const v2053 = v2051.snd;
       const v2054 = v2053.fst;
       const v2055 = v2053.snd;
-      return (prelude$nat$_$2264$ᵇ_(prelude$list$length(v2052), 999n) ? { tag: 0, f0: { fst: v2052, snd: { fst: v2054, snd: v2055 } } } : $k1);
+      return (prelude$nat$_$2264$ᵇ_(prelude$list$length(v2052), 999) ? { tag: 0, f0: { fst: v2052, snd: { fst: v2054, snd: v2055 } } } : $k1);
     }
     case 1: {
       return $k1;
@@ -4517,7 +4539,7 @@ function markdown$inline$from_destination_with_14(v2154, v2155, v2156, v2157, v2
   if (v2156) {
     return markdown$inline$from_angle$1(v2154, v2155, v2156, v2157, v2158, v2159, v2160, v2155, v2158, v2155, v2158, markdown$inline$angle(v2158));
   } else {
-    return markdown$inline$from_bare$1(v2154, v2155, v2156, v2157, v2158, v2159, v2160, v2155, v2158, v2155, v2158, markdown$inline$bare(0n, { tag: 1, f0: v2155, f1: v2158 }));
+    return markdown$inline$from_bare$1(v2154, v2155, v2156, v2157, v2158, v2159, v2160, v2155, v2158, v2155, v2158, markdown$inline$bare(0, { tag: 1, f0: v2155, f1: v2158 }));
   }
 }
 // markdown.inline.from-bare
@@ -4619,7 +4641,7 @@ function markdown$inline$scheme(v3071) {
     case 1: {
       const v3072 = v3071.f0;
       const v3073 = v3071.f1;
-      return prelude$bool$_$2227$_(prelude$char$is_alpha(v3072), markdown$inline$go(v3071, v3072, v3073, v3072, v3073, 1n, v3073));
+      return prelude$bool$_$2227$_(prelude$char$is_alpha(v3072), markdown$inline$go(v3071, v3072, v3073, v3072, v3073, 1, v3073));
     }
     default:
       return $unreachable();
@@ -4643,9 +4665,9 @@ function markdown$inline$go(v3075, v3076, v3077, v3078, v3079, v3080, v3081) {
 // markdown.inline.go-at
 function markdown$inline$go_at(v3085, v3086, v3087, v3088, v3089, v3090, v3091, v3092, v3093) {
   if (v3093) {
-    return prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(2n, v3090), prelude$nat$_$2264$ᵇ_(v3090, 32n));
+    return prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(2, v3090), prelude$nat$_$2264$ᵇ_(v3090, 32));
   } else {
-    return prelude$bool$_$2227$_(prelude$bool$_$2228$_(prelude$char$is_alphanumeric(v3091), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v3091, "+"), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v3091, "."), prelude$char$_$3d$$3d$ᶜ_(v3091, "-")))), markdown$inline$go(v3085, v3086, v3087, v3088, v3089, (v3090 + 1n), v3092));
+    return prelude$bool$_$2227$_(prelude$bool$_$2228$_(prelude$char$is_alphanumeric(v3091), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v3091, "+"), prelude$bool$_$2228$_(prelude$char$_$3d$$3d$ᶜ_(v3091, "."), prelude$char$_$3d$$3d$ᶜ_(v3091, "-")))), markdown$inline$go(v3085, v3086, v3087, v3088, v3089, $suc(v3090), v3092));
   }
 }
 // markdown.inline.email-local
@@ -4656,7 +4678,7 @@ function markdown$inline$email_local(v3068) {
 function markdown$inline$domain_label(v3046, v3047, v3048, v3049) {
   switch (v3049.tag) {
     case 0: {
-      return prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(1n, v3047), prelude$bool$_$2227$_(prelude$bool$not(v3048), prelude$nat$_$2264$ᵇ_(v3047, 63n)));
+      return prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(1, v3047), prelude$bool$_$2227$_(prelude$bool$not(v3048), prelude$nat$_$2264$ᵇ_(v3047, 63)));
     }
     case 1: {
       const v3050 = v3049.f0;
@@ -4674,13 +4696,13 @@ function markdown$inline$domain_label_at(v3053, v3054, v3055, v3056, v3057) {
 // markdown.inline.domain-label-at-with-17
 function markdown$inline$domain_label_at_with_17(v3059, v3060, v3061, v3062, v3063, v3064, v3065, v3066) {
   if (v3061) {
-    return prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(1n, v3064), prelude$bool$_$2227$_(prelude$bool$not(v3065), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(v3064, 63n), markdown$inline$domain_label(v3059, 0n, false, v3066))));
+    return prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(1, v3064), prelude$bool$_$2227$_(prelude$bool$not(v3065), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(v3064, 63), markdown$inline$domain_label(v3059, 0, false, v3066))));
   } else {
     if (v3062) {
-      return markdown$inline$domain_label(v3059, (v3064 + 1n), false, v3066);
+      return markdown$inline$domain_label(v3059, $suc(v3064), false, v3066);
     } else {
       if (v3063) {
-        return prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(1n, v3064), markdown$inline$domain_label(v3059, (v3064 + 1n), true, v3066));
+        return prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(1, v3064), markdown$inline$domain_label(v3059, $suc(v3064), true, v3066));
       } else {
         return false;
       }
@@ -4706,7 +4728,7 @@ function markdown$inline$local_rest(v3034, v3035) {
 function markdown$inline$local_rest_with_18(v3039, v3040, v3041, v3042, v3043) {
   const v3044 = { tag: 1, f0: v3040, f1: v3043 };
   if (v3041) {
-    return markdown$inline$domain_label(v3039, 0n, false, v3043);
+    return markdown$inline$domain_label(v3039, 0, false, v3043);
   } else {
     if (v3042) {
       return markdown$inline$local_rest(v3039, v3043);
@@ -4837,10 +4859,10 @@ function markdown$inline$from$4(v658, v659, v660, v661, v662, v663, v664, v665, 
 }
 // markdown.inline.attributes
 function markdown$inline$attributes(v560, v561) {
-  if (v560 === 0n) {
+  if (v560 === 0) {
     return $k1;
   } else {
-    const v562 = v560 - 1n;
+    const v562 = $pred(v560);
     return markdown$inline$choose$4(v560, v562, v562, v561, markdown$inline$skip_space(v561), (prelude$list$length(markdown$inline$skip_space(v561)) < prelude$list$length(v561)));
   }
 }
@@ -4995,7 +5017,7 @@ function markdown$inline$raw_html_with_25(v370, v371, v372, v373, v374, v375) {
         return markdown$inline$after_text({ tag: 1, f0: "?", f1: { tag: 1, f0: ">", f1: $k0 } }, v375);
       } else {
         if (v374) {
-          return markdown$inline$attributes((prelude$list$length(v375) + 1n), markdown$lines$drop_while(((v377) => markdown$inline$tag_char(v377)), v375));
+          return markdown$inline$attributes($suc(prelude$list$length(v375)), markdown$lines$drop_while(((v377) => markdown$inline$tag_char(v377)), v375));
         } else {
           return $k1;
         }
@@ -5010,16 +5032,16 @@ function markdown$inline$bang(v466, v467, v468, v469, v470, v471, v472, v473, v4
 // markdown.inline.bang-with-26
 function markdown$inline$bang_with_26(v479, v480, v481, v482, v483, v484, v485, v486, v487, v488, v489, v490, v491, v492, v493, v494) {
   if (v491) {
-    return { tag: 0, f0: markdown$lines$drop(3n, v490) };
+    return { tag: 0, f0: markdown$lines$drop(3, v490) };
   } else {
     if (v492) {
-      return { tag: 0, f0: markdown$lines$drop(4n, v490) };
+      return { tag: 0, f0: markdown$lines$drop(4, v490) };
     } else {
       if (v493) {
-        return markdown$inline$after_text({ tag: 1, f0: "-", f1: { tag: 1, f0: "-", f1: { tag: 1, f0: ">", f1: $k0 } } }, markdown$lines$drop(2n, v490));
+        return markdown$inline$after_text({ tag: 1, f0: "-", f1: { tag: 1, f0: "-", f1: { tag: 1, f0: ">", f1: $k0 } } }, markdown$lines$drop(2, v490));
       } else {
         if (v494) {
-          return markdown$inline$after_text({ tag: 1, f0: "]", f1: { tag: 1, f0: "]", f1: { tag: 1, f0: ">", f1: $k0 } } }, markdown$lines$drop(7n, v490));
+          return markdown$inline$after_text({ tag: 1, f0: "]", f1: { tag: 1, f0: "]", f1: { tag: 1, f0: ">", f1: $k0 } } }, markdown$lines$drop(7, v490));
         } else {
           return markdown$inline$declaration(v479, v480, v481, v482, v483, v484, v485, v486, v487, v488, v489, v490, v491, v492, v493, v494, v490);
         }
@@ -5335,7 +5357,7 @@ function markdown$inline$punctuation(v4125) {
   switch (v4125.tag) {
     case 0: {
       const v4126 = v4125.f0;
-      return ((v4127) => prelude$bool$_$2228$_(prelude$char$is_punctuation(v4127), prelude$bool$_$2228$_(markdown$text$between(161n, 191n, v4127), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_$1(v4127, markdown$text$code(v4127), 215n), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_$1(v4127, markdown$text$code(v4127), 247n), prelude$bool$_$2228$_(markdown$text$between(8208n, 8231n, v4127), prelude$bool$_$2228$_(markdown$text$between(8240n, 8286n, v4127), prelude$bool$_$2228$_(markdown$text$between(8352n, 8399n, v4127), prelude$bool$_$2228$_(markdown$text$between(8448n, 8527n, v4127), prelude$bool$_$2228$_(markdown$text$between(8592n, 9215n, v4127), prelude$bool$_$2228$_(markdown$text$between(9472n, 10175n, v4127), prelude$bool$_$2228$_(markdown$text$between(10176n, 11263n, v4127), prelude$bool$_$2228$_(markdown$text$between(11776n, 11903n, v4127), prelude$bool$_$2228$_(markdown$text$between(12289n, 12351n, v4127), prelude$bool$_$2228$_(markdown$text$between(65281n, 65295n, v4127), prelude$bool$_$2228$_(markdown$text$between(65306n, 65312n, v4127), prelude$bool$_$2228$_(markdown$text$between(65339n, 65344n, v4127), markdown$text$between(65371n, 65381n, v4127))))))))))))))))))(v4126);
+      return ((v4127) => prelude$bool$_$2228$_(prelude$char$is_punctuation(v4127), prelude$bool$_$2228$_(markdown$text$between(161, 191, v4127), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_$1(v4127, markdown$text$code(v4127), 215), prelude$bool$_$2228$_(markdown$text$_$3d$$3d$ᴺ_$1(v4127, markdown$text$code(v4127), 247), prelude$bool$_$2228$_(markdown$text$between(8208, 8231, v4127), prelude$bool$_$2228$_(markdown$text$between(8240, 8286, v4127), prelude$bool$_$2228$_(markdown$text$between(8352, 8399, v4127), prelude$bool$_$2228$_(markdown$text$between(8448, 8527, v4127), prelude$bool$_$2228$_(markdown$text$between(8592, 9215, v4127), prelude$bool$_$2228$_(markdown$text$between(9472, 10175, v4127), prelude$bool$_$2228$_(markdown$text$between(10176, 11263, v4127), prelude$bool$_$2228$_(markdown$text$between(11776, 11903, v4127), prelude$bool$_$2228$_(markdown$text$between(12289, 12351, v4127), prelude$bool$_$2228$_(markdown$text$between(65281, 65295, v4127), prelude$bool$_$2228$_(markdown$text$between(65306, 65312, v4127), prelude$bool$_$2228$_(markdown$text$between(65339, 65344, v4127), markdown$text$between(65371, 65381, v4127))))))))))))))))))(v4126);
     }
     case 1: {
       return false;
@@ -5551,7 +5573,7 @@ function markdown$inline$unbalanced(v2857, v2858) {
 function markdown$inline$entity_like(v2828, v2829) {
   switch (v2829.tag) {
     case 0: {
-      return 0n;
+      return 0;
     }
     case 1: {
       const v2830 = v2829.f0;
@@ -5568,7 +5590,7 @@ function markdown$inline$entity_like_with_32(v2833, v2834, v2835, v2836) {
   if (v2835) {
     return markdown$inline$after(v2833, v2834, v2835, v2836, v2837, v2834, v2836, v2834, v2836, markdown$lines$span_while(((v2838) => prelude$char$is_alphanumeric(markdown$inline$char(v2838))), v2836));
   } else {
-    return 0n;
+    return 0;
   }
 }
 // markdown.inline.after
@@ -5577,19 +5599,19 @@ function markdown$inline$after(v2840, v2841, v2842, v2843, v2844, v2845, v2846, 
   const v2851 = v2849.snd;
   switch (v2850.tag) {
     case 0: {
-      return 0n;
+      return 0;
     }
     case 1: {
       const v2852 = v2850.f0;
       const v2853 = v2850.f1;
       switch (v2851.tag) {
         case 0: {
-          return 0n;
+          return 0;
         }
         case 1: {
           const v2854 = v2851.f0;
           const v2855 = v2851.f1;
-          return (markdown$lines$is("&", v2854) ? ((prelude$list$length(v2850) + 1n) + 1n) : 0n);
+          return (markdown$lines$is("&", v2854) ? $suc($suc(prelude$list$length(v2850))) : 0);
         }
         default:
           return $unreachable();
@@ -5601,10 +5623,10 @@ function markdown$inline$after(v2840, v2841, v2842, v2843, v2844, v2845, v2846, 
 }
 // markdown.inline.trim-back
 function markdown$inline$trim_back(v2820, v2821, v2822, v2823) {
-  if (v2821 === 0n) {
+  if (v2821 === 0) {
     return { fst: prelude$list$reverse(v2822), snd: v2823 };
   } else {
-    const v2824 = v2821 - 1n;
+    const v2824 = $pred(v2821);
     switch (v2822.tag) {
       case 0: {
         return { fst: $k0, snd: v2823 };
@@ -5621,7 +5643,7 @@ function markdown$inline$trim_back(v2820, v2821, v2822, v2823) {
 }
 // markdown.inline.trim-back-with-33
 function markdown$inline$trim_back_with_33(v2865, v2866, v2867, v2868, v2869, v2870, v2871, v2872) {
-  const v2873 = (v2871 + 1n);
+  const v2873 = $suc(v2871);
   const v2874 = { tag: 1, f0: v2866, f1: v2867 };
   if (v2868) {
     return markdown$inline$trim_back(v2865, v2871, v2867, { tag: 1, f0: v2866, f1: v2872 });
@@ -5629,10 +5651,10 @@ function markdown$inline$trim_back_with_33(v2865, v2866, v2867, v2868, v2869, v2
     if (v2869) {
       return markdown$inline$trim_back(v2865, v2871, v2867, { tag: 1, f0: v2866, f1: v2872 });
     } else {
-      if (v2870 === 0n) {
+      if (v2870 === 0) {
         return { fst: prelude$list$reverse({ tag: 1, f0: v2866, f1: v2867 }), snd: v2872 };
       } else {
-        const v2875 = v2870 - 1n;
+        const v2875 = $pred(v2870);
         return markdown$inline$trim_back(v2865, v2871, markdown$lines$drop(v2875, v2867), prelude$list$_$2b$$2b$_(prelude$list$reverse(markdown$lines$take(v2875, v2867)), { tag: 1, f0: v2866, f1: v2872 }));
       }
     }
@@ -5642,7 +5664,7 @@ function markdown$inline$trim_back_with_33(v2865, v2866, v2867, v2868, v2869, v2
 function markdown$inline$trail(v2815, v2816) {
   const v2817 = v2816.fst;
   const v2818 = v2816.snd;
-  return markdown$inline$trim_back(v2815, (prelude$list$length(v2817) + 1n), prelude$list$reverse(v2817), v2818);
+  return markdown$inline$trim_back(v2815, $suc(prelude$list$length(v2817)), prelude$list$reverse(v2817), v2818);
 }
 // markdown.inline.gfm
 function markdown$inline$gfm(v2669, v2670) {
@@ -5668,10 +5690,10 @@ function markdown$inline$start_of(v2573, v2574, v2575, v2576, v2577) {
 }
 // markdown.inline.scan
 function markdown$inline$scan(v2563, v2564, v2565, v2566, v2567, v2568) {
-  if (v2565 === 0n) {
+  if (v2565 === 0) {
     return markdown$inline$literal_runs(v2563, v2564, v2565, v2566, v2567, v2568, v2568, v2567);
   } else {
-    const v2569 = v2565 - 1n;
+    const v2569 = $pred(v2565);
     switch (v2568.tag) {
       case 0: {
         return v2567;
@@ -5767,11 +5789,11 @@ function markdown$inline$escape_with_34(v4351, v4352, v4353, v4354, v4355, v4356
 }
 // markdown.inline.code-span
 function markdown$inline$code_span(v4174, v4175, v4176, v4177, v4178, v4179, v4180, v4181, v4182, v4183, v4184, v4185) {
-  return markdown$inline$choose$5(v4174, v4175, v4176, v4177, v4178, v4179, v4180, v4181, v4182, v4183, v4184, v4185, markdown$inline$find_run("`", markdown$inline$k(v4174, v4175, v4176, v4177, v4178, v4179, v4180, v4181, v4182, v4183, v4184, v4185), { tag: 0, f0: "`" }, markdown$lines$drop($natSub(markdown$inline$k(v4174, v4175, v4176, v4177, v4178, v4179, v4180, v4181, v4182, v4183, v4184, v4185), 1n), v4185)));
+  return markdown$inline$choose$5(v4174, v4175, v4176, v4177, v4178, v4179, v4180, v4181, v4182, v4183, v4184, v4185, markdown$inline$find_run("`", markdown$inline$k(v4174, v4175, v4176, v4177, v4178, v4179, v4180, v4181, v4182, v4183, v4184, v4185), { tag: 0, f0: "`" }, markdown$lines$drop($natSub(markdown$inline$k(v4174, v4175, v4176, v4177, v4178, v4179, v4180, v4181, v4182, v4183, v4184, v4185), 1), v4185)));
 }
 // markdown.inline.k
 function markdown$inline$k(v4187, v4188, v4189, v4190, v4191, v4192, v4193, v4194, v4195, v4196, v4197, v4198) {
-  return (markdown$lines$count("`", v4198) + 1n);
+  return $suc(markdown$lines$count("`", v4198));
 }
 // markdown.inline.content
 function markdown$inline$content(v4242, v4243, v4244, v4245, v4246, v4247, v4248, v4249, v4250, v4251, v4252, v4253, v4254) {
@@ -5932,7 +5954,7 @@ function markdown$inline$choose$5(v4223, v4224, v4225, v4226, v4227, v4228, v422
       return markdown$inline$emit(v4223, v4224, v4225, v4226, v4227, v4228, v4229, v4230, v4231, v4232, v4233, v4234, { tag: 4, f0: markdown$inline$content(v4223, v4224, v4225, v4226, v4227, v4228, v4229, v4230, v4231, v4232, v4233, v4234, markdown$position$chars(v4237)) }, { tag: 0, f0: "`" }, v4240);
     }
     case 1: {
-      return markdown$inline$scan(v4223, v4224, v4227, { tag: 0, f0: "`" }, { tag: 1, f0: markdown$inline$literal_run(v4233, markdown$lines$take($natSub(markdown$inline$k(v4223, v4224, v4225, v4226, v4227, v4228, v4229, v4230, v4231, v4232, v4233, v4234), 1n), v4234)), f1: v4229 }, markdown$lines$drop($natSub(markdown$inline$k(v4223, v4224, v4225, v4226, v4227, v4228, v4229, v4230, v4231, v4232, v4233, v4234), 1n), v4234));
+      return markdown$inline$scan(v4223, v4224, v4227, { tag: 0, f0: "`" }, { tag: 1, f0: markdown$inline$literal_run(v4233, markdown$lines$take($natSub(markdown$inline$k(v4223, v4224, v4225, v4226, v4227, v4228, v4229, v4230, v4231, v4232, v4233, v4234), 1), v4234)), f1: v4229 }, markdown$lines$drop($natSub(markdown$inline$k(v4223, v4224, v4225, v4226, v4227, v4228, v4229, v4230, v4231, v4232, v4233, v4234), 1), v4234));
     }
     default:
       return $unreachable();
@@ -5940,7 +5962,7 @@ function markdown$inline$choose$5(v4223, v4224, v4225, v4226, v4227, v4228, v422
 }
 // markdown.inline.delimiter
 function markdown$inline$delimiter(v4029, v4030, v4031, v4032, v4033, v4034, v4035, v4036, v4037, v4038, v4039, v4040) {
-  return markdown$inline$choose$6(v4029, v4030, v4031, v4032, v4033, v4034, v4035, v4036, v4037, v4038, v4039, v4040, prelude$bool$_$2227$_(markdown$lines$is("~", v4039), prelude$nat$_$2264$ᵇ_(3n, markdown$inline$k$1(v4029, v4030, v4031, v4032, v4033, v4034, v4035, v4036, v4037, v4038, v4039, v4040))));
+  return markdown$inline$choose$6(v4029, v4030, v4031, v4032, v4033, v4034, v4035, v4036, v4037, v4038, v4039, v4040, prelude$bool$_$2227$_(markdown$lines$is("~", v4039), prelude$nat$_$2264$ᵇ_(3, markdown$inline$k$1(v4029, v4030, v4031, v4032, v4033, v4034, v4035, v4036, v4037, v4038, v4039, v4040))));
 }
 // markdown.inline.c
 function markdown$inline$c(v4055, v4056, v4057, v4058, v4059, v4060, v4061, v4062, v4063, v4064, v4065, v4066) {
@@ -5948,11 +5970,11 @@ function markdown$inline$c(v4055, v4056, v4057, v4058, v4059, v4060, v4061, v406
 }
 // markdown.inline.k
 function markdown$inline$k$1(v4042, v4043, v4044, v4045, v4046, v4047, v4048, v4049, v4050, v4051, v4052, v4053) {
-  return (markdown$lines$count(markdown$inline$c(v4042, v4043, v4044, v4045, v4046, v4047, v4048, v4049, v4050, v4051, v4052, v4053), v4053) + 1n);
+  return $suc(markdown$lines$count(markdown$inline$c(v4042, v4043, v4044, v4045, v4046, v4047, v4048, v4049, v4050, v4051, v4052, v4053), v4053));
 }
 // markdown.inline.rest
 function markdown$inline$rest(v4082, v4083, v4084, v4085, v4086, v4087, v4088, v4089, v4090, v4091, v4092, v4093) {
-  return markdown$lines$drop($natSub(markdown$inline$k$1(v4082, v4083, v4084, v4085, v4086, v4087, v4088, v4089, v4090, v4091, v4092, v4093), 1n), v4093);
+  return markdown$lines$drop($natSub(markdown$inline$k$1(v4082, v4083, v4084, v4085, v4086, v4087, v4088, v4089, v4090, v4091, v4092, v4093), 1), v4093);
 }
 // markdown.inline.next
 function markdown$inline$next(v4108, v4109, v4110, v4111, v4112, v4113, v4114, v4115, v4116, v4117, v4118, v4119) {
@@ -5977,9 +5999,9 @@ function markdown$inline$closes(v4095, v4096, v4097, v4098, v4099, v4100, v4101,
 // markdown.inline.choose
 function markdown$inline$choose$6(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079, v4080) {
   if (v4080) {
-    return markdown$inline$scan(v4068, v4069, v4072, { tag: 0, f0: markdown$inline$c(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079) }, { tag: 1, f0: markdown$inline$literal_run(v4078, markdown$lines$take($natSub(markdown$inline$k$1(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), 1n), v4079)), f1: v4074 }, markdown$inline$rest(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079));
+    return markdown$inline$scan(v4068, v4069, v4072, { tag: 0, f0: markdown$inline$c(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079) }, { tag: 1, f0: markdown$inline$literal_run(v4078, markdown$lines$take($natSub(markdown$inline$k$1(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), 1), v4079)), f1: v4074 }, markdown$inline$rest(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079));
   } else {
-    return markdown$inline$scan(v4068, v4069, v4072, { tag: 0, f0: markdown$inline$c(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079) }, { tag: 1, f0: { tag: 2, f0: markdown$inline$c(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), f1: markdown$inline$k$1(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), f2: markdown$inline$opens(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), f3: markdown$inline$closes(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), f4: v4078, f5: markdown$lines$take($natSub(markdown$inline$k$1(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), 1n), v4079) }, f1: v4074 }, markdown$inline$rest(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079));
+    return markdown$inline$scan(v4068, v4069, v4072, { tag: 0, f0: markdown$inline$c(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079) }, { tag: 1, f0: { tag: 2, f0: markdown$inline$c(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), f1: markdown$inline$k$1(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), f2: markdown$inline$opens(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), f3: markdown$inline$closes(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), f4: v4078, f5: markdown$lines$take($natSub(markdown$inline$k$1(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079), 1), v4079) }, f1: v4074 }, markdown$inline$rest(v4068, v4069, v4070, v4071, v4072, v4073, v4074, v4075, v4076, v4077, v4078, v4079));
   }
 }
 // markdown.inline.image-open
@@ -6108,7 +6130,7 @@ function markdown$inline$resolve(v3222, v3223, v3224, v3225, v3226, v3227, v3228
 }
 // markdown.inline.raw
 function markdown$inline$raw(v3562, v3563, v3564, v3565, v3566, v3567, v3568, v3569, v3570, v3571, v3572, v3573, v3574, v3575, v3576, v3577, v3578, v3579, v3580, v3581, v3582, v3583, v3584, v3585, v3586, v3587, v3588, v3589, v3590, v3591, v3592, v3593, v3594, v3595, v3596, v3597, v3598, v3599, v3600) {
-  return markdown$lines$take($natSub(prelude$list$length(v3599), (prelude$list$length(v3573) + 1n)), v3599);
+  return markdown$lines$take($natSub(prelude$list$length(v3599), $suc(prelude$list$length(v3573))), v3599);
 }
 // markdown.inline.content
 function markdown$inline$content$1(v3862, v3863, v3864, v3865, v3866, v3867, v3868, v3869, v3870, v3871, v3872, v3873, v3874, v3875, v3876, v3877, v3878, v3879, v3880, v3881, v3882, v3883, v3884, v3885, v3886, v3887, v3888, v3889, v3890, v3891, v3892, v3893, v3894, v3895, v3896, v3897, v3898, v3899, v3900) {
@@ -6349,7 +6371,7 @@ function markdown$inline$choose$10(v2719, v2720, v2721, v2722, v2723, v2724, v27
     case 1: {
       const v2734 = v2733.f0;
       const v2735 = v2733.f1;
-      return markdown$inline$choose_with_36(v2719, v2720, v2721, v2722, v2723, v2724, v2725, v2726, v2727, v2728, v2729, v2730, v2732, v2734, markdown$lines$is("\n", v2734), prelude$nat$_$2264$ᵇ_(2n, prelude$list$length(v2732)), v2735);
+      return markdown$inline$choose_with_36(v2719, v2720, v2721, v2722, v2723, v2724, v2725, v2726, v2727, v2728, v2729, v2730, v2732, v2734, markdown$lines$is("\n", v2734), prelude$nat$_$2264$ᵇ_(2, prelude$list$length(v2732)), v2735);
     }
     default:
       return $unreachable();
@@ -6368,7 +6390,7 @@ function markdown$inline$choose_with_36(v2737, v2738, v2739, v2740, v2741, v2742
       return markdown$inline$scan(v2737, v2738, v2741, { tag: 0, f0: "\n" }, { tag: 1, f0: markdown$inline$literal_of(v2750), f1: v2743 }, v2753);
     }
   } else {
-    return markdown$inline$scan(v2737, v2738, v2741, { tag: 0, f0: " " }, { tag: 1, f0: markdown$inline$literal_run(v2747, markdown$lines$drop(1n, v2749)), f1: v2743 }, markdown$lines$drop($natSub(prelude$list$length(v2749), 1n), v2748));
+    return markdown$inline$scan(v2737, v2738, v2741, { tag: 0, f0: " " }, { tag: 1, f0: markdown$inline$literal_run(v2747, markdown$lines$drop(1, v2749)), f1: v2743 }, markdown$lines$drop($natSub(prelude$list$length(v2749), 1), v2748));
   }
 }
 // markdown.inline.dispatch
@@ -6443,7 +6465,7 @@ function markdown$inline$bare_email(v2778, v2779, v2780, v2781, v2782, v2783, v2
 }
 // markdown.inline.inlines-with
 function markdown$inline$inlines_with(v2559, v2560, v2561) {
-  return markdown$inline$to_inlines(markdown$inline$emphasize(prelude$list$reverse(markdown$inline$scan(v2559, v2560, (prelude$list$length(v2561) + 1n), $k1, $k0, v2561))));
+  return markdown$inline$to_inlines(markdown$inline$emphasize(prelude$list$reverse(markdown$inline$scan(v2559, v2560, $suc(prelude$list$length(v2561)), $k1, $k0, v2561))));
 }
 // markdown.block.gfm
 function markdown$block$gfm(v1563, v1564) {
@@ -6459,7 +6481,7 @@ function markdown$block$content(v1681, v1682, v1683) {
 }
 // markdown.block.shallow
 function markdown$block$shallow(v1765, v1766, v1767) {
-  return (((markdown$lines$indentation(markdown$block$content(v1765, v1766, v1767)) < (4n))) ? { tag: 0, f0: markdown$lines$unindent(3n, markdown$block$content(v1765, v1766, v1767)) } : $k1);
+  return (((markdown$lines$indentation(markdown$block$content(v1765, v1766, v1767)) < (4))) ? { tag: 0, f0: markdown$lines$unindent(3, markdown$block$content(v1765, v1766, v1767)) } : $k1);
 }
 // markdown.block.ends-word
 function markdown$block$ends_word(v908, v909, v910) {
@@ -6504,7 +6526,7 @@ function markdown$block$atx(v1173, v1174, v1175) {
     case 1: {
       const v1176 = v1175.f0;
       const v1177 = v1175.f1;
-      return (prelude$bool$_$2227$_(markdown$lines$is("#", v1176), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(markdown$block$k(v1173, v1174, v1175, v1176, v1177, v1176, v1177), 6n), markdown$block$ends_word(v1173, v1174, markdown$lines$drop($natSub(markdown$block$k(v1173, v1174, v1175, v1176, v1177, v1176, v1177), 1n), v1177)))) ? { tag: 0, f0: { fst: markdown$block$k(v1173, v1174, v1175, v1176, v1177, v1176, v1177), snd: { fst: v1176, snd: markdown$block$unclose(v1173, v1174, markdown$lines$trim(markdown$lines$drop($natSub(markdown$block$k(v1173, v1174, v1175, v1176, v1177, v1176, v1177), 1n), v1177))) } } } : $k1);
+      return (prelude$bool$_$2227$_(markdown$lines$is("#", v1176), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(markdown$block$k(v1173, v1174, v1175, v1176, v1177, v1176, v1177), 6), markdown$block$ends_word(v1173, v1174, markdown$lines$drop($natSub(markdown$block$k(v1173, v1174, v1175, v1176, v1177, v1176, v1177), 1), v1177)))) ? { tag: 0, f0: { fst: markdown$block$k(v1173, v1174, v1175, v1176, v1177, v1176, v1177), snd: { fst: v1176, snd: markdown$block$unclose(v1173, v1174, markdown$lines$trim(markdown$lines$drop($natSub(markdown$block$k(v1173, v1174, v1175, v1176, v1177, v1176, v1177), 1), v1177))) } } } : $k1);
     }
     default:
       return $unreachable();
@@ -6512,7 +6534,7 @@ function markdown$block$atx(v1173, v1174, v1175) {
 }
 // markdown.block.k
 function markdown$block$k(v1192, v1193, v1194, v1195, v1196, v1197, v1198) {
-  return (markdown$lines$count("#", v1198) + 1n);
+  return $suc(markdown$lines$count("#", v1198));
 }
 // markdown.block.thematic
 function markdown$block$thematic(v1146, v1147, v1148) {
@@ -6523,7 +6545,7 @@ function markdown$block$thematic(v1146, v1147, v1148) {
     case 1: {
       const v1149 = v1148.f0;
       const v1150 = v1148.f1;
-      return prelude$bool$_$2227$_(prelude$bool$_$2228$_(markdown$lines$is("*", v1149), prelude$bool$_$2228$_(markdown$lines$is("-", v1149), markdown$lines$is("_", v1149))), prelude$bool$_$2227$_(prelude$list$all(((v1151) => prelude$bool$_$2228$_(markdown$lines$is(markdown$position$Located$char(v1149), v1151), markdown$lines$blank(v1151))), v1150), prelude$nat$_$2264$ᵇ_(2n, prelude$list$length(prelude$list$filter(((v1152) => markdown$lines$is(markdown$position$Located$char(v1149), v1152)), v1150)))));
+      return prelude$bool$_$2227$_(prelude$bool$_$2228$_(markdown$lines$is("*", v1149), prelude$bool$_$2228$_(markdown$lines$is("-", v1149), markdown$lines$is("_", v1149))), prelude$bool$_$2227$_(prelude$list$all(((v1151) => prelude$bool$_$2228$_(markdown$lines$is(markdown$position$Located$char(v1149), v1151), markdown$lines$blank(v1151))), v1150), prelude$nat$_$2264$ᵇ_(2, prelude$list$length(prelude$list$filter(((v1152) => markdown$lines$is(markdown$position$Located$char(v1149), v1152)), v1150)))));
     }
     default:
       return $unreachable();
@@ -6538,7 +6560,7 @@ function markdown$block$fence(v938, v939, v940) {
     case 1: {
       const v941 = v940.f0;
       const v942 = v940.f1;
-      return (prelude$bool$_$2227$_(prelude$bool$_$2228$_(markdown$lines$is("`", v941), markdown$lines$is("~", v941)), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(3n, markdown$block$k$1(v938, v939, v940, v941, v942, v941, v942)), markdown$block$info_ok(v938, v939, v940, v941, v942, v941, v942))) ? { tag: 0, f0: { fst: markdown$position$Located$char(v941), snd: { fst: markdown$block$k$1(v938, v939, v940, v941, v942, v941, v942), snd: markdown$text$unescape(markdown$position$chars(markdown$block$first_word(v938, v939, v940, v941, v942, v941, v942, markdown$lines$trim(markdown$lines$drop($natSub(markdown$block$k$1(v938, v939, v940, v941, v942, v941, v942), 1n), v942))))) } } } : $k1);
+      return (prelude$bool$_$2227$_(prelude$bool$_$2228$_(markdown$lines$is("`", v941), markdown$lines$is("~", v941)), prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(3, markdown$block$k$1(v938, v939, v940, v941, v942, v941, v942)), markdown$block$info_ok(v938, v939, v940, v941, v942, v941, v942))) ? { tag: 0, f0: { fst: markdown$position$Located$char(v941), snd: { fst: markdown$block$k$1(v938, v939, v940, v941, v942, v941, v942), snd: markdown$text$unescape(markdown$position$chars(markdown$block$first_word(v938, v939, v940, v941, v942, v941, v942, markdown$lines$trim(markdown$lines$drop($natSub(markdown$block$k$1(v938, v939, v940, v941, v942, v941, v942), 1), v942))))) } } } : $k1);
     }
     default:
       return $unreachable();
@@ -6546,11 +6568,11 @@ function markdown$block$fence(v938, v939, v940) {
 }
 // markdown.block.k
 function markdown$block$k$1(v1127, v1128, v1129, v1130, v1131, v1132, v1133) {
-  return (markdown$lines$count(markdown$position$Located$char(v1132), v1133) + 1n);
+  return $suc(markdown$lines$count(markdown$position$Located$char(v1132), v1133));
 }
 // markdown.block.info-ok
 function markdown$block$info_ok(v1118, v1119, v1120, v1121, v1122, v1123, v1124) {
-  return prelude$bool$_$2228$_(prelude$bool$not(markdown$lines$is("`", v1123)), prelude$bool$not(prelude$list$any(((v1125) => markdown$lines$is("`", v1125)), markdown$lines$drop($natSub(markdown$block$k$1(v1118, v1119, v1120, v1121, v1122, v1123, v1124), 1n), v1124))));
+  return prelude$bool$_$2228$_(prelude$bool$not(markdown$lines$is("`", v1123)), prelude$bool$not(prelude$list$any(((v1125) => markdown$lines$is("`", v1125)), markdown$lines$drop($natSub(markdown$block$k$1(v1118, v1119, v1120, v1121, v1122, v1123, v1124), 1), v1124))));
 }
 // markdown.block.first-word
 function markdown$block$first_word(v952, v953, v954, v955, v956, v957, v958, v959) {
@@ -6575,7 +6597,7 @@ function markdown$block$marker(v875, v876, v877) {
     case 1: {
       const v878 = v877.f0;
       const v879 = v877.f1;
-      return (prelude$bool$_$2227$_(prelude$bool$_$2228$_(markdown$lines$is("-", v878), prelude$bool$_$2228$_(markdown$lines$is("*", v878), markdown$lines$is("+", v878))), markdown$block$ends_word(v875, v876, v879)) ? { tag: 0, f0: { fst: { tag: 0, f0: markdown$position$Located$char(v878) }, snd: { fst: v878, snd: { fst: 1n, snd: v879 } } } } : markdown$block$ordinal(v875, v876, v877, v878, v879, v878, v879, markdown$lines$span_while(((v880) => prelude$char$is_digit(markdown$position$Located$char(v880))), { tag: 1, f0: v878, f1: v879 })));
+      return (prelude$bool$_$2227$_(prelude$bool$_$2228$_(markdown$lines$is("-", v878), prelude$bool$_$2228$_(markdown$lines$is("*", v878), markdown$lines$is("+", v878))), markdown$block$ends_word(v875, v876, v879)) ? { tag: 0, f0: { fst: { tag: 0, f0: markdown$position$Located$char(v878) }, snd: { fst: v878, snd: { fst: 1, snd: v879 } } } } : markdown$block$ordinal(v875, v876, v877, v878, v879, v878, v879, markdown$lines$span_while(((v880) => prelude$char$is_digit(markdown$position$Located$char(v880))), { tag: 1, f0: v878, f1: v879 })));
     }
     default:
       return $unreachable();
@@ -6583,7 +6605,7 @@ function markdown$block$marker(v875, v876, v877) {
 }
 // markdown.block.value
 function markdown$block$value(v897, v898, v899, v900, v901, v902, v903, v904) {
-  return prelude$list$foldl(((v905) => ((v906) => (((v905 * (10n))) + ($natSub($charToNat(markdown$position$Located$char(v906)), 48n))))), 0n, v904);
+  return prelude$list$foldl(((v905) => ((v906) => $natAdd($natMul(v905, 10), $natSub($charToNat(markdown$position$Located$char(v906)), 48)))), 0, v904);
 }
 // markdown.block.ordinal
 function markdown$block$ordinal(v882, v883, v884, v885, v886, v887, v888, v889) {
@@ -6603,7 +6625,7 @@ function markdown$block$ordinal(v882, v883, v884, v885, v886, v887, v888, v889) 
         case 1: {
           const v894 = v891.f0;
           const v895 = v891.f1;
-          return (prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(prelude$list$length(v890), 9n), prelude$bool$_$2227$_(prelude$bool$_$2228$_(markdown$lines$is(".", v894), markdown$lines$is(")", v894)), markdown$block$ends_word(v882, v883, v895))) ? { tag: 0, f0: { fst: { tag: 1, f0: markdown$block$value(v882, v883, v884, v885, v886, v887, v888, v890), f1: markdown$position$Located$char(v894) }, snd: { fst: v887, snd: { fst: (prelude$list$length(v890) + 1n), snd: v895 } } } } : $k1);
+          return (prelude$bool$_$2227$_(prelude$nat$_$2264$ᵇ_(prelude$list$length(v890), 9), prelude$bool$_$2227$_(prelude$bool$_$2228$_(markdown$lines$is(".", v894), markdown$lines$is(")", v894)), markdown$block$ends_word(v882, v883, v895))) ? { tag: 0, f0: { fst: { tag: 1, f0: markdown$block$value(v882, v883, v884, v885, v886, v887, v888, v890), f1: markdown$position$Located$char(v894) }, snd: { fst: v887, snd: { fst: $suc(prelude$list$length(v890)), snd: v895 } } } } : $k1);
         }
         default:
           return $unreachable();
@@ -6835,7 +6857,7 @@ function markdown$block$prefix(v183, v184, v185, v186, v187, v188, v189, v190, v
 function markdown$block$html_start(v263, v264, v265) {
   switch (v265.tag) {
     case 0: {
-      return 0n;
+      return 0;
     }
     case 1: {
       const v266 = v265.f0;
@@ -6852,7 +6874,7 @@ function markdown$block$html_start_with_1(v269, v270, v271, v272, v273) {
   if (v272) {
     return markdown$block$kind(v269, v270, v271, v272, v273, v274, v271, v273, v271, v273, v273);
   } else {
-    return 0n;
+    return 0;
   }
 }
 // markdown.block.name
@@ -6885,11 +6907,11 @@ function markdown$block$named(v288, v289, v290, v291, v292, v293, v294, v295, v2
 function markdown$block$classify(v334, v335, v336, v337, v338, v339, v340, v341, v342, v343, v344, v345, v346) {
   const v347 = v346.fst;
   const v348 = v346.snd;
-  return (prelude$bool$_$2227$_(prelude$bool$not(v345), prelude$bool$_$2227$_(markdown$block$member(v334, v335, markdown$block$lower(v334, v335, v347), markdown$block$raw_tags(v334, v335)), markdown$block$name_end(v334, v335, v348))) ? 1n : (prelude$bool$_$2227$_(markdown$block$member(v334, v335, markdown$block$lower(v334, v335, v347), markdown$block$block_tags(v334, v335)), markdown$block$name_end(v334, v335, v348)) ? 6n : (markdown$block$complete(v334, v335, v336, v337, v338, v339, v340, v341, v342, v343, v343) ? 7n : 0n)));
+  return (prelude$bool$_$2227$_(prelude$bool$not(v345), prelude$bool$_$2227$_(markdown$block$member(v334, v335, markdown$block$lower(v334, v335, v347), markdown$block$raw_tags(v334, v335)), markdown$block$name_end(v334, v335, v348))) ? 1 : (prelude$bool$_$2227$_(markdown$block$member(v334, v335, markdown$block$lower(v334, v335, v347), markdown$block$block_tags(v334, v335)), markdown$block$name_end(v334, v335, v348)) ? 6 : (markdown$block$complete(v334, v335, v336, v337, v338, v339, v340, v341, v342, v343, v343) ? 7 : 0)));
 }
 // markdown.block.kind
 function markdown$block$kind(v276, v277, v278, v279, v280, v281, v282, v283, v284, v285, v286) {
-  return (markdown$lines$starts_with(markdown$block$t(v276, v277, "!--"), v286) ? 2n : (markdown$lines$starts_with(markdown$block$t(v276, v277, "?"), v286) ? 3n : (markdown$lines$starts_with(markdown$block$t(v276, v277, "![CDATA["), v286) ? 5n : (prelude$bool$_$2227$_(markdown$lines$head_is("!", v286), markdown$block$letter(v276, v277, v278, v279, v280, v281, v282, v283, v284, v285, v286, markdown$lines$drop(1n, v286))) ? 4n : (markdown$lines$head_is("/", v286) ? markdown$block$named(v276, v277, v278, v279, v280, v281, v282, v283, v284, v285, markdown$lines$drop(1n, v286), true) : markdown$block$named(v276, v277, v278, v279, v280, v281, v282, v283, v284, v285, v286, false))))));
+  return (markdown$lines$starts_with(markdown$block$t(v276, v277, "!--"), v286) ? 2 : (markdown$lines$starts_with(markdown$block$t(v276, v277, "?"), v286) ? 3 : (markdown$lines$starts_with(markdown$block$t(v276, v277, "![CDATA["), v286) ? 5 : (prelude$bool$_$2227$_(markdown$lines$head_is("!", v286), markdown$block$letter(v276, v277, v278, v279, v280, v281, v282, v283, v284, v285, v286, markdown$lines$drop(1, v286))) ? 4 : (markdown$lines$head_is("/", v286) ? markdown$block$named(v276, v277, v278, v279, v280, v281, v282, v283, v284, v285, markdown$lines$drop(1, v286), true) : markdown$block$named(v276, v277, v278, v279, v280, v281, v282, v283, v284, v285, v286, false))))));
 }
 // markdown.block.letter
 function markdown$block$letter(v847, v848, v849, v850, v851, v852, v853, v854, v855, v856, v857, v858) {
@@ -6908,30 +6930,30 @@ function markdown$block$letter(v847, v848, v849, v850, v851, v852, v853, v854, v
 }
 // markdown.block.html-end
 function markdown$block$html_end(v161, v162, v163, v164) {
-  if (v163 === 0n) {
+  if (v163 === 0) {
     return false;
   } else {
-    const v165 = v163 - 1n;
-    if (v165 === 0n) {
+    const v165 = $pred(v163);
+    if (v165 === 0) {
       return prelude$bool$_$2228$_(markdown$block$contains(v161, v162, markdown$block$t(v161, v162, "</script>"), v164), prelude$bool$_$2228$_(markdown$block$contains(v161, v162, markdown$block$t(v161, v162, "</pre>"), v164), prelude$bool$_$2228$_(markdown$block$contains(v161, v162, markdown$block$t(v161, v162, "</style>"), v164), markdown$block$contains(v161, v162, markdown$block$t(v161, v162, "</textarea>"), v164))));
     } else {
-      const v166 = v165 - 1n;
-      if (v166 === 0n) {
+      const v166 = $pred(v165);
+      if (v166 === 0) {
         return markdown$block$contains(v161, v162, markdown$block$t(v161, v162, "-->"), v164);
       } else {
-        const v167 = v166 - 1n;
-        if (v167 === 0n) {
+        const v167 = $pred(v166);
+        if (v167 === 0) {
           return markdown$block$contains(v161, v162, markdown$block$t(v161, v162, "?>"), v164);
         } else {
-          const v168 = v167 - 1n;
-          if (v168 === 0n) {
+          const v168 = $pred(v167);
+          if (v168 === 0) {
             return markdown$block$contains(v161, v162, markdown$block$t(v161, v162, ">"), v164);
           } else {
-            const v169 = v168 - 1n;
-            if (v169 === 0n) {
+            const v169 = $pred(v168);
+            if (v169 === 0) {
               return markdown$block$contains(v161, v162, markdown$block$t(v161, v162, "]]>"), v164);
             } else {
-              const v170 = v169 - 1n;
+              const v170 = $pred(v169);
               return false;
             }
           }
@@ -7122,10 +7144,10 @@ function markdown$block$both(v1890, v1891, v1892, v1893, v1894, v1895, v1896, v1
 }
 // markdown.block.fit
 function markdown$block$fit(v1292, v1293, v1294, v1295) {
-  if (v1294 === 0n) {
+  if (v1294 === 0) {
     return $k0;
   } else {
-    const v1296 = v1294 - 1n;
+    const v1296 = $pred(v1294);
     switch (v1295.tag) {
       case 0: {
         return { tag: 1, f0: $k0, f1: markdown$block$fit(v1292, v1293, v1296, $k0) };
@@ -7302,7 +7324,7 @@ function markdown$block$fenced(v5175, v5176, v5177, v5178, v5179, v5180) {
     case 1: {
       const v5181 = v5180.f0;
       const v5182 = v5180.f1;
-      return markdown$block$fenced_with_5(v5175, v5176, v5177, v5178, v5179, v5181, markdown$block$closes_fence(v5175, v5176, v5178, v5179, markdown$lines$unindent(3n, markdown$block$content(v5175, v5176, v5181))), v5182);
+      return markdown$block$fenced_with_5(v5175, v5176, v5177, v5178, v5179, v5181, markdown$block$closes_fence(v5175, v5176, v5178, v5179, markdown$lines$unindent(3, markdown$block$content(v5175, v5176, v5181))), v5182);
     }
     default:
       return $unreachable();
@@ -7318,7 +7340,7 @@ function markdown$block$top_with_3(v5113, v5114, v5115, v5116, v5117, v5118, v51
   if (v5117) {
     return markdown$block$top(v5113, v5114, v5115, v5118, v5118, v5120);
   } else {
-    return prelude$bool$_$2228$_(v5119, markdown$block$top_line(v5113, v5114, v5115, v5118, v5119, v5116, v5120, markdown$lines$unindent(3n, markdown$block$content(v5113, v5114, v5116))));
+    return prelude$bool$_$2228$_(v5119, markdown$block$top_line(v5113, v5114, v5115, v5118, v5119, v5116, v5120, markdown$lines$unindent(3, markdown$block$content(v5113, v5114, v5116))));
   }
 }
 // markdown.block.choose
@@ -7342,7 +7364,7 @@ function markdown$block$choose$2(v5132, v5133, v5134, v5135, v5136, v5137, v5138
           const v5151 = v5149.snd;
           const v5152 = v5151.fst;
           const v5153 = v5151.snd;
-          return markdown$block$nested(v5132, v5133, v5134, (((markdown$lines$indentation(markdown$block$content(v5132, v5133, v5137)) + v5152)) + (1n)), false, v5138);
+          return markdown$block$nested(v5132, v5133, v5134, $natAdd($natAdd(markdown$lines$indentation(markdown$block$content(v5132, v5133, v5137)), v5152), 1), false, v5138);
         }
         case 1: {
           return markdown$block$top(v5132, v5133, v5134, true, false, v5138);
@@ -7364,7 +7386,7 @@ function markdown$block$nested_with_4(v5164, v5165, v5166, v5167, v5168, v5169, 
     if (v5170) {
       return markdown$block$nested(v5164, v5165, v5166, v5167, v5171, v5172);
     } else {
-      return prelude$bool$_$2228$_(v5171, markdown$block$top_line(v5164, v5165, v5166, true, false, v5168, v5172, markdown$lines$unindent(3n, markdown$block$content(v5164, v5165, v5168))));
+      return prelude$bool$_$2228$_(v5171, markdown$block$top_line(v5164, v5165, v5166, true, false, v5168, v5172, markdown$lines$unindent(3, markdown$block$content(v5164, v5165, v5168))));
     }
   }
 }
@@ -7379,14 +7401,14 @@ function markdown$block$fenced_with_5(v5184, v5185, v5186, v5187, v5188, v5189, 
 }
 // markdown.block.definitions
 function markdown$block$definitions(v1992, v1993, v1994) {
-  return markdown$block$scan_defs(v1992, v1993, v1994, (prelude$list$length(v1994) + 1n), v1994);
+  return markdown$block$scan_defs(v1992, v1993, v1994, $suc(prelude$list$length(v1994)), v1994);
 }
 // markdown.block.scan-defs
 function markdown$block$scan_defs(v1996, v1997, v1998, v1999, v2000) {
-  if (v1999 === 0n) {
+  if (v1999 === 0) {
     return { fst: $k0, snd: v2000 };
   } else {
-    const v2001 = v1999 - 1n;
+    const v2001 = $pred(v1999);
     return markdown$block$found_def(v1996, v1997, v1998, v2001, v2000, ((v2003) => markdown$inline$from_label(v2003, markdown$inline$link_label(v2003)))(v2000));
   }
 }
@@ -7546,7 +7568,7 @@ function markdown$block$task_box(v1544, v1545, v1546) {
 }
 // markdown.block.start-item
 function markdown$block$start_item(v1526, v1527, v1528, v1529, v1530, v1531, v1532) {
-  return (markdown$lines$is_blank_line(v1531) ? { fst: (((v1528 + v1530)) + (1n)), snd: { mark: v1529, task: $k1, lines: { tag: 1, f0: markdown$block$with_content(v1526, v1527, v1532, $k0), f1: $k0 } } } : ((((4n) < markdown$block$spaces(v1526, v1527, v1528, v1529, v1530, v1531, v1532))) ? markdown$block$column(v1526, v1527, v1528, v1529, v1530, v1531, v1532, (((v1528 + v1530)) + (1n)), markdown$lines$unindent(1n, v1531)) : markdown$block$column(v1526, v1527, v1528, v1529, v1530, v1531, v1532, (((v1528 + v1530)) + markdown$block$spaces(v1526, v1527, v1528, v1529, v1530, v1531, v1532)), markdown$lines$unindent(markdown$block$spaces(v1526, v1527, v1528, v1529, v1530, v1531, v1532), v1531))));
+  return (markdown$lines$is_blank_line(v1531) ? { fst: $natAdd($natAdd(v1528, v1530), 1), snd: { mark: v1529, task: $k1, lines: { tag: 1, f0: markdown$block$with_content(v1526, v1527, v1532, $k0), f1: $k0 } } } : ((((4) < markdown$block$spaces(v1526, v1527, v1528, v1529, v1530, v1531, v1532))) ? markdown$block$column(v1526, v1527, v1528, v1529, v1530, v1531, v1532, $natAdd($natAdd(v1528, v1530), 1), markdown$lines$unindent(1, v1531)) : markdown$block$column(v1526, v1527, v1528, v1529, v1530, v1531, v1532, $natAdd($natAdd(v1528, v1530), markdown$block$spaces(v1526, v1527, v1528, v1529, v1530, v1531, v1532)), markdown$lines$unindent(markdown$block$spaces(v1526, v1527, v1528, v1529, v1530, v1531, v1532), v1531))));
 }
 // markdown.block.spaces
 function markdown$block$spaces(v1580, v1581, v1582, v1583, v1584, v1585, v1586) {
@@ -7613,10 +7635,10 @@ function markdown$block$close(v5012, v5013, v5014, v5015) {
     case 4: {
       const v5026 = v5015.f0;
       const v5027 = v5015.f1;
-      if (v5014 === 0n) {
+      if (v5014 === 0) {
         return { tag: 1, f0: { tag: 3, f0: $k0 }, f1: $k0 };
       } else {
-        const v5028 = v5014 - 1n;
+        const v5028 = $pred(v5014);
         return { tag: 1, f0: { tag: 3, f0: markdown$block$blocks(v5012, v5013, v5028, prelude$list$reverse(v5027)) }, f1: $k0 };
       }
     }
@@ -7625,10 +7647,10 @@ function markdown$block$close(v5012, v5013, v5014, v5015) {
       const v5030 = v5015.f1;
       const v5031 = v5015.f2;
       const v5032 = v5015.f3;
-      if (v5014 === 0n) {
+      if (v5014 === 0) {
         return $k0;
       } else {
-        const v5033 = v5014 - 1n;
+        const v5033 = $pred(v5014);
         return { tag: 1, f0: { tag: 4, f0: v5029, f1: markdown$block$loose(v5012, v5013, v5014, v5015, v5029, v5030, v5031, v5032, v5029, v5030, v5031, v5032, v5033, v5033), f2: prelude$list$map(((v5034) => markdown$block$to_item(v5012, v5013, v5014, v5015, v5029, v5030, v5031, v5032, v5029, v5030, v5031, v5032, v5033, v5033, v5034)), markdown$block$entries(v5012, v5013, v5014, v5015, v5029, v5030, v5031, v5032, v5029, v5030, v5031, v5032, v5033, v5033)) }, f1: $k0 };
       }
     }
@@ -7643,10 +7665,10 @@ function markdown$block$close(v5012, v5013, v5014, v5015) {
       const v5041 = v5015.f0;
       const v5042 = v5015.f1;
       const v5043 = v5015.f2;
-      if (v5014 === 0n) {
+      if (v5014 === 0) {
         return { tag: 1, f0: { tag: 7, f0: v5042, f1: $k0 }, f1: $k0 };
       } else {
-        const v5044 = v5014 - 1n;
+        const v5044 = $pred(v5014);
         return { tag: 1, f0: { tag: 7, f0: v5042, f1: markdown$block$blocks(v5012, v5013, v5044, prelude$list$reverse(v5043)) }, f1: $k0 };
       }
     }
@@ -7705,7 +7727,7 @@ function markdown$block$bullet_item(v914, v915, v916, v917) {
           const v929 = v920.snd;
           const v930 = v929.fst;
           const v931 = v929.snd;
-          return prelude$bool$_$2227$_((v926 === (1n)), prelude$bool$not(markdown$lines$is_blank_line(v931)));
+          return prelude$bool$_$2227$_((v926 === (1)), prelude$bool$not(markdown$lines$is_blank_line(v931)));
         }
         default:
           return $unreachable();
@@ -7720,11 +7742,11 @@ function markdown$block$bullet_item(v914, v915, v916, v917) {
 }
 // markdown.block.interrupting-html
 function markdown$block$interrupting_html(v869, v870, v871, v872) {
-  if (v872 === 0n) {
+  if (v872 === 0) {
     return false;
   } else {
-    const v873 = v872 - 1n;
-    return (v873 < (6n));
+    const v873 = $pred(v872);
+    return (v873 < (6));
   }
 }
 // markdown.block.paragraph-text
@@ -7747,10 +7769,10 @@ function markdown$block$is_some$1(v1429, v1430, v1431, v1433) {
 }
 // markdown.block.text-at
 function markdown$block$text_at(v1395, v1396, v1397, v1398, v1399) {
-  if (v1398 === 0n) {
+  if (v1398 === 0) {
     return false;
   } else {
-    const v1400 = v1398 - 1n;
+    const v1400 = $pred(v1398);
     switch (v1399.tag) {
       case 0: {
         return false;
@@ -7767,7 +7789,7 @@ function markdown$block$text_at(v1395, v1396, v1397, v1398, v1399) {
 }
 // markdown.block.text-at-with-7
 function markdown$block$text_at_with_7(v1404, v1405, v1406, v1407, v1408, v1409, v1410, v1411, v1412) {
-  const v1413 = (v1412 + 1n);
+  const v1413 = $suc(v1412);
   const v1414 = { tag: 1, f0: v1407, f1: v1408 };
   if (v1409) {
     return false;
@@ -7787,7 +7809,7 @@ function markdown$block$text_at_with_7(v1404, v1405, v1406, v1407, v1408, v1409,
           return markdown$block$text_at(v1404, v1405, v1406, v1412, markdown$lines$trim_start(v1421));
         }
         case 1: {
-          return prelude$bool$_$2227$_(prelude$bool$not(markdown$block$interrupts(v1404, v1405, v1414)), prelude$bool$_$2227$_(prelude$bool$not(markdown$block$is_some$1(v1404, v1405, v1406, markdown$block$fence(v1404, v1405, v1414))), (markdown$block$html_start(v1404, v1405, v1414) === (0n))));
+          return prelude$bool$_$2227$_(prelude$bool$not(markdown$block$interrupts(v1404, v1405, v1414)), prelude$bool$_$2227$_(prelude$bool$not(markdown$block$is_some$1(v1404, v1405, v1406, markdown$block$fence(v1404, v1405, v1414))), (markdown$block$html_start(v1404, v1405, v1414) === (0))));
         }
         default:
           return $unreachable();
@@ -7804,7 +7826,7 @@ function markdown$block$lazy(v1384, v1385, v1386, v1387) {
     case 1: {
       const v1388 = v1386.f0;
       const v1389 = v1386.f1;
-      return prelude$bool$_$2227$_((markdown$lines$indentation(markdown$block$content(v1384, v1385, v1388)) < (4n)), prelude$bool$_$2227$_(markdown$block$paragraph_text(v1384, v1385, markdown$lines$unindent(3n, markdown$block$content(v1384, v1385, v1388))), prelude$bool$_$2227$_(prelude$bool$not(markdown$lines$is_blank_line(markdown$block$content(v1384, v1385, v1387))), prelude$bool$not(markdown$block$interrupts(v1384, v1385, markdown$lines$unindent(3n, markdown$block$content(v1384, v1385, v1387)))))));
+      return prelude$bool$_$2227$_((markdown$lines$indentation(markdown$block$content(v1384, v1385, v1388)) < (4)), prelude$bool$_$2227$_(markdown$block$paragraph_text(v1384, v1385, markdown$lines$unindent(3, markdown$block$content(v1384, v1385, v1388))), prelude$bool$_$2227$_(prelude$bool$not(markdown$lines$is_blank_line(markdown$block$content(v1384, v1385, v1387))), prelude$bool$not(markdown$block$interrupts(v1384, v1385, markdown$lines$unindent(3, markdown$block$content(v1384, v1385, v1387)))))));
     }
     default:
       return $unreachable();
@@ -7833,7 +7855,7 @@ function markdown$block$feed(v128, v129, v130, v131, v132, v133) {
     case 3: {
       const v142 = v131.f0;
       const v143 = v131.f1;
-      return markdown$block$feed_with_13(v128, v129, v132, prelude$bool$_$2228$_(markdown$lines$is_blank_line(markdown$block$content(v128, v129, v132)), prelude$nat$_$2264$ᵇ_(4n, markdown$lines$indentation(markdown$block$content(v128, v129, v132)))), v130, v142, v143, v133);
+      return markdown$block$feed_with_13(v128, v129, v132, prelude$bool$_$2228$_(markdown$lines$is_blank_line(markdown$block$content(v128, v129, v132)), prelude$nat$_$2264$ᵇ_(4, markdown$lines$indentation(markdown$block$content(v128, v129, v132)))), v130, v142, v143, v133);
     }
     case 4: {
       const v144 = v131.f0;
@@ -7852,19 +7874,19 @@ function markdown$block$feed(v128, v129, v130, v131, v132, v133) {
       const v151 = v131.f1;
       const v152 = v131.f2;
       const v153 = v131.f3;
-      return markdown$block$feed_with_15(v128, v129, v132, markdown$lines$is_blank_line(markdown$block$content(v128, v129, v132)), markdown$block$interrupts(v128, v129, markdown$lines$unindent(3n, markdown$block$content(v128, v129, v132))), v130, v150, v151, v152, v153, v133);
+      return markdown$block$feed_with_15(v128, v129, v132, markdown$lines$is_blank_line(markdown$block$content(v128, v129, v132)), markdown$block$interrupts(v128, v129, markdown$lines$unindent(3, markdown$block$content(v128, v129, v132))), v130, v150, v151, v152, v153, v133);
     }
     case 7: {
       const v154 = v131.f0;
       const v155 = v131.f1;
       const v156 = v131.f2;
-      return markdown$block$feed_with_16(v128, v129, v132, prelude$bool$_$2228$_(markdown$lines$is_blank_line(markdown$block$content(v128, v129, v132)), prelude$nat$_$2264$ᵇ_(4n, markdown$lines$indentation(markdown$block$content(v128, v129, v132)))), v130, v154, v155, v156, v133);
+      return markdown$block$feed_with_16(v128, v129, v132, prelude$bool$_$2228$_(markdown$lines$is_blank_line(markdown$block$content(v128, v129, v132)), prelude$nat$_$2264$ᵇ_(4, markdown$lines$indentation(markdown$block$content(v128, v129, v132)))), v130, v154, v155, v156, v133);
     }
     case 8: {
       const v157 = v131.f0;
       const v158 = v131.f1;
       const v159 = v131.f2;
-      return markdown$block$feed_with_17(v128, v129, v158, v132, prelude$bool$_$2227$_(((5n) < v158), markdown$lines$is_blank_line(markdown$block$content(v128, v129, v132))), markdown$block$html_end(v128, v129, v158, markdown$block$content(v128, v129, v132)), v130, v157, v159, v133);
+      return markdown$block$feed_with_17(v128, v129, v158, v132, prelude$bool$_$2227$_(((5) < v158), markdown$lines$is_blank_line(markdown$block$content(v128, v129, v132))), markdown$block$html_end(v128, v129, v158, markdown$block$content(v128, v129, v132)), v130, v157, v159, v133);
     }
     default:
       return $unreachable();
@@ -7872,7 +7894,7 @@ function markdown$block$feed(v128, v129, v130, v131, v132, v133) {
 }
 // markdown.block.setext
 function markdown$block$setext(v1796, v1797, v1798, v1799, v1800, v1801, v1802, v1803, v1804, v1805, v1806) {
-  return (prelude$bool$_$2227$_(prelude$list$all(((v1807) => markdown$lines$is("=", v1807)), markdown$lines$trim(v1806)), markdown$lines$head_is("=", v1806)) ? { tag: 0, f0: 1n } : (prelude$bool$_$2227$_(prelude$list$all(((v1808) => markdown$lines$is("-", v1808)), markdown$lines$trim(v1806)), markdown$lines$head_is("-", v1806)) ? { tag: 0, f0: 2n } : $k1));
+  return (prelude$bool$_$2227$_(prelude$list$all(((v1807) => markdown$lines$is("=", v1807)), markdown$lines$trim(v1806)), markdown$lines$head_is("=", v1806)) ? { tag: 0, f0: 1 } : (prelude$bool$_$2227$_(prelude$list$all(((v1808) => markdown$lines$is("-", v1808)), markdown$lines$trim(v1806)), markdown$lines$head_is("-", v1806)) ? { tag: 0, f0: 2 } : $k1));
 }
 // markdown.block.as-heading
 function markdown$block$as_heading(v1951, v1952, v1953, v1954, v1955, v1956, v1957, v1958, v1959, v1960, v1961) {
@@ -8064,7 +8086,7 @@ function markdown$block$fence_line_with_12(v1730, v1731, v1732, v1733, v1734, v1
 function markdown$block$feed_with_13(v1693, v1694, v1695, v1696, v1697, v1698, v1699, v1700) {
   const v1701 = { tag: 3, f0: v1698, f1: v1699 };
   if (v1696) {
-    return markdown$block$go(v1693, v1694, v1697, { tag: 3, f0: v1698, f1: { tag: 1, f0: markdown$block$with_content(v1693, v1694, v1695, markdown$lines$unindent(4n, markdown$block$content(v1693, v1694, v1695))), f1: v1699 } }, v1700);
+    return markdown$block$go(v1693, v1694, v1697, { tag: 3, f0: v1698, f1: { tag: 1, f0: markdown$block$with_content(v1693, v1694, v1695, markdown$lines$unindent(4, markdown$block$content(v1693, v1694, v1695))), f1: v1699 } }, v1700);
   } else {
     return markdown$block$restart(v1693, v1694, v1697, v1701, v1695, v1700);
   }
@@ -8143,7 +8165,7 @@ function markdown$block$lazy_line$1(v1436, v1437, v1438, v1439, v1440, v1441, v1
 // markdown.block.choose-line
 function markdown$block$choose_line(v1300, v1301, v1302, v1303, v1304, v1305, v1306, v1307, v1308, v1309, v1310, v1311, v1312, v1313, v1314, v1315) {
   if (v1314) {
-    return markdown$block$go(v1300, v1301, v1302, { tag: 5, f0: v1308, f1: (markdown$block$empty_start(v1300, v1301, v1302, v1303, v1304, v1305, v1306, v1307, v1308, v1309, v1310, v1311, v1312, v1313, v1314, v1315, markdown$block$Entry$lines(v1300, v1301, v1311)) ? 1000n : v1309), f2: v1310, f3: markdown$block$add_line(v1300, v1301, v1302, v1303, v1304, v1305, v1306, v1307, v1308, v1309, v1310, v1311, v1312, v1313, markdown$block$with_content(v1300, v1301, v1312, $k0)) }, v1313);
+    return markdown$block$go(v1300, v1301, v1302, { tag: 5, f0: v1308, f1: (markdown$block$empty_start(v1300, v1301, v1302, v1303, v1304, v1305, v1306, v1307, v1308, v1309, v1310, v1311, v1312, v1313, v1314, v1315, markdown$block$Entry$lines(v1300, v1301, v1311)) ? 1000 : v1309), f2: v1310, f3: markdown$block$add_line(v1300, v1301, v1302, v1303, v1304, v1305, v1306, v1307, v1308, v1309, v1310, v1311, v1312, v1313, markdown$block$with_content(v1300, v1301, v1312, $k0)) }, v1313);
   } else {
     if (v1315) {
       return markdown$block$go(v1300, v1301, v1302, { tag: 5, f0: v1308, f1: v1309, f2: v1310, f3: markdown$block$add_line(v1300, v1301, v1302, v1303, v1304, v1305, v1306, v1307, v1308, v1309, v1310, v1311, v1312, v1313, markdown$block$with_content(v1300, v1301, v1312, markdown$lines$unindent(v1309, markdown$block$content(v1300, v1301, v1312)))) }, v1313);
@@ -8229,7 +8251,7 @@ function markdown$block$feed_with_15(v1207, v1208, v1209, v1210, v1211, v1212, v
 function markdown$block$feed_with_16(v220, v221, v222, v223, v224, v225, v226, v227, v228) {
   const v229 = { tag: 7, f0: v225, f1: v226, f2: v227 };
   if (v223) {
-    return markdown$block$go(v220, v221, v224, { tag: 7, f0: v225, f1: v226, f2: { tag: 1, f0: markdown$block$with_content(v220, v221, v222, markdown$lines$unindent(4n, markdown$block$content(v220, v221, v222))), f1: v227 } }, v228);
+    return markdown$block$go(v220, v221, v224, { tag: 7, f0: v225, f1: v226, f2: { tag: 1, f0: markdown$block$with_content(v220, v221, v222, markdown$lines$unindent(4, markdown$block$content(v220, v221, v222))), f1: v227 } }, v228);
   } else {
     return markdown$block$restart(v220, v221, v224, v229, v222, v228);
   }
@@ -8408,7 +8430,7 @@ function markdown$block$classify$1(v4790, v4791, v4792, v4793, v4794, v4795) {
       }
     }
     case 1: {
-      return markdown$block$indented(v4790, v4791, v4792, v4793, v4794, v4795, markdown$lines$unindent(4n, markdown$block$content(v4790, v4791, v4793)));
+      return markdown$block$indented(v4790, v4791, v4792, v4793, v4794, v4795, markdown$lines$unindent(4, markdown$block$content(v4790, v4791, v4793)));
     }
     default:
       return $unreachable();
@@ -8428,16 +8450,16 @@ function markdown$block$choose$6(v4810, v4811, v4812, v4813, v4814, v4815, v4816
 }
 // markdown.block.as-html
 function markdown$block$as_html(v4833, v4834, v4835, v4836, v4837, v4838, v4839, v4840, v4841, v4842, v4843, v4844, v4845, v4846, v4847) {
-  if (v4847 === 0n) {
+  if (v4847 === 0) {
     return markdown$block$as_heading$1(v4833, v4834, v4835, v4836, v4837, markdown$block$atx(v4833, v4834, { tag: 1, f0: v4843, f1: v4844 }), { tag: 1, f0: v4843, f1: v4844 });
   } else {
-    const v4848 = v4847 - 1n;
-    return markdown$block$as_html_with_19(v4833, v4834, v4835, v4836, v4837, v4838, v4839, v4840, v4841, v4842, v4843, v4844, v4845, v4846, v4848, prelude$bool$_$2227$_((v4847 < (6n)), markdown$block$html_end(v4833, v4834, v4847, { tag: 1, f0: v4843, f1: v4844 })));
+    const v4848 = $pred(v4847);
+    return markdown$block$as_html_with_19(v4833, v4834, v4835, v4836, v4837, v4838, v4839, v4840, v4841, v4842, v4843, v4844, v4845, v4846, v4848, prelude$bool$_$2227$_((v4847 < (6)), markdown$block$html_end(v4833, v4834, v4847, { tag: 1, f0: v4843, f1: v4844 })));
   }
 }
 // markdown.block.as-html-with-19
 function markdown$block$as_html_with_19(v4850, v4851, v4852, v4853, v4854, v4855, v4856, v4857, v4858, v4859, v4860, v4861, v4862, v4863, v4864, v4865) {
-  const v4866 = (v4864 + 1n);
+  const v4866 = $suc(v4864);
   if (v4865) {
     return prelude$list$_$2b$$2b$_(markdown$block$close(v4850, v4851, v4852, { tag: 8, f0: v4860, f1: v4866, f2: { tag: 1, f0: v4853, f1: $k0 } }), markdown$block$go(v4850, v4851, v4852, $k0, v4854));
   } else {
@@ -8615,7 +8637,7 @@ function markdown$parse$parse_located(v32, v33) {
 }
 // markdown.parse.fuel
 function markdown$parse$fuel(v79, v80) {
-  return (prelude$list$length(v80) + 1n);
+  return $suc(prelude$list$length(v80));
 }
 // markdown.parse.lines
 function markdown$parse$lines(v35, v36) {
@@ -8623,7 +8645,7 @@ function markdown$parse$lines(v35, v36) {
 }
 // markdown.parse.parse-bounded
 function markdown$parse$parse_bounded(v6, v7) {
-  return markdown$parse$parse_located(v6, ((v8) => markdown$position$locate_from(prelude$list$length(v8), 1n, 1n, 0n, v8))(v7));
+  return markdown$parse$parse_located(v6, ((v8) => markdown$position$locate_from(prelude$list$length(v8), 1, 1, 0, v8))(v7));
 }
 // markdown.parse.parse-chars-with
 function markdown$parse$parse_chars_with(v4, v5) {
@@ -8899,10 +8921,10 @@ function markdown$allowlist$closing$1(v6496, v6497, v6498, v6499, v6500, v6501) 
 }
 // markdown.allowlist.attributes
 function markdown$allowlist$attributes(v6442, v6443) {
-  if (v6442 === 0n) {
+  if (v6442 === 0) {
     return $k1;
   } else {
-    const v6444 = v6442 - 1n;
+    const v6444 = $pred(v6442);
     return markdown$allowlist$at(v6442, v6444, v6444, v6443, markdown$allowlist$skip_blanks(v6443));
   }
 }
@@ -9178,7 +9200,7 @@ function markdown$allowlist$opening(v6431, v6432) {
 function markdown$allowlist$opening_clause_4(v6437, v6438) {
   const v6439 = v6438.fst;
   const v6440 = v6438.snd;
-  return markdown$allowlist$from$1(v6437, v6438, v6439, v6440, v6439, v6440, markdown$allowlist$find(prelude$list$map(((v6441) => prelude$char$to_lower(v6441)), v6439), markdown$allowlist$tags()), markdown$allowlist$attributes((prelude$list$length(v6440) + 1n), v6440));
+  return markdown$allowlist$from$1(v6437, v6438, v6439, v6440, v6439, v6440, markdown$allowlist$find(prelude$list$map(((v6441) => prelude$char$to_lower(v6441)), v6439), markdown$allowlist$tags()), markdown$allowlist$attributes($suc(prelude$list$length(v6440)), v6440));
 }
 // markdown.allowlist.from
 function markdown$allowlist$from$1(v6594, v6595, v6596, v6597, v6598, v6599, v6600, v6601) {
@@ -10335,10 +10357,10 @@ function markdown$allowlist$go(a0, a1, a2, a3) {
     const v6320 = a1;
     const v6321 = a2;
     const v6322 = a3;
-    if (v6320 === 0n) {
+    if (v6320 === 0) {
       return markdown$allowlist$flush(v6319, prelude$list$_$2b$$2b$_(prelude$list$reverse(v6322), v6321), $k0);
     } else {
-      const v6323 = v6320 - 1n;
+      const v6323 = $pred(v6320);
       switch (v6322.tag) {
         case 0: {
           return markdown$allowlist$flush(v6319, v6321, $k0);
@@ -10400,30 +10422,30 @@ function markdown$render$fn(v6260) {
 }
 // markdown.render.heading-tag
 function markdown$render$heading_tag(v6961) {
-  if (v6961 === 0n) {
+  if (v6961 === 0) {
     return $k21;
   } else {
-    const v6962 = v6961 - 1n;
-    if (v6962 === 0n) {
+    const v6962 = $pred(v6961);
+    if (v6962 === 0) {
       return $k16;
     } else {
-      const v6963 = v6962 - 1n;
-      if (v6963 === 0n) {
+      const v6963 = $pred(v6962);
+      if (v6963 === 0) {
         return $k17;
       } else {
-        const v6964 = v6963 - 1n;
-        if (v6964 === 0n) {
+        const v6964 = $pred(v6963);
+        if (v6964 === 0) {
           return $k18;
         } else {
-          const v6965 = v6964 - 1n;
-          if (v6965 === 0n) {
+          const v6965 = $pred(v6964);
+          if (v6965 === 0) {
             return $k19;
           } else {
-            const v6966 = v6965 - 1n;
-            if (v6966 === 0n) {
+            const v6966 = $pred(v6965);
+            if (v6966 === 0) {
               return $k20;
             } else {
-              const v6967 = v6966 - 1n;
+              const v6967 = $pred(v6966);
               return $k21;
             }
           }
@@ -10504,14 +10526,14 @@ function markdown$render$list_element(v6939, v6940) {
     case 1: {
       const v6942 = v6939.f0;
       const v6943 = v6939.f1;
-      if (v6942 === 0n) {
+      if (v6942 === 0) {
         return { tag: 0, f0: $k25, f1: { tag: 1, f0: { key: $k5, value: markdown$html$text_of(prelude$string$show_ℕ(v6942)) }, f1: $k0 }, f2: v6940 };
       } else {
-        const v6944 = v6942 - 1n;
-        if (v6944 === 0n) {
+        const v6944 = $pred(v6942);
+        if (v6944 === 0) {
           return { tag: 0, f0: $k25, f1: $k0, f2: v6940 };
         } else {
-          const v6945 = v6944 - 1n;
+          const v6945 = $pred(v6944);
           return { tag: 0, f0: $k25, f1: { tag: 1, f0: { key: $k5, value: markdown$html$text_of(prelude$string$show_ℕ(v6942)) }, f1: $k0 }, f2: v6940 };
         }
       }
@@ -10550,7 +10572,7 @@ function markdown$render$choose(v6315, v6316, v6317) {
       return { tag: 1, f0: { tag: 4, f0: markdown$html$text_of(v6316) }, f1: $k0 };
     }
     case 1: {
-      return ((v6318) => markdown$allowlist$go(v6318, (prelude$list$length(v6318) + 1n), $k0, v6318))(v6316);
+      return ((v6318) => markdown$allowlist$go(v6318, $suc(prelude$list$length(v6318)), $k0, v6318))(v6316);
     }
     default:
       return $unreachable();
@@ -11394,7 +11416,7 @@ function markdown$site$drop_md(v5693, v5694, v5695) {
 // markdown.site.from
 function markdown$site$from(v6038, v6039) {
   if (v6039) {
-    return markdown$site$nonempty(v6038, v6039, prelude$list$reverse(prelude$list$drop(10n, prelude$list$reverse(v6038))));
+    return markdown$site$nonempty(v6038, v6039, prelude$list$reverse(prelude$list$drop(10, prelude$list$reverse(v6038))));
   } else {
     return v6038;
   }
@@ -11671,7 +11693,7 @@ function markdown$site$climb(a0, a1, a2, a3) {
             {
               const t0 = v5751;
               const t1 = v5752;
-              const t2 = (v5753 + 1n);
+              const t2 = $suc(v5753);
               const t3 = v5756;
               a0 = t0;
               a1 = t1;
@@ -11689,7 +11711,7 @@ function markdown$site$climb(a0, a1, a2, a3) {
                   {
                     const t0 = v5751;
                     const t1 = v5752;
-                    const t2 = (v5753 + 1n);
+                    const t2 = $suc(v5753);
                     const t3 = v5756;
                     a0 = t0;
                     a1 = t1;
@@ -11712,7 +11734,7 @@ function markdown$site$climb(a0, a1, a2, a3) {
                         {
                           const t0 = v5751;
                           const t1 = v5752;
-                          const t2 = (v5753 + 1n);
+                          const t2 = $suc(v5753);
                           const t3 = v5756;
                           a0 = t0;
                           a1 = t1;
@@ -11728,7 +11750,7 @@ function markdown$site$climb(a0, a1, a2, a3) {
                     {
                       const t0 = v5751;
                       const t1 = v5752;
-                      const t2 = (v5753 + 1n);
+                      const t2 = $suc(v5753);
                       const t3 = v5756;
                       a0 = t0;
                       a1 = t1;
@@ -11745,7 +11767,7 @@ function markdown$site$climb(a0, a1, a2, a3) {
               {
                 const t0 = v5751;
                 const t1 = v5752;
-                const t2 = (v5753 + 1n);
+                const t2 = $suc(v5753);
                 const t3 = v5756;
                 a0 = t0;
                 a1 = t1;
@@ -11766,10 +11788,10 @@ function markdown$site$climb(a0, a1, a2, a3) {
 }
 // markdown.site.up
 function markdown$site$up(v5763, v5764, v5765, v5766, v5767, v5768, v5769, v5770, v5771, v5772, v5773, v5774, v5775, v5776, v5777, v5778, v5779, v5780) {
-  if (v5779 === 0n) {
+  if (v5779 === 0) {
     return true;
   } else {
-    const v5781 = v5779 - 1n;
+    const v5781 = $pred(v5779);
     return markdown$site$climb(v5763, v5764, v5781, v5780);
   }
 }
@@ -12234,7 +12256,7 @@ function markdown$site$read_number(v7282) {
     case 1: {
       const v7283 = v7282.f0;
       const v7284 = v7282.f1;
-      return markdown$site$go$1(v7282, v7283, v7284, v7283, v7284, { tag: 1, f0: v7283, f1: v7284 }, 0n);
+      return markdown$site$go$1(v7282, v7283, v7284, v7283, v7284, { tag: 1, f0: v7283, f1: v7284 }, 0);
     }
     default:
       return $unreachable();
@@ -12258,7 +12280,7 @@ function markdown$site$go$1(v7285, v7286, v7287, v7288, v7289, v7290, v7291) {
 // markdown.site.digit
 function markdown$site$digit(v7294, v7295, v7296, v7297, v7298, v7299, v7300, v7301, v7302) {
   if (v7302) {
-    return markdown$site$go$1(v7294, v7295, v7296, v7297, v7298, v7300, (((v7301 * (10n))) + ($natSub($charToNat(v7299), 48n))));
+    return markdown$site$go$1(v7294, v7295, v7296, v7297, v7298, v7300, $natAdd($natMul(v7301, 10), $natSub($charToNat(v7299), 48)));
   } else {
     return $k1;
   }
@@ -12540,7 +12562,7 @@ function markdown$site$read_page(v7210, v7211) {
 function markdown$site$from$1(v7276, v7277, v7278) {
   const v7279 = v7278.fst;
   const v7280 = v7278.snd;
-  return { source: v7276, title: markdown$site$or_else(markdown$front_matter$lookup({ tag: 1, f0: "t", f1: { tag: 1, f0: "i", f1: { tag: 1, f0: "t", f1: { tag: 1, f0: "l", f1: { tag: 1, f0: "e", f1: $k0 } } } } }, v7279), markdown$site$or_else(markdown$site$first_heading(markdown$site$parsed(v7276, v7277, v7278, v7279, v7280, v7279, v7280)), v7276)), description: markdown$site$or_else(markdown$front_matter$lookup({ tag: 1, f0: "d", f1: { tag: 1, f0: "e", f1: { tag: 1, f0: "s", f1: { tag: 1, f0: "c", f1: { tag: 1, f0: "r", f1: { tag: 1, f0: "i", f1: { tag: 1, f0: "p", f1: { tag: 1, f0: "t", f1: { tag: 1, f0: "i", f1: { tag: 1, f0: "o", f1: { tag: 1, f0: "n", f1: $k0 } } } } } } } } } } }, v7279), $k0), order: markdown$site$or_else(markdown$site$_$3e$$3e$$3d$$2032$_(v7276, v7277, v7278, v7279, v7280, v7279, v7280, markdown$front_matter$lookup({ tag: 1, f0: "o", f1: { tag: 1, f0: "r", f1: { tag: 1, f0: "d", f1: { tag: 1, f0: "e", f1: { tag: 1, f0: "r", f1: $k0 } } } } }, v7279), ((v7281) => markdown$site$read_number(v7281))), 1000n), blocks: markdown$site$parsed(v7276, v7277, v7278, v7279, v7280, v7279, v7280) };
+  return { source: v7276, title: markdown$site$or_else(markdown$front_matter$lookup({ tag: 1, f0: "t", f1: { tag: 1, f0: "i", f1: { tag: 1, f0: "t", f1: { tag: 1, f0: "l", f1: { tag: 1, f0: "e", f1: $k0 } } } } }, v7279), markdown$site$or_else(markdown$site$first_heading(markdown$site$parsed(v7276, v7277, v7278, v7279, v7280, v7279, v7280)), v7276)), description: markdown$site$or_else(markdown$front_matter$lookup({ tag: 1, f0: "d", f1: { tag: 1, f0: "e", f1: { tag: 1, f0: "s", f1: { tag: 1, f0: "c", f1: { tag: 1, f0: "r", f1: { tag: 1, f0: "i", f1: { tag: 1, f0: "p", f1: { tag: 1, f0: "t", f1: { tag: 1, f0: "i", f1: { tag: 1, f0: "o", f1: { tag: 1, f0: "n", f1: $k0 } } } } } } } } } } }, v7279), $k0), order: markdown$site$or_else(markdown$site$_$3e$$3e$$3d$$2032$_(v7276, v7277, v7278, v7279, v7280, v7279, v7280, markdown$front_matter$lookup({ tag: 1, f0: "o", f1: { tag: 1, f0: "r", f1: { tag: 1, f0: "d", f1: { tag: 1, f0: "e", f1: { tag: 1, f0: "r", f1: $k0 } } } } }, v7279), ((v7281) => markdown$site$read_number(v7281))), 1000), blocks: markdown$site$parsed(v7276, v7277, v7278, v7279, v7280, v7279, v7280) };
 }
 // markdown.site.parsed
 function markdown$site$parsed(v7313, v7314, v7315, v7316, v7317, v7318, v7319) {
@@ -12779,26 +12801,26 @@ function markdown$site$outline_of(a0) {
           case 1: {
             const v7105 = v7102.f0;
             const v7106 = v7102.f1;
-            if (v7105 === 0n) {
+            if (v7105 === 0) {
               {
                 const t0 = v7103;
                 a0 = t0;
                 continue;
               }
             } else {
-              const v7107 = v7105 - 1n;
-              if (v7107 === 0n) {
+              const v7107 = $pred(v7105);
+              if (v7107 === 0) {
                 {
                   const t0 = v7103;
                   a0 = t0;
                   continue;
                 }
               } else {
-                const v7108 = v7107 - 1n;
-                if (v7108 === 0n) {
+                const v7108 = $pred(v7107);
+                if (v7108 === 0) {
                   return { tag: 1, f0: ((v7124) => markdown$site$from$2(v7124, markdown$site$explicit(v7124)))(markdown$site$plain_inlines(v7106)), f1: markdown$site$outline_of(v7103) };
                 } else {
-                  const v7109 = v7108 - 1n;
+                  const v7109 = $pred(v7108);
                   {
                     const t0 = v7103;
                     a0 = t0;
@@ -13217,11 +13239,11 @@ function markdown$site$json_string(v6113) {
 }
 // markdown.site.hex
 function markdown$site$hex(v6122, v6123) {
-  return $natToChar((((v6123 < (10n))) ? ((48n) + v6123) : ((87n) + v6123)));
+  return $natToChar((((v6123 < (10))) ? $natAdd(48, v6123) : $natAdd(87, v6123)));
 }
 // markdown.site.control
 function markdown$site$control(v6120, v6121) {
-  return { tag: 1, f0: "\\", f1: { tag: 1, f0: "u", f1: { tag: 1, f0: "0", f1: { tag: 1, f0: "0", f1: { tag: 1, f0: markdown$site$hex(v6120, $divHelper(0n, 15n, $charToNat(v6121), 15n)), f1: { tag: 1, f0: markdown$site$hex(v6120, $modHelper(0n, 15n, $charToNat(v6121), 15n)), f1: $k0 } } } } } };
+  return { tag: 1, f0: "\\", f1: { tag: 1, f0: "u", f1: { tag: 1, f0: "0", f1: { tag: 1, f0: "0", f1: { tag: 1, f0: markdown$site$hex(v6120, $divHelper(0, 15, $charToNat(v6121), 15)), f1: { tag: 1, f0: markdown$site$hex(v6120, $modHelper(0, 15, $charToNat(v6121), 15)), f1: $k0 } } } } } };
 }
 // markdown.site.escape
 function markdown$site$escape(v6115, v6116) {
@@ -13687,7 +13709,7 @@ function docs_site$catalogue$walk(a0, a1, a2) {
           case 1: {
             const v5340 = v5337.f0;
             const v5341 = v5337.f1;
-            if (v5340 === 0n) {
+            if (v5340 === 0) {
               {
                 const t0 = v5334;
                 const t1 = v5335;
@@ -13698,8 +13720,8 @@ function docs_site$catalogue$walk(a0, a1, a2) {
                 continue;
               }
             } else {
-              const v5342 = v5340 - 1n;
-              if (v5342 === 0n) {
+              const v5342 = $pred(v5340);
+              if (v5342 === 0) {
                 {
                   const t0 = v5334;
                   const t1 = v5335;
@@ -13710,8 +13732,8 @@ function docs_site$catalogue$walk(a0, a1, a2) {
                   continue;
                 }
               } else {
-                const v5343 = v5342 - 1n;
-                if (v5343 === 0n) {
+                const v5343 = $pred(v5342);
+                if (v5343 === 0) {
                   {
                     const t0 = docs_site$catalogue$plain(v5341);
                     const t1 = $k0;
@@ -13722,8 +13744,8 @@ function docs_site$catalogue$walk(a0, a1, a2) {
                     continue;
                   }
                 } else {
-                  const v5344 = v5343 - 1n;
-                  if (v5344 === 0n) {
+                  const v5344 = $pred(v5343);
+                  if (v5344 === 0) {
                     {
                       const t0 = v5334;
                       const t1 = docs_site$catalogue$plain(v5341);
@@ -13734,7 +13756,7 @@ function docs_site$catalogue$walk(a0, a1, a2) {
                       continue;
                     }
                   } else {
-                    const v5345 = v5344 - 1n;
+                    const v5345 = $pred(v5344);
                     {
                       const t0 = v5334;
                       const t1 = v5335;
@@ -14508,4 +14530,5 @@ function docs_site$build$from(v5500, v5501) {
 function docs_site$build$catalogue_stream(v0) {
   return ((v1) => $fromList(docs_site$catalogue$encode_entries(((v2) => docs_site$catalogue$walk($k0, $k0, markdown$tree$children(markdown$parse$parse_chars(v2))))($toList(v1, 0, 1))), 1))(v0);
 }
+export { natToNumber, natFromNumber, natCompare };
 export { docs_site$build$build_encoded as build_encoded, docs_site$build$catalogue_stream as catalogue_stream };

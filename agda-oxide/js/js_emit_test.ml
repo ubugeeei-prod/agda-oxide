@@ -185,7 +185,7 @@ for (const file of process.argv.slice(2)) {
     const x = instance.exports;
     const decode = (v) => {
       switch (x.__kind(v)) {
-        case 0: return x.__nat(v);
+        case 0: { const n = x.__nat(v); return n <= 9007199254740991n ? Number(n) : n; }
         case 9: {
           let n = 0n;
           for (let i = x.__nat_limbs(v) - 1; i >= 0; i--) n = (n << 32n) | BigInt(x.__nat_limb(v, i) >>> 0);
@@ -864,6 +864,119 @@ measured = size-of (primStringToList "héllo 𝔸gda") 0
             | [ lines; lifted ] ->
                 assert_eq ~expected:lines lifted;
                 assert_eq ~expected:9 (List.length lines);
+                List.iter
+                  (fun line ->
+                    match line with
+                    | "ok" :: _ -> ()
+                    | _ -> fail (String.concat " " line))
+                  lines
+            | _ -> fail "two modules");
+      (* A natural up to 2⁵³ − 1 is a number and a larger one a bigint, so
+         the driver's comparison, which tells the two apart, checks that
+         every result is normalised. The Wasm build must agree. *)
+      it "should keep naturals normalised across 2⁵³" (fun () ->
+          if not (Lazy.force node_available) then
+            print_endline "node is not available; skipping the run"
+          else
+            let source =
+              {|module sample where
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _*_; _-_; _<_; _==_; div-helper; mod-helper)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.String using (String; primShowNat)
+open import Agda.Builtin.Int using (Int; pos; negsuc; primShowInteger)
+open import Agda.Builtin.Float using (Float; primNatToFloat)
+open import Agda.Builtin.Word using (Word64; primWord64FromNat; primWord64ToNat)
+open import Agda.Builtin.Char using (Char; primNatToChar)
+
+pred : Nat → Nat
+pred zero = zero
+pred (suc n) = n
+
+three? : Nat → Bool
+three? 3 = true
+three? _ = false
+
+safe over over1 : Nat
+safe = 9007199254740991
+over = 9007199254740992
+over1 = 9007199254740993
+
+sums : List Nat
+sums = safe + 0 ∷ safe + 1 ∷ safe + 2 ∷ suc safe ∷ suc (suc safe) ∷ 4503599627370496 + 4503599627370495 ∷ 4503599627370496 + 4503599627370496 ∷ []
+
+differences : List Nat
+differences = over - 1 ∷ over1 - 2 ∷ over - over ∷ safe - over ∷ (over * over) - (over * over - 5) ∷ []
+
+products : List Nat
+products = 94906265 * 94906265 ∷ 94906267 * 94906267 ∷ safe * 1 ∷ safe * 2 ∷ 3 * 3002399751580331 ∷ 0 * over ∷ []
+
+predecessors : List Nat
+predecessors = pred over ∷ pred over1 ∷ pred (suc safe) ∷ []
+
+quotients : List Nat
+quotients = div-helper 0 1 over 1 ∷ div-helper 0 0 over1 0 ∷ mod-helper 0 2 over1 2 ∷ div-helper safe 0 1 0 ∷ mod-helper safe 5 3 7 ∷ div-helper 0 safe over1 0 ∷ mod-helper 0 safe over1 0 ∷ []
+
+comparisons : List Bool
+comparisons = (safe < over) ∷ (over < safe) ∷ (over == over) ∷ (over == suc safe) ∷ (safe == over) ∷ three? (over - safe + 2) ∷ three? (over - 1) ∷ []
+
+shown : List String
+shown = primShowNat over1 ∷ primShowInteger (negsuc safe) ∷ primShowInteger (pos over) ∷ []
+
+words : List Nat
+words = primWord64ToNat (primWord64FromNat over1) ∷ primWord64ToNat (primWord64FromNat 18446744073709551617) ∷ primWord64ToNat (primWord64FromNat 18446744073709551615) ∷ []
+
+floats : List Float
+floats = primNatToFloat over1 ∷ primNatToFloat safe ∷ []
+
+codes : List Char
+codes = primNatToChar (over + 65) ∷ []
+|}
+            in
+            let checked =
+              match check "sample.agda" source with
+              | Ok checked -> checked
+              | Error message -> fail message
+            in
+            let compiled = compile checked ~module_name:"sample" in
+            assert_eq ~expected:[] compiled.refused;
+            (* The runtime's conversions for hosts. *)
+            let helpers =
+              "export const $$helpers = [natToNumber(5), natFromNumber(7), \
+               natCompare(1, 2n ** 60n), natCompare(2n ** 60n, 2n ** 60n), \
+               natCompare(9, 2), (() => { try { natToNumber(2n ** 60n); return \
+               \"no\"; } catch (e) { return e.name; } })(), (() => { try { \
+               natFromNumber(-1); return \"no\"; } catch (e) { return e.name; \
+               } })()];\n\
+               $$expected.push([\"$$helpers\", () => [5, 7, -1, 0, 1, \
+               \"RangeError\", \"RangeError\"]]);\n"
+            in
+            let texts = List.map (fun t -> t ^ helpers) compiled.module_texts in
+            let wasm = Result.to_option compiled.wasm in
+            if wasm = None then fail "the Wasm build was refused";
+            match run_modules ?wasm texts with
+            | [ all; lifted ] ->
+                let wasm_lines, lines =
+                  List.partition
+                    (function
+                      | tag :: _ ->
+                          String.starts_with ~prefix:"wasm-" tag
+                          || String.starts_with ~prefix:"owned-" tag
+                      | [] -> false)
+                    all
+                in
+                assert_eq ~expected:lines lifted;
+                assert_eq ~expected:(compiled.compared + 1) (List.length lines);
+                (* The Wasm module has no [$$helpers]; everything else agrees. *)
+                List.iter
+                  (function
+                    | ("wasm-ok" | "owned-ok") :: _ -> ()
+                    | ("wasm-trap" | "owned-trap") :: "$$helpers" :: _ -> ()
+                    | line -> fail (String.concat " " line))
+                  wasm_lines;
+                assert_eq
+                  ~expected:(2 * (compiled.compared + 1))
+                  (List.length wasm_lines);
                 List.iter
                   (fun line ->
                     match line with

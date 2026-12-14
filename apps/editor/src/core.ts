@@ -18,7 +18,10 @@ function array<A>(items: List<A>): A[] {
   return out;
 }
 
-const big = (n: number) => BigInt(n);
+// Offsets, counts and times are naturals below 2⁵³, which the backend holds
+// as numbers; the conversions check that they stay so.
+const nat = agda.natFromNumber;
+const num = agda.natToNumber;
 
 /** Cut text into the chunks the core expects: at most 1024 code units and
  * 64 lines, after a line feed where possible, never inside a surrogate
@@ -58,25 +61,25 @@ export class Doc {
   }
 
   get version() {
-    return Number(agda.version(this.state));
+    return num(agda.version(this.state));
   }
   get length() {
-    return Number(agda.text_size(this.state));
+    return num(agda.text_size(this.state));
   }
   get lineCount() {
-    return Number(agda.line_count(this.state));
+    return num(agda.line_count(this.state));
   }
   lineStart(line: number) {
-    return Number(agda.line_start(big(line), this.state));
+    return num(agda.line_start(nat(line), this.state));
   }
   lineOf(offset: number) {
-    return Number(agda.line_of(big(offset), this.state));
+    return num(agda.line_of(nat(offset), this.state));
   }
   /** The text from offset `from` to offset `to`. */
   read(from: number, to: number) {
     let out = "";
-    for (let l = agda.segments(big(from), big(to), this.state); l.tag === 1; l = l.f1) {
-      out += l.f0.source.slice(Number(l.f0.from), Number(l.f0.to));
+    for (let l = agda.segments(nat(from), nat(to), this.state); l.tag === 1; l = l.f1) {
+      out += l.f0.source.slice(num(l.f0.from), num(l.f0.to));
     }
     return out;
   }
@@ -92,20 +95,20 @@ export class Doc {
   }
   get selections(): Selection[] {
     return array(agda.selections(this.state)).map(({ anchor, head }) => ({
-      anchor: Number(anchor),
-      head: Number(head),
+      anchor: num(anchor),
+      head: num(head),
     }));
   }
 
   select(selections: readonly Selection[]) {
     const ranges: Range[] = selections.map(({ anchor, head }) => ({
-      anchor: big(anchor),
-      head: big(head),
+      anchor: nat(anchor),
+      head: nat(head),
     }));
     return new Doc(agda.select(list(ranges), this.state));
   }
   type(text: string, time = performance.now()) {
-    const t = big(Math.floor(time));
+    const t = nat(Math.floor(time));
     if (text.length <= 1024 && !text.includes("\r")) {
       return new Doc(agda.type_text(t, text, this.state));
     }
@@ -113,13 +116,13 @@ export class Doc {
   }
   /** Type as a history entry of its own, which undo takes back alone. */
   typeApart(text: string, time = performance.now()) {
-    return new Doc(agda.type_apart(big(Math.floor(time)), text, this.state));
+    return new Doc(agda.type_apart(nat(Math.floor(time)), text, this.state));
   }
   backspace(time = performance.now()) {
-    return new Doc(agda.backspace(big(Math.floor(time)), this.state));
+    return new Doc(agda.backspace(nat(Math.floor(time)), this.state));
   }
   deleteForward(time = performance.now()) {
-    return new Doc(agda.delete_forward(big(Math.floor(time)), this.state));
+    return new Doc(agda.delete_forward(nat(Math.floor(time)), this.state));
   }
   undo() {
     return new Doc(agda.undo(this.state));

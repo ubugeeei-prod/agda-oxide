@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Small naturals in JavaScript](history/2026_12_15_javascript_small_naturals/README.md) hold naturals up to 2⁵³ − 1 as numbers and larger ones as bigints. Loading 10 MB into the editor rope took 131 ms instead of 210 ms and retained 10.3 MB instead of 15.5 MB; single inserts and `line-of` were 6–8% slower.
+
 [EvalJIT Glue inputs](history/2026_12_15_eval_jit_inputs/README.md) skipped 36,247 more line constructions on the Woset Simulation prefix. Instructions fell 0.25% and allocation fell 0.64% against the previous private EvalJIT. Five other roots showed no consistent gain.
 
 [EvalJIT Glue openings](history/2026_12_15_eval_jit_glue/README.md) skipped 128,544 intermediate constructions on a Woset Simulation prefix. Instructions fell 1.63% and allocation fell 3.49%. Peak RSS rose 0.51%.

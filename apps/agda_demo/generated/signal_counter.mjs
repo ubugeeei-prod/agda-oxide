@@ -3,12 +3,34 @@
 const $E = function $E() { return $E; };
 const $U = Symbol("unset");
 function $unreachable() { throw new Error("agda-oxide: reached a clause the checker proved unreachable"); }
-function $natSub(a, b) { return a > b ? a - b : 0n; }
-function $divHelper(k, m, n, j) { return n > j ? k + 1n + (n - j - 1n) / (m + 1n) : k; }
-function $modHelper(k, m, n, j) { return n > j ? (n - j - 1n) % (m + 1n) : k + n; }
-function $natToChar(n) { let c = Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
-const $smallNats = Array.from({ length: 256 }, (_, i) => BigInt(i));
-function $charToNat(c) { const n = c.codePointAt(0); return n < 256 ? $smallNats[n] : BigInt(n); }
+function $nat(x) { return x <= 9007199254740991n ? Number(x) : x; }
+function $big(x) { return typeof x === "bigint" ? x : BigInt(x); }
+function $suc(x) { return typeof x === "number" && x < 9007199254740991 ? x + 1 : $nat($big(x) + 1n); }
+function $pred(x) { return typeof x === "number" ? x - 1 : $nat(x - 1n); }
+function $natAdd(a, b) { if (typeof a === "number" && typeof b === "number") { const s = a + b; if (s <= 9007199254740991) return s; } return $nat($big(a) + $big(b)); }
+function $natSub(a, b) { return a > b ? (typeof a === "number" ? a - b : $nat(a - $big(b))) : 0; }
+function $natMul(a, b) { if (typeof a === "number" && typeof b === "number") { const p = a * b; if (p <= 9007199254740991) return p; } return $nat($big(a) * $big(b)); }
+function $divHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n <= j) return k;
+    const t = n - j - 1, d = m + 1, q = k + 1 + (t - t % d) / d;
+    if (q <= 9007199254740991) return q;
+  }
+  return $big(n) > $big(j) ? $nat($big(k) + 1n + ($big(n) - $big(j) - 1n) / ($big(m) + 1n)) : k;
+}
+function $modHelper(k, m, n, j) {
+  if (typeof k === "number" && typeof m === "number" && typeof n === "number" && typeof j === "number") {
+    if (n > j) return (n - j - 1) % (m + 1);
+    const s = k + n;
+    if (s <= 9007199254740991) return s;
+  }
+  return $nat($big(n) > $big(j) ? ($big(n) - $big(j) - 1n) % ($big(m) + 1n) : $big(k) + $big(n));
+}
+function $natToChar(n) { let c = typeof n === "number" ? n % 1114112 : Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
+function $charToNat(c) { return c.codePointAt(0); }
+function natToNumber(n) { if (typeof n === "number") return n; throw new RangeError("agda-oxide: " + n + " is beyond Number.MAX_SAFE_INTEGER"); }
+function natFromNumber(x) { if (Number.isSafeInteger(x) && x >= 0) return x; throw new RangeError("agda-oxide: " + x + " is not a natural number below 2^53"); }
+function natCompare(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 function $toList(s, nil, cons) { const cs = Array.from(s); let r = { tag: nil }; for (let i = cs.length - 1; i >= 0; i--) r = { tag: cons, f0: cs[i], f1: r }; return r; }
 function $fromList(l, cons) { let s = ""; while (l.tag === cons) { s += l.f0; l = l.f1; } return s; }
 function $uncons(s, nothing, just, pair) { if (s === "") return { tag: nothing }; const c = String.fromCodePoint(s.codePointAt(0)); return { tag: just, f0: pair(c, s.slice(c.length)) }; }
@@ -42,27 +64,27 @@ function prelude$bool$_$2228$_(v310, v311) {
 }
 // prelude.nat._≟ℕ_
 function prelude$nat$_$225f$ℕ_(v3, v4) {
-  if (v3 === 0n) {
-    if (v4 === 0n) {
+  if (v3 === 0) {
+    if (v4 === 0) {
       return { tag: 0, f0: $k0 };
     } else {
-      const v5 = v4 - 1n;
+      const v5 = $pred(v4);
       return $k1;
     }
   } else {
-    const v6 = v3 - 1n;
-    if (v4 === 0n) {
+    const v6 = $pred(v3);
+    if (v4 === 0) {
       return $k1;
     } else {
-      const v7 = v4 - 1n;
+      const v7 = $pred(v4);
       return prelude$nat$_$225f$ℕ__with_3(v6, v7, prelude$nat$_$225f$ℕ_(v6, v7));
     }
   }
 }
 // prelude.nat._≟ℕ_-with-3
 function prelude$nat$_$225f$ℕ__with_3(v8, v9, v10) {
-  const v11 = (v8 + 1n);
-  const v12 = (v9 + 1n);
+  const v11 = $suc(v8);
+  const v12 = $suc(v9);
   switch (v10.tag) {
     case 0: {
       const v13 = v10.f0;
@@ -353,12 +375,12 @@ function signals$graph$anyDep(v272, v273, v274, v275) {
 function signals$graph$length(v417) {
   switch (v417.tag) {
     case 0: {
-      return 0n;
+      return 0;
     }
     case 1: {
       const v418 = v417.f0;
       const v419 = v417.f1;
-      return (signals$graph$length(v419) + 1n);
+      return $suc(signals$graph$length(v419));
     }
     default:
       return $unreachable();
@@ -509,7 +531,7 @@ function signals$runtime$Runtime$cache(v36, v37, v39) {
 }
 // signals.runtime.start
 function signals$runtime$start(v1524, v1525, v1527) {
-  return { sources: v1527, cache: signals$graph$eval(((v1528) => ((v1529) => ((v1530) => v1524)))(v1525)($E)(v1527), v1525, v1527), entries: $k0, links: $k0, fresh: 0n };
+  return { sources: v1527, cache: signals$graph$eval(((v1528) => ((v1529) => ((v1530) => v1524)))(v1525)($E)(v1527), v1525, v1527), entries: $k0, links: $k0, fresh: 0 };
 }
 // signals.runtime.perform
 function signals$runtime$perform(v1373, v1375, v1376) {
@@ -558,25 +580,25 @@ function prelude$string$_$2b$$2b$ˢ_(v761, v762) {
 }
 // prelude.string.digit
 function prelude$string$digit(v931, v932) {
-  return $natToChar(((48n) + v932));
+  return $natToChar($natAdd(48, v932));
 }
 // prelude.string.go
 function prelude$string$go(v919, v920, v921, v922) {
-  if (v920 === 0n) {
+  if (v920 === 0) {
     return v922;
   } else {
-    const v923 = v920 - 1n;
-    return prelude$string$go_with_6(v919, v921, $divHelper(0n, 9n, v921, 9n), v923, v922);
+    const v923 = $pred(v920);
+    return prelude$string$go_with_6(v919, v921, $divHelper(0, 9, v921, 9), v923, v922);
   }
 }
 // prelude.string.go-with-6
 function prelude$string$go_with_6(v924, v925, v926, v927, v928) {
-  const v929 = (v927 + 1n);
-  if (v926 === 0n) {
-    return { tag: 1, f0: prelude$string$digit(v924, $modHelper(0n, 9n, v925, 9n)), f1: v928 };
+  const v929 = $suc(v927);
+  if (v926 === 0) {
+    return { tag: 1, f0: prelude$string$digit(v924, $modHelper(0, 9, v925, 9)), f1: v928 };
   } else {
-    const v930 = v926 - 1n;
-    return prelude$string$go(v924, v927, (v930 + 1n), { tag: 1, f0: prelude$string$digit(v924, $modHelper(0n, 9n, v925, 9n)), f1: v928 });
+    const v930 = $pred(v926);
+    return prelude$string$go(v924, v927, $suc(v930), { tag: 1, f0: prelude$string$digit(v924, $modHelper(0, 9, v925, 9)), f1: v928 });
   }
 }
 // ui.dom.patch-attributes
@@ -1304,7 +1326,7 @@ function ui$examples$count$init() {
 }
 // ui.examples.increment
 function ui$examples$increment(v856) {
-  return { tag: 1, f0: { tag: 0, f0: ui$examples$count(), f1: (signals$graph$lookup({ tag: 1, f0: $E, f1: $k0 }, v856, { tag: 0, f0: $k0 }) + 1n) }, f1: $k0 };
+  return { tag: 1, f0: { tag: 0, f0: ui$examples$count(), f1: $suc(signals$graph$lookup({ tag: 1, f0: $E, f1: $k0 }, v856, { tag: 0, f0: $k0 })) }, f1: $k0 };
 }
 // ui.examples.counter-view
 let ui$examples$counter_view$v = $U;
@@ -1313,7 +1335,7 @@ function ui$examples$counter_view() {
   return ui$examples$counter_view$v;
 }
 function ui$examples$counter_view$init() {
-  return ui$agdax$$27e8$_$2223$_$27e9$_$27e8$$2f$_$27e9$({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v859) => ((v860) => prelude$nat$_$225f$ℕ_(v859, v860))) }, $k0, { fields: ((v861) => ({ tag: 1, f0: v861, f1: $k0 })) }, ui$agdax$_$2254$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v862) => ((v863) => prelude$nat$_$225f$ℕ_(v862, v863))) }, $k0, { tag: 0, f0: $k0 }, "counter"), { children: ((v864) => v864) }, ui$agdax$_$2219$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v865) => ((v866) => prelude$nat$_$225f$ℕ_(v865, v866))) }, ui$agdax$$27e8$_$27e9$_$27e8$$2f$_$27e9$({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v867) => ((v868) => prelude$nat$_$225f$ℕ_(v867, v868))) }, $k1, { children: ((v869) => v869) }, ui$agdax$_$2219$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v870) => ((v871) => prelude$nat$_$225f$ℕ_(v870, v871))) }, { tag: 0, f0: "Count: " }, { children: ((v872) => ({ tag: 1, f0: v872, f1: $k0 })) }, { tag: 1, f0: { tag: 0, f0: $k0 }, f1: ((v873) => ((v917) => ((v933) => $fromList(v933, 1))(((v918) => prelude$string$go(v918, (v918 + 1n), v918, $k0))(v917)))(v873)) })), { children: ((v874) => ({ tag: 1, f0: v874, f1: $k0 })) }, ui$agdax$$27e8$_$2223$_$27e9$_$27e8$$2f$_$27e9$({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v875) => ((v876) => prelude$nat$_$225f$ℕ_(v875, v876))) }, $k12, { fields: ((v877) => v877) }, ui$agdax$_$26$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v878) => ((v879) => prelude$nat$_$225f$ℕ_(v878, v879))) }, $k12, ui$agdax$_$2254$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v880) => ((v881) => prelude$nat$_$225f$ℕ_(v880, v881))) }, $k12, { tag: 0, f0: $k12 }, "increment"), { fields: ((v882) => ({ tag: 1, f0: v882, f1: $k0 })) }, ui$agdax$on_$21d2$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v883) => ((v884) => prelude$nat$_$225f$ℕ_(v883, v884))) }, $k12, ((v885) => ((v886) => ui$examples$increment(v886))))), { children: ((v887) => ({ tag: 1, f0: v887, f1: $k0 })) }, { tag: 0, f0: "+" })));
+  return ui$agdax$$27e8$_$2223$_$27e9$_$27e8$$2f$_$27e9$({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v859) => ((v860) => prelude$nat$_$225f$ℕ_(v859, v860))) }, $k0, { fields: ((v861) => ({ tag: 1, f0: v861, f1: $k0 })) }, ui$agdax$_$2254$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v862) => ((v863) => prelude$nat$_$225f$ℕ_(v862, v863))) }, $k0, { tag: 0, f0: $k0 }, "counter"), { children: ((v864) => v864) }, ui$agdax$_$2219$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v865) => ((v866) => prelude$nat$_$225f$ℕ_(v865, v866))) }, ui$agdax$$27e8$_$27e9$_$27e8$$2f$_$27e9$({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v867) => ((v868) => prelude$nat$_$225f$ℕ_(v867, v868))) }, $k1, { children: ((v869) => v869) }, ui$agdax$_$2219$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v870) => ((v871) => prelude$nat$_$225f$ℕ_(v870, v871))) }, { tag: 0, f0: "Count: " }, { children: ((v872) => ({ tag: 1, f0: v872, f1: $k0 })) }, { tag: 1, f0: { tag: 0, f0: $k0 }, f1: ((v873) => ((v917) => ((v933) => $fromList(v933, 1))(((v918) => prelude$string$go(v918, $suc(v918), v918, $k0))(v917)))(v873)) })), { children: ((v874) => ({ tag: 1, f0: v874, f1: $k0 })) }, ui$agdax$$27e8$_$2223$_$27e9$_$27e8$$2f$_$27e9$({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v875) => ((v876) => prelude$nat$_$225f$ℕ_(v875, v876))) }, $k12, { fields: ((v877) => v877) }, ui$agdax$_$26$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v878) => ((v879) => prelude$nat$_$225f$ℕ_(v878, v879))) }, $k12, ui$agdax$_$2254$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v880) => ((v881) => prelude$nat$_$225f$ℕ_(v880, v881))) }, $k12, { tag: 0, f0: $k12 }, "increment"), { fields: ((v882) => ({ tag: 1, f0: v882, f1: $k0 })) }, ui$agdax$on_$21d2$_({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v883) => ((v884) => prelude$nat$_$225f$ℕ_(v883, v884))) }, $k12, ((v885) => ((v886) => ui$examples$increment(v886))))), { children: ((v887) => ({ tag: 1, f0: v887, f1: $k0 })) }, { tag: 0, f0: "+" })));
 }
 // signal_counter.start
 let signal_counter$start$v = $U;
@@ -1322,7 +1344,7 @@ function signal_counter$start() {
   return signal_counter$start$v;
 }
 function signal_counter$start$init() {
-  return ui$mount$mount({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v1440) => ((v1441) => prelude$nat$_$225f$ℕ_(v1440, v1441))) }, ui$examples$counter_view(), { fst: 0n, snd: {  } });
+  return ui$mount$mount({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v1440) => ((v1441) => prelude$nat$_$225f$ℕ_(v1440, v1441))) }, ui$examples$counter_view(), { fst: 0, snd: {  } });
 }
 // signal_counter.click
 function signal_counter$click(v18) {
@@ -1341,4 +1363,5 @@ function signal_counter$current(v0) {
   return ui$mount$Screen$dom({ tag: 1, f0: $E, f1: $k0 }, { tag: 1, f0: $k0, f1: $k0, f2: ((v1) => ((v2) => prelude$nat$_$225f$ℕ_(v1, v2))) }, v0);
 }
 export const start = signal_counter$start();
+export { natToNumber, natFromNumber, natCompare };
 export { signal_counter$click as click, signal_counter$current as current };

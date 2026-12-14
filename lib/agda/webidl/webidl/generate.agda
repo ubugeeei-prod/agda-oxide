@@ -9,7 +9,9 @@
 -- checked by evaluation.
 --
 -- Types: DOMString ↦ String, boolean ↦ Bool, double ↦ Float,
--- unsigned long ↦ Nat (Number ↔ BigInt), undefined ↦ ⊤, T? ↦ Maybe T
+-- unsigned long ↦ Nat (read as the number itself, since every unsigned
+-- long is below 2⁵³; passed through Number, which also reads a natural held
+-- as a bigint), undefined ↦ ⊤, T? ↦ Maybe T
 -- (null ↔ nothing), EventListener ↦ (Event → JS ⊤), any other name ↦ the
 -- interface of that name. A parent gives an upcast `I-as-P`. An interface
 -- named Window also gives `window : JS Window`, the global object.
@@ -260,8 +262,7 @@ from-js (ty n nullable) v = wrap nullable (convert n)
   where
   convert : String → String → String
   convert n x =
-    if is n "unsigned long" then "BigInt(" ++ x ++ ")"
-    else if is n "undefined" then "void (" ++ x ++ ")"
+    if is n "undefined" then "void (" ++ x ++ ")"
     else x
   wrap : Bool → (String → String) → String
   wrap true f = "((v) => v === null ? { tag: 1 } : { tag: 0, f0: " ++ f "v" ++ " })(" ++ v ++ ")"

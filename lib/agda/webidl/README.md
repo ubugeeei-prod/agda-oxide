@@ -14,7 +14,7 @@ the lexer, the parser and the emitted glue by evaluation.
 | `readonly attribute T a` | `I-a : I → JS T` | property |
 | `R op(A x, …)` | `I-op : I → A → … → JS R` | method call |
 | `DOMString`, `boolean`, `double` | `String`, `Bool`, `Float` | none |
-| `unsigned long` | `Nat` | `BigInt` ↔ `Number` |
+| `unsigned long` | `Nat` | read as the number itself; passed through `Number` |
 | `undefined` | `⊤` | discarded |
 | `T?` | `Maybe T` | `null` ↔ `nothing` |
 | `EventListener` | `Event → JS ⊤` | the action runs per event |

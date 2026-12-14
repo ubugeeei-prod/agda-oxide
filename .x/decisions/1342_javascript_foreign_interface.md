@@ -51,10 +51,13 @@ postulate
 - The code receives every argument curried, including types and levels as
   the erased sentinel, which is the convention of Agda's own JavaScript
   backend, so existing `COMPILE JS` bindings keep working.
-- Data crosses in the compiled representation of decision 1341: `bigint`,
-  `string`, `boolean`, `number`, cons cells and `{ tag, … }` objects. A
-  binding that receives a number from JavaScript checks it before calling
-  `BigInt`; a binding that throws is a host failure, never an Agda value.
+- Data crosses in the compiled representation of decision 1341: naturals
+  as a `number` up to 2⁵³ − 1 and a `bigint` above
+  ([decision 1397](1397_javascript_small_naturals.md)), `string`, `boolean`,
+  `number`, cons cells and `{ tag, … }` objects. A binding that returns a
+  natural returns it in that normal form; one that receives a number from
+  JavaScript checks it first. A binding that throws is a host failure, never
+  an Agda value.
 - Foreign libraries form their own group, `lib/agda/ffi_*`, which holds only
   opaque types, postulates and their bindings, with no proofs. Their
   `.agda-lib` omits `--safe` and says so in its README; Ag2O and Agda still
@@ -92,7 +95,7 @@ conditional (`If`).
 | operation | `op : X → A → JS R`; overloads numbered | method call |
 | `DOMString`, `USVString` | `String` | none |
 | `boolean` | `Bool` | none |
-| `long`, `unsigned long`, `double` | `Int`, `Nat`, `Float` | range check, `Number`/`BigInt` |
+| `long`, `unsigned long`, `double` | `Int`, `Nat`, `Float` | range check, `Number` |
 | `T?` | `Maybe T` | `null` ↔ `nothing` |
 | `sequence<T>` | `List T` | array ↔ cons cells |
 | `dictionary` | record | object literal |
