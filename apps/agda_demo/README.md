@@ -39,6 +39,21 @@ Suspense fallback, and a failed one the error boundary's. Tasks reach the
 network only through the host's `fetchText`; [`search_host.ts`](search_host.ts)
 answers from a word list and fails for a query with `!`.
 
+The last section runs the markup counter and a keyed todo list
+([`keyed_todos.agda`](keyed_todos.agda)) on the UI runtime written in Agda,
+[`ffi_ui.run`](../../lib/agda/ffi_ui/README.md). [`wasm_demos.agda`](wasm_demos.agda)
+is compiled twice: with `--target wasm`, where cells, bindings, actions and
+keyed reconciliation run inside the module and only DOM calls reach
+JavaScript, and with `--target js`, as the differential.
+[`wasm_host.ts`](wasm_host.ts) mounts both, and the browser tests require the
+same DOM after every click and the same `<li>` nodes for kept keys after an
+insert, a reverse and a removal ([measurements](../../.x/bench/history/2026_12_14_wasm_ui_runtime/README.md)).
+
+```sh
+ag2o build --target wasm --include … --export counter-at --export todos-at \
+  -o generated/wasm_demos.wasm wasm_demos.agda
+```
+
 The generated files are committed so the site build needs only Vite.
 `dune build @apps/agda_demo/runtest` rebuilds them and fails when the
 committed copy is stale.

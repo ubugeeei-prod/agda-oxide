@@ -42,12 +42,16 @@ type output = {
 
 val emit :
   ?strings:strings ->
+  ?names:bool ->
   exports:(string * int) list ->
   Erase.program ->
   (output, string) result
 (** Emit [program], which must be lifted; [strings] defaults to [Js_strings].
-    Each export pairs a name with a definition; a constant is exported as a
-    function of no arguments. The module also exports readers for a host:
-    [__kind] (0 natural, 1 Boolean, 2 constructor, 3 erased, 4 character, 5
-    string, 6 float, 7 word, 8 closure), [__nat], [__bool], [__char], [__float],
-    [__word], [__datatype], [__tag], [__size] and [__field]. *)
+    With [names], the module carries a name section of the Agda names of its
+    functions, so traps show where they happened; it is off by default and adds
+    about 60% to a module's size. Each export pairs a name with a definition; a
+    constant is exported as a function of no arguments. The module also exports
+    readers for a host: [__kind] (0 natural, 1 Boolean, 2 constructor, 3 erased,
+    4 character, 5 string, 6 float, 7 word, 8 closure), [__nat], [__bool],
+    [__char], [__float], [__word], [__datatype], [__tag], [__size] and
+    [__field]. *)

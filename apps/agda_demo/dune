@@ -162,3 +162,104 @@
  (alias runtest)
  (action
   (diff generated/search.d.mts search.d.mts)))
+
+; The same pages on the UI runtime written in Agda (ffi_ui.run): once as a
+; Wasm GC module with its host module, and once as JavaScript, which the
+; browser tests compare with the Wasm build.
+
+(rule
+ (targets wasm_demos.wasm wasm_demos.mjs wasm_demos.d.mts)
+ (deps
+  wasm_demos.agda
+  html_counter.agda
+  keyed_todos.agda
+  (glob_files_rec ../../lib/agda/prelude/*.agda)
+  (glob_files_rec ../../lib/agda/signals/*.agda)
+  (glob_files_rec ../../lib/agda/ui/*.agda)
+  (glob_files_rec ../../lib/agda/ffi_js/*.agda)
+  (glob_files_rec ../../lib/agda/ffi_ui/*.agda)
+  (glob_files ../../lib/agda/*/*.agda-lib))
+ (action
+  (run
+   %{exe:../../agda-oxide/bin/ag2o.exe}
+   build
+   --target
+   wasm
+   --include
+   ../../lib/agda/prelude
+   --include
+   ../../lib/agda/signals
+   --include
+   ../../lib/agda/ui
+   --include
+   ../../lib/agda/ffi_js
+   --include
+   ../../lib/agda/ffi_ui
+   --export
+   counter-at
+   --export
+   todos-at
+   -o
+   wasm_demos.wasm
+   wasm_demos.agda)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/wasm_demos.wasm wasm_demos.wasm)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/wasm_demos.mjs wasm_demos.mjs)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/wasm_demos.d.mts wasm_demos.d.mts)))
+
+(rule
+ (targets wasm_demos_js.mjs wasm_demos_js.d.mts)
+ (deps
+  wasm_demos.agda
+  html_counter.agda
+  keyed_todos.agda
+  (glob_files_rec ../../lib/agda/prelude/*.agda)
+  (glob_files_rec ../../lib/agda/signals/*.agda)
+  (glob_files_rec ../../lib/agda/ui/*.agda)
+  (glob_files_rec ../../lib/agda/ffi_js/*.agda)
+  (glob_files_rec ../../lib/agda/ffi_ui/*.agda)
+  (glob_files ../../lib/agda/*/*.agda-lib))
+ (action
+  (run
+   %{exe:../../agda-oxide/bin/ag2o.exe}
+   build
+   --target
+   js
+   --include
+   ../../lib/agda/prelude
+   --include
+   ../../lib/agda/signals
+   --include
+   ../../lib/agda/ui
+   --include
+   ../../lib/agda/ffi_js
+   --include
+   ../../lib/agda/ffi_ui
+   --export
+   counter-at
+   --export
+   todos-at
+   -o
+   wasm_demos_js.mjs
+   wasm_demos.agda)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/wasm_demos_js.mjs wasm_demos_js.mjs)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/wasm_demos_js.d.mts wasm_demos_js.d.mts)))

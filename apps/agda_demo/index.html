@@ -16,9 +16,23 @@
     <main id="html-app"></main>
     <h2>Search, with debounce, Suspense and an error boundary</h2>
     <main id="search-app"></main>
+    <h2>The same in Wasm, on a UI runtime written in Agda</h2>
+    <section class="pair">
+      <div>
+        <h3>Wasm</h3>
+        <main id="wasm-counter"></main>
+        <main id="wasm-todos"></main>
+      </div>
+      <div>
+        <h3>JavaScript</h3>
+        <main id="js-counter"></main>
+        <main id="js-todos"></main>
+      </div>
+    </section>
     <script type="module" src="./host.ts"></script>
     <script type="module" src="./signal_host.ts"></script>
     <script type="module" src="./html_host.ts"></script>
     <script type="module" src="./search_host.ts"></script>
+    <script type="module" src="./wasm_host.ts"></script>
   </body>
 </html>

@@ -122,7 +122,7 @@ let compile checked ~module_name =
         wasm =
           (let lifted = Erase.lift program in
            match
-             ( Wasm_emit.emit ~exports:constants lifted,
+             ( Wasm_emit.emit ~names:true ~exports:constants lifted,
                Wasm_emit.emit ~strings:Wasm_emit.Owned_strings
                  ~exports:constants lifted )
            with

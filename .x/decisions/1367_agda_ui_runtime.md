@@ -54,22 +54,29 @@ it. `ui.keyed.keeps-nodes` proves the reconciliation keeps a kept key's
 number, and the runtime maps numbers to nodes one to one, so a kept key
 keeps its DOM node. The rows live in a `<span style="display: contents">`.
 
-## Evidence (first increment)
+## Evidence
 
-- Pinned Agda 2.8.0 checks `ffi_ui.run`.
-- The markup counter and a keyed todo list (add, remove first, reverse)
-  compiled to JavaScript with this runtime render, update and reconcile on
-  a DOM model under Node: after adding an item and reversing, every
-  earlier item's `<li>` is the same node.
+- Pinned Agda 2.8.0 and Ag2O check `ffi_ui.run`.
+- `js_emit_test` compiles a keyed todo list with this runtime to
+  JavaScript and to Wasm, runs both on a DOM model under Node, and requires
+  the same HTML after each click (add, reverse, remove first) and the same
+  `<li>` node for every kept key.
+- `apps/agda_demo` mounts the markup counter and the todo list from both
+  builds. The browser tests click through each pair, compare the DOM after
+  every event, and check that the kept items are the nodes they were
+  before an insert, a reverse and a removal.
+- [Measurements](../bench/history/2026_12_14_wasm_ui_runtime/README.md):
+  the Wasm module is 78.6 KB (19.1 KB gzip) against 81.7 KB (16.1 KB) of
+  JavaScript; a counter click takes 9.2 µs against 6.3 µs; keyed updates
+  are about 20% faster in Wasm and superlinear in both, from the quadratic
+  key lookup with character-list comparison.
 
 ## Order of the remaining work
 
-1. The Wasm build of the same pages, and Playwright tests that click
-   through the JavaScript and Wasm builds and compare the DOM after each
-   event, including node identity in the keyed list.
+1. A map from keys to rows, and small naturals in both backends.
 2. Asynchronous signals, tasks (`fetch`, `delay`) and the Suspense and
    error boundaries, through host callbacks, for the Search page.
 3. `switch` and `each`, and batching of reruns per action as the
    TypeScript runtime does.
-4. Delegated listeners, and `ui_runtime.ts` reduced to the host module.
-5. Bundle size and update latency, JavaScript against Wasm, in `.x/bench/`.
+4. Delegated listeners, and `ui_runtime.ts` reduced to the host module
+   once the Search page runs on this runtime.

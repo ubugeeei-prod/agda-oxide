@@ -2754,7 +2754,7 @@ let utf16 text =
   go 0;
   Buffer.contents out
 
-let encode m ~table_size ~elements ~start =
+let encode m ~names:with_names ~table_size ~elements ~start =
   let output = Buffer.create 4096 in
   Buffer.add_string output "\x00asm\x01\x00\x00\x00";
   let types = Buffer.create 256 in
@@ -2841,7 +2841,7 @@ let encode m ~table_size ~elements ~start =
     Hashtbl.fold (fun index text acc -> (index, text) :: acc) m.names []
     |> List.sort compare
   in
-  if names <> [] then (
+  if with_names && names <> [] then (
     let entries = Buffer.create 1024 in
     vector entries names (fun b (index, text) ->
         unsigned b index;
@@ -2854,7 +2854,7 @@ let encode m ~table_size ~elements ~start =
     section output 0 body);
   Buffer.contents output
 
-let emit ?(strings = Js_strings) ~exports program =
+let emit ?(strings = Js_strings) ?(names = false) ~exports program =
   try
     let definitions = Erase.definitions program in
     let found = scan definitions in
@@ -3077,8 +3077,8 @@ let emit ?(strings = Js_strings) ~exports program =
         Some index
     in
     let bytes =
-      encode m ~table_size:m.element_count ~elements:(List.rev m.elements)
-        ~start
+      encode m ~names ~table_size:m.element_count
+        ~elements:(List.rev m.elements) ~start
     in
     Ok
       {
