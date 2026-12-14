@@ -7372,7 +7372,7 @@ let () =
         ~matches:(function
           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
         (fun () -> ignore (choose true point)));
-  let projected_system st =
+  let partial_pair st =
     let add name primitive =
       Term.add_global st ~name ~type_:set ~type_value:set_value
         (Term.Primitive primitive)
@@ -7384,6 +7384,10 @@ let () =
     let neg = add "neg" (Term.Interval_negation names) in
     st.Term.faces <- { st.faces with union; endpoints = names };
     let mk, first, second = pair st ~irrelevant:false in
+    (names, union, neg, mk, first, second)
+  in
+  let projected_system st =
+    let names, union, neg, mk, first, second = partial_pair st in
     let binder = Term.explicit "o" in
     let side x y =
       Term.VLam
@@ -7524,6 +7528,192 @@ let () =
             ~matches:(function
               | Term.Resource_exhausted Term.Steps -> true | _ -> false)
             (fun () -> ignore (selected map value))));
+  let glue_field st names level map v =
+    match Unify.glue_field st names level map v with
+    | Null -> None
+    | This x -> Some x
+  in
+  let quoted_system st =
+    let names, union, neg, mk, first, second = partial_pair st in
+    let binder = Term.explicit "o" in
+    let branch (x, y) =
+      Term.Lam (binder, Term.App (Term.App (Term.Con mk, x), y))
+    in
+    let wall ?(extent = Term.Var 1) ?(proof = Term.erased) ?(swap = false) field
+        tail left right =
+      let call =
+        List.fold_left
+          (fun f x -> Term.App (f, x))
+          (Term.Def union)
+          [
+            Term.Def Term.erased;
+            Term.App (Term.Def neg, Term.Var 1);
+            extent;
+            set;
+            branch left;
+            branch right;
+            Term.Def proof;
+          ]
+      in
+      let projection = if field = 0 <> swap then first else second in
+      Term.VLam
+        ( binder,
+          {
+            Term.env = variable 2 :: tail;
+            body = Term.Proj (call, field, projection);
+          } )
+    in
+    (names, neg, mk, wall)
+  in
+  it
+    "should agree with ordinary substitution on both fields and both proof \
+     slots" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, _, _, wall = quoted_system st in
+        let proof = Term.VDef (Term.erased, []) in
+        let check left right point field expected =
+          let v = wall field [ variable 0; variable 1 ] left right in
+          let map = [ (2, point) ] in
+          let ordinary =
+            Eval.apply st (Unify.substitute_faces st names 3 map v) proof
+          in
+          assert_eq ~expected ordinary;
+          assert_eq ~expected:None (glue_field st names 3 map v);
+          Eval.with_record_lines st (fun () ->
+              Term.charge st 12_288;
+              assert_eq ~expected:(Some ordinary) (glue_field st names 3 map v))
+        in
+        let test = check (Term.Var 2, Term.Var 3) (Term.Var 4, Term.Var 2) in
+        test false 0 (Term.VDef (names.zero, []));
+        test false 1 (variable 0);
+        test true 0 (variable 1);
+        test true 1 (Term.VDef (names.one, []));
+        let evidence = (Term.Var 0, Term.Var 1) in
+        check evidence evidence false 0 proof;
+        check evidence evidence true 1 proof;
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should ignore only captures outside the selected field under binders"
+    (fun () ->
+      let st = Term.create () in
+      let names, _, _, wall = quoted_system st in
+      let meta = Term.fresh_meta st in
+      let tail =
+        [ Term.VFlex (meta, [ Term.EApp (variable 2) ]); variable 1 ]
+      in
+      let lam slot = Term.Lam (Term.explicit "x", Term.Var slot) in
+      let pair = (lam 5, lam 4) in
+      let select point field =
+        glue_field st names 3
+          [ (2, point) ]
+          (wall field tail pair (Term.Var 3, Term.Var 2))
+      in
+      Eval.with_record_lines st (fun () ->
+          Term.charge st 12_288;
+          (match select false 0 with
+          | Some f ->
+              assert_eq ~expected:(variable 1) (Eval.apply st f set_value)
+          | None -> fail "lost an independent field");
+          assert_eq ~expected:None (select false 1);
+          assert_eq ~expected:None (select true 0);
+          assert_eq ~expected:(Some (Term.VDef (names.one, []))) (select true 1);
+          let repeated =
+            wall 0
+              [ variable 2 ]
+              (Term.Var 3, Term.Var 2) (Term.Var 2, Term.Var 3)
+          in
+          assert_eq ~expected:None
+            (glue_field st names 3 [ (2, false) ] repeated);
+          let fallback =
+            Unify.substitute_faces st names 3 [ (2, false) ] repeated
+          in
+          assert_eq
+            ~expected:(Term.VDef (names.zero, []))
+            (Eval.apply st fallback (Term.VDef (Term.erased, []))));
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should still solve and reject different images on the active Glue face"
+    (fun () ->
+      let st = Term.create () in
+      let names, _, _, wall = quoted_system st in
+      let m = Term.fresh_meta st in
+      let lit n = Term.Lit (Term.Nat n) in
+      let args inactive active result =
+        let at field =
+          wall field [] (lit inactive, lit inactive) (active, result)
+        in
+        Term.spine_of
+          [
+            Term.zero_level; Term.zero_level; set_value; variable 2; at 0; at 1;
+          ]
+      in
+      let compare left right =
+        Eval.with_record_lines st (fun () ->
+            Term.charge st 12_288;
+            Unify.unify_glue st Solve 3 names left right)
+      in
+      let left = args 0 (Term.Meta m) (lit 8) in
+      compare left (args 1 (lit 4) (lit 8));
+      assert_eq ~expected:(Term.VLit (Term.Nat 4))
+        (Eval.force st (Term.VFlex (m, [])));
+      assert_eq ~expected:[] (Term.postponed st);
+      equal_int ~expected:0 (Term.depth st);
+      mismatch (fun () -> compare left (args 0 (lit 4) (lit 9))));
+  it "should decline a changed split, projection or hidden primitive" (fun () ->
+      let st = Term.create () in
+      let names, neg, mk, wall = quoted_system st in
+      let pair = (Term.Var 2, Term.Var 3) in
+      let v = wall 0 [ variable 1 ] pair pair in
+      Eval.with_record_lines st (fun () ->
+          Term.charge st 12_288;
+          let get map v = glue_field st names 3 map v in
+          let miss v = assert_eq ~expected:None (get [ (2, true) ] v) in
+          assert_eq ~expected:None (get [ (2, true); (1, false) ] v);
+          assert_eq ~expected:None (get [ (1, true) ] v);
+          miss (wall ~extent:(Term.Var 2) 0 [ variable 1 ] pair pair);
+          miss (wall ~proof:names.one 0 [ variable 1 ] pair pair);
+          miss (wall ~swap:true 0 [ variable 1 ] pair pair);
+          List.iter
+            (fun id ->
+              let head = Term.global st id in
+              head.sealed <- true;
+              miss v;
+              head.sealed <- false)
+            [ st.faces.union; neg; mk; (Term.constructor_info st mk).datatype ];
+          st.call_inference <- Term.Lossy;
+          miss v;
+          st.call_inference <- Term.Unique;
+          assert_eq
+            ~expected:(Some (Term.VDef (names.one, [])))
+            (get [ (2, true) ] v);
+          Unify.set_solution st (Term.fresh_meta st) set_value;
+          miss v));
+  it "should bound the slot and syntax walks and charge every checked cell"
+    (fun () ->
+      let st = Term.create () in
+      let names, _, _, wall = quoted_system st in
+      let limit = min 48 (Sys.int_size - 1) in
+      let pair = (Term.Var 2, Term.Var 2) in
+      let get tail p = glue_field st names 3 [ (2, true) ] (wall 0 tail p p) in
+      let rec deep n =
+        if n = 0 then Term.Var 2 else Term.Lam (Term.explicit "x", deep (n - 1))
+      in
+      Eval.with_record_lines st (fun () ->
+          Term.charge st 12_288;
+          assert_eq ~expected:None (get [ variable 2 ] (deep 64, Term.Var 2));
+          let tail = List.init (limit - 1) (fun _ -> variable 0) in
+          assert_eq ~expected:None (get (variable 1 :: tail) pair);
+          let before = Term.remaining_steps st in
+          assert_eq ~expected:(Some (Term.VDef (names.one, []))) (get tail pair);
+          equal_int ~expected:(limit + 1) (before - Term.remaining_steps st);
+          Term.charge st (Term.remaining_steps st - limit);
+          raises ~expected:"step budget"
+            ~matches:(function
+              | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+            (fun () -> ignore (get tail pair))));
   it "should share readback only between sibling faces with unchanged solutions"
     (fun () ->
       let run eval_mode solve =

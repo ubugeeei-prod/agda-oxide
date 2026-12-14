@@ -1284,6 +1284,110 @@ let projected_face st names level map value =
 let expensive_face st =
   st.Term.scope.opening_at >= 0 && st.fuel <= st.scope.capture_after - 8192
 
+(* A quoted Glue side can expose the entire split as syntax. A literal
+   pair needs only the field under observation. Keep this rule local to
+   checked, visible record constructors and their declared projections. *)
+let pair_component st field projection = function
+  | Term.Lam (_, Term.App (Term.App (Term.Con mk, first), second))
+    when (field = 0 || field = 1)
+         && mk >= 0 && mk < st.Term.global_count && mk <> st.nat_suc
+         && not st.globals.(mk).sealed -> (
+      match st.globals.(mk).definition with
+      | Term.Constructor { Term.datatype; fields = 2; _ } -> (
+          let owner = Term.global st datatype in
+          match owner.definition with
+          | Term.Datatype info
+            when (not owner.sealed) && info.record && info.defined
+                 && Array.length info.projections = 2
+                 && info.projections.(field) = projection
+                 && not (Term.irrelevant_field info field) ->
+              This (if field = 0 then first else second)
+          | _ -> Null)
+      | _ -> Null)
+  | _ -> Null
+
+(* The first capture is i. Check the exact (~ i, i) prefix and the
+   interval kit before choosing a branch at the assigned endpoint. *)
+let complementary_faces st names = function
+  | Term.App
+      ( Term.App
+          ( Term.App (Term.Def union, Term.Def level),
+            Term.App (Term.Def neg, Term.Var 1) ),
+        Term.Var 1 )
+    when level = Term.erased
+         && union = st.Term.faces.union
+         && union >= 0 && union < st.global_count && neg >= 0
+         && neg < st.global_count -> (
+      let head = st.globals.(union) and inverse = st.globals.(neg) in
+      (not (head.sealed || inverse.sealed))
+      &&
+      match (head.definition, inverse.definition) with
+      | ( Term.Primitive (Term.Partial_union u),
+          Term.Primitive (Term.Interval_negation n) ) ->
+          u = names && n = names && names.zero >= 0
+          && names.zero < st.global_count
+          && names.one >= 0
+          && names.one < st.global_count
+          && st.globals.(names.zero).definition
+             = Term.Primitive Term.Interval_zero
+          && st.globals.(names.one).definition
+             = Term.Primitive Term.Interval_one
+      | _ -> false)
+  | _ -> false
+
+(* Slot zero will be replaced. Mark any other slot that might contain
+   the assigned variable. Only inspect the selected syntax when at
+   least one such slot exists. A mask overflow keeps the ordinary walk.
+   Return the number of cells to charge, or zero on a miss. *)
+let rec face_slots variable term index uncertain = function
+  | [] ->
+      if uncertain = 0 || Eval.term_slots 2 term land uncertain = 0 then index
+      else 0
+  | _ when index >= 48 || index >= Sys.int_size - 1 -> 0
+  | Term.VRigid (i, []) :: tail when i <> variable ->
+      face_slots variable term (index + 1) uncertain tail
+  | Term.VDef (_, []) :: tail ->
+      face_slots variable term (index + 1) uncertain tail
+  | _ :: tail ->
+      face_slots variable term (index + 1) (uncertain lor (1 lsl index)) tail
+
+let glue_field st names level map value =
+  match (map, value) with
+  | ( [ (variable, point) ],
+      Term.VLam
+        ( _,
+          {
+            Term.env = Term.VRigid (k, []) :: tail;
+            body =
+              Term.Proj
+                ( Term.App
+                    ( Term.App (Term.App (Term.App (faces, _), left), right),
+                      Term.Def proof ),
+                  field,
+                  projection );
+          } ) )
+    when k = variable && k >= 0 && k < level && proof = Term.erased
+         && st.Term.call_inference = Term.Unique
+         && expensive_face st && Eval.can_reuse_opening st
+         && complementary_faces st names faces -> (
+      match
+        pair_component st field projection (if point then right else left)
+      with
+      | Null -> Null
+      | This term ->
+          let cells = face_slots variable term 1 0 tail in
+          if cells = 0 then Null
+          else (
+            Term.charge st (cells + 1);
+            let endpoint =
+              Term.VDef ((if point then names.one else names.zero), [])
+            in
+            let evidence = Term.VDef (Term.erased, []) in
+            (* The branch proof and the outer proof precede the captures. *)
+            This (Eval.eval st (evidence :: evidence :: endpoint :: tail) term))
+      )
+  | _ -> Null
+
 (* Share the full readback across sibling maps, still evaluating it
    separately in each environment. Between maps a successful solve
    increments [solved]. A failed trial restores both solutions and count.
@@ -2995,9 +3099,12 @@ and unify_glue st (mode @ local) level names left right =
             | [] -> ()
             | map :: rest ->
                 let at value =
-                  Eval.apply st
-                    (substitute_faces st names level map value)
-                    (Term.VDef (Term.erased, []))
+                  match glue_field st names level map value with
+                  | This result -> result
+                  | Null ->
+                      Eval.apply st
+                        (substitute_faces st names level map value)
+                        (Term.VDef (Term.erased, []))
                 in
                 unify st mode level (at side) (at side');
                 unify st mode level (at equiv) (at equiv');
