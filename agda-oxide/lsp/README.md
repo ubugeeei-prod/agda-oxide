@@ -86,8 +86,13 @@ resolution in the current check has: `namespace`, `type` for a datatype,
 `function`, `property` for a field, `variable`, `postulate`, `primitive`,
 `sort`, or `macro`, with the `declaration` modifier at its own declaration
 and `defaultLibrary` when an embedded builtin module or the kernel declares
-it. A name that did not resolve, for example after the first error, has no
-token. Positions are UTF-16 units; a token spanning lines is split at each
+it. A check that stops at an error resolves nothing after it, so past the
+last resolved byte two sources keep the document colored. The classes of the
+document's previous semantic tokens survive where its bytes survive, in the
+common prefix and suffix of the two revisions, shifted in the suffix. A name
+that is still unclassified takes the role its spelling has elsewhere in the
+document when that is one role of a definition; a variable's spelling lends
+none. Closing the document forgets its classes. Positions are UTF-16 units; a token spanning lines is split at each
 line break; at most 262,144 tokens are sent. The legend is advertised with
 the capability, and `/delta` and `/range` are not implemented. The
 classification reads the recorded resolutions without printing any type.

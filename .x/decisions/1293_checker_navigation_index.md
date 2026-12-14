@@ -91,8 +91,12 @@ where one fits (`namespace`, `type`, `struct`, `enumMember`, `function`,
 an added type ignore it.
 
 The playground shows the lexical grammar until the checker has indexed the
-current revision. Names that were not resolved, such as those after the
-first error, keep the ink. The grammar does not guess kinds from spellings:
+current revision. After a check's first error nothing more resolves, so the
+server colors names past the last resolved byte from the previous revision's
+classes where the bytes are unchanged, and otherwise by the role their
+spelling has elsewhere in the document when that role is unique and not a
+variable's. Agda's own mode keeps its previous highlighting after an error
+in the same spirit. A name with neither keeps the ink. The grammar does not guess kinds from spellings:
 in Agda a capitalised name need not be a type, and `refl` need not be a
 constructor. Only the universe names keep a lexical guess, which the
 semantic tokens correct.

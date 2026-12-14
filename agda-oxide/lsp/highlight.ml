@@ -99,7 +99,91 @@ let checked = function
 (* Each token's role, in source order: a resolved name takes the checker's
    kind; another token keeps what lexing says. A qualified name lends its
    kind to every name token within it. *)
+(* A check that stops at an error resolves nothing after it. Two sources
+   keep the rest of the document colored there, past the frontier: the last
+   resolved byte of the current check.
+
+   The previous revision's classes survive where its bytes survive: in the
+   common prefix and common suffix of the two sources, shifted by the size
+   difference in the suffix. Only classes past the frontier are carried, and
+   never over a current one.
+
+   A name that is still unclassified takes the role its spelling has
+   everywhere else in the document, when that is one global role. A
+   variable's spelling never lends its role. *)
+let frontier (highlights : Navigation.highlight list) =
+  List.fold_left
+    (fun last (highlight : Navigation.highlight) ->
+      max last (highlight.offset + highlight.width))
+    0 highlights
+
+let carry ~previous:(old_source, old_highlights) ~source
+    (highlights : Navigation.highlight list) =
+  let old_bytes = Source.bytes old_source and bytes = Source.bytes source in
+  let old_length = String.length old_bytes and length = String.length bytes in
+  let limit = min old_length length in
+  let rec prefix index =
+    if index < limit && old_bytes.[index] = bytes.[index] then prefix (index + 1)
+    else index
+  in
+  let prefix = prefix 0 in
+  let rec suffix count =
+    if
+      count < limit - prefix
+      && old_bytes.[old_length - 1 - count] = bytes.[length - 1 - count]
+    then suffix (count + 1)
+    else count
+  in
+  let suffix = suffix 0 in
+  let shift = length - old_length in
+  let edge = frontier highlights in
+  let moved (highlight : Navigation.highlight) =
+    let stop = highlight.offset + highlight.width in
+    if stop <= prefix then Some highlight
+    else if highlight.offset >= old_length - suffix then
+      Some { highlight with offset = highlight.offset + shift }
+    else None
+  in
+  let carried =
+    List.filter_map
+      (fun highlight ->
+        match moved highlight with
+        | Some (highlight : Navigation.highlight) when highlight.offset >= edge
+          ->
+            Some { highlight with declaration = false }
+        | Some _ | None -> None)
+      old_highlights
+  in
+  List.sort
+    (fun (left : Navigation.highlight) right ->
+      Int.compare left.offset right.offset)
+    (highlights @ carried)
+
+let spelling_roles tokens (highlights : Navigation.highlight list) =
+  let roles = Hashtbl.create 64 and variables = Hashtbl.create 64 in
+  let source = Source.bytes (Lex.source tokens) in
+  List.iter
+    (fun (highlight : Navigation.highlight) ->
+      if highlight.offset + highlight.width <= String.length source then
+        let spelling = String.sub source highlight.offset highlight.width in
+        match highlight.role with
+        | Navigation.Variable | Navigation.Generalizable | Navigation.Literal
+        | Navigation.Module ->
+            Hashtbl.replace variables spelling ()
+        | role -> (
+            match Hashtbl.find_opt roles spelling with
+            | None ->
+                Hashtbl.replace roles spelling (Some (role, highlight.library))
+            | Some (Some (known, _)) when known = role -> ()
+            | Some _ -> Hashtbl.replace roles spelling None))
+    highlights;
+  fun spelling ->
+    if Hashtbl.mem variables spelling then None
+    else Option.join (Hashtbl.find_opt roles spelling)
+
 let classify tokens (highlights : Navigation.highlight list) =
+  let edge = frontier highlights in
+  let spelled = spelling_roles tokens highlights in
   let count = Lex.count tokens in
   let rec walk token highlights roles =
     if token >= count then List.rev roles
@@ -129,6 +213,17 @@ let classify tokens (highlights : Navigation.highlight list) =
                 (role, modifiers))
               (checked highlight.role)
         | _ -> None
+      in
+      let semantic =
+        match semantic with
+        | None when position.#kind = Lex.Name && start >= edge ->
+            Option.bind
+              (spelled (Lex.text tokens token))
+              (fun (role, from_library) ->
+                Option.map
+                  (fun role -> (role, if from_library then library else 0))
+                  (checked role))
+        | _ -> semantic
       in
       let role =
         match semantic with
@@ -188,11 +283,20 @@ let encode positions classified =
     classified;
   (List.rev !data, !emitted >= max_tokens)
 
-let tokens document highlights =
+(* The tokens of a document, and the classes to carry into its next
+   revision. *)
+let tokens ?previous document highlights =
+  let source = Workspace.source document in
+  let highlights =
+    match previous with
+    | Some previous -> carry ~previous ~source highlights
+    | None -> highlights
+  in
   match Workspace.tokens document with
-  | Error _ -> Wire.object_ [ ("data", Json.array []) ]
+  | Error _ -> (Wire.object_ [ ("data", Json.array []) ], (source, highlights))
   | Ok tokens ->
       let data, _ =
         encode (Workspace.positions document) (classify tokens highlights)
       in
-      Wire.object_ [ ("data", Json.array (List.map Json.int data)) ]
+      ( Wire.object_ [ ("data", Json.array (List.map Json.int data)) ],
+        (source, highlights) )

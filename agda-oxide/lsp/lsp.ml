@@ -7,6 +7,9 @@ type t = {
   mutable phase : phase;
   mutable proof_actions : bool;
   mutable watch_registration : watch_registration;
+  (* By open document, the classes of its last semantic tokens, carried into
+     the next revision where its check stops early. Closing forgets them. *)
+  highlighted : (string, Source.t * Navigation.highlight list) Hashtbl.t;
 }
 
 type files = Sync.files = {
@@ -27,6 +30,7 @@ let create ?workspace () =
     phase = Created;
     proof_actions = false;
     watch_registration = Inactive;
+    highlighted = Hashtbl.create 8;
   }
 
 let supports_proof_actions capabilities =
@@ -237,8 +241,9 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
       Sync.did_open session.sync files (Sync.parse_open (Wire.params request))
   | Change -> Sync.did_change session.sync files (Wire.params request)
   | Close ->
-      Sync.did_close session.sync files
-        (open_document session (Wire.params request))
+      let document = open_document session (Wire.params request) in
+      Hashtbl.remove session.highlighted (Workspace.uri document);
+      Sync.did_close session.sync files document
   | Watched_files ->
       Sync.did_change_watched_files session.sync files (Wire.params request)
   | Shutdown_request when not notification ->
@@ -271,10 +276,16 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
          else Navigate.definition session.workspace index document value)
   | Semantic_tokens when not notification ->
       let document = open_document session (Wire.params request) in
-      reply
-        (Navigate.Highlight.tokens document
-           (Check.navigation_highlights
-              (Sync.resolutions session.sync files document)))
+      let uri = Workspace.uri document in
+      let tokens, classes =
+        Navigate.Highlight.tokens
+          ?previous:(Hashtbl.find_opt session.highlighted uri)
+          document
+          (Check.navigation_highlights
+             (Sync.resolutions session.sync files document))
+      in
+      Hashtbl.replace session.highlighted uri classes;
+      reply tokens
   | Virtual_document when not notification ->
       reply (Navigate.virtual_document (Wire.params request))
   | Initialize -> reject (-32600) "server is already initialized"

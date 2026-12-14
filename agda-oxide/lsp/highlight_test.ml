@@ -56,8 +56,7 @@ let () =
     | _ -> fail "expected an array"
   in
   (* Decoded tokens: line, character, length, type, and modifier names. *)
-  let tokens text =
-    let session, capabilities = session text in
+  let request session capabilities =
     let legend = field (field capabilities "semanticTokensProvider") "legend" in
     let types = Array.of_list (strings (field legend "tokenTypes")) in
     let modifiers = Array.of_list (strings (field legend "tokenModifiers")) in
@@ -90,6 +89,24 @@ let () =
       | _ -> fail "token data is not a multiple of five"
     in
     decode 0 0 data
+  in
+  let tokens text =
+    let session, capabilities = session text in
+    request session capabilities
+  in
+  let replace session version text =
+    ignore
+      (Lsp.handle session
+         (Json_rpc.notification ~method_:"textDocument/didChange"
+            (object_
+               [
+                 ( "textDocument",
+                   object_
+                     [ ("uri", Json.string uri); ("version", Json.int version) ]
+                 );
+                 ( "contentChanges",
+                   Json.array [ object_ [ ("text", Json.string text) ] ] );
+               ])))
   in
   let role_at decoded line character =
     match
@@ -203,4 +220,40 @@ let () =
       assert_eq ~expected:(Some ("number", [])) (at 1 4);
       assert_eq ~expected:(Some ("string", [])) (at 1 8);
       assert_eq ~expected:(Some ("comment", [])) (at 1 16);
-      assert_eq ~expected:(Some ("operator", [])) (at 0 2))
+      assert_eq ~expected:(Some ("operator", [])) (at 0 2));
+  it "should color names after the first error by their spelling" (fun () ->
+      let decoded =
+        tokens
+          "open import Agda.Builtin.Nat\n\
+           two : Nat\n\
+           two = suc (suc zero)\n\
+           bad : Nat\n\
+           bad = Set\n\
+           three : Nat\n\
+           three = suc two\n"
+      in
+      let at = role_at decoded in
+      assert_eq ~expected:(Some ("enumMember", [ "defaultLibrary" ])) (at 6 8);
+      assert_eq ~expected:(Some ("type", [ "defaultLibrary" ])) (at 5 8);
+      assert_eq ~expected:(Some ("function", [])) (at 6 12);
+      (* [three] never resolved anywhere, so it keeps the ink. *)
+      assert_eq ~expected:None (at 5 0));
+  it "should carry the previous revision's classes past a new early error"
+    (fun () ->
+      let text =
+        "open import Agda.Builtin.Nat\n\
+         one : Nat\n\
+         one = suc zero\n\
+         later : Nat\n\
+         later = one\n"
+      in
+      let session, capabilities = session text in
+      let before = request session capabilities in
+      assert_eq
+        ~expected:(Some ("function", [ "declaration" ]))
+        (role_at before 3 0);
+      replace session 2 ("bad : Nat\nbad = Set\n" ^ text);
+      let after = request session capabilities in
+      (* The same declaration, two lines down, after the new error. *)
+      assert_eq ~expected:(Some ("function", [])) (role_at after 5 0);
+      assert_eq ~expected:(Some ("function", [])) (role_at after 6 8))
