@@ -59,7 +59,7 @@ goal budgets are shared across files; `--max-search` controls search work. This
 is not yet general application, equality, or metavariable proof search.
 
 `ag2o run FILE` checks one file or `-` and executes the top-level `main` in
-the [supported Bool and Nat subset](../jit/README.md). It prints `true`,
+the [supported Bool and Nat subset](../semantics/jit/runtime/README.md). It prints `true`,
 `false`, or a decimal natural followed by a newline. Every successful value
 returns status 0. Use `ag2o run --arg false FILE` or `--arg true` to specialize a unary Boolean main, including supported Boolean-indexed result types. For a successor-indexed Nat vector projection, pass the nonempty input with `--vector 7,8,9`.
 
@@ -69,12 +69,12 @@ returns status 0. Use `ag2o run --arg false FILE` or `--arg true` to specialize 
 nonnegative decimal machine integers in at most 81,920 bytes. This mode
 excludes `--arg` and `--vector`. An overflow rejects the whole batch.
 Each input allows up to 4,096 steps shared by
-[tail calls](../jit/README.md#runtime-tail-calls),
-[primitive recursion](../jit/README.md#primitive-recursion) and
-[recurrences using two preceding answers](../jit/README.md#two-preceding-answers).
+[tail calls](../semantics/jit/runtime/README.md#runtime-tail-calls),
+[primitive recursion](../semantics/jit/runtime/README.md#primitive-recursion) and
+[recurrences using two preceding answers](../semantics/jit/runtime/README.md#two-preceding-answers).
 For example, direct Fibonacci takes 89 steps at input 90.
 Exceeding that budget returns status 3 without partial output.
-See [supported expressions and fallback](../jit/README.md#compiling-a-natural-function-at-runtime).
+See [supported expressions and fallback](../semantics/jit/runtime/README.md#compiling-a-natural-function-at-runtime).
 
 `ag2o check --rewriting FILE` enables rewriting by default in the input and
 its imports. A module can opt out with `{-# OPTIONS --no-rewriting #-}`.

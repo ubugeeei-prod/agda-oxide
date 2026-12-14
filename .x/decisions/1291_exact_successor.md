@@ -1,7 +1,7 @@
 # Read the successor of a matched predecessor without a check
 
 Primitive recursion often uses the matched value again, as in
-`f (suc k) = suc k * f k`. The [unary compiler](../../agda-oxide/jit/nat_jit.ml)
+`f (suc k) = suc k * f k`. The [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml)
 lowered each `suc k` as a checked addition. Both backends then compared
 the sum with the natural limit on every loop step, although the value
 already existed and fit.
@@ -23,7 +23,7 @@ failure flag. Selected results and failures are therefore unchanged.
 
 ## Evidence and scope
 
-[ExactSuccessor](../../agda-oxide/jit/nat_jit.agda) shows that the
+[ExactSuccessor](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) shows that the
 checked successor of the predecessor of a scrutinee within the limit
 cannot fail, and that the same holds for `suc k` and `suc (suc k)`
 under the live index bounds. It reuses the existing `LiveIndex`
@@ -33,7 +33,7 @@ Agda 2.8.0 accepted the file with `--safe --without-K --no-libraries
 definitions. Weakening any of the three premises by one successor
 broke a proof in a separate copy.
 
-[Backend tests](../../agda-oxide/jit/nat_jit_test.ml) compare a direct
+[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) compare a direct
 successor, factorial and a two-seed step with equivalent checked
 additions in both evaluators, including the boundary at the largest
 natural and factorial overflow at 21. Native code must be strictly

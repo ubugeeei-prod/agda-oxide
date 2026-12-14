@@ -1,6 +1,6 @@
 # Inductive data in native code
 
-The [unary compiler](../../agda-oxide/jit/nat_jit.ml) represents naturals,
+The [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml) represents naturals,
 Booleans and [small records](1322_small_records.md) as machine words. Lists,
 trees and user data with several constructors and recursive fields have no
 bounded size, so native code needs a heap. This record fixes the layout,

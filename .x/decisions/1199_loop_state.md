@@ -15,7 +15,7 @@ primitive loops. Larger tuples still use the general array copy.
 A four-field rotation test checks simultaneous updates and an
 overflow in an unselected step on both evaluators.
 
-[The Agda law](../../agda-oxide/jit/nat_jit.agda) `single-split-preserves`
+[The Agda law](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) `single-split-preserves`
 shows equality of the two abstract loop observations for every
 budget, including a failed final step. The correspondence to the
 machine masks remains a separate obligation.

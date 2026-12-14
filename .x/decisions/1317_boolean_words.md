@@ -1,6 +1,6 @@
 # Represent Booleans as words in natural functions
 
-The [unary compiler](../../agda-oxide/jit/nat_jit.ml) handles one data
+The [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml) handles one data
 type, the builtin natural numbers. Programs that test a natural, such as
 `pick (n < 10) (n * n) (n + 1)`, need Booleans as well. The roadmap asks
 for a runtime representation before general data. Booleans are the
@@ -50,12 +50,12 @@ any other.
 
 ## Evidence
 
-[BooleanWords](../../agda-oxide/jit/nat_jit.agda) shows that a split and
+[BooleanWords](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) shows that a split and
 a register merge on the word of a Boolean take the arm the source takes,
 and that a Boolean word passes every range check. It assumes the word
 comparison instructions. Agda 2.8.0 with safe double checking and all
 four Ag2O evaluators checked 690 definitions.
-[Backend tests](../../agda-oxide/jit/nat_jit_test.ml) cover comparisons,
+[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) cover comparisons,
 Boolean helpers and constants, a fold calling a Boolean helper and a
 tail loop carrying a Boolean, in both evaluators. A
 [command test](../../agda-oxide/bin/agx_test.ml) compares `ag2o run`, a

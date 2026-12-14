@@ -21,7 +21,7 @@ Their sum fits in I64. Check products with an unsigned high-half multiply
 and a separate unsigned comparison of the low half with max_int. Truncate
 subtraction at zero. OR all failure bits together, including unused
 intermediates, then force the result to −1 on failure. The [Agda
-model](../../agda-oxide/jit/nat_jit.agda) proves equivalence between
+model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves equivalence between
 this accumulated flag and early exit for an arbitrary trace of guard
 outcomes. Agda 2.8.0 with double checking and ag2o in safe mode both
 checked it. Instruction selection, inputs to those guards, foreign calls

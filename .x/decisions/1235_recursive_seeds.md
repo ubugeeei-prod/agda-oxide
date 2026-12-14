@@ -15,7 +15,7 @@ can read the previous answer. A recursive call inside an iteration
 would need to resume a running loop and remains unsupported.
 The Cranelift bridge and both execution engines are unchanged.
 
-The [model](../../agda-oxide/jit/nat_jit.agda) relates a metered fold
+The [model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) relates a metered fold
 to the countdown evaluator. It proves that a failed seed stops execution,
 that an inactive arm skips both stages and that a successful run spends
 the helper's cost plus the number of iterations. Agda 2.8.0 with double

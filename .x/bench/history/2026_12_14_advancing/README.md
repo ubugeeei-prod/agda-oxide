@@ -26,7 +26,7 @@ The fixed control costs 184 more OCaml bytes per preparation. Its
 changing form has a 200-byte native body and ran more slowly than
 the fixed form on the native backend. The portable run was faster.
 
-The [CLI example](../../../../agda-oxide/jit/README.md#advancing-parameters)
+The [CLI example](../../../../agda-oxide/semantics/jit/runtime/README.md#advancing-parameters)
 starts at 3. Agda 2.8.0 double-checked nine concrete equations.
 The JIT and executable match (n + 1)(n + 6)/2 for n from 0 through
 4,096. A mixed batch containing 4,097 fails without partial output.

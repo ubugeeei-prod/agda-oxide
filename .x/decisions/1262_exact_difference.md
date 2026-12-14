@@ -10,7 +10,7 @@ since the entry can be zero.
 An [advancing argument](1256_advancing.md) has a second exact difference.
 For a valid terminal sum `a + n` and a live step `k < n`, the reconstructed
 argument `a + n − (k + 1)` is nonnegative. See `Reversed.recover` and
-`Reversed.split` in the [model](../../agda-oxide/jit/nat_jit.agda).
+`Reversed.split` in the [model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda).
 The existing terminal overflow check still runs before the seed.
 
 Cranelift can emit both arms even when one is dead. A plain I64
@@ -21,7 +21,7 @@ internal operations in those scopes. Never infer it from the spelling
 of a user subtraction. The arithmetic model does not prove correctness
 of the native branch selection.
 
-The [regression](../../agda-oxide/jit/nat_jit_test.ml) passes a truncated
+The [regression](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) passes a truncated
 source difference on a reconstructed argument to a second recursive
 function. This checks both kinds of subtraction in one loop. Input 94
 spends 4,010 steps. Input 95 would need 4,100. JIT and linked AOT agree

@@ -57,7 +57,7 @@ do not establish an improvement.
 
 ## Linked executable
 
-Build the [runtime series](../../../../agda-oxide/jit/README.md#advancing-parameters)
+Build the [runtime series](../../../../agda-oxide/semantics/jit/runtime/README.md#advancing-parameters)
 with `main n = series 2 n n` using `ag2o build --nat -o series runtime.agda`
 before and after the same code generation change. Pass a single
 comma-separated argument containing 0 through 4,095 in order. Every

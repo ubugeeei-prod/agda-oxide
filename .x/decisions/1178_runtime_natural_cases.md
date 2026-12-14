@@ -27,7 +27,7 @@ so that an earlier overflow cannot disappear. A failure confined
 to the other arm cannot affect the selected result. This strategy
 would need reconsideration for trapping instructions or effects.
 
-The [Agda model](../../agda-oxide/jit/nat_jit.agda) proves that
+The [Agda model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves that
 selecting both fields of the collected traces produces the outcome
 of running the chosen trace with the correct predecessor and incoming
 flag. Agda 2.8.0 with double checking and ag2o in safe mode checked

@@ -24,7 +24,7 @@
 
 (install
  (section share)
- (files ../../LICENSE))
+ (files ../../../../LICENSE))
 
 (test
  (name nonempty_test)

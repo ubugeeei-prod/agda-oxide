@@ -9,9 +9,9 @@ for individual components. End-to-end verification is still open.
 
 The [AOT compiler](agda-oxide/aot/README.md) uses [Cranelift](lib/cranelift/README.md)
 to build closed programs with natural recursion and standalone `Nat → Nat`
-functions with `ag2o build --nat -o app file.agda`. [RuntimeJIT](agda-oxide/jit/README.md)
+functions with `ag2o build --nat -o app file.agda`. [RuntimeJIT](agda-oxide/semantics/jit/runtime/README.md)
 runs checked programs with pattern matching and bounded recursion, including
-[direct Fibonacci](agda-oxide/jit/README.md#two-preceding-answers).
+[direct Fibonacci](agda-oxide/semantics/jit/runtime/README.md#two-preceding-answers).
 Run a batch with `ag2o run --nat 0,2,7 file.agda`.
 [EvalJIT](agda-oxide/README.md#evaljit-and-runtimejit) targets evaluation inside
 the type checker, including [Boolean type families](agda-oxide/semantics/core/README.md#evaluator-modes).

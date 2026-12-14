@@ -7,7 +7,7 @@ step and original binder at every recursive occurrence. Reject reversed
 subtraction, a changing step or an update using the predecessor.
 The same step can increase one argument and decrease another.
 
-The [lowering](../../agda-oxide/jit/nat_jit.ml) processes a fold of
+The [lowering](../../agda-oxide/semantics/jit/runtime/nat_jit.ml) processes a fold of
 length n from the seed back toward its caller. The seed sees a ∸ d·n.
 With k results already computed and t = n − k calls remaining, a live
 iteration sees a ∸ d·(t − 1). Recover it from the original register.
@@ -23,7 +23,7 @@ increasing distances still reject overflow. The descending distance is
 total, so a skipped branch can compute it without consuming fuel or
 setting an error flag.
 
-[Decreasing](../../agda-oxide/jit/nat_jit.agda) proves reconstruction
+[Decreasing](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves reconstruction
 for any cap covering a, restoration at each selected iteration, agreement
 with the source recurrence given sufficient fuel and the step count on
 success. The model assumes the slot mapping and arithmetic operations.

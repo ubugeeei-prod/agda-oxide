@@ -22,7 +22,7 @@ unchanged. Return the original error if the loop failed or requested
 a repeat without fuel. On success, bind the answer and run the remaining
 instructions once. The portable evaluator makes the same decision.
 
-The [Agda model](../../agda-oxide/jit/nat_jit.agda) composes dispatch
+The [Agda model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) composes dispatch
 with the existing tail and primitive recursion laws, assuming the
 supplied trace for the rest of the entry. It does not prove the
 instruction reader or machine code correct. The Rust tests alter the

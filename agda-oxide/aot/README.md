@@ -5,7 +5,7 @@ function that returns an I64. `ag2o build -o OUTPUT` links that object with the
 CLI's C wrapper. `ag2o dump clif` prints the verified Cranelift functions.
 
 [Scalar](../semantics/scalar/scalar.mli) shares builtin and layout checks
-with the [JIT](../jit/README.md). AOT emits I64 arithmetic, forward branches,
+with the [JIT](../semantics/jit/runtime/README.md). AOT emits I64 arithmetic, forward branches,
 merge blocks and direct calls within 8,192 builder words per CLI entry.
 
 ## Runtime natural inputs
@@ -39,25 +39,25 @@ intermediate returns −1. A `Nat → Bool` main returns 1 for `true` and
 0 for `false`, and its linked executable prints those literals. A main
 that allocates exports `int64_t agx_entry_data(int64_t n, uint8_t *arena)`
 instead. The caller passes an 8-byte aligned arena of the size given to
-`--arena-bytes`, 1 MiB by default, and −3 reports that it ran out. The [JIT](../jit/README.md#compiling-a-natural-function-at-runtime)
+`--arena-bytes`, 1 MiB by default, and −3 reports that it ran out. The [JIT](../semantics/jit/runtime/README.md#compiling-a-natural-function-at-runtime)
 and unary AOT entry share the same lowering, including nested cases,
-[division](../jit/README.md#division)
-and [recurrences using one or both preceding results](../jit/README.md#two-preceding-answers).
+[division](../semantics/jit/runtime/README.md#division)
+and [recurrences using one or both preceding results](../semantics/jit/runtime/README.md#two-preceding-answers).
 A step from `k + 2` to `k` evaluates just the even or odd chain.
 With no other calls, 8,193 succeeds within the budget and 8,194 exceeds it.
 Exceeding the per-input recursion limit returns −2. See the
-[Fibonacci](../jit/README.md#runtime-tail-calls),
-[factorial](../jit/README.md#primitive-recursion) and
-[power](../jit/README.md#fixed-parameters) examples. The entry can also
-[use a recursive result](../jit/README.md#using-a-recursive-result) in
-further arithmetic or [combine up to eight recursive calls](../jit/README.md#combining-recursive-calls).
+[Fibonacci](../semantics/jit/runtime/README.md#runtime-tail-calls),
+[factorial](../semantics/jit/runtime/README.md#primitive-recursion) and
+[power](../semantics/jit/runtime/README.md#fixed-parameters) examples. The entry can also
+[use a recursive result](../semantics/jit/runtime/README.md#using-a-recursive-result) in
+further arithmetic or [combine up to eight recursive calls](../semantics/jit/runtime/README.md#combining-recursive-calls).
 Calls share one budget of 4,096 steps per input. In a
-[case split](../jit/README.md#choosing-a-recursive-call) only the
+[case split](../semantics/jit/runtime/README.md#choosing-a-recursive-call) only the
 selected arm can consume steps or report overflow.
-A helper may [increase or decrease parameters by constant or runtime steps](../jit/README.md#advancing-parameters) while the input decreases.
-It can also [compute the initial value](../jit/README.md#computing-a-recursive-initial-value)
-of a primitive recursion or [run on each iteration](../jit/README.md#calling-a-helper-on-each-iteration).
-A helper with one base case may [return a small record](../jit/README.md#small-records)
+A helper may [increase or decrease parameters by constant or runtime steps](../semantics/jit/runtime/README.md#advancing-parameters) while the input decreases.
+It can also [compute the initial value](../semantics/jit/runtime/README.md#computing-a-recursive-initial-value)
+of a primitive recursion or [run on each iteration](../semantics/jit/runtime/README.md#calling-a-helper-on-each-iteration).
+A helper with one base case may [return a small record](../semantics/jit/runtime/README.md#small-records)
 while the entry keeps its scalar ABI.
 Use `ag2o dump clif --nat cases.agda` to inspect the verified unary function.
 

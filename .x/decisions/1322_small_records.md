@@ -1,7 +1,7 @@
 # Lower small records to tuples of words
 
 After naturals and [Booleans](1317_boolean_words.md), the next data
-shape for the [unary compiler](../../agda-oxide/jit/nat_jit.ml) is a
+shape for the [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml) is a
 small record, such as a quotient and remainder or the pair of
 accumulators of a Fibonacci step.
 
@@ -49,12 +49,12 @@ field binding.
 
 ## Evidence
 
-[RecordWords](../../agda-oxide/jit/nat_jit.agda) shows that selecting each
+[RecordWords](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) shows that selecting each
 word of two equally long tuples on one test gives the selected tuple,
 and that projecting the merged tuple equals selecting the projections.
 Swapping the arms of the word selection broke the proof. Agda 2.8.0
 with safe double checking and all four Ag2O evaluators checked 701
-definitions. [Backend tests](../../agda-oxide/jit/nat_jit_test.ml) cover
+definitions. [Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) cover
 constructors, projections, record splits, a closed record, a nested
 record with a Boolean field, records returned from both arms of natural
 and Boolean splits and a fold calling a record helper, in both

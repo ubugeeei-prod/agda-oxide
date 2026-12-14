@@ -5,7 +5,7 @@ arguments only in non-recursive helpers. Every recursive reader still
 read each argument term, so a call such as `count (suc a) tt n` failed
 on the irrelevant `tt`.
 
-Skip irrelevant positions wherever the [unary compiler](../../agda-oxide/jit/nat_jit.ml)
+Skip irrelevant positions wherever the [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml)
 reads recursive call arguments: tail calls, the recurrence checker, the
 stride lookahead and unary and binary calls. Each skipped argument costs
 one visit and becomes the literal zero placeholder. A recursive call may
@@ -19,7 +19,7 @@ Folds already kept fixed arguments out of their state.
 
 ## Evidence and scope
 
-[Backend tests](../../agda-oxide/jit/nat_jit_test.ml) cover a tail call
+[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) cover a tail call
 passing a new irrelevant term, primitive recursion passing the bound
 variable, an advancing parameter and two preceding answers, in both
 evaluators. A [command test](../../agda-oxide/bin/agx_test.ml) compares

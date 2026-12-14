@@ -27,7 +27,7 @@ OCaml bytes per preparation. The reused control's allocations and
 396-byte native body were unchanged. The nested program has a 424-byte
 body and takes longer on both backends despite equal step counts.
 
-The [CLI example](../../../../agda-oxide/jit/README.md#calling-a-helper-on-each-iteration)
+The [CLI example](../../../../agda-oxide/semantics/jit/runtime/README.md#calling-a-helper-on-each-iteration)
 runs a growing inner sum. Agda checked the results for 0 through 91.
 At 90 it returns 121575 after 4,095 steps. At 91 the two loops need
 4,186 steps. The JIT and executable fail a mixed batch with status 3

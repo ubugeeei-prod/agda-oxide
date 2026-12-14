@@ -17,10 +17,10 @@ operands, with the predecessor at the split position. Check every
 occurrence. Reject changes, missing arguments and recursive seeds.
 Keep direct tail calls on their existing path for changing accumulators.
 
-The [Agda model](../../agda-oxide/jit/nat_jit.agda) establishes the
+The [Agda model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) establishes the
 binder order and specializes the earlier preservation and short-fuel
 laws to fixed parameters. It assumes the supplied step and seed.
-[Unit tests](../../agda-oxide/jit/nat_jit_test.ml) exercise every
+[Unit tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) exercise every
 counter position, changes to invariant operands, setup overflow and
 the recursion limit. [CLI tests](../../agda-oxide/bin/agx_test.ml)
 also exercise linked code and the C ABI.

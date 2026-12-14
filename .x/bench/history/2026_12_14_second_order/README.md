@@ -25,7 +25,7 @@ The control costs 72 extra OCaml bytes per preparation. Its native
 body stays at 156 bytes. Computing the same sum with two answers
 takes more arithmetic, a 272-byte body and more time on both paths.
 The benefit is the ability to compile direct recurrences such as
-[Fibonacci](../../../../agda-oxide/jit/README.md#two-preceding-answers).
+[Fibonacci](../../../../agda-oxide/semantics/jit/runtime/README.md#two-preceding-answers).
 The CLI and C host tests check all 91 representable Fibonacci answers
 and overflow at 91 on the 63-bit natural backend.
 

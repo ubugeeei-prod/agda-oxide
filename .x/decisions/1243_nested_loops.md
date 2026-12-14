@@ -13,7 +13,7 @@ fuel or raising an arithmetic error. The portable evaluator returns the
 result and remaining fuel together. Only the repeat marker consumes a
 step. An exhausted child propagates its error without retrying the parent.
 
-The [native code generator](../../agda-oxide/jit/nat_jit.ml) splits the
+The [native code generator](../../agda-oxide/semantics/jit/runtime/nat_jit.ml) splits the
 outer header before the first inner jump. Its last child's success block
 contains the outer guard. The [reader](../../lib/cranelift/bridge.rs)
 consumes this layout recursively in block order, requiring the same fuel
@@ -22,7 +22,7 @@ reset the counter. All descendants and siblings share the existing
 eight static sites and all 4,096 dynamic backedges. Rust tests change
 the control transfers and fuel operands independently in all three modes.
 
-The [Agda model](../../agda-oxide/jit/nat_jit.agda) accounts for inner
+The [Agda model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) accounts for inner
 and outer charges on both success and failure. Agda 2.8.0 with double
 checking and all four Ag2O evaluators checked 259 definitions and
 rejected four changes to exhaustion order, charging or predecessor

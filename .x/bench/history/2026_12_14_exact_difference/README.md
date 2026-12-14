@@ -56,7 +56,7 @@ CPU time do not predict a speedup for type checking or startup.
 
 ## Linked executable
 
-Build the [advancing parameter sample](../../../../agda-oxide/jit/README.md#advancing-parameters)
+Build the [advancing parameter sample](../../../../agda-oxide/semantics/jit/runtime/README.md#advancing-parameters)
 with `ag2o build --nat -o sum sample.agda` on each revision. Supply one
 comma-separated argument with the integers 1 through 4,096. Compare
 stdout against (n + 1)(n + 6)/2 for each input, including a warmup and

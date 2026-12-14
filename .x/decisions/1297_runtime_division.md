@@ -44,7 +44,7 @@ code that one program can request and keeps the native body below the
 
 ## Evidence and scope
 
-[Division](../../agda-oxide/jit/nat_jit.agda) already proves the closed
+[Division](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) already proves the closed
 forms for every m, assuming a Euclidean machine division. The bridge
 tests compare the software sequence with OCaml's unsigned division on
 boundary words. The backend and command tests compare every builtin form

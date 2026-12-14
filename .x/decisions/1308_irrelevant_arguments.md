@@ -1,7 +1,7 @@
 # Pass irrelevant arguments to natural helpers as placeholders
 
 The standard library's `_/_` and `_%_` take an irrelevant instance
-argument, `.{{_ : NonZero divisor}}`. The [unary compiler](../../agda-oxide/jit/nat_jit.ml)
+argument, `.{{_ : NonZero divisor}}`. The [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml)
 admitted only helpers whose arguments were all explicit naturals, so
 `1000 / suc n` was refused even though the wrapper only calls the
 `div-helper` builtin that [decision 1290](1290_literal_division.md)
@@ -28,7 +28,7 @@ loop state assumes only natural arguments.
 
 ## Evidence and scope
 
-[Backend tests](../../agda-oxide/jit/nat_jit_test.ml) and a
+[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) and a
 [command test](../../agda-oxide/bin/agx_test.ml) use a transcription of
 `NonZero`, `_/_` and `_%_`, including the absurd branch. A C host
 compares the linked object with `1000000 / (n + 1)` over 100,001

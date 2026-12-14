@@ -21,14 +21,14 @@ consume the same plan. Keep the [loop budget](1190_bounded_unary_loops.md)
 per input. Overflow during the first step beyond that budget takes
 precedence over exhaustion. No later step runs.
 
-In the [Agda model](../../agda-oxide/jit/nat_jit.agda),
+In the [Agda model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda),
 `bottom-up-preserves` proves agreement with the recurrence when the
 budget suffices. `bottom-up-short` describes the observable prefix
 when it does not. Both assume the supplied seed and step traces.
 The correspondence between OxCaml lowering, generated code and the
 model remains open.
 
-[Native tests](../../agda-oxide/jit/nat_jit_test.ml) and
+[Native tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) and
 [CLI tests](../../agda-oxide/bin/agx_test.ml) exercise the real paths.
 [Measurements](../bench/history/2026_12_14_primitive_recursion/README.md)
 compare equal triangular numbers and record the cost of preparing an

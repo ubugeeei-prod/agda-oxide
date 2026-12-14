@@ -33,7 +33,7 @@ three-argument helper emits 176 bytes. Reuse allocations stayed
 constant. The portable fixed version ran more slowly here. Small
 timing differences on this shared machine are inconclusive.
 
-The [power example](../../../../agda-oxide/jit/README.md#fixed-parameters)
+The [power example](../../../../agda-oxide/semantics/jit/runtime/README.md#fixed-parameters)
 was rejected by the baseline at the self reference. Agda 2.8.0
 accepted it with `--double-check --no-libraries`. Native tests compare
 the emitted host object against repeated multiplication for every

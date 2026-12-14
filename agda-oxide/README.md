@@ -11,7 +11,7 @@ refused, and still open is tracked in the [roadmap](roadmap.md).
 | [`semantics/`](semantics/README.md) | [Scope](semantics/scope/README.md), [elaboration](semantics/elab/README.md), [core terms and conversion](semantics/core/README.md), [source checking](semantics/check/README.md), [builtin modules](semantics/library/README.md), and [checked HIR dumps](semantics/dump/README.md) |
 | [`aot/`](aot/README.md) | Cranelift object and CLIF emission |
 | [`semantics/jit/eval/`](semantics/jit/eval/README.md) | EvalJIT experiments for operations inside the type checker |
-| [`jit/`](jit/README.md) | RuntimeJIT for checked user programs and portable execution of supported entries |
+| [`semantics/jit/runtime/`](semantics/jit/runtime/README.md) | RuntimeJIT for checked user programs and portable execution of supported entries |
 | [`fmt/`](fmt/README.md), [`lint/`](lint/README.md) | Formatting and linting over the lossless tokens |
 | [`prove/`](prove/README.md) | Bounded proof search for goals |
 | [`workspace/`](workspace/README.md), [`lsp/`](lsp/README.md) | Versioned editor documents and the language server |
@@ -28,7 +28,7 @@ different inputs, failure modes and measures of success.
 | What can it observe? | A live evaluator operation, an open environment, solved metas and current reduction permissions. | An admitted entry, its representation, arguments and reuse of a prepared handle. |
 | What must it preserve? | Reference reductions, blockers, allowed unfolding, fuel, depth and failure. | Program results at the type determined by the input, observable errors and resource limits. |
 | What expires? | Site assumptions can change on solving, rollback or a change of visibility. Revalidate before use. | Each handle keeps its original dependencies alive. A new revision can create another handle. |
-| Where is it today? | The [installed selector](semantics/core/README.md#evaluator-modes) checks a proposed type ID. A [separate compiler](semantics/jit/eval/README.md) runs in private experiments. | [`run --nat`](jit/README.md#compiling-a-natural-function-at-runtime) can compile a unary program with Cranelift. [Scalar selection](jit/README.md#running-a-checked-entry) uses stored or interpreted results. |
+| Where is it today? | The [installed selector](semantics/core/README.md#evaluator-modes) checks a proposed type ID. A [separate compiler](semantics/jit/eval/README.md) runs in private experiments. | [`run --nat`](semantics/jit/runtime/README.md#compiling-a-natural-function-at-runtime) can compile a unary program with Cranelift. [Scalar selection](semantics/jit/runtime/README.md#running-a-checked-entry) uses stored or interpreted results. |
 
 Keep generally applicable reductions in the [ordinary evaluator](semantics/core/README.md).
 Count interpreted plans and prelinked handlers separately from code

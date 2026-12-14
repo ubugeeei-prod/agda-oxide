@@ -1,7 +1,7 @@
 # 1266. Advance recursive parameters by constant strides
 
 Generalize [successor updates](1256_advancing.md) in the shared unary
-[JIT and AOT lowering](../../agda-oxide/jit/nat_jit.ml). Each updated
+[JIT and AOT lowering](../../agda-oxide/semantics/jit/runtime/nat_jit.ml). Each updated
 argument can add a positive representable literal on either side of the
 checked builtin addition, or wrap its own variable in successors. Infer
 strides at the first saturated self application, under a separate copy
@@ -21,7 +21,7 @@ Reconstruct a+n*d−(k+1)*d on each live step without new loop slots.
 Skip multiplication by one. The terminal bound covers each live
 product and the difference cannot borrow.
 
-The [Strided model](../../agda-oxide/jit/nat_jit.agda) proves these
+The [Strided model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves these
 bounds, reconstruction, agreement with the source recurrence and
 success and exhaustion costs for one changing parameter without
 nested calls. Reversed specializes it to stride one. Agda 2.8.0 with

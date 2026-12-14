@@ -1,19 +1,19 @@
 # RuntimeJIT and checked entry execution
 
-Start with a checked module and an entry. The [CLI](../bin/cli.ml)
+Start with a checked module and an entry. The [CLI](../../../bin/cli.ml)
 selects a path according to the inputs.
 
 | Command | Implementation | What the caller gets |
 | --- | --- | --- |
 | `run`, `run --arg`, optional `--vector` with `--arg` | [`Jit.run` or `Jit.specialize`](jit.mli) | A scalar or the selected result of a Boolean residual. |
 | `run --nat` | [`Nat_erased.front_end`](nat_erased.mli) → [`Nat_jit.prepare` and `batch`](nat_jit.mli) | Results from one native or portable handle for the batch. |
-| `build --nat`, `build object --nat`, `dump clif --nat` | The same unary plan through `object_code` or `dump` | An [AOT artifact](../aot/README.md) or a diagnostic dump. |
+| `build --nat`, `build object --nat`, `dump clif --nat` | The same unary plan through `object_code` or `dump` | An [AOT artifact](../../../aot/README.md) or a diagnostic dump. |
 
 Among the `run` commands, only the native path of `run --nat` generates
 executable user code. Use `Nat_jit.code_size` to distinguish it from
 portable execution. Compare against `~native:false` on the same checked
 inputs. Account for preparation separately from repeated calls and
-keep [checker costs](../README.md#evaljit-and-runtimejit) separate.
+keep [checker costs](../../../README.md#evaljit-and-runtimejit) separate.
 
 ## Running a checked entry
 
@@ -24,7 +24,7 @@ returning a value. Both backends decline Boolean lowering if an active
 rewrite rule can change a builtin Boolean constructor. A closed result needs
 no executable mapping. Closed natural entries support earlier first-order
 functions, exhaustive zero/successor splits and decreasing self calls.
-See the [recursive sum example](../aot/README.md#first-order-natural-functions)
+See the [recursive sum example](../../../aot/README.md#first-order-natural-functions)
 for a program accepted by both `run` and `build`.
 
 `ag2o run --arg true FILE` supplies an explicit Boolean to a unary `main`.
@@ -134,7 +134,7 @@ like a natural split. `N._<_` and `N._==_` compare naturals. The entry
 may return a Boolean, as in `main : N.Nat → Bool`. Then `ag2o run --nat`
 and the linked executable print `true` or `false` on each line, and
 `agx_entry_nat` returns 1 or 0. Errors keep their statuses and codes.
-[Entry results](../../.x/decisions/1320_boolean_entries.md)
+[Entry results](../../../../.x/decisions/1320_boolean_entries.md)
 
 ```agda
 open import Agda.Builtin.Bool using (Bool; true; false)
@@ -152,8 +152,8 @@ arguments of `pick` are computed, so an overflow in either rejects the
 batch. A primitive recursion may split on a Boolean parameter in its
 step or seed, and recursive calls may pass the matched constructor. A
 split before the recursion position needs a literal argument at the
-call. [Boolean folds](../../.x/decisions/1335_boolean_fold_splits.md)
-[Representation](../../.x/decisions/1317_boolean_words.md) · [Measurements](../../.x/bench/history/2026_12_14_boolean_words/README.md)
+call. [Boolean folds](../../../../.x/decisions/1335_boolean_fold_splits.md)
+[Representation](../../../../.x/decisions/1317_boolean_words.md) · [Measurements](../../../../.x/bench/history/2026_12_14_boolean_words/README.md)
 
 ### Enumerations
 
@@ -162,8 +162,8 @@ A datatype whose constructors have no fields, such as
 constructor with ordinal o is 2o + 1. A case tests the words in turn.
 Helpers may take and return such values, and loops carry them.
 [Data constructors with fields](#lists-and-other-data) use an arena
-as described in [decision 1338](../../.x/decisions/1338_native_inductive_data.md).
-[Measurements](../../.x/bench/history/2026_12_14_enumerations/README.md)
+as described in [decision 1338](../../../../.x/decisions/1338_native_inductive_data.md).
+[Measurements](../../../../.x/bench/history/2026_12_14_enumerations/README.md)
 
 ### Lists and other data
 
@@ -198,7 +198,7 @@ Choose another power of two from 16 bytes to 1 GiB with
 more stops with status 3 and prints nothing. A field must be a natural,
 a Boolean or another data value. A fold over a list spine, such as
 `sum (x ∷ xs) = x + sum xs`, is not compiled yet.
-[Design](../../.x/decisions/1338_native_inductive_data.md) · [Measurements](../../.x/bench/history/2026_12_14_list_arena/README.md)
+[Design](../../../../.x/decisions/1338_native_inductive_data.md) · [Measurements](../../../../.x/bench/history/2026_12_14_list_arena/README.md)
 
 ### Small records
 
@@ -251,9 +251,9 @@ Both fields read the previous pair. Input 10 returns 89 in ten steps.
 Input 90 overflows when computing the second field. A fold with two
 separate base cases still needs a scalar result.
 
-[Record folds](../../.x/decisions/1377_record_folds.md) ·
-[Record loops](../../.x/decisions/1324_record_loops.md) · [Parameters](../../.x/decisions/1331_parameterized_records.md)
-[Representation](../../.x/decisions/1322_small_records.md) · [Measurements](../../.x/bench/history/2026_12_14_small_records/README.md)
+[Record folds](../../../../.x/decisions/1377_record_folds.md) ·
+[Record loops](../../../../.x/decisions/1324_record_loops.md) · [Parameters](../../../../.x/decisions/1331_parameterized_records.md)
+[Representation](../../../../.x/decisions/1322_small_records.md) · [Measurements](../../../../.x/bench/history/2026_12_14_small_records/README.md)
 
 ### Division
 
@@ -287,7 +287,7 @@ site. A program may contain at most eight such divisions. A quotient
 and a remainder of the same operands count separately.
 
 The standard library's `_/_` and `_%_` also compile, because a helper
-may take [irrelevant arguments](../../.x/decisions/1308_irrelevant_arguments.md)
+may take [irrelevant arguments](../../../../.x/decisions/1308_irrelevant_arguments.md)
 such as their `NonZero` instance. Pass the library to both commands.
 
 ```agda
@@ -305,14 +305,14 @@ This prints 1000, 500, 100 and 1. Recursive helpers may take irrelevant
 arguments too. Loops do not carry them, so `sum tt 0 n` for
 `sum : .⊤ → N.Nat → N.Nat → N.Nat` compiles to the same object as the
 same function without its first argument.
-[Recursion through irrelevant arguments](../../.x/bench/history/2026_12_14_irrelevant_recursion/README.md)
-[Proof](nat_jit.agda) · [Literal measurements](../../.x/bench/history/2026_12_14_literal_division/README.md) · [Runtime measurements](../../.x/bench/history/2026_12_14_runtime_division/README.md)
+[Recursion through irrelevant arguments](../../../../.x/bench/history/2026_12_14_irrelevant_recursion/README.md)
+[Proof](nat_jit.agda) · [Literal measurements](../../../../.x/bench/history/2026_12_14_literal_division/README.md) · [Runtime measurements](../../../../.x/bench/history/2026_12_14_runtime_division/README.md)
 
 Use `Nat_jit.batch` to get a fresh array of results for up to 4,096
 inputs from one prepared handle. The portable backend reuses its
 registers within a batch. A failed batch returns only the error.
 
-The [case measurements](../../.x/bench/history/2026_12_14_natural_cases/README.md)
+The [case measurements](../../../../.x/bench/history/2026_12_14_natural_cases/README.md)
 compare one batch with repeated use of a prepared function.
 
 `Nat_jit.prepare` uses Cranelift on supported hosts. If executable mappings
@@ -321,7 +321,7 @@ run through a portable evaluator. `Nat_jit.code_size` reports the generated
 byte count, or zero on that fallback. Both paths take the same input and
 return the same scalar errors. The [failure model](nat_jit.agda) shows how
 one overflow flag represents the first failed bound check.
-See the [preparation and invocation measurements](../../.x/bench/history/2026_12_14_unary_jit/README.md)
+See the [preparation and invocation measurements](../../../../.x/bench/history/2026_12_14_unary_jit/README.md)
 before choosing a backend for small inputs.
 
 ### Runtime tail calls
@@ -355,7 +355,7 @@ and a counter shared by all loops, allowing 4,096 steps per input.
 A base case reached after the last call still runs. An overflow while
 computing the next arguments takes precedence over exhaustion.
 
-[Loop checks and measurements](../../.x/bench/history/2026_12_14_tail_calls/README.md)
+[Loop checks and measurements](../../../../.x/bench/history/2026_12_14_tail_calls/README.md)
 
 ### Primitive recursion
 
@@ -386,7 +386,7 @@ starting at zero. The same 4,096-step limit applies per input.
 Each `N.suc k` for a matched predecessor `k` reuses the value that
 was matched, or the loop's next index. It needs no range check.
 
-[Loop invariant](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_primitive_recursion/README.md)
+[Loop invariant](nat_jit.agda) · [Measurements](../../../../.x/bench/history/2026_12_14_primitive_recursion/README.md)
 
 ### Two preceding answers
 
@@ -429,7 +429,7 @@ odd seed. If the recursive call is instead `fib (N.suc k)`, every
 positive input reaches 1. Any other arguments must stay fixed.
 The 4,096 steps per input cover the selected chain and its helpers.
 
-[Rolling measurements](../../.x/bench/history/2026_12_14_second_order/README.md) · [Single predecessor measurements](../../.x/bench/history/2026_12_14_single_answer/README.md)
+[Rolling measurements](../../../../.x/bench/history/2026_12_14_second_order/README.md) · [Single predecessor measurements](../../../../.x/bench/history/2026_12_14_single_answer/README.md)
 
 ### Fixed parameters
 
@@ -464,7 +464,7 @@ parameters. Every recursive call must use its immediate predecessor.
 For powers of two, replace the last clause with `main = pow 2`.
 Both backends supply the exponent at runtime. The same commands then
 print 1, 4, 8 and 32768. The forms `main n = pow 2 n` and
-`main = λ n → pow 2 n` produce [the same code](../../.x/bench/history/2026_12_14_unary_bodies/README.md).
+`main = λ n → pow 2 n` produce [the same code](../../../../.x/bench/history/2026_12_14_unary_bodies/README.md).
 
 ### Advancing parameters
 
@@ -499,7 +499,7 @@ Each extra parameter of a single-predecessor recurrence can stay fixed
 or change by a positive constant or a fixed parameter. To increase it, write nested
 successors, `N._+_ a 3` or `N._+_ 3 a`. Every use of the recursive result must make the same
 updates. The two-predecessor form requires fixed parameters.
-The [Agda proof](../../.x/decisions/1269_mixed_strides.md) covers the
+The [Agda proof](../../../../.x/decisions/1269_mixed_strides.md) covers the
 order and values of mixed parameters and the steps spent on each input
 after the initial range checks.
 
@@ -507,7 +507,7 @@ For example, replace `N.suc a` in the recursive call with `N._+_ a 3`
 and set `main n = sum 2 n`. The same commands now sum 2, 5, 8 and so on,
 printing 2, 15 and 25180162. The compiler checks `3 * n` and `2 + 3 * n`
 before evaluating the base clause. A skipped call spends no steps and
-cannot report an overflow. See the [stride measurements](../../.x/bench/history/2026_12_14_strides/README.md).
+cannot report an overflow. See the [stride measurements](../../../../.x/bench/history/2026_12_14_strides/README.md).
 
 To choose the step at runtime, replace the definitions after the import
 with the following. Here `d` stays fixed for a single call to `series`.
@@ -524,7 +524,7 @@ main n = series 2 n n
 For inputs `0,2,4096` the results are 2, 12 and 34368135170. A step of
 zero repeats the same term. Several parameters can share a step. The
 step cannot depend on the decreasing index or on a changing argument.
-[Runtime stride checks](../../.x/bench/history/2026_12_14_runtime_stride/README.md)
+[Runtime stride checks](../../../../.x/bench/history/2026_12_14_runtime_stride/README.md)
 
 To decrease the parameter, use the following successor clause and entry.
 Keep the same type signatures and zero clause.
@@ -538,9 +538,9 @@ For `0,2,5,4096` both backends print 17, 45, 38 and 17. Subtraction
 stops at zero. For input 5 the terms are 17, 12, 7, 2, 0 and 0.
 The compiler can reconstruct every term even when the total decrement
 exceeds a machine word. Source arithmetic retains its overflow checks.
-[Proof and measurements](../../.x/decisions/1279_decreasing.md)
+[Proof and measurements](../../../../.x/decisions/1279_decreasing.md)
 
-[Measurements](../../.x/bench/history/2026_12_14_advancing/README.md) · [Native subtraction and linked execution](../../.x/bench/history/2026_12_14_exact_difference/README.md)
+[Measurements](../../../../.x/bench/history/2026_12_14_advancing/README.md) · [Native subtraction and linked execution](../../../../.x/bench/history/2026_12_14_exact_difference/README.md)
 
 ### Using a recursive result
 
@@ -630,7 +630,7 @@ ag2o build --nat -o seed seed.agda
 Both runs print 6, 11 and 4099. The initial sum uses three steps once
 per input. The remaining 4,093 steps suffice for the last input.
 At 4094 the batch exits with status 3 and prints no results.
-[Initial value checks and measurements](../../.x/bench/history/2026_12_14_recursive_seeds/README.md)
+[Initial value checks and measurements](../../../../.x/bench/history/2026_12_14_recursive_seeds/README.md)
 
 ### Calling a helper on each iteration
 
@@ -657,19 +657,19 @@ applies to a recursive call in the arguments of a tail call.
 The eight-call limit counts sites in the expanded program, so
 running the same inner loop on every iteration costs one site.
 
-[Nested loop checks and measurements](../../.x/bench/history/2026_12_14_nested_loops/README.md)
+[Nested loop checks and measurements](../../../../.x/bench/history/2026_12_14_nested_loops/README.md)
 
-[Branch measurements](../../.x/bench/history/2026_12_14_guarded_calls/README.md)
+[Branch measurements](../../../../.x/bench/history/2026_12_14_guarded_calls/README.md)
 
-[Budget proof](nat_jit.agda) · [Two-loop measurements](../../.x/bench/history/2026_12_14_shared_fuel/README.md)
+[Budget proof](nat_jit.agda) · [Two-loop measurements](../../../../.x/bench/history/2026_12_14_shared_fuel/README.md)
 
-[Exit model](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_loop_result/README.md) · [Calling through helpers](../../.x/bench/history/2026_12_14_loop_wrappers/README.md)
+[Exit model](nat_jit.agda) · [Measurements](../../../../.x/bench/history/2026_12_14_loop_result/README.md) · [Calling through helpers](../../../../.x/bench/history/2026_12_14_loop_wrappers/README.md)
 
 ### Lowering from the erased IR
 
 The [erased front end](nat_erased.mli) builds the same plan from the
-lifted [erased IR](../erase/erase.mli) that the JavaScript and Wasm
-backends use ([decision 1354](../../.x/decisions/1354_native_erased_front_end.md)).
+lifted [erased IR](../../../erase/erase.mli) that the JavaScript and Wasm
+backends use ([decision 1354](../../../../.x/decisions/1354_native_erased_front_end.md)).
 It replaced the front end that read checked HIR, after emitting
 byte-identical objects for every recorded program. The command line uses it
 for `--nat` in `run`, `build`, `build object` and `dump clif`. A library
@@ -710,8 +710,8 @@ and object.
 
 ## Generating code during checking
 
-The [checker modes](../semantics/core/README.md#evaluator-modes) and
-[EvalJIT experiments](../semantics/jit/eval/README.md) implement operations
+The [checker modes](../../core/README.md#evaluator-modes) and
+[EvalJIT experiments](../eval/README.md) implement operations
 of the type checker. Their results stay inside the evaluator.
 
 ## Scalar checks

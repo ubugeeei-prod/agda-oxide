@@ -9,7 +9,7 @@ a private process and publishes no user program.
 
 The [installed checker modes](../../core/README.md#evaluator-modes) include a
 separate native Boolean selector. This library compiles observed operations
-for the checker. The [runtime compiler](../../../jit/README.md) consumes a
+for the checker. The [runtime compiler](../runtime/README.md) consumes a
 checked program and owns the caller's executable entry. See the
 [responsibility map](../../../README.md#evaljit-and-runtimejit).
 

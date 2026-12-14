@@ -1,7 +1,7 @@
 # Natural programs for the JIT and AOT
 
 [`natural.ml`](natural.ml) checks nine unary `Nat → Nat` programs of the
-kinds the [natural runtime](../../../agda-oxide/jit/README.md#compiling-a-natural-function-at-runtime)
+kinds the [natural runtime](../../../agda-oxide/semantics/jit/runtime/README.md#compiling-a-natural-function-at-runtime)
 supports. Each pairs checked source with an OCaml reference and 4,096
 inputs. Every timed batch is compared with that reference.
 

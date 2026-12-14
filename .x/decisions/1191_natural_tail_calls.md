@@ -45,11 +45,11 @@ further request maps to −2 on exit. Failure in the selected arithmetic
 or invalid input forces all bits to one, even on the last step. Both
 CLIs buffer a batch until every input succeeds.
 
-The [model](../../agda-oxide/jit/nat_jit.agda) proves agreement for
+The [model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves agreement for
 any step and register producer with one-step agreement, and for a
 concrete encoding of arbitrary steps. The model abstracts the machine
 word sentinel, register allocation, calling convention and emitted
-machine code. [Tests](../../agda-oxide/jit/nat_jit_test.ml) exercise
+machine code. [Tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) exercise
 simultaneous updates, nested tail calls, failure precedence and
 exhaustion. The [CLI tests](../../agda-oxide/bin/agx_test.ml) compare
 the linked C entry with an independent sum for every input from 0

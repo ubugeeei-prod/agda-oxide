@@ -3,7 +3,7 @@
 [Decision 1317](1317_boolean_words.md) refused a Boolean split inside a
 primitive recursion step, so a fold had to select through a helper that
 computes both arguments. Agda places such a split in one of two places
-in the case tree, and the [unary compiler](../../agda-oxide/jit/nat_jit.ml)
+in the case tree, and the [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml)
 now accepts both.
 
 ## Inside a clause
@@ -29,7 +29,7 @@ need a separate loop per arm.
 
 ## Evidence
 
-[Backend tests](../../agda-oxide/jit/nat_jit_test.ml) cover a split in the
+[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) cover a split in the
 step, splits before the recursion position on a literal argument and
 the refusal of a changing Boolean, in both evaluators. A
 [command test](../../agda-oxide/bin/agx_test.ml) compares `ag2o run`, a
