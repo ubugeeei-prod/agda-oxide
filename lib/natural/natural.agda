@@ -1583,6 +1583,79 @@ module Base (b : ℕ) where
     join : (lo ≡ low′) × (hi ≡ high′) → halves-of c w ≡ (high′ , low′)
     join (l , h) = cong₂ _,_ h l
 
+  ----------------------------------------------------------------------
+  -- The canonical digits of a number, by repeated division
+
+  -- `go` of `to_string`: stop at zero, otherwise keep the low digit and
+  -- continue with the quotient. The fuel is the number itself.
+  digits-of : ℕ → ℕ → List ℕ
+  digits-of zero v = []
+  digits-of (suc f) zero = []
+  digits-of (suc f) (suc v) = low (suc v) ∷ digits-of f (high (suc v))
+
+  double-≤ : ∀ h → h + h ≤ k * h
+  double-≤ h = +-monoʳ h (≤-trans (≤-+ʳ h (b * h)) (≤-refl (suc b * h)))
+
+  -- The carry of a positive number is smaller than it.
+  high-smaller : ∀ v → high (suc v) ≤ v
+  high-smaller v = halve (high (suc v))
+    (≤-trans (double-≤ (high (suc v)))
+      (≤-trans (≤-+ˡ (low (suc v)) (k * high (suc v))) (≡-≤ (sym (low-high (suc v))))))
+    where
+    halve : ∀ h → h + h ≤ suc v → h ≤ v
+    halve zero p = z≤n
+    halve (suc h) (s≤s p) = ≤-trans (≤-+ˡ h (suc h)) p
+
+  digits-of-value : ∀ f v → v ≤ f → value (digits-of f v) ≡ v
+  digits-of-value zero zero le = refl
+  digits-of-value (suc f) zero le = refl
+  digits-of-value (suc f) (suc v) (s≤s le) =
+    trans (cong (λ r → low (suc v) + k * r)
+      (digits-of-value f (high (suc v)) (≤-trans (high-smaller v) le)))
+      (sym (low-high (suc v)))
+
+  digits-of-digits : ∀ f v → Digits (digits-of f v)
+  digits-of-digits zero v = []
+  digits-of-digits (suc f) zero = []
+  digits-of-digits (suc f) (suc v) = low-bound (suc v) ∷ digits-of-digits f (high (suc v))
+
+  -- The digits are canonical: the most significant one is not zero.
+  digits-of-canonical : ∀ f v → v ≤ f → Canonical (digits-of f v)
+  digits-of-canonical zero zero le = nil
+  digits-of-canonical (suc f) zero le = nil
+  digits-of-canonical (suc f) (suc v) (s≤s le) =
+    settle (high (suc v)) refl (≤-trans (high-smaller v) le)
+    where
+    subst-canonical : ∀ {xs ys} → xs ≡ ys → Canonical ys → Canonical xs
+    subst-canonical refl c = c
+    settle : ∀ h → high (suc v) ≡ h → h ≤ f →
+      Canonical (low (suc v) ∷ digits-of f (high (suc v)))
+    settle zero eq hf = subst-canonical (cong₂ _∷_ only (cong (digits-of f) eq′)) (top-of f)
+      where
+      eq′ : high (suc v) ≡ 0
+      eq′ = eq
+      only : low (suc v) ≡ suc v
+      only = sym (trans (low-high (suc v))
+        (trans (cong (λ h → low (suc v) + k * h) eq) (trans (cong (low (suc v) +_) (*-zeroʳ k)) (+-identityʳ (low (suc v))))))
+      top-of : ∀ f → Canonical (suc v ∷ digits-of f 0)
+      top-of zero = top v
+      top-of (suc f) = top v
+    settle (suc h) eq hf =
+      subst-canonical (cong (λ r → low (suc v) ∷ digits-of f r) eq)
+        (more-of f (suc h) hf (digits-of-canonical f (suc h) hf))
+      where
+      more-of : ∀ f n → suc h ≤ f → Canonical (digits-of f (suc h)) →
+        Canonical (low (suc v) ∷ digits-of f (suc h))
+      more-of (suc f′) n le′ c = more (low (suc v)) _ _ c
+
+  -- The canonical digits are the unique canonical encoding of the value.
+  digits-of-unique : ∀ xs → Canonical xs → Digits xs →
+    digits-of (value xs) (value xs) ≡ xs
+  digits-of-unique xs cx dx =
+    canonical-unique (digits-of-canonical (value xs) (value xs) (≤-refl (value xs))) cx
+      (digits-of-digits (value xs) (value xs)) dx
+      (digits-of-value (value xs) (value xs) (≤-refl (value xs)))
+
 ------------------------------------------------------------------------
 -- Bytes
 
@@ -1857,3 +1930,136 @@ module Numerals where
   -- The limit: 1000 in radix 10 is refused with a limit of 1000.
   at-limit : of-digits 10 1000 (49 ∷ 48 ∷ 48 ∷ 48 ∷ []) ≡ nothing
   at-limit = refl
+
+------------------------------------------------------------------------
+-- to_string
+
+-- `to_string` divides by 10^9 until zero, which yields the canonical
+-- base-10^9 digits, and prints the most significant chunk with
+-- string_of_int and every other with %09d. Digits are listed from the
+-- least significant: %09d of a chunk is its nine decimal digits, and
+-- string_of_int of the top chunk is the same digits trimmed.
+-- Both bases are parameters: the digit base k = 2 + d and the chunk base
+-- 2 + c, with the hypothesis that a chunk holds nine digits. natural.ml
+-- uses d = 8 and c = 999999998, which `chunk-is-billion` checks.
+-- Instantiating either base at a literal makes ag2o unfold a product such
+-- as `1000000000 * v` for a variable v one step at a time (decision 1333).
+chunk-is-billion : Base.pow 8 9 ≡ suc (suc 999999998)
+chunk-is-billion = refl
+
+module ToString (d c : ℕ) (chunk-power : Base.pow d 9 ≡ suc (suc c)) where
+
+  module Decimal = Base d
+  module Chunks = Base c
+
+  render : List ℕ → List ℕ
+  render [] = 0 ∷ []
+  render (d ∷ []) = trim (Decimal.bytes-of 9 d)
+  render (d ∷ e ∷ es) = Decimal._++ᵈ_ (Decimal.bytes-of 9 d) (render (e ∷ es))
+
+  to-string : ℕ → List ℕ
+  to-string zero = 0 ∷ []
+  to-string (suc v) = render (Chunks.digits-of (suc v) (suc v))
+
+  render-value : ∀ d ds → Chunks.Digits (d ∷ ds) →
+    Decimal.value (render (d ∷ ds)) ≡ Chunks.value (d ∷ ds)
+  render-value d [] (d< Chunks.∷ Chunks.[]) =
+    trans (Decimal.trim-value (Decimal.bytes-of 9 d))
+      (trans (Decimal.bytes-of-value 9 d (≤-trans d< (Decimal.≡-≤ (sym chunk-power))))
+        (sym (trans (cong (d +_) (*-zeroʳ Chunks.k)) (+-identityʳ d))))
+  render-value d (e ∷ es) (d< Chunks.∷ de) =
+    trans (Decimal.value-++ (Decimal.bytes-of 9 d) (render (e ∷ es)))
+      (trans (cong₂ (λ a n → a + Decimal.pow n * Decimal.value (render (e ∷ es)))
+          (Decimal.bytes-of-value 9 d (≤-trans d< (Decimal.≡-≤ (sym chunk-power))))
+          (Decimal.bytes-of-length 9 d))
+        (cong₂ (λ p v → d + p * v) chunk-power (render-value e es de)))
+
+  render-digits : ∀ d ds → Decimal.Digits (render (d ∷ ds))
+  render-digits d [] = Decimal.trim-digits (Decimal.bytes-of-digits 9 d)
+  render-digits d (e ∷ es) = append (Decimal.bytes-of-digits 9 d) (render-digits e es)
+    where
+    append : ∀ {xs ys} → Decimal.Digits xs → Decimal.Digits ys → Decimal.Digits (Decimal._++ᵈ_ xs ys)
+    append Decimal.[] dy = dy
+    append (lt Decimal.∷ dx) dy = lt Decimal.∷ append dx dy
+
+  -- A canonical list after any digits stays canonical.
+  canonical-append : ∀ xs {y ys} → Canonical (y ∷ ys) → Canonical (Decimal._++ᵈ_ xs (y ∷ ys))
+  canonical-append [] c = c
+  canonical-append (x ∷ []) {y} {ys} c = more x y ys c
+  canonical-append (x ∷ x′ ∷ xs) {y} {ys} c =
+    more x x′ (Decimal._++ᵈ_ xs (y ∷ ys)) (canonical-append (x′ ∷ xs) c)
+
+  data Shape (zs : List ℕ) : Set where
+    cons-shape : ∀ y ys → zs ≡ y ∷ ys → Canonical (y ∷ ys) → Shape zs
+
+  shape-of : ∀ zs → Canonical zs → 1 ≤ Decimal.value zs → Shape zs
+  shape-of [] c ()
+  shape-of (y ∷ ys) c p = cons-shape y ys refl c
+
+  render-canonical : ∀ d ds → Canonical (d ∷ ds) → Chunks.Digits (d ∷ ds) →
+    Canonical (render (d ∷ ds))
+  render-canonical d [] c dd = trim-canonical (Decimal.bytes-of 9 d)
+  render-canonical d (e ∷ es) (more d e es c) (d< Chunks.∷ de) =
+    attach (shape-of (render (e ∷ es)) (render-canonical e es c de)
+      (≤-trans (Chunks.positive c) (Decimal.≡-≤ (sym (render-value e es de)))))
+    where
+    attach : Shape (render (e ∷ es)) → Canonical (render (d ∷ e ∷ es))
+    attach (cons-shape y ys eq c′) =
+      subst-canonical (cong (Decimal._++ᵈ_ (Decimal.bytes-of 9 d)) eq)
+        (canonical-append (Decimal.bytes-of 9 d) c′)
+      where
+      subst-canonical : ∀ {xs ys} → xs ≡ ys → Canonical ys → Canonical xs
+      subst-canonical refl c = c
+
+  -- So to_string prints exactly the decimal digits of the value without
+  -- leading zeros: the unique canonical decimal encoding, or "0".
+  to-string-zero : to-string 0 ≡ 0 ∷ []
+  to-string-zero = refl
+
+  chunks-of : ∀ v → Canonical (Chunks.digits-of (suc v) (suc v)) × Chunks.Digits (Chunks.digits-of (suc v) (suc v))
+  chunks-of v =
+    Chunks.digits-of-canonical (suc v) (suc v) (≤-refl (suc v)) ,
+    Chunks.digits-of-digits (suc v) (suc v)
+
+  to-string-value : ∀ v → Decimal.value (to-string (suc v)) ≡ suc v
+  to-string-value v = at (Chunks.digits-of (suc v) (suc v)) refl
+    where
+    at : ∀ cs → Chunks.digits-of (suc v) (suc v) ≡ cs → Decimal.value (render cs) ≡ suc v
+    at [] eq = ⊥-elim (absurd (trans (sym (Chunks.digits-of-value (suc v) (suc v) (≤-refl (suc v))))
+      (cong Chunks.value eq)))
+      where
+      absurd : suc v ≡ 0 → ⊥
+      absurd ()
+    at (d ∷ ds) eq =
+      trans (render-value d ds (subst-digits eq (Chunks.digits-of-digits (suc v) (suc v))))
+        (trans (cong Chunks.value (sym eq)) (Chunks.digits-of-value (suc v) (suc v) (≤-refl (suc v))))
+      where
+      subst-digits : ∀ {xs ys} → xs ≡ ys → Chunks.Digits xs → Chunks.Digits ys
+      subst-digits refl d = d
+
+  to-string-canonical : ∀ v → Canonical (to-string (suc v)) × Decimal.Digits (to-string (suc v))
+  to-string-canonical v = at (Chunks.digits-of (suc v) (suc v)) refl
+    where
+    at : ∀ cs → Chunks.digits-of (suc v) (suc v) ≡ cs →
+      Canonical (render cs) × Decimal.Digits (render cs)
+    at [] eq = ⊥-elim (absurd (trans (sym (Chunks.digits-of-value (suc v) (suc v) (≤-refl (suc v))))
+      (cong Chunks.value eq)))
+      where
+      absurd : suc v ≡ 0 → ⊥
+      absurd ()
+    at (d ∷ ds) eq =
+      render-canonical d ds (subst-c eq (Chunks.digits-of-canonical (suc v) (suc v) (≤-refl (suc v))))
+        (subst-d eq (Chunks.digits-of-digits (suc v) (suc v))) ,
+      render-digits d ds
+      where
+      subst-c : ∀ {xs ys} → xs ≡ ys → Canonical xs → Canonical ys
+      subst-c refl c = c
+      subst-d : ∀ {xs ys} → xs ≡ ys → Chunks.Digits xs → Chunks.Digits ys
+      subst-d refl d = d
+
+  to-string-unique : ∀ v xs → Canonical xs → Decimal.Digits xs →
+    Decimal.value xs ≡ suc v → to-string (suc v) ≡ xs
+  to-string-unique v xs cx dx eq = pick (to-string-canonical v)
+    where
+    pick : Canonical (to-string (suc v)) × Decimal.Digits (to-string (suc v)) → to-string (suc v) ≡ xs
+    pick (c , d) = Decimal.canonical-unique c cx d dx (trans (to-string-value v) (sym eq))

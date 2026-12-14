@@ -246,6 +246,35 @@ let () =
       List.iter
         (fun text -> Test.assert_eq ~expected:None (read 10 text))
         [ ""; "_"; "_1"; "1_"; "1__2"; "1_\x00" ]);
+  it "should print decimal digits without leading zeros at chunk borders"
+    (fun () ->
+      (* natural.agda proves ToString.to-string-value, to-string-canonical, and
+         to-string-unique: the printed digits are the decimal value with no
+         leading zero, padded to nine digits inside, and "0" for zero. *)
+      List.iter
+        (fun text ->
+          Test.assert_eq ~expected:text
+            (Natural.to_string (Option.get (Natural.of_digits ~radix:10 text))))
+        [
+          "0";
+          "7";
+          "999999999";
+          "1000000000";
+          "1000000001";
+          "1000000000000000000";
+          "1000000000000000005";
+          "1000000005000000000";
+          "123456789012345678901234567890";
+        ];
+      Test.assert_eq ~expected:"0" (Natural.to_string (Natural.of_int 0));
+      let top =
+        Option.get
+          (Natural.of_digits ~radix:16
+             (String.make (2 * Natural.max_bytes) 'f'))
+      in
+      let text = Natural.to_string top in
+      Test.require (text.[0] <> '0') "a leading zero was printed";
+      Test.assert_eq ~expected:(Some top) (Natural.of_digits ~radix:10 text));
   it "should refuse results past the bound" (fun () ->
       let top =
         Option.get
