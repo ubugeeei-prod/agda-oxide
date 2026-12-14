@@ -15,6 +15,117 @@ let () =
       ]
   in
   let run tactic = header ^ "x : ℕ\nx = unquote (λ h → " ^ tactic ^ ")\n" in
+  it "should scope excluded proper projections and restore the caller's setting"
+    (fun () ->
+      let program names =
+        header
+        ^ {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+record Box : Set where
+  constructor box
+  field value other : ℕ
+
+checkName : Σ Bool (λ _ → List Name) → TC ⊤
+checkName (false , n ∷ []) with primQNameEquality n (quote Box.value)
+... | true = returnTC tt
+... | false = typeError (strErr "wrong field" ∷ [])
+checkName _ = typeError []
+
+checkDefault : Σ Bool (λ _ → List Name) → TC ⊤
+checkDefault (false , []) = returnTC tt
+checkDefault _ = typeError []
+
+inside : TC ⊤
+inside = bindTC (bindTC askReduceDefs checkName) λ _ →
+  bindTC (withReduceDefs (false , []) (bindTC askReduceDefs checkDefault)) λ _ →
+  bindTC askReduceDefs checkName
+
+get : ℕ
+get = Box.value (box 7 9)
+
+macro
+  supply : Term → TC ⊤
+  supply h = bindTC (withReduceDefs (false , |}
+        ^ names
+        ^ {|)
+    (bindTC inside λ _ → bindTC (normalise (def (quote get) [])) (unify h)))
+    λ _ → bindTC askReduceDefs checkDefault
+answer : supply ≡ 7
+answer = refl
+|}
+      in
+      accepts (program "quote Box.value ∷ quote Box.value ∷ []");
+      rejects (program "quote Box.other ∷ []") "wrong field";
+      rejects
+        (program "quote Box.value ∷ quote get ∷ []")
+        "restricted definition reduction";
+      rejects
+        (program "quote Box.value ∷ quote Box.other ∷ []")
+        "the order of multiple excluded projections");
+  it "should expose a reduced path and check both endpoints with no constraints"
+    (fun () ->
+      let program proof right =
+        {|{-# OPTIONS --safe --cubical #-}
+module test where
+open import Agda.Builtin.Cubical.Path using (PathP; _≡_)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Bool using (false)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Sigma using (_,_)
+open import Agda.Builtin.Reflection using
+  (Term; TC; noConstraints; catchTC; typeError; strErr; lit; nat; def; arg; unify;
+   normalise; inferType; reduce; bindTC; withReduceDefs)
+record Box : Set where
+  constructor box
+  field value : Nat
+idPath : {n : Nat} → n ≡ n
+idPath {n} i = n
+
+expect : Term → Term → TC ⊤
+expect (lit (nat 7)) h = noConstraints (catchTC
+  (unify h (def (quote |}
+        ^ proof
+        ^ {|) [])) (typeError (strErr "wrong proof" ∷ [])))
+expect _ _ = typeError []
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote PathP) (_ ∷ _ ∷ arg _ x ∷ _ ∷ [])) h =
+  bindTC (normalise x) λ v → expect v h
+inspect _ _ = typeError []
+
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote Box.value ∷ []) (
+    bindTC (inferType h) λ t → bindTC (reduce t) λ v → inspect v h)
+
+test : Box.value (box 7) ≡ |}
+        ^ right ^ "\ntest = solve\n"
+      in
+      accepts ~bare:true (program "idPath" "7");
+      rejects ~bare:true (program "idPath" "9") "wrong proof";
+      rejects ~bare:true (program "Box.value" "7") "wrong proof");
+  it "should reject obligations still blocked when noConstraints returns"
+    (fun () ->
+      let program input =
+        header
+        ^ {|
+P : Bool → Set
+P true = Bool
+P false = Bool
+f : (b : Bool) → P b
+f true = true
+f false = false
+g : Bool → ℕ
+g _ = 0
+macro
+  fill : Term → TC ⊤
+  fill h = noConstraints (unify h
+    (def (quote g) (vArg (def (quote f) (vArg |}
+        ^ input ^ " ∷ [])) ∷ [])))\nanswer : ℕ\nanswer = fill\n"
+      in
+      accepts (program "(con (quote true) [])");
+      rejects (program "unknown") "noConstraints with pending obligations");
   it "should expose and reapply the default definition reduction setting"
     (fun () ->
       let source action =

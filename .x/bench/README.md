@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflection solvers](history/2026_12_15_tc_projections/README.md) The category and functor examples now check in all four evaluators.
+
 [Forwarded paths](history/2026_12_15_forwarded_paths/README.md) OrderedPair retired 27.1% fewer instructions across five paired runs.
 
 [Currying](history/2026_12_15_curried_transport/README.md) Transport projections check 46 definitions in all four modes.

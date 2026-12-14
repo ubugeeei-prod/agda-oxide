@@ -47,8 +47,11 @@ type clause_scope = {
 }
 
 type quotation_origin = Other_context | Original_context | Inferred_hole
+type exclusions = No_exclusions | One_exclusion of int | Several_exclusions
 
 type run = {
+  excluded : exclusions;
+  strict : bool;
   e : Session.state;
   token : int;
   kit : Quotation.kit;
@@ -1265,23 +1268,88 @@ let wake_branch e =
       then raise Core.Mismatch)
     e.core.postponed
 
+(* Weak head reduction exposes the PathP head, not the normal forms
+   of its arguments. Preserve each argument as a typed stand-in. *)
+let reduced_path r ctx value =
+  let e = r.e in
+  match Session.path_type e value with
+  | None -> None
+  | Some (level, family, left, right) ->
+      let id = need e r.token "PATHP" in
+      let rec arguments type_ = function
+        | [] -> []
+        | argument :: rest -> (
+            match Core.force e.core type_ with
+            | Core.VPi (binder, domain, closure) ->
+                let stand = withhold r ctx argument (lazy domain) in
+                let reflected =
+                  Quotation.arg r.kit binder
+                    (Core.quote e.core ctx.Context.level stand)
+                in
+                reflected
+                :: arguments (Core.instantiate e.core closure argument) rest
+            | _ -> Session.unsupported e r.token "the telescope of PathP")
+      in
+      let args =
+        arguments (Core.global e.core id).Core.type_value
+          [ level; family; left; right ]
+      in
+      let term =
+        Quotation.construct r.kit.def
+          [
+            Core.Lit (Core.Name (Core.Defined_name id));
+            Quotation.list r.kit args;
+          ]
+      in
+      Some (Session.eval e ctx term)
+
 let sigma_pair r =
   let e = r.e in
   (Core.datatype_info e.Session.core (need e r.token "SIGMA")).Core.constructors.(
   0)
 
-(* The default Agda reduction environment excludes no definitions. Only
-   that exact setting can share ordinary evaluation. *)
-let require_default_reduction r options =
+(* Proper field access is a projection elimination. Suppressing a
+   definition's unfolding does not suppress record beta. Only accept
+   original, relevant fields without rewrite rules. *)
+let excluded_projections r options =
+  let e = r.e in
+  let unsupported () =
+    Session.unsupported e r.token "restricted definition reduction"
+  in
+  let rec loop seen names =
+    Core.tick e.core;
+    match view r names with
+    | Core.VCon (nil, []) when nil = r.kit.nil -> seen
+    | Core.VCon (cons, [ item; rest ]) when cons = r.kit.cons ->
+        let item = Core.force_operand e.core item in
+        let id = name r item in
+        (match
+           ( view r item,
+             Session.Ids.find_opt e.session.fields id,
+             (Core.global e.core id).Core.projection_status )
+         with
+        | ( Core.VLit (Core.Name (Core.Defined_name _)),
+            Some (record, field),
+            Core.Projection_at _ )
+          when (Core.datatype_info e.core record).Core.projections.(field) = id
+               && Core.rewrite_rules_for e.core id = [] ->
+            ()
+        | _ -> unsupported ());
+        let seen =
+          match seen with
+          | No_exclusions -> One_exclusion id
+          | One_exclusion prior when prior = id -> seen
+          | _ -> Several_exclusions
+        in
+        loop seen (Core.force_operand e.core rest)
+    | _ -> unsupported ()
+  in
   match view r options with
   | Core.VCon (pair, [ flag; names ]) when pair = sigma_pair r -> (
-      let flag = Core.force_operand r.e.Session.core flag in
-      let names = Core.force_operand r.e.Session.core names in
-      match (view r flag, view r names) with
-      | Core.VCon (id, []), Core.VCon (nil, [])
-        when id = need r.e r.token "FALSE" && nil = r.kit.nil ->
-          ()
-      | _ -> Session.unsupported r.e r.token "restricted definition reduction")
+      match view r (Core.force_operand e.core flag) with
+      | Core.VCon (id, []) when id = need e r.token "FALSE" ->
+          loop No_exclusions (Core.force_operand e.core names)
+      | _ -> unsupported ())
   | value -> non_canonical r ~value "definition reduction options"
 
 let rec run r ctx computation continuations =
@@ -1297,7 +1365,17 @@ let rec run r ctx computation continuations =
   in
   match operation with
   | Core.VDef (id, spine) -> (
-      match (List.assoc_opt id r.operations, arguments r spine) with
+      let operation = List.assoc_opt id r.operations in
+      (if r.strict then
+         match operation with
+         | Some
+             ( "AGDATCMUNIFY" | "AGDATCMCATCHERROR" | "AGDATCMTYPEERROR"
+             | "AGDATCMRETURN" | "AGDATCMBIND" ) ->
+             ()
+         | _ ->
+             Session.unsupported e r.token
+               "noConstraints outside unification and error handling");
+      match (operation, arguments r spine) with
       | Some "AGDATCMRETURN", [ _; _; value ] -> (
           match Core.captured_operand e.core computation with
           | Some operand ->
@@ -1305,6 +1383,8 @@ let rec run r ctx computation continuations =
           | None -> proceed r ctx value continuations)
       | Some "AGDATCMBIND", [ _; _; _; _; first; next ] ->
           run r ctx first (Then (next, continuations))
+      | Some "AGDATCMNOCONSTRAINTS", [ _; _; computation ] ->
+          proceed_result r ctx (unconstrained r ctx computation) continuations
       | Some "AGDATCMUNIFY", [ left; right ] ->
           unify r ctx left right;
           if !(r.catching) > 0 then wake_branch e;
@@ -1356,9 +1436,15 @@ let rec run r ctx computation continuations =
           let normalising =
             operation = "AGDATCMNORMALISE" && can_reflect r value
           in
-          proceed r ctx
-            (quote_value r ctx ~normalising value (lazy type_))
-            continuations
+          let result =
+            match
+              if operation = "AGDATCMREDUCE" then reduced_path r ctx value
+              else None
+            with
+            | Some path -> path
+            | None -> quote_value r ctx ~normalising value (lazy type_)
+          in
+          proceed r ctx result continuations
       | Some "AGDATCMQUOTEOMEGATERM", [ type_; value ]
       | Some "AGDATCMQUOTETERM", [ _; type_; value ] ->
           let reflected =
@@ -1447,14 +1533,34 @@ let rec run r ctx computation continuations =
           in
           proceed_result r ctx (run r inner computation Done) continuations
       | Some "AGDATCMWITHREDUCEDEFS", [ _; _; options; computation ] ->
-          require_default_reduction r options;
-          run r ctx computation continuations
+          let excluded = excluded_projections r options in
+          if excluded = r.excluded then run r ctx computation continuations
+          else
+            let depth = Core.depth e.core in
+            Core.enter e.core;
+            let result =
+              Fun.protect
+                ~finally:(fun () -> Core.restore_depth e.core depth)
+                (fun () -> run { r with excluded } ctx computation Done)
+            in
+            proceed_result r ctx result continuations
       | Some "AGDATCMASKREDUCEDEFS", [] ->
+          let names =
+            match r.excluded with
+            | No_exclusions -> Core.VCon (r.kit.nil, [])
+            | One_exclusion id ->
+                Session.eval e ctx
+                  (Quotation.list r.kit
+                     [ Core.Lit (Core.Name (Core.Defined_name id)) ])
+            | Several_exclusions ->
+                Session.unsupported e r.token
+                  "the order of multiple excluded projections"
+          in
           proceed r ctx
             (Core.VCon
                ( sigma_pair r,
                  [
-                   { Core.operand_raw = Core.VCon (r.kit.nil, []) };
+                   { Core.operand_raw = names };
                    { Core.operand_raw = bool_value r false };
                  ] ))
             continuations
@@ -1512,6 +1618,42 @@ let rec run r ctx computation continuations =
             ("the TC operation " ^ short_name (Core.global e.core id).Core.name)
       | None, _ -> non_canonical r "type checking computation")
   | value -> non_canonical r ~value "type checking computation"
+
+(* As in Agda's [reallyNoConstraints], solve the new problem before
+   resuming the surrounding action. Keep its equations separate, and
+   check that even non-blocking obligations have been discharged. *)
+and unconstrained r ctx computation =
+  let e = r.e in
+  let core = e.Session.core in
+  let unsupported () =
+    Session.unsupported e r.token "noConstraints with pending obligations"
+  in
+  let outer = core.postponed and first = Core.meta_count core in
+  let obligations = e.obligations
+  and constructors = e.constructor_obligations
+  and instances = e.instance_obligations
+  and sizes = !(e.size_constraints)
+  and domains = !(e.size_domain_checks) in
+  core.postponed <- [];
+  Fun.protect
+    ~finally:(fun () -> core.postponed <- outer)
+    (fun () ->
+      let result = run { r with strict = true } ctx computation Done in
+      settle_new r obligations constructors;
+      if Option.is_some (Core.retry core) || core.postponed <> [] then
+        unsupported ();
+      if
+        e.obligations != obligations
+        || e.constructor_obligations != constructors
+        || e.instance_obligations != instances
+        || !(e.size_constraints) != sizes
+        || !(e.size_domain_checks) != domains
+      then unsupported ();
+      for i = first to Core.meta_count core - 1 do
+        Core.tick core;
+        if not (Core.meta_solved core i) then unsupported ()
+      done;
+      result)
 
 and can_reflect r value = (not !(r.withheld)) || not (mentions_stand_in r value)
 
@@ -1891,6 +2033,8 @@ let start e ctx token =
     withheld = ref false;
     stand_ins = Hashtbl.create 4;
     normalising = ref false;
+    excluded = No_exclusions;
+    strict = false;
     origin = ctx;
     inserted = [];
     generation = lazy (new_generation ~tactic:true);

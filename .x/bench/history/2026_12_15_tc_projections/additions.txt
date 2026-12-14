@@ -1,0 +1,2 @@
+Cubical/Tactics/CategorySolver/Examples.agda
+Cubical/Tactics/FunctorSolver/Examples.agda
