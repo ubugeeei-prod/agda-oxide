@@ -1,0 +1,13 @@
+diff --git a/agda-oxide/jit/eval/glue.ml b/agda-oxide/jit/eval/glue.ml
+index b269cf7..b51e25f 100644
+--- a/agda-oxide/jit/eval/glue.ml
++++ b/agda-oxide/jit/eval/glue.ml
+@@ -302,7 +302,7 @@ let endpoints_plan (st : Term.t) (names : Term.kan_names) field inputs
+             (st.globals.(id).definition, Eval.read_cell st inputs (i - 2))
+           with
+           | Term.Constructor { fields = 2; _ }, Term.VCon (_, [ snd; fst ])
+-            when Eval.applied_record_family st
++            when false && Eval.applied_record_family st
+                    (Eval.constant_line (Eval.force_operand st type_cell)) ->
+               Record
+                 {

@@ -1,0 +1,24 @@
+diff --git a/agda-oxide/jit/eval/glue.ml b/agda-oxide/jit/eval/glue.ml
+index ad8fd29..4ebea6e 100644
+--- a/agda-oxide/jit/eval/glue.ml
++++ b/agda-oxide/jit/eval/glue.ml
+@@ -381,8 +381,17 @@ let resume st p env base field projection =
+   in
+   let levels = Eval.constant_line (read p.level) in
+   let types = Eval.constant_line (read p.type_) in
+-  let image = Eval.glue_forward st field projection base (select p.left zero) in
++  let t0 = st.fuel in
++  let left = select p.left zero in
++  let t1 = st.fuel in
++  let image = Eval.glue_forward st field projection base left in
++  let t2 = st.fuel in
+   let moved = Eval.apply_global st p.id [ levels; types; zero; image ] in
+-  let result = Eval.glue_centre st kit moved (select p.right one) in
++  let t3 = st.fuel in
++  let right = select p.right one in
++  let t4 = st.fuel in
++  let result = Eval.glue_centre st kit moved right in
++  Printf.eprintf "work %d %d %d %d %d %b\n" (t0 - t1) (t1 - t2)
++    (t2 - t3) (t3 - t4) (t4 - st.fuel) (result == moved);
+   st.depth <- st.depth - 1;
+   result

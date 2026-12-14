@@ -200,17 +200,48 @@ may instead supply `peak_depth`. Then the required headroom is the
 peak minus the entry depth. On insufficient headroom the ordinary
 path determines the failure site.
 
-Charge the exact opening cost, rebuild fresh branch bindings and run
-the kernel's endpoint selections, forward map, base transport and centre
-projection with the current base. These operations still produce fresh
-results and can block or exhaust resources. Never restart a hit.
+Charge the exact opening cost. The ordinary continuation rebuilds
+fresh branch bindings and runs the kernel's endpoint selections, forward
+map, base transport and centre projection. The [opening model](glue.agda)
+derives agreement of reconstructed inputs from agreement on the
+selected slots. It assumes a chargeable prefix. See the [opening tests](glue_test.ml)
+and [input measurements](../../../.x/bench/history/2026_12_15_eval_jit_inputs/README.md).
 
-The [Agda model](glue.agda) derives agreement of reconstructed inputs
-from agreement on the selected slots. It assumes a chargeable prefix.
-The [tests](glue_test.ml) and
-[workload comparison](../../../.x/bench/history/2026_12_15_eval_jit_inputs/README.md)
-check the implementation separately. The installed checker has no
-observation hook.
+### Specialize both endpoints
+
+At installation, [Glue_centre](glue_centre.ml) checks whether the right
+endpoint returns the transported value for **every** current base. It
+follows the checked bodies and solved metas available in this activation.
+All captured values start opaque. The argument to the fibre proof gets
+a distinct marker. The analysis must find that marker after projecting
+the first field twice. It accounts for discarded fields as well. It
+stops at 256 visits across the expansion, with at most eight arguments
+per call. An unfamiliar operation, case split, unobserved demand site
+or unresolved meta leaves the ordinary continuation in place.
+
+A successful analysis supplies a tick count and a conservative depth
+bound. `Glue.endpoint_plans` counts resident openings with this evidence.
+The evidence supports two levels of specialization.
+
+- With the centre alone, execute the ordinary left branch and transport.
+  If the remaining budget covers the right branch, charge its exact
+  cost and return the transported value.
+- With a left pair of variables, a captured two-field equivalence and an
+  applied record as the constant type, the checked projection identifies
+  the forward function. Apply it to the **current** base at the ordinary
+  depth. Build the neutral transport directly with fresh level and type
+  lines and a fresh application spine. Reuse no previous result.
+
+A low budget before an operation takes its ordinary path. If the forward
+call consumes too much fuel for the right endpoint, resume just that
+endpoint. A blocker remains part of the live value and any failure of
+the forward call propagates. Never restart a hit.
+
+The [centre model](glue_centre.agda) proves the projection and charge
+step given the symbolic result. The [tests](glue_centre_test.ml) and
+[workload comparison](../../../.x/bench/history/2026_12_15_eval_jit_endpoints/README.md)
+exercise the recognizer and resource exits. The installed checker has
+no observation hook.
 
 ## Decide which sites to compile
 

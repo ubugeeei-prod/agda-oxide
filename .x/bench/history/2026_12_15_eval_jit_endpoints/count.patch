@@ -1,0 +1,20 @@
+diff --git a/agda-oxide/jit/eval/glue.ml b/agda-oxide/jit/eval/glue.ml
+index b269cf7..4fa32bf 100644
+--- a/agda-oxide/jit/eval/glue.ml
++++ b/agda-oxide/jit/eval/glue.ml
+@@ -451,6 +451,7 @@ let fused st p env base zero e =
+   if st.fuel < e.centre.ticks then
+     finish st p (inputs p st env) moved (Term.VDef (Term.erased, []))
+   else (
++    Printf.eprintf "endpoint record %d %d\n" e.centre.ticks e.centre.entries;
+     Term.charge st e.centre.ticks;
+     moved)
+
+@@ -477,6 +478,7 @@ let resume st p env base field projection =
+         match p.endpoints with
+         | Centre c
+           when st.fuel >= c.ticks && st.max_depth - st.depth >= c.entries ->
++            Printf.eprintf "endpoint centre %d %d\n" c.ticks c.entries;
+             Term.charge st c.ticks;
+             moved
+         | _ -> finish st p args moved erased)
