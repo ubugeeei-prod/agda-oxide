@@ -1297,6 +1297,112 @@ move a (N.suc k) = N.suc (move (N.suc a) k)
             ~expected:(Ok [| 4096; 0; 2; 4096 |])
             (Nat_jit.batch code [| 2048; 0; 1; 2048 |]);
           assert_eq ~expected:exhausted (Nat_jit.call code 2049)));
+  (* The defining equations of both builtins, followed literally. *)
+  let rec div_helper k m n j =
+    if n = 0 then k
+    else if j = 0 then div_helper (k + 1) m (n - 1) m
+    else div_helper k m (n - 1) (j - 1)
+  in
+  let rec mod_helper k m n j =
+    if n = 0 then k
+    else if j = 0 then mod_helper 0 m (n - 1) m
+    else mod_helper (k + 1) m (n - 1) (j - 1)
+  in
+  it "should divide by a literal through both division helpers" (fun () ->
+      List.iter
+        (fun (k, m, j) ->
+          List.iter
+            (fun (name, reference) ->
+              let call = Printf.sprintf "N.%s %s %d x %s" name k m j in
+              both (main call) (fun code ->
+                  for n = 0 to 200 do
+                    let k = Option.value ~default:n (int_of_string_opt k) in
+                    let j = Option.value ~default:n (int_of_string_opt j) in
+                    assert_eq
+                      ~expected:(Ok (reference k m n j))
+                      (Nat_jit.call code n)
+                  done))
+            [ ("div-helper", div_helper); ("mod-helper", mod_helper) ])
+        [
+          ("0", 6, "6");
+          ("3", 6, "6");
+          ("0", 0, "0");
+          ("0", 6, "2");
+          ("5", 4, "9");
+          ("x", 3, "3");
+          ("2", 5, "x");
+        ]);
+  it "should agree with the division closed form on large naturals" (fun () ->
+      let body =
+        main "N._+_ (N._*_ (N.div-helper 0 9 x 9) 10) (N.mod-helper 0 9 x 9)"
+      in
+      both body (fun code ->
+          List.iter
+            (fun n -> assert_eq ~expected:(Ok n) (Nat_jit.call code n))
+            [ 0; 9; 10; 12345; max_int - 1; max_int ]);
+      (* A host that maps the identity also maps constant division. *)
+      let size body = Nat_jit.code_size (Result.get_ok (prepare true body)) in
+      require
+        (size body > 0 = (size (main "x") > 0))
+        "division fell back to the portable evaluator");
+  it "should check the sum only on the selected division arm" (fun () ->
+      let near = max_int - 3 in
+      let run body inputs =
+        both (main body) (fun code ->
+            List.iter
+              (fun (n, expected) -> assert_eq ~expected (Nat_jit.call code n))
+              inputs)
+      in
+      run
+        (Printf.sprintf "N.mod-helper %d 6 x 6" near)
+        [
+          (3, Ok max_int); (4, Error Scalar.out_of_range); (7, Ok 0); (10, Ok 3);
+        ];
+      run
+        (Printf.sprintf "N.div-helper %d 6 x 6" max_int)
+        [ (6, Ok max_int); (7, Error Scalar.out_of_range) ];
+      run
+        (Printf.sprintf "N.div-helper %d 6 x 2" max_int)
+        [ (2, Ok max_int); (3, Error Scalar.out_of_range) ]);
+  it "should divide by the largest literal without forming its successor"
+    (fun () ->
+      let m = string_of_int max_int in
+      List.iter
+        (fun (body, expected) ->
+          both (main body) (fun code ->
+              List.iter
+                (fun n ->
+                  assert_eq ~expected:(Ok (expected n)) (Nat_jit.call code n))
+                [ 0; 1; 2; max_int ]))
+        [
+          ("N.div-helper 0 " ^ m ^ " x " ^ m, fun _ -> 0);
+          ("N.mod-helper 0 " ^ m ^ " x " ^ m, Fun.id);
+          ("N.div-helper 0 " ^ m ^ " x 0", fun n -> min n 1);
+          ("N.mod-helper 0 " ^ m ^ " x 0", fun n -> max 0 (n - 1));
+        ]);
+  it "should divide by a fixed literal inside a fold" (fun () ->
+      let body =
+        {|digits : N.Nat → N.Nat → N.Nat
+digits d N.zero = 0
+digits d (N.suc k) = N._+_ (N.mod-helper 0 d k d) (digits d k)
+|}
+        ^ main "digits 9 x"
+      in
+      both body (fun code ->
+          let inputs = Array.init 4097 Fun.id in
+          let expected =
+            Array.map
+              (fun n -> (45 * (n / 10)) + (n mod 10 * ((n mod 10) - 1) / 2))
+              inputs
+          in
+          assert_eq
+            ~expected:(Ok (Array.sub expected 0 4096))
+            (Nat_jit.batch code (Array.sub inputs 0 4096));
+          assert_eq ~expected:(Ok expected.(4096)) (Nat_jit.call code 4096);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 4097)));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -1366,6 +1472,8 @@ shift a (N.suc (N.suc k)) = N._+_ (shift (N.suc a) k) (shift a (N.suc k))
            main N.zero = 0\n\
            main (N.suc _) = unknown\n";
           "postulate unknown : N.Nat\n" ^ main "N._+_ x unknown";
+          main "N.div-helper 0 x 5 x";
+          main "N.mod-helper 0 (N._+_ 2 3) x 5";
         ]);
   it "should bound expansion even when a helper discards its input" (fun () ->
       let aliases n =

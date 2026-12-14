@@ -8,7 +8,8 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
 (** Lower a checked, explicit Nat → Nat function once. Use the portable
     evaluator if executable mappings are unavailable or [native] is false.
     Closed unary definitions can supply a lambda or a partial application.
-    Helpers accept up to 64 explicit natural arguments. Exhaustive zero and
+    Helpers accept up to 64 explicit natural arguments. The checked [div-helper]
+    and [mod-helper] builtins may divide by a literal. Exhaustive zero and
     successor cases share the visit limit across both arms. The entry may
     recurse on a structural predecessor or reach up to eight recursive helper
     applications across both arms of a split. Only selected calls spend fuel.

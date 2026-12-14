@@ -1392,6 +1392,34 @@ int main(void) {
   return agx_entry_nat(4098) != -2 || agx_entry_nat(4097) != term;
 }
 |});
+  it "should divide by literals and check only the selected sum" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+main : N.Nat → N.Nat
+main n = N._+_ (N.mod-helper 0 9 n 9) (N.div-helper 4611686018427387800 9 n 9)
+|}
+      in
+      let k = 4611686018427387800 in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,9,10,1000"
+            (Printf.sprintf "%d\n%d\n%d\n%d\n" k (k + 9) (k + 1) (k + 100));
+          check 1 "1000,999" "";
+          check 1 (string_of_int max_int) "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  const int64_t k = INT64_C(4611686018427387800), limit = INT64_MAX / 2;
+  for (int64_t n = 0; n <= 100000; ++n) {
+    int64_t sum = n / 10 + n % 10;
+    int64_t expected = sum > limit - k ? -1 : k + sum;
+    if (agx_entry_nat(n) != expected) return 1;
+  }
+  return agx_entry_nat(limit) != -1 || agx_entry_nat(limit + 1) != -1;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

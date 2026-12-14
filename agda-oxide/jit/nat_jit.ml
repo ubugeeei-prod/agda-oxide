@@ -6,7 +6,8 @@ type operand = Input | Literal of int | Register of int
 (* Difference, Index_sum and Bounded_product are internal operations that fit
    on the selected path. Capped_product computes an internal distance
    for repeated natural subtraction, capped at the backend's limit. Source
-   arithmetic always uses Minus and Times. *)
+   arithmetic always uses Minus and Times. Quotient and Remainder divide by
+   a positive literal, so no native division can trap. *)
 type arithmetic =
   | Plus
   | Minus
@@ -16,6 +17,8 @@ type arithmetic =
   | Bounded_product
   | Capped_product
   | Bit_and
+  | Quotient
+  | Remainder
 
 type instruction =
   | Binary of { dst : int; op : arithmetic; left : operand; right : operand }
@@ -292,6 +295,65 @@ let build checked entry targets histories =
         if not (List.mem id targets) then raise_notrace (Recursive id);
         Scalar.unsupported "expected recursion in the successor clause"
   in
+  (* The checker verifies the defining equations of both division helpers.
+     If n ∸ j = suc r, div-helper k m n j = k + suc (r / (m + 1)) and
+     mod-helper k m n j = r mod (m + 1). Otherwise they return k and k + n.
+     With j = m the first is k + n / (m + 1). With k = 0 as well, the
+     second is n mod (m + 1). Require a literal m. *)
+  let division id =
+    let rec naturals arity = function
+      | Core.Pi (binder, Core.Def domain, rest)
+        when arity > 0 && domain = datatype && Scalar.explicit binder ->
+          naturals (arity - 1) rest
+      | Core.Def result -> arity = 0 && result = datatype
+      | _ -> false
+    in
+    match Scalar.definition checked id with
+    | ( signature,
+        Core.Function
+          {
+            builtin = Some ((Core.Nat_div_helper | Core.Nat_mod_helper) as op);
+            _;
+          } )
+      when naturals 4 signature ->
+        if Check.Hir.rewrites checked id then
+          Scalar.unsupported "natural division has active rewrite rules";
+        Some (op = Core.Nat_div_helper)
+    | _ -> None
+  in
+  let divide quotient = function
+    | [ k; m; n; j ] -> (
+        visit ();
+        let m =
+          match m with
+          | Literal m -> m
+          | _ -> Scalar.unsupported "expected a literal natural divisor"
+        in
+        (* Every natural is below 2^62, the divisor for the largest m. *)
+        let by x =
+          if m = max_int then if quotient then Literal 0 else x
+          else
+            emit (if quotient then Quotient else Remainder) x (Literal (m + 1))
+        in
+        let add k x = match k with Literal 0 -> x | _ -> emit Plus k x in
+        match (k, j) with
+        | _, Literal j when j = m && quotient -> add k (by n)
+        | Literal 0, Literal j when j = m -> by n
+        | _ ->
+            (* A quotient of r is at most r, so its successor fits. *)
+            let t = emit Minus n j in
+            let zero =
+              branch t true (fun () -> if quotient then k else add k n)
+            in
+            let successor =
+              branch t false (fun () ->
+                  let r = emit Difference t (Literal 1) in
+                  if quotient then add k (emit Index_sum (by r) (Literal 1))
+                  else by r)
+            in
+            assign (fun dst -> Split { dst; test = t; zero; successor }))
+    | _ -> Scalar.unsupported "expected a saturated natural division"
+  in
   let calls = ref 0 in
   let rec call id args =
     if not (List.mem id targets) then invoke id args
@@ -422,9 +484,12 @@ let build checked entry targets histories =
               visit ();
               collect fn (arg :: args) (arity + 1)
           | Core.Def id when id = owner -> recurrence id env args
-          | Core.Def id ->
+          | Core.Def id -> (
               earlier ~owner id;
-              call id (List.map (read owner env) args)
+              let args = List.map (read owner env) args in
+              match division id with
+              | Some quotient -> divide quotient args
+              | None -> call id args)
           | _ ->
               Scalar.unsupported
                 "expected a first-order natural call with at most 64 arguments"
@@ -856,6 +921,10 @@ let rec evaluate registers input body =
           | Minus -> max 0 (x - y)
           | Difference -> x - y
           | Index_sum -> x + y
+          (* The divisor is a positive literal. On the selected path the
+             dividend is a natural. *)
+          | Quotient -> x / y
+          | Remainder -> x mod y
           | Times | Bounded_product | Capped_product ->
               if x <> 0 && y > max_int / x then
                 if op = Capped_product then max_int
@@ -1000,6 +1069,8 @@ let emit ~check_input finish plan =
                 let wide = compare Cranelift.Not_equal high zero in
                 binary Cranelift.Or low (binary Cranelift.Sub zero wide)
             | Bounded_product -> binary Cranelift.Mul x y
+            | Quotient -> binary Cranelift.Unsigned_div x y
+            | Remainder -> binary Cranelift.Unsigned_rem x y
             | Difference ->
                 (* An untaken successor may wrap. Its split discards the result. *)
                 binary Cranelift.Sub x y

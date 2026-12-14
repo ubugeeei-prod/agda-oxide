@@ -1727,3 +1727,117 @@ module LiveIndex where
     E._≡_ (either (N._<_ limit (N.suc k)) (N._<_ limit (N.suc (N.suc k)))) B.false
   neither-overflows (both-fit first second) fits
     rewrite no-overflow first fits | no-overflow second fits = E.refl
+
+-- Division by a literal. The checker verifies the defining equations of
+-- div-helper and mod-helper. The machine divides by suc m and returns a
+-- Euclidean quotient and remainder. With n ∸ j = suc r both helpers run
+-- j + 1 steps to reach r at the divisor and then count whole divisors.
+module Division (quotient remainder : N.Nat → N.Nat → N.Nat)
+  (euclid : (r m : N.Nat) →
+    E._≡_ (N._+_ (N._*_ (quotient r (N.suc m)) (N.suc m))
+                 (remainder r (N.suc m))) r)
+  (below : (r m : N.Nat) → AtMost (remainder r (N.suc m)) m) where
+
+  transport : (P : N.Nat → Set) {x y : N.Nat} → E._≡_ x y → P x → P y
+  transport _ E.refl p = p
+
+  div-stays : (k m n j : N.Nat) → AtMost n j →
+    E._≡_ (N.div-helper k m n j) k
+  div-stays _ _ _ _ none = E.refl
+  div-stays k m (N.suc n) (N.suc j) (more fits) = div-stays k m n j fits
+
+  div-skip : (k m j r : N.Nat) →
+    E._≡_ (N.div-helper k m (N.suc (N._+_ j r)) j)
+          (N.div-helper (N.suc k) m r m)
+  div-skip _ _ N.zero _ = E.refl
+  div-skip k m (N.suc j) r = div-skip k m j r
+
+  -- Each whole divisor adds one to the accumulator.
+  div-whole : (k m q r : N.Nat) → AtMost r m →
+    E._≡_ (N.div-helper k m (N._+_ (N._*_ q (N.suc m)) r) m) (N._+_ k q)
+  div-whole k m N.zero r fits rewrite add-zero k = div-stays k m r m fits
+  div-whole k m (N.suc q) r fits
+    rewrite associate m (N._*_ q (N.suc m)) r
+          | div-skip k m m (N._+_ (N._*_ q (N.suc m)) r)
+          | shift k q = div-whole (N.suc k) m q r fits
+
+  mod-stays : (k m n j : N.Nat) → AtMost n j →
+    E._≡_ (N.mod-helper k m n j) (N._+_ k n)
+  mod-stays k _ _ _ none rewrite add-zero k = E.refl
+  mod-stays k m (N.suc n) (N.suc j) (more fits)
+    rewrite shift k n = mod-stays (N.suc k) m n j fits
+
+  mod-skip : (k m j r : N.Nat) →
+    E._≡_ (N.mod-helper k m (N.suc (N._+_ j r)) j) (N.mod-helper 0 m r m)
+  mod-skip _ _ N.zero _ = E.refl
+  mod-skip k m (N.suc j) r = mod-skip (N.suc k) m j r
+
+  mod-whole : (m q r : N.Nat) → AtMost r m →
+    E._≡_ (N.mod-helper 0 m (N._+_ (N._*_ q (N.suc m)) r) m) r
+  mod-whole m N.zero r fits = mod-stays 0 m r m fits
+  mod-whole m (N.suc q) r fits
+    rewrite associate m (N._*_ q (N.suc m)) r
+          | mod-skip 0 m m (N._+_ (N._*_ q (N.suc m)) r) = mod-whole m q r fits
+
+  -- With j = m the lowering divides n directly. The remainder form also
+  -- needs a zero accumulator.
+  div-direct : (k m n : N.Nat) →
+    E._≡_ (N.div-helper k m n m) (N._+_ k (quotient n (N.suc m)))
+  div-direct k m n =
+    transport (λ x → E._≡_ (N.div-helper k m x m) (N._+_ k (quotient n (N.suc m))))
+      (euclid n m)
+      (div-whole k m (quotient n (N.suc m)) (remainder n (N.suc m)) (below n m))
+
+  mod-direct : (m n : N.Nat) →
+    E._≡_ (N.mod-helper 0 m n m) (remainder n (N.suc m))
+  mod-direct m n =
+    transport (λ x → E._≡_ (N.mod-helper 0 m x m) (remainder n (N.suc m)))
+      (euclid n m)
+      (mod-whole m (quotient n (N.suc m)) (remainder n (N.suc m)) (below n m))
+
+  -- The general lowering splits on t = n ∸ j and divides t − 1.
+  div-lowered : (k m n j : N.Nat) → N.Nat
+  div-lowered k m n j =
+    select (N._-_ n j) k
+      (N._+_ k (N.suc (quotient (predecessor (N._-_ n j)) (N.suc m))))
+
+  mod-lowered : (k m n j : N.Nat) → N.Nat
+  mod-lowered k m n j =
+    select (N._-_ n j) (N._+_ k n)
+      (remainder (predecessor (N._-_ n j)) (N.suc m))
+
+  div-split : (k m n j : N.Nat) →
+    E._≡_ (N.div-helper k m n j) (div-lowered k m n j)
+  div-split k m N.zero N.zero = E.refl
+  div-split k m N.zero (N.suc j) = E.refl
+  div-split k m (N.suc n) N.zero rewrite shift k (quotient n (N.suc m)) =
+    div-direct (N.suc k) m n
+  div-split k m (N.suc n) (N.suc j) = div-split k m n j
+
+  mod-split : (k m n j : N.Nat) →
+    E._≡_ (N.mod-helper k m n j) (mod-lowered k m n j)
+  mod-split k m N.zero N.zero rewrite add-zero k = E.refl
+  mod-split k m N.zero (N.suc j) rewrite add-zero k = E.refl
+  mod-split k m (N.suc n) N.zero = mod-direct m n
+  mod-split k m (N.suc n) (N.suc j)
+    rewrite shift k n = mod-split (N.suc k) m n j
+
+  -- The quotient never exceeds its dividend, so its successor is an
+  -- index sum below the input. Only the addition of k needs a check.
+  widen : {a b : N.Nat} (c : N.Nat) → AtMost a b → AtMost a (N._+_ c b)
+  widen {b = b} N.zero fits = fits
+  widen (N.suc c) fits = step (widen c fits)
+    where
+      step : {a b : N.Nat} → AtMost a b → AtMost a (N.suc b)
+      step none = none
+      step (more fits) = more (step fits)
+
+  counted : (m q r : N.Nat) → AtMost q (N._+_ (N._*_ q (N.suc m)) r)
+  counted _ N.zero _ = none
+  counted m (N.suc q) r rewrite associate m (N._*_ q (N.suc m)) r =
+    more (widen m (counted m q r))
+
+  quotient-fits : (r m : N.Nat) → AtMost (quotient r (N.suc m)) r
+  quotient-fits r m =
+    transport (AtMost (quotient r (N.suc m))) (euclid r m)
+      (counted m (quotient r (N.suc m)) (remainder r (N.suc m)))

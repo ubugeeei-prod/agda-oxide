@@ -268,12 +268,12 @@ impl Program {
                     }
                     let opcode = r.word()?;
                     let instruction = match opcode {
-                        0..=8 | 12 => {
+                        0..=8 | 12..=14 => {
                             let destination = r.count(values)?;
                             define(&mut defined, destination)?;
                             match opcode {
                                 0 => Instruction::Constant(destination, r.word()?),
-                                1..=6 | 12 => Instruction::Binary(
+                                1..=6 | 12..=14 => Instruction::Binary(
                                     opcode,
                                     destination,
                                     r.count(values)?,
@@ -443,6 +443,23 @@ fn build<M: Module>(
                                 5 => b.ins().bor(left, right),
                                 6 => b.ins().bxor(left, right),
                                 12 => b.ins().umulhi(left, right),
+                                // Total unsigned division. A zero divisor
+                                // selects one before the division and then
+                                // yields a zero quotient or the dividend.
+                                // A constant divisor folds the guard away.
+                                13 | 14 => {
+                                    let zero = b.ins().icmp_imm_u(IntCC::Equal, right, 0);
+                                    let one = b.ins().iconst(types::I64, 1);
+                                    let divisor = b.ins().select(zero, one, right);
+                                    if *op == 13 {
+                                        let quotient = b.ins().udiv(left, divisor);
+                                        let none = b.ins().iconst(types::I64, 0);
+                                        b.ins().select(zero, none, quotient)
+                                    } else {
+                                        let remainder = b.ins().urem(left, divisor);
+                                        b.ins().select(zero, left, remainder)
+                                    }
+                                }
                                 _ => unreachable!(),
                             };
                             Some((*id, value))

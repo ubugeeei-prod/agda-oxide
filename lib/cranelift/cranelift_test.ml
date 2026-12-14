@@ -179,6 +179,68 @@ let () =
       Cranelift.return body (Cranelift.binary body Cranelift.Add doubled two);
       assert_eq ~show:Int64.to_string ~expected:Int64.min_int
         (run_object module_ ~entry));
+  it "should divide unsigned words totally, including by zero" (fun () ->
+      List.iter
+        (fun (operation, left, right, expected) ->
+          let module_ = Cranelift.create () in
+          let entry = Cranelift.declare module_ ~parameters:0 in
+          let body, _ = Cranelift.block entry ~parameters:0 in
+          Cranelift.return body
+            (Cranelift.binary body operation
+               (Cranelift.iconst body left)
+               (Cranelift.iconst body right));
+          equal_word ~expected (run_object module_ ~entry))
+        [
+          (Cranelift.Unsigned_div, 13, 5, 2);
+          (Cranelift.Unsigned_rem, 13, 5, 3);
+          (Cranelift.Unsigned_div, 13, 0, 0);
+          (Cranelift.Unsigned_rem, 13, 0, 13);
+          (Cranelift.Unsigned_div, -2, -1, 0);
+          (Cranelift.Unsigned_rem, -2, -1, -2);
+        ]);
+  let divide divisor =
+    let owner = Cranelift.create () in
+    let entry = Cranelift.declare owner ~parameters:1 in
+    let block, input = Cranelift.block entry ~parameters:1 in
+    let divisor =
+      match divisor with
+      | Some d -> Cranelift.iconst block d
+      | None -> input.(0)
+    in
+    let quotient =
+      Cranelift.binary block Cranelift.Unsigned_div input.(0) divisor
+    in
+    let remainder =
+      Cranelift.binary block Cranelift.Unsigned_rem input.(0) divisor
+    in
+    let scaled =
+      Cranelift.binary block Cranelift.Mul quotient
+        (Cranelift.iconst block 1000)
+    in
+    Cranelift.return block
+      (Cranelift.binary block Cranelift.Add scaled remainder);
+    (owner, entry)
+  in
+  it "should map division by a constant without a trap site" (fun () ->
+      let owner, entry = divide (Some 7) in
+      match Cranelift.unary owner ~entry with
+      | None -> ()
+      | Some code ->
+          List.iter
+            (fun n ->
+              assert_eq
+                ~expected:((n / 7 * 1000) + (n mod 7))
+                (Cranelift.invoke_unary code n))
+            [ 0; 6; 7; 50; max_int ]);
+  it "should refuse to map division by a runtime divisor" (fun () ->
+      let owner, entry = divide None in
+      require
+        (String.length (Cranelift.unary_object owner ~entry) > 64)
+        "empty unary object";
+      match Cranelift.unary owner ~entry with
+      | None -> ()
+      | Some _ -> Test.fail "published a trap site"
+      | exception Cranelift.Error _ -> ());
   it "should emit a host object file" (fun () ->
       let module_, entry = constant 42 in
       let bytes = Cranelift.object_code module_ ~entry in

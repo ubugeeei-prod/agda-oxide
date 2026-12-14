@@ -1,4 +1,14 @@
-type binary = Add | Sub | Mul | And | Or | Xor | Unsigned_mul_high
+type binary =
+  | Add
+  | Sub
+  | Mul
+  | And
+  | Or
+  | Xor
+  | Unsigned_mul_high
+  | Unsigned_div
+  | Unsigned_rem
+
 type comparison = Equal | Not_equal | Signed_less | Unsigned_less
 
 exception Error of string
@@ -115,6 +125,8 @@ let binary block operation left right =
     | Or -> 5
     | Xor -> 6
     | Unsigned_mul_high -> 12
+    | Unsigned_div -> 13
+    | Unsigned_rem -> 14
   in
   result block [ opcode; operand block left; operand block right ]
 

@@ -55,6 +55,8 @@ stage records its own result; missing stages fail the completion gate.
   Both backends check overflow on the selected path and enforce a per-input step limit.
 - [x] Use [increasing and decreasing strides](jit/README.md#advancing-parameters) on non-tail calls
   and [one or both preceding answers](jit/README.md#two-preceding-answers) with fixed parameters.
+- [x] [Divide by literals](jit/README.md#division-by-a-literal) through the checked
+  `div-helper` and `mod-helper` builtins in both natural backends.
 - [ ] Support general nested recursive case trees and other non-tail argument updates.
 - [ ] Lower general checked terms and case trees, define runtime representation and
   erasure, and enforce execution budgets before exposing user programs to JIT.

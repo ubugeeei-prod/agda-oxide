@@ -7,7 +7,23 @@ type t
 type func
 type block
 type value
-type binary = Add | Sub | Mul | And | Or | Xor | Unsigned_mul_high
+
+type binary =
+  | Add
+  | Sub
+  | Mul
+  | And
+  | Or
+  | Xor
+  | Unsigned_mul_high
+  | Unsigned_div
+      (** Total unsigned division. A zero divisor gives zero. [unary] accepts it
+          only when the divisor folds to a nonzero constant, since executable
+          mappings forbid trap sites. *)
+  | Unsigned_rem
+      (** Total unsigned remainder. A zero divisor returns the dividend. The
+          same constant-divisor rule applies to [unary]. *)
+
 type comparison = Equal | Not_equal | Signed_less | Unsigned_less
 
 exception Error of string

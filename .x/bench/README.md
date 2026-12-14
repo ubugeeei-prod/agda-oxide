@@ -1,7 +1,8 @@
 # Work, allocation and timing measurements
 
-[Sub-second baseline](history/2026_12_14_sub_second_baseline/README.md) measured 7.8–11.6 s for single Cubical roots and an exhausted budget for 810 modules. One module retires 44 G of a 57 G closure.
+[Division by a literal](history/2026_12_14_literal_division/README.md) lets JIT and AOT natural functions call the checked division helpers. A linked run over 2,048 inputs retired 92.5% fewer instructions than tail loops copying their clauses.
 
+[Sub-second baseline](history/2026_12_14_sub_second_baseline/README.md) measured 7.8–11.6 s for single Cubical roots and an exhausted budget for 810 modules. One module retires 44 G of a 57 G closure.
 
 [Numerals in Nat compositions](history/2026_12_14_literal_walls/README.md) keep all 810 checked Cubical paths. One wall walk cut the stuck-control overhead from 16.67% to 4.25% more instructions.
 
