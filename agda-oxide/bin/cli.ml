@@ -1118,38 +1118,35 @@ let main ~reader arguments =
   let after words =
     Array.sub arguments words (Array.length arguments - words)
   in
+  (* Native and dump output is binary; source tools write text. *)
+  let execute_mode ~binary mode ~words =
+    if binary then Cli_io.use_binary_streams ();
+    parse_request mode (after words) |> execute ~reader
+  in
   match Array.to_list arguments with
   | [ _; "--help" ] | [ _; "-h" ] -> print_line usage
   | [ _; "--version" ] -> print_line "ag2o (development)"
   | _ :: "build" :: "object" :: _ ->
-      Cli_io.use_binary_streams ();
-      parse_request Building_object (after 2) |> execute ~reader
+      execute_mode ~binary:true Building_object ~words:2
   | [ _; "build"; ("--help" | "-h") ] ->
       print_line (build_usage ^ "\n\n" ^ object_usage)
-  | _ :: (("run" | "build") as command) :: _ ->
-      Cli_io.use_binary_streams ();
-      let mode = if command = "run" then Running else Building in
-      parse_request mode (after 1) |> execute ~reader
+  | _ :: "run" :: _ -> execute_mode ~binary:true Running ~words:1
+  | _ :: "build" :: _ -> execute_mode ~binary:true Building ~words:1
   | [ _; "dump"; ("--help" | "-h") ] -> print_line dump_usage
-  | _ :: "dump" :: (("lossless" | "hir" | "clif") as stage) :: _ ->
-      Cli_io.use_binary_streams ();
-      let stage =
-        match stage with "lossless" -> Lossless | "hir" -> Hir | _ -> Clif
-      in
-      parse_request (Dumping stage) (after 2) |> execute ~reader
+  | _ :: "dump" :: "lossless" :: _ ->
+      execute_mode ~binary:true (Dumping Lossless) ~words:2
+  | _ :: "dump" :: "hir" :: _ ->
+      execute_mode ~binary:true (Dumping Hir) ~words:2
+  | _ :: "dump" :: "clif" :: _ ->
+      execute_mode ~binary:true (Dumping Clif) ~words:2
   | _ :: "lsp" :: _ ->
       let includes = parse_lsp_includes (after 1) in
       Cli_io.use_binary_streams ();
       Cli_io.serve_lsp includes
-  | _ :: (("check" | "fmt" | "lint" | "prove") as command) :: _ ->
-      let mode =
-        match command with
-        | "check" -> Checking
-        | "fmt" -> Formatting
-        | "lint" -> Linting
-        | _ -> Proving
-      in
-      parse_request mode (after 1) |> execute ~reader
+  | _ :: "check" :: _ -> execute_mode ~binary:false Checking ~words:1
+  | _ :: "fmt" :: _ -> execute_mode ~binary:false Formatting ~words:1
+  | _ :: "lint" :: _ -> execute_mode ~binary:false Linting ~words:1
+  | _ :: "prove" :: _ -> execute_mode ~binary:false Proving ~words:1
   | _ -> raise (Arg.Bad usage)
 
 (* The knee of the measured curve: decision 0455. *)
