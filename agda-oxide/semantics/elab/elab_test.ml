@@ -2913,6 +2913,32 @@ data T (A : Set) : Set where
       rejects ~options:cubical
         (data ^ "  wrong : ∀ (x y : A) → x ≡p y\n")
         "higher inductive types");
+  it "should exclude a nested square only at an impossible index" (fun () ->
+      let source index clauses =
+        {|
+import Agda.Builtin.Cubical.Path as P
+data T : ℕ → Set where
+  z : T 0
+  up : {n : ℕ} → T n → T (suc n)
+  line : {n : ℕ} (x : T n) → P._≡_ (up x) (up x)
+  square : {n : ℕ} (x : T n) → P._≡_ (line x) (line x)
+
+data Wrapper : Set where
+  pack : T |}
+        ^ index ^ {| → Wrapper
+
+out : Wrapper → ℕ
+|} ^ clauses
+      in
+      let zero = source "0" "out (pack z) = 0\n" in
+      let image n =
+        zero ^ "test : P._≡_ (out (pack z)) " ^ n ^ "\ntest i = 0\n"
+      in
+      accepts ~options:cubical (image "0");
+      rejects ~options:cubical (image "1") "at the endpoint i1";
+      rejects ~options:cubical
+        (source "1" "out (pack (up x)) = 0\nout (pack (line x i)) = 0\n")
+        "unsupported: pattern matching on higher inductive types");
   let mapped_square =
     interval
     ^ {|

@@ -1519,12 +1519,10 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
                        Restricting either coordinate rebuilds the outer
                        constructor before the owner checks that face. *)
                     finish inner value target
-                | other -> (
-                    if
-                      not
-                        ((direct || (fields = 0 && parameters = []))
-                        && endpoint ~corner:true a && endpoint ~corner:true b)
-                    then refuse ();
+                | other
+                  when (direct || (fields = 0 && parameters = []))
+                       && endpoint ~corner:true a && endpoint ~corner:true b
+                  -> (
                     match other with
                     | None -> finish inner value target
                     | Some _ ->
@@ -1542,7 +1540,15 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
                               in
                               higher inner value target
                         in
-                        higher inner value target))))
+                        higher inner value target)
+                | None when info.indices > 0 -> (
+                    (* A square above a different index contributes no
+                       boundaries to this split. Refuse every other outcome,
+                       including a blocked index comparison. *)
+                    match finish inner value target with
+                    | (_, _, Excluded) as impossible -> impossible
+                    | _ -> refuse ())
+                | _ -> refuse ())))
   in
   Array.map case info.constructors
 
