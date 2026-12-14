@@ -23,6 +23,15 @@ and reuses the library's theorem that the patched DOM is the view rendered
 afresh. The host attaches the one click handler itself; generated event
 delegation belongs to the UI IR of decision 1342.
 
+The third counter is written in markup. [`html_counter.agda`](html_counter.agda)
+uses `html⟦ … ⟧` (`--html-syntax`, decision 1352) over lane B's `ui.core`, and
+[`ui_runtime.ts`](ui_runtime.ts) runs it: it sets the component up, mounts the
+view once, binds each signal to its text node or attribute, and delegates each
+event to the handler the view declares, passing the payload (nothing for a
+click, the input's value, the key). An action runs as one batch, after which
+only the bindings that read a changed cell rerun. [`html_host.ts`](html_host.ts)
+attaches no handler of its own.
+
 The generated files are committed so the website build needs only Vite.
 `dune build @apps/website/agda_demo/runtest` rebuilds them and fails when the
 committed copy is stale.

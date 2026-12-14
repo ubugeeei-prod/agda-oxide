@@ -1174,7 +1174,15 @@ let export_type ctx ~arity ~mask type_ =
             walk (index + 1) (Ty_unknown :: env)
               (ty_of ctx env domain :: params)
               codomain
-      | _ -> (List.rev params, Ty_unknown)
+      | _ ->
+          (* Arguments the telescope does not show, such as those of a type
+             alias, are kept and unknown. *)
+          let rest =
+            List.init (arity - index) (fun offset ->
+                if mask.(index + offset) then None else Some Ty_unknown)
+            |> List.filter_map Fun.id
+          in
+          (List.rev_append params rest, Ty_unknown)
   in
   let params, result = walk 0 [] [] type_ in
   let generic = List.rev !used in

@@ -74,3 +74,45 @@
  (alias runtest)
  (action
   (diff generated/signal_counter.d.mts signal_counter.d.mts)))
+
+; The markup counter: lane B's ui.core through html⟦ ⟧, mounted by
+; ui_runtime.ts, which reads the handlers from the view.
+
+(rule
+ (targets html_counter.mjs html_counter.d.mts)
+ (deps
+  html_counter.agda
+  (glob_files_rec ../../../lib/agda/prelude/*.agda)
+  (glob_files_rec ../../../lib/agda/ui/*.agda)
+  (glob_files ../../../lib/agda/*/*.agda-lib))
+ (action
+  (run
+   %{exe:../../../agda-oxide/bin/ag2o.exe}
+   build
+   --target
+   js
+   --include
+   ../../../lib/agda/prelude
+   --include
+   ../../../lib/agda/ui
+   --export
+   counter
+   --export
+   tag
+   --export
+   attribute
+   --export
+   event
+   -o
+   html_counter.mjs
+   html_counter.agda)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/html_counter.mjs html_counter.mjs)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/html_counter.d.mts html_counter.d.mts)))
