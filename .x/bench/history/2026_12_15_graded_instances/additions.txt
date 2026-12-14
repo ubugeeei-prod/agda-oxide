@@ -1,0 +1,4 @@
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Exact-or-at-most.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linear-or-affine.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Relevancy.agda

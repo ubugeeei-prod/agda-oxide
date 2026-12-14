@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Graded modality instances](history/2026_12_15_graded_instances/README.md) verifies 4 more modules.
+
 [Indexed squares](history/2026_12_15_indexed_squares/README.md) brings Cubical to 816 modules.
 
 [Opaque instances and branch placeholders](../decisions/1431_instance_and_branch_scopes.md) compares two changes on untyped booleans.
