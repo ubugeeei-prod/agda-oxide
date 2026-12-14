@@ -1,0 +1,64 @@
+# UI
+
+`ag2o-ui` is a declarative UI without a virtual DOM, after Solid's compiled
+templates. A view is a typed description over the nodes of a signal graph
+from `ag2o-signals`. Rendering builds the DOM tree once; afterwards the
+change mask of each sweep alone selects the text nodes, attributes and
+subtrees to patch. [Decision 1332](../../../.x/decisions/1332_typed_declarative_ui.md)
+describes the architecture.
+
+| Module | Contents |
+| --- | --- |
+| `ui.dom` | The untyped DOM and structural patches |
+| `ui.html` | Tags with content models, attributes with value types, events with payloads |
+| `ui.view` | Views, `render`, update plans and the no-VDOM theorem |
+| `ui.agdax` | The JSX-like surface |
+| `ui.mount` | A runtime and its DOM, updated batch by batch |
+| `ui.resource` | Resources and Suspense boundaries |
+| `ui.examples` | A counter and a Suspense boundary, run by both checkers |
+
+## agdax
+
+```agda
+counter-view : View counter live flow
+counter-view =
+  ⟨ div ∣ class ≔ "counter" ⟩
+    ⟨ p ⟩ text "Count: " ∙ show here decimal ⟨/ p ⟩ ∙
+    ⟨ button ∣ class ≔ "increment" & on click ⇒ (λ _ → increment) ⟩
+      text "+"
+    ⟨/ button ⟩
+  ⟨/ div ⟩
+```
+
+`k ≔ v` sets a fixed attribute, `k ⇐ x` binds one to the signal node `x`,
+and `on e ⇒ h` adds a handler that returns the writes of one batch. `_&_`
+separates attributes and `_∙_` separates children; a single attribute or
+child needs no separator. `⟨ t ⟩ … ⟨/ t ⟩` has no attributes, and a void
+element is written `⟨ input ∣ … /⟩`. Each of these is a type error:
+
+| Code | Rejected because |
+| --- | --- |
+| `⟨ div ⟩ … ⟨/ p ⟩` | `p` is not a constructor of `Close div` |
+| `⟨ p ⟩ ⟨ div ⟩ … ⟨/ div ⟩ ⟨/ p ⟩` | No instance of `flow ⊑ phrasing`: a paragraph holds phrasing content |
+| `⟨ ul ⟩ ⟨ p ⟩ … ⟨/ p ⟩ ⟨/ ul ⟩` | A list holds list items |
+| `⟨ input ⟩ … ⟨/ input ⟩` | `input` has no closing tag |
+| `⟨ div ∣ href ≔ "/" ⟩` | `href` is an attribute of `a` only |
+| `⟨ button ∣ disabled ≔ "yes" ⟩` | `disabled` takes a `Bool` |
+
+## Theorems
+
+| Name | Statement |
+| --- | --- |
+| `plan-correct` | For a sound change mask, patching the old rendering with the plan gives the new rendering |
+| `render-fixed` | A fixed view, such as a list item, renders the same tree in every environment |
+| `update-shown`, `dispatch-shown` | After any batch the mounted DOM is the view rendered afresh from the current values |
+| `boundary-consistent` | A mounted Suspense boundary shows its fallback exactly while its resource is pending |
+
+## Checker gaps
+
+Ag2O cannot resolve an overloaded constructor name when one candidate has
+an instance argument and the expected type is still unknown, as in
+`cong (λ v → text v) p` with both `ui.dom.text` and `ui.view.text` in
+scope. Agda postpones the choice until the goal fixes the type. The modules
+qualify `ui.dom.text` and `ui.dom.element` there. The minimal reproduction
+is in the decision record.

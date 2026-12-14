@@ -1,0 +1,4 @@
+name: ag2o-ui
+include: .
+depend: ag2o-prelude ag2o-signals
+flags: --safe --without-K

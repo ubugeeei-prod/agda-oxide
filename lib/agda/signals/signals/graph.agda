@@ -464,15 +464,15 @@ last-write-wins (past-signal x) v w (m , p) =
 last-write-wins (past-computed x) v w p = last-write-wins x v w p
 
 -- A write together with the signal it targets.
-infix 4 _≔_
+infix 6 _←_
 
 data Write {Γ} (G : Graph Γ) : Set₁ where
-  _≔_ : ∀ {A} → Source G A → A → Write G
+  _←_ : ∀ {A} → Source G A → A → Write G
 
 -- Record writes in order.
 batch : ∀ {Γ} {G : Graph Γ} → List (Write G) → Patch G → Patch G
 batch [] p = p
-batch ((x ≔ v) ∷ ws) p = batch ws (write x v p)
+batch ((x ← v) ∷ ws) p = batch ws (write x v p)
 
 -- One patch followed by another: a write in the second replaces one in the
 -- first.
