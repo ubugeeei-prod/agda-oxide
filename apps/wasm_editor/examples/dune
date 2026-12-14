@@ -4,7 +4,9 @@
 
 ; The native Ag2O checks every playground example. The browser test checks
 ; them again in the Wasm worker; src/examples_test.ts keeps this list in step
-; with the directories, whose numbers order the menu.
+; with the directories, whose numbers order the menu. Both checks use the
+; worker's step budget, Workspace.default_max_steps, which that test compares
+; with the number given here.
 
 (rule
  (alias runtest)
@@ -14,6 +16,8 @@
    (run
     %{exe:../../../agda-oxide/bin/ag2o.exe}
     check
+    --max-steps
+    1000000
     %{dep:01_foundations/01_agda_basics/02_words/Example.agda}
     %{dep:01_foundations/02_step_by_step/01_data_and_functions/Example.agda}
     %{dep:01_foundations/02_step_by_step/02_implicit_arguments_and_vectors/Example.agda}
@@ -108,6 +112,8 @@
    (run
     %{exe:../../../agda-oxide/bin/ag2o.exe}
     check
+    --max-steps
+    1000000
     --diagnostics
     compact
     %{dep:01_foundations/01_agda_basics/01_vectors/Example.agda}))))

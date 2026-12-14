@@ -1,6 +1,6 @@
 module Example where
 
-open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _*_; _==_; mod-helper)
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _*_; _==_; _<_; mod-helper)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
@@ -66,10 +66,10 @@ data _≤_ : Nat → Nat → Set where
 ≤-trans z≤n     _       = z≤n
 ≤-trans (s≤s p) (s≤s q) = s≤s (≤-trans p q)
 
+-- The builtin comparison, so that comparing large values is one step.
+-- It still unfolds like the recursive definition in the proofs below.
 leq : Nat → Nat → Bool
-leq zero    n       = true
-leq (suc m) zero    = false
-leq (suc m) (suc n) = leq m n
+leq m n = m < suc n
 
 leq-true : ∀ m n → leq m n ≡ true → m ≤ n
 leq-true zero    n       e = z≤n
@@ -355,18 +355,20 @@ featureSet seed with seed mod 3
 grow : Nat → Nat → Forest 2
 grow seed zero    = []
 grow seed (suc k) =
-  learn₂ (featureSet seed) (bootstrap (next seed) 12) ∷ grow (next (next seed)) k
+  learn₂ (featureSet seed) (bootstrap (next seed) 6) ∷ grow (next (next seed)) k
 
--- The five trees grown, written out once so that the checks below
+-- Each tree learns from a bootstrap sample of six flowers, which keeps
+-- the learning check within the playground's evaluation budget. The five
+-- trees grown are written out once so that the checks below
 -- classify with them rather than learning them again. The empty side of a
 -- split gets the default label 0.
 forest : Forest 2
 forest =
-    node w 14 (node w 4 (leaf 0) (leaf 1)) (node w 15 (leaf 1) (leaf 2))
-  ∷ node w 13 (node w 4 (leaf 0) (leaf 1)) (node w 15 (leaf 1) (leaf 2))
-  ∷ node l 49 (node l 17 (leaf 0) (leaf 1)) (node l 60 (leaf 2) (leaf 0))
-  ∷ node w 15 (node w 4 (leaf 0) (leaf 1)) (node w 25 (leaf 2) (leaf 0))
+    node w 4 (node w 2 (leaf 0) (leaf 0)) (node w 14 (leaf 1) (leaf 2))
   ∷ node w 4 (node w 4 (leaf 0) (leaf 0)) (node w 15 (leaf 1) (leaf 2))
+  ∷ node l 15 (node l 13 (leaf 0) (leaf 0)) (node l 49 (leaf 1) (leaf 2))
+  ∷ node w 15 (node w 4 (leaf 0) (leaf 1)) (node w 25 (leaf 2) (leaf 0))
+  ∷ node w 4 (node w 4 (leaf 0) (leaf 0)) (node w 25 (leaf 2) (leaf 0))
   ∷ []
   where
     l w : Fin 2
@@ -377,10 +379,10 @@ grown : grow 7 5 ≡ forest
 grown = refl
 
 -- The trees disagree on a borderline flower; the majority decides.
-votes : map (λ t → predict t (52 ∷ 15 ∷ [])) forest ≡ 1 ∷ 1 ∷ 2 ∷ 1 ∷ 1 ∷ []
+votes : map (λ t → predict t (52 ∷ 15 ∷ [])) forest ≡ 2 ∷ 1 ∷ 2 ∷ 1 ∷ 2 ∷ []
 votes = refl
 
-decided : classify forest (52 ∷ 15 ∷ []) ≡ 1
+decided : classify forest (52 ∷ 15 ∷ []) ≡ 2
 decided = refl
 
 -- The forest's answers on three new flowers.

@@ -14,6 +14,11 @@ val create :
     identities, 16 MiB per source, 64 MiB current source bytes, and 1M checking
     steps per check/proof query. Query caches have additional bounded overhead. *)
 
+val default_max_steps : int
+(** The checking step budget of a workspace created without [~max_steps]:
+    1_000_000. The playground's worker checks with it, so the native check of
+    the playground examples passes the same budget. *)
+
 val max_steps : t -> int
 (** The checking step budget of each check or proof query. *)
 

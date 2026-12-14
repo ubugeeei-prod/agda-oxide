@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import rules from "../examples/dune?raw";
+import workspace from "../../../agda-oxide/workspace/workspace.ml?raw";
 import { blankPath, catalogOf } from "./example_catalog";
 import { exampleLabels, fieldNames, initialExample, topicNames } from "./example_labels";
 import { examples, initial, sources } from "./examples";
@@ -82,6 +83,12 @@ describe("Playground examples", () => {
       ([, path]) => path,
     );
     expect(checked.sort(byName)).toEqual(modules);
+  });
+
+  it("should check them natively with the playground worker's step budget", () => {
+    const budget = workspace.match(/^let default_max_steps = ([\d_]+)$/m)?.[1]?.replaceAll("_", "");
+    const checks = [...rules.matchAll(/ check\n(?:\s+--max-steps\n\s+(\d+)\n)?/g)];
+    expect(checks.map(([, steps]) => steps)).toEqual([budget, budget]);
   });
 
   it("should give each example a distinct title and a sentence of description", () => {

@@ -167,9 +167,14 @@ cell : List (Maybe Nat) → Nat → List Nat → Maybe Nat
 cell r a []       = nothing
 cell r a (d ∷ ds) = minM (candidate r a d) (cell r a ds)
 
+-- The next row is consed onto the previous rows, which are passed once so
+-- that they are computed once.
+extend : List Nat → Nat → List (Maybe Nat) → List (Maybe Nat)
+extend cs a r = cell r a cs ∷ r
+
 rows : List Nat → Nat → List (Maybe Nat)
 rows cs zero    = just 0 ∷ []
-rows cs (suc a) = cell (rows cs a) a cs ∷ rows cs a
+rows cs (suc a) = extend cs a (rows cs a)
 
 minCoins : List Nat → Nat → Maybe Nat
 minCoins cs n = index (rows cs n) 0
