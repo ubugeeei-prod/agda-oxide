@@ -1040,7 +1040,20 @@ let rec ty_of ctx env term =
                   |> List.map (ty_of ctx env)
                 in
                 Ty_data (id, args)
+            | _, Core.Function { tree = Some tree; _ } -> (
+                (* Unfold a type alias such as [A × B = Σ A (λ _ → B)]. *)
+                spend ctx;
+                let rec binds count = function
+                  | Core.Bind rest -> binds (count + 1) rest
+                  | Core.Body body when count = List.length args -> Some body
+                  | _ -> None
+                in
+                match binds 0 tree with
+                | Some body ->
+                    ty_of ctx (List.rev_map (ty_of ctx env) args) body
+                | None -> Ty_unknown)
             | _ -> Ty_unknown))
+    | Core.Lam (_, body) when args = [] -> ty_of ctx (Ty_unknown :: env) body
     | Core.Pi (binder, domain, codomain) when args = [] ->
         let argument =
           if erasable ctx binder domain then Ty_unknown
