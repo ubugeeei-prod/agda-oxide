@@ -16,5 +16,9 @@ record size and its workload's length distribution before replacing a
 single array reference with a vector.
 
 The [Agda model](inline_vec.agda) proves sequence order, length, lookup, and
-out-of-range results. The [native tests](inline_vec_test.ml) also
-exercise input mutation, portable access, and allocation.
+out-of-range results. It also models the three nullable fields: every vector
+the interface builds satisfies one invariant, is the canonical vector of its
+elements, and answers `length` and `get` as its sequence does. The array
+bound check is exactly what keeps `Iarray.unsafe_get` in bounds.
+The [native tests](inline_vec_test.ml) also exercise input
+mutation, portable access, and allocation.

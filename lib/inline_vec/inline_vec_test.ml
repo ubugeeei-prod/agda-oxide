@@ -23,6 +23,24 @@ let () =
       equal_int ~expected:17 (value (Inline_vec.get pair 0));
       equal_int ~expected:26 (value (Inline_vec.get pair 1));
       absent (Inline_vec.get pair 2));
+  it "should build with each constructor the vector of_array builds" (fun () ->
+      (* inline_vec.agda proves empty-elements, singleton-elements, and
+         pair-elements: each constructor builds the canonical vector of its
+         elements, so both agree on length and on every position. *)
+      let same expected actual =
+        equal_int
+          ~expected:(Inline_vec.length expected)
+          (Inline_vec.length actual);
+        for index = -1 to 3 do
+          match Inline_vec.get expected index with
+          | Null -> absent (Inline_vec.get actual index)
+          | This element ->
+              equal_int ~expected:element (value (Inline_vec.get actual index))
+        done
+      in
+      same (Inline_vec.of_array [||]) (Inline_vec.empty ());
+      same (Inline_vec.of_array [| 17 |]) (Inline_vec.singleton 17);
+      same (Inline_vec.of_array [| 17; 26 |]) (Inline_vec.pair 17 26));
   it "should own elements across inline and array-backed lengths" (fun () ->
       List.iter
         (fun count ->
