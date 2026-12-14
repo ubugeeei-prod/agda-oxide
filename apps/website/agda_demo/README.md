@@ -32,6 +32,13 @@ click, the input's value, the key). An action runs as one batch, after which
 only the bindings that read a changed cell rerun. [`html_host.ts`](html_host.ts)
 attaches no handler of its own.
 
+The search box ([`search.agda`](search.agda), lane B's markup fixture) adds
+asynchronous signals: `debounce` and `async` run their tasks when the query
+changes, only the latest generation commits, a pending value shows the
+Suspense fallback, and a failed one the error boundary's. Tasks reach the
+network only through the host's `fetchText`; [`search_host.ts`](search_host.ts)
+answers from a word list and fails for a query with `!`.
+
 The generated files are committed so the website build needs only Vite.
 `dune build @apps/website/agda_demo/runtest` rebuilds them and fails when the
 committed copy is stale.

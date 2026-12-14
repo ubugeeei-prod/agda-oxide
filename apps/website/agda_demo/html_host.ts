@@ -4,4 +4,8 @@ import { attribute, counter, event, tag } from "./generated/html_counter.mjs";
 import { mount } from "./ui_runtime";
 
 const root = document.getElementById("html-app");
-if (root) mount(root, counter(undefined), { tag, attribute, event });
+// The counter performs no task, so the host lends no fetch.
+const host = {
+  fetchText: () => Promise.reject(new Error("the counter fetches nothing")),
+};
+if (root) mount(root, counter(undefined), { tag, attribute, event }, host);
