@@ -1,7 +1,8 @@
 (library
  (name eval_jit)
  (public_name agx-semantics.eval_jit)
- (modules eval_jit rules admission)
+ (modules eval_jit rules admission schedule)
+ (private_modules schedule)
  (libraries agx-semantics.eval agx-semantics.term)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -25,6 +26,15 @@
  (modules admission_test)
  (libraries agx-semantics.eval_jit agx-test))
 
+(test
+ (name schedule_test)
+ (modules schedule_test)
+ (libraries
+  agx-semantics.eval_jit
+  agx-semantics.term
+  agx-semantics.eval
+  agx-test))
+
 (install
  (section lib)
- (files eval_jit.agda rules.agda admission.agda))
+ (files eval_jit.agda rules.agda admission.agda schedule.agda))

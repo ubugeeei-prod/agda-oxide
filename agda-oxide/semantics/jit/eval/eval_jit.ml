@@ -177,37 +177,93 @@ module Batch = struct
     let order = Stdlib.compare p.rule q.rule in
     if order <> 0 then order else Stdlib.compare p.inputs q.inputs
 
-  let emit plans =
-    let count = Iarray.length plans in
-    if count = 0 || count > max_sites then None
-    else
-      let source = Buffer.create 512 in
-      let order = Array.init count Fun.id and ids = Array.make count 0 in
-      let plan i = Iarray.get plans i in
-      Array.sort (fun i j -> compare_shape (plan i) (plan j)) order;
-      let id = ref (-1) in
-      Array.iteri
-        (fun k i ->
-          if k = 0 || compare_shape (plan i) (plan order.(k - 1)) <> 0 then (
+  let render plan order ids =
+    let source = Buffer.create 512 in
+    let id = ref (-1) and previous = ref (-1) in
+    Array.iter
+      (fun i ->
+        if ids.(i) >= 0 then (
+          if !previous < 0 || compare_shape (plan i) (plan !previous) <> 0 then (
             incr id;
             Printf.bprintf source "let f%d = " !id;
             emit_function source (plan i) ~shared:true;
             Buffer.add_string source " in\n");
-          ids.(i) <- !id)
-        order;
-      Buffer.add_string source "[:";
-      Array.iter (Printf.bprintf source " f%d;") ids;
-      Buffer.add_string source " :]";
-      Some (Buffer.contents source)
+          ids.(i) <- !id;
+          previous := i))
+      order;
+    Buffer.add_string source "[:";
+    Array.iter (fun id -> if id >= 0 then Printf.bprintf source " f%d;" id) ids;
+    Buffer.add_string source " :]";
+    Buffer.contents source
 
-  let emit_selected ~limit ~fixed candidates =
-    if Iarray.length candidates > max_sites then None
+  let emit plans =
+    let count = Iarray.length plans in
+    if count = 0 || count > max_sites then None
     else
-      match Admission.select ~limit ~fixed (Iarray.map snd candidates) with
+      let order = Array.init count Fun.id in
+      let plan i = Iarray.get plans i in
+      Array.sort (fun i j -> compare_shape (plan i) (plan j)) order;
+      Some (render plan order (Array.make count 0))
+
+  let priced ~limit ~fixed ~(schedule_cost @ local) candidates =
+    let n = Iarray.length candidates in
+    let plan i = fst (Iarray.get candidates i) in
+    let count = ref 0 in
+    let gains =
+      Array.init n (fun i ->
+          match snd (Iarray.get candidates i) with
+          | None -> 0
+          | Some (offer : Admission.offer) ->
+              incr count;
+              offer.net)
+    in
+    if !count = 0 then None
+    else
+      let next = ref 0 in
+      let order =
+        Array.init !count (fun _ ->
+            while gains.(!next) = 0 do
+              incr next
+            done;
+            let i = !next in
+            incr next;
+            i)
+      in
+      let compare i j = compare_shape (plan i) (plan j) in
+      Array.sort compare order;
+      let price i =
+        let p = plan i in
+        schedule_cost p.rule p.inputs
+      in
+      match
+        Schedule.select ~limit ~fixed ~order ~gains
+          ~same:(fun i j -> compare i j = 0)
+          ~price
+      with
       | None -> None
-      | Some sites ->
-          let plans =
-            Iarray.map (fun i -> fst (Iarray.get candidates i)) sites
-          in
-          Option.map (fun source -> (sites, source)) (emit plans)
+      | Some selected ->
+          (* Reuse the schedule order. The source and the installation table
+             both skip unselected sites in original input order. *)
+          let indices = ref [] in
+          for i = n - 1 downto 0 do
+            if selected.(i) then indices := i :: !indices else gains.(i) <- -1
+          done;
+          Some (Iarray.of_list !indices, render plan order gains)
+
+  let emit_selected ?schedule_cost ~limit ~fixed candidates =
+    if
+      Iarray.length candidates > max_sites
+      || limit <= 0 || limit > max_sites || fixed < 0
+    then None
+    else
+      match schedule_cost with
+      | Some schedule_cost -> priced ~limit ~fixed ~schedule_cost candidates
+      | None -> (
+          match Admission.select ~limit ~fixed (Iarray.map snd candidates) with
+          | None -> None
+          | Some sites ->
+              let plans =
+                Iarray.map (fun i -> fst (Iarray.get candidates i)) sites
+              in
+              Option.map (fun source -> (sites, source)) (emit plans))
 end

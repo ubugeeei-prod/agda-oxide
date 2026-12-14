@@ -13,11 +13,13 @@ val estimate :
   offer option
 (** Price one candidate before emitting code. Supply observed eligible and
     failed entries in one recording window and a forecast of future windows. Use
-    the same time unit for all prices. [saving_per_hit] already subtracts the
-    guarded specialized path from the ordinary path. [extra_per_miss] includes
-    the guard and fallback overhead above ordinary evaluation. [setup] covers
-    marginal preparation, emission and compilation. Ties, invalid observations
-    and arithmetic overflow decline. *)
+    the same work unit for all prices, for example retired instructions.
+    [saving_per_hit] already subtracts the guarded specialized path from the
+    ordinary path. [extra_per_miss] includes the guard and fallback overhead
+    above ordinary evaluation. [setup] covers marginal per-site work. Exclude
+    any shared schedule and batch charges priced separately by
+    [Batch.emit_selected]. Ties, invalid observations and arithmetic overflow
+    decline. *)
 
 val select : limit:int -> fixed:int -> offer option iarray -> int iarray option
 (** Select at most [limit] profitable sites to cover [fixed] once per batch.

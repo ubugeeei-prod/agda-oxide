@@ -35,14 +35,15 @@ a private process and publishes no user program.
 Call `Admission.estimate` once per observed plan at preparation. Choose a
 bounded recording window and count eligible hits and failed guards on
 the same workload. Use measurements from the same evaluator, compiler
-settings and code shape. Supply all prices in one integer time unit.
-For a hit, subtract the guarded native time from ordinary time. For a
+settings and code shape. Supply all prices in one integer unit of work,
+such as retired instructions. For a hit, subtract the guarded native
+cost from the cost of ordinary evaluation. For a
 miss, charge only the work added before or during ordinary fallback.
 For each candidate compute
 
 ```text
 gain per window = hits × saving per hit − misses × extra cost per miss
-net saving = future windows × gain per window − marginal setup
+site saving = future windows × gain per window − site setup
 ```
 
 A positive offer gives its net saving and the first profitable number
@@ -53,11 +54,28 @@ but cannot authorize an invalid reduction.
 
 For standalone compilation use `Batch.emit_selected ~limit ~fixed`.
 It takes at most 512 (plan, offer) pairs. Each site costs one slot.
-It picks the highest positive savings, using earlier sites to break
-ties. The selected savings must exceed the shared compilation and
-loading cost. Charge this common cost once and include only incremental
-work in each offer. When embedding a leaf in a body already chosen for
-compilation, the offer for that leaf alone can gate `emit`.
+With independent prices it picks the highest positive savings, using
+earlier sites to break ties. When embedding a leaf in a body already
+chosen for compilation, the offer for that leaf alone can gate `emit`.
+
+For shared code, pass `~schedule_cost` to the same operation. The
+callback receives the rule and the ordered input instructions once
+per distinct schedule with positive offers. Charge only marginal site
+work in `setup`. Put the cost of generating each function in
+`schedule_cost` and common compilation and loading costs in `fixed`.
+The site break-even window excludes the latter two charges.
+
+```text
+schedule saving = sum of selected site savings − cost of this function
+batch saving = sum of selected schedule savings − fixed cost
+```
+
+The selector maximizes the saving under the slot limit and emits only
+with a strictly positive batch saving. Two sites worth 6 and 7 can
+jointly cover a function costing 10 and a fixed cost of 2. Either site
+alone would decline. Unknown site costs can withhold the offer. A
+negative schedule price declines the entire batch. An inaccurate
+forecast never relaxes a guard or changes evaluator fuel.
 
 A successful batch returns original site indices and a compact source
 table. Pair code slot `j` with the plan at `Iarray.get indices j`

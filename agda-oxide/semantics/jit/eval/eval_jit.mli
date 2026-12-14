@@ -40,6 +40,10 @@ val operands : t -> Term.term iarray
 val rule : t -> Rules.rule
 (** The admitted action, for choosing a measured cost profile. *)
 
+(** Read an environment slot or evaluate a residual operand. The array is in
+    argument order. Shared code executes these instructions right to left. *)
+type input = private Variable of int | Evaluate of int
+
 module Batch : sig
   type code = Term.t -> Term.value list -> int -> Term.term iarray -> Term.value
 
@@ -49,12 +53,18 @@ module Batch : sig
       or one larger than [max_sites] declines. *)
 
   val emit_selected :
+    ?schedule_cost:(Rules.rule -> input iarray -> int) @ local ->
     limit:int ->
     fixed:int ->
     (t * Admission.offer option) iarray ->
     (int iarray * string) option
-  (** Price the batch before emitting any functions. Result slot [j] belongs to
-      the input plan at index [Iarray.get sites j]. Install at the original
+  (** Price the batch before emitting any functions. If provided, call
+      [schedule_cost] once per distinct action and input sequence with positive
+      offers. A negative price declines the batch. Charge each selected sequence
+      just once, in the same units as site offers and [fixed]. Maximize net
+      savings under [limit] and require a strict surplus over [fixed]. Without
+      [schedule_cost], use [Admission.select] directly. Result slot [j] belongs
+      to the input plan at index [Iarray.get sites j]. Install at the original
       sites only. Unselected sites retain ordinary evaluation. *)
 
   val run : t -> code -> Term.t -> Term.value list -> Term.value or_null
