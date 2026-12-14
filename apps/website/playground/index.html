@@ -77,7 +77,28 @@
           <span class="document-kind">vectors.agda</span>
         </div>
         <div class="folio-utilities">
-          <button type="button" id="share" class="share-button">Share</button>
+          <button type="button" id="share" class="share-button">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M8.5 11.5a3 3 0 0 0 4.2 0l3-3a3 3 0 0 0-4.2-4.2l-1 1" />
+              <path d="M11.5 8.5a3 3 0 0 0-4.2 0l-3 3a3 3 0 0 0 4.2 4.2l1-1" />
+            </svg>
+            <span class="share-label">Share</span>
+          </button>
+          <button
+            type="button"
+            id="help-toggle"
+            class="help-button"
+            aria-label="Help"
+            aria-haspopup="dialog"
+            aria-controls="help"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8.25" />
+              <path d="M7.6 7.7a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6" />
+              <circle class="help-dot" cx="10" cy="14.6" r=".9" />
+            </svg>
+          </button>
           <button
             type="button"
             id="example-toggle"
@@ -166,16 +187,6 @@
             <button
               type="button"
               role="tab"
-              id="tab-input"
-              aria-selected="false"
-              aria-controls="inspector-body"
-              tabindex="-1"
-            >
-              Input method
-            </button>
-            <button
-              type="button"
-              role="tab"
               id="tab-outline"
               aria-selected="false"
               aria-controls="inspector-body"
@@ -189,14 +200,6 @@
               <ul id="diagnostics" class="diagnostics" aria-label="Diagnostics" hidden></ul>
               <p id="diagnostics-note" class="empty-state">Waiting for the first check.</p>
             </div>
-            <div id="input-panel" hidden>
-              <p class="note-prose">
-                Type an abbreviation such as <code>\to</code> and press <kbd>Space</kbd> or
-                <kbd>Tab</kbd>, as in Agda’s Emacs mode. Undo restores the abbreviation.
-                <kbd>F8</kbd> moves to the next diagnostic.
-              </p>
-              <dl id="abbreviations" class="abbreviations"></dl>
-            </div>
             <div id="outline-panel" hidden>
               <ul id="outline" class="outline" aria-label="Declarations" hidden></ul>
               <p id="outline-note" class="empty-state">Waiting for the first check.</p>
@@ -204,6 +207,101 @@
           </div>
         </section>
       </div>
+
+      <dialog id="help" class="help-dialog" aria-labelledby="help-heading">
+        <div class="help-head">
+          <h2 id="help-heading">Help</h2>
+          <button type="button" id="help-close" class="help-close" aria-label="Close help">
+            ×
+          </button>
+        </div>
+
+        <section aria-labelledby="help-input">
+          <h3 id="help-input">Typing symbols</h3>
+          <p class="note-prose">
+            Type an abbreviation such as <code>\to</code> and press <kbd>Space</kbd> or
+            <kbd>Tab</kbd>, as in Agda’s Emacs mode. <kbd>Space</kbd> is kept and <kbd>Tab</kbd> is
+            consumed. Undo restores the abbreviation. On phones, the symbol keys above the editor
+            insert common symbols.
+          </p>
+          <input
+            type="search"
+            id="abbreviation-filter"
+            class="help-filter"
+            aria-label="Search abbreviations"
+            placeholder="Search abbreviations or symbols"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <dl id="abbreviations" class="abbreviations" aria-label="Abbreviations"></dl>
+          <p id="abbreviations-empty" class="empty-state" hidden>No abbreviation matches.</p>
+        </section>
+
+        <section aria-labelledby="help-keys">
+          <h3 id="help-keys">Keyboard shortcuts</h3>
+          <dl class="help-keys">
+            <div>
+              <dt><kbd>F8</kbd> · <kbd>Shift</kbd>+<kbd>F8</kbd></dt>
+              <dd>Next or previous diagnostic in the editor</dd>
+            </div>
+            <div>
+              <dt><kbd>F12</kbd></dt>
+              <dd>Go to the definition under the cursor</dd>
+            </div>
+            <div>
+              <dt>
+                <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>I</kbd>
+              </dt>
+              <dd>Show the hover for the name under the cursor</dd>
+            </div>
+            <div>
+              <dt><kbd>Ctrl</kbd>+<kbd>Space</kbd></dt>
+              <dd>Suggest declarations from this module</dd>
+            </div>
+            <div>
+              <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd></dt>
+              <dd>Undo, including a translated abbreviation</dd>
+            </div>
+            <div>
+              <dt>Examples: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd></dt>
+              <dd>
+                Move between examples; <kbd>Enter</kbd> in the filter opens the first match;
+                <kbd>Esc</kbd> closes the menu
+              </dd>
+            </div>
+            <div>
+              <dt>Separator: <kbd>←</kbd> <kbd>→</kbd></dt>
+              <dd>
+                Resize the inspector, by more with <kbd>Shift</kbd>; <kbd>Home</kbd> and
+                <kbd>End</kbd> for the narrowest and widest; <kbd>Enter</kbd> resets
+              </dd>
+            </div>
+            <div>
+              <dt>Inspector tabs: <kbd>←</kbd> <kbd>→</kbd></dt>
+              <dd>Switch between diagnostics and the outline</dd>
+            </div>
+            <div>
+              <dt><kbd>Esc</kbd></dt>
+              <dd>Close this help or the examples menu</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="help-notes">
+          <h3 id="help-notes">How the playground works</h3>
+          <p class="note-prose">
+            Ag2O checks the module in your browser after each edit. The module is checked as the
+            file named after it, so <code>module red_black_trees where</code> is
+            <code>red_black_trees.agda</code>. Hover over a name for its type and binding, and go to
+            its definition, including into builtin modules; both read the checker’s index of the
+            last checked revision. Names are coloured by what the checker resolved them to.
+          </p>
+          <p class="note-prose">
+            <strong>Share</strong> puts the module in the link itself and copies the link. Nothing
+            is sent to a server, and a link holds at most 64 KiB of code.
+          </p>
+        </section>
+      </dialog>
 
       <footer id="statusbar" class="statusbar">
         <div class="status-left readout" data-state="loading">

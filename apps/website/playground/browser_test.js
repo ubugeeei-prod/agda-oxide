@@ -636,22 +636,86 @@ test("keeps the title and repository link in a narrow window", async ({ page }) 
   expect(scrollWidth).toBe(clientWidth);
 });
 
-test("switches the inspector between diagnostics and the input method", async ({ page }) => {
+test("switches the inspector between diagnostics and the outline", async ({ page }) => {
   await page.goto("playground/");
   await expect(page.getByRole("status")).toHaveText("1 error");
-  const diagnostics = page.getByRole("tab", { name: /Diagnostics/ });
-  const input = page.getByRole("tab", { name: "Input method" });
+  const tabs = page.getByRole("tablist", { name: "Inspector panels" }).getByRole("tab");
+  await expect(tabs).toHaveText([/Diagnostics/, /Outline/]);
+  const [diagnostics, outline] = [tabs.first(), tabs.last()];
   await expect(diagnostics).toHaveAttribute("aria-selected", "true");
 
-  await input.click();
-  await expect(input).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toContainText("\\lambda");
+  await diagnostics.press("ArrowRight");
+  await expect(outline).toBeFocused();
+  await expect(outline).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("list", { name: "Declarations" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Diagnostics" })).toBeHidden();
 
-  await input.press("ArrowLeft");
+  await outline.press("ArrowLeft");
   await expect(diagnostics).toBeFocused();
-  await expect(diagnostics).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("list", { name: "Diagnostics" })).toBeVisible();
+});
+
+test("shows the input method and shortcuts in a help dialog", async ({ page }) => {
+  await page.goto("playground/");
+  await expect(page.getByRole("status")).toHaveText("1 error");
+  const help = page.getByRole("button", { name: "Help", exact: true });
+  await expect(help).toHaveAttribute("aria-haspopup", "dialog");
+  await help.click();
+  const dialog = page.getByRole("dialog", { name: "Help" });
+  await expect(dialog).toBeVisible();
+  await expect(help).toHaveAttribute("aria-expanded", "true");
+  await expect(dialog).toContainText("\\lambda");
+  await expect(dialog).toContainText("Keyboard shortcuts");
+  await expect(dialog).toContainText("Share");
+
+  // The search narrows the reference by abbreviation or symbol.
+  const search = dialog.getByRole("searchbox", { name: "Search abbreviations" });
+  await expect(search).toBeFocused();
+  const pairs = dialog.locator("#abbreviations").getByRole("definition");
+  const all = await pairs.count();
+  await search.fill("\\lambda");
+  await expect(pairs.filter({ visible: true })).toHaveText(["λ"]);
+  await search.fill("→");
+  expect(await pairs.filter({ visible: true }).count()).toBeLessThan(all);
+  await search.fill("no such symbol");
+  await expect(dialog.getByText("No abbreviation matches.")).toBeVisible();
+
+  // Escape closes it and returns focus to the button.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(help).toBeFocused();
+  await expect(help).toHaveAttribute("aria-expanded", "false");
+
+  // So does a click outside it.
+  await help.click();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(dialog).toBeHidden();
+  await expect(help).toBeFocused();
+});
+
+test("fits the help dialog in a narrow window", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("playground/");
+  const help = page.getByRole("button", { name: "Help", exact: true });
+  const button = await help.boundingBox();
+  expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(44);
+  // Share, Help, and Examples all fit in the running head.
+  const panel = await page.locator("#workbench").boundingBox();
+  const examples = await page.getByRole("button", { name: "Examples" }).boundingBox();
+  expect(examples.x + examples.width).toBeLessThanOrEqual(panel.x + panel.width);
+  await expect(page.getByRole("button", { name: "Share", exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  await help.click();
+  const dialog = page.getByRole("dialog", { name: "Help" });
+  const box = await dialog.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(box.y + box.height).toBeLessThanOrEqual(720);
+  await dialog.getByRole("button", { name: "Close help" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(help).toBeFocused();
 });
 
 test("follows the editor's cursor in the status line", async ({ page }) => {

@@ -5,7 +5,7 @@ import { documentFile } from "./document_file";
 import { createAgdaEditor } from "./editor";
 import { examples, initial, type Example } from "./examples";
 import { connectExamplesMenu } from "./examples_menu";
-import { renderInputReference } from "./input_method_view";
+import { connectHelpDialog } from "./help_dialog";
 import { connectInspectorTabs } from "./inspector_tabs";
 import { connectInspectorSplitter } from "./inspector_splitter";
 import { createOutline } from "./outline_view";
@@ -139,14 +139,20 @@ const outline = createOutline(
 );
 connectInspectorTabs(element("#inspector-body"), [
   { tab: element<HTMLButtonElement>("#tab-diagnostics"), section: element("#diagnostics-panel") },
-  { tab: element<HTMLButtonElement>("#tab-input"), section: element("#input-panel") },
   {
     tab: element<HTMLButtonElement>("#tab-outline"),
     section: outlinePanel,
     onSelect: outline.show,
   },
 ]);
-renderInputReference(element<HTMLDListElement>("#abbreviations"));
+connectHelpDialog({
+  toggle: element<HTMLButtonElement>("#help-toggle"),
+  dialog: element<HTMLDialogElement>("#help"),
+  close: element<HTMLButtonElement>("#help-close"),
+  filter: element<HTMLInputElement>("#abbreviation-filter"),
+  abbreviations: element<HTMLDListElement>("#abbreviations"),
+  empty: element("#abbreviations-empty"),
+});
 element("#show-diagnostics").addEventListener("click", () => {
   const tab = element<HTMLButtonElement>("#tab-diagnostics");
   tab.click();

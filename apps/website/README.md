@@ -150,7 +150,20 @@ editor and the separator is hidden. [The separator](playground/src/inspector_spl
 The running head, the title, and the description start at the code's first
 column. The page measures where Monaco's gutter ends and sets that offset as
 `--code-inset`, again whenever the editor's layout changes, the window
-resizes, the fonts load, or the line numbers gain a digit.
+resizes, the fonts load, or the line numbers gain a digit. The gutter is
+narrow: the editor starts at the paper's edge, the line numbers take only the
+digits the line count needs and sit in the stone's 24-pixel border, and a gap
+of 8 pixels (6 on narrow screens) leads to the code, which starts about 30
+pixels inside the paper, near the inspector's right margin.
+
+The help button beside Share opens a dialog with the input method's reference
+and a search over its abbreviations and symbols, the keyboard shortcuts of the
+editor, the examples menu, the separator, and the inspector's tabs, and notes
+on checking, hover, definitions, highlighting, and share links. Escape, the
+close button, and a click outside close it and return focus to the button.
+The inspector keeps two tabs, Diagnostics and Outline. On phones the symbol
+keys above the editor remain, and Share becomes an icon so the running head
+fits 320 pixels. [The help dialog](playground/src/help_dialog.ts)
 
 The page loads the handoff's `styles.css` and `playground-refinement.css`,
 then [`playground.css`](playground/playground.css), which fits them to Monaco and to the
@@ -192,7 +205,9 @@ The TypeScript entrypoint `playground/src/main.ts` composes the page.
   paths, `playground/src/example_labels.ts` names them, `playground/src/examples.ts` bundles their
   sources from `playground/examples/`, and `playground/src/examples_menu.ts` opens them from the
   running head. `playground/src/inspector_tabs.ts` switches the
-  marginal panel between diagnostics and the input method.
+  marginal panel between diagnostics and the outline, and
+  `playground/src/help_dialog.ts` opens the help with the input method's
+  reference from `playground/src/input_method_view.ts`.
 - `public/playground/backend/worker.js` adapts the browser worker to Ag2O's LSP entrypoint.
 
 ## Build and verify
@@ -223,7 +238,8 @@ verifies the downloaded Wasm. It expects the opening module's diagnostic and err
 and expects a clean check. It checks every other example from the menu,
 filters the menu and moves through it with the keyboard, edits
 a Word64 proof from a false equality to a checked one, types input method
-abbreviations, switches the inspector's tabs, and follows the cursor. It
+abbreviations, searches them in the help dialog, switches the inspector's
+tabs, and follows the cursor. It
 checks the page at 320 pixels and exercises the phone toolbar with an
 emulated touchscreen, including checked hovers and a jump into the embedded
 `Agda.Builtin.Nat`. The [iPhone test](playground/iphone_test.js) runs the Wasm checker

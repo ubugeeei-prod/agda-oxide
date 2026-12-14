@@ -61,9 +61,12 @@ export function createAgdaEditor(
     hideCursorInOverviewRuler: true,
     letterSpacing: 0,
     // The heading above starts where the code does; see onCodeEdge.
-    lineDecorationsWidth: narrow.matches ? 12 : 20,
+    // A narrow gutter: the numbers take only the digits the line count needs,
+    // and a small gap separates them from the code.
+    glyphMargin: false,
+    lineDecorationsWidth: narrow.matches ? 6 : 8,
     lineHeight: narrow.matches ? 24 : 27,
-    lineNumbersMinChars: narrow.matches ? 2 : 4,
+    lineNumbersMinChars: 2,
     minimap: { enabled: false },
     overviewRulerBorder: false,
     overviewRulerLanes: 0,
@@ -85,9 +88,8 @@ export function createAgdaEditor(
   });
   narrow.addEventListener("change", ({ matches }) => {
     editor.updateOptions({
-      lineDecorationsWidth: matches ? 12 : 20,
+      lineDecorationsWidth: matches ? 6 : 8,
       lineHeight: matches ? 24 : 27,
-      lineNumbersMinChars: matches ? 2 : 4,
       wordWrap: wrap || matches ? "on" : "off",
     });
   });
