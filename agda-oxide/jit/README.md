@@ -290,7 +290,7 @@ even if the base clause ignores its argument. A skipped branch
 performs no addition.
 
 Each extra parameter of a single-predecessor recurrence can stay fixed
-or increase by a positive constant or by a fixed parameter. Write nested
+or change by a positive constant or a fixed parameter. To increase it, write nested
 successors, `N._+_ a 3` or `N._+_ 3 a`. Every use of the recursive result must make the same
 updates. The two-predecessor form requires fixed parameters.
 The [Agda proof](../../.x/decisions/1269_mixed_strides.md) covers the
@@ -319,6 +319,20 @@ For inputs `0,2,4096` the results are 2, 12 and 34368135170. A step of
 zero repeats the same term. Several parameters can share a step. The
 step cannot depend on the decreasing index or on a changing argument.
 [Runtime stride checks](../../.x/bench/history/2026_12_14_runtime_stride/README.md)
+
+To decrease the parameter, use the following successor clause and entry.
+Keep the same type signatures and zero clause.
+
+```agda
+series a d (N.suc k) = N._+_ a (series (N._-_ a d) d k)
+main n = series 17 n n
+```
+
+For `0,2,5,4096` both backends print 17, 45, 38 and 17. Subtraction
+stops at zero. For input 5 the terms are 17, 12, 7, 2, 0 and 0.
+The compiler can reconstruct every term even when the total decrement
+exceeds a machine word. Source arithmetic retains its overflow checks.
+[Proof and measurements](../../.x/decisions/1279_decreasing.md)
 
 [Measurements](../../.x/bench/history/2026_12_14_advancing/README.md) · [Native subtraction and linked execution](../../.x/bench/history/2026_12_14_exact_difference/README.md)
 

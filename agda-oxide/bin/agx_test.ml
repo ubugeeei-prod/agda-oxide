@@ -1166,12 +1166,7 @@ int main(void) {
          agx_entry_nat(INT64_MAX) != -1 || agx_entry_nat(INT64_MAX / 2) != -1;
 }
 |});
-  let check_progression ~first ~stride ~c_stride input =
-    let args = String.concat "," (List.init 4096 string_of_int) in
-    let sum n = (n + 1) * ((2 * first) + (n * stride n)) / 2 in
-    let expected =
-      String.concat "" (List.init 4096 (fun n -> Printf.sprintf "%d\n" (sum n)))
-    in
+  let check_series_batches input batches =
     Exec.with_directory (fun directory ->
         let program = Filename.concat directory "sum" in
         ignore (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
@@ -1188,13 +1183,23 @@ int main(void) {
             containing jit.stderr "recursion budget exhausted";
             containing aot.stderr "recursion budget exhausted")
         in
+        batches check);
+    let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
+    check_object obj.stdout
+  in
+  let check_progression ~first ~stride ~c_stride input =
+    let args = String.concat "," (List.init 4096 string_of_int) in
+    let sum n = (n + 1) * ((2 * first) + (n * stride n)) / 2 in
+    let expected =
+      String.concat "" (List.init 4096 (fun n -> Printf.sprintf "%d\n" (sum n)))
+    in
+    check_series_batches input
+      (fun check ->
         check 0 args expected;
         check 0 "4096,0,4096"
           (Printf.sprintf "%d\n%d\n%d\n" (sum 4096) first (sum 4096));
         check 1 ("1," ^ string_of_int max_int) "";
-        check 3 "4096,4097" "");
-    let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
-    check_object obj.stdout
+        check 3 "4096,4097" "")
       (Printf.sprintf
          {|#include <stdint.h>
 extern int64_t agx_entry_nat(int64_t);
@@ -1257,6 +1262,69 @@ main n = series 2 %s n
         ~stride:(fun n -> max 0 (n - 3))
         ~c_stride:"n > 3 ? n - 3 : 0"
         (runtime_series "N._+_ d a" "(N._-_ n 3)"));
+  let descending_series step depth =
+    Printf.sprintf
+      {|module sample where
+import Agda.Builtin.Nat as N
+
+series : N.Nat → N.Nat → N.Nat → N.Nat
+series a d N.zero = a
+series a d (N.suc k) = %s (series (N._-_ a d) d k)
+
+main : N.Nat → N.Nat
+main n = series 17 n %s
+|}
+      step depth
+  in
+  it "should recover each term before the parameter saturates at zero"
+    (fun () ->
+      let input = descending_series "N._+_ a" "n" in
+      let expected n =
+        let last = if n = 0 then 0 else min n (17 / n) in
+        Printf.sprintf "%d\n" ((last + 1) * (34 - (n * last)) / 2)
+      in
+      check_series_batches input
+        (fun check ->
+          check 0
+            (String.concat "," (List.init 4096 string_of_int))
+            (String.concat "" (List.init 4096 expected));
+          check 0 "4096,2,4096" "17\n45\n17\n";
+          check 3 "0,4097" "";
+          check 3 ("0," ^ string_of_int max_int) "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 4096; ++n) {
+    int64_t a = 17, sum = 0;
+    for (int64_t i = 0; i <= n; ++i) {
+      sum += a;
+      a = a > n ? a - n : 0;
+    }
+    if (agx_entry_nat(n) != sum) return 1;
+  }
+  return agx_entry_nat(4097) != -2 || agx_entry_nat(INT64_MAX / 2) != -2 ||
+         agx_entry_nat(4096) != 17;
+}
+|});
+  it "should saturate even when the total decrement exceeds 64 bits" (fun () ->
+      let input = descending_series "N.suc" "16" in
+      (* The products at edge and edge + 1 have low words 0 and 16. *)
+      let edge = 1 lsl 60 in
+      let values = [ 0; 1; 2; edge - 1; edge; edge + 1; max_int ] in
+      check_series_batches input
+        (fun check ->
+          check 0
+            (String.concat "," (List.map string_of_int values))
+            "33\n17\n16\n16\n16\n16\n16\n")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  const int64_t edge = INT64_C(1) << 60;
+  return agx_entry_nat(0) != 33 || agx_entry_nat(1) != 17 ||
+         agx_entry_nat(edge - 1) != 16 || agx_entry_nat(edge) != 16 ||
+         agx_entry_nat(edge + 1) != 16 || agx_entry_nat(INT64_MAX / 2) != 16;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

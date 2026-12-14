@@ -982,6 +982,67 @@ series a d (N.suc k) = N._+_ (N._*_ a d) (series (N._+_ a d) d k)
       (* One high half in setup and one in source arithmetic. *)
       assert_eq ~expected:2 (count "umulhi");
       assert_eq ~expected:3 (count "imul"));
+  it "should recover both directions from the same fixed parameter" (fun () ->
+      both
+        ({|series : N.Nat → N.Nat → N.Nat → N.Nat → N.Nat → N.Nat
+series a N.zero d b c = N._+_ a (N._*_ b c)
+series a (N.suc k) d b c =
+  N._+_ (N._+_ (N._*_ a b) c)
+    (series (N._-_ a d) k d (N._+_ d b) (N._-_ c 3))
+|}
+        ^ main "series 43 x (N._-_ x 4) 2 17")
+        (fun code ->
+          let rec series a n d b c =
+            if n = 0 then a + (b * c)
+            else
+              (a * b) + c
+              + series (max 0 (a - d)) (n - 1) d (b + d) (max 0 (c - 3))
+          in
+          let inputs = Array.init 100 (fun i -> 73 * i mod 100) in
+          let expected =
+            Array.map (fun n -> series 43 n (max 0 (n - 4)) 2 17) inputs
+          in
+          assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+  it "should saturate the seed and live steps across a full word" (fun () ->
+      both
+        ({|series : N.Nat → N.Nat → N.Nat → N.Nat
+series a d N.zero = a
+series a d (N.suc k) = N._+_ a (series (N._-_ a d) d k)
+|}
+       ^ main "series 17 x 17")
+        (fun code ->
+          (* Depth 16 times edge wraps to zero in a low word. *)
+          let edge = 1 lsl 60 in
+          assert_eq
+            ~expected:(Ok [| 306; 153; 81; 17; 17; 17; 17 |])
+            (Nat_jit.batch code
+               [| 0; 1; 2; edge - 1; edge; edge + 1; max_int |])));
+  it
+    "should still reject overflow in source products when a decrement saturates"
+    (fun () ->
+      both
+        ({|series : N.Nat → N.Nat → N.Nat → N.Nat
+series a d N.zero = a
+series a d (N.suc k) = N._+_ (N._*_ a d) (series (N._-_ a d) d k)
+|}
+       ^ main "series 16 x 16")
+        (fun code ->
+          assert_eq ~expected:(Ok 136) (Nat_jit.call code 1);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code (1 lsl 60))));
+  it "should use the recovered argument in nested calls" (fun () ->
+      both
+        (count
+       ^ {|series : N.Nat → N.Nat → N.Nat
+series a N.zero = count a
+series a (N.suc k) = N._+_ (count a) (series (N._-_ a 1) k)
+|}
+       ^ main "series 3 x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 3; 5; 6; 6; 6 |])
+            (Nat_jit.batch code [| 0; 1; 2; 4; 4090 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4091)));
   it "should reject a stride which changes with the recursive call" (fun () ->
       let reject body =
         let source =
@@ -996,6 +1057,11 @@ series a d (N.suc k) = N._+_ (N._*_ a d) (series (N._+_ a d) d k)
       List.iter reject
         [
           "move (N._+_ a d) (N.suc d) e k";
+          "move (N._-_ d a) d e k";
+          "move (N._-_ 3 a) d e k";
+          "move (N._-_ a k) d e k";
+          "move (N._-_ a d) (N.suc d) e k";
+          "N._+_ (move (N._-_ a d) d e k) (move (N._+_ a d) d e k)";
           "move (N._+_ a a) d e k";
           "move (N._+_ a k) d e k";
           "move (N._+_ d e) d e k";

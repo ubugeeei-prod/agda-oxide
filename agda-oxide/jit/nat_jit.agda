@@ -1394,3 +1394,126 @@ shared-zero a b c n
 shared-return : E._≡_ (rewind (terminal (shared-slots 1 3 4 2) 5) 3)
                        (push 7 (push 3 (push 10 (push 4 empty))))
 shared-return = E.refl
+
+-- Saturating subtraction cannot distinguish an oversized product from
+-- the largest representable value. Only the minuend must fit.
+cap : N.Nat → N.Nat → N.Nat
+cap N.zero _ = N.zero
+cap (N.suc _) N.zero = N.zero
+cap (N.suc limit) (N.suc x) = N.suc (cap limit x)
+
+cap-fits : (limit x : N.Nat) → AtMost (cap limit x) limit
+cap-fits N.zero _ = none
+cap-fits (N.suc _) N.zero = none
+cap-fits (N.suc limit) (N.suc x) = more (cap-fits limit x)
+
+cap-exact : (limit x : N.Nat) → AtMost x limit → E._≡_ (cap limit x) x
+cap-exact N.zero N.zero _ = E.refl
+cap-exact (N.suc _) N.zero _ = E.refl
+cap-exact (N.suc limit) (N.suc x) (more le) rewrite cap-exact limit x le = E.refl
+
+capped-minus : (a limit x : N.Nat) → AtMost a limit →
+  E._≡_ (N._-_ a (cap limit x)) (N._-_ a x)
+capped-minus N.zero N.zero N.zero _ = E.refl
+capped-minus N.zero N.zero (N.suc _) _ = E.refl
+capped-minus _ (N.suc _) N.zero _ = E.refl
+capped-minus N.zero (N.suc _) (N.suc _) _ = E.refl
+capped-minus (N.suc a) (N.suc limit) (N.suc x) (more fits) =
+  capped-minus a limit x fits
+
+minus-sum : (a x y : N.Nat) →
+  E._≡_ (N._-_ (N._-_ a x) y) (N._-_ a (N._+_ x y))
+minus-sum _ N.zero _ = E.refl
+minus-sum N.zero (N.suc _) N.zero = E.refl
+minus-sum N.zero (N.suc _) (N.suc _) = E.refl
+minus-sum (N.suc a) (N.suc x) y = minus-sum a x y
+
+times-next : (d n : N.Nat) →
+  E._≡_ (N._*_ d (N.suc n)) (N._+_ (N._*_ d n) d)
+times-next N.zero _ = E.refl
+times-next (N.suc d) n
+  rewrite times-next d n | associate n (N._*_ d n) (N.suc d)
+        | shift (N._*_ d n) d | shift n (N._+_ (N._*_ d n) d) = E.refl
+
+-- A literal decrement and a fixed argument share this model. In
+-- particular d = 0 leaves a unchanged at every depth.
+module Decreasing (limit a d : N.Nat) (fits : AtMost a limit)
+                  (seed : N.Nat → Trace) (body : N.Nat → Step) where
+  descent : N.Nat → N.Nat
+  descent N.zero = a
+  descent (N.suc t) = N._-_ (descent t) d
+
+  repeated : (t : N.Nat) → E._≡_ (descent t) (N._-_ a (N._*_ d t))
+  repeated N.zero rewrite zero-distance d = E.refl
+  repeated (N.suc t)
+    rewrite repeated t | minus-sum a (N._*_ d t) d | times-next d t = E.refl
+
+  position : N.Nat → N.Nat
+  position t = N._-_ a (cap limit (N._*_ d t))
+
+  reconstructed : (t : N.Nat) → E._≡_ (position t) (descent t)
+  reconstructed t rewrite repeated t = capped-minus a limit (N._*_ d t) fits
+
+  -- An oversized product sets the parameter to zero. The seed and
+  -- body can still report their own arithmetic failures.
+  saturated : (t : N.Nat) → AtMost limit (N._*_ d t) → E._≡_ (position t) N.zero
+  saturated t high = full a limit (N._*_ d t) fits high
+    where
+      full : (x y z : N.Nat) → AtMost x y → AtMost y z →
+        E._≡_ (N._-_ x (cap y z)) N.zero
+      full _ N.zero _ none _ = E.refl
+      full N.zero (N.suc _) (N.suc _) _ _ = E.refl
+      full (N.suc x) (N.suc y) (N.suc z) (more xy) (more yz) = full x y z xy yz
+
+  stationary : (t : N.Nat) → E._≡_ d N.zero → E._≡_ (position t) a
+  stationary t fixed rewrite capped-minus a limit (N._*_ d t) fits | fixed = E.refl
+
+  source : N.Nat → N.Nat → Outcome
+  source x N.zero = reference (seed x)
+  source x (N.suc k) = apply-step (body x) k (source (N._-_ x d) k)
+
+  -- Read the original argument at the remaining depth. A saturated
+  -- terminal value alone cannot reconstruct an earlier argument.
+  update : N.Nat → Step
+  update n k = body (position (predecessor (N._-_ n k))) k
+
+  selected : (t k : N.Nat) (x : Outcome) →
+    E._≡_ (apply-step (update (N._+_ (N.suc t) k)) k x)
+           (apply-step (body (descent t)) k x)
+  selected _ _ overflow = E.refl
+  selected t k (represented _)
+    rewrite recover (N.suc t) k | reconstructed t = E.refl
+
+  -- After k completed steps there are t source calls left to unwind.
+  prefix : (t k : N.Nat) →
+    let n = N._+_ t k in
+    E._≡_ (recursive (seed (position n)) (update n) k) (source (descent t) k)
+  prefix t N.zero rewrite add-zero t | reconstructed t = E.refl
+  prefix t (N.suc k) rewrite shift t k | prefix (N.suc t) k =
+    selected t k (source (descent (N.suc t)) k)
+
+  run : Stage
+  run fuel n =
+    meter-fold (update n) fuel n N.zero (collect B.false (seed (position n)))
+
+  preserves : (fuel n : N.Nat) → AtMost n fuel →
+    E._≡_ (outcome (run fuel n)) (stopped (source a n))
+  preserves fuel n enough
+    rewrite fold-outcome (update n) fuel n N.zero
+              (collect B.false (seed (position n)))
+          | bottom-up-preserves (seed (position n)) (update n) fuel n enough
+          | prefix N.zero n = E.refl
+
+  cost : (fuel n y : N.Nat) →
+    E._≡_ (outcome (run fuel n)) (stopped (represented y)) →
+    E._≡_ (spent (run fuel n)) n
+  cost fuel n y ok =
+    fold-cost (update n) fuel n N.zero (collect B.false (seed (position n))) y ok
+
+-- With a = 3 and d = 2 the terminal product 4 exceeds the limit 3.
+-- The seed sees zero. On the return the body reads 1 first, then 3.
+saturated-return : E._≡_
+  (Decreasing.run 3 3 2 (more (more (more none))) result
+    (λ x k y → result (N._-_ x y)) 2 2)
+  (paid (paid (end (stopped (represented 2)))))
+saturated-return = E.refl

@@ -31,6 +31,21 @@ let () =
           [ "--fixed"; "--check" ];
           [ "--changing"; "--check" ];
         ]);
+  it "should sum the same terms in opposite orders" (fun () ->
+      let expected = Buffer.create 49152 in
+      for _ = 1 to 16 do
+        let sum = ref 0 in
+        for i = 1 to 256 do
+          sum := !sum + i;
+          Printf.bprintf expected "%d,%d\n" i (i * !sum)
+        done
+      done;
+      List.iter
+        (fun mode ->
+          let result = Exec.run [ Sys.argv.(1); mode; "--check" ] in
+          require (result.status = Exec.Exited 0) result.stderr;
+          assert_eq ~expected:(Buffer.contents expected) result.stdout)
+        [ "--runtime-stride"; "--decreasing" ]);
   let rows file =
     In_channel.with_open_bin file In_channel.input_lines
     |> List.tl

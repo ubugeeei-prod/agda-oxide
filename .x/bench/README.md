@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Decreasing arguments](history/2026_12_14_decreasing/README.md) support truncated subtraction in JIT and AOT. The increasing control used 6.0% less portable CPU on reuse and 3.4% more native CPU with preparation.
+
 [Projections in abstract signatures](history/2026_12_14_binder_projections/README.md) added 28 agda-unimath files. Repeated signatures allocated 39% less on the control.
 
 [Hidden copatterns](history/2026_12_14_hidden_copatterns/README.md) added three agda-unimath files. The control allocated 1.71% more with unchanged median wall time.

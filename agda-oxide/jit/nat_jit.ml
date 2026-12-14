@@ -4,8 +4,16 @@
 type operand = Input | Literal of int | Register of int
 
 (* Difference and Bounded_product are internal operations proved to fit
-   on the selected path. Source arithmetic always uses Minus and Times. *)
-type arithmetic = Plus | Minus | Difference | Times | Bounded_product
+   on the selected path. Capped_product computes an internal distance
+   for repeated natural subtraction, capped at the backend's limit. Source
+   arithmetic always uses Minus and Times. *)
+type arithmetic =
+  | Plus
+  | Minus
+  | Difference
+  | Times
+  | Bounded_product
+  | Capped_product
 
 type instruction =
   | Binary of { dst : int; op : arithmetic; left : operand; right : operand }
@@ -63,12 +71,13 @@ type refinement = Plain | One | Two of operand
 (* The split position always descends. Every other parameter has a
    loop-invariant stride. A runtime stride can be zero, so keep an explicit
    distinction between adding a value and passing an argument unchanged. *)
-type progression = Fixed | Advancing of operand option array | Paired of pair
+type stride = Unchanged | Increase of operand | Decrease of operand
+type progression = Fixed | Changing of stride array | Paired of pair
 
 let stride progression i =
   match progression with
-  | Advancing steps -> steps.(i)
-  | Fixed | Paired _ -> None
+  | Changing steps -> steps.(i)
+  | Fixed | Paired _ -> Unchanged
 
 exception Recursive of int
 
@@ -167,39 +176,47 @@ let build checked entry targets =
     Scalar.unsupported
       "expected consistent parameter updates and a checked predecessor"
   in
-  (* Count each successor and its final variable. A binary addition
-     spends two applications and two operands, as in [read]. Require
-     builtin addition with a literal or a fixed argument on either side. *)
-  let addition owner spend op =
+  (* A binary update spends two applications and two operands, as in
+     [read]. Only addition permits a step on the left. *)
+  let adjustment owner spend op =
     spend ();
     spend ();
     spend ();
     spend ();
     Scalar.earlier ~owner op;
-    if Scalar.arithmetic checked datatype op <> Scalar.Plus then mismatch ()
+    Scalar.arithmetic checked datatype op
+  in
+  let literal_step = function
+    | Core.Nat n when n > 0 -> Literal n
+    | Core.Wide_nat _ -> raise (Core.Resource_exhausted Core.Literal)
+    | _ -> mismatch ()
+  in
+  let right op step =
+    match op with
+    | Scalar.Plus -> Increase step
+    | Scalar.Minus -> Decrease step
+    | Scalar.Times -> mismatch ()
   in
   let update owner spend fixed = function
     | Core.App (Core.App (Core.Def op, Core.Var j), Core.Var k)
       when j >= 0 && k >= 0 -> (
-        addition owner spend op;
+        let op = adjustment owner spend op in
         match fixed k with
-        | Some step -> #(j, step)
+        | Some step -> #(j, right op step)
         | None ->
+            if op <> Scalar.Plus then mismatch ();
             let step =
               match fixed j with Some step -> step | None -> mismatch ()
             in
-            #(k, step))
+            #(k, Increase step))
     | Core.App (Core.App (Core.Def op, Core.Var j), Core.Lit literal)
+      when j >= 0 ->
+        let op = adjustment owner spend op in
+        #(j, right op (literal_step literal))
     | Core.App (Core.App (Core.Def op, Core.Lit literal), Core.Var j)
       when j >= 0 ->
-        addition owner spend op;
-        let step =
-          match literal with
-          | Core.Nat n when n > 0 -> n
-          | Core.Wide_nat _ -> raise (Core.Resource_exhausted Core.Literal)
-          | _ -> mismatch ()
-        in
-        #(j, Literal step)
+        if adjustment owner spend op <> Scalar.Plus then mismatch ();
+        #(j, Increase (literal_step literal))
     | term ->
         let rec count n = function
           | Core.App (Core.Con c, term) when c = layout.suc ->
@@ -212,7 +229,7 @@ let build checked entry targets =
                 | _ -> mismatch ()
               in
               spend ();
-              #(j, Literal n)
+              #(j, Increase (Literal n))
         in
         count 0 term
   in
@@ -226,14 +243,17 @@ let build checked entry targets =
         let rec check i result = function
           | [] when i = Array.length expected -> result
           | _ when i >= Array.length expected -> mismatch ()
-          | term :: rest when Option.is_some (stride progression i) ->
+          | term :: rest when stride progression i <> Unchanged ->
               let wanted = stride progression i in
               let fixed j =
-                if List.nth_opt env j = wanted then wanted else None
+                match (wanted, List.nth_opt env j) with
+                | (Increase step | Decrease step), Some arg when arg = step ->
+                    Some step
+                | _ -> None
               in
               let #(j, step) = update id visit fixed term in
-              if Some step <> wanted || List.nth_opt env j <> Some expected.(i)
-              then mismatch ();
+              if step <> wanted || List.nth_opt env j <> Some expected.(i) then
+                mismatch ();
               check (i + 1) result rest
           | Core.Var j :: rest when j >= 0 -> (
               visit ();
@@ -485,14 +505,14 @@ let build checked entry targets =
                     update id spend (fixed root (arity - 1)) arg
                   in
                   let steps =
-                    if Array.length steps = 0 then Array.make arity None
+                    if Array.length steps = 0 then Array.make arity Unchanged
                     else steps
                   in
-                  steps.(i) <- Some step;
+                  steps.(i) <- step;
                   steps
             in
             arguments root (i - 1) steps fn
-        | _ -> if Array.length steps = 0 then Fixed else Advancing steps
+        | _ -> if Array.length steps = 0 then Fixed else Changing steps
       in
       let rec find root i = function
         | Core.Def fn when fn = id && i = -1 ->
@@ -582,18 +602,25 @@ let build checked entry targets =
         let distance product step n =
           match step with Literal 1 -> n | _ -> emit product step n
         in
+        (* Recover decreasing parameters from the original argument.
+           Once subtraction reaches zero, the terminal value alone loses
+           the distance to the first nonzero value on the way back. *)
+        let decrease start step depth =
+          emit Minus start (distance Capped_product step depth)
+        in
         (* Check the total distance before adding it to the parameter.
            Even a discarded seed checks both operations on the active path. *)
         let terminal =
           match change with
-          | Advancing steps ->
+          | Changing steps ->
               Array.mapi
                 (fun i arg ->
                   match steps.(i) with
-                  | Some step ->
+                  | Increase step ->
                       guarded active (fun () ->
                           emit Plus arg (distance Times step initial.(slot)))
-                  | None -> arg)
+                  | Decrease step -> decrease arg step initial.(slot)
+                  | Unchanged -> arg)
                 initial
           | Fixed | Paired _ -> initial
         in
@@ -672,15 +699,19 @@ let build checked entry targets =
                           Scalar.unsupported "expected both predecessor results";
                         [| rest; next; value; answer |])
                       else (
-                        (* A selected step has k + 1 <= n, so d * (k + 1)
-                           fits and is at most the checked terminal a + d * n. *)
+                        (* For an increase, k + 1 <= n bounds the product
+                           by the checked distance. For a decrease, rest
+                           is the depth of the original recursive call. *)
                         (match change with
-                        | Advancing steps ->
+                        | Changing steps ->
                             Array.iteri
                               (fun i last ->
                                 match steps.(i) with
-                                | None -> ()
-                                | Some step ->
+                                | Unchanged -> ()
+                                | Decrease step ->
+                                    expected.(i) <-
+                                      decrease initial.(i) step rest
+                                | Increase step ->
                                     expected.(i) <-
                                       emit Difference last
                                         (distance Bounded_product step next))
@@ -772,7 +803,11 @@ let rec evaluate registers input body =
           (match op with
           | Plus -> Core.checked_add x y
           | Minus | Difference -> max 0 (x - y)
-          | Times | Bounded_product -> Core.checked_mul x y)
+          | Times | Bounded_product | Capped_product ->
+              if x <> 0 && y > max_int / x then
+                if op = Capped_product then max_int
+                else raise (Core.Resource_exhausted Core.Literal)
+              else x * y)
   done;
   get body.output
 
@@ -839,7 +874,7 @@ let emit ~check_input finish plan =
       | Literal n -> literal n
       | Register i -> registers.(i)
     in
-    (* Until the first failure both operands are in [0,max_int]. A sum fits
+    (* Until the first failure source operands are in [0,max_int]. A sum fits
      in I64. For products the high half must also be zero. Every failure
      sticks to the result, including after multiplication by zero. *)
     let failed = ref incoming and next = ref None in
@@ -889,6 +924,14 @@ let emit ~check_input finish plan =
                 let high = binary Cranelift.Unsigned_mul_high x y in
                 guard (compare Cranelift.Not_equal high zero);
                 bounded (binary Cranelift.Mul x y)
+            | Capped_product ->
+                (* Cap at the unsigned word limit. This internal distance
+                   feeds only the unsigned comparison and subtraction in
+                   Minus. Every valid starting argument is below the cap. *)
+                let low = binary Cranelift.Mul x y in
+                let high = binary Cranelift.Unsigned_mul_high x y in
+                let wide = compare Cranelift.Not_equal high zero in
+                binary Cranelift.Or low (binary Cranelift.Sub zero wide)
             | Bounded_product -> binary Cranelift.Mul x y
             | Difference ->
                 (* An untaken successor may wrap. Its split discards the result. *)

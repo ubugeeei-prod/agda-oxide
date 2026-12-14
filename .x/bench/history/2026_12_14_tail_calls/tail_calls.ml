@@ -183,6 +183,19 @@ main : N.Nat → N.Nat
 main n = series 0 n n
 |}
 
+let decreasing =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+series : N.Nat → N.Nat → N.Nat → N.Nat
+series a d N.zero = a
+series a d (N.suc k) = N._+_ a (series (N._-_ a d) d k)
+
+main : N.Nat → N.Nat
+main n = series (N._*_ n n) n n
+|}
+
 let fixed =
   Source.of_string
     {|module sample where
@@ -209,6 +222,7 @@ let () =
     | _ :: "--partial" :: args -> (partial, args)
     | _ :: "--second-order" :: args -> (second_order, args)
     | _ :: "--primitive" :: args -> (primitive, args)
+    | _ :: "--decreasing" :: args -> (decreasing, args)
     | _ :: "--runtime-stride" :: args -> (runtime_stride, args)
     | _ :: "--strided" :: args -> (strided, args)
     | _ :: "--changing" :: args -> (changing, args)
@@ -225,7 +239,9 @@ let () =
   let prepare native = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
   let inputs = Array.init 4096 (fun i -> (i mod 256) + 1) in
   let stride n =
-    if source == strided then 3 else if source == runtime_stride then n else 1
+    if source == strided then 3
+    else if source == runtime_stride || source == decreasing then n
+    else 1
   in
   let expected = Array.map (fun n -> stride n * n * (n + 1) / 2) inputs in
   let run code =
@@ -273,5 +289,5 @@ let () =
   | _ ->
       invalid_arg
         "usage: tail_calls \
-         [--primitive|--second-order|--fixed|--changing|--strided|--runtime-stride|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
+         [--primitive|--second-order|--fixed|--changing|--strided|--runtime-stride|--decreasing|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
          [--check]"
