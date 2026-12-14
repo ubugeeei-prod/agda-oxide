@@ -15,6 +15,53 @@ let () =
       ]
   in
   let run tactic = header ^ "x : ℕ\nx = unquote (λ h → " ^ tactic ^ ")\n" in
+  it "should expose and reapply the default definition reduction setting"
+    (fun () ->
+      let source action =
+        header
+        ^ {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+seven : ℕ
+seven = 7
+
+expect : Term → Term → TC ⊤
+expect (lit (nat 7)) h = unify h (lit (nat 7))
+expect _ _ = typeError []
+
+inspect : Σ Bool (λ _ → List Name) → Term → TC ⊤
+inspect (false , []) h = bindTC (normalise (def (quote seven) [])) (λ v → expect v h)
+inspect _ h = typeError []
+
+macro
+  supply : Term → TC ⊤
+  supply h = bindTC askReduceDefs λ options →
+    |}
+        ^ action
+        ^ {|
+value : ℕ
+value = supply
+result : value ≡ 7
+result = refl
+|}
+      in
+      accepts (source "withReduceDefs options (inspect options h)");
+      accepts
+        (source
+           "withReduceDefs (false , []) (bindTC askReduceDefs λ current → \
+            inspect current h)");
+      accepts
+        (source
+           "catchTC (withReduceDefs options (bindTC (unify h (lit (nat 9))) λ \
+            _ → typeError [])) (inspect options h)");
+      let restricted action =
+        rejects (source action) "unsupported: restricted definition reduction"
+      in
+      restricted "withReduceDefs (true , []) (inspect options h)";
+      restricted "withReduceDefs (false , quote seven ∷ []) (inspect options h)";
+      restricted
+        "catchTC (withReduceDefs (false , quote seven ∷ []) (inspect options \
+         h)) (inspect options h)");
   it "should resolve the instance selecting the next TC action" (fun () ->
       let source instances action =
         header

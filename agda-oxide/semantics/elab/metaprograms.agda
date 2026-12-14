@@ -764,3 +764,29 @@ module InstanceAction where
 
   selected-branch : ∀ x → value x ≡ 7
   selected-branch x = refl
+
+-- The default reduction setting can be read and reapplied by a macro.
+module DefaultReduction where
+  open import Agda.Builtin.Bool using (Bool; false)
+  open import Agda.Builtin.List using (List; [])
+  open import Agda.Builtin.Sigma using (Σ; _,_)
+  open import Agda.Builtin.Unit using (⊤)
+  import Agda.Builtin.Reflection as R
+
+  seven : ℕ
+  seven = 7
+
+  inspect : Σ Bool (λ _ → List R.Name) → R.Term → R.TC ⊤
+  inspect (false , []) h = R.bindTC (R.normalise (R.def (quote seven) [])) (R.unify h)
+  inspect _ h = R.typeError []
+
+  macro
+    supply : R.Term → R.TC ⊤
+    supply h = R.bindTC R.askReduceDefs λ options →
+      R.withReduceDefs options (R.bindTC R.askReduceDefs λ current → inspect current h)
+
+  value : ℕ
+  value = supply
+
+  result : value ≡ 7
+  result = refl

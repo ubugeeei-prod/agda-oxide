@@ -1188,6 +1188,23 @@ let wake_branch e =
       then raise Core.Mismatch)
     e.core.postponed
 
+let sigma_pair r =
+  let e = r.e in
+  (Core.datatype_info e.Session.core (need e r.token "SIGMA")).Core.constructors.(
+  0)
+
+(* The default Agda reduction environment excludes no definitions. Only
+   that exact setting can share ordinary evaluation. *)
+let require_default_reduction r options =
+  match view r options with
+  | Core.VCon (pair, [ flag; names ]) when pair = sigma_pair r -> (
+      match (view r flag, view r names) with
+      | Core.VCon (id, []), Core.VCon (nil, [])
+        when id = need r.e r.token "FALSE" && nil = r.kit.nil ->
+          ()
+      | _ -> Session.unsupported r.e r.token "restricted definition reduction")
+  | value -> non_canonical r ~value "definition reduction options"
+
 let rec run r ctx computation continuations =
   let e = r.e in
   Core.tick e.Session.core;
@@ -1346,6 +1363,14 @@ let rec run r ctx computation continuations =
               (List.rev (items r telescope))
           in
           proceed_result r ctx (run r inner computation Done) continuations
+      | Some "AGDATCMWITHREDUCEDEFS", [ _; _; options; computation ] ->
+          require_default_reduction r options;
+          run r ctx computation continuations
+      | Some "AGDATCMASKREDUCEDEFS", [] ->
+          proceed r ctx
+            (Core.VCon
+               (sigma_pair r, [ Core.VCon (r.kit.nil, []); bool_value r false ]))
+            continuations
       | Some "AGDATCMWITHNORMALISATION", [ _; _; flag; computation ] ->
           let previous = !(r.normalising) in
           r.normalising := boolean r flag;
@@ -1569,10 +1594,7 @@ and proceed_result r ctx result continuations =
    that is not canonical is refused rather than rejected. *)
 and context r ctx =
   let e = r.e in
-  let pair =
-    (Core.datatype_info e.Session.core (need e r.token "SIGMA"))
-      .Core.constructors.(0)
-  in
+  let pair = sigma_pair r in
   let rec entries slot binders telescope env =
     match (binders, telescope, env) with
     | ( (binder : Core.binder) :: binders,
