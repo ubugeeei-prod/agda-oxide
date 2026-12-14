@@ -9,6 +9,8 @@ describes how it fits the UI libraries.
 | Module | Contents |
 | --- | --- |
 | `validation.core` | `Validation`, `_⊛_`, `_>>=_`, and their laws |
+| `validation.validator` | Validators that refine their input, `both`, `each`, `_>=>_`, and their laws |
+| `validation.examples` | A sign-up form that reports every problem, evaluated by both checkers |
 
 ## Theorems
 
@@ -19,3 +21,8 @@ describes how it fits the UI libraries.
 | `map-id`, `map-∘` | The functor laws |
 | `identity`, `homomorphism`, `interchange`, `composition` | The applicative laws |
 | `not-from-bind` | Accumulation is not the application that the short-circuiting `_>>=_` induces |
+| `both-errors`, `each-errors` | Independent checks keep the errors of every check, in order |
+| `>=>-assoc` | Sequential checks compose associatively |
+
+`check p e` returns a value paired with a proof that `p` accepts it, so a
+validated value carries the property it was checked for.
