@@ -369,6 +369,11 @@ ok : |}
       accepts ~bare:true (source "apply U._[ 2 ] 3 ≡ 5");
       accepts ~bare:true (source "apply U._[ 2 ]′ 3 ≡ 2");
       accepts ~bare:true (source "apply (U._[ 2 ]) 3 ≡ 5");
+      accepts ~bare:true (source "apply (3 U.[_]) 2 ≡ 5");
+      accepts ~bare:true (source "apply (3 U.[_]′) 2 ≡ 2");
+      accepts ~bare:true (source "apply (U._[_] 3) 2 ≡ 5");
+      rejects ~bare:true (source "apply (3 U.[_]′) 2 ≡ 5") "!=<";
+      rejects ~bare:true (source "apply (3 [_]) 2 ≡ 5") "not a function type";
       rejects ~bare:true (source "apply U._[ 2 ] 3 ≡ 2") "!=<";
       rejects ~bare:true (source "apply U._[ 2 U.] 3 ≡ 5") "could not parse";
       rejects ~bare:true (source "apply U._[ 2 3 ≡ 5") "could not parse";

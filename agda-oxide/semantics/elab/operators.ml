@@ -110,7 +110,7 @@ let qualified_opening scope name =
    [_∼⟨_⟩_] also its last hole: an empty piece at either end stands for the
    operator's outer hole on that side. A single part with an outer hole open
    is an [opening] instead. *)
-let joined e ctx name =
+let joined ~qualified scope (lookup @ local) name =
   let pieces = String.split_on_char '_' name in
   let leading = String.equal (List.hd pieces) "" in
   let trailing = String.equal (List.nth pieces (List.length pieces - 1)) "" in
@@ -138,13 +138,14 @@ let joined e ctx name =
         let rec at start =
           start + size <= Array.length parts && (fits start || at (start + 1))
         in
-        at 0
+        (* A qualifier selects the first part. Accept a joined spelling
+           when it carries every delimiter, never a qualified suffix. *)
+        if qualified then size = Array.length parts && fits 0 else at 0
       in
       match
         List.filter
-          (fun notation ->
-            follows notation && operator_name e.Session.scope notation)
-          (notations_of e ctx first)
+          (fun notation -> follows notation && operator_name scope notation)
+          (lookup first)
       with
       | [] -> None
       | notations -> Some (pieces, notations))
@@ -318,7 +319,11 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
             | Some (side, part, notations) ->
                 Mixfix.Opening (side, atom, part, notations)
             | None -> (
-                match if sections then joined e ctx name else None with
+                match
+                  if sections then
+                    joined ~qualified:false e.scope (notations_of e ctx) name
+                  else None
+                with
                 | Some (parts, notations) ->
                     Mixfix.Joined (atom, parts, notations)
                 | None -> Mixfix.Atom atom))
@@ -331,29 +336,34 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
           if Scope.find scope part <> None && not (List.memq atom parts) then
             Mixfix.Atom atom
           else
+            let check_fixity notations =
+              List.iter
+                (fun (notation : Mixfix.notation) ->
+                  if Scope.is_conflicting notation.fixity then
+                    Session.fail e atom.first
+                      "conflicting fixities for a qualified operator")
+                notations
+            in
             match qualified_notations ~constructors e scope part with
+            | [] when not sections -> Mixfix.Atom atom
             | [] -> (
-                match
-                  if sections then qualified_opening scope part else None
-                with
+                match qualified_opening scope part with
                 | Some (side, part, notations) ->
-                    List.iter
-                      (fun (notation : Mixfix.notation) ->
-                        if Scope.is_conflicting notation.fixity then
-                          Session.fail e atom.first
-                            "conflicting fixities for a qualified operator")
-                      notations;
+                    check_fixity notations;
                     if side = Mixfix.Before then
                       Mixfix.Qualified_opening (atom, part, notations)
                     else Mixfix.Opening (side, atom, part, notations)
-                | None -> Mixfix.Atom atom)
+                | None when not (String.contains part '_') -> Mixfix.Atom atom
+                | None -> (
+                    match
+                      joined ~qualified:true scope (Scope.notations scope) part
+                    with
+                    | Some (pieces, notations) ->
+                        check_fixity notations;
+                        Mixfix.Joined (atom, pieces, notations)
+                    | None -> Mixfix.Atom atom))
             | notations ->
-                List.iter
-                  (fun (notation : Mixfix.notation) ->
-                    if Scope.is_conflicting notation.fixity then
-                      Session.fail e atom.first
-                        "conflicting fixities for a qualified operator")
-                  notations;
+                check_fixity notations;
                 Mixfix.Qualified_part (atom, part, notations)))
   | _ -> Mixfix.Atom atom
 

@@ -1,0 +1,7 @@
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Erased.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Nat/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Var.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Reasoning/Term/Primitive.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Typed.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Erasure/Combined.agda

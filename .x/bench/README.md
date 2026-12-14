@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Qualified internal holes](history/2026_12_15_joined_sections/README.md) unblock Definition.Typed and six other files.
+
 [Cubical profiles](history/2026_12_15_cubical_limits/README.md) locate outstanding work in sheaf and quiver checks at the default limits.
 
 [Constructor operators](history/2026_12_15_pattern_operator/README.md) add four checked modules and compare allocations on two matching inputs.
