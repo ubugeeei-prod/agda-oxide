@@ -1154,6 +1154,119 @@ module Admission (max-keys max-key-bytes max-total-bytes : Nat) where
     passed few (refused r) la m rm q
       rewrite la = ⊥-elim (refused≢admitted q)
 
+  -- `build` sorts a copy with Array.sort and String.compare, whose contract
+  -- is a sorted permutation of its input. Distinctness does not depend on
+  -- the order, so the adjacent scan over any sorted permutation reports a
+  -- duplicate exactly when the input has one.
+  data Perm : List Nat → List Nat → Set where
+    stop : Perm [] []
+    skip : ∀ x {xs ys} → Perm xs ys → Perm (x ∷ xs) (x ∷ ys)
+    swap : ∀ x y {xs ys} → Perm xs ys → Perm (x ∷ y ∷ xs) (y ∷ x ∷ ys)
+    chain : ∀ {xs ys zs} → Perm xs ys → Perm ys zs → Perm xs zs
+
+  perm-sym : ∀ {xs ys} → Perm xs ys → Perm ys xs
+  perm-sym stop = stop
+  perm-sym (skip x p) = skip x (perm-sym p)
+  perm-sym (swap x y p) = swap y x (perm-sym p)
+  perm-sym (chain p q) = chain (perm-sym q) (perm-sym p)
+
+  bump : Bool → Nat → Nat
+  bump true n = suc n
+  bump false n = n
+
+  occurrences : Nat → List Nat → Nat
+  occurrences k [] = zero
+  occurrences k (x ∷ xs) = bump (x == k) (occurrences k xs)
+
+  bump-commute : ∀ a c n → bump a (bump c n) ≡ bump c (bump a n)
+  bump-commute true true n = refl
+  bump-commute true false n = refl
+  bump-commute false true n = refl
+  bump-commute false false n = refl
+
+  occurrences-perm : ∀ k {xs ys} → Perm xs ys → occurrences k xs ≡ occurrences k ys
+  occurrences-perm k stop = refl
+  occurrences-perm k (skip x p) = cong (bump (x == k)) (occurrences-perm k p)
+  occurrences-perm k (swap x y {xs} {ys} p) =
+    trans (bump-commute (x == k) (y == k) (occurrences k xs))
+      (cong (λ n → bump (y == k) (bump (x == k) n)) (occurrences-perm k p))
+  occurrences-perm k (chain p q) = trans (occurrences-perm k p) (occurrences-perm k q)
+
+  -- Distinct keys occur at most once each, and conversely.
+  fresh-none : ∀ {x xs} → Fresh x xs → occurrences x xs ≡ zero
+  fresh-none [] = refl
+  fresh-none {x} {y ∷ ys} (differ ∷ rest) =
+    decide (y == x)
+      (λ same → ⊥-elim (differ (sym (==-sound y x same))))
+      (λ other → trans (cong (λ b → bump b (occurrences x ys)) other) (fresh-none rest))
+
+  none-fresh : ∀ x xs → occurrences x xs ≡ zero → Fresh x xs
+  none-fresh x [] p = []
+  none-fresh x (y ∷ ys) p =
+    decide (y == x)
+      (λ same → ⊥-elim (zero≢suc (trans (sym p) (cong (λ b → bump b (occurrences x ys)) same))))
+      (λ other → (λ eq → true≢false (trans (sym (eq-true eq)) other))
+        ∷ none-fresh x ys (trans (sym (cong (λ b → bump b (occurrences x ys)) other)) p))
+    where
+    zero≢suc : ∀ {n} → zero ≡ suc n → ⊥
+    zero≢suc ()
+    eq-true : x ≡ y → (y == x) ≡ true
+    eq-true refl = ==-refl x
+
+  AtMostOnce : List Nat → Set
+  AtMostOnce xs = ∀ k → occurrences k xs ≤ 1
+
+  distinct-once : ∀ {xs} → Distinct xs → AtMostOnce xs
+  distinct-once [] k = z≤n
+  distinct-once {x ∷ xs} (fresh ∷ rest) k =
+    decide (x == k)
+      (λ same → subst-≤′ (cong (λ b → bump b (occurrences k xs)) same)
+        (s≤s (≤-trans (≡-≤′ (trans (cong (λ m → occurrences m xs) (sym (==-sound x k same))) (fresh-none fresh))) z≤n)))
+      (λ other → subst-≤′ (cong (λ b → bump b (occurrences k xs)) other) (distinct-once rest k))
+    where
+    subst-≤′ : ∀ {m n o} → m ≡ n → n ≤ o → m ≤ o
+    subst-≤′ refl p = p
+    ≡-≤′ : ∀ {m n} → m ≡ n → m ≤ n
+    ≡-≤′ {m} refl = ≤-refl m
+
+  once-distinct : ∀ xs → AtMostOnce xs → Distinct xs
+  once-distinct [] once = []
+  once-distinct (x ∷ xs) once =
+    none-fresh x xs (squeeze (≤-trans (≡-≤′ (sym (cong (λ b → bump b (occurrences x xs)) (==-refl x))))
+        (once x)))
+      ∷ once-distinct xs (λ k → ≤-trans (grows (x == k) (occurrences k xs)) (once k))
+    where
+    ≡-≤′ : ∀ {m n} → m ≡ n → m ≤ n
+    ≡-≤′ {m} refl = ≤-refl m
+    grows : ∀ b n → n ≤ bump b n
+    grows true n = ≤-step (≤-refl n)
+    grows false n = ≤-refl n
+    squeeze : ∀ {n} → suc n ≤ 1 → n ≡ zero
+    squeeze (s≤s z≤n) = refl
+
+  distinct-perm : ∀ {xs ys} → Perm xs ys → Distinct xs → Distinct ys
+  distinct-perm {xs} {ys} p d =
+    once-distinct ys (λ k → ≤-trans (≡-≤′ (sym (occurrences-perm k p))) (distinct-once d k))
+    where
+    ≡-≤′ : ∀ {m n} → m ≡ n → m ≤ n
+    ≡-≤′ {m} refl = ≤-refl m
+
+  -- So `build` admits exactly the inputs within the limits whose keys are
+  -- distinct, whatever their order: the sort only lets the scan see
+  -- duplicates side by side.
+  admit-input-complete : ∀ ls input sorted → Perm input sorted →
+    (count-keys ls ≤ max-keys) → All Fits ls → total ls ≤ max-total-bytes →
+    Distinct input → admit ls sorted ≡ admitted
+  admit-input-complete ls input sorted p few fits small d =
+    admit-complete ls sorted (few , (fits , (small , distinct-perm p d)))
+
+  admit-input-sound : ∀ ls input sorted → Perm input sorted → Sorted sorted →
+    admit ls sorted ≡ admitted → Distinct input
+  admit-input-sound ls input sorted p ordered ok = from (admit-sound ls sorted ordered ok)
+    where
+    from : Within ls sorted → Distinct input
+    from (few , (fits , (small , d))) = distinct-perm (perm-sym p) d
+
 -- The documented limits: 4,096 bytes per key and 1 MiB in total. 256 keys
 -- of 4,096 bytes fill the total exactly; one more byte is refused.
 module Documented = Admission 32768 4096 1048576

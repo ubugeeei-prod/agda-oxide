@@ -217,6 +217,29 @@ let () =
             Test.require (Static_map.mem table key) "a member was lost")
           keys
       done);
+  it "should find a duplicate whatever the input order" (fun () ->
+      (* static_map.agda proves admit-input-sound and admit-input-complete:
+         distinctness does not depend on the order, so sorting only puts
+         duplicates side by side. *)
+      let rec permutations = function
+        | [] -> [ [] ]
+        | keys ->
+            List.concat_map
+              (fun key ->
+                List.map
+                  (fun rest -> key :: rest)
+                  (permutations (List.filter (( <> ) key) keys)))
+              keys
+      in
+      List.iter
+        (fun order ->
+          let keys = Array.of_list ("b" :: order) in
+          Test.assert_eq ~expected:(Error (Static_map.Duplicate "b"))
+            (Result.map ignore (Static_map.build_set keys));
+          Test.require
+            (Result.is_ok (Static_map.build_set (Array.of_list order)))
+            "distinct keys were refused")
+        (permutations [ "a"; "b"; "c"; "d" ]));
   it "should charge every placement probe in a two-key bucket" (fun () ->
       (* Both keys share the only bucket. A displacement must fit both. *)
       Test.assert_eq ~expected:(Error Static_map.Search_exhausted)
