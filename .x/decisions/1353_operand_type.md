@@ -50,3 +50,15 @@ suspension, and every remaining `unforced` read is audited at that point.
 ## Evidence
 
 See the [measurements](../bench/history/2026_12_14_operand_type/README.md).
+
+## Stage 2
+
+Closure environments, the evaluator's environment parameter and
+`Context.env` in the elaborator now hold operands. `Eval.read_cell` reads a
+cell, and `Eval.push_fields` replaces `fields @ env`. Building an operand
+list costs the same allocation as building the value list it replaces. The
+only addition is one cons cell when a unary direct call starts, because the
+environment and the argument list can no longer share one list. The
+[measurements](../bench/history/2026_12_14_operand_environments/README.md)
+show no change beyond noise. Stage 3, constructor fields, remains.
+

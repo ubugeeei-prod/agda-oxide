@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Operand environments](history/2026_12_14_operand_environments/README.md) hold closure and context environments as operands. Interleaved checks moved by −0.34% to +0.19%, and 28 Cubical modules gave identical results.
+
 [The erased front end](history/2026_12_14_erased_front_end/README.md) emits byte-identical native objects for the nine natural programs, all 177 backend test programs and the 39 command-test objects and dumps. Lowering an entry costs 7–10 µs more than the HIR front end, 2–4% of native preparation.
 
 [The UI runtime in Wasm](history/2026_12_14_wasm_ui_runtime/README.md) compiles one Agda page to Wasm and to JavaScript. The module is 78.6 KB (19.1 KB gzip) against 81.7 KB (16.1 KB) of JavaScript. A counter click took 9.2 µs in Wasm and 6.3 µs in JavaScript; keyed-list updates were about 20% faster in Wasm but grow faster than the list in both.
