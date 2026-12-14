@@ -238,3 +238,12 @@ a:focus-visible {
     width: 100%;
   }
 }
+
+/* The 2 in Ag2O is the formula's subscript: smaller and set below the
+   baseline, without changing the line's height. */
+.formula-index {
+  font-size: 0.56em;
+  line-height: 0;
+  letter-spacing: 0;
+  vertical-align: -0.16em;
+}
