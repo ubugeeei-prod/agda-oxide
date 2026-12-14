@@ -150,16 +150,18 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
   },
   mathematical_induction: {
     title: "Mathematical induction",
-    description: "The induction principle of the naturals, with sums and strong induction.",
+    description:
+      "The induction principle of the naturals, with sums, divisibility, Bernoulli's inequality, strong induction and well-ordering.",
   },
   structural_induction: {
     title: "Structural induction",
-    description: "Induction on lists and trees, following their constructors.",
+    description:
+      "Induction that follows the constructors of lists, binary trees, rose trees and expression trees.",
   },
   well_founded_induction: {
     title: "Well-founded induction",
     description:
-      "Accessibility, the well-foundedness of < on the naturals, and division by repeated subtraction.",
+      "Accessibility for any relation, lexicographic orders, and Euclid's algorithm and Ackermann's function by well-founded recursion.",
   },
   arithmetic: {
     title: "Arithmetic by equational reasoning",
@@ -257,27 +259,29 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     description: "Typed terms evaluated to the values their types promise.",
   },
   denotational_semantics: {
-    title: "Denotational semantics",
-    description: "A small imperative language whose evaluation agrees with its denotation.",
+    title: "Three semantics that agree",
+    description:
+      "A small imperative language whose denotation, big-step and small-step semantics are proved to agree.",
   },
   compiler: {
-    title: "A verified compiler",
-    description: "Arithmetic compiled to a stack machine, with a correctness proof.",
+    title: "A verified optimising compiler",
+    description:
+      "A typed language with let and conditionals, compiled to a typed stack machine and optimised, with both passes proved correct.",
   },
   hott: {
     title: "Homotopy type theory",
     description:
-      "Path induction, the groupoid laws, h-levels and Hedberg's theorem for the naturals.",
+      "Book HoTT without K: groupoid laws, transport, paths in pairs, equivalences, h-levels and Hedberg's theorem.",
   },
   cubical: {
     title: "Paths in Cubical Agda",
     description:
-      "Paths as functions on the interval, with funExt, transport and a higher inductive interval.",
+      "Paths as functions on the interval: funExt, path induction, the groupoid laws, univalence and higher inductive types.",
   },
   algebraic_topology: {
-    title: "The circle and its loops",
+    title: "The fundamental group of S¹",
     description:
-      "The circle's universal cover, built with univalence, counts how often a loop winds.",
+      "The loops of the circle are the integers, proved by encode–decode, and the torus is the product of two circles.",
   },
   cryptography: {
     title: "Ciphers and checksums",
