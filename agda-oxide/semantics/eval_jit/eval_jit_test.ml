@@ -1,0 +1,236 @@
+let describe, assert_eq, require, fail =
+  Test.(describe, assert_eq, require, fail)
+
+module Rules = Eval_jit.Rules
+
+let apply k args =
+  List.fold_left (fun fn x -> Term.App (fn, x)) (Term.Def k) args
+
+let binder = Term.explicit "x"
+
+let fixture ?(captured = []) ?(definition = Term.Axiom) make =
+  let st = Term.create ~eval_mode:Term.Native () in
+  let head =
+    Term.add_global st ~name:"candidate" ~type_:(Term.Def Term.level_zero)
+      ~type_value:Term.zero_level definition
+  in
+  let meta = Term.fresh_meta st in
+  let observed =
+    Some
+      (Eval.eval st captured (Term.Lam (binder, Term.Lam (binder, make head))))
+  in
+  st.metas.(meta).solution <- observed;
+  st.scope.opening_at <- st.solved;
+  st.faces <- { st.faces with path = head };
+  (st, head, meta, observed)
+
+let env = [ Term.VRigid (0, []); Term.VRigid (1, []) ]
+
+let path h =
+  apply h [ Term.Var 1; Term.Lam (binder, Term.Var 2); Term.Var 0; Term.Var 1 ]
+
+let prepare st meta observed =
+  match Eval_jit.prepare (Rules.cubical st) st ~meta ~arity:2 ~observed with
+  | None -> fail "missing specializable solution"
+  | Some p -> p
+
+let miss p st env =
+  let before = (st.Term.depth, st.fuel) in
+  (match Eval_jit.interpret p st env with
+  | Null -> ()
+  | This _ -> fail "expected a miss");
+  assert_eq ~expected:before (st.depth, st.fuel)
+
+let run p st env =
+  match Eval_jit.interpret p st env with
+  | Null -> fail "unexpected miss"
+  | This v -> v
+
+let () =
+  describe "EvalJIT solved applications" @@ fun it ->
+  it "should rebuild a neutral spine and fresh captures from each open input"
+    (fun () ->
+      let st, _, meta, observed = fixture path in
+      let p = prepare st meta observed in
+      List.iter
+        (fun values ->
+          let expected =
+            Eval.eval st values
+              (Term.App (Term.App (Term.Meta meta, Term.Var 1), Term.Var 0))
+          in
+          let actual = run p st values in
+          assert_eq ~expected actual;
+          match actual with
+          | Term.VDef (_, [ _; _; Term.EApp (Term.VLam (_, c)); _ ]) ->
+              require (c.env != values) "reused caller binding cells"
+          | _ -> fail "unexpected neutral spine")
+        [ env; List.rev env ];
+      assert_eq ~expected:0 st.depth);
+  it "should reject changed evidence before evaluation" (fun () ->
+      let st, h, m, observed = fixture path in
+      let p = prepare st m observed in
+      miss p st [];
+      st.globals.(h).sealed <- true;
+      miss p st env;
+      st.globals.(h).sealed <- false;
+      st.globals.(h).definition <- Term.Primitive Term.Level_type;
+      miss p st env;
+      st.globals.(h).definition <- Term.Axiom;
+      st.scope.reading_line <- true;
+      miss p st env;
+      st.scope.reading_line <- false;
+      st.metas.(m).solution <- None;
+      miss p st env;
+      assert_eq ~expected:None
+        (Eval_jit.prepare (Rules.cubical st) st ~meta:m ~arity:2 ~observed));
+  it "should decline captures and unsuitable applications" (fun () ->
+      let decline ?captured body =
+        let st, _, meta, observed = fixture ?captured body in
+        assert_eq ~expected:None
+          (Eval_jit.prepare (Rules.cubical st) st ~meta ~arity:2 ~observed)
+      in
+      decline ~captured:env path;
+      decline (fun h -> apply h [ Term.Var 0 ]);
+      decline (fun h ->
+          apply h [ Term.Var 2; Term.Var 1; Term.Var 1; Term.Var 0 ]));
+  it "should preserve exhaustion on entry" (fun () ->
+      let st, _, m, o = fixture path in
+      let p = prepare st m o in
+      let full = { st with depth = st.max_depth } in
+      Test.raises ~expected:"depth"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+        (fun () -> ignore (run p full env));
+      assert_eq ~expected:st.max_depth full.depth);
+  it "should require a native evaluation scope without capturing or rewriting"
+    (fun () ->
+      let st, h, m, o = fixture path in
+      let p = prepare st m o in
+      miss p { st with evaluation = Term.Uncached } env;
+      miss p { st with evaluation = Term.evaluation_cache Term.Cached } env;
+      miss p { st with call_inference = Term.Lossy } env;
+      let rewriting =
+        { Term.no_rewriting with heads = [: h :]; rules = [: [] :] }
+      in
+      miss p { st with rewriting } env;
+      Eval.with_operand_capture st ~quotation:h ~return:None (fun () ->
+          miss p st env);
+      miss p { st with meta_count = m } env;
+      miss p { st with global_count = h } env;
+      st.scope.opening_at <- st.solved - 1;
+      miss p st env);
+  it "should keep prior source and guards independent of unrelated rules"
+    (fun () ->
+      let st, _, meta, observed = fixture path in
+      let rules = Rules.cubical st in
+      let get () =
+        Option.get (Eval_jit.prepare rules st ~meta ~observed ~arity:2)
+      in
+      let original = get () in
+      let source = Eval_jit.emit original in
+      let expected = run original st env in
+      for head = 0 to Rules.max_head do
+        ignore (Rules.register rules ~head ~arguments:8 Rules.Neutral)
+      done;
+      let next = get () in
+      assert_eq ~expected:source (Eval_jit.emit next);
+      assert_eq ~expected:(Eval_jit.operands original) (Eval_jit.operands next);
+      assert_eq ~expected (run original st env);
+      assert_eq ~expected (run next st env));
+  it "should recheck the installed head for each candidate" (fun () ->
+      let st, h, meta, observed =
+        fixture ~definition:(Term.Primitive Term.Interval_type) path
+      in
+      let try_rule rule =
+        let rules = Rules.create () in
+        assert_eq ~expected:Rules.Added
+          (Rules.register rules ~head:h ~arguments:4 rule);
+        assert_eq ~expected:None
+          (Eval_jit.prepare rules st ~meta ~observed ~arity:2)
+      in
+      try_rule Rules.Neutral;
+      try_rule Rules.Transport);
+  it "should decline shared binary applications and special ternary evaluation"
+    (fun () ->
+      let reject arity f =
+        let st, h, meta, observed = fixture f in
+        let rules = Rules.create () in
+        ignore (Rules.register rules ~head:h ~arguments:arity Rules.Neutral);
+        assert_eq ~expected:None
+          (Eval_jit.prepare rules st ~meta ~observed ~arity:2)
+      in
+      let shared = Term.App (Term.Var 1, Term.Var 0) in
+      reject 2 (fun h -> apply h [ shared; shared ]);
+      reject 3 (fun h -> apply h [ Term.Var 0; Term.Var 1; shared ]));
+  it "should preserve transport endpoints, blockers and the cost of failure"
+    (fun () ->
+      let names : Term.kan_names =
+        { interval = 0; endpoints = Term.no_faces.endpoints; negation = 0 }
+      in
+      let definition = Term.Primitive (Term.Kan (Term.Transport, names)) in
+      let st, h, meta, o =
+        fixture ~definition (fun k ->
+            apply k [ Term.Var 0; Term.Var 0; Term.Var 1; Term.Var 0 ])
+      in
+      st.faces <- { st.faces with path = -1; transport = h };
+      let p = prepare st meta o in
+      let one =
+        Term.add_global st ~name:"one" ~type_:(Term.Def Term.level_zero)
+          ~type_value:Term.zero_level (Term.Primitive Term.Interval_one)
+      in
+      let base = Term.VRigid (3, []) in
+      let waiting = Term.fresh_meta st in
+      let compare face =
+        let values = [ base; face ] in
+        let measure f =
+          let initial = { st with fuel = 1 } in
+          let result = f initial in
+          assert_eq ~expected:0 initial.depth;
+          assert_eq ~expected:0 initial.fuel;
+          result
+        in
+        let expected =
+          measure (fun s ->
+              Eval.eval s values
+                (Term.App (Term.App (Term.Meta meta, Term.Var 1), Term.Var 0)))
+        in
+        let got = measure (fun s -> run p s values) in
+        assert_eq ~expected got;
+        got
+      in
+      require (compare (Term.VDef (one, [])) == base) "lost the base at one";
+      (match compare (Term.VFlex (waiting, [])) with
+      | Term.VBlocked (id, _, blocker) when id = h && blocker = waiting -> ()
+      | _ -> fail "lost the neutral blocker");
+      let budget = { st with fuel = 0 } in
+      Test.raises ~expected:"steps"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (run p budget env));
+      assert_eq ~expected:1 budget.depth);
+  it
+    "should evaluate residual operands from right to left before building the \
+     spine" (fun () ->
+      let broken = Term.App (Term.Var 8, Term.Var 0) in
+      let st, _, meta, o =
+        fixture (fun h ->
+            apply h
+              [
+                broken; Term.Var 0; Term.Var 0; Term.App (Term.Var 1, Term.Var 0);
+              ])
+      in
+      let p = prepare st meta o in
+      let identity = Eval.eval st [] (Term.Lam (binder, Term.Var 0)) in
+      let values = [ Term.VRigid (0, []); identity ] in
+      let exercise f =
+        let st = { st with depth = st.max_depth - 1 } in
+        Test.raises
+          ~expected:"last argument exceeds depth before the first is evaluated"
+          ~matches:(function
+            | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+          (fun () -> ignore (f st))
+      in
+      exercise (fun s ->
+          Eval.eval s values
+            (Term.App (Term.App (Term.Meta meta, Term.Var 1), Term.Var 0)));
+      exercise (fun s -> run p s values))

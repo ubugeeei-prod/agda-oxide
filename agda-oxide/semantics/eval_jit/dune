@@ -1,0 +1,25 @@
+(library
+ (name eval_jit)
+ (public_name agx-semantics.eval_jit)
+ (modules eval_jit rules)
+ (libraries agx-semantics.eval agx-semantics.term)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name eval_jit_test)
+ (modules eval_jit_test)
+ (libraries
+  agx-semantics.eval_jit
+  agx-semantics.term
+  agx-semantics.eval
+  agx-test))
+
+(test
+ (name rules_test)
+ (modules rules_test)
+ (libraries agx-semantics.eval_jit agx-semantics.term agx-test))
+
+(install
+ (section lib)
+ (files eval_jit.agda rules.agda))

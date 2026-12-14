@@ -1039,7 +1039,7 @@ let with_record_lines st (check @ local) =
   else check ()
 
 (* A callback inside the scope can temporarily capture syntax. *)
-let[@inline] can_reuse_opening st =
+let[@inline] [@zero_alloc] can_reuse_opening st =
   st.Term.scope.opening_at = st.solved
   && (not st.scope.reading_line)
   && st.operand_capture = None
