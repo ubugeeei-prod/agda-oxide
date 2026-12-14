@@ -30,7 +30,7 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [Agda standard library v2.4](.x/bench/history/2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155) | 1,187 / 1,187 | 100% |
 | [Cubical upstream `f92da774`](.x/bench/history/2026_12_15_tc_projections/README.md) | ≥815 / 1,257 | 64.84% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
-| [agda-categories](.x/bench/history/2026_12_15_projected_equalities/README.md) | ≥461 / 502 | 91.83% |
+| [agda-categories](.x/bench/history/2026_12_15_bicategory/README.md) | ≥464 / 502 | 92.43% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100% |
 | [47 additional projects](.x/bench/history/2026_12_15_reflected_clauses/README.md) | ≥3,275 / 9,424 | 34.75% |
 

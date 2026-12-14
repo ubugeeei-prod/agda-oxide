@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking bicategories](history/2026_12_15_bicategory/README.md) brings agda-categories to 464 checks.
+
 [Reflected pattern lambdas](history/2026_12_15_reflected_clauses/README.md) checks ByEq and compares the ring control.
 
 [Record indices](../decisions/1429_compact_fields.md) let Bicategory finish and expose a synthetic step-count regression.
