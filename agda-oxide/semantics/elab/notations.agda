@@ -156,3 +156,21 @@ module PairBinder where
 
   restored : (n : ℕ) → ∂ (fst (shadow n)) ≡ suc n
   restored n = refl
+
+-- A binder written `_` binds nothing the notation mentions, so several
+-- arguments may each have one.
+module AnonymousBinders where
+  data Unit : Set where
+    unit : Unit
+
+  select : {A : Set} → Bool → (Unit → A) → (Unit → A) → A
+  select true x y = x unit
+  select false x y = y unit
+
+  syntax select b (λ _ → x) (λ _ → y) = when b then x else y
+
+  _ : (when true then 1 else 2) ≡ 1
+  _ = refl
+
+  _ : (when false then 1 else 2) ≡ 2
+  _ = refl

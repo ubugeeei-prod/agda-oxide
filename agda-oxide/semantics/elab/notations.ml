@@ -16,10 +16,14 @@ let declare e token name arguments notation =
     | Some _ -> Session.fail e name "a notation needs a defined name"
     | None -> Session.fail e name ("not in scope: " ^ target_name)
   in
+  (* A binder written [_] binds nothing that the notation can mention.
+     Several arguments can each have one. *)
+  let anonymous binder = String.equal (Session.text e binder) "_" in
   let holes =
     List.concat_map
       (fun (arg : Parse.syntax_argument) ->
-        arg.syntax_binders @ [ arg.syntax_body ])
+        List.filter (fun binder -> not (anonymous binder)) arg.syntax_binders
+        @ [ arg.syntax_body ])
       arguments
   in
   let names = List.map (Session.text e) holes in
@@ -32,7 +36,10 @@ let declare e token name arguments notation =
   let binders =
     List.concat_map
       (fun (arg : Parse.syntax_argument) ->
-        List.map (Session.text e) arg.syntax_binders)
+        List.filter_map
+          (fun binder ->
+            if anonymous binder then None else Some (Session.text e binder))
+          arg.syntax_binders)
       arguments
   in
   let previous_binder = ref false in
@@ -71,12 +78,17 @@ let declare e token name arguments notation =
     Session.fail e token
       "a notation needs a name part, and one between any two holes";
   let index hole = Hashtbl.find position (Session.text e hole) in
+  (* An anonymous binder has no hole. The plan marks it with a negative
+     index, so an importing module needs none of these tokens. *)
+  let binder hole =
+    if anonymous hole then Session.anonymous_binder else index hole
+  in
   let plan =
     List.map
       (fun (arg : Parse.syntax_argument) ->
         ( arg.syntax_visibility,
           Option.map (Session.text e) arg.syntax_label,
-          List.map index arg.syntax_binders,
+          List.map binder arg.syntax_binders,
           index arg.syntax_body ))
       arguments
   in

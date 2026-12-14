@@ -78,6 +78,9 @@ type entity =
    the copy of its datatype there: the parameters that application fixes. *)
 and scoped_constructor = { constructor : int; fixed : entity option }
 
+(* Each argument of a notation: its visibility, its name, the holes of its
+   binders and the hole of its body. A binder written [_] has the index
+   [anonymous_binder]. *)
 and notation = {
   target_name : string;
   target : entity;
@@ -94,6 +97,8 @@ and synonym = {
   stands_for : pattern;
 }
 
+(* The plan index of a notation binder written [_]. *)
+let anonymous_binder = -1
 let constructor_ids uses = List.map (fun use -> use.constructor) uses
 
 let plain_constructors ids =

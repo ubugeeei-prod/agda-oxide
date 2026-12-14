@@ -83,6 +83,30 @@ c x y z = refl
          f x g = g x x\n\
          syntax f a (λ i j → b) = choose a i j b\n"
         "a notation needs a name part");
+  it "should let several syntax binders be anonymous" (fun () ->
+      let select binders =
+        "module Select where\n\
+         open import Agda.Builtin.Bool using (Bool; true; false)\n\
+         open import Agda.Builtin.Unit using (⊤; tt)\n\
+         select : {A : Set} → Bool → (⊤ → A) → (⊤ → A) → A\n\
+         select true x y = x tt\n\
+         select false x y = y tt\n\
+         syntax select b " ^ binders ^ " = when b then x else y\n"
+      in
+      let use =
+        "open import Select\n\
+         open import Agda.Builtin.Bool using (true; false)\n\
+         a : (when true then 1 else 2) ≡ 1\n\
+         a = refl\n\
+         b : (when false then 1 else 2) ≡ 2\n\
+         b = refl\n"
+      in
+      (* The plan marks a binder written [_] without its token, so the
+         importing module can use the notation. *)
+      accepts ~modules:[ ("Select", select "(λ _ → x) (λ _ → y)") ] use;
+      rejects
+        ~modules:[ ("Select", select "(λ z → x) (λ z → y)") ]
+        use "this name is used for two holes");
   it "should install later syntax when its signature enters scope" (fun () ->
       let target = "allNat : (ℕ → Set) → Set\nallNat P = (x : ℕ) → P x\n" in
       let syntax =

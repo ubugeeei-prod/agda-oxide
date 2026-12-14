@@ -2605,17 +2605,24 @@ and head_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
               "a notation can only be used with all of its parts";
           let holes = Array.of_list arguments in
           let binder index =
-            match holes.(index) with
-            | Mixfix.Leaf
-                ({ form = Parse.Ident | Parse.Underscore; _ } as atom :
-                  Parse.expr)
-              when atom.first = atom.last ->
-                atom
-            | Mixfix.Leaf ({ form = Parse.Paren _; _ } as atom) -> atom
-            | tree ->
-                Session.fail e
-                  (Operators.tree_token e tree)
-                  "this notation binds a variable here: a name is expected"
+            if index = Session.anonymous_binder then
+              {
+                Parse.first = origin.first;
+                last = origin.first;
+                form = Underscore;
+              }
+            else
+              match holes.(index) with
+              | Mixfix.Leaf
+                  ({ form = Parse.Ident | Parse.Underscore; _ } as atom :
+                    Parse.expr)
+                when atom.first = atom.last ->
+                  atom
+              | Mixfix.Leaf ({ form = Parse.Paren _; _ } as atom) -> atom
+              | tree ->
+                  Session.fail e
+                    (Operators.tree_token e tree)
+                    "this notation binds a variable here: a name is expected"
           in
           ( Heads.head_of_use e ctx origin.first notation.Session.target,
             List.map
@@ -2674,6 +2681,7 @@ and check_written_argument e ctx (argument : Operators.argument) expected =
             let spelling, pattern =
               match atom.form with
               | Parse.Paren inner -> ("_", Some inner)
+              | Parse.Underscore -> ("_", None)
               | _ -> (Operators.binder_spelling e atom.first, None)
             in
             ( atom.first,
