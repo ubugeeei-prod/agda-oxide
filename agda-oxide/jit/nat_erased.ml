@@ -1,0 +1,772 @@
+(* The erased front end of the unary compiler (decision 1354). It reads the
+   lifted erased IR of the JavaScript and Wasm backends and builds the same
+   plan as the HIR front end. Straight code is inlined, a definition whose
+   body contains [Again] becomes a tail loop, and every other recursive call
+   is refused until the fold schedules are ported. *)
+
+type front_end = Nat_jit.front_end
+
+(* A lowered value. A record is the tuple of its retained fields. [Any] is
+   a word that stands in for a result of every shape: the repeat marker of
+   a backedge, or the failure of an unreachable arm. [Absent] is an erased
+   value, which must never reach a word position. *)
+type value =
+  | Word of Nat_jit.Plan.operand
+  | Any of Nat_jit.Plan.operand
+  | Tuple of value array
+  | Absent
+
+exception Refuse of string
+exception Visits
+exception Loops
+exception Bound of string
+exception Range
+
+let refuse reason = raise_notrace (Refuse reason)
+
+(* An arm of an enclosing split whose instructions so far are [prefix]. A
+   loop call lifts every prefix out through its tests (see [suspend]). *)
+type arm = {
+  test : Nat_jit.Plan.operand;
+  on_zero : bool;
+  mutable prefix : Nat_jit.Plan.instruction list;
+}
+
+(* A compiled tail loop waiting for the code that follows it. [copies]
+   move the words of a record result into the registers its value names. *)
+type call = {
+  setup : Nat_jit.Plan.instruction list;
+  active : Nat_jit.Plan.operand;
+  slot : int;
+  base : int;
+  initial : Nat_jit.Plan.operand array;
+  body : Nat_jit.Plan.code;
+  copies : Nat_jit.Plan.instruction array;
+  prior : call option;
+}
+
+type state = {
+  definitions : (int, Erase.definition) Hashtbl.t;
+  mutable remaining : int;
+  mutable count : int;
+  mutable instructions : Nat_jit.Plan.instruction list;
+  mutable path : arm list;
+  mutable pending : call option;
+  mutable loops : int;
+  mutable divisions : int;
+  mutable heap : bool;
+  mutable inlining : int list;
+}
+
+(* A loop body knows its state registers and the shape of its state. *)
+type loop = { base : int; template : value list }
+
+(* Locals and the predecessors bound by successor arms, whose successor is
+   the scrutinee itself. *)
+type env = {
+  locals : (int * value) list;
+  successors : (Nat_jit.Plan.operand * Nat_jit.Plan.operand) list;
+}
+
+let max_loops = 8
+let max_state = 63
+
+(* One visit per expression and statement other than [Return]. *)
+let visit st =
+  if st.remaining = 0 then raise_notrace Visits;
+  st.remaining <- st.remaining - 1
+
+let fresh st =
+  let slot = st.count in
+  st.count <- slot + 1;
+  slot
+
+let assign st step =
+  let dst = fresh st in
+  st.instructions <- step dst :: st.instructions;
+  Nat_jit.Plan.Register dst
+
+let emit st op left right =
+  assign st (fun dst -> Nat_jit.Plan.Binary { dst; op; left; right })
+
+let finish st output =
+  { Nat_jit.Plan.steps = Array.of_list (List.rev st.instructions); output }
+
+(* Reaching an absurd arm overflows on the selected path, as in the HIR
+   front end. *)
+let unreachable st =
+  emit st Nat_jit.Plan.Plus (Nat_jit.Plan.Literal max_int)
+    (Nat_jit.Plan.Literal 1)
+
+let word = function
+  | Word operand | Any operand -> operand
+  | Absent -> refuse "an erased value in a word position"
+  | Tuple _ -> refuse "a record in a word position"
+
+(* A record travels through loop state as its words, depth first. *)
+let rec flatten = function
+  | Word operand | Any operand -> [ operand ]
+  | Tuple fields -> List.concat_map flatten (Array.to_list fields)
+  | Absent -> []
+
+let rec same_shape left right =
+  match (left, right) with
+  | (Word _ | Any _), (Word _ | Any _) | Absent, Absent -> true
+  | Tuple ls, Tuple rs ->
+      Array.length ls = Array.length rs && Array.for_all2 same_shape ls rs
+  | _ -> false
+
+let rec rebuild template next =
+  match template with
+  | Word _ | Any _ -> (Word (Nat_jit.Plan.Register next), next + 1)
+  | Absent -> (Absent, next)
+  | Tuple fields ->
+      let next = ref next in
+      let rebuilt =
+        Array.map
+          (fun field ->
+            let value, after = rebuild field !next in
+            next := after;
+            value)
+          fields
+      in
+      (Tuple rebuilt, !next)
+
+(* The record [template] with [first] as its first word and 0 elsewhere. *)
+let shaped template first =
+  let placed = ref false in
+  let rec walk = function
+    | Word _ | Any _ ->
+        if !placed then Word (Nat_jit.Plan.Literal 0)
+        else (
+          placed := true;
+          Word first)
+    | Absent -> Absent
+    | Tuple fields -> Tuple (Array.map walk fields)
+  in
+  walk template
+
+(* Each arm reads the preceding registers and writes its own. *)
+let branch st test on_zero build =
+  let parent = st.path in
+  let arm = { test; on_zero; prefix = st.instructions } in
+  st.path <- arm :: parent;
+  st.instructions <- [];
+  let value = build () in
+  let steps = Array.of_list (List.rev st.instructions) in
+  st.instructions <- arm.prefix;
+  st.path <- parent;
+  (steps, value)
+
+let empty = [||]
+
+(* When both arms return records, the first split carries the arms'
+   instructions. Each word then selects between registers the chosen arm
+   already wrote, with empty arms. *)
+let rec merge st test (zero_steps, zero) (successor_steps, successor) =
+  let split zero_output successor_output =
+    assign st (fun dst ->
+        Nat_jit.Plan.Split
+          {
+            dst;
+            test;
+            zero = { steps = zero_steps; output = zero_output };
+            successor = { steps = successor_steps; output = successor_output };
+          })
+  in
+  let quiet = zero_steps = empty && successor_steps = empty in
+  match (zero, successor) with
+  | Any first, Tuple _ ->
+      merge st test
+        (zero_steps, shaped successor first)
+        (successor_steps, successor)
+  | Tuple _, Any first ->
+      merge st test (zero_steps, zero) (successor_steps, shaped zero first)
+  | (Word z | Any z), (Word s | Any s) ->
+      let both =
+        match (zero, successor) with Any _, Any _ -> true | _ -> false
+      in
+      let operand = if quiet && z = s then z else split z s in
+      if both then Any operand else Word operand
+  | Tuple zs, Tuple ss when Array.length zs = Array.length ss ->
+      if not quiet then
+        ignore (split (Nat_jit.Plan.Literal 0) (Nat_jit.Plan.Literal 0));
+      Tuple (Array.map2 (fun z s -> merge st test (empty, z) (empty, s)) zs ss)
+  | (Absent | Any _), Absent | Absent, Any _ ->
+      if not quiet then
+        ignore (split (Nat_jit.Plan.Literal 0) (Nat_jit.Plan.Literal 0));
+      Absent
+  | _ -> refuse "expected the same result shape in both arms"
+
+let under st test on_zero body =
+  let skip = { Nat_jit.Plan.steps = empty; output = Nat_jit.Plan.Literal 0 } in
+  let zero, successor = if on_zero then (body, skip) else (skip, body) in
+  assign st (fun dst -> Nat_jit.Plan.Split { dst; test; zero; successor })
+
+(* Lift pending steps out through the enclosing splits, preserving each
+   prefix outside its own test. The selected path returns one. A later
+   loop in the same arm must not replay any earlier steps. *)
+let suspend st =
+  List.fold_left
+    (fun active arm ->
+      let body = finish st active in
+      st.instructions <- arm.prefix;
+      arm.prefix <- [];
+      under st arm.test arm.on_zero body)
+    (Nat_jit.Plan.Literal 1) st.path
+
+let take_calls st =
+  let calls = st.pending in
+  st.pending <- None;
+  calls
+
+let rec before copies = function
+  | Nat_jit.Plan.Straight block ->
+      Nat_jit.Plan.Straight
+        { block with steps = Array.append copies block.steps }
+  | Nat_jit.Plan.Loop next ->
+      Nat_jit.Plan.Loop
+        {
+          next with
+          setup =
+            { next.setup with steps = Array.append copies next.setup.steps };
+        }
+
+(* Assemble from the last call backwards. *)
+and assemble resume (call : call) =
+  let resume =
+    match resume with
+    | Some (slot, suffix) when call.copies <> empty ->
+        Some (slot, before call.copies suffix)
+    | Some _ -> resume
+    | None when call.copies <> empty ->
+        refuse "expected a continuation for a record result"
+    | None -> None
+  in
+  let code =
+    Nat_jit.Plan.Loop
+      {
+        setup =
+          { steps = Array.of_list (List.rev call.setup); output = call.active };
+        base = call.base;
+        initial = call.initial;
+        body = call.body;
+        resume;
+      }
+  in
+  match call.prior with
+  | None -> code
+  | Some prior -> assemble (Some (prior.slot, code)) prior
+
+let prepend pending suffix =
+  match pending with
+  | None -> suffix
+  | Some (last : call) -> assemble (Some (last.slot, suffix)) last
+
+let natural digits =
+  match int_of_string_opt digits with
+  | Some n when n >= 0 && String.for_all (fun c -> c >= '0' && c <= '9') digits
+    ->
+      n
+  | _ -> raise_notrace Range
+
+let primitive_name = function
+  | Erase.Nat_add -> "Nat addition"
+  | Nat_sub -> "Nat subtraction"
+  | Nat_mul -> "Nat multiplication"
+  | Nat_equal -> "Nat equality"
+  | Nat_less -> "Nat comparison"
+  | Nat_div_helper -> "div-helper"
+  | Nat_mod_helper -> "mod-helper"
+  | Char_to_nat | Nat_to_char | Char_equal | Char_property _ | Char_upper
+  | Char_lower | Show_char ->
+      "characters"
+  | Show_string | Show_nat | Show_int _ | String_to_list _ | String_from_list _
+  | String_uncons _ | String_append | String_equal ->
+      "strings"
+  | Float_equal | Float_less | Float_le | Float_infinite | Float_nan
+  | Float_negative_zero | Float_safe_integer | Float_add | Float_sub | Float_mul
+  | Float_div | Float_negate | Float_sqrt | Float_from_nat ->
+      "floats"
+  | Word_to_nat | Word_from_nat -> "machine words"
+  | Force -> "primForce applications"
+
+let lookup env local =
+  match List.assoc_opt local env.locals with
+  | Some value -> value
+  | None -> refuse "a local outside its scope"
+
+let bind env local value = { env with locals = (local, value) :: env.locals }
+
+(* The checker verifies the defining equations of both division helpers.
+   If n ∸ j = suc r, div-helper k m n j = k + suc (r / (m + 1)) and
+   mod-helper k m n j = r mod (m + 1). Otherwise they return k and k + n.
+   With j = m the first is k + n / (m + 1). With k = 0 as well, the
+   second is n mod (m + 1). This is the HIR front end's lowering. *)
+let divide st quotient k m n j =
+  let by x =
+    match m with
+    | Nat_jit.Plan.Literal m when m = max_int ->
+        if quotient then Nat_jit.Plan.Literal 0 else x
+    | _ ->
+        (match m with
+        | Nat_jit.Plan.Literal _ -> ()
+        | _ ->
+            if st.divisions = 8 then
+              raise_notrace
+                (Bound "expected at most 8 runtime natural divisions");
+            st.divisions <- st.divisions + 1);
+        emit st (if quotient then Nat_jit.Plan.Quotient else Remainder) x m
+  in
+  let add k x =
+    match k with Nat_jit.Plan.Literal 0 -> x | _ -> emit st Plus k x
+  in
+  match k with
+  | _ when j = m && quotient -> add k (by n)
+  | Nat_jit.Plan.Literal 0 when j = m -> by n
+  | _ ->
+      (* A quotient of r is at most r, so its successor fits. *)
+      let t = emit st Minus n j in
+      let zero_steps, zero_output =
+        branch st t true (fun () -> if quotient then k else add k n)
+      in
+      let successor_steps, successor_output =
+        branch st t false (fun () ->
+            let r = emit st Difference t (Nat_jit.Plan.Literal 1) in
+            if quotient then
+              add k (emit st Index_sum (by r) (Nat_jit.Plan.Literal 1))
+            else by r)
+      in
+      assign st (fun dst ->
+          Nat_jit.Plan.Split
+            {
+              dst;
+              test = t;
+              zero = { steps = zero_steps; output = zero_output };
+              successor = { steps = successor_steps; output = successor_output };
+            })
+
+(* Evaluate left to right, as the eraser fixes (decision 1338). *)
+let rec in_order f = function
+  | [] -> []
+  | x :: rest ->
+      let y = f x in
+      y :: in_order f rest
+
+let rec expression st env (e : Erase.expr) =
+  visit st;
+  match e with
+  | Local local -> lookup env local
+  | Erased -> Absent
+  | Literal (Natural digits) -> Word (Nat_jit.Plan.Literal (natural digits))
+  | Literal (Boolean b) -> Word (Nat_jit.Plan.Literal (if b then 1 else 0))
+  | Literal (Text _) -> refuse "strings are not lowered to native code"
+  | Literal (Character _) -> refuse "characters are not lowered to native code"
+  | Literal (Float _) -> refuse "floats are not lowered to native code"
+  | Literal (Word _) -> refuse "machine words are not lowered to native code"
+  | Constant id -> call st env id []
+  | Call (id, args) -> call st env id (in_order (expression st env) args)
+  | Apply _ ->
+      refuse "a call of an unknown function is not lowered to native code"
+  | Lambda _ | Closure _ -> refuse "closures are not lowered to native code"
+  | Foreign _ -> refuse "foreign code is not lowered to native code"
+  | Lazy_record _ -> refuse "lazy records are not lowered to native code"
+  | If (condition, if_true, if_false) ->
+      (* The HIR front end reads a selector such as [if_then_else_] as a
+         strict call, so an overflow in the discarded argument still
+         rejects the input. Evaluate both branches to keep that contract,
+         then select each word. *)
+      let test = word (expression st env condition) in
+      let if_true = expression st env if_true in
+      let if_false = expression st env if_false in
+      merge st test (empty, if_false) (empty, if_true)
+  | Field (record, index, _) -> (
+      match expression st env record with
+      | Tuple fields when index >= 0 && index < Array.length fields ->
+          fields.(index)
+      | _ -> refuse "expected a projection of a record value")
+  | Construct (shape, args) -> construct st env shape args
+  | Primitive (op, args) -> primitive st env op args
+
+and construct st env (shape : Erase.shape) args =
+  match (shape, args) with
+  | Natural_zero, [] -> Word (Nat_jit.Plan.Literal 0)
+  | Natural_suc, [ argument ] -> (
+      (* The successor of a predecessor bound by a successor arm is the
+         scrutinee itself, which needs no range check. *)
+      let pred = word (expression st env argument) in
+      match List.assoc_opt pred env.successors with
+      | Some succ -> Word succ
+      | None -> Word (emit st Plus pred (Nat_jit.Plan.Literal 1)))
+  | Boolean_constructor b, [] ->
+      Word (Nat_jit.Plan.Literal (if b then 1 else 0))
+  (* A constructor without retained fields is the odd word 2·tag + 1. One
+     with fields is the even offset of an arena cell with that header. *)
+  | Tagged { tag; fields = 0; _ }, [] ->
+      Word (Nat_jit.Plan.Literal ((2 * tag) + 1))
+  | Tagged { tag; fields; _ }, _ when List.length args = fields ->
+      let words =
+        Array.of_list (in_order (fun a -> word (expression st env a)) args)
+      in
+      st.heap <- true;
+      Word
+        (assign st (fun dst ->
+             Nat_jit.Plan.Allocate { dst; tag = (2 * tag) + 1; fields = words }))
+  | Record { names; _ }, _ when List.length args = Array.length names ->
+      Tuple (Array.of_list (in_order (expression st env) args))
+  | _ -> refuse "a constructor applied to an unexpected number of fields"
+
+and primitive st env (op : Erase.primitive) args =
+  let words () = in_order (fun a -> word (expression st env a)) args in
+  let binary operation =
+    match words () with
+    | [ left; right ] -> Word (emit st operation left right)
+    | _ -> refuse ("a partial application of " ^ primitive_name op)
+  in
+  match op with
+  | Nat_add -> binary Plus
+  | Nat_sub -> binary Minus
+  | Nat_mul -> binary Times
+  | Nat_equal -> binary Equal
+  | Nat_less -> binary Less
+  | Nat_div_helper | Nat_mod_helper -> (
+      match words () with
+      | [ k; m; n; j ] -> Word (divide st (op = Nat_div_helper) k m n j)
+      | _ -> refuse ("a partial application of " ^ primitive_name op))
+  | _ -> refuse (primitive_name op ^ " are not lowered to native code")
+
+(* A definition without [Again] is inlined, charging its body again at each
+   call. A definition with [Again] becomes a tail loop. Any other recursion
+   needs a fold schedule, which this front end does not yet have. *)
+and call st env id values =
+  match Hashtbl.find_opt st.definitions id with
+  | None -> refuse ("no erased definition " ^ string_of_int id)
+  | Some (d : Erase.definition) ->
+      if List.mem id st.inlining then
+        refuse
+          (d.agda_name
+         ^ " recurses other than by a tail call, which needs a fold schedule");
+      if List.length d.parameters <> List.length values then
+        refuse ("a call of " ^ d.agda_name ^ " with the wrong argument count");
+      if d.loops then tail_loop st d values
+      else
+        let callee =
+          {
+            locals = List.combine d.parameters values;
+            successors = env.successors;
+          }
+        in
+        let outer = st.inlining in
+        st.inlining <- id :: outer;
+        let result = statement st None callee d.body in
+        st.inlining <- outer;
+        result
+
+(* Compile the loop now, so its result shape is known to the code after
+   the call. Its setup is everything before the call, with the enclosing
+   arms lifted out by [suspend]; the code after the call becomes its
+   continuation in [assemble]. *)
+and tail_loop st (d : Erase.definition) values =
+  if st.loops = max_loops then raise_notrace Loops;
+  st.loops <- st.loops + 1;
+  let initial = Array.of_list (List.concat_map flatten values) in
+  let width = Array.length initial in
+  if width > max_state then refuse "expected at most 63 loop words";
+  if width = 0 then refuse "expected a tail loop with state";
+  let active = suspend st in
+  let setup = st.instructions in
+  let slot = fresh st in
+  let base = st.count in
+  st.count <- base + (2 * width);
+  let outer_path = st.path and outer_pending = st.pending in
+  let outer_inlining = st.inlining in
+  st.instructions <- [];
+  (* A suspended iteration keeps the outer registers live. Guard every
+     prefix lifted from the body, even inside a skipped outer call. *)
+  st.path <-
+    (match active with
+    | Nat_jit.Plan.Literal 1 -> []
+    | _ -> [ { test = active; on_zero = false; prefix = [] } ]);
+  st.pending <- None;
+  st.inlining <- d.id :: outer_inlining;
+  let formals =
+    let next = ref base in
+    in_order
+      (fun value ->
+        let formal, after = rebuild value !next in
+        next := after;
+        formal)
+      values
+  in
+  let output =
+    statement st
+      (Some { base; template = values })
+      { locals = List.combine d.parameters formals; successors = [] }
+      d.body
+  in
+  st.inlining <- outer_inlining;
+  let leaves = flatten output in
+  let first =
+    match leaves with
+    | first :: _ -> first
+    | [] -> refuse "expected a loop result with a word"
+  in
+  let suffix = Nat_jit.Plan.Straight (finish st first) in
+  let body = prepend (take_calls st) suffix in
+  st.instructions <- [];
+  st.path <- outer_path;
+  (* A record result leaves the body as its first word, which is the repeat
+     marker on a backedge. The continuation copies the final words into
+     the registers its value names. *)
+  let result, copies =
+    match output with
+    | Tuple _ ->
+        let start = st.count in
+        let value, next = rebuild output start in
+        st.count <- next;
+        ( value,
+          Array.of_list
+            (List.mapi
+               (fun i leaf ->
+                 Nat_jit.Plan.Binary
+                   {
+                     dst = start + i;
+                     op = Index_sum;
+                     left = leaf;
+                     right = Nat_jit.Plan.Literal 0;
+                   })
+               leaves) )
+    | _ -> (Word (Nat_jit.Plan.Register slot), empty)
+  in
+  st.pending <-
+    Some
+      {
+        setup;
+        active;
+        slot;
+        base;
+        initial;
+        body;
+        copies;
+        prior = outer_pending;
+      };
+  result
+
+(* A [Return] is charged through its expression, as a HIR body is through
+   its term. *)
+and statement st loop env (s : Erase.stmt) =
+  (match s with Return _ -> () | _ -> visit st);
+  match s with
+  | Return e -> expression st env e
+  | Let (local, e, rest) ->
+      let value = expression st env e in
+      statement st loop (bind env local value) rest
+  | Unreachable -> Any (unreachable st)
+  | Again args -> (
+      match loop with
+      | None -> refuse "a tail call outside its loop"
+      | Some { base; template } ->
+          let values = in_order (expression st env) args in
+          if
+            List.length values <> List.length template
+            || not (List.for_all2 same_shape values template)
+          then refuse "a tail call changed the shape of its loop state";
+          let args = Array.of_list (List.concat_map flatten values) in
+          Any (assign st (fun dst -> Nat_jit.Plan.Repeat { dst; base; args })))
+  | Switch { scrutinee; kind; arms; default; _ } ->
+      switch st loop env (lookup env scrutinee) kind arms default
+  | Literal_switch { scrutinee; arms; default } ->
+      let value = word (lookup env scrutinee) in
+      let rec chain = function
+        | [] -> statement st loop env default
+        | (Erase.Natural digits, body) :: rest ->
+            let test =
+              emit st Equal value (Nat_jit.Plan.Literal (natural digits))
+            in
+            let zero = branch st test true (fun () -> chain rest) in
+            let successor =
+              branch st test false (fun () -> statement st loop env body)
+            in
+            merge st test zero successor
+        | _ -> refuse "a literal split on a value other than a natural"
+      in
+      chain arms
+
+and switch st loop env scrutinee (kind : Erase.switch_kind) arms default =
+  let arm tag = List.find_opt (fun (a : Erase.arm) -> a.tag = tag) arms in
+  let fallback () =
+    match default with
+    | Some s -> statement st loop env s
+    | None -> Any (unreachable st)
+  in
+  let enter env = function
+    | Some (a : Erase.arm) -> statement st loop env a.body
+    | None -> fallback ()
+  in
+  match kind with
+  | Natural_switch ->
+      let test = word scrutinee in
+      let zero = branch st test true (fun () -> enter env (arm 0)) in
+      let successor =
+        branch st test false (fun () ->
+            match arm 1 with
+            | None -> fallback ()
+            | Some a ->
+                let pred = emit st Difference test (Nat_jit.Plan.Literal 1) in
+                let env =
+                  match a.binds with
+                  | [ (local, _) ] ->
+                      {
+                        locals = (local, Word pred) :: env.locals;
+                        successors = (pred, test) :: env.successors;
+                      }
+                  | [] -> env
+                  | _ -> refuse "a successor arm with several fields"
+                in
+                statement st loop env a.body)
+      in
+      merge st test zero successor
+  | Boolean_switch ->
+      let test = word scrutinee in
+      let zero = branch st test true (fun () -> enter env (arm 0)) in
+      let successor = branch st test false (fun () -> enter env (arm 1)) in
+      merge st test zero successor
+  | Record_split -> (
+      match (scrutinee, arms) with
+      | Tuple fields, [ (a : Erase.arm) ]
+        when List.length a.binds = Array.length fields ->
+          let env =
+            List.fold_left2
+              (fun env (local, _) value -> bind env local value)
+              env a.binds (Array.to_list fields)
+          in
+          statement st loop env a.body
+      | _ -> refuse "expected a split of a record value")
+  | Tagged_switch ->
+      (* The tag is an odd word itself, or the header of a cell. Test each
+         present arm's tag in turn. Without another default, the last arm
+         takes every remaining tag, since absurd arms never occur. An arm
+         with fields loads them from the cell, in order. *)
+      let value = word scrutinee in
+      let cells = List.exists (fun (a : Erase.arm) -> a.binds <> []) arms in
+      let tag =
+        if not cells then value
+        else (
+          st.heap <- true;
+          let odd = emit st Bit_and value (Nat_jit.Plan.Literal 1) in
+          let header_steps, header =
+            branch st odd true (fun () ->
+                assign st (fun dst ->
+                    Nat_jit.Plan.Load { dst; cell = value; index = 0 }))
+          in
+          let word_steps, word = branch st odd false (fun () -> value) in
+          assign st (fun dst ->
+              Nat_jit.Plan.Split
+                {
+                  dst;
+                  test = odd;
+                  zero = { steps = header_steps; output = header };
+                  successor = { steps = word_steps; output = word };
+                }))
+      in
+      let open_default =
+        match default with None | Some Unreachable -> false | Some _ -> true
+      in
+      let fields (a : Erase.arm) () =
+        let env, _ =
+          List.fold_left
+            (fun (env, index) (local, _) ->
+              let field =
+                assign st (fun dst ->
+                    Nat_jit.Plan.Load { dst; cell = value; index })
+              in
+              (bind env local (Word field), index + 1))
+            (env, 1) a.binds
+        in
+        statement st loop env a.body
+      in
+      let rec chain = function
+        | [] -> fallback ()
+        | [ a ] when not open_default -> fields a ()
+        | (a : Erase.arm) :: rest ->
+            let test =
+              emit st Equal tag (Nat_jit.Plan.Literal ((2 * a.tag) + 1))
+            in
+            let zero = branch st test true (fun () -> chain rest) in
+            let successor = branch st test false (fields a) in
+            merge st test zero successor
+      in
+      chain arms
+
+let entry_name checked ~entry =
+  let full = Check.Hir.global_name checked entry in
+  match String.rindex_opt full '.' with
+  | Some at when at > 0 && at + 1 < String.length full ->
+      ( String.sub full 0 at,
+        String.sub full (at + 1) (String.length full - at - 1) )
+  | _ -> refuse "expected a top-level entry"
+
+let plan checked ~entry =
+  let module_name, root = entry_name checked ~entry in
+  let program =
+    match Erase.lower ~roots:[ root ] checked ~module_name with
+    | Ok program -> Erase.lift program
+    | Error message -> refuse ("the eraser refused the entry: " ^ message)
+  in
+  let definitions = Hashtbl.create 16 in
+  List.iter
+    (fun (d : Erase.definition) -> Hashtbl.replace definitions d.id d)
+    (Erase.definitions program);
+  let st =
+    {
+      definitions;
+      remaining = 256;
+      count = 0;
+      instructions = [];
+      path = [];
+      pending = None;
+      loops = 0;
+      divisions = 0;
+      heap = false;
+      inlining = [];
+    }
+  in
+  let output =
+    match
+      call st { locals = []; successors = [] } entry [ Word Nat_jit.Plan.Input ]
+    with
+    | Word output | Any output -> output
+    | Tuple _ | Absent -> refuse "expected a natural or Boolean result"
+  in
+  let code =
+    match take_calls st with
+    | None -> Nat_jit.Plan.Straight (finish st output)
+    | Some (last : call) ->
+        let resume =
+          if st.instructions = [] && output = Nat_jit.Plan.Register last.slot
+          then None
+          else Some (last.slot, Nat_jit.Plan.Straight (finish st output))
+        in
+        assemble resume last
+  in
+  { Nat_jit.Plan.slots = st.count; code; heap = st.heap }
+
+let prefix = "erased front end: "
+
+let lower checked ~entry =
+  match Nat_jit.kind checked ~entry with
+  | Error error -> Error error
+  | Ok _ -> (
+      match plan checked ~entry with
+      | plan -> Ok plan
+      | exception Refuse reason ->
+          Error (Scalar.Unsupported_entry (prefix ^ reason))
+      | exception Visits ->
+          Error
+            (Scalar.Limit (prefix ^ "native lowering visit budget exhausted"))
+      | exception Loops ->
+          Error (Scalar.Limit (prefix ^ "expected at most 8 tail loop calls"))
+      | exception Bound reason -> Error (Scalar.Limit (prefix ^ reason))
+      | exception Range -> Error Scalar.out_of_range)
+
+let front_end : front_end = lower

@@ -634,6 +634,43 @@ running the same inner loop on every iteration costs one site.
 
 [Exit model](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_loop_result/README.md) · [Calling through helpers](../../.x/bench/history/2026_12_14_loop_wrappers/README.md)
 
+### Lowering from the erased IR
+
+The [erased front end](nat_erased.mli) builds the same plan from the
+lifted [erased IR](../erase/erase.mli) that the JavaScript and Wasm
+backends use ([decision 1354](../../.x/decisions/1354_native_erased_front_end.md)).
+Pass `--front-end erased` with `--nat` to `run`, `build`, `build object`
+or `dump clif`, or pass `Nat_erased.front_end` to `Nat_jit.prepare`. The
+HIR front end stays the default.
+
+It inlines straight code, flattens records into words, allocates data
+cells in the arena and turns each definition whose body contains `Again`
+into a tail loop, including loops in a branch, in sequence and inside
+another loop's body. A selector such as `if_then_else_` evaluates both
+branches, as the HIR front end's strict call does, so an overflow in the
+discarded branch still rejects the input. Closures, strings, characters,
+floats, machine words, foreign code, lazy records and recursion other than
+a tail call are refused by name. Refusals start with `erased front end:`.
+
+```agda
+count : N.Nat → N.Nat → N.Nat
+count acc N.zero = acc
+count acc (N.suc n) = count (N._+_ acc 2) n
+
+main : N.Nat → N.Nat
+main x = N.suc (count 0 x)
+```
+
+```sh
+ag2o run --front-end erased --nat 0,3,4096 count.agda
+```
+
+This prints 1, 7 and 8193. Input 4097 exhausts the shared step budget.
+The backend and command tests run every program through both front ends
+and compare every result and error.
+
+[Representation and selection model](nat_erased.agda)
+
 ## Generating code during checking
 
 `ag2o check --eval-mode reference|cached|native|projection FILE` selects an

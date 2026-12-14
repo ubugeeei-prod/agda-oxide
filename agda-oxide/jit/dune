@@ -20,7 +20,7 @@
 
 (install
  (section lib)
- (files jit.agda nonempty.agda nat_jit.agda))
+ (files jit.agda nonempty.agda nat_jit.agda nat_erased.agda))
 
 (install
  (section share)
@@ -44,10 +44,35 @@
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
+(library
+ (name nat_erased)
+ (public_name agx-jit.erased)
+ (modules nat_erased)
+ (modes native)
+ (libraries
+  agx-jit.natural
+  agx-erase
+  agx-semantics.scalar
+  agx-semantics.check)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name nat_erased_test)
+ (modules nat_erased_test)
+ (libraries
+  agx-jit.erased
+  agx-jit.natural
+  agx-semantics.scalar
+  agx-semantics.check
+  agx-text-source
+  agx-test))
+
 (test
  (name nat_jit_test)
  (modules nat_jit_test)
  (libraries
+  agx-jit.erased
   agx-jit.natural
   agx-semantics.scalar
   agx-semantics.check

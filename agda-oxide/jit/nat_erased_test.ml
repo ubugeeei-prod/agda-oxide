@@ -1,0 +1,227 @@
+let describe, assert_eq, require, fail =
+  Test.(describe, assert_eq, require, fail)
+
+let () =
+  describe "nat_erased" @@ fun it ->
+  let check body =
+    let source =
+      Source.of_string
+        ("module sample where\n\
+          import Agda.Builtin.Nat as N\n\
+          open import Agda.Builtin.Bool using (Bool; true; false)\n" ^ body)
+    in
+    match Check.run ~path:"sample.agda" source with
+    | Ok checked -> (checked, Check.Hir.global_count checked - 1)
+    | Error diagnostic -> fail diagnostic.message
+  in
+  let front_end = Nat_erased.front_end in
+  let prepare ?arena native body =
+    let checked, entry = check body in
+    Nat_jit.prepare ~front_end ~native ?arena checked ~entry
+  in
+  (* Run the erased plan in both evaluators. Where the HIR front end also
+     accepts the program, every result and error must agree with it. *)
+  let show = function
+    | Ok n -> string_of_int n
+    | Error
+        ( Scalar.Unsupported_entry reason
+        | Scalar.Limit reason
+        | Scalar.Backend_error reason ) ->
+        reason
+  in
+  let agree ?arena body inputs expected =
+    let checked, entry = check body in
+    List.iter
+      (fun native ->
+        let erased =
+          match Nat_jit.prepare ~front_end ~native ?arena checked ~entry with
+          | Ok code -> code
+          | Error error ->
+              fail
+                (match error with
+                | Scalar.Unsupported_entry reason
+                | Limit reason
+                | Backend_error reason ->
+                    reason)
+        in
+        let hir = Nat_jit.prepare ~native ?arena checked ~entry in
+        List.iter2
+          (fun input expected ->
+            let result = Nat_jit.call erased input in
+            assert_eq ~show ~expected result;
+            match hir with
+            | Ok hir ->
+                assert_eq ~show ~expected:(Nat_jit.call hir input) result
+            | Error _ -> ())
+          inputs expected)
+      [ false; true ]
+  in
+  let refused body fragment =
+    match prepare true body with
+    | Ok _ -> fail "expected a refusal"
+    | Error (Scalar.Unsupported_entry reason) ->
+        require
+          (String.starts_with ~prefix:"erased front end: " reason
+          && Test.contains reason fragment)
+          reason
+    | Error _ -> fail "expected an unsupported entry"
+  in
+  let main expr = "main : N.Nat → N.Nat\nmain x = " ^ expr ^ "\n" in
+  let exhausted = Error (Scalar.Limit "natural recursion budget exhausted") in
+  it "should lower straight code with helpers and checked arithmetic" (fun () ->
+      agree
+        ("affine : N.Nat → N.Nat → N.Nat\naffine a b = N._+_ (N._*_ a 3) b\n"
+        ^ main "N.suc (N._-_ (affine x 5) 20)")
+        [ 0; 5; 10; max_int ]
+        [ Ok 1; Ok 1; Ok 16; Error Scalar.out_of_range ]);
+  it "should return a Boolean word from a Nat → Bool entry" (fun () ->
+      agree "main : N.Nat → Bool\nmain x = N._<_ x 10\n" [ 9; 10 ]
+        [ Ok 1; Ok 0 ]);
+  it "should run a self tail loop and spend the shared step budget" (fun () ->
+      let body =
+        "count : N.Nat → N.Nat → N.Nat\n\
+         count acc N.zero = acc\n\
+         count acc (N.suc n) = count (N._+_ acc 2) n\n"
+        ^ main "N.suc (count 0 x)"
+      in
+      agree body [ 0; 3; 4096; 4097 ] [ Ok 1; Ok 7; Ok 8193; exhausted ]);
+  it "should loop on the entry itself" (fun () ->
+      agree "main : N.Nat → N.Nat\nmain N.zero = 5\nmain (N.suc n) = main n\n"
+        [ 0; 9; 4096; 4097 ]
+        [ Ok 5; Ok 5; Ok 5; exhausted ]);
+  it "should resume after sequential loops and skip a loop in another arm"
+    (fun () ->
+      let body =
+        "count : N.Nat → N.Nat → N.Nat\n\
+         count acc N.zero = acc\n\
+         count acc (N.suc n) = count (N.suc acc) n\n\
+         main : N.Nat → N.Nat\n\
+         main N.zero = 7\n\
+         main (N.suc n) = N._+_ (count 0 n) (count 100 n)\n"
+      in
+      agree body [ 0; 1; 3 ] [ Ok 7; Ok 100; Ok 104 ];
+      (* Only the selected arm's loop spends the budget. *)
+      agree
+        ("count : N.Nat → N.Nat → N.Nat\n\
+          count acc N.zero = acc\n\
+          count acc (N.suc n) = count (N.suc acc) n\n"
+       ^ "pick : Bool → N.Nat → N.Nat\n\
+          pick false n = count 0 n\n\
+          pick true n = 1\n"
+        ^ main "pick (N._<_ x 4000) x")
+        [ 3; 4096; 4097 ]
+        [ Ok 1; Ok 4096; exhausted ]);
+  it "should carry records through loop state and return one" (fun () ->
+      let body =
+        "record Pair : Set where\n\
+        \  constructor _,_\n\
+        \  field\n\
+        \    fst : N.Nat\n\
+        \    snd : N.Nat\n\
+         open Pair\n\
+         fibs : Pair → N.Nat → Pair\n\
+         fibs p N.zero = p\n\
+         fibs (a , b) (N.suc n) = fibs (b , N._+_ a b) n\n"
+        ^ main "N._+_ (fst (fibs (0 , 1) x)) (snd (fibs (0 , 1) 0))"
+      in
+      (* The last step also computes fib (n + 1), which overflows at 90. *)
+      agree body [ 0; 1; 10; 89; 90 ]
+        [ Ok 1; Ok 2; Ok 56; Ok 1779979416004714190; Error Scalar.out_of_range ]);
+  it "should allocate and read arena cells in loops" (fun () ->
+      let body =
+        "data List : Set where\n\
+        \  [] : List\n\
+        \  _∷_ : N.Nat → List → List\n\
+         build : List → N.Nat → List\n\
+         build acc N.zero = acc\n\
+         build acc (N.suc n) = build (n ∷ acc) n\n\
+         total : N.Nat → List → N.Nat\n\
+         total acc [] = acc\n\
+         total acc (x ∷ xs) = total (N._+_ acc x) xs\n"
+        ^ main "total 0 (build [] x)"
+      in
+      agree body [ 0; 1; 30; 100 ] [ Ok 0; Ok 0; Ok 435; Ok 4950 ];
+      agree ~arena:1024 body [ 30; 100 ]
+        [ Ok 435; Error (Scalar.Limit "natural arena exhausted") ]);
+  it "should evaluate both branches of a selector, as a strict call" (fun () ->
+      let body =
+        "if_then_else_ : {A : Set} → Bool → A → A → A\n\
+         if true then x else _ = x\n\
+         if false then _ else y = y\n"
+        ^ main "if N._<_ x 4294967296 then N._*_ x x else x"
+      in
+      agree body
+        [ 3; (1 lsl 31) - 1; 1 lsl 33 ]
+        [
+          Ok 9;
+          Ok (((1 lsl 31) - 1) * ((1 lsl 31) - 1));
+          Error Scalar.out_of_range;
+        ]);
+  it "should divide with the checked helpers" (fun () ->
+      agree
+        (main "N._+_ (N.div-helper 0 6 x 6) (N.mod-helper 0 6 x 6)")
+        [ 0; 20; 48 ] [ Ok 0; Ok 8; Ok 12 ]);
+  it "should refuse what native code does not support, by name" (fun () ->
+      let choose =
+        "choose : Bool → N.Nat → N.Nat\nchoose true _ = 1\nchoose false y = y\n"
+      in
+      refused
+        ("sum : N.Nat → N.Nat\n\
+          sum N.zero = 0\n\
+          sum (N.suc n) = N._+_ n (sum n)\n" ^ main "sum x")
+        "sample.sum recurses other than by a tail call";
+      refused
+        ("apply : (N.Nat → N.Nat) → N.Nat → N.Nat\napply f y = f y\n"
+        ^ main "apply (λ y → N.suc y) x")
+        "not lowered to native code";
+      refused
+        ("open import Agda.Builtin.String using (primStringEquality)\n" ^ choose
+        ^ main "choose (primStringEquality \"a\" \"b\") x")
+        "strings";
+      refused
+        ("open import Agda.Builtin.Char using (primCharToNat)\n"
+        ^ main "N._+_ x (primCharToNat 'a')")
+        "characters";
+      refused
+        ("open import Agda.Builtin.Float using (primFloatEquality)\n" ^ choose
+        ^ main "choose (primFloatEquality 1.0 2.0) x")
+        "floats");
+  it "should share the visit budget across inlined definitions" (fun () ->
+      let aliases n =
+        "a0 : N.Nat\na0 = 0\n"
+        ^ String.concat ""
+            (List.init n (fun i ->
+                 Printf.sprintf "a%d : N.Nat\na%d = a%d\n" (i + 1) (i + 1) i))
+        ^ main ("a" ^ string_of_int n)
+      in
+      require (Result.is_ok (prepare true (aliases 254))) "refused 254 aliases";
+      assert_eq
+        ~expected:
+          (Error
+             (Scalar.Limit
+                "erased front end: native lowering visit budget exhausted"))
+        (Result.map ignore (prepare true (aliases 255))));
+  it "should keep the HIR error for an entry that is not unary" (fun () ->
+      let checked, entry =
+        check "data T : Set where\n  t : T\nmain : N.Nat → T\nmain _ = t\n"
+      in
+      assert_eq
+        ~expected:(Result.map ignore (Nat_jit.prepare checked ~entry))
+        (Result.map ignore (Nat_jit.prepare ~front_end checked ~entry)));
+  it "should emit a verified object for an accepted plan" (fun () ->
+      let checked, entry =
+        check
+          ("count : N.Nat → N.Nat → N.Nat\n\
+            count acc N.zero = acc\n\
+            count acc (N.suc n) = count (N.suc acc) n\n" ^ main "count 1 x")
+      in
+      require
+        (Result.is_ok
+           (Nat_jit.object_code ~front_end ~max_bytes:max_int checked ~entry))
+        "object";
+      require
+        (Result.is_ok
+           (Nat_jit.dump ~front_end ~max_bytes:max_int checked ~entry))
+        "dump";
+      assert_eq ~expected:(Ok false)
+        (Nat_jit.uses_arena ~front_end checked ~entry))

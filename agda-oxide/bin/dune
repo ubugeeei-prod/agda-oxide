@@ -24,6 +24,7 @@
   agx-js.emit
   agx-jit
   agx-jit.natural
+  agx-jit.erased
   agx-semantics.scalar
   agx-aot.clif_dump
   agx-fmt

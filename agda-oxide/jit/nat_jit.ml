@@ -49,6 +49,50 @@ type code =
    takes an arena. *)
 type plan = { slots : int; code : code; heap : bool }
 
+(* Another front end, such as the erased one of decision 1354, builds the
+   same plan, so both are checked against the same evaluator, emitter and
+   budgets. *)
+module Plan = struct
+  type nonrec operand = operand = Input | Literal of int | Register of int
+
+  type nonrec arithmetic = arithmetic =
+    | Plus
+    | Minus
+    | Difference
+    | Index_sum
+    | Times
+    | Bounded_product
+    | Capped_product
+    | Bit_and
+    | Quotient
+    | Remainder
+    | Equal
+    | Less
+
+  type nonrec instruction = instruction =
+    | Binary of { dst : int; op : arithmetic; left : operand; right : operand }
+    | Repeat of { dst : int; base : int; args : operand array }
+    | Split of { dst : int; test : operand; zero : block; successor : block }
+    | Allocate of { dst : int; tag : int; fields : operand array }
+    | Load of { dst : int; cell : operand; index : int }
+
+  and block = block = { steps : instruction array; output : operand }
+
+  type nonrec code = code =
+    | Straight of block
+    | Loop of {
+        setup : block;
+        base : int;
+        initial : operand array;
+        body : code;
+        resume : (int * code) option;
+      }
+
+  type t = plan = { slots : int; code : code; heap : bool }
+end
+
+type front_end = Check.t -> entry:int -> (Plan.t, Scalar.error) result
+
 (* The arena holds 16 bytes to 1 GiB, a power of two, with the scratch word
    at offset 0. Allocation starts at offset 8. *)
 let default_arena = 1 lsl 20
@@ -2163,8 +2207,19 @@ let entry_result checked ~entry =
         Scalar.unsupported "expected an explicit Nat → Nat or Nat → Bool entry"
   | _ -> Scalar.unsupported "expected an explicit Nat → Nat or Nat → Bool entry"
 
-let with_plan checked ~entry use =
-  try use (lower checked entry) with
+exception Front_end of Scalar.error
+
+let with_plan ?front_end checked ~entry use =
+  let plan () =
+    match front_end with
+    | None -> lower checked entry
+    | Some lower -> (
+        match lower checked ~entry with
+        | Ok plan -> plan
+        | Error error -> raise_notrace (Front_end error))
+  in
+  try use (plan ()) with
+  | Front_end error -> Error error
   | Scalar.Refused (Scalar.Unsupported reason) ->
       Error (Scalar.Unsupported_entry reason)
   | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
@@ -2180,11 +2235,12 @@ let kind checked ~entry =
       Error (Scalar.Unsupported_entry reason)
   | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
 
-let prepare ?(native = true) ?(arena = default_arena) checked ~entry =
+let prepare ?front_end ?(native = true) ?(arena = default_arena) checked ~entry
+    =
   if not (valid_arena arena) then
     Error (Scalar.Limit "expected a power-of-two arena from 16 bytes to 1 GiB")
   else
-    with_plan checked ~entry (fun plan ->
+    with_plan ?front_end checked ~entry (fun plan ->
         let map builder ~entry =
           if plan.heap then
             Option.map
@@ -2201,12 +2257,12 @@ let prepare ?(native = true) ?(arena = default_arena) checked ~entry =
         | None -> Ok (Portable (plan, arena))
         | Some code -> Ok code)
 
-let artifact plain arena_finish message ?(arena = default_arena) ~max_bytes
-    checked ~entry =
+let artifact plain arena_finish message ?front_end ?(arena = default_arena)
+    ~max_bytes checked ~entry =
   if not (valid_arena arena) then
     Error (Scalar.Limit "expected a power-of-two arena from 16 bytes to 1 GiB")
   else
-    with_plan checked ~entry (fun plan ->
+    with_plan ?front_end checked ~entry (fun plan ->
         let finish builder ~entry =
           if plan.heap then arena_finish builder ~entry ~bytes:arena
           else plain builder ~entry
@@ -2223,8 +2279,8 @@ let dump =
   artifact Cranelift.unary_dump Cranelift.arena_dump
     "CLIF dump byte budget exhausted"
 
-let uses_arena checked ~entry =
-  with_plan checked ~entry (fun plan -> Ok plan.heap)
+let uses_arena ?front_end checked ~entry =
+  with_plan ?front_end checked ~entry (fun plan -> Ok plan.heap)
 
 let arena_buffer bytes =
   Bigarray.Array1.create Bigarray.char Bigarray.c_layout bytes
