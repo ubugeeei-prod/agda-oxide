@@ -1,5 +1,10 @@
 module Cli_io = Agx_cli.Cli_io
 
+(* The process root: every channel, file, directory, environment, process,
+   and clock operation of the command line lives here. *)
+
+(* {1 Reading sources} *)
+
 (* The runtime allocates a fresh byte array for every call. *)
 external create_owned_bytes : int -> bytes @ unique @@ portable
   = "caml_create_bytes"
@@ -153,7 +158,7 @@ let read : type a. a Cli_io.input -> limit:int -> (a, Cli_io.read_error) result
   | Unix.Unix_error (error, _, path) ->
       Error (Cli_io.Io_error (path ^ ": " ^ Unix.error_message error))
 
-let channel = function Cli_io.Stdout -> stdout | Cli_io.Stderr -> stderr
+(* {1 The language server} *)
 
 let read_lsp_frame () =
   match Json_rpc.read_length (fun () -> input_char stdin) with
@@ -190,6 +195,8 @@ let serve_lsp includes =
   in
   Lsp.run (Lsp.create ~workspace ()) ~files ~next:read_lsp_frame
     ~send:write_lsp_frame
+
+(* {1 Linking a host executable} *)
 
 let rec wait_for_linker pid =
   match Unix.waitpid [] pid with
@@ -316,6 +323,10 @@ let link ~output (object_file : Lower.object_file) =
   | Unix.Unix_error (error, operation, path) ->
       Error
         (Printf.sprintf "%s %s: %s" operation path (Unix.error_message error))
+
+(* {1 The console and the runtime} *)
+
+let channel = function Cli_io.Stdout -> stdout | Cli_io.Stderr -> stderr
 
 let console : Cli_io.console =
   {
