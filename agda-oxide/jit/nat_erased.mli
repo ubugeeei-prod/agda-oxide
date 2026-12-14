@@ -3,11 +3,12 @@
     It lowers the lifted erased IR of {!Erase} to the plan that {!Nat_jit}
     evaluates and emits. Straight code, records, arena cells, self tail loops
     and primitive recursions with one seed, whose other parameters stay fixed or
-    move by fixed strides, are lowered. Closures, strings, characters, floats,
-    machine words, foreign code, lazy records and other recursion are refused by
-    name; nothing is replaced by a stub. The HIR front end stays the default: a
-    caller selects this one by passing {!front_end} to {!Nat_jit.prepare},
-    {!Nat_jit.object_code}, {!Nat_jit.dump} or {!Nat_jit.uses_arena}. *)
+    move by fixed strides, or with seeds for zero and one are lowered. Closures,
+    strings, characters, floats, machine words, foreign code, lazy records and
+    other recursion are refused by name; nothing is replaced by a stub. The HIR
+    front end stays the default: a caller selects this one by passing
+    {!front_end} to {!Nat_jit.prepare}, {!Nat_jit.object_code}, {!Nat_jit.dump}
+    or {!Nat_jit.uses_arena}. *)
 
 val front_end : Nat_jit.front_end
 (** Lower a checked, explicit Nat → Nat or Nat → Bool entry. Its refusals and

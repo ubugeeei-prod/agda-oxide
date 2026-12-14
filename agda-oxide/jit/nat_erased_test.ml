@@ -276,6 +276,31 @@ let () =
         (series ^ main "series 4611686018427387900 2 x")
         [ 1; 2 ]
         [ Error Scalar.out_of_range; Error Scalar.out_of_range ]);
+  it "should fold a recursion with seeds for zero and one" (fun () ->
+      (* Reading both answers carries both. Reading only the older one
+         steps by two from the seed the parity selects. Reading only the
+         recent one starts from the seed for one. *)
+      agree
+        "main : N.Nat → N.Nat\n\
+         main N.zero = 0\n\
+         main (N.suc N.zero) = 1\n\
+         main (N.suc (N.suc n)) = N._+_ (main (N.suc n)) (main n)\n"
+        [ 0; 1; 10; 90; 91 ]
+        [ Ok 0; Ok 1; Ok 55; Ok 2880067194370816120; Error Scalar.out_of_range ];
+      agree
+        "main : N.Nat → N.Nat\n\
+         main N.zero = 0\n\
+         main (N.suc N.zero) = 7\n\
+         main (N.suc (N.suc n)) = N.suc (main n)\n"
+        [ 0; 1; 8; 9; 8193; 8194 ]
+        [ Ok 0; Ok 7; Ok 4; Ok 11; Ok 4103; exhausted ];
+      agree
+        "main : N.Nat → N.Nat\n\
+         main N.zero = N.suc 4611686018427387903\n\
+         main (N.suc N.zero) = 3\n\
+         main (N.suc (N.suc n)) = N.suc (main (N.suc n))\n"
+        [ 0; 1; 5; 4097; 4098 ]
+        [ Error Scalar.out_of_range; Ok 3; Ok 7; Ok 4099; exhausted ]);
   it "should divide with the checked helpers" (fun () ->
       agree
         (main "N._+_ (N.div-helper 0 6 x 6) (N.mod-helper 0 6 x 6)")

@@ -60,6 +60,10 @@ type recurrence = {
   expected : value array;
   strides : stride array;
   answer : Nat_jit.Plan.operand;
+  recent : (int * Nat_jit.Plan.operand * Nat_jit.Plan.operand) option;
+      (** For two seeds: the split position, and the index and answer one step
+          closer than [expected], which a call reaches by passing the first
+          predecessor or the successor of the second. *)
 }
 
 type state = {
@@ -473,6 +477,44 @@ let rec first_call id (e : Erase.expr) =
       List.find_map (first_call id) (Array.to_list values)
   | Local _ | Erased | Literal _ | Constant _ | Foreign _ -> None
 
+(* A clause that splits again only on Booleans, as a step must. *)
+let rec single (s : Erase.stmt) =
+  match s with
+  | Return _ -> true
+  | Let (_, _, rest) -> single rest
+  | Switch { kind = Boolean_switch; arms; default; _ } ->
+      List.for_all (fun (a : Erase.arm) -> single a.body) arms
+      && Option.fold ~none:true ~some:single default
+  | Switch _ | Literal_switch _ | Again _ | Unreachable -> false
+
+(* The arguments of every call of [id], in evaluation order. *)
+let rec calls_of id (e : Erase.expr) =
+  match e with
+  | Call (callee, args) ->
+      (if callee = id then [ args ] else [])
+      @ List.concat_map (calls_of id) args
+  | Closure (_, args) | Construct (_, args) | Primitive (_, args) ->
+      List.concat_map (calls_of id) args
+  | Apply (fn, args) -> List.concat_map (calls_of id) (fn :: args)
+  | If (c, t, f, _) -> List.concat_map (calls_of id) [ c; t; f ]
+  | Lambda (_, body) | Field (body, _, _) -> calls_of id body
+  | Lazy_record (_, values) ->
+      List.concat_map (calls_of id) (Array.to_list values)
+  | Local _ | Erased | Literal _ | Constant _ | Foreign _ -> []
+
+let rec statement_calls_of id (s : Erase.stmt) =
+  match s with
+  | Return e -> calls_of id e
+  | Let (_, e, rest) -> calls_of id e @ statement_calls_of id rest
+  | Again args -> List.concat_map (calls_of id) args
+  | Switch { arms; default; _ } ->
+      List.concat_map (fun (a : Erase.arm) -> statement_calls_of id a.body) arms
+      @ Option.fold ~none:[] ~some:(statement_calls_of id) default
+  | Literal_switch { arms; default; _ } ->
+      List.concat_map (fun (_, body) -> statement_calls_of id body) arms
+      @ statement_calls_of id default
+  | Unreachable -> []
+
 let rec first_step_call id (s : Erase.stmt) =
   match s with
   | Return e -> first_call id e
@@ -627,35 +669,53 @@ and recur st env r id args =
   in
   let mismatch () = refuse (changed name) in
   if List.length args <> Array.length r.expected then mismatch ();
+  let answer = ref r.answer in
   List.iteri
     (fun i (arg : Erase.expr) ->
       visit st;
       let expected = r.expected.(i) in
-      match (r.strides.(i), arg) with
-      | ((Increase step | Decrease step) as wanted), _ ->
-          let fixed local =
-            match List.assoc_opt local env.locals with
-            | Some (Word operand) when operand = step -> Some step
-            | _ -> None
-          in
-          let local, stride =
-            update ~spend:(fun () -> visit st) name fixed arg
-          in
-          if
-            stride <> wanted || List.assoc_opt local env.locals <> Some expected
-          then mismatch ()
-      | Unchanged, (Construct (Boolean_constructor b, []) | Literal (Boolean b))
-        -> (
-          let word = if b then 1 else 0 in
-          match expected with
-          | Word (Nat_jit.Plan.Literal w) when w = word -> ()
-          | Word operand when List.assoc_opt operand env.known = Some word -> ()
-          | _ -> mismatch ())
-      | Unchanged, Local local ->
-          if List.assoc_opt local env.locals <> Some expected then mismatch ()
-      | Unchanged, _ -> mismatch ())
+      match (r.strides.(i), arg, r.recent) with
+      | Unchanged, Local local, Some (position, index, recent)
+        when i = position && List.assoc_opt local env.locals = Some (Word index)
+        ->
+          answer := recent
+      | ( Unchanged,
+          Construct (Natural_suc, [ Local local ]),
+          Some (position, _, recent) )
+        when i = position && List.assoc_opt local env.locals = Some expected ->
+          visit st;
+          answer := recent
+      | _ -> (
+          match (r.strides.(i), arg) with
+          | ((Increase step | Decrease step) as wanted), _ ->
+              let fixed local =
+                match List.assoc_opt local env.locals with
+                | Some (Word operand) when operand = step -> Some step
+                | _ -> None
+              in
+              let local, stride =
+                update ~spend:(fun () -> visit st) name fixed arg
+              in
+              if
+                stride <> wanted
+                || List.assoc_opt local env.locals <> Some expected
+              then mismatch ()
+          | ( Unchanged,
+              (Construct (Boolean_constructor b, []) | Literal (Boolean b)) )
+            -> (
+              let word = if b then 1 else 0 in
+              match expected with
+              | Word (Nat_jit.Plan.Literal w) when w = word -> ()
+              | Word operand when List.assoc_opt operand env.known = Some word
+                ->
+                  ()
+              | _ -> mismatch ())
+          | Unchanged, Local local ->
+              if List.assoc_opt local env.locals <> Some expected then
+                mismatch ()
+          | Unchanged, _ -> mismatch ()))
     args;
-  Word r.answer
+  Word !answer
 
 (* A primitive recursion on one natural parameter with every other
    parameter unchanged, the HIR front end's one-seed schedule. The seed
@@ -703,19 +763,17 @@ and fold st (d : Erase.definition) values =
   in
   if statement_calls d.id zero then
     refuse (d.agda_name ^ " calls itself in its zero clause");
+  match successor with
+  | Switch { scrutinee; kind = Natural_switch; arms; default = None; _ }
+    when scrutinee = pred ->
+      two_seeds st d values position zero pred arms
+  | _ -> one_seed st d values position zero successor pred
+
+and one_seed st (d : Erase.definition) values position zero successor pred =
   (* As in the HIR front end, a successor clause that splits again, other
      than on a Boolean, needs another schedule: a second split on the
      predecessor is the two-seed schedule. *)
-  let rec one_seed (s : Erase.stmt) =
-    match s with
-    | Return _ -> true
-    | Let (_, _, rest) -> one_seed rest
-    | Switch { kind = Boolean_switch; arms; default; _ } ->
-        List.for_all (fun (a : Erase.arm) -> one_seed a.body) arms
-        && Option.fold ~none:true ~some:one_seed default
-    | Switch _ | Literal_switch _ | Again _ | Unreachable -> false
-  in
-  if not (one_seed successor) then
+  if not (single successor) then
     refuse
       (d.agda_name
      ^ " splits again in its successor clause, which needs another fold \
@@ -845,6 +903,7 @@ and fold st (d : Erase.definition) values =
                   expected;
               strides;
               answer;
+              recent = None;
             };
         let value =
           word
@@ -978,6 +1037,209 @@ and tail_loop st (d : Erase.definition) values =
         prior = outer_pending;
       };
   result
+
+(* A recursion whose successor clause splits its predecessor again, with
+   seeds for zero and one and every other parameter unchanged: the HIR
+   front end's two-seed schedule. A step that reads only the older answer
+   f(k) takes floor(n / 2) steps from the seed its parity selects. One
+   that reads only the recent answer f(k + 1) starts from f(1). One that
+   reads both carries both and needs both seeds for n ≥ 2. *)
+and two_seeds st (d : Erase.definition) values position zero pred arms =
+  let at_one, step, second =
+    match
+      ( List.find_opt (fun (a : Erase.arm) -> a.tag = 0) arms,
+        List.find_opt (fun (a : Erase.arm) -> a.tag = 1) arms )
+    with
+    | Some one, Some ({ binds = [ (second, _) ]; _ } as step) ->
+        (one.body, step.body, second)
+    | _ -> refuse (d.agda_name ^ " lacks a one or successor clause")
+  in
+  if statement_calls d.id at_one then
+    refuse (d.agda_name ^ " calls itself in its clause for one");
+  if not (single at_one && single step) then
+    refuse
+      (d.agda_name
+     ^ " splits again in its successor clause, which needs another fold \
+        schedule");
+  (* Which answers the step reads decides the schedule, as the HIR front
+     end's refinement does. *)
+  let older, recent =
+    List.fold_left
+      (fun (older, recent) (args : Erase.expr list) ->
+        match List.nth_opt args position with
+        | Some (Local local) when local = second -> (true, recent)
+        | Some (Local local) when local = pred -> (older, true)
+        | Some (Construct (Natural_suc, [ Local local ])) when local = second ->
+            (older, true)
+        | _ -> refuse (changed d.agda_name))
+      (false, false)
+      (statement_calls_of d.id step)
+  in
+  let history =
+    match (older, recent) with
+    | true, true -> `Both
+    | true, false -> `Older
+    | false, true -> `Recent
+    | false, false -> refuse (changed d.agda_name)
+  in
+  if st.loops = max_loops then raise_notrace Loops;
+  st.loops <- st.loops + 1;
+  let initial = Array.of_list values in
+  let n = word initial.(position) in
+  let formals current =
+    List.mapi
+      (fun i parameter ->
+        (parameter, if i = position then Word current else initial.(i)))
+      d.parameters
+  in
+  let active = suspend st in
+  let outer_inlining = st.inlining in
+  st.inlining <- d.id :: outer_inlining;
+  let initialize () =
+    word
+      (statement st None
+         { empty_env with locals = formals (Nat_jit.Plan.Literal 0) }
+         zero)
+  in
+  let one () =
+    word
+      (statement st None
+         {
+           empty_env with
+           locals =
+             (pred, Word (Nat_jit.Plan.Literal 0))
+             :: formals (Nat_jit.Plan.Literal 1);
+           successors = [ (Nat_jit.Plan.Literal 0, Nat_jit.Plan.Literal 1) ];
+         }
+         at_one)
+  in
+  let split test (zero_steps, zero_output) (successor_steps, successor_output) =
+    assign st (fun dst ->
+        Nat_jit.Plan.Split
+          {
+            dst;
+            test;
+            zero = { steps = zero_steps; output = zero_output };
+            successor = { steps = successor_steps; output = successor_output };
+          })
+  in
+  let state =
+    match history with
+    | `Both ->
+        (* Inputs zero and one evaluate only their own seed. For larger
+           inputs compute both seeds in ascending order. *)
+        let rest = emit st Minus n (Nat_jit.Plan.Literal 1) in
+        let need_zero = split n (empty, Nat_jit.Plan.Literal 1) (empty, rest) in
+        let older =
+          guarded st active (fun () -> guarded st need_zero initialize)
+        in
+        let recent =
+          guarded st active (fun () ->
+              let successor = branch st n false one in
+              split n (empty, older) successor)
+        in
+        [| rest; Nat_jit.Plan.Literal 0; recent; older |]
+    | `Recent | `Older ->
+        (* A single predecessor reaches only one seed. With stride two,
+           start at the low bit and leave an even distance. *)
+        let start =
+          if history = `Older then emit st Bit_and n (Nat_jit.Plan.Literal 1)
+          else n
+        in
+        let seed =
+          guarded st active (fun () ->
+              let zero = branch st start true initialize in
+              let successor = branch st start false one in
+              split start zero successor)
+        in
+        if history = `Older then [| emit st Difference n start; start; seed |]
+        else
+          [|
+            emit st Minus n (Nat_jit.Plan.Literal 1);
+            Nat_jit.Plan.Literal 0;
+            seed;
+          |]
+  in
+  let width = Array.length state in
+  let setup = st.instructions in
+  let slot = fresh st in
+  let base = st.count in
+  st.count <- base + (2 * width);
+  let outer_path = st.path and outer_pending = st.pending in
+  st.instructions <- [];
+  st.path <-
+    (match active with
+    | Nat_jit.Plan.Literal 1 -> []
+    | _ -> [ { test = active; on_zero = false; prefix = [] } ]);
+  st.pending <- None;
+  let test = Nat_jit.Plan.Register base
+  and index = Nat_jit.Plan.Register (base + 1)
+  and answer = Nat_jit.Plan.Register (base + 2) in
+  (* The answer holds f(index) for an older-only step and f(index + 1)
+     otherwise. Only a rolling step also carries f(index). *)
+  let successor =
+    branch st test false (fun () ->
+        let rest =
+          emit st Difference test
+            (Nat_jit.Plan.Literal (if history = `Older then 2 else 1))
+        in
+        let next = emit st Index_sum index (Nat_jit.Plan.Literal 1) in
+        let older =
+          if history = `Both then Nat_jit.Plan.Register (base + 3) else answer
+        in
+        let current = emit st Index_sum next (Nat_jit.Plan.Literal 1) in
+        let outer_recurrence = st.recurrence in
+        st.recurrence <-
+          Some
+            {
+              fold = d.id;
+              expected =
+                Array.mapi
+                  (fun i value -> if i = position then Word index else value)
+                  initial;
+              strides = Array.make (Array.length initial) Unchanged;
+              answer = older;
+              recent = Some (position, next, answer);
+            };
+        let value =
+          word
+            (statement st None
+               {
+                 locals =
+                   (second, Word index) :: (pred, Word next) :: formals current;
+                 successors = [ (index, next); (next, current) ];
+                 known = [];
+               }
+               step)
+        in
+        st.recurrence <- outer_recurrence;
+        let args =
+          match history with
+          | `Both -> [| rest; next; value; answer |]
+          | `Recent -> [| rest; next; value |]
+          | `Older -> [| rest; current; value |]
+        in
+        assign st (fun dst -> Nat_jit.Plan.Repeat { dst; base; args }))
+  in
+  let output = split test (empty, answer) successor in
+  let suffix = Nat_jit.Plan.Straight (finish st output) in
+  let body = prepend (take_calls st) suffix in
+  st.instructions <- [];
+  st.path <- outer_path;
+  st.inlining <- outer_inlining;
+  st.pending <-
+    Some
+      {
+        setup;
+        active;
+        slot;
+        base;
+        initial = state;
+        body;
+        copies = empty;
+        prior = outer_pending;
+      };
+  Word (Nat_jit.Plan.Register slot)
 
 (* A [Return] is charged through its expression, as a HIR body is through
    its term. *)

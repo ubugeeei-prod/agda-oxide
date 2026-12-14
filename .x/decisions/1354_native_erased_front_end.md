@@ -167,6 +167,7 @@ command tests:
 | Stages 1 and 2 | 87 (83) | 23 (23) | yes |
 | One seed, unchanged parameters | 140 (136) | 31 (31) | yes |
 | Parameters with fixed strides | 165 (161) | 37 (37) | yes |
+| Two seeds | 181 (177) | 40 (40) | yes |
 
 **One seed, unchanged parameters.** A definition that calls itself other
 than by `Again` and whose body splits on a natural parameter becomes the
@@ -190,9 +191,22 @@ an increase checks the product of its stride and the depth and the
 terminal sum under the call's guard. The step recovers each parameter at
 its index: an increase from the terminal value with a bounded product, a
 decrease from the original value with a capped product, so a decrease
-that reaches zero stays there. The remaining refusals are the 16 backend
-and 3 command programs that split their predecessor again, the
-two-seed schedule.
+that reaches zero stays there. 
+
+**Two seeds.** A successor clause that splits its predecessor again has
+seeds for zero and one, and every other parameter stays unchanged. The
+recursive calls of the step decide the schedule before compiling, where
+the HIR front end refines it on a second lowering: a step reading both
+f(k) and f(k + 1) carries both and computes both seeds only for n ≥ 2, one
+reading only f(k) steps by two from the seed its parity selects, and one
+reading only f(k + 1) starts from the seed for one. Each input evaluates
+only the seeds its schedule reaches.
+
+With this increment the erased front end accepts every program the HIR
+front end accepts in the backend and command tests. It also accepts four
+programs HIR refuses: the alias chains, the 65-argument helper and the
+record parameter of `Σ` listed above. Stage 4, switching the default, is
+next.
 
 ## Open questions
 

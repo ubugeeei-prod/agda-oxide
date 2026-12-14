@@ -649,12 +649,12 @@ into a tail loop, including loops in a branch, in sequence and inside
 another loop's body. A primitive recursion on a natural parameter becomes the one-seed fold of
 [Primitive recursion](#primitive-recursion), with its other parameters
 [fixed](#fixed-parameters) or [advancing](#advancing-parameters) by a fixed
-stride. A selector such as
+stride, or the fold with [two preceding answers](#two-preceding-answers). A selector such as
 `if_then_else_` evaluates its condition and both branches in the order it
 takes them, as the HIR front end's strict call does, so an overflow in the
 discarded branch still rejects the input. Closures, strings, characters,
-floats, machine words, foreign code, lazy records and the other recursion
-schedules are refused by name. Refusals start with `erased front end:`.
+floats, machine words, foreign code, lazy records and any other recursion
+are refused by name. Refusals start with `erased front end:`.
 
 ```agda
 count : N.Nat → N.Nat → N.Nat
