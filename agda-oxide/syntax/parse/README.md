@@ -56,6 +56,15 @@ other than erasure. Reflection keywords, `unquoteDecl`, `unquoteDef`, and
 `macro` blocks parse; the checker refuses them. Nesting depth and node count
 are bounded.
 
+Under `--html-syntax`, `html⟦ … ⟧` is an atom whose `Html` node holds one
+markup node: an element with its tag, attributes and children, text, an
+`{e}` splice of an ordinary expression, or an element in braces. Markup has
+no layout, so its tokens belong to it whatever their column. The parser drops
+text that JSX reads as empty. It reports a mismatched closing tag at its name,
+an element left open at its tag, and an empty splice, a valueless attribute,
+or more than one root node at the token concerned. The elaborator desugars
+the node next to idiom brackets.
+
 The safe models prove the layout column rule and the packed cursor entry round
 trip (`cursor.agda`), that splitting lines into layout items loses no line
 (`parse.agda`, `items-lossless`), that consecutive `using` or `hiding` lists

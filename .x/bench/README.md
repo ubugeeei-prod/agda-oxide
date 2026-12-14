@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Markup lexing](history/2026_12_14_markup_lexing/README.md) measures the cost of the `--html-syntax` mode check on ordinary sources. Across 12 paired runs on a loaded host, lexing 1.86 MB was 3.5% slower at the median and 4.6% slower in the best batches.
+
 [Agda Markdown and SSG](history/2026_12_14_agda_markdown/README.md) checks all 55 modules of the eight `lib/agda` libraries with both checkers. The 14 Markdown modules took 25.7 s in Agda 2.8.0 and 3.4–7.3 s in the four Ag2O modes. Projection mode was exponential on `if_then_else_` with recursive arms.
 
 [Lists in an arena](history/2026_12_14_list_arena/README.md) let native code build and walk data in a bounded arena per input. A list step cost 43 instructions against 21.6 for a natural loop step, and 45 non-allocating programs kept identical objects.

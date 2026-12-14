@@ -1,0 +1,184 @@
+# Markup in Agda: `html⟦ … ⟧` under `--html-syntax`
+
+The owner wants JSX in Agda for the UI library of
+[decision 1332](1332_typed_declarative_ui.md). A view written with the
+constructors of `ui.core` is correct but hard to read. Agda's mixfix
+operators in `ui.agdax` come closer, but tags still need delimiters that
+Agda can parse. This record adds an Ag2O syntax extension that reads markup
+and elaborates it to the same terms that `ui.core_examples` writes by hand:
+
+```agda
+{-# OPTIONS --safe --without-K --html-syntax #-}
+
+counter : ClientView
+counter = do
+  count ← signal 0
+  return html⟦
+    <div class="counter">
+      <p>Count: {decimal <$> observe count}</p>
+      <button onClick={modify count suc}>Increment</button>
+    </div>
+  ⟧
+```
+
+## The option
+
+`--html-syntax` is Ag2O's own option, not Agda's. Only a leading `OPTIONS`
+pragma can name it, and the lexer reads it from there. A pragma counts as
+leading when nothing but trivia and other pragmas comes before it. In
+`Pragmas.file_options`, the elaborator removes the word from a file's leading
+`OPTIONS` words before `Options.apply`, because the option changes nothing
+else. A library file's `flags:` or a later pragma that names it still gets
+Agda's `[OptionError] Unrecognized option`. The option is neither infective
+nor coinfective. A module with markup can import any module, and any module
+can import it. Interfaces do not record it.
+
+Without the option, `html⟦` is one ordinary name token, as in Agda 2.8.0. Every
+file without the option lexes, parses, and checks exactly as before. The
+existing parity suites cover such files. Pinned Agda cannot read a file that
+uses markup. The cases live in `.x/fixtures/html_syntax/`, which the proof
+inventory skips (`Inventory.files` ignores `.x/fixtures`). They also stay out
+of `owned/`, which the oracle, the dumps, and the JavaScript rules read.
+
+## The lexing mode
+
+Under the option, a word that starts with `html⟦` opens markup. The lexer
+keeps a stack of frames, innermost first, bounded by the nesting limit:
+
+| Frame | Scanner | Tokens |
+| --- | --- | --- |
+| `Block` | between tags | `Markup_text`, `<` (`Tag_open`), `</` (`End_tag_open`), `{`, `{- … -}`, `⟧` (`Markup_close`) |
+| `Tag` | inside `<…>` | blanks, names (`Name`), `=`, strings (`String`), `{`, `>` (`Tag_close`), `/>` (`Self_close`) |
+| `Splice` | between `{` and `}` | ordinary Agda; braces nest, and a nested `html⟦` opens markup again |
+| `Element` | an element that a splice starts with | as `Block`, until its outermost element closes |
+
+A splice whose first token is `<` and a letter holds one element, as in
+`fallback={<p>Loading…</p>}`. A `⟧` between tags closes the innermost block
+and every frame it opened. A line comment inside text is text. An unclosed
+block or splice is the lexical diagnostic `Unterminated_markup` or
+`Unterminated_splice`, which starts at the opening token. A delimiter that
+starts nothing inside a tag is an `Invalid` token with `Invalid_markup`.
+`Lex.literal` reads a `Markup_text` token as JSX reads text. Every line but
+the first loses its leading blanks, every line but the last loses its
+trailing blanks, lines left empty are dropped, and the rest are joined by
+spaces. The tokens still tile the source, and the existing lossless and
+tiling tests now also generate markup sources.
+
+### How the mode fits the model
+
+`lex.agda` modelled the scanner as `Scan` (`begin : ℕ → S`) and `Loop`
+(`step : ℕ → ℕ`), where how a token starts depends only on its position. With
+markup, the scanner that a token starts with depends on the frames that the
+earlier tokens left. The new `Moded-loop` takes any state `M`, a step
+`M → ℕ → ℕ`, and any change of state after a token. It proves the tiling for
+all of them. `Markup` models `scan_content`, `scan_tag`, and the opening of
+`html⟦` with the primitives of `Branches`, and proves that every branch moves
+forward within the source. `markup-lossless` then holds for every source,
+every decoder with the `utf8.agda` contract, and every way of keeping the
+frames. The existing theorems and their statements are unchanged. The
+section is appended after the work of the proof lane. As elsewhere in
+`lex.agda`, this is a model of the branches, not a refinement proof.
+
+## The concrete tree
+
+`Concrete.Html of markup` is an atom from `html⟦` to `⟧`. A `markup` node
+keeps its first and last token and one of four forms:
+
+- `Html_element { tag; attributes; children }`, with `children = None` for
+  `<t … />`;
+- `Html_text`, holding the text token;
+- `Html_splice`, holding the expression between the braces;
+- `Html_nested`, holding an element in braces.
+
+An attribute value is a string token or a braced node. The tree stores
+token indices only. Text that JSX reads as empty is dropped. Markup has no
+layout: while it is parsed, the cursor's indent is zero, so a tag at any
+column belongs to the block. A splice's own `do` or `let` blocks still follow
+their columns. The lossless dump renders every node with its byte range.
+
+The parser reports, each at one token:
+
+| Input | Diagnostic |
+| --- | --- |
+| `<p>…</span>` | `closing tag </span> does not match <p> at line L, column C`, at `span` |
+| `<div>…⟧` | `element <div> is not closed: expected </div>`, at `div` |
+| `<p hidden>` | `an attribute needs a value`, at `hidden` |
+| `{}` | `expected an expression between { and }` |
+| two roots | `html⟦ … ⟧ holds one element: wrap these nodes in one element` |
+| `html⟦⟧` | `html⟦ ⟧ needs an element between its brackets` |
+
+## Desugaring
+
+`Operators.html` sits beside `Operators.idiom` and builds a `Mixfix` tree.
+Like `pure` and `_<*>_` for idiom brackets, every name is resolved
+unqualified in the scope of the use. A missing name is reported as
+`element must be in scope to use html syntax` at the markup token that needs
+it. Each call is placed at a markup token: an element at its `<`, an
+attribute at its name, text at its token. So a type error points into the
+markup, and navigation records the written tags and attributes.
+
+| Markup | Term |
+| --- | --- |
+| `<t a="s" b={e} onX={h}>c₁ … cₙ</t>`, `t` lowercase | `element t (attr a (constant "s") ∷ attr b (e) ∷ []) (on X′ (λ _ → h) ∷ []) (c₁ ∷ … ∷ cₙ ∷ [])` |
+| `<t … />` | `void t (props) (handlers)` |
+| text | `text "…"`, with JSX whitespace |
+| `{e}` as a child | `show (e)` |
+| `{<t …>…</t>}` | the element |
+| `<Suspense fallback={f}>c</Suspense>` | `suspense (f) (c)` |
+| `<ErrorBoundary fallback={f}>c</ErrorBoundary>` | `catch (f) (c)` |
+| `<C x={e} y="s"/>`, `C` capitalized | `nested (C (e) "s")`, values in source order |
+
+Lists use the `[]` and `_∷_` in scope. In `ui.core` these are overloaded
+for `Props` and `Children`, and the handler lists are ordinary `List`s.
+A handler ignores its event payload. Attribute names are the
+constructor names of `ui.html.Attr`, except for this small table:
+`className` ↦ `class`, `tabindex`/`tabIndex` ↦ `tab-index`, and `type` ↦
+`button-type` on `button` and `input-type` on `input`. The events are
+`onClick` ↦ `click`, `onInput` ↦ `input-event`, `onKeyDown` ↦ `keydown`, and
+`onFocus` ↦ `focus`. Any other attribute or `onX` name is used verbatim, so
+the checker reports it as not in scope.
+
+A boundary takes exactly one attribute, `fallback={…}`, and exactly one
+child. More than one child is refused: wrap the children in one element.
+A component takes no children, and a string value is passed as a string
+rather than as `constant`.
+
+When checking markup against an expected type fails with `… mayWait …
+!=< … ready …`, the message adds `This expression depends on an asynchronous
+signal. Consider wrapping it in <Suspense>.`. With `mayFail` and `never`, it
+adds `This expression may fail. Consider wrapping it in <ErrorBoundary>.`.
+The hint reads the message of the error that the check raises. The unifier
+is unchanged.
+
+## Evidence
+
+- Unit tests: `lex_test.ml` covers the option on and off, every token kind,
+  nesting in splices, comments, JSX text, the leading-pragma rule,
+  diagnostic offsets, and the nesting bound. `grammar_test.ml` covers trees,
+  attribute values that are elements, and every diagnostic above with its
+  token. `parse_test.ml` covers a multiline block inside a `do`.
+  `lossless_dump_test.ml` adds markup to the random-byte tiling property and
+  the parsed-program spelling property, and checks a markup dump.
+- Owned cases in `.x/fixtures/html_syntax/` run in `html_syntax_test`
+  against `lib/agda/ui` with `--safe`. `counter` and `profile` are accepted:
+  `profile` has `<ErrorBoundary>` around `<Suspense>` over an asynchronous
+  signal, with element fallbacks and a component. Seven cases are rejected
+  at checked positions: a mismatched tag, an unclosed element, an unclosed
+  splice, a missing `<Suspense>`, a missing `<ErrorBoundary>`, a name out of
+  scope, and markup without the option.
+- `lex.agda` checks with pinned Agda 2.8.0.
+- [Markup lexing](../bench/history/2026_12_14_markup_lexing/README.md): on
+  ordinary sources the mode check costs about 3.5% of lexing time at the
+  median and 4.6% in the best batches, measured on a loaded host.
+
+## Open questions
+
+- Fragments `<>…</>`, spread attributes, attributes without a value
+  (`<input disabled/>`), HTML entities, and qualified tags such as `<M.C/>`
+  are not supported. Each is a diagnostic or an ordinary scope error.
+- Handlers ignore their payload. An `onInput={λ v → …}` that reads the value
+  would need a rule for when the handler is a function.
+- The boundary hints are chosen by the text of the type error. A typed
+  check of the expected availability would be sturdier.
+- The formatter and the language server treat markup tokens as opaque text
+  and symbols. Semantic highlighting of tags is not done.
