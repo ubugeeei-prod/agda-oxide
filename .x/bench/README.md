@@ -1,4 +1,6 @@
-# Allocation and timing measurements
+# Work, allocation and timing measurements
+
+[EvalJIT schedule pricing](history/2026_12_14_eval_jit_schedules/README.md) found seven functions for 14 Woset sites. The selected pair saved 291 MB over 523,636,858 evaluator steps. Combined checker and compiler instructions fell by 0.05–0.14% on that prefix and rose by 0.016% at the early stop.
 
 [EvalJIT admission](history/2026_12_14_eval_jit_admission/README.md) selected two of 14 Woset operations and saved 291 MB against zero additional leaves. Whole-process timing varied. Selecting 64 sparse sites from 512 took 0.625 µs per batch.
 

@@ -1,0 +1,472 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -184,7 +184,7 @@
+             let index = !count in
+             incr count;
+             selected := plan :: !selected;
+-            emit leaf (Specialized (index, Eval_jit.emit plan))
++            emit leaf (Specialized (index, ""))
+         | None -> emit leaf (Solved (nesting, !next)))
+     | _ when nesting > 0 -> emit leaf (Solved (nesting, !next))
+     | _ -> (
+@@ -270,7 +270,7 @@
+     p.code;
+   slots.(Array.length slots - 1)
+
+-let request = Atomic.make (None : (int * op list) list option)
++let request = Atomic.make (None : (string * (int * op list) list) option)
+ let mutex = Mutex.create ()
+ let changed = Condition.create ()
+ let done_ = Atomic.make false
+@@ -286,11 +286,12 @@
+
+ (* Only numeric operands enter the plugin. All Agda
+    values, including the solution leaves, are supplied on every call. *)
+-let materialize operations =
++let materialize (functions, operations) =
+   let started = Unix.gettimeofday () in
+   let buffer = Buffer.create 4096 in
+   let emit fmt = Printf.bprintf buffer fmt in
+   emit "[@@@warning \"-26\"]\nopen Term\n";
++  if functions <> "" then emit "let shared = %s\n" functions;
+   let name i = Printf.sprintf "v%d" i in
+   let compile index (arity, ops) =
+     emit "let run%d st terms _pools env = match env with\n| %s ->\n" index
+@@ -311,7 +312,7 @@
+       (fun i op ->
+         emit "let v%d = (" i;
+         (match op with
+-        | Specialized (j, code) -> emit "%s st env _pools.(%d)" code j
++        | Specialized (j, code) -> emit "%s _pools.(%d)" code j
+         | Slot k -> emit "_a%d" k
+         | Residual k -> emit "Eval.eval st env terms.(%d)" k
+         | Neutral (k, xs) ->
+@@ -378,7 +379,12 @@
+         |]
+       in
+       let pid =
+-        Unix.create_process compiler args Unix.stdin Unix.stdout Unix.stderr
++        if Sys.getenv_opt "COUNT" = Some "1" then
++          Unix.create_process "/usr/bin/time"
++            (Array.append [| "/usr/bin/time"; "-lp" |] args)
++            Unix.stdin Unix.stdout Unix.stderr
++        else
++          Unix.create_process compiler args Unix.stdin Unix.stdout Unix.stderr
+       in
+       if snd (Unix.waitpid [] pid) <> Unix.WEXITED 0 then
+         failwith "trial compilation";
+@@ -388,7 +394,103 @@
+       let ready = Unix.gettimeofday () in
+       Printf.eprintf "build,%.6f,%.6f,%d,%d\n%!" (linked -. started)
+         (ready -. linked) (Unix.stat artifact).st_size (Buffer.length buffer))
++
++(* Generate the shared table only after the containing bodies have won
++   their slots. Unselected leaves return to their original solved operation. *)
++let policy = Option.value ~default:"all" (Sys.getenv_opt "POLICY")
++let probe = Sys.getenv_opt "PROBE"
++let probed = Atomic.make false
++let focus = 4620
+
++let priced st spent record bodies =
++  let module J = Eval_jit in
++  let int key = int_of_string (Sys.getenv key) in
++  let candidates =
++    bodies
++    |> List.concat_map (fun (k, p) ->
++           Array.to_list
++             (Array.map
++                (fun plan ->
++                  let estimate windows saving_per_hit setup =
++                    J.Admission.estimate ~hits:record.counts.(k) ~misses:0
++                      ~windows ~saving_per_hit ~extra_per_miss:0 ~setup
++                  in
++                  let offer =
++                    match policy with
++                    | "inline" | "all" -> estimate 1 1 0
++                    | "one" | "pair" ->
++                        if k = focus then estimate 1 1 0 else None
++                    | "none" -> None
++                    | ("site" | "group") when k = focus ->
++                        let windows = min (st.fuel / spent) (int "WINDOWS") in
++                        let setup =
++                          int "SITE"
++                          + if policy = "site" then int "PRICE" else 0
++                        in
++                        estimate windows (int "SAVING") setup
++                    | "site" | "group" -> None
++                    | _ -> invalid_arg "POLICY"
++                  in
++                  (plan, offer))
++                p.selected))
++    |> Iarray.of_list
++  in
++  let shapes = ref 0 in
++  let schedule_cost _ _ =
++    incr shapes;
++    if policy = "group" then int "PRICE" else 0
++  in
++  let slots = Array.make (Iarray.length candidates) (-1) in
++  let functions =
++    if policy = "inline" then (
++      Array.iteri (fun i _ -> slots.(i) <- i) slots;
++      "")
++    else
++      let limit = if policy = "one" then 1 else J.Batch.max_sites in
++      match J.Batch.emit_selected ~limit ~fixed:0 ~schedule_cost candidates with
++      | None -> ""
++      | Some (indices, source) ->
++          Iarray.iteri (fun j i -> slots.(i) <- j) indices;
++          source
++  in
++  Printf.eprintf "schedules,%d,%d,%d\n%!" (Iarray.length candidates) !shapes
++    (String.length functions);
++  let rec head = function
++    | App (l, _) -> head l
++    | Def k -> k
++    | _ -> assert false
++  in
++  let first = ref 0 in
++  let install (k, p) =
++    let retained = ref [] and count = ref 0 in
++    let code =
++      Array.mapi
++        (fun i -> function
++          | Specialized (j, _) ->
++              let slot = slots.(!first + j) in
++              if slot < 0 then Solved (1, i)
++              else
++                let plan = p.selected.(j) in
++                let index = !count in
++                incr count;
++                retained := plan :: !retained;
++                let expr =
++                  if policy = "inline" then J.emit plan ^ " st env"
++                  else
++                    Printf.sprintf "(Iarray.get shared %d) st env %d" slot
++                      (head p.terms.(i))
++                in
++                Specialized (index, expr)
++          | op -> op)
++        p.code
++    in
++    first := !first + Array.length p.selected;
++    let selected = Array.of_list (List.rev !retained) in
++    (k, { p with code; selected; pools = Array.map J.operands selected })
++  in
++  let entries = List.map install bodies in
++  (functions, entries)
++
+ let prepare st config id source env =
+   let size = min st.global_count 8192 in
+   let record =
+@@ -472,17 +574,37 @@
+            (if config.mode = Stale then
+               let i, _ = p.dependencies.(0) in
+               p.dependencies.(0) <- (i, None));
+-           admitted := !admitted + Array.length p.selected;
+-           installed.(k) <- Some (Installed (!count, p));
+-           batch := (p.arity, Array.to_list p.code) :: !batch;
++           batch := (k, p) :: !batch;
+            incr count;
+            total := !total + len))
+        ranked;
++     let functions, bodies = priced st spent record (List.rev !batch) in
++     let code =
++       List.mapi
++         (fun i (k, p) ->
++           installed.(k) <- Some (Installed (i, p));
++           admitted := !admitted + Array.length p.selected;
++           (p.arity, Array.to_list p.code))
++         bodies
++     in
++     let code =
++       if Option.is_none probe then code
++       else
++         let p = List.assoc focus bodies in
++         let extras =
++           Array.to_list p.code
++           |> List.filter_map (function
++                | Specialized _ as op -> Some (p.arity, [ op ])
++                | _ -> None)
++         in
++         assert (List.length code = 16 && List.length extras = 2);
++         code @ extras
++     in
+      Printf.eprintf "catalog,%d,%d\n%!" declared !admitted;
+      Printf.eprintf "batch,%d,%d,%d,%d\n%!" spent (32768 - record.remaining)
+        !count !total;
+      (match config.mode with
+-     | Check | Native_code | Broken -> get_code (List.rev !batch)
++     | Check | Native_code | Broken -> get_code (functions, code)
+      | _ -> ());
+      st.experiment <- installed
+    with Exit ->
+@@ -712,6 +834,46 @@
+   Atomic.incr comparisons;
+   compare_entry st index p env
+
++(* Offline pricing for the most frequently visited additional schedule.
++   Both runs exercise the same plugin and live checker input. *)
++let sample st p env mode =
++  Atomic.set checking (Some Base);
++  Array.iteri
++    (fun i -> function
++      | Specialized (j, _) ->
++          let plan = p.selected.(j) and term = p.terms.(i) in
++          let fn =
++            Iarray.get (Option.get (Atomic.get Eval.published)) (16 + j)
++          in
++          let ordinary s = solved s env term 1 in
++          let shared s =
++            if Eval_jit.valid plan s ~arity:p.arity then
++              fn.run s p.terms p.pools env
++            else failwith "stale probe"
++          in
++          let a = copy st and b = copy st in
++          let x = ordinary a and y = shared b in
++          if not (same_value x y && a.depth = b.depth && a.fuel = b.fuel) then
++            failwith "probe disagreement";
++          let run =
++            match mode with
++            | "ordinary" -> ordinary
++            | "shared" -> shared
++            | _ -> invalid_arg "PROBE"
++          in
++          let scratch = copy st and n = 2097152 in
++          for _ = 1 to n do
++            ignore (Sys.opaque_identity (run scratch))
++          done;
++          if
++            scratch.depth <> st.depth
++            || st.fuel - scratch.fuel <> n * (st.fuel - a.fuel)
++          then failwith "probe budget";
++          Printf.eprintf "probe,%d,%d,%d\n%!" j n (st.fuel - scratch.fuel)
++      | _ -> ())
++    p.code;
++  Atomic.set checking None
++
+ let dispatch st id source env =
+   let config = Atomic.get mode in
+   if st.origin <> 11452 then Null
+@@ -739,6 +901,11 @@
+                    && not (Atomic.exchange recorded true) ->
+                 This (prepare st config id source env)
+             | Some (Installed (idx, p)) when valid st id p source env -> (
++                (match probe with
++                | Some mode when id = focus && not (Atomic.exchange probed true)
++                  ->
++                    sample st p env mode
++                | _ -> ());
+                 Atomic.incr hits;
+                 match config.mode with
+                 | Record -> Null
+diff --git a/counts.ml b/counts.ml
+new file mode 100644
+--- /dev/null
++++ b/counts.ml
+@@ -0,0 +1,204 @@
++(* Fresh macOS processes. Each sample must reach the same evaluator limit. *)
++let woset = "Cubical/Relation/Binary/Order/Woset/Simulation"
++
++let select prefix lines =
++  List.filter_map
++    (fun line ->
++      if String.starts_with ~prefix line then
++        Some
++          (String.sub line (String.length prefix)
++             (String.length line - String.length prefix))
++      else None)
++    lines
++
++let only = function
++  | [ s ] -> s
++  | _ -> failwith "missing or duplicate measurement"
++
++let fields = String.split_on_char ','
++let read path = In_channel.with_open_bin path In_channel.input_all
++
++let run binary env args =
++  let out = Filename.temp_file "trial" ".out"
++  and err = Filename.temp_file "trial" ".err" in
++  Fun.protect ~finally:(fun () ->
++      Sys.remove out;
++      Sys.remove err)
++  @@ fun () ->
++  let use path f =
++    let file = Unix.openfile path [ O_WRONLY; O_TRUNC ] 0o600 in
++    Fun.protect ~finally:(fun () -> Unix.close file) (fun () -> f file)
++  in
++
++  let pid =
++    use out (fun stdout ->
++        use err (fun stderr ->
++            Unix.create_process_env binary args env Unix.stdin stdout stderr))
++  in
++  let _, status = Unix.waitpid [] pid in
++
++  (status, read out, read err)
++
++let retries =
++  [
++    "0 16 64898 69288 384086255";
++    "1 16 64898 69288 334026516";
++    "2 18 64898 69288 285190350";
++    "3 18 64898 69288 236354184";
++    "4 20 64898 69288 233173059";
++    "5 20 64898 69288 231582114";
++    "6 20 64898 69288 131122143";
++    "7 20 64898 69288 126363142";
++  ]
++
++let landmarks =
++  [
++    "guard 606734258 11452 64848 69287 12";
++    "assign 578366435 11452 64850 69287 32";
++    "later 472454429 11577 64883 69288 65";
++    "eighth 126363142 11452 64898 69288 0";
++  ]
++
++let measure round cut variant =
++  let probe = variant = "ordinary" || variant = "shared" in
++  let verify = variant = "verify" || variant = "verify_group" in
++  let mode = if verify then "verify" else "trusted_jit" in
++  let policy =
++    match variant with
++    | "ordinary" | "shared" -> "pair"
++    | "verify" -> "all"
++    | "verify_group" -> "group"
++    | other -> other
++  in
++  let root = Sys.getenv "UPSTREAM" in
++  let args =
++    [|
++      "/usr/bin/time";
++      "-lp";
++      "./study.exe";
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      "native";
++      "--max-steps";
++      "650000000";
++      "--include";
++      root;
++      root ^ "/" ^ woset ^ ".agda";
++    |]
++  in
++  let env =
++    Array.of_list
++      ([
++         "COUNT=1";
++         "RULES=2";
++         "SINGLE=0";
++         "TRIAL=" ^ mode;
++         "CUT=" ^ cut;
++         "POLICY=" ^ policy;
++       ]
++      @ (if probe then [ "PROBE=" ^ variant ] else [])
++      @ (Array.to_list (Unix.environment ())
++        |> List.filter (fun line ->
++               not
++                 (List.exists
++                    (fun prefix -> String.starts_with ~prefix line)
++                    [
++                      "PROBE=";
++                      "TRIAL=";
++                      "CUT=";
++                      "SINGLE=";
++                      "POLICY=";
++                      "RULES=";
++                      "COUNT=";
++                    ]))))
++  in
++  let status, output, errors = run args.(0) env args in
++  let lines = String.split_on_char '\n' errors in
++  let get key = select key lines in
++  let require b = if not b then failwith (output ^ errors) in
++  require
++    (status = Unix.WEXITED 3 && output = ""
++    && List.exists
++         (String.ends_with ~suffix:"checking resource budget exhausted")
++         lines);
++  let expected = if cut = "guard" then [ List.hd landmarks ] else landmarks in
++  let markers = get "MARK " in
++  require
++    (List.length markers = List.length expected
++    && List.for_all2
++         (fun s prefix -> String.starts_with ~prefix:(prefix ^ " ") s)
++         markers expected);
++  require (get "RETRY " = if cut = "guard" then [] else retries);
++  require
++    (get "SELECT "
++    = if cut = "guard" then [] else List.init 8 (fun _ -> "273 259"));
++  require (get "limits," = if verify then [ "steps,steps,depth,miss" ] else []);
++  require (get "batch," = [ "11463,19726,16,218" ]);
++  require (get "probe," = if probe then [ "0,2097152,0"; "1,2097152,0" ] else []);
++  let field name i = List.nth (fields (only (get (name ^ ",")))) i in
++  let stats = field "stats" in
++  require
++    (stats 0 = mode && stats 5 = "0" && int_of_string (stats 3) > 0 = verify);
++  if not verify then
++    require (stats 2 = if cut = "guard" then "1420215" else "20637792");
++  let instructions =
++    List.filter_map
++      (fun s ->
++        if String.ends_with ~suffix:" instructions retired" s then
++          Some (List.hd (String.split_on_char ' ' (String.trim s)))
++        else None)
++      lines
++  in
++  let compiler, checker =
++    match instructions with [ c; v ] -> (c, v) | _ -> failwith errors
++  in
++  let admitted = field "catalog" 1 and prices = field "schedules" 1 in
++  require (field "schedules" 0 = "14");
++  (match policy with
++  | "none" -> require (admitted = "0")
++  | "all" -> require (admitted = "14" && prices = "7")
++  | "inline" -> require (admitted = "14")
++  | "pair" -> require (admitted = "2" && prices = "1")
++  | "one" -> require (admitted = "1" && prices = "1")
++  | _ -> ());
++  let steps =
++    650000000
++    - int_of_string
++        (List.nth (String.split_on_char ' ' (List.hd (List.rev markers))) 1)
++  in
++  let allocated =
++    List.nth (String.split_on_char ' ' (List.hd (List.rev markers))) 6
++  in
++  print_endline
++    (String.concat ","
++       [
++         string_of_int round;
++         cut;
++         variant;
++         admitted;
++         prices;
++         field "schedules" 2;
++         field "build" 2;
++         field "build" 3;
++         string_of_int steps;
++         stats 2;
++         stats 3;
++         stats 4;
++         compiler;
++         checker;
++         allocated;
++         only (get "source,");
++       ])
++
++let () =
++  let cut = Sys.argv.(1) in
++  let rounds = int_of_string Sys.argv.(2) in
++  print_endline
++    "round,cut,variant,admitted,prices,shared_bytes,artifact_bytes,source_bytes,steps,hits,verified,misses,compiler_instructions,checker_instructions,allocated_at_cut,digest";
++  let variants = fields Sys.argv.(3) in
++  for i = 1 to rounds do
++    List.iter (measure i cut)
++      (if i land 1 = 1 then variants else List.rev variants)
++  done

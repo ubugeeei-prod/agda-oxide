@@ -1,0 +1,3 @@
+round,cut,variant,admitted,prices,shared_bytes,artifact_bytes,source_bytes,steps,hits,verified,misses,compiler_instructions,checker_instructions,allocated_at_cut,digest
+1,eighth,site,0,0,0,72456,14445,523636858,20637792,0,19,2513406809,983926236926,171934136872,aaef9bffef5ea5bba40616e423fee8bb
+1,eighth,group,2,1,402,72824,14715,523636858,20637792,0,19,2721543575,983220156632,171642965312,f55e21094f17ba1e750c76507f99408e

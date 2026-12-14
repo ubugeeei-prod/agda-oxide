@@ -96,7 +96,8 @@ A successful batch returns original site indices and a compact source
 table. Pair code slot `j` with the plan at `Iarray.get indices j`
 during installation. Leave skipped sites uninstalled. Discard the
 prices, ranking and indices after installation. Guards and the ordinary
-fallback still apply. See the [admission experiment](../../../../.x/bench/history/2026_12_14_eval_jit_admission/README.md).
+fallback still apply. See the [site pricing experiment](../../../../.x/bench/history/2026_12_14_eval_jit_admission/README.md)
+and [shared schedule measurements](../../../../.x/bench/history/2026_12_14_eval_jit_schedules/README.md).
 
 ## Share code across active sites
 

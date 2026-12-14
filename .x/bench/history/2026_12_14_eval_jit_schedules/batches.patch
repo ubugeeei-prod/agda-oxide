@@ -1,0 +1,165 @@
+diff --git a/active/price.ml b/active/price.ml
+--- a/active/price.ml
++++ b/active/price.ml
+@@ -53,13 +53,86 @@
+   Eval_jit.Batch.emit_selected ~limit ~fixed
+     (Iarray.mapi (fun i p -> (p, choose i)) plans)
+
++(* Count complete admission and source generation on equal outputs.
++   The contested group case deliberately defeats simple per-site ranking. *)
++let measure plans shape mode n repeats =
++  let limit =
++    if List.mem shape [ "rank"; "tight"; "split" ] then n / 8 else n
++  in
++  let charged = mode = "priced" in
++  let gain i =
++    match shape with
++    | "sparse" when i / 8 mod 8 <> 3 -> 0
++    | "cold" -> 0
++    | "split" -> if i < limit then 11 else 10
++    | "tight" -> if i mod 8 = 0 then 11 else 10
++    | _ -> (4 * (n - i)) + 3
++  in
++  let price = if shape = "tight" || shape = "split" then 12 else 1 in
++  let candidates =
++    Iarray.init n (fun i ->
++        let offer =
++          Admission.estimate ~hits:1 ~windows:1 ~misses:0
++            ~saving_per_hit:(gain i) ~extra_per_miss:0 ~setup:0
++        in
++        (Iarray.get plans i, offer))
++  in
++  let calls = ref 0 in
++  let schedule_cost _ _ =
++    incr calls;
++    price
++  in
++  let run () =
++    Eval_jit.Batch.emit_selected
++      ?schedule_cost:(if charged then Some schedule_cost else None)
++      ~limit ~fixed:0
++      (Sys.opaque_identity candidates)
++  in
++  let count, bytes =
++    match run () with
++    | None when shape = "cold" -> (0, 0)
++    | Some (indices, source) ->
++        let expected =
++          if shape = "sparse" then
++            List.init n Fun.id
++            |> List.filter (fun i -> gain i > 0)
++            |> Iarray.of_list
++          else
++            Iarray.init limit (fun j ->
++                if shape = "tight" || shape = "split" then j * 8 else j)
++        in
++        let selected = Iarray.map (Iarray.get plans) expected in
++        if expected <> indices || Eval_jit.Batch.emit selected <> Some source
++        then failwith "source or selection mismatch";
++        (Iarray.length indices, String.length source)
++    | _ -> failwith "wrong outcome"
++  in
++  let expected_prices = if charged && shape <> "cold" then 8 else 0 in
++  if !calls <> expected_prices then failwith "wrong schedule count";
++  Gc.full_major ();
++  let before = Gc.allocated_bytes () in
++  for _ = 1 to repeats do
++    ignore (Sys.opaque_identity (run ()))
++  done;
++  let bytes_allocated = Gc.allocated_bytes () -. before in
++  if !calls <> expected_prices * (1 + repeats) then failwith "wrong repetitions";
++  Printf.printf "%d,%s,%s,%d,%d,%d,%d,%d,%.0f\n%!" n shape mode limit count
++    bytes expected_prices repeats bytes_allocated
++
+ let () =
+   let _, sites, _ = Sites.make () in
+   let plans = Iarray.init (Array.length sites) (fun i -> sites.(i).plan) in
+   match Sys.argv.(1) with
++  | "batch" ->
++      measure plans Sys.argv.(2) Sys.argv.(3)
++        (int_of_string Sys.argv.(4))
++        (int_of_string Sys.argv.(5))
+   | "emit" ->
+       let indices, source =
+-        Option.get (emit plans mixed ~limit:512 ~fixed:128)
++        Option.get
++          (Eval_jit.Batch.emit_selected ~limit:512 ~fixed:128
++             ~schedule_cost:(fun _ _ -> 512)
++             (Iarray.mapi (fun i p -> (p, mixed i)) plans))
+       in
+       Printf.printf "let indices = [:";
+       Iarray.iter (Printf.printf "%d;") indices;
+diff --git a/batches.ml b/batches.ml
+new file mode 100644
+--- /dev/null
++++ b/batches.ml
+@@ -0,0 +1,69 @@
++(* macOS per-process instruction counts including common startup. *)
++let read path = In_channel.with_open_bin path In_channel.input_all
++
++let run binary env args =
++  let out = Filename.temp_file "trial" ".out"
++  and err = Filename.temp_file "trial" ".err" in
++  Fun.protect ~finally:(fun () ->
++      Sys.remove out;
++      Sys.remove err)
++  @@ fun () ->
++  let use path f =
++    let file = Unix.openfile path [ O_WRONLY; O_TRUNC ] 0o600 in
++    Fun.protect ~finally:(fun () -> Unix.close file) (fun () -> f file)
++  in
++
++  let pid =
++    use out (fun stdout ->
++        use err (fun stderr ->
++            Unix.create_process_env binary args env Unix.stdin stdout stderr))
++  in
++  let _, status = Unix.waitpid [] pid in
++
++  (status, read out, read err)
++
++let measure binary round n kind mode =
++  let args =
++    [|
++      "/usr/bin/time";
++      "-lp";
++      binary;
++      "batch";
++      kind;
++      mode;
++      string_of_int n;
++      "512";
++    |]
++  in
++  let status, output, errors = run args.(0) (Unix.environment ()) args in
++  if status <> Unix.WEXITED 0 then failwith (output ^ errors);
++  let row =
++    List.find
++      (String.ends_with ~suffix:" instructions retired")
++      (String.split_on_char '\n' errors)
++  in
++  let count = List.hd (String.split_on_char ' ' (String.trim row)) in
++  Printf.printf "%d,%s,%s\n%!" round (String.trim output) count
++
++let () =
++  let exe = Sys.argv.(1) and rounds = int_of_string Sys.argv.(2) in
++  print_endline
++    "round,sites,shape,mode,limit,installed,source_bytes,prices,repeats,allocated_bytes,instructions";
++  for round = 1 to rounds do
++    let modes =
++      if round land 1 = 1 then [ "flat"; "priced" ] else [ "priced"; "flat" ]
++    in
++    List.iter
++      (fun (n, shape) -> List.iter (measure exe round n shape) modes)
++      [
++        (8, "full");
++        (32, "full");
++        (128, "full");
++        (512, "full");
++        (512, "cold");
++        (512, "sparse");
++        (512, "rank");
++        (512, "tight");
++      ];
++    measure exe round 512 "split" "priced"
++  done
