@@ -1,0 +1,18 @@
+; The CommonMark and GFM specification examples, rendered by ag2o-markdown
+; compiled to JavaScript. The report is .snap/conformance.snap.
+
+(data_only_dirs .snap)
+
+(test
+ (name commonmark_test)
+ (modules commonmark_test)
+ (libraries agx-exec agx-snap agx-test unix)
+ (deps
+  spec.txt
+  gfm-extensions-spec.txt
+  .snap/conformance.snap
+  (glob_files_rec ../../../lib/agda/*.agda)
+  (glob_files_rec ../../../lib/agda/*.agda-lib)
+  (sandbox always))
+ (action
+  (run %{test} %{exe:../../../agda-oxide/bin/ag2o.exe} ../../../lib/agda)))

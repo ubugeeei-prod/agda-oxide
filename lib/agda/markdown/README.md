@@ -25,6 +25,7 @@ modes.
 | `markdown.site` | The static site generator: pages, navigation, themes, search index, `build` |
 | `markdown.file_map` | The stream format of a built site, `decode-encode` round trip |
 | `markdown.site_cases` | A two-page site built by evaluation |
+| `markdown.batch` | `render-all`: many documents in one call, for compiled use |
 
 ## Supported syntax
 
@@ -76,6 +77,12 @@ stay literal text, which the renderer escapes.
 `markdown.conformance` holds executable conformance cases whose expected
 HTML is what the CommonMark and GFM reference renderers produce for the same
 input. They are tests, not proofs about all inputs.
+
+The official examples run in [`.x/fixtures/commonmark`](../../../.x/fixtures/commonmark):
+the library compiled to JavaScript by `ag2o build --target js` renders all
+652 examples of CommonMark 0.31.2 and the 24 GFM extension examples, and the
+HTML is compared byte for byte. The [current counts](../../../.x/fixtures/commonmark/.snap/conformance.snap)
+are part of the snapshot.
 
 ## The site generator
 

@@ -16,6 +16,22 @@ generates the rules from the inventory, and each module's agreeing values and
 refused definitions are in `.snap/javascript/<group>/<name>.snap`. A run is
 bounded by a 60-second Node limit and the evaluator's step budget.
 
+`commonmark/` holds the CommonMark specification `spec.txt` version 0.31.2
+by John MacFarlane, unmodified from
+<https://github.com/commonmark/commonmark-spec/blob/0.31.2/spec.txt>, and
+`gfm-extensions-spec.txt`, the `(extension)` sections of the GitHub
+Flavored Markdown specification 0.29-gfm
+(<https://github.com/github/cmark-gfm/blob/master/test/spec.txt>), both
+under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Both
+files were copied from ox-content's vendored test fixtures
+(`crates/ox_content_renderer/tests/spec_fixtures/`), which keep the same
+bytes and provenance; their SHA-256 digests begin `257c41ad` and `dbf7266c`.
+They are test data only. `commonmark_test.ml` compiles ag2o-markdown to
+JavaScript with `ag2o build --target js`, renders every example with Node
+and compares the HTML byte for byte, without normalization. The pass counts
+per suite and section and the failing examples are the snapshot
+`.snap/conformance.snap`.
+
 `owned/rejected/` groups modules that pinned Agda rejects by category, such as
 `positivity`, `termination`, and `unification`. The first line of each module
 names the upstream error, as in

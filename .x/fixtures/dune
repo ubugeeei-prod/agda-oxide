@@ -5,6 +5,7 @@
  features
  dumps
  javascript
+ commonmark
  upstream_accepted
  upstream_rejected)
 
