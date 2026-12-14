@@ -168,8 +168,10 @@ main n = N._+_ (fst (divmod n)) (N._*_ (snd (divmod n)) 1000)
 
 For inputs 7 and 42 both commands print 7000 and 2004. When both arms
 of a split return records, each word is selected separately. A
-recursive helper cannot take or return a record yet, and the entry
-still takes a natural.
+recursive helper may take records: a tail loop carries their words as
+loop state, and a primitive recursion may keep one fixed. It cannot
+return a record yet, and the entry still takes a natural.
+[Record loops](../../.x/decisions/1324_record_loops.md)
 [Representation](../../.x/decisions/1322_small_records.md) · [Measurements](../../.x/bench/history/2026_12_14_small_records/README.md)
 
 ### Division

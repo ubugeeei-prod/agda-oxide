@@ -1697,20 +1697,62 @@ sum (N.suc k) = N._+_ (snd (divmod k)) (sum k)
               done;
               !t );
         ];
-      (* A recursive helper may not take or return a record yet. *)
+      (* Loops carry record arguments as words (decision 1324). *)
+      let fibonacci n =
+        let rec go a b k = if k = 0 then a else go b (a + b) (k - 1) in
+        go 0 1 n
+      in
       List.iter
-        (fun body ->
-          match prepare true (prelude ^ body) with
-          | Error (Scalar.Unsupported_entry _) -> ()
-          | _ -> Test.fail "compiled a recursive record helper")
+        (fun (body, reference, limit) ->
+          both (prelude ^ body) (fun code ->
+              for n = 0 to limit do
+                match Nat_jit.call code n with
+                | Ok v when v = reference n -> ()
+                | Ok v ->
+                    Test.failf "%s at %d (size %d): %d <> %d" body n
+                      (Nat_jit.code_size code) v (reference n)
+                | Error _ ->
+                    Test.failf "%s at %d (size %d): error" body n
+                      (Nat_jit.code_size code)
+              done))
         [
-          "count : Pair → N.Nat → N.Nat\n\
-           count p N.zero = fst p\n\
-           count p (N.suc n) = count (swap p) n\n" ^ main "count (x , 1) x";
-          "walk : N.Nat → Pair\n\
-           walk N.zero = origin\n\
-           walk (N.suc n) = swap (walk n)\n" ^ main "fst (walk x)";
-        ]);
+          ( "fib : Pair → N.Nat → N.Nat\n\
+             fib (a , b) N.zero = a\n\
+             fib (a , b) (N.suc n) = fib (b , N._+_ a b) n\n"
+            ^ main "fib (0 , 1) x",
+            fibonacci,
+            89 );
+          (* A nested record with a Boolean word, rebuilt every iteration. *)
+          ( "flip : Bool → Bool\n\
+             flip true = false\n\
+             flip false = true\n\
+             weight : Bool → N.Nat\n\
+             weight true = 1000\n\
+             weight false = 0\n\
+             walk : Tagged → N.Nat → N.Nat\n\
+             walk (tag f p) N.zero = N._+_ (fst p) (weight f)\n\
+             walk (tag f p) (N.suc n) = walk (tag (flip f) (swap p)) n\n"
+            ^ main "walk (tag true (x , 7)) x",
+            (fun n -> if n mod 2 = 0 then n + 1000 else 7),
+            300 );
+          (* A fixed record parameter in a primitive recursion. *)
+          ( "scaled : Pair → N.Nat → N.Nat\n\
+             scaled p N.zero = snd p\n\
+             scaled p (N.suc k) = N._+_ (fst p) (scaled p k)\n"
+            ^ main "scaled (3 , x) x",
+            (fun n -> n + (3 * n)),
+            300 );
+        ];
+      (* A recursive helper may not return a record yet. *)
+      match
+        prepare true
+          (prelude
+         ^ "walk : N.Nat → Pair\n\
+            walk N.zero = origin\n\
+            walk (N.suc n) = swap (walk n)\n" ^ main "fst (walk x)")
+      with
+      | Error (Scalar.Unsupported_entry _) -> ()
+      | _ -> Test.fail "compiled a recursive record result");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

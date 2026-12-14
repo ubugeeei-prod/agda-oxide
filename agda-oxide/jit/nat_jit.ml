@@ -157,21 +157,24 @@ let small_record checked ~datatype d =
    or a Boolean. Return the irrelevant positions and whether the signature
    leaves the all-natural shape. An irrelevant argument cannot affect the
    result, so the caller passes a placeholder instead of reading it. *)
-let shape ?(records = false) checked ~datatype ~arity id =
+let shape ?(records = false) ?(record_results = records) checked ~datatype
+    ~arity id =
   match Scalar.definition checked id with
   | signature, Core.Function { tree = Some _; constant = None; builtin = None }
     ->
-      let word d =
-        d = datatype || is_boolean checked d
-        || (records && small_record checked ~datatype d <> None)
+      let scalar d = d = datatype || is_boolean checked d in
+      let record allowed d =
+        allowed && small_record checked ~datatype d <> None
       in
+      let word d = scalar d || record records d in
       let rec scan i positions extended = function
         | Core.Pi (binder, Core.Def domain, rest)
           when i < arity && Scalar.explicit binder && word domain ->
             scan (i + 1) positions (extended || domain <> datatype) rest
         | Core.Pi (binder, _, rest) when i < arity && binder.Core.irrelevant ->
             scan (i + 1) (i :: positions) true rest
-        | Core.Def result when i = arity && word result ->
+        | Core.Def result
+          when i = arity && (scalar result || record record_results result) ->
             Some (positions, extended || result <> datatype)
         | _ -> None
       in
@@ -183,10 +186,12 @@ let irrelevant checked ~datatype ~arity id =
   | Some (positions, _) -> positions
   | None -> []
 
-(* Only inlined helpers may take or return records. *)
-let natural_tree ?(records = false) checked ~datatype ~arity id =
+(* Inlined helpers may take and return records. Loops may take them
+   (decision 1324) but not yet return them. *)
+let natural_tree ?(records = false) ?(record_results = records) checked
+    ~datatype ~arity id =
   match
-    match shape ~records checked ~datatype ~arity id with
+    match shape ~records ~record_results checked ~datatype ~arity id with
     | None | Some (_, false) ->
         Scalar.natural_function checked ~datatype ~arity id
     | Some (_, true) -> (
@@ -482,6 +487,27 @@ let build checked entry targets histories =
     | Register slot -> Hashtbl.find_opt records slot
     | _ -> None
   in
+  (* A record travels through loop state as its words, depth first. *)
+  let rec flatten operand =
+    match fields_of operand with
+    | Some fields -> List.concat_map flatten (Array.to_list fields)
+    | None -> [ operand ]
+  in
+  let rec rebuild template next =
+    match fields_of template with
+    | Some fields ->
+        let next = ref next in
+        let rebuilt =
+          Array.map
+            (fun field ->
+              let operand, after = rebuild field !next in
+              next := after;
+              operand)
+            fields
+        in
+        (handle rebuilt, !next)
+    | None -> (Register next, next + 1)
+  in
   let record_constructor c =
     match Scalar.definition checked c with
     | _, Core.Constructor info
@@ -559,9 +585,11 @@ let build checked entry targets histories =
                               if List.mem i skipped then (
                                 ignore (placeholder ());
                                 [])
-                              else [ argument id env term ])
+                              else flatten (argument id env term))
                             terms))
                   in
+                  if Array.length args <> Array.length decreasing then
+                    Scalar.unsupported "recursive record argument changed shape";
                   (* A single formal must descend on every backedge. Only
                      predecessor bindings from successor splits count. *)
                   let rec smaller i x =
@@ -655,7 +683,8 @@ let build checked entry targets histories =
       | _ -> Scalar.unsupported "expected an exhaustive natural function"
     in
     bind [] 0 arguments
-      (natural_tree ~records:(Option.is_none loop) checked ~datatype ~arity id)
+      (natural_tree ~records:true ~record_results:(Option.is_none loop) checked
+         ~datatype ~arity id)
   and argument owner env term =
     visit ();
     read owner env term
@@ -933,7 +962,11 @@ let build checked entry targets histories =
   and compile_loop active id initial resume =
     let arity = Array.length initial in
     if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";
-    match split id arity 0 (natural_tree checked ~datatype ~arity id) with
+    match
+      split id arity 0
+        (natural_tree ~records:true ~record_results:false checked ~datatype
+           ~arity id)
+    with
     | Some (bound, slot, z, s, paired) ->
         for _ = 1 to bound + 1 do
           visit ()
@@ -1129,12 +1162,16 @@ let build checked entry targets histories =
             (fun i -> not (List.mem i skipped))
             (List.init arity Fun.id)
         in
-        let carried = Array.of_list (List.map (fun i -> initial.(i)) kept) in
+        let carried =
+          Array.of_list (List.concat_map (fun i -> flatten initial.(i)) kept)
+        in
         loop active resume carried (fun base ->
             let rec formals slot i =
               if i = arity then []
               else if List.mem i skipped then Literal 0 :: formals slot (i + 1)
-              else Register (base + slot) :: formals (slot + 1) (i + 1)
+              else
+                let formal, next = rebuild initial.(i) (base + slot) in
+                formal :: formals (next - base) (i + 1)
             in
             let state =
               (base, ref [], Array.make (Array.length carried) true)

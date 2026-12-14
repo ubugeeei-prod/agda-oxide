@@ -1602,6 +1602,42 @@ int main(void) {
   return agx_entry_nat(0) != 0;
 }
 |});
+  it "should carry a record accumulator through a tail loop" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+record Pair : Set where
+  constructor _,_
+  field
+    fst : N.Nat
+    snd : N.Nat
+
+fib : Pair → N.Nat → N.Nat
+fib (a , b) N.zero = a
+fib (a , b) (N.suc n) = fib (b , N._+_ a b) n
+
+main : N.Nat → N.Nat
+main n = fib (0 , 1) n
+|}
+      in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,1,10,89" "0\n1\n55\n1779979416004714189\n";
+          check 1 "90" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  int64_t a = 0, b = 1;
+  for (int64_t n = 0; n <= 89; ++n) {
+    if (agx_entry_nat(n) != a) return 1;
+    int64_t c = a + b;
+    a = b;
+    b = c;
+  }
+  return agx_entry_nat(90) != -1;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

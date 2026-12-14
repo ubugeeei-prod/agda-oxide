@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record loops](history/2026_12_14_record_loops/README.md) carry record arguments as loop-state words. A pair accumulator emitted an object identical to two natural accumulators.
+
 [Demanded operands](history/2026_12_14_demanded_operands/README.md) skip the operands that a selected clause discards. `select true (f n) (f n)` checks `f 1000` in 54 M instructions, while the baseline exhausted the budget at `f 30`. Interleaved Cubical checks retired 0.13–0.26% more instructions.
 
 [Small records](history/2026_12_14_small_records/README.md) lower to tuples of words in natural JIT and AOT helpers. A pair program emitted an object identical to its scalar formulation.
