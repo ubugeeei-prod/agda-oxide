@@ -16,14 +16,13 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     recurrence may use its predecessor result in an expression. Each other
     argument must stay fixed or advance by the same step at every occurrence.
     The step can be a positive constant or another fixed argument, including
-    zero. Check the total distance and terminal arguments for overflow
-    before evaluating the seed. With separate zero and one seeds, all other
-    arguments must stay fixed and the step must use both preceding results. Only
-    the selected seed runs for zero or one. Larger inputs run both seeds in
-    order and take n − 1 steps. Seeds and the step may call earlier recursive
-    helpers. Nested calls share the same eight call sites and runtime step
-    limit. Loop state is limited to 63 arguments. Compilation failures are
-    errors. *)
+    zero. Check the total distance and terminal arguments for overflow before
+    evaluating the seed. With separate zero and one seeds, all other arguments
+    must stay fixed and the step must use both preceding results. Only the
+    selected seed runs for zero or one. Larger inputs run both seeds in order
+    and take n − 1 steps. Seeds and the step may call earlier recursive helpers.
+    Nested calls share the same eight call sites and runtime step limit. Loop
+    state is limited to 63 arguments. Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path

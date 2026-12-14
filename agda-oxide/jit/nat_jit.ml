@@ -3,9 +3,9 @@
    discarding an argument changes its admission or overflow checks. *)
 type operand = Input | Literal of int | Register of int
 
-(* Difference is reserved for internal subtractions with left >= right
-   on the selected path. Source subtraction always uses Minus. *)
-type arithmetic = Plus | Minus | Difference | Times
+(* Difference and Bounded_product are internal operations proved to fit
+   on the selected path. Source arithmetic always uses Minus and Times. *)
+type arithmetic = Plus | Minus | Difference | Times | Bounded_product
 
 type instruction =
   | Binary of { dst : int; op : arithmetic; left : operand; right : operand }
@@ -579,8 +579,8 @@ let build checked entry targets =
           | _ -> under test false (branch test false compute)
         in
         let change = if paired then Fixed else progression id initial slot s in
-        let distance step n =
-          match step with Literal 1 -> n | _ -> emit Times step n
+        let distance product step n =
+          match step with Literal 1 -> n | _ -> emit product step n
         in
         (* Check the total distance before adding it to the parameter.
            Even a discarded seed checks both operations on the active path. *)
@@ -592,7 +592,7 @@ let build checked entry targets =
                   match steps.(i) with
                   | Some step ->
                       guarded active (fun () ->
-                          emit Plus arg (distance step initial.(slot)))
+                          emit Plus arg (distance Times step initial.(slot)))
                   | None -> arg)
                 initial
           | Fixed | Paired _ -> initial
@@ -682,7 +682,8 @@ let build checked entry targets =
                                 | None -> ()
                                 | Some step ->
                                     expected.(i) <-
-                                      emit Difference last (distance step next))
+                                      emit Difference last
+                                        (distance Bounded_product step next))
                               terminal
                         | Fixed | Paired _ -> ());
                         previous := Some (id, expected, answer, change);
@@ -771,7 +772,7 @@ let rec evaluate registers input body =
           (match op with
           | Plus -> Core.checked_add x y
           | Minus | Difference -> max 0 (x - y)
-          | Times -> Core.checked_mul x y)
+          | Times | Bounded_product -> Core.checked_mul x y)
   done;
   get body.output
 
@@ -888,6 +889,7 @@ let emit ~check_input finish plan =
                 let high = binary Cranelift.Unsigned_mul_high x y in
                 guard (compare Cranelift.Not_equal high zero);
                 bounded (binary Cranelift.Mul x y)
+            | Bounded_product -> binary Cranelift.Mul x y
             | Difference ->
                 (* An untaken successor may wrap. Its split discards the result. *)
                 binary Cranelift.Sub x y

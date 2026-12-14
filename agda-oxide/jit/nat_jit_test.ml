@@ -951,6 +951,37 @@ shift d a (N.suc k) = N.suc (shift d (N._+_ a d) k)
         (fun code ->
           assert_eq ~expected:(Ok 4096) (Nat_jit.call code 4096);
           assert_eq ~expected:exhausted (Nat_jit.call code max_int)));
+  it "should check source products inside a fold with a bounded distance"
+    (fun () ->
+      let body =
+        {|series : N.Nat → N.Nat → N.Nat → N.Nat
+series a d N.zero = 0
+series a d (N.suc k) = N._+_ (N._*_ a d) (series (N._+_ a d) d k)
+|}
+        ^ main "series 0 x 2"
+      in
+      both body (fun code ->
+          assert_eq ~expected:(Ok 81) (Nat_jit.call code 9);
+          (* Both terminal sums fit. The source product overflows the
+             host limit, then the full word, on the first live step. *)
+          List.iter
+            (fun d ->
+              assert_eq ~expected:(Error Scalar.out_of_range)
+                (Nat_jit.call code d))
+            [ 1 lsl 31; 1 lsl 32 ]);
+      let checked = check body in
+      let entry = Check.Hir.global_count checked - 1 in
+      let text =
+        Result.get_ok (Nat_jit.dump ~max_bytes:max_int checked ~entry)
+      in
+      let count op =
+        String.split_on_char ' ' text
+        |> List.filter (String.starts_with ~prefix:op)
+        |> List.length
+      in
+      (* One high half in setup and one in source arithmetic. *)
+      assert_eq ~expected:2 (count "umulhi");
+      assert_eq ~expected:3 (count "imul"));
   it "should reject a stride which changes with the recursive call" (fun () ->
       let reject body =
         let source =

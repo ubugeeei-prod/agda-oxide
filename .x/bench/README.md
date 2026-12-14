@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Bounded products](history/2026_12_14_bounded_product/README.md) reduced median reused native CPU by 23.9% and 24.6% for constant and runtime series. Both loops shrank by 32 bytes.
+
 [Inferring lines on pairs](history/2026_12_14_pair_path/README.md) added QuoQ.Properties. Instructions rose 0.10% on a control with bare variables.
 
 [Reflected reduction settings](history/2026_12_14_tc_reduction/README.md) ran 3,000 macro calls with unchanged CPU medians and 49,152 more peak RSS bytes.
