@@ -1001,7 +1001,10 @@ mod tests {
         words.splice(start..start + before.len(), after.iter().copied());
         words[3] = words.len() as i64;
         for mode in UNARY {
-            assert!(Program::read(&words, mode, 0).is_err(), "accepted {after:?}");
+            assert!(
+                Program::read(&words, mode, 0).is_err(),
+                "accepted {after:?}"
+            );
         }
     }
 
