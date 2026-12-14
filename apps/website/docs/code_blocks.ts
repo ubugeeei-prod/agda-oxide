@@ -4,6 +4,7 @@
 // block is opened as a document and its semantic tokens are rendered as
 // spans.
 
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { codeStyles, decodeTokens, renderCode } from "../playground/src/code_html";
 
@@ -28,6 +29,11 @@ const unescape = (html: string) =>
 export async function colorAgdaBlocks(html: string, worker: string) {
   const blocks = /<code class="language-agda">([\s\S]*?)<\/code>/g;
   if (!blocks.test(html)) return html;
+  if (!existsSync(worker)) {
+    // A development server before the first Wasm build shows plain blocks.
+    console.warn(`Agda code blocks stay plain: build ${worker} first`);
+    return html;
+  }
   const receive = await languageServer(worker);
   let id = 1;
   const rpc = (method: string, params: unknown, notification = false) => {
