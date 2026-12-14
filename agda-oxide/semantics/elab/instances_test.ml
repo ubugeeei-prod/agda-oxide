@@ -1963,6 +1963,41 @@ instance
 hello : String
 hello = "hello"
 |});
+  it
+    "should preserve instance methods and their overlap pragmas when applying \
+     a record module" (fun () ->
+      let source body =
+        {|postulate Flag : Set
+data Same (x : Flag) : Flag → Set where
+  same : Same x x
+read : {{f : Flag}} → Flag
+read {{f}} = f
+record Box : Set where
+  field value : Flag
+|}
+        ^ body
+        ^ {|module Test (b : Box) where
+  open Box b using (found)
+  result : Same read (Box.value b)
+  result = same
+|}
+      in
+      let method_ = {|  instance
+    found : Flag
+    found = value
+|} in
+      let prefer = {|  prefer : {{f : Flag}} → Same read f
+  prefer = same
+|} in
+      let fallback = method_ ^ "    {-# INCOHERENT found #-}\n" in
+      let field = "  field other : Flag\n" in
+      accepts ~bare:true (source fallback ^ prefer);
+      accepts ~bare:true (source (method_ ^ field));
+      rejects ~bare:true (source (fallback ^ field)) "before the last field";
+      rejects ~bare:true (source method_ ^ prefer) "Resolve instance argument";
+      rejects ~bare:true
+        (source "  found : Flag\n  found = value\n")
+        "No instance of type Flag");
   it "should declare the projection of an instance field keyword an instance"
     (fun () ->
       let record =

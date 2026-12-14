@@ -236,7 +236,13 @@ let register_copy e token ~prefix ~member ~copy =
   if
     Session.Ids.mem e.Session.session.instance_prefixes member
     || Session.Ids.mem e.session.instance_projections member
-  then register ~prefix ~copy:true e token copy
+  then (
+    register ~prefix ~copy:true e token copy;
+    (* Overlap pragmas belong to the instance even after its module
+       arguments have been supplied. *)
+    Option.iter
+      (Session.Ids.replace e.session.overlap copy)
+      (Session.Ids.find_opt e.session.overlap member))
 
 let raw_meta e ctx _ _ = Context.fresh_meta e.Session.core ctx
 

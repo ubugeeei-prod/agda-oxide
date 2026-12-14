@@ -79,13 +79,13 @@ let rec before_field e (list : Parse.declaration list) =
   | [] -> ()
   | {
       decl =
-        ( Parse.Open _ | Parse.Module_alias _ | Parse.Fixity _ | Parse.Pragma
-        | Parse.Syntax _ );
+        Parse.Open _ | Parse.Module_alias _ | Parse.Fixity _ | Parse.Syntax _;
       _;
     }
     :: rest ->
       before_field e rest
-  | { decl = Parse.Block (Parse.Private, inner); _ } :: rest ->
+  | { decl = Parse.Block ((Parse.Private | Parse.Instance_block), inner); _ }
+    :: rest ->
       before_field e inner;
       before_field e rest
   | { decl = Parse.Signature { names = [ name ]; _ }; _ }
@@ -146,7 +146,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       e.fixities <-
         Session.Names.fold Session.Names.add record_fixities outer_fixities;
       let sort = Datatypes.data_sort e inner id in
-      let constructor_name = ref None in
+      let constructor_info = ref None in
       let eta = ref None in
       let pattern = ref false in
       let inductive = ref false in
@@ -161,23 +161,6 @@ let record ~body:elaborate ~between e ctx token name params signature body =
          to the fields that follow, over the fields so far as variables and
          without being exported; with the rest of the body it is elaborated
          again over a value of the record, as what the module holds. *)
-      (* [instance constructor c]: the constructor is an instance, as
-         Agda.Builtin.Unit's [tt]. *)
-      let instance_constructor =
-        List.exists
-          (fun (declaration : Parse.declaration) ->
-            match declaration.decl with
-            | Parse.Block (Parse.Instance_block, inner) ->
-                List.exists
-                  (fun (inner : Parse.declaration) ->
-                    match inner.decl with
-                    | Parse.Record_constructor _ -> true
-                    | _ -> false)
-                  inner
-            | _ -> false)
-          body
-      in
-      let body = Datatypes.flatten_instances body in
       let last_field =
         List.fold_left
           (fun (index, last) (declaration : Parse.declaration) ->
@@ -202,8 +185,14 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       List.iteri
         (fun index (declaration : Parse.declaration) ->
           match declaration.decl with
+          (* Only [instance constructor c] is a record directive. Keep
+             other instance blocks intact for the record module. *)
+          | Parse.Block
+              ( Parse.Instance_block,
+                [ { decl = Parse.Record_constructor constructor; _ } ] ) ->
+              constructor_info := Some (constructor, true)
           | Parse.Record_constructor constructor ->
-              constructor_name := Some constructor
+              constructor_info := Some (constructor, false)
           | Parse.Record_directive directive -> (
               match Session.text e directive with
               | ("eta-equality" | "no-eta-equality") as spelling ->
@@ -423,8 +412,8 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       in
       let closed = Context.close_hidden inner constructor_type in
       let display =
-        match !constructor_name with
-        | Some constructor -> Session.text e constructor
+        match !constructor_info with
+        | Some (constructor, _) -> Session.text e constructor
         | None -> Session.text e name ^ ".constructor"
       in
       let constructor =
@@ -681,8 +670,8 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           Scope.fold_modules contents () (fun spelling inner () ->
               space := Scope.add_module !space [ spelling ] inner));
       (* The constructor's name is in scope after the record, not inside it. *)
-      (match !constructor_name with
-      | Some named ->
+      (match !constructor_info with
+      | Some (named, instance_constructor) ->
           Session.fresh e named (Session.text e named) Session.Constructor;
           Session.declare e (Session.text e named)
             (Session.plain_constructors [ constructor ]);
