@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K #-}
+{-# OPTIONS --safe --without-K --erasure #-}
 
 -- The components of the design notes, written against `ui.core`. Each
 -- definition is checked by both checkers; the README lists the variants

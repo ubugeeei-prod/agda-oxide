@@ -334,15 +334,15 @@ export function mount(root: Element, component: unknown, names: Names, host: Hos
         bind((value) => (node.data = value as string), last(d, 1));
         return node;
       }
+      // `ui.core` erases the kind proofs (decision 1356), so the tag sits
+      // right before the properties.
       case 2: {
-        const el = element(last(d, 5), last(d, 3), last(d, 2));
+        const el = element(last(d, 4), last(d, 3), last(d, 2));
         for (const child of consItems(last(d, 1))) el.append(view(child));
         return el;
       }
-      // The `Void t` proof has one constructor and no fields, so it is
-      // erased; the tag sits right before the `produces` proof.
       case 3:
-        return element(last(d, 4), last(d, 2), last(d, 1));
+        return element(last(d, 3), last(d, 2), last(d, 1));
       case 6:
         return boundary(last(d, 2), last(d, 1), false);
       case 7:

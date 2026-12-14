@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K --html-syntax #-}
+{-# OPTIONS --safe --without-K --html-syntax --erasure #-}
 
 -- expect: accept
 -- An asynchronous profile inside `<ErrorBoundary>` and `<Suspense>`, whose

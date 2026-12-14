@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K --html-syntax #-}
+{-# OPTIONS --safe --without-K --html-syntax --erasure #-}
 
 -- expect: reject
 -- error: element <div> is not closed: expected </div>

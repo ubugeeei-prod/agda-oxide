@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K --html-syntax #-}
+{-# OPTIONS --safe --without-K --html-syntax --erasure #-}
 
 -- expect: reject
 -- error: element must be in scope to use html syntax

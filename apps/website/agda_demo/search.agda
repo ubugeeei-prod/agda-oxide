@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K --html-syntax #-}
+{-# OPTIONS --safe --without-K --html-syntax --erasure #-}
 
 -- A search box: `onInput={set query}` receives the input's value, and the
 -- results follow the query through `debounce`, `async`, `<Suspense>` and

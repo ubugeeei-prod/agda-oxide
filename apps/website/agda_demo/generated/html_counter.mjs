@@ -29,26 +29,26 @@ function prelude$string$_$2b$$2b$ˢ_(v30, v31) {
   return (v30 + v31);
 }
 // prelude.string.digit
-function prelude$string$digit(v245, v246) {
-  return $natToChar(((48n) + v246));
+function prelude$string$digit(v168, v169) {
+  return $natToChar(((48n) + v169));
 }
 // prelude.string.go
-function prelude$string$go(v233, v234, v235, v236) {
-  if (v234 === 0n) {
-    return v236;
+function prelude$string$go(v156, v157, v158, v159) {
+  if (v157 === 0n) {
+    return v159;
   } else {
-    const v237 = v234 - 1n;
-    return prelude$string$go_with_6(v233, v235, $divHelper(0n, 9n, v235, 9n), v237, v236);
+    const v160 = v157 - 1n;
+    return prelude$string$go_with_6(v156, v158, $divHelper(0n, 9n, v158, 9n), v160, v159);
   }
 }
 // prelude.string.go-with-6
-function prelude$string$go_with_6(v238, v239, v240, v241, v242) {
-  const v243 = (v241 + 1n);
-  if (v240 === 0n) {
-    return { tag: 1, f0: prelude$string$digit(v238, $modHelper(0n, 9n, v239, 9n)), f1: v242 };
+function prelude$string$go_with_6(v161, v162, v163, v164, v165) {
+  const v166 = (v164 + 1n);
+  if (v163 === 0n) {
+    return { tag: 1, f0: prelude$string$digit(v161, $modHelper(0n, 9n, v162, 9n)), f1: v165 };
   } else {
-    const v244 = v240 - 1n;
-    return prelude$string$go(v238, v241, (v244 + 1n), { tag: 1, f0: prelude$string$digit(v238, $modHelper(0n, 9n, v239, 9n)), f1: v242 });
+    const v167 = v163 - 1n;
+    return prelude$string$go(v161, v164, (v167 + 1n), { tag: 1, f0: prelude$string$digit(v161, $modHelper(0n, 9n, v162, 9n)), f1: v165 });
   }
 }
 // ui.html.tag-name
@@ -204,94 +204,94 @@ function ui$html$event_name(v5, v6, v7) {
   }
 }
 // ui.core._>>=_
-function ui$core$_$3e$$3e$$3d$_(v291, v292, v293, v296, v297) {
-  switch (v296.tag) {
+function ui$core$_$3e$$3e$$3d$_(v209, v210, v211, v214, v215) {
+  switch (v214.tag) {
     case 0: {
-      const v298 = v296.f0;
-      return v297(v298);
+      const v216 = v214.f0;
+      return v215(v216);
     }
     case 1: {
-      const v299 = v296.f0;
-      const v300 = v296.f1;
-      return { tag: 1, f0: v299, f1: ((v301) => ui$core$_$3e$$3e$$3d$_(v291, ((v302) => ((v303) => ((v304) => ((v305) => ((v306) => ((v307) => ((v308) => ((v309) => ((v310) => ((v311) => ((v312) => v304)))))))))))($E)(v291)(v292)(v293)($E)($E)($E)(v299)(v300)(v297)(v301), ((v313) => ((v314) => ((v315) => ((v316) => ((v317) => ((v318) => ((v319) => ((v320) => ((v321) => ((v322) => ((v323) => v316)))))))))))($E)(v291)(v292)(v293)($E)($E)($E)(v299)(v300)(v297)(v301), v300(v301), v297)) };
+      const v217 = v214.f0;
+      const v218 = v214.f1;
+      return { tag: 1, f0: v217, f1: ((v219) => ui$core$_$3e$$3e$$3d$_(v209, ((v220) => ((v221) => ((v222) => ((v223) => ((v224) => ((v225) => ((v226) => ((v227) => ((v228) => ((v229) => ((v230) => v222)))))))))))($E)(v209)(v210)(v211)($E)($E)($E)(v217)(v218)(v215)(v219), ((v231) => ((v232) => ((v233) => ((v234) => ((v235) => ((v236) => ((v237) => ((v238) => ((v239) => ((v240) => ((v241) => v234)))))))))))($E)(v209)(v210)(v211)($E)($E)($E)(v217)(v218)(v215)(v219), v218(v219), v215)) };
     }
     default:
       return $unreachable();
   }
 }
 // ui.core.signal
-function ui$core$signal(v278, v279) {
-  return { tag: 1, f0: { tag: 0, f0: v279 }, f1: ((v280) => ({ tag: 0, f0: v280 })) };
+function ui$core$signal(v196, v197) {
+  return { tag: 1, f0: { tag: 0, f0: v197 }, f1: ((v198) => ({ tag: 0, f0: v198 })) };
 }
 // ui.core.set
-function ui$core$set(v168, v169, v170) {
-  return { tag: 1, f0: { tag: 3, f0: v169, f1: v170 }, f1: ((v171) => ({ tag: 0, f0: v171 })) };
+function ui$core$set(v96, v97, v98) {
+  return { tag: 1, f0: { tag: 3, f0: v97, f1: v98 }, f1: ((v99) => ({ tag: 0, f0: v99 })) };
 }
 // ui.core.modify
-function ui$core$modify(v178, v179, v180) {
-  return { tag: 1, f0: { tag: 4, f0: v179, f1: v180 }, f1: ((v181) => ({ tag: 0, f0: v181 })) };
+function ui$core$modify(v106, v107, v108) {
+  return { tag: 1, f0: { tag: 4, f0: v107, f1: v108 }, f1: ((v109) => ({ tag: 0, f0: v109 })) };
 }
 // ui.core.computed
-function ui$core$computed(v217, v218, v219, v220) {
-  return { tag: 2, f0: ((v221) => ((v222) => ((v223) => ((v224) => ((v225) => ($k0))))))($E)(v217)(v218)(v219)(v220), f1: ((v226) => ((v227) => ((v228) => ((v229) => ((v230) => ($k0))))))($E)(v217)(v218)(v219)(v220), f2: v220, f3: { tag: 0, f0: v219 } };
+function ui$core$computed(v145, v146, v147, v148) {
+  return { tag: 2, f0: ((v149) => ((v150) => ((v151) => ((v152) => ((v153) => ($k0))))))($E)(v145)(v146)(v147)(v148), f1: v148, f2: { tag: 0, f0: v147 } };
 }
 // ui.core._<$>_
-function ui$core$_$3c$$24$$3e$_(v257, v258, v259, v260, v261, v262) {
-  return { tag: 2, f0: ((v263) => ((v264) => ((v265) => ((v266) => ((v267) => v264)))))($E)(v257)(v258)(v259)(v260), f1: ((v268) => ((v269) => ((v270) => ((v271) => ((v272) => v270)))))($E)(v257)(v258)(v259)(v260), f2: v261, f3: v262 };
+function ui$core$_$3c$$24$$3e$_(v180, v181, v182, v183, v184, v185) {
+  return { tag: 2, f0: ((v186) => ((v187) => ((v188) => ((v189) => ((v190) => v187)))))($E)(v180)(v181)(v182)(v183), f1: v184, f2: v185 };
 }
 // ui.core.react
-function ui$core$react(v188, v189, v190, v191, v192) {
-  switch (v191.tag) {
+function ui$core$react(v116, v117, v118, v119, v120) {
+  switch (v119.tag) {
     case 0: {
-      const v193 = v191.f0;
-      return { tag: 0, f0: { tag: 0, f0: ((v194) => ((v195) => ((v196) => v195)))(v188)(v189)(v192) }, f1: ((v197) => v192) };
+      const v121 = v119.f0;
+      return { tag: 0, f0: { tag: 0, f0: ((v122) => ((v123) => ((v124) => v123)))(v116)(v117)(v120) }, f1: ((v125) => v120) };
     }
     case 1: {
-      const v198 = v191.f0;
-      return { tag: 0, f0: { tag: 1, f0: ((v199) => ((v200) => ((v201) => v200)))(v188)(v189)(v192) }, f1: v192 };
+      const v126 = v119.f0;
+      return { tag: 0, f0: { tag: 1, f0: ((v127) => ((v128) => ((v129) => v128)))(v116)(v117)(v120) }, f1: v120 };
     }
     case 2: {
-      return { tag: 0, f0: $k2, f1: v192 };
+      return { tag: 0, f0: $k2, f1: v120 };
     }
     case 3: {
-      const v202 = v191.f0;
-      return { tag: 0, f0: { tag: 3, f0: ((v203) => ((v204) => ((v205) => v204)))(v188)(v189)(v192) }, f1: ((v206) => v192) };
+      const v130 = v119.f0;
+      return { tag: 0, f0: { tag: 3, f0: ((v131) => ((v132) => ((v133) => v132)))(v116)(v117)(v120) }, f1: ((v134) => v120) };
     }
     default:
       return $unreachable();
   }
 }
 // html_counter._<$>_
-function html_counter$_$3c$$24$$3e$_(v249, v250, v253, v254) {
-  return ui$core$_$3c$$24$$3e$_(v249, v250, $E, $E, v253, v254);
+function html_counter$_$3c$$24$$3e$_(v172, v173, v176, v177) {
+  return ui$core$_$3c$$24$$3e$_(v172, v173, $E, $E, v176, v177);
 }
 // html_counter._>>=_
-function html_counter$_$3e$$3e$$3d$_(v282, v287, v288) {
-  return ui$core$_$3e$$3e$$3d$_(v282, $E, $E, v287, v288);
+function html_counter$_$3e$$3e$$3d$_(v200, v205, v206) {
+  return ui$core$_$3e$$3e$$3d$_(v200, $E, $E, v205, v206);
 }
 // html_counter.computed
-function html_counter$computed(v213, v214) {
-  return ui$core$computed($E, $E, v213, v214);
+function html_counter$computed(v141, v142) {
+  return ui$core$computed($E, $E, v141, v142);
 }
 // html_counter.modify
-function html_counter$modify(v174, v175) {
-  return ui$core$modify($E, v174, v175);
+function html_counter$modify(v102, v103) {
+  return ui$core$modify($E, v102, v103);
 }
 // html_counter.react
-function html_counter$react(v183, v185, v186) {
-  return ui$core$react($E, v183, $E, v185, v186);
+function html_counter$react(v111, v113, v114) {
+  return ui$core$react($E, v111, $E, v113, v114);
 }
 // html_counter.set
-function html_counter$set(v164, v165) {
-  return ui$core$set($E, v164, v165);
+function html_counter$set(v92, v93) {
+  return ui$core$set($E, v92, v93);
 }
 // html_counter.decimal
-function html_counter$decimal(v231) {
-  return ((v247) => $fromList(v247, 1))(((v232) => prelude$string$go(v232, (v232 + 1n), v232, $k0))(v231));
+function html_counter$decimal(v154) {
+  return ((v170) => $fromList(v170, 1))(((v155) => prelude$string$go(v155, (v155 + 1n), v155, $k0))(v154));
 }
 // html_counter.counter
 function html_counter$counter(v34) {
-  return html_counter$_$3e$$3e$$3d$_({ tag: 0, f0: $k1 }, ((v275) => ui$core$signal($E, v275))(0n), ((v35) => ({ tag: 0, f0: { tag: 2, f0: ((v36) => ($k0))(v35), f1: ((v37) => ($k0))(v35), f2: ((v38) => ($k0))(v35), f3: ((v39) => ($k0))(v35), f4: ((v40) => ($k0))(v35), f5: $k0, f6: ((v41) => ({ tag: 0, f0: $k0 }))(v35), f7: { tag: 1, f0: ((v42) => ($k0))(v35), f1: ((v43) => ($k0))(v35), f2: ((v44) => ($k0))(v35), f3: ((v45) => ($k0))(v35), f4: ((v46) => ($k0))(v35), f5: { tag: 0, f0: ((v47) => ($k0))(v35), f1: ((v48) => ($k0))(v35), f2: ((v49) => ($k0))(v35), f3: { tag: 0, f0: ((v50) => ($k0))(v35) }, f4: { tag: 1, f0: "counter" } }, f6: { tag: 0, f0: ((v51) => ($k0))(v35) } }, f8: $k0, f9: { tag: 1, f0: ((v52) => ($k0))(v35), f1: ((v53) => ($k0))(v35), f2: ((v54) => ($k0))(v35), f3: ((v55) => ($k0))(v35), f4: ((v56) => ($k0))(v35), f5: { tag: 2, f0: ((v57) => ($k0))(v35), f1: ((v58) => ($k0))(v35), f2: ((v59) => ($k0))(v35), f3: ((v60) => ($k0))(v35), f4: ((v61) => ($k0))(v35), f5: $k1, f6: ((v62) => ({ tag: 0, f0: $k0 }))(v35), f7: { tag: 0, f0: ((v63) => ($k1))(v35) }, f8: $k0, f9: { tag: 1, f0: ((v64) => ($k0))(v35), f1: ((v65) => ($k0))(v35), f2: ((v66) => ($k0))(v35), f3: ((v67) => ($k0))(v35), f4: ((v68) => ($k1))(v35), f5: { tag: 0, f0: ((v69) => ($k1))(v35), f1: ((v70) => ({ tag: 0, f0: $k1 }))(v35), f2: "Count: " }, f6: { tag: 1, f0: ((v71) => ($k0))(v35), f1: ((v72) => ($k0))(v35), f2: ((v73) => ($k0))(v35), f3: ((v74) => ($k0))(v35), f4: ((v75) => ($k1))(v35), f5: { tag: 1, f0: ((v76) => ($k0))(v35), f1: ((v77) => ($k0))(v35), f2: ((v78) => ($k1))(v35), f3: ((v79) => ({ tag: 0, f0: $k1 }))(v35), f4: html_counter$_$3c$$24$$3e$_(((v80) => ($k0))(v35), ((v81) => ($k0))(v35), ((v82) => html_counter$decimal(v82)), { tag: 0, f0: v35 }) }, f6: { tag: 0, f0: ((v83) => ($k1))(v35) } } } }, f6: { tag: 1, f0: ((v84) => ($k0))(v35), f1: ((v85) => ($k0))(v35), f2: ((v86) => ($k0))(v35), f3: ((v87) => ($k0))(v35), f4: ((v88) => ($k0))(v35), f5: { tag: 2, f0: ((v89) => ($k0))(v35), f1: ((v90) => ($k0))(v35), f2: ((v91) => ($k0))(v35), f3: ((v92) => ($k0))(v35), f4: ((v93) => ($k0))(v35), f5: $k1, f6: ((v94) => ({ tag: 0, f0: $k0 }))(v35), f7: { tag: 0, f0: ((v95) => ($k1))(v35) }, f8: $k0, f9: { tag: 1, f0: ((v96) => ($k0))(v35), f1: ((v97) => ($k0))(v35), f2: ((v98) => ($k0))(v35), f3: ((v99) => ($k0))(v35), f4: ((v100) => ($k1))(v35), f5: { tag: 0, f0: ((v101) => ($k1))(v35), f1: ((v102) => ({ tag: 0, f0: $k1 }))(v35), f2: "Doubled: " }, f6: { tag: 1, f0: ((v103) => ($k0))(v35), f1: ((v104) => ($k0))(v35), f2: ((v105) => ($k0))(v35), f3: ((v106) => ($k0))(v35), f4: ((v107) => ($k1))(v35), f5: { tag: 1, f0: ((v108) => ($k0))(v35), f1: ((v109) => ($k0))(v35), f2: ((v110) => ($k1))(v35), f3: ((v111) => ({ tag: 0, f0: $k1 }))(v35), f4: html_counter$_$3c$$24$$3e$_(((v112) => ($k0))(v35), ((v113) => ($k0))(v35), ((v114) => html_counter$decimal(v114)), ((v208) => html_counter$computed(v208, ((v209) => (v209 * (2n)))))(v35)) }, f6: { tag: 0, f0: ((v115) => ($k1))(v35) } } } }, f6: { tag: 1, f0: ((v116) => ($k0))(v35), f1: ((v117) => ($k0))(v35), f2: ((v118) => ($k0))(v35), f3: ((v119) => ($k0))(v35), f4: ((v120) => ($k0))(v35), f5: { tag: 2, f0: ((v121) => ($k0))(v35), f1: ((v122) => ($k0))(v35), f2: ((v123) => ($k0))(v35), f3: ((v124) => ($k0))(v35), f4: ((v125) => ($k0))(v35), f5: $k12, f6: ((v126) => ($k1))(v35), f7: { tag: 0, f0: ((v127) => ($k12))(v35) }, f8: { tag: 1, f0: html_counter$react(((v128) => ($k12))(v35), { tag: 0, f0: ((v129) => ($k12))(v35) }, html_counter$modify(v35, ((v130) => (v130 + 1n)))), f1: $k0 }, f9: { tag: 1, f0: ((v131) => ($k0))(v35), f1: ((v132) => ($k0))(v35), f2: ((v133) => ($k0))(v35), f3: ((v134) => ($k0))(v35), f4: ((v135) => ($k1))(v35), f5: { tag: 0, f0: ((v136) => ($k1))(v35), f1: ((v137) => ({ tag: 0, f0: $k1 }))(v35), f2: "Increment" }, f6: { tag: 0, f0: ((v138) => ($k1))(v35) } } }, f6: { tag: 1, f0: ((v139) => ($k0))(v35), f1: ((v140) => ($k0))(v35), f2: ((v141) => ($k0))(v35), f3: ((v142) => ($k0))(v35), f4: ((v143) => ($k0))(v35), f5: { tag: 2, f0: ((v144) => ($k0))(v35), f1: ((v145) => ($k0))(v35), f2: ((v146) => ($k0))(v35), f3: ((v147) => ($k0))(v35), f4: ((v148) => ($k0))(v35), f5: $k12, f6: ((v149) => ($k1))(v35), f7: { tag: 0, f0: ((v150) => ($k12))(v35) }, f8: { tag: 1, f0: html_counter$react(((v151) => ($k12))(v35), { tag: 0, f0: ((v152) => ($k12))(v35) }, html_counter$set(v35, 0n)), f1: $k0 }, f9: { tag: 1, f0: ((v153) => ($k0))(v35), f1: ((v154) => ($k0))(v35), f2: ((v155) => ($k0))(v35), f3: ((v156) => ($k0))(v35), f4: ((v157) => ($k1))(v35), f5: { tag: 0, f0: ((v158) => ($k1))(v35), f1: ((v159) => ({ tag: 0, f0: $k1 }))(v35), f2: "Reset" }, f6: { tag: 0, f0: ((v160) => ($k1))(v35) } } }, f6: { tag: 0, f0: ((v161) => ($k0))(v35) } } } } } } })));
+  return html_counter$_$3e$$3e$$3d$_({ tag: 0, f0: $k1 }, ((v193) => ui$core$signal($E, v193))(0n), ((v35) => ({ tag: 0, f0: { tag: 2, f0: ((v36) => ($k0))(v35), f1: ((v37) => ($k0))(v35), f2: $k0, f3: { tag: 1, f0: ((v38) => ($k0))(v35), f1: ((v39) => ($k0))(v35), f2: ((v40) => ($k0))(v35), f3: { tag: 0, f0: ((v41) => ($k0))(v35), f1: ((v42) => ($k0))(v35), f2: { tag: 0, f0: ((v43) => ($k0))(v35) }, f3: { tag: 1, f0: "counter" } }, f4: { tag: 0, f0: ((v44) => ($k0))(v35) } }, f4: $k0, f5: { tag: 1, f0: ((v45) => ($k0))(v35), f1: ((v46) => ($k0))(v35), f2: { tag: 2, f0: ((v47) => ($k0))(v35), f1: ((v48) => ($k0))(v35), f2: $k1, f3: { tag: 0, f0: ((v49) => ($k1))(v35) }, f4: $k0, f5: { tag: 1, f0: ((v50) => ($k0))(v35), f1: ((v51) => ($k0))(v35), f2: { tag: 0, f0: "Count: " }, f3: { tag: 1, f0: ((v52) => ($k0))(v35), f1: ((v53) => ($k0))(v35), f2: { tag: 1, f0: ((v54) => ($k0))(v35), f1: html_counter$_$3c$$24$$3e$_(((v55) => ($k0))(v35), ((v56) => ($k0))(v35), ((v57) => html_counter$decimal(v57)), { tag: 0, f0: v35 }) }, f3: $k0 } } }, f3: { tag: 1, f0: ((v58) => ($k0))(v35), f1: ((v59) => ($k0))(v35), f2: { tag: 2, f0: ((v60) => ($k0))(v35), f1: ((v61) => ($k0))(v35), f2: $k1, f3: { tag: 0, f0: ((v62) => ($k1))(v35) }, f4: $k0, f5: { tag: 1, f0: ((v63) => ($k0))(v35), f1: ((v64) => ($k0))(v35), f2: { tag: 0, f0: "Doubled: " }, f3: { tag: 1, f0: ((v65) => ($k0))(v35), f1: ((v66) => ($k0))(v35), f2: { tag: 1, f0: ((v67) => ($k0))(v35), f1: html_counter$_$3c$$24$$3e$_(((v68) => ($k0))(v35), ((v69) => ($k0))(v35), ((v70) => html_counter$decimal(v70)), ((v136) => html_counter$computed(v136, ((v137) => (v137 * (2n)))))(v35)) }, f3: $k0 } } }, f3: { tag: 1, f0: ((v71) => ($k0))(v35), f1: ((v72) => ($k0))(v35), f2: { tag: 2, f0: ((v73) => ($k0))(v35), f1: ((v74) => ($k0))(v35), f2: $k12, f3: { tag: 0, f0: ((v75) => ($k12))(v35) }, f4: { tag: 1, f0: html_counter$react(((v76) => ($k12))(v35), { tag: 0, f0: ((v77) => ($k12))(v35) }, html_counter$modify(v35, ((v78) => (v78 + 1n)))), f1: $k0 }, f5: { tag: 1, f0: ((v79) => ($k0))(v35), f1: ((v80) => ($k0))(v35), f2: { tag: 0, f0: "Increment" }, f3: $k0 } }, f3: { tag: 1, f0: ((v81) => ($k0))(v35), f1: ((v82) => ($k0))(v35), f2: { tag: 2, f0: ((v83) => ($k0))(v35), f1: ((v84) => ($k0))(v35), f2: $k12, f3: { tag: 0, f0: ((v85) => ($k12))(v35) }, f4: { tag: 1, f0: html_counter$react(((v86) => ($k12))(v35), { tag: 0, f0: ((v87) => ($k12))(v35) }, html_counter$set(v35, 0n)), f1: $k0 }, f5: { tag: 1, f0: ((v88) => ($k0))(v35), f1: ((v89) => ($k0))(v35), f2: { tag: 0, f0: "Reset" }, f3: $k0 } }, f3: $k0 } } } } } })));
 }
 // html_counter.tag
 function html_counter$tag(v32) {

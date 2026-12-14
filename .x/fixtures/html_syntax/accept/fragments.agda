@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K --html-syntax #-}
+{-# OPTIONS --safe --without-K --html-syntax --erasure #-}
 
 -- expect: accept
 -- Fragments spread their children into the parent, character references

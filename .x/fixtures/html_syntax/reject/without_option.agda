@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K #-}
+{-# OPTIONS --safe --without-K --erasure #-}
 
 -- expect: reject
 -- error: not in scope

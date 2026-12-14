@@ -63,6 +63,15 @@ the `search` example shows. The markup of
 [decision 1352](../../../.x/decisions/1352_html_syntax.md) elaborates
 `onInput={set query}` to that `react`.
 
+`ui.core` uses `--erasure`, so a module that imports it needs the flag too:
+Agda treats `--erasure` as infective. The fault and kind indices of signals,
+properties, views and children are erased, and so are the instance proofs
+about tags and kinds. Compiled code does not keep them. The availability
+index stays, because the first render in `ui.ssr` decides by it whether a value
+may still be waiting.
+[Decision 1356](../../../.x/decisions/1356_ui_core_erased_indices.md) lists
+the constructor layouts.
+
 A task may reject, so an asynchronous signal also has the fault index
 `mayFail`. `suspense` handles waiting and `catch` (the error boundary)
 handles failure; the same component with the heading inside both checks.

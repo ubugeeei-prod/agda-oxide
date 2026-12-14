@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K --html-syntax #-}
+{-# OPTIONS --safe --without-K --html-syntax --erasure #-}
 
 -- The counter of the UI design notes, written in markup. The page's runtime
 -- sets the component up, mounts its view once, binds each signal to the

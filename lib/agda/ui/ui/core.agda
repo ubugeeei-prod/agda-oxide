@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K #-}
+{-# OPTIONS --safe --without-K --erasure #-}
 
 -- The typed core of the UI framework: cells, signals, actions, tasks,
 -- server functions, components and views.
@@ -54,7 +54,7 @@ data Phase : Set where
 data Op (R : Set → Set) : Phase → Set → Set₁
 data Prog (R : Set → Set) (φ : Phase) {b} (B : Set b) : Set (lsuc lzero ⊔ˡ b)
 record Remote (A B : Set) : Set₁
-data Signal (R : Set → Set) : Availability → Faults → Set → Set₁
+data Signal (R : Set → Set) : Availability → @0 Faults → Set → Set₁
 
 -- A task does not touch cells, so it works for every representation.
 Task : Set → Set₁
@@ -67,7 +67,7 @@ data Op R where
   await-task : ∀ {A} → Task A → Op R (setup server) A
   write : ∀ {A} → R A → A → Op R action ⊤
   update : ∀ {A} → R A → (A → A) → Op R action ⊤
-  sample-now : ∀ {ε A} → Signal R ready ε A → Op R action A
+  sample-now : ∀ {@0 ε} {A} → Signal R ready ε A → Op R action A
   perform-task : ∀ {A} → Task A → Op R action A
   layer : ∀ {A B} → R A → (A → A) → Task B → (A → B → A) → Op R action B
   fail-task : ∀ {A} → String → Op R task A
@@ -92,11 +92,12 @@ record Remote A B where
 data Signal R where
   observe : ∀ {A} → R A → Signal R ready never A
   constant : ∀ {A} → A → Signal R ready never A
-  map : ∀ {p ε A B} → (A → B) → Signal R p ε A → Signal R p ε B
-  combine : ∀ {p q ε φ A B C} → (A → B → C) → Signal R p ε A → Signal R q φ B →
-    Signal R (p ⊔ q) (ε ∪ φ) C
+  map : ∀ {p} {@0 ε} {A B} → (A → B) → Signal R p ε A → Signal R p ε B
+  combine : ∀ {p q} {@0 ε φ} {A B C} → (A → B → C) → Signal R p ε A →
+    Signal R q φ B → Signal R (p ⊔ q) (ε ∪ φ) C
   -- A task may reject, so an asynchronous signal may also fail.
-  async : ∀ {p ε A B} → Signal R p ε A → (A → Task B) → Signal R mayWait mayFail B
+  async : ∀ {p} {@0 ε} {A B} → Signal R p ε A → (A → Task B) →
+    Signal R mayWait mayFail B
 
 module _ {R : Set → Set} {φ : Phase} where
 
@@ -228,40 +229,49 @@ react focus a = on focus (λ _ → a)
 react keydown f = on keydown f
 react input-event f = on input-event f
 
-data Prop (R : Set → Set) : Availability → Faults → Tag → Set₁ where
-  attr : ∀ {p ε t A} → Attr t A → Signal R p ε A → Prop R p ε t
+-- Faults and kinds are erased: they exist only to type views and are absent
+-- from the values that compiled code builds. So are the instance proofs
+-- about tags and kinds. Availability stays: the first render in `ui.ssr`
+-- decides by it whether a value may still be waiting.
+data Prop (R : Set → Set) : Availability → @0 Faults → Tag → Set₁ where
+  attr : ∀ {p} {@0 ε} {t A} → Attr t A → Signal R p ε A → Prop R p ε t
 
-data Props (R : Set → Set) : Availability → Faults → Tag → Set₁ where
+data Props (R : Set → Set) : Availability → @0 Faults → Tag → Set₁ where
   [] : ∀ {t} → Props R ready never t
-  _∷_ : ∀ {p q ε φ t} → Prop R p ε t → Props R q φ t → Props R (p ⊔ q) (ε ∪ φ) t
+  _∷_ : ∀ {p q} {@0 ε φ} {t} → Prop R p ε t → Props R q φ t →
+    Props R (p ⊔ q) (ε ∪ φ) t
 
-data View (R : Set → Set) : Availability → Faults → Kind → Set₁
-data Children (R : Set → Set) : Availability → Faults → Kind → Set₁
+data View (R : Set → Set) : Availability → @0 Faults → @0 Kind → Set₁
+data Children (R : Set → Set) : Availability → @0 Faults → @0 Kind → Set₁
 
 data View R where
-  text : ∀ {k} ⦃ _ : phrasing ⊑ k ⦄ → String → View R ready never k
-  show : ∀ {p ε k} ⦃ _ : phrasing ⊑ k ⦄ → Signal R p ε String → View R p ε k
-  element : ∀ {p q ε φ k} (t : Tag) ⦃ _ : produces t ⊑ k ⦄ → Props R p ε t →
-    List (Handler R t) → Children R q φ (inside t) → View R (p ⊔ q) (ε ∪ φ) k
-  void : ∀ {p ε k} (t : Tag) ⦃ _ : produces t ⊑ k ⦄ ⦃ _ : Void t ⦄ →
+  text : ∀ {@0 k} ⦃ @0 _ : phrasing ⊑ k ⦄ → String → View R ready never k
+  show : ∀ {p} {@0 ε k} ⦃ @0 _ : phrasing ⊑ k ⦄ → Signal R p ε String →
+    View R p ε k
+  element : ∀ {p q} {@0 ε φ k} (t : Tag) ⦃ @0 _ : produces t ⊑ k ⦄ →
+    Props R p ε t → List (Handler R t) → Children R q φ (inside t) →
+    View R (p ⊔ q) (ε ∪ φ) k
+  void : ∀ {p} {@0 ε k} (t : Tag) ⦃ @0 _ : produces t ⊑ k ⦄ ⦃ @0 _ : Void t ⦄ →
     Props R p ε t → List (Handler R t) → View R p ε k
-  switch : ∀ {p q r ε φ ψ k} → Signal R p ε Bool → View R q φ k →
+  switch : ∀ {p q r} {@0 ε φ ψ k} → Signal R p ε Bool → View R q φ k →
     View R r ψ k → View R (p ⊔ q ⊔ r) (ε ∪ φ ∪ ψ) k
-  each : ∀ {p q ε φ k A} → Signal R p ε (List A) → (A → View R q φ k) →
+  each : ∀ {p q} {@0 ε φ k} {A} → Signal R p ε (List A) → (A → View R q φ k) →
     View R (p ⊔ q) (ε ∪ φ) k
   -- The boundary shows `fallback` while `content` waits.
-  suspense : ∀ {ε φ k} → View R ready ε k → View R mayWait φ k →
+  suspense : ∀ {@0 ε φ k} → View R ready ε k → View R mayWait φ k →
     View R ready (ε ∪ φ) k
   -- The error boundary shows `fallback` if `content` fails.
-  catch : ∀ {p ε k} → View R ready never k → View R p ε k → View R p never k
+  catch : ∀ {p} {@0 ε k} → View R ready never k → View R p ε k →
+    View R p never k
   -- A client component placed in a view, for example in a server page.
-  island : ∀ {p ε k} → (∀ {R′} → Client R′ (View R′ p ε k)) → View R p ε k
+  island : ∀ {p} {@0 ε k} → (∀ {R′} → Client R′ (View R′ p ε k)) →
+    View R p ε k
   -- A child component, set up when its parent mounts.
-  nested : ∀ {p ε k} → Client R (View R p ε k) → View R p ε k
+  nested : ∀ {p} {@0 ε k} → Client R (View R p ε k) → View R p ε k
 
 data Children R where
-  [] : ∀ {k} → Children R ready never k
-  _∷_ : ∀ {p q ε φ k} → View R p ε k → Children R q φ k →
+  [] : ∀ {@0 k} → Children R ready never k
+  _∷_ : ∀ {p q} {@0 ε φ k} → View R p ε k → Children R q φ k →
     Children R (p ⊔ q) (ε ∪ φ) k
 
 ------------------------------------------------------------------------
