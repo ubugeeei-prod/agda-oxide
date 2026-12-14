@@ -191,16 +191,37 @@ could not read the event's payload. `ui.core` now has
 `react X′ (h)`, so `onClick={modify count suc}` and `onInput={set query}`
 both check. `onInput={λ _ → a}` ignores the text.
 
-An instance class `Respond R P X` with one instance for actions and one for
-functions was tried first. Pinned Agda found no instance for
-`handle (modify count suc)`. Without an expected type, `modify`'s
-representation `R` was a metavariable `_R` with the constraint `_R ℕ = R ℕ`,
-which unification cannot solve, so neither candidate matched. `Reaction`
-computes the expected type from the event constructor, which the markup
-always writes, so `h` is checked against a known type. A class `Watch`
-that observed a cell bound to an attribute was dropped for a similar reason.
-Ag2O could not solve the universe level of its target before instance search,
-so a cell bound to an attribute is still written `value={observe query}`.
+An instance class `Respond R P X` was tried first, with one instance for
+actions and one for functions, and a class `Watch` that would observe a cell
+bound to an attribute. Both failed in the first trial with
+`[InstanceNoCandidate]`, in pinned Agda and in Ag2O alike. That trial was
+first read as a checker gap, but it was not one. The trial imported
+`handle` and `watch` from `ui.core Backend` with a `using` list that left out
+the instances, so no candidate was in scope. With the instances imported,
+both checkers accept both classes. Through a module application such as
+`open import M B using (watch)`, both checkers reject the use without its
+instances. The only difference is cosmetic: Ag2O's message prints the
+class's still unsolved universe level, where Agda does not.
+
+The check used two files. `watch_param.agda` is `module watch_param (B : Set)
+where` with `data Signal (R : Set → Set) (A : Set) : Set₁` (constructors
+`observe : R A → Signal R A` and `constant`). It also has
+`record Watch (R : Set → Set) (A : Set) {x : Level} (X : Set x)` with the field
+`watched : X → Signal R A`, the instances `watch-signal` and
+`watch-cell : Watch R A (R A)`, and
+`watch : ⦃ Watch R A X ⦄ → X → Signal R A`. The user file declares
+`data Nat : Set where zero : Nat`, opens `watch_param Nat` with
+`using (Signal; watch)`, and inside `module _ {R} (cell : R Nat)` defines
+`use = watch cell`. `agda watch_param_missing.agda` exits 42 with
+`[InstanceNoCandidate]`. `ag2o check --safe --include . watch_param_missing.agda`
+exits 1 with `No instance of type Watch Nat R Nat (_25 R cell) (R Nat)`.
+With `watch-signal; watch-cell` added to the `using` list, both exit 0.
+
+`Reaction` is still the better encoding for markup. The desugaring cannot
+import instances, and each module that uses markup would have to list them.
+`Reaction` computes the expected type of `h` from the event constructor that
+the markup always writes, so nothing needs importing. For the same reason, a
+cell bound to an attribute is written `value={observe query}`.
 
 `debounce n s` is `async s (λ a → delay n >> done a)`. It relies on `async`
 keeping only the latest run. Both checkers accept the hand-written
