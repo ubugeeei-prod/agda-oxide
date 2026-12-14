@@ -4282,7 +4282,9 @@ let () =
         let value = Eval.apply_global st head [ wall; point ] in
         let ordinary = Eval.abstract_line st 1 in
         let fast value =
-          Eval.universe_line st 1 (fun _ -> fail "unexpected readback") value
+          Eval.close_transport_line st 1
+            (fun _ -> fail "unexpected readback")
+            value
         in
         let line = fast value in
         List.iter
@@ -4291,18 +4293,64 @@ let () =
             assert_eq ~expected:(read (ordinary value)) (read line))
           [ fixed; point; Term.VLit (Term.Nat 1) ];
         require (Eval.apply st (fast wall) fixed <> wall) "lost the point";
-        let fallback value = Eval.universe_line st 1 (fun _ -> fixed) value in
+        let fallback value =
+          Eval.close_transport_line st 1 (fun _ -> fixed) value
+        in
         let nested =
           Term.VLam
             (binder, { Term.env = cells [ fixed; point ]; body = Term.Var 2 })
         in
-        assert_eq ~expected:fixed (fallback nested);
+        assert_eq ~expected:fixed
+          (Eval.apply st (Eval.apply st (fast nested) fixed) point);
         assert_eq ~expected:fixed (fallback (Term.VRigid (2, [])));
         assert_eq ~expected:fixed
           (Eval.with_operand_capture st ~quotation:head ~return:None (fun () ->
                fallback value));
         st.call_inference <- Term.Lossy;
         assert_eq ~expected:fixed (fallback value)
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it
+    "should preserve dependent domains, annotations and constructor fields \
+     while closing a line" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let _, _, suc, _ = naturals st in
+        let point = Term.VRigid (1, []) and fixed = Term.VRigid (0, []) in
+        let binder =
+          {
+            (Term.explicit "x") with
+            Term.tactic = Some (Term.Var 1);
+            transport_levels = Term.Open_levels (Term.Var 0, Term.Var 1);
+          }
+        in
+        let env = cells [ fixed; point ] in
+        let domain = Term.VCon (suc, [ point ]) in
+        let value =
+          Term.VPi (binder, domain, { Term.env; body = Term.Var 2 })
+        in
+        let ordinary = Eval.abstract_line st 1 value in
+        let line =
+          Eval.close_transport_line st 1
+            (fun _ -> fail "unexpected readback")
+            value
+        in
+        List.iter
+          (fun at ->
+            let read line = Eval.quote st 2 (Eval.apply st line at) in
+            assert_eq ~expected:(read ordinary) (read line))
+          [ fixed; point; Term.VLit (Term.Nat 7) ];
+        let long =
+          Term.VLam
+            ( Term.explicit "x",
+              {
+                Term.env = cells (List.init 41 (fun _ -> point));
+                body = Term.Var 1;
+              } )
+        in
+        assert_eq ~expected:fixed
+          (Eval.close_transport_line st 1 (fun _ -> fixed) long)
       in
       List.iter check
         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);

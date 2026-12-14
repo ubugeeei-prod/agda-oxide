@@ -3874,31 +3874,51 @@ and abstract_line st size =
     Term.VLam
       (Term.explicit "i", { Term.env; Term.body = quote st (size + 1) value })
 
-(* Rebuild the part of a universe composition that reads the fresh
-   interval variable. Keep independent values in the environment so
-   closing a line does not unfold their proofs. A lambda can be lifted
-   over its newest capture when the remaining closure is independent. *)
-and universe_line st size ordinary value =
+(* Rebuild the part of a line that reads the fresh interval variable.
+   Keep independent values in the environment so closing a line does
+   not unfold their proofs. *)
+and close_transport_line st size ordinary value =
   if not (demand_enabled st) then ordinary value
   else
     let exception Unsupported in
     let captures = Build.create () in
     let binder = Term.explicit "i" in
+    let remaining = ref 256 in
     let rec read depth value =
-      if depth > 6 || captures.count >= 64 then raise Unsupported;
+      if depth > 6 || captures.count >= 64 || !remaining = 0 then
+        raise Unsupported;
+      decr remaining;
       match value with
       | Term.VRigid (i, []) when i = size -> Term.Var 0
       | _ when transport_bound st value <= size ->
           Build.capture captures value 1
       | Term.VDef (head, spine) -> apply depth head 0 spine
-      | Term.VLam (p, { Term.env = x :: env; body }) ->
-          let fn =
-            Term.VLam (binder, { Term.env; body = Term.Lam (p, body) })
-          in
-          if transport_bound st fn > size then raise Unsupported;
-          let arg = read (depth + 1) x.unforced in
-          Term.App (Build.capture captures fn 1, arg)
+      | Term.VLam (p, { Term.env; body })
+        when List.compare_length_with env 40 <= 0 ->
+          close depth env (Term.Lam (p, body)) None
+      | Term.VPi (p, domain, { Term.env; body })
+        when List.compare_length_with env 40 <= 0 ->
+          close depth env
+            (Term.Pi (p, Term.Var (List.length env), body))
+            (Some domain)
+      | Term.VCon (c, fields) when List.compare_length_with fields 8 <= 0 ->
+          List.fold_right
+            (fun v f -> Term.App (f, read (depth + 1) v))
+            fields (Term.Con c)
       | _ -> raise Unsupported
+    and close depth env body domain =
+      (* Each wrapper binds one captured value. The oldest capture
+         comes first in the application. A Pi binds its domain outside
+         all the captures, leaving the original binder terms in scope. *)
+      let f = List.fold_left (fun t _ -> Term.Lam (binder, t)) body env in
+      let f =
+        match domain with
+        | None -> f
+        | Some v -> Term.App (Term.Lam (binder, f), read (depth + 1) v)
+      in
+      List.fold_right
+        (fun x f -> Term.App (f, read (depth + 1) x.Term.unforced))
+        env f
     and apply depth head n = function
       | [] -> Term.Def head
       | Term.EApp arg :: rest when n < 20 ->
@@ -3916,7 +3936,7 @@ and universe_line st size ordinary value =
    down the left edge, gcomp follows the base and transpProof at zero
    transports forward up the right edge. *)
 and transport_universe st id names size la sides a base =
-  let line = universe_line st size (abstract_line st size) in
+  let line = close_transport_line st size (abstract_line st size) in
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in
   let levels = line la and system = line sides in
@@ -6725,11 +6745,12 @@ and transport_second st id (names : Term.kan_names) size face la a lb b first
   let env =
     List.init size (fun i -> { Term.unforced = Term.VRigid (size - 1 - i, []) })
   in
-  let line value =
+  let ordinary value =
     Term.VLam
       ( Term.explicit "i",
         { Term.env; Term.body = quote_line st (size + 1) value } )
   in
+  let line = close_transport_line st size ordinary in
   let point =
     Term.App
       (Term.App (Term.Def names.Term.endpoints.min, Term.Var 1), Term.Var 0)
