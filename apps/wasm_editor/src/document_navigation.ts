@@ -1,9 +1,18 @@
 import * as monaco from "monaco-editor/editor/editor.api.js";
-import type { DocumentSymbol } from "./checker";
+import type { DocumentSymbol, NavigationReply, NavigationRequest, Position } from "./checker";
 
-// The parser's outline provides declared names and exact UTF-16 ranges.
-// These providers look up declarations by name within the current document.
-export function connectDocumentNavigation(model: monaco.editor.ITextModel) {
+type Navigate = (request: NavigationRequest) => Promise<NavigationReply>;
+
+type Location = { uri: monaco.Uri; range: monaco.Range };
+
+/** The read-only documents of the embedded builtin modules. */
+export const builtinScheme = "agx-builtin";
+
+// Hover and Go to Definition ask the checker's navigation index, which knows
+// scope, imports, operators, locals, and builtins. Until the checker has
+// indexed the current revision, a textual lookup in the parsed outline of the
+// same revision answers, and says that it is only a textual match.
+export function connectDocumentNavigation(model: monaco.editor.ITextModel, navigate: Navigate) {
   const names = new Map<string, DocumentSymbol | null>();
   const operators = new Map<string, DocumentSymbol | null>();
   let version = -1;
@@ -25,7 +34,8 @@ export function connectDocumentNavigation(model: monaco.editor.ITextModel) {
     }
   }
 
-  function declarationAt(position: monaco.Position) {
+  // Textual fallback: the word under the cursor among the outline's names.
+  function textualDeclarationAt(position: monaco.Position) {
     if (model.getVersionId() !== version) return;
     const word = model.getWordAtPosition(position);
     if (!word) return;
@@ -38,21 +48,59 @@ export function connectDocumentNavigation(model: monaco.editor.ITextModel) {
     if (symbol) return { symbol, word };
   }
 
-  function definitionAt(position: monaco.Position) {
-    const declaration = declarationAt(position);
-    if (declaration) return rangeOf(declaration.symbol);
+  function request(method: "textDocument/hover" | "textDocument/definition", at: monaco.Position) {
+    return navigate({ method, version: model.getVersionId(), position: toServer(at) });
+  }
+
+  // Load a builtin module the first time a definition points into it.
+  async function builtinModel(uri: string) {
+    const resource = monaco.Uri.parse(uri);
+    const existing = monaco.editor.getModel(resource);
+    if (existing) return existing;
+    const reply = await navigate({ method: "agx/virtualDocument", params: { uri } });
+    const text = (reply.result as { text?: unknown } | null)?.text;
+    if (!reply.available || typeof text !== "string") return;
+    return monaco.editor.getModel(resource) ?? monaco.editor.createModel(text, "agda", resource);
+  }
+
+  async function definitionAt(position: monaco.Position): Promise<Location | undefined> {
+    const reply = await request("textDocument/definition", position);
+    if (!reply.available) {
+      const declaration = textualDeclarationAt(position);
+      if (declaration) return { uri: model.uri, range: rangeOf(declaration.symbol) };
+      return;
+    }
+    const location = reply.result as { uri: string; range: ServerRange } | null;
+    if (!location) return;
+    if (location.uri === model.uri.toString()) {
+      return { uri: model.uri, range: fromServer(location.range) };
+    }
+    if (location.uri.startsWith(`${builtinScheme}:`)) {
+      const target = await builtinModel(location.uri);
+      if (target) return { uri: target.uri, range: fromServer(location.range) };
+    }
   }
 
   monaco.languages.registerDefinitionProvider("agda", {
-    provideDefinition(document, position) {
-      const range = document === model && definitionAt(position);
-      if (range) return { uri: model.uri, range };
+    async provideDefinition(document, position) {
+      if (document !== model) return;
+      return definitionAt(position);
     },
   });
 
   monaco.languages.registerHoverProvider("agda", {
-    provideHover(document, position) {
-      const declaration = document === model && declarationAt(position);
+    async provideHover(document, position) {
+      if (document !== model) return;
+      const reply = await request("textDocument/hover", position);
+      if (reply.available) {
+        const hover = reply.result as { contents: { value: string }; range: ServerRange } | null;
+        if (!hover) return;
+        return {
+          range: fromServer(hover.range),
+          contents: [{ value: hover.contents.value }],
+        };
+      }
+      const declaration = textualDeclarationAt(position);
       if (!declaration) return;
       const { symbol, word } = declaration;
       const source = model.getLineContent(symbol.location.range.start.line + 1).trim();
@@ -64,7 +112,7 @@ export function connectDocumentNavigation(model: monaco.editor.ITextModel) {
           word.endColumn,
         ),
         contents: [
-          { value: "Declaration in this document" },
+          { value: "Textual match in this document; the checker has not indexed this revision" },
           { value: `\`\`\`agda\n${source.slice(0, 512)}\n\`\`\`` },
         ],
       };
@@ -102,12 +150,20 @@ export function connectDocumentNavigation(model: monaco.editor.ITextModel) {
   return { update, definitionAt };
 }
 
-function rangeOf({
-  location: {
-    range: { start, end },
-  },
-}: DocumentSymbol) {
+type ServerRange = { start: Position; end: Position };
+
+// Monaco counts lines and columns from one in UTF-16 units, the server from
+// zero.
+function toServer(position: monaco.Position): Position {
+  return { line: position.lineNumber - 1, character: position.column - 1 };
+}
+
+function fromServer({ start, end }: ServerRange) {
   return new monaco.Range(start.line + 1, start.character + 1, end.line + 1, end.character + 1);
+}
+
+function rangeOf({ location: { range } }: DocumentSymbol) {
+  return fromServer(range);
 }
 
 function completionKind(kind: number) {

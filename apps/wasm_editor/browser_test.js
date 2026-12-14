@@ -106,7 +106,8 @@ test.describe("phone editing", () => {
     for (let i = 0; i < "[]       +".length; i++) await editor.press("ArrowRight");
     await page.getByRole("button", { name: "Info", exact: true }).tap();
     const hover = page.locator("#editor-overlays .monaco-hover");
-    await expect(hover).toContainText("_++_ : ∀ {A m n}");
+    await expect(hover).toContainText("_++_ : {A : Set} → {m : Nat} → {n : Nat}");
+    await expect(hover).toContainText("Appending adds the lengths");
     await editor.press("Escape");
     await page.getByRole("button", { name: "Jump", exact: true }).tap();
     await expect(page.locator("#cursor-position")).toContainText("Ln 14,");
@@ -114,6 +115,32 @@ test.describe("phone editing", () => {
     await back.tap();
     await expect(page.locator("#cursor-position")).toHaveText("Ln 15, Col 11");
     await expect(back).toBeDisabled();
+  });
+
+  test("shows a builtin's binding and opens its embedded module", async ({ page }) => {
+    await page.goto("playground/");
+    await expect(page.getByRole("status")).toHaveText("1 error");
+    await page.getByRole("button", { name: "Diagnostics", exact: true }).tap();
+    await page.getByRole("list", { name: "Diagnostics" }).getByRole("button").tap();
+    const editor = page.getByRole("textbox", { name: "Agda source" });
+    for (let i = 0; i < 12; i++) await editor.press("ArrowUp");
+    await editor.press("Home");
+    for (let i = 0; i < "open import Agda.Builtin.Nat using (".length; i++) {
+      await editor.press("ArrowRight");
+    }
+    await expect(page.locator("#cursor-position")).toHaveText("Ln 3, Col 37");
+    await page.getByRole("button", { name: "Info", exact: true }).tap();
+    const hover = page.locator("#editor-overlays .monaco-hover");
+    await expect(hover).toContainText("Nat : Set");
+    await expect(hover).toContainText("BUILTIN NATURAL");
+    await editor.press("Escape");
+    await page.getByRole("button", { name: "Jump", exact: true }).tap();
+    await expect(page.locator(".view-lines")).toContainText("module Agda.Builtin.Nat where");
+    await expect(page.locator("#cursor-position")).toContainText("Ln 8,");
+    const back = page.getByRole("button", { name: "Back to previous location" });
+    await back.tap();
+    await expect(page.locator(".view-lines")).toContainText("module Example where");
+    await expect(page.locator("#cursor-position")).toHaveText("Ln 3, Col 37");
   });
 });
 

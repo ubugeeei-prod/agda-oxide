@@ -50,9 +50,17 @@ It checks one editable module and shows the server's versioned UTF-16
 diagnostics. The checker can read its embedded Agda builtin modules. The
 worker has no project filesystem.
 
-Hover and Go to Definition look up unqualified names in the current
-document's parsed declaration outline. Completion suggests matching
-declarations from that outline. The inspector's Outline tab jumps to
+Hover and Go to Definition ask the checker's navigation index of the current
+revision, through the worker's language server. Hover shows the type as the
+checker prints it, the kind, the qualified name, the defining module, the
+`BUILTIN` bindings, and the comment before the declaration, for local
+variables, imported and qualified names, operator parts, constructors,
+fields, literals, and sorts. Go to Definition jumps within the module or
+opens an embedded builtin module, such as `Agda.Builtin.Nat`, read-only in the
+editor; Back returns to the source. Until the checker has indexed the
+current revision, a textual lookup of the word in the parsed outline of that
+revision answers, and its hover says it is only a textual match. Completion
+suggests matching declarations from that outline. The inspector's Outline tab jumps to
 declarations, including mixfix names, in the current revision. On narrow
 screens the editor wraps source lines and puts
 the check status, a diagnostics shortcut, Agda symbol keys, and navigation
@@ -91,8 +99,9 @@ The TypeScript entrypoint `src/main.ts` composes the page.
   document version.
 - `src/editor.ts` owns the Monaco configuration, markers, and the input
   method binding. `src/agda_language.ts` holds the lexical grammar.
-- `src/document_navigation.ts` connects Monaco navigation and completion
-  to the current document outline.
+- `src/document_navigation.ts` connects Monaco hover and definition to the
+  checker's navigation index, with the outline as the textual fallback, and
+  completion to the current document outline.
 - `src/input_method.ts` translates `\abbreviation` to its symbol with a
   subset of Agda's Emacs input method. Space keeps the space and Tab is
   consumed. Undo restores the abbreviation.
@@ -139,7 +148,8 @@ filters the menu and moves through it with the keyboard, edits
 a Word64 proof from a false equality to a checked one, types input method
 abbreviations, switches the inspector's tabs, and follows the cursor. It
 checks the page at 320 pixels and exercises the phone toolbar with an
-emulated touchscreen. The [iPhone test](iphone_test.js) runs the Wasm checker
+emulated touchscreen, including checked hovers and a jump into the embedded
+`Agda.Builtin.Nat`. The [iPhone test](iphone_test.js) runs the Wasm checker
 and exercises diagnostics, outline jumps, and Unicode input through WebKit.
 The build embeds the current commit from
 `GITHUB_SHA` or Git in the status line.

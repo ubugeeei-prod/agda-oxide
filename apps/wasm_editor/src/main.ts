@@ -1,5 +1,5 @@
 import "../playground.css";
-import { connectChecker } from "./checker";
+import { connectChecker, type NavigationReply, type NavigationRequest } from "./checker";
 import { renderDiagnostics } from "./diagnostics_view";
 import { createAgdaEditor } from "./editor";
 import { examples, type Example } from "./examples";
@@ -17,6 +17,9 @@ function element<T extends HTMLElement>(selector: string) {
 
 const [initial] = examples;
 const goBack = element<HTMLButtonElement>("#jump-back");
+// The checker starts after the editor, which owns the model it checks.
+let navigate: (request: NavigationRequest) => Promise<NavigationReply> = () =>
+  Promise.resolve({ available: false, result: null });
 const editor = createAgdaEditor(
   element("#editor"),
   element("#editor-overlays"),
@@ -24,6 +27,7 @@ const editor = createAgdaEditor(
   (canGoBack) => {
     goBack.disabled = !canGoBack;
   },
+  (request) => navigate(request),
 );
 const { model } = editor;
 
@@ -92,7 +96,7 @@ for (const button of element("#editor-actions").querySelectorAll<HTMLButtonEleme
     if (action) editor.runAction(action);
   });
 }
-element("#jump-to-declaration").addEventListener("click", editor.jumpToDeclaration);
+element("#jump-to-declaration").addEventListener("click", () => void editor.jumpToDeclaration());
 goBack.addEventListener("click", editor.goBack);
 
 const panel = {
@@ -115,7 +119,7 @@ narrow.addEventListener("change", placeReadout);
 
 // The worker and its Wasm assets sit beside the playground page.
 const workerUrl = new URL("backend/worker.js", document.baseURI);
-const documentChanged = connectChecker(new Worker(workerUrl), model, (state) => {
+const checker = connectChecker(new Worker(workerUrl), model, (state) => {
   readout(state);
   outline.update(state);
   if (state.kind !== "checking") {
@@ -124,7 +128,8 @@ const documentChanged = connectChecker(new Worker(workerUrl), model, (state) => 
   }
   renderDiagnostics(panel, state, source, ({ range }) => editor.reveal(range));
 });
-model.onDidChangeContent(documentChanged);
+model.onDidChangeContent(checker.documentChanged);
+navigate = checker.navigate;
 
 const commit = import.meta.env.AGX_COMMIT;
 if (commit) {

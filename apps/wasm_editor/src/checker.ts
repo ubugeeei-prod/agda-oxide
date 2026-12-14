@@ -18,8 +18,24 @@ export type CheckState =
   | { kind: "checked"; diagnostics: readonly Diagnostic[]; symbols: readonly DocumentSymbol[] }
   | { kind: "failed"; message: string };
 
+/** A position as the language server counts it: zero-based UTF-16 units. */
+export type Position = { line: number; character: number };
+
+export type NavigationRequest =
+  | {
+      method: "textDocument/hover" | "textDocument/definition";
+      version: number;
+      position: Position;
+    }
+  | { method: "agx/virtualDocument"; params: { uri: string } };
+
+/** A reply from the checker's navigation index. `available` is false when the
+ * checker has no index for the requested revision or could not answer. */
+export type NavigationReply = { available: boolean; result: unknown };
+
 type WorkerReply =
   | { kind: "ready" }
+  | { kind: "navigation"; id: number; available: boolean; result: unknown }
   | { kind: "checked"; version: number; diagnostics: Diagnostic[]; symbols: DocumentSymbol[] }
   | { kind: "rejected"; version: number; message: string }
   | { kind: "unavailable"; message: string };
@@ -38,6 +54,17 @@ export function connectChecker(
   let timer: number | undefined;
   let inFlight: number | undefined;
   let lastSent: number | undefined;
+  let nextRequest = 0;
+  const pending = new Map<number, (reply: NavigationReply) => void>();
+
+  function navigate(request: NavigationRequest): Promise<NavigationReply> {
+    if (phase !== "ready") return Promise.resolve({ available: false, result: null });
+    const id = nextRequest++;
+    return new Promise((resolve) => {
+      pending.set(id, resolve);
+      worker.postMessage({ kind: "navigate", id, ...request });
+    });
+  }
 
   function checkLatest() {
     if (phase !== "ready" || timer !== undefined || inFlight !== undefined) return;
@@ -53,6 +80,8 @@ export function connectChecker(
     if (phase === "unavailable") return;
     phase = "unavailable";
     inFlight = undefined;
+    for (const resolve of pending.values()) resolve({ available: false, result: null });
+    pending.clear();
     window.clearTimeout(timer);
     worker.terminate();
     render({ kind: "failed", message: `Checker unavailable. ${message}` });
@@ -61,6 +90,11 @@ export function connectChecker(
   worker.addEventListener("message", ({ data }: MessageEvent<WorkerReply>) => {
     if (data.kind === "unavailable") {
       unavailable(data.message);
+      return;
+    }
+    if (data.kind === "navigation") {
+      pending.get(data.id)?.({ available: data.available, result: data.result });
+      pending.delete(data.id);
       return;
     }
     if (data.kind === "ready") {
@@ -82,7 +116,7 @@ export function connectChecker(
   });
   worker.addEventListener("error", ({ message }) => unavailable(message));
 
-  return function documentChanged() {
+  function documentChanged() {
     if (phase !== "ready") return;
     render({ kind: "checking" });
     window.clearTimeout(timer);
@@ -90,5 +124,7 @@ export function connectChecker(
       timer = undefined;
       checkLatest();
     }, 150);
-  };
+  }
+
+  return { documentChanged, navigate };
 }

@@ -5,8 +5,8 @@ import "monaco-editor/editor/contrib/hover/browser/hoverContribution.js";
 import "monaco-editor/editor/contrib/suggest/browser/suggestController.js";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
 import { registerAgda } from "./agda_language";
-import type { Diagnostic } from "./checker";
-import { connectDocumentNavigation } from "./document_navigation";
+import type { Diagnostic, NavigationReply, NavigationRequest } from "./checker";
+import { builtinScheme, connectDocumentNavigation } from "./document_navigation";
 import { translate } from "./input_method";
 import { defineTheme, editorTheme } from "./themes";
 
@@ -28,6 +28,7 @@ export function createAgdaEditor(
   overlays: HTMLElement,
   source: string,
   onBackStateChange: (canGoBack: boolean) => void,
+  navigate: (request: NavigationRequest) => Promise<NavigationReply>,
 ) {
   globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() };
   registerAgda(monaco);
@@ -36,7 +37,7 @@ export function createAgdaEditor(
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrow = window.matchMedia("(max-width: 820px)");
   const model = monaco.editor.createModel(source, "agda", monaco.Uri.parse("file:///Example.agda"));
-  const navigation = connectDocumentNavigation(model);
+  const navigation = connectDocumentNavigation(model, navigate);
   const editor = monaco.editor.create(container, {
     model,
     ariaLabel: "Agda source",
@@ -102,11 +103,46 @@ export function createAgdaEditor(
     if (narrow.matches) container.scrollIntoView({ block: "nearest" });
   }
 
+  // Return from a builtin module to the editable source.
+  function showSource() {
+    if (editor.getModel() === model) return;
+    editor.setModel(model);
+    editor.updateOptions({ readOnly: false });
+    onBackStateChange(previous !== null);
+  }
+
   function jump(selection: monaco.Selection) {
+    showSource();
     const from = editor.getSelection();
     if (from && !from.equalsSelection(selection)) setPrevious(from);
     show(selection);
   }
+
+  // Go to Definition into an embedded builtin module shows it read-only in
+  // this editor. Back returns to the source.
+  function openBuiltin(target: monaco.editor.ITextModel, at?: monaco.IRange | monaco.IPosition) {
+    const from = editor.getModel() === model ? editor.getSelection() : null;
+    if (from) setPrevious(from);
+    editor.setModel(target);
+    editor.updateOptions({ readOnly: true });
+    onBackStateChange(true);
+    const range =
+      at && "startLineNumber" in at
+        ? at
+        : at
+          ? monaco.Range.fromPositions(at)
+          : new monaco.Range(1, 1, 1, 1);
+    show(monaco.Selection.fromRange(monaco.Range.lift(range), monaco.SelectionDirection.LTR));
+  }
+
+  monaco.editor.registerEditorOpener({
+    openCodeEditor(source, resource, selectionOrPosition) {
+      const target = monaco.editor.getModel(resource);
+      if (source !== editor || resource.scheme !== builtinScheme || !target) return false;
+      openBuiltin(target, selectionOrPosition);
+      return true;
+    },
+  });
 
   model.onDidChangeContent(() => {
     if (previous) setPrevious(null);
@@ -125,23 +161,35 @@ export function createAgdaEditor(
       editor.focus();
       editor.trigger("toolbar", action, undefined);
     },
-    jumpToDeclaration: () => {
-      const position = editor.getPosition();
-      const range = position && navigation.definitionAt(position);
-      if (range) jump(monaco.Selection.fromRange(range, monaco.SelectionDirection.LTR));
-      else editor.focus();
+    jumpToDeclaration: async () => {
+      const position = editor.getModel() === model ? editor.getPosition() : null;
+      const location = position && (await navigation.definitionAt(position));
+      if (!location) {
+        editor.focus();
+        return;
+      }
+      if (location.uri.toString() === model.uri.toString()) {
+        jump(monaco.Selection.fromRange(location.range, monaco.SelectionDirection.LTR));
+        return;
+      }
+      const target = monaco.editor.getModel(location.uri);
+      if (target) openBuiltin(target, location.range);
     },
     goBack: () => {
       const selection = previous;
-      if (!selection) return;
+      const away = editor.getModel() !== model;
+      if (!selection && !away) return;
       setPrevious(null);
-      show(selection);
+      showSource();
+      if (selection) show(selection);
+      else editor.focus();
     },
     onCursor: (report: (line: number, column: number) => void) =>
       editor.onDidChangeCursorPosition(({ position }) =>
         report(position.lineNumber, position.column),
       ),
     replaceSource: (text: string) => {
+      showSource();
       editor.pushUndoStop();
       editor.executeEdits("example", [{ range: model.getFullModelRange(), text }], () => [
         new monaco.Selection(1, 1, 1, 1),
@@ -150,6 +198,7 @@ export function createAgdaEditor(
       editor.setScrollTop(0);
     },
     insertSymbol: (text: string) => {
+      showSource();
       const selection = editor.getSelection();
       if (!selection) return;
       const { lineNumber, column } = selection.getStartPosition();
