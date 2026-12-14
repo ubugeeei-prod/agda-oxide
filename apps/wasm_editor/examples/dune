@@ -2,11 +2,11 @@
 
 (data_only_dirs .snap)
 
-; The native Ag2O checks every playground example. The browser test checks
-; them again in the Wasm worker; src/examples_test.ts keeps this list in step
-; with the directories, whose numbers order the menu. Both checks use the
-; worker's step budget, Workspace.default_max_steps, which that test compares
-; with the number given here.
+; The native Ag2O checks each playground example with the browser language
+; server's step budget, Workspace.default_max_steps, which src/examples_test.ts
+; compares with the number given here. One rule per module gives each example
+; that budget, as the browser does when it checks the module again in the Wasm
+; worker. The same test keeps this list in step with the files.
 
 (rule
  (alias runtest)
@@ -18,88 +18,979 @@
     check
     --max-steps
     1000000
-    %{dep:01_foundations/01_agda_basics/02_words/Example.agda}
-    %{dep:01_foundations/02_step_by_step/01_data_and_functions/Example.agda}
-    %{dep:01_foundations/02_step_by_step/02_implicit_arguments_and_vectors/Example.agda}
-    %{dep:01_foundations/02_step_by_step/03_equality_and_induction/Example.agda}
-    %{dep:01_foundations/02_step_by_step/04_records_and_modules/Example.agda}
-    %{dep:01_foundations/02_step_by_step/05_with_and_rewrite/Example.agda}
-    %{dep:01_foundations/02_step_by_step/06_mixfix_operators/Example.agda}
-    %{dep:01_foundations/02_step_by_step/07_universes_and_sigma/Example.agda}
-    %{dep:02_data_structures/01_sequences/01_vector_laws/Example.agda}
-    %{dep:02_data_structures/01_sequences/02_linked_lists/Example.agda}
-    %{dep:02_data_structures/01_sequences/03_arrays/Example.agda}
-    %{dep:02_data_structures/01_sequences/04_stacks_queues/Example.agda}
-    %{dep:02_data_structures/01_sequences/05_tensors/Example.agda}
-    %{dep:02_data_structures/02_trees/01_binary_trees/Example.agda}
-    %{dep:02_data_structures/02_trees/02_tries/Example.agda}
-    %{dep:02_data_structures/03_search_structures/01_search_trees/Example.agda}
-    %{dep:02_data_structures/03_search_structures/02_balanced_trees/Example.agda}
-    %{dep:02_data_structures/03_search_structures/03_red_black_trees/Example.agda}
-    %{dep:03_algorithms/01_sorting/01_sorting/Example.agda}
-    %{dep:03_algorithms/02_searching/01_binary_search/Example.agda}
-    %{dep:03_algorithms/03_divide_and_conquer/01_divide_and_conquer/Example.agda}
-    %{dep:03_algorithms/04_dynamic_programming/01_dynamic_programming/Example.agda}
-    %{dep:03_algorithms/04_dynamic_programming/02_longest_increasing_subsequence/Example.agda}
-    %{dep:03_algorithms/04_dynamic_programming/03_knapsack/Example.agda}
-    %{dep:03_algorithms/04_dynamic_programming/04_subset_sum/Example.agda}
-    %{dep:03_algorithms/04_dynamic_programming/05_coin_change/Example.agda}
-    %{dep:03_algorithms/04_dynamic_programming/06_edit_distance/Example.agda}
-    %{dep:03_algorithms/05_greedy_algorithms/01_greedy/Example.agda}
-    %{dep:03_algorithms/06_backtracking/01_backtracking/Example.agda}
-    %{dep:04_logic_and_proof/01_induction_principles/01_mathematical_induction/Example.agda}
-    %{dep:04_logic_and_proof/01_induction_principles/02_structural_induction/Example.agda}
-    %{dep:04_logic_and_proof/01_induction_principles/03_well_founded_induction/Example.agda}
-    %{dep:04_logic_and_proof/02_equational_reasoning/01_arithmetic/Example.agda}
-    %{dep:05_mathematics/01_algebra/01_algebra/Example.agda}
-    %{dep:05_mathematics/02_group_theory/01_group_theory/Example.agda}
-    %{dep:05_mathematics/03_linear_algebra/01_linear_algebra/Example.agda}
-    %{dep:05_mathematics/03_linear_algebra/02_matrices/Example.agda}
-    %{dep:05_mathematics/04_analysis/01_analysis/Example.agda}
-    %{dep:05_mathematics/05_topology/01_topology/Example.agda}
-    %{dep:05_mathematics/06_category_theory/01_category_theory/Example.agda}
-    %{dep:05_mathematics/07_game_theory/01_game_theory/Example.agda}
-    %{dep:06_languages_and_automata/01_regular_languages/01_regular_expressions/Example.agda}
-    %{dep:06_languages_and_automata/02_context_free_languages/01_pushdown_automata/Example.agda}
-    %{dep:06_languages_and_automata/03_machines/01_turing_machines/Example.agda}
-    %{dep:06_languages_and_automata/03_machines/02_virtual_machine/Example.agda}
-    %{dep:06_languages_and_automata/04_cellular_automata/01_cellular_automata/Example.agda}
-    %{dep:06_languages_and_automata/05_parsing/01_parser_combinators/Example.agda}
-    %{dep:06_languages_and_automata/05_parsing/02_monadic_parser_combinators/Example.agda}
-    %{dep:06_languages_and_automata/05_parsing/03_json_parser/Example.agda}
-    %{dep:07_type_theory_and_lambda_calculus/01_lambda_calculi/01_lambda_calculus/Example.agda}
-    %{dep:07_type_theory_and_lambda_calculus/01_lambda_calculi/02_typed_lambda_calculus/Example.agda}
-    %{dep:07_type_theory_and_lambda_calculus/02_combinatory_logic/01_combinators/Example.agda}
-    %{dep:07_type_theory_and_lambda_calculus/03_type_systems/01_type_theory/Example.agda}
-    %{dep:07_type_theory_and_lambda_calculus/03_type_systems/02_hindley_milner/Example.agda}
-    %{dep:07_type_theory_and_lambda_calculus/04_effects/01_monads/Example.agda}
-    %{dep:08_semantics_and_compilers/01_semantics/01_evaluator/Example.agda}
-    %{dep:08_semantics_and_compilers/01_semantics/02_denotational_semantics/Example.agda}
-    %{dep:08_semantics_and_compilers/02_compilers/01_compiler/Example.agda}
-    %{dep:08_semantics_and_compilers/02_compilers/02_c_compiler/Example.agda}
-    %{dep:08_semantics_and_compilers/03_interpreters/01_js_interpreter/Example.agda}
-    %{dep:09_cubical_and_hott/01_homotopy_type_theory/01_hott/Example.agda}
-    %{dep:09_cubical_and_hott/02_cubical_agda/01_cubical/Example.agda}
-    %{dep:09_cubical_and_hott/03_algebraic_topology/01_algebraic_topology/Example.agda}
-    %{dep:10_cryptography/01_ciphers_and_checksums/01_cryptography/Example.agda}
-    %{dep:11_effects_and_io/01_io_models/01_file_operations/Example.agda}
-    %{dep:11_effects_and_io/01_io_models/02_stdio_operations/Example.agda}
-    %{dep:11_effects_and_io/01_io_models/03_network_operations/Example.agda}
-    %{dep:11_effects_and_io/01_io_models/04_process_operations/Example.agda}
-    %{dep:12_concurrency_and_resources/01_atomic_operations/01_atomic_registers/Example.agda}
-    %{dep:12_concurrency_and_resources/02_permissions/01_permission_calculus/Example.agda}
-    %{dep:13_machine_learning/01_regression/01_linear_regression/Example.agda}
-    %{dep:13_machine_learning/02_classification/01_logistic_regression/Example.agda}
-    %{dep:13_machine_learning/02_classification/02_random_forest/Example.agda}
-    %{dep:13_machine_learning/02_classification/03_support_vector_machine/Example.agda}
-    %{dep:13_machine_learning/02_classification/04_k_nearest_neighbours/Example.agda}
-    %{dep:13_machine_learning/03_neural_networks/01_neural_networks/Example.agda}
-    %{dep:13_machine_learning/03_neural_networks/02_transformer/Example.agda}
-    %{dep:14_solvers_and_optimization/01_satisfiability/01_sat_solver/Example.agda}
-    %{dep:14_solvers_and_optimization/01_satisfiability/02_smt_solver/Example.agda}
-    %{dep:14_solvers_and_optimization/02_optimization/01_linear_programming/Example.agda}
-    %{dep:14_solvers_and_optimization/02_optimization/02_assignment_problem/Example.agda}
-    %{dep:blank/Example.agda}))))
+    %{dep:01_foundations/abstraction_and_rewriting.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:01_foundations/datatypes_and_functions.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:01_foundations/equality_and_induction.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:01_foundations/implicit_arguments_and_vectors.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:01_foundations/mixfix_operators.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:01_foundations/records_and_modules.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:01_foundations/universes_and_sigma.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:01_foundations/words.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/arrays.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/balanced_trees.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/binary_trees.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/linked_lists.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/red_black_trees.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/search_trees.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/stacks_queues.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/tensors.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/tries.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/vector_laws.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/backtracking.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/binary_search.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/coin_change.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/divide_and_conquer.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/dynamic_programming.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/edit_distance.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/greedy.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/knapsack.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/longest_increasing_subsequence.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/sorting.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:03_algorithms/subset_sum.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:04_logic_and_proof/arithmetic.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:04_logic_and_proof/mathematical_induction.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:04_logic_and_proof/structural_induction.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:04_logic_and_proof/well_founded_induction.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/algebra.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/analysis.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/category_theory.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/game_theory.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/group_theory.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/linear_algebra.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/matrices.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/topology.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/cellular_automata.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/json_parser.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/monadic_parser_combinators.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/parser_combinators.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/pushdown_automata.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/regular_expressions.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/turing_machines.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/virtual_machine.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:07_type_theory_and_lambda_calculus/combinators.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:07_type_theory_and_lambda_calculus/hindley_milner.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:07_type_theory_and_lambda_calculus/lambda_calculus.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:07_type_theory_and_lambda_calculus/monads.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:07_type_theory_and_lambda_calculus/type_theory.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:07_type_theory_and_lambda_calculus/typed_lambda_calculus.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/c_compiler.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/compiler.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/denotational_semantics.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/evaluator.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/js_interpreter.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:09_cubical_and_hott/algebraic_topology.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:09_cubical_and_hott/cubical.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:09_cubical_and_hott/hott.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:10_cryptography/cryptography.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:11_effects_and_io/file_operations.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:11_effects_and_io/network_operations.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:11_effects_and_io/process_operations.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:11_effects_and_io/stdio_operations.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:12_concurrency_and_resources/atomic_registers.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:12_concurrency_and_resources/permission_calculus.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:13_machine_learning/k_nearest_neighbours.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:13_machine_learning/linear_regression.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:13_machine_learning/logistic_regression.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:13_machine_learning/neural_networks.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:13_machine_learning/random_forest.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:13_machine_learning/support_vector_machine.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:13_machine_learning/transformer.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:14_solvers_and_optimization/assignment_problem.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:14_solvers_and_optimization/linear_programming.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:14_solvers_and_optimization/sat_solver.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:14_solvers_and_optimization/smt_solver.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:blank.agda}))))
 
 ; The opening module keeps one deliberate index mistake, and the browser test
 ; expects this diagnostic.
@@ -116,7 +1007,7 @@
     1000000
     --diagnostics
     compact
-    %{dep:01_foundations/01_agda_basics/01_vectors/Example.agda}))))
+    %{dep:01_foundations/vectors.agda}))))
 
 (rule
  (alias runtest)

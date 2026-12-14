@@ -1,6 +1,7 @@
 import "../playground.css";
 import { connectChecker, type NavigationReply, type NavigationRequest } from "./checker";
 import { renderDiagnostics } from "./diagnostics_view";
+import { documentFile } from "./document_file";
 import { createAgdaEditor } from "./editor";
 import { examples, initial, type Example } from "./examples";
 import { connectExamplesMenu } from "./examples_menu";
@@ -118,8 +119,11 @@ narrow.addEventListener("change", placeReadout);
 
 // The worker and its Wasm assets sit beside the playground page.
 const workerUrl = new URL("backend/worker.js", document.baseURI);
+const documentKind = element(".document-kind");
+documentKind.textContent = documentFile(model.getValue());
 const checker = connectChecker(new Worker(workerUrl), model, (state) => {
   readout(state);
+  if (state.kind === "checked") documentKind.textContent = state.file;
   outline.update(state);
   if (state.kind !== "checking") {
     editor.showMarkers(state.kind === "checked" ? state.diagnostics : []);

@@ -1,5 +1,6 @@
-// The curated modules of the examples menu, with their sources. The layout
-// of `examples/` orders and numbers them; see `example_catalog.ts`.
+// The curated modules of the examples menu, with their sources. The files
+// under `examples/` and their labels order and number them; see
+// `example_catalog.ts`.
 
 import { catalogOf, type ExampleEntry } from "./example_catalog";
 import { initialExample } from "./example_labels";
@@ -11,7 +12,7 @@ const prefix = "../examples/";
 /** Every example module, keyed by its path relative to `examples/`. */
 export const sources: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(
-    import.meta.glob<string>("../examples/**/Example.agda", {
+    import.meta.glob<string>("../examples/**/*.agda", {
       query: "?raw",
       import: "default",
       eager: true,

@@ -1,3 +1,5 @@
+import { documentFile } from "./document_file";
+
 export type Diagnostic = {
   message: string;
   severity: number;
@@ -15,7 +17,13 @@ export type DocumentSymbol = {
 
 export type CheckState =
   | { kind: "checking" }
-  | { kind: "checked"; diagnostics: readonly Diagnostic[]; symbols: readonly DocumentSymbol[] }
+  | {
+      kind: "checked";
+      /** The file the document was checked as, named after its module. */
+      file: string;
+      diagnostics: readonly Diagnostic[];
+      symbols: readonly DocumentSymbol[];
+    }
   | { kind: "failed"; message: string };
 
 /** A position as the language server counts it: zero-based UTF-16 units. */
@@ -36,11 +44,19 @@ export type NavigationReply = { available: boolean; result: unknown };
 type WorkerReply =
   | { kind: "ready" }
   | { kind: "navigation"; id: number; available: boolean; result: unknown }
-  | { kind: "checked"; version: number; diagnostics: Diagnostic[]; symbols: DocumentSymbol[] }
+  | {
+      kind: "checked";
+      version: number;
+      file: string;
+      diagnostics: Diagnostic[];
+      symbols: DocumentSymbol[];
+    }
   | { kind: "rejected"; version: number; message: string }
   | { kind: "unavailable"; message: string };
 
 type Document = {
+  /** The editor's name for the document. The worker reports locations in it. */
+  readonly uri: { toString(): string };
   getVersionId(): number;
   getValue(): string;
 };
@@ -73,7 +89,13 @@ export function connectChecker(
     lastSent = version;
     inFlight = version;
     render({ kind: "checking" });
-    worker.postMessage({ version, text: source.getValue() });
+    const text = source.getValue();
+    worker.postMessage({
+      version,
+      text,
+      file: documentFile(text),
+      editorUri: source.uri.toString(),
+    });
   }
 
   function unavailable(message: string) {
@@ -108,7 +130,12 @@ export function connectChecker(
     if (data.version === source.getVersionId()) {
       render(
         data.kind === "checked"
-          ? { kind: "checked", diagnostics: data.diagnostics, symbols: data.symbols }
+          ? {
+              kind: "checked",
+              file: data.file,
+              diagnostics: data.diagnostics,
+              symbols: data.symbols,
+            }
           : { kind: "failed", message: data.message },
       );
     }

@@ -42,7 +42,7 @@ export function connectExamplesMenu(
     button.dataset.example = example.id;
     const number = document.createElement("span");
     number.className = "example-number";
-    number.textContent = example.number;
+    number.textContent = `${example.number}.`;
     const title = document.createElement("span");
     title.className = "example-title";
     title.id = `example-title-${example.id}`;
@@ -56,13 +56,13 @@ export function connectExamplesMenu(
     if (example.number) title.prepend(number, " ");
     button.append(title, description);
     button.addEventListener("click", () => pick(example));
-    const { group, section } = example;
+    const { group } = example;
     const terms = [
-      example.number,
+      example.number && `${example.number}.`,
       example.title,
       example.description,
-      group && `${group.number} ${group.name}`,
-      section && `${section.number} ${section.name}`,
+      group && `${group.number}. ${group.name}`,
+      example.topic,
       example.id,
     ]
       .join(" ")
@@ -100,25 +100,24 @@ export function connectExamplesMenu(
   let fieldName: string | undefined;
   let topicName: string | undefined;
   for (const { example, button } of entries) {
-    const { group, section } = example;
+    const { group, topic: topicLabel } = example;
     if (!field || group?.number !== fieldName) {
       fieldName = group?.number;
       field = container(
         "section",
         "example-group",
-        group && heading("h3", "example-group-heading", `${group.number} ${group.name}`),
+        group && heading("h3", "example-group-heading", `${group.number}. ${group.name}`),
       );
       fields.push(field.element);
       topic = undefined;
       topicName = undefined;
     }
-    if (section && section.number !== topicName) {
-      topicName = section.number;
-      topic = container(
-        "div",
-        "example-topic",
-        heading("h4", "example-topic-heading", `${section.number} ${section.name}`),
-      );
+    if (topicLabel !== topicName) {
+      topicName = topicLabel;
+      topic = undefined;
+    }
+    if (topicLabel && !topic) {
+      topic = container("div", "example-topic", heading("h4", "example-topic-heading", topicLabel));
       topic.element.setAttribute("role", "group");
       field.element.append(topic.element);
     }

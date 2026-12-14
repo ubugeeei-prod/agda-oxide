@@ -69,31 +69,40 @@ stone frame.
 
 The page opens on a module about length-indexed vectors with one deliberate
 index mistake, so the first check shows a diagnostic. The examples menu holds
-that module, the complete examples, and a blank module. They are numbered and
-classified in two levels, a field such as 3 Algorithms and a topic within it
-such as 3.4 Dynamic programming, from the foundations to Cubical Agda,
-homotopy type theory, and cryptography. A filter narrows the list by number,
-title, description, field, or topic. The arrow keys, Home, and End move
-between the shown examples, and Enter in the filter opens the first.
+that module, the complete examples, and a blank module, grouped into numbered
+fields such as "03. Algorithms". Examples are numbered from 01 within their
+field, as in "03. Red–black trees", and consecutive examples on one topic,
+such as Dynamic programming, share a subheading. A filter narrows the list by
+number, title, description, field, or topic. The arrow keys, Home, and End
+move between the shown examples, and Enter in the filter opens the first.
 
-Each example is one module named `Example` after the playground document, in
-`examples/NN_field/NN_topic/NN_id/Example.agda`. The two-digit numbers count
-from 01 within each directory, so the directory order is the menu order and
-gives each example its dotted number, such as 2.3.3 for
-`02_data_structures/03_search_structures/03_red_black_trees`. The blank module
-is `examples/blank/Example.agda` and closes the list. The modules use only
-Agda's builtin and primitive modules, because the worker has no library.
-[`example_labels.ts`](src/example_labels.ts) names the fields, topics, and
-examples by their directory names without the numbers, and names the module
-the page opens on. [The catalog](src/example_catalog.ts) derives the menu from
-the paths and rejects skipped or repeated numbers and unlabelled directories.
-[Its unit test](src/examples_test.ts) checks those invariants, that every
-module and label is in use, and that each module imports builtin names
-explicitly. `dune test` checks every complete example with the native Ag2O and
-compares the opening module's diagnostic with
-[a snapshot](examples/.snap/vectors.diagnostic). The browser test checks each
-one again in the Wasm worker. Each was also checked by the pinned upstream
-Agda 2.8.0 with `--no-libraries`.
+Each example is the module `examples/NN_field/<name>.agda`, named `<name>`
+after its file as Agda requires, in lowercase snake case. Module names cannot
+start with a digit, so the numbers live in the field directories and in
+[`example_labels.ts`](src/example_labels.ts): the directories' two-digit
+numbers order the fields, and within a field examples follow the order of the
+label table, which also gives each one's topic, title, and description, and
+names the module the page opens on. Names are stable when examples are
+renumbered. The blank module is `examples/blank.agda` and closes the list. The
+modules use only Agda's builtin and primitive modules, because the worker has
+no library. [The catalog](src/example_catalog.ts) derives the menu from the
+paths and the labels and rejects misnumbered fields, malformed or repeated
+names, and unlabelled fields or modules. [Its unit test](src/examples_test.ts)
+checks those invariants, that every module and label is in use, that each
+module is named after its file, and that each imports builtin names
+explicitly.
+
+`dune test` checks each complete example with the native Ag2O and the browser
+language server's budget of 1,000,000 checking steps, and compares the opening
+module's diagnostic with [a snapshot](examples/.snap/vectors.diagnostic). The
+browser test checks each one again in the Wasm worker. Each was also checked
+by the pinned upstream Agda 2.8.0 with `--no-libraries`.
+
+The worker checks the document as the file named after its top-level module,
+so `module red_black_trees where` is checked as `red_black_trees.agda` and a
+document without a header as `playground.agda`. The running head and the
+diagnostics show that name, and renaming the module reopens the document under
+the new name. [The naming rule](src/document_file.ts)
 [Examples record](../../.x/decisions/1296_playground_examples.md)
 
 The page loads the handoff's `styles.css` and `playground-refinement.css`,

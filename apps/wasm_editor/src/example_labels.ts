@@ -1,13 +1,14 @@
-// The names the examples menu shows. The directory layout under
-// `examples/` gives the order and the numbers; these tables give the words.
-// Fields, topics, and examples are keyed by their directory names without the
-// number, so renumbering a directory does not touch this file.
+// The names the examples menu shows. The directories under `examples/`
+// number the fields; each example is the module `examples/NN_field/<id>.agda`.
+// Within a field, examples appear in the order of this table, numbered from
+// 01, and consecutive examples that share a topic share a subheading.
 
-export type Label = { title: string; description: string };
+export type Label = { topic?: string; title: string; description: string };
 
 /** The example the page opens on. It keeps one deliberate mistake. */
 export const initialExample = "vectors";
 
+/** Fields by their directory names without the number. */
 export const fieldNames: Readonly<Record<string, string>> = {
   foundations: "Foundations",
   data_structures: "Data structures",
@@ -25,447 +26,483 @@ export const fieldNames: Readonly<Record<string, string>> = {
   solvers_and_optimization: "Solvers and optimization",
 };
 
-export const topicNames: Readonly<Record<string, string>> = {
-  agda_basics: "Agda basics",
-  sequences: "Sequences",
-  trees: "Trees",
-  search_structures: "Search structures",
-  sorting: "Sorting",
-  searching: "Searching",
-  divide_and_conquer: "Divide and conquer",
-  dynamic_programming: "Dynamic programming",
-  greedy_algorithms: "Greedy algorithms",
-  backtracking: "Backtracking",
-  induction_principles: "Induction principles",
-  equational_reasoning: "Equational reasoning",
-  algebra: "Algebra",
-  group_theory: "Group theory",
-  linear_algebra: "Linear algebra",
-  analysis: "Analysis",
-  topology: "Topology",
-  category_theory: "Category theory",
-  game_theory: "Game theory",
-  regular_languages: "Regular languages",
-  context_free_languages: "Context-free languages",
-  machines: "Machines",
-  cellular_automata: "Cellular automata",
-  parsing: "Parsing",
-  lambda_calculi: "λ-calculi",
-  combinatory_logic: "Combinatory logic",
-  type_systems: "Type systems",
-  effects: "Effects",
-  semantics: "Semantics",
-  compilers: "Compilers",
-  interpreters: "Interpreters",
-  homotopy_type_theory: "Homotopy type theory",
-  cubical_agda: "Cubical Agda",
-  algebraic_topology: "Algebraic topology",
-  ciphers_and_checksums: "Ciphers and checksums",
-  io_models: "I/O models",
-  atomic_operations: "Atomic operations",
-  permissions: "Permissions",
-  step_by_step: "Step by step",
-  regression: "Regression",
-  classification: "Classification",
-  neural_networks: "Neural networks",
-  satisfiability: "Satisfiability",
-  optimization: "Optimization",
-};
-
+/** Examples by their module names, in menu order within each field. */
 export const exampleLabels: Readonly<Record<string, Label>> = {
   vectors: {
+    topic: "Agda basics",
     title: "Vectors and their lengths",
     description: "A list whose length is part of its type.",
   },
-  vector_laws: {
-    title: "Map and zip on vectors",
-    description:
-      "Vectors as a functor, an applicative and a foldable structure, with every law proved.",
-  },
-  linked_lists: {
-    title: "Linked lists",
-    description:
-      "A list library: append, reverse, maps, folds, filters, splitting and membership, with their laws.",
-  },
-  arrays: {
-    title: "Arrays with safe indices",
-    description:
-      "Fin-indexed arrays with reads, writes, swaps and tabulation, and the laws that relate them.",
-  },
-  stacks_queues: {
-    title: "Stacks, queues and deques",
-    description:
-      "A stack, a two-list queue with a proved amortized bound, and a deque, each against a list model.",
-  },
-  tensors: {
-    title: "Shape-indexed tensors",
-    description:
-      "Tensors indexed by their shape, with entrywise laws, transposition, traces and reshaping both ways.",
-  },
-  binary_trees: {
-    title: "Binary trees",
-    description: "Folds, mirroring, traversals and the size–height bounds of binary trees.",
-  },
-  tries: {
-    title: "Binary tries",
-    description:
-      "A dictionary keyed by bit strings, with insertion, deletion and the full set of map laws.",
-  },
-  search_trees: {
-    title: "Binary search trees",
-    description: "Search trees ordered by their type, with insertion and deletion proved correct.",
-  },
-  balanced_trees: {
-    title: "AVL trees",
-    description:
-      "Trees balanced and ordered by their type, with insertion and deletion proved against sorted lists.",
-  },
-  red_black_trees: {
-    title: "Red-black trees",
-    description:
-      "Okasaki insertion and Kahrs deletion, typed by colour, black height and key bounds, proved correct.",
-  },
   words: {
+    topic: "Agda basics",
     title: "Machine words",
     description: "64-bit machine words and the naturals they encode.",
   },
-  sorting: {
-    title: "Sorting algorithms",
-    description:
-      "Insertion sort, merge sort and quicksort, each proved to return the unique sorted permutation of its input.",
-  },
-  binary_search: {
-    title: "Binary search",
-    description:
-      "Exact search and the insertion point on a sorted array, with complete specifications.",
-  },
-  divide_and_conquer: {
-    title: "Divide and conquer",
-    description:
-      "Exponentiation by squaring and even–odd polynomial evaluation, each equal to its naive specification.",
-  },
-  dynamic_programming: {
-    title: "Dynamic programming",
-    description:
-      "Fibonacci, Pascal's triangle and longest common subsequence, each table proved equal to its recurrence.",
-  },
-  longest_increasing_subsequence: {
-    title: "Longest increasing subsequence",
-    description:
-      "A quadratic dynamic program, proved to return an increasing subsequence of optimal length.",
-  },
-  greedy: {
-    title: "Greedy algorithms",
-    description:
-      "Change-making for coins 1, 2 and 5 and interval scheduling, each proved feasible and optimal.",
-  },
-  backtracking: {
-    title: "Backtracking search",
-    description: "Subset sum and the n-queens puzzle, each search proved sound and complete.",
-  },
-  mathematical_induction: {
-    title: "Mathematical induction",
-    description:
-      "The induction principle of the naturals, with sums, divisibility, Bernoulli's inequality, strong induction and well-ordering.",
-  },
-  structural_induction: {
-    title: "Structural induction",
-    description:
-      "Induction that follows the constructors of lists, binary trees, rose trees and expression trees.",
-  },
-  well_founded_induction: {
-    title: "Well-founded induction",
-    description:
-      "Accessibility for any relation, lexicographic orders, and Euclid's algorithm and Ackermann's function by well-founded recursion.",
-  },
-  arithmetic: {
-    title: "Arithmetic by equational reasoning",
-    description:
-      "The commutative semiring and total order of the naturals, proved with reasoning chains.",
-  },
-  algebra: {
-    title: "Monoids, semirings and rings",
-    description:
-      "Algebraic structures as records, their derived laws, and lists as the free monoid.",
-  },
-  group_theory: {
-    title: "Groups, subgroups and morphisms",
-    description: "Group laws, subgroups and cosets, and homomorphisms with their kernels, on ℤ/4.",
-  },
-  linear_algebra: {
-    title: "Linear algebra",
-    description:
-      "Vectors over a commutative semiring, the dot product, and linear maps given by matrices.",
-  },
-  matrices: {
-    title: "Matrices over a semiring",
-    description:
-      "Matrix multiplication is associative, unital and distributive, and transposition reverses it.",
-  },
-  analysis: {
-    title: "Sequences, limits and sums",
-    description:
-      "Limits over the naturals, plateaus of bounded monotone sequences, and discrete calculus.",
-  },
-  topology: {
-    title: "Topological spaces",
-    description:
-      "Open sets, continuity, closed sets, subspaces, products and the Sierpiński space.",
-  },
-  category_theory: {
-    title: "Categories and functors",
-    description:
-      "Categories, functors and natural transformations, the category of types, and Yoneda.",
-  },
-  game_theory: {
-    title: "Games and equilibria",
-    description:
-      "A solved subtraction game, the prisoner's dilemma, and the minimax theorem for game trees.",
-  },
-  regular_expressions: {
-    title: "Regular expression derivatives",
-    description:
-      "Brzozowski's matcher, proved sound and complete for the language of an expression.",
-  },
-  pushdown_automata: {
-    title: "Pushdown and finite automata",
-    description:
-      "Deterministic pushdown and finite automata, with closure under intersection with regular languages.",
-  },
-  turing_machines: {
-    title: "Turing machines",
-    description:
-      "A tape, a step function, and unary and binary incrementers proved correct for all inputs.",
-  },
-  virtual_machine: {
-    title: "A register machine",
-    description:
-      "A four-register machine whose step function matches its step relation, with a multiplication program verified for all inputs.",
-  },
-  cellular_automata: {
-    title: "Cellular automata",
-    description:
-      "Wolfram's numbering, the linearity and symmetry of rule 90, and conservation of cars under rule 184.",
-  },
-  parser_combinators: {
-    title: "Parser combinators",
-    description:
-      "Applicative parser combinators with ordered choice, proved to read back every printed expression.",
-  },
-  monadic_parser_combinators: {
-    title: "Monadic parser combinators",
-    description:
-      "A parser monad with proved laws, used to read length-prefixed netstrings back exactly.",
-  },
-  json_parser: {
-    title: "A verified JSON parser",
-    description:
-      "A JSON parser and printer proved inverse, so the parser accepts exactly the printed texts.",
-  },
-  lambda_calculus: {
-    title: "Untyped λ-calculus",
-    description: "De Bruijn terms, the substitution lemma, and the Church–Rosser theorem.",
-  },
-  typed_lambda_calculus: {
-    title: "Simply typed λ-calculus",
-    description: "Intrinsically typed terms, normalised by evaluation and proved adequate.",
-  },
-  combinators: {
-    title: "SKI combinators",
-    description:
-      "Bracket abstraction, the translation from λ-terms, and the Church–Rosser theorem for combinatory logic.",
-  },
-  type_theory: {
-    title: "A type checker with type safety",
-    description:
-      "Type inference for an annotated λ-calculus with products and sums, and proofs of type safety.",
-  },
-  hindley_milner: {
-    title: "Hindley–Milner inference",
-    description:
-      "First-order unification proved most general, and sound let-polymorphic inference.",
-  },
-  monads: {
-    title: "Monads and transformers",
-    description: "Monads with their laws, transformers, and a small interpreter.",
-  },
-  evaluator: {
-    title: "A typed evaluator",
-    description: "Typed terms evaluated to the values their types promise.",
-  },
-  denotational_semantics: {
-    title: "Three semantics that agree",
-    description:
-      "A small imperative language whose denotation, big-step and small-step semantics are proved to agree.",
-  },
-  compiler: {
-    title: "A verified optimising compiler",
-    description:
-      "A typed language with let and conditionals, compiled to a typed stack machine and optimised, with both passes proved correct.",
-  },
-  c_compiler: {
-    title: "A verified C compiler",
-    description:
-      "A C subset with assignment, if and while, compiled to a jump-based stack machine, with every terminating run proved preserved.",
-  },
-  js_interpreter: {
-    title: "A JavaScript interpreter",
-    description:
-      "A JavaScript subset with heap objects and closures, whose interpreter is proved stable under more fuel and never to shrink the heap.",
-  },
-  hott: {
-    title: "Homotopy type theory",
-    description:
-      "Book HoTT without K: groupoid laws, transport, paths in pairs, equivalences, h-levels and Hedberg's theorem.",
-  },
-  cubical: {
-    title: "Paths in Cubical Agda",
-    description:
-      "Paths as functions on the interval: funExt, path induction, the groupoid laws, univalence and higher inductive types.",
-  },
-  algebraic_topology: {
-    title: "The fundamental group of S¹",
-    description:
-      "The loops of the circle are the integers, proved by encode–decode, and the torus is the product of two circles.",
-  },
-  cryptography: {
-    title: "Ciphers and checksums",
-    description:
-      "Stream, Caesar, Feistel and CBC ciphers that invert, a parity check and a rolling hash.",
-  },
-  file_operations: {
-    title: "File operations as effects",
-    description:
-      "A free monad of file commands with a pure handler over a file system and descriptor table, proved to read back what it writes.",
-  },
-  stdio_operations: {
-    title: "Standard input and output",
-    description:
-      "Programs that read and write lines, run by a pure handler over an input stream, with cat, interact and wc proved correct.",
-  },
-  network_operations: {
-    title: "Sockets and a key–value protocol",
-    description:
-      "Clients connect, send and receive over a modelled network of key–value servers, with remote calls and pipelining proved correct.",
-  },
-  process_operations: {
-    title: "Processes: spawn, wait and pipes",
-    description:
-      "Child processes as pure program images in a process table, with spawn, wait, kill and shell pipelines proved correct.",
-  },
-  atomic_registers: {
-    title: "Atomic registers and compare-and-swap",
-    description:
-      "Threads interleave atomic reads, writes and CAS on a shared register, and a CAS counter never loses an increment on any schedule.",
-  },
-  permission_calculus: {
-    title: "Fractional permissions and the frame rule",
-    description:
-      "Heap cells owned in fractions, with split and join laws, soundness, the frame rule, and commuting of separately owned commands.",
-  },
-  data_and_functions: {
+  datatypes_and_functions: {
+    topic: "Step by step",
     title: "Lesson 1: data types and functions",
     description:
       "Declare data types and define functions on them by pattern matching and recursion.",
   },
   implicit_arguments_and_vectors: {
+    topic: "Step by step",
     title: "Lesson 2: implicit arguments and vectors",
     description: "Pass types implicitly, and let a vector's type carry its length.",
   },
   equality_and_induction: {
+    topic: "Step by step",
     title: "Lesson 3: equality and induction",
     description: "Prove equations by computation, congruence and induction.",
   },
   records_and_modules: {
+    topic: "Step by step",
     title: "Lesson 4: records and modules",
     description: "Group fields in records, and write modules that take parameters.",
   },
-  with_and_rewrite: {
+  abstraction_and_rewriting: {
+    topic: "Step by step",
     title: "Lesson 5: with and rewrite",
     description: "Match on intermediate values with with, and change goals with rewrite.",
   },
   mixfix_operators: {
+    topic: "Step by step",
     title: "Lesson 6: mixfix operators",
     description:
       "Declare prefix, infix, postfix and mixfix operators with precedence and associativity.",
   },
   universes_and_sigma: {
+    topic: "Step by step",
     title: "Lesson 7: universes and dependent pairs",
     description: "Universe levels, type families computed by recursion, and Σ types as existence.",
   },
-  linear_regression: {
-    title: "Least-squares linear regression",
+  vector_laws: {
+    topic: "Sequences",
+    title: "Map and zip on vectors",
     description:
-      "A closed-form line fit whose coefficients satisfy the normal equations for every data set.",
+      "Vectors as a functor, an applicative and a foldable structure, with every law proved.",
   },
-  logistic_regression: {
-    title: "Logistic regression",
+  linked_lists: {
+    topic: "Sequences",
+    title: "Linked lists",
     description:
-      "A sigmoid classifier trained by gradient descent, with the exact effect of one step on a score proved.",
+      "A list library: append, reverse, maps, folds, filters, splitting and membership, with their laws.",
   },
-  random_forest: {
-    title: "Decision trees and random forests",
+  arrays: {
+    topic: "Sequences",
+    title: "Arrays with safe indices",
     description:
-      "Decision trees with a proved path semantics, stumps chosen optimally, and a forest's majority vote.",
+      "Fin-indexed arrays with reads, writes, swaps and tabulation, and the laws that relate them.",
   },
-  support_vector_machine: {
-    title: "Linear support vector machines",
+  stacks_queues: {
+    topic: "Sequences",
+    title: "Stacks, queues and deques",
     description:
-      "A linear separator with every margin at least 1, zero and minimal hinge loss, and the dual form proved equal to the primal.",
+      "A stack, a two-list queue with a proved amortized bound, and a deque, each against a list model.",
   },
-  k_nearest_neighbours: {
-    title: "k-nearest neighbours",
+  tensors: {
+    topic: "Sequences",
+    title: "Shape-indexed tensors",
     description:
-      "Neighbours chosen by sorting on distance, proved closest, with the answer proved to have the most votes.",
+      "Tensors indexed by their shape, with entrywise laws, transposition, traces and reshaping both ways.",
   },
-  neural_networks: {
-    title: "Neural networks and backpropagation",
-    description:
-      "Dimension-typed layers, the chain rule and backpropagation for linear layers, and a ReLU network that computes exclusive or.",
+  binary_trees: {
+    topic: "Trees",
+    title: "Binary trees",
+    description: "Folds, mirroring, traversals and the size–height bounds of binary trees.",
   },
-  transformer: {
-    title: "Transformer blocks",
+  tries: {
+    topic: "Trees",
+    title: "Binary tries",
     description:
-      "A dimension-typed attention block, proved equivariant under permutations of its tokens.",
+      "A dictionary keyed by bit strings, with insertion, deletion and the full set of map laws.",
   },
-  sat_solver: {
-    title: "A DPLL SAT solver",
-    description:
-      "DPLL with unit propagation, whose satisfiable and unsatisfiable answers carry their proofs.",
+  search_trees: {
+    topic: "Search structures",
+    title: "Binary search trees",
+    description: "Search trees ordered by their type, with insertion and deletion proved correct.",
   },
-  smt_solver: {
-    title: "An SMT solver for equality",
+  balanced_trees: {
+    topic: "Search structures",
+    title: "AVL trees",
     description:
-      "Congruence closure for uninterpreted functions inside a DPLL(T) loop with blocking clauses, with both answers proved.",
+      "Trees balanced and ordered by their type, with insertion and deletion proved against sorted lists.",
   },
-  linear_programming: {
-    title: "Linear programming with certificates",
+  red_black_trees: {
+    topic: "Search structures",
+    title: "Red-black trees",
     description:
-      "A simplex method whose answer is accepted only by a checker proved sound by weak duality.",
+      "Okasaki insertion and Kahrs deletion, typed by colour, black height and key bounds, proved correct.",
   },
-  assignment_problem: {
-    title: "The assignment problem",
+  sorting: {
+    topic: "Sorting",
+    title: "Sorting algorithms",
     description:
-      "The cheapest assignment of workers to jobs, found by enumerating permutations and proved optimal.",
+      "Insertion sort, merge sort and quicksort, each proved to return the unique sorted permutation of its input.",
+  },
+  binary_search: {
+    topic: "Searching",
+    title: "Binary search",
+    description:
+      "Exact search and the insertion point on a sorted array, with complete specifications.",
+  },
+  divide_and_conquer: {
+    topic: "Divide and conquer",
+    title: "Divide and conquer",
+    description:
+      "Exponentiation by squaring and even–odd polynomial evaluation, each equal to its naive specification.",
+  },
+  dynamic_programming: {
+    topic: "Dynamic programming",
+    title: "Dynamic programming",
+    description:
+      "Fibonacci, Pascal's triangle and longest common subsequence, each table proved equal to its recurrence.",
+  },
+  longest_increasing_subsequence: {
+    topic: "Dynamic programming",
+    title: "Longest increasing subsequence",
+    description:
+      "A quadratic dynamic program, proved to return an increasing subsequence of optimal length.",
   },
   knapsack: {
+    topic: "Dynamic programming",
     title: "The 0/1 knapsack problem",
     description:
       "A bottom-up table for the 0/1 knapsack, proved optimal against every choice of items.",
   },
   subset_sum: {
+    topic: "Dynamic programming",
     title: "Subset sum by dynamic programming",
     description: "A table of reachable sums, proved sound and complete, that decides subset sum.",
   },
   coin_change: {
+    topic: "Dynamic programming",
     title: "Making change with fewest coins",
     description:
       "A table of least coin counts, proved optimal for every coin system, compared with the greedy method.",
   },
   edit_distance: {
+    topic: "Dynamic programming",
     title: "Levenshtein distance",
     description:
       "The Wagner–Fischer table, proved equal to the recurrence, with identity and symmetry of the distance.",
+  },
+  greedy: {
+    topic: "Greedy algorithms",
+    title: "Greedy algorithms",
+    description:
+      "Change-making for coins 1, 2 and 5 and interval scheduling, each proved feasible and optimal.",
+  },
+  backtracking: {
+    topic: "Backtracking",
+    title: "Backtracking search",
+    description: "Subset sum and the n-queens puzzle, each search proved sound and complete.",
+  },
+  mathematical_induction: {
+    topic: "Induction principles",
+    title: "Mathematical induction",
+    description:
+      "The induction principle of the naturals, with sums, divisibility, Bernoulli's inequality, strong induction and well-ordering.",
+  },
+  structural_induction: {
+    topic: "Induction principles",
+    title: "Structural induction",
+    description:
+      "Induction that follows the constructors of lists, binary trees, rose trees and expression trees.",
+  },
+  well_founded_induction: {
+    topic: "Induction principles",
+    title: "Well-founded induction",
+    description:
+      "Accessibility for any relation, lexicographic orders, and Euclid's algorithm and Ackermann's function by well-founded recursion.",
+  },
+  arithmetic: {
+    topic: "Equational reasoning",
+    title: "Arithmetic by equational reasoning",
+    description:
+      "The commutative semiring and total order of the naturals, proved with reasoning chains.",
+  },
+  algebra: {
+    topic: "Algebra",
+    title: "Monoids, semirings and rings",
+    description:
+      "Algebraic structures as records, their derived laws, and lists as the free monoid.",
+  },
+  group_theory: {
+    topic: "Group theory",
+    title: "Groups, subgroups and morphisms",
+    description: "Group laws, subgroups and cosets, and homomorphisms with their kernels, on ℤ/4.",
+  },
+  linear_algebra: {
+    topic: "Linear algebra",
+    title: "Linear algebra",
+    description:
+      "Vectors over a commutative semiring, the dot product, and linear maps given by matrices.",
+  },
+  matrices: {
+    topic: "Linear algebra",
+    title: "Matrices over a semiring",
+    description:
+      "Matrix multiplication is associative, unital and distributive, and transposition reverses it.",
+  },
+  analysis: {
+    topic: "Analysis",
+    title: "Sequences, limits and sums",
+    description:
+      "Limits over the naturals, plateaus of bounded monotone sequences, and discrete calculus.",
+  },
+  topology: {
+    topic: "Topology",
+    title: "Topological spaces",
+    description:
+      "Open sets, continuity, closed sets, subspaces, products and the Sierpiński space.",
+  },
+  category_theory: {
+    topic: "Category theory",
+    title: "Categories and functors",
+    description:
+      "Categories, functors and natural transformations, the category of types, and Yoneda.",
+  },
+  game_theory: {
+    topic: "Game theory",
+    title: "Games and equilibria",
+    description:
+      "A solved subtraction game, the prisoner's dilemma, and the minimax theorem for game trees.",
+  },
+  regular_expressions: {
+    topic: "Regular languages",
+    title: "Regular expression derivatives",
+    description:
+      "Brzozowski's matcher, proved sound and complete for the language of an expression.",
+  },
+  pushdown_automata: {
+    topic: "Context-free languages",
+    title: "Pushdown and finite automata",
+    description:
+      "Deterministic pushdown and finite automata, with closure under intersection with regular languages.",
+  },
+  turing_machines: {
+    topic: "Machines",
+    title: "Turing machines",
+    description:
+      "A tape, a step function, and unary and binary incrementers proved correct for all inputs.",
+  },
+  virtual_machine: {
+    topic: "Machines",
+    title: "A register machine",
+    description:
+      "A four-register machine whose step function matches its step relation, with a multiplication program verified for all inputs.",
+  },
+  cellular_automata: {
+    topic: "Cellular automata",
+    title: "Cellular automata",
+    description:
+      "Wolfram's numbering, the linearity and symmetry of rule 90, and conservation of cars under rule 184.",
+  },
+  parser_combinators: {
+    topic: "Parsing",
+    title: "Parser combinators",
+    description:
+      "Applicative parser combinators with ordered choice, proved to read back every printed expression.",
+  },
+  monadic_parser_combinators: {
+    topic: "Parsing",
+    title: "Monadic parser combinators",
+    description:
+      "A parser monad with proved laws, used to read length-prefixed netstrings back exactly.",
+  },
+  json_parser: {
+    topic: "Parsing",
+    title: "A verified JSON parser",
+    description:
+      "A JSON parser and printer proved inverse, so the parser accepts exactly the printed texts.",
+  },
+  lambda_calculus: {
+    topic: "λ-calculi",
+    title: "Untyped λ-calculus",
+    description: "De Bruijn terms, the substitution lemma, and the Church–Rosser theorem.",
+  },
+  typed_lambda_calculus: {
+    topic: "λ-calculi",
+    title: "Simply typed λ-calculus",
+    description: "Intrinsically typed terms, normalised by evaluation and proved adequate.",
+  },
+  combinators: {
+    topic: "Combinatory logic",
+    title: "SKI combinators",
+    description:
+      "Bracket abstraction, the translation from λ-terms, and the Church–Rosser theorem for combinatory logic.",
+  },
+  type_theory: {
+    topic: "Type systems",
+    title: "A type checker with type safety",
+    description:
+      "Type inference for an annotated λ-calculus with products and sums, and proofs of type safety.",
+  },
+  hindley_milner: {
+    topic: "Type systems",
+    title: "Hindley–Milner inference",
+    description:
+      "First-order unification proved most general, and sound let-polymorphic inference.",
+  },
+  monads: {
+    topic: "Effects",
+    title: "Monads and transformers",
+    description: "Monads with their laws, transformers, and a small interpreter.",
+  },
+  evaluator: {
+    topic: "Semantics",
+    title: "A typed evaluator",
+    description: "Typed terms evaluated to the values their types promise.",
+  },
+  denotational_semantics: {
+    topic: "Semantics",
+    title: "Three semantics that agree",
+    description:
+      "A small imperative language whose denotation, big-step and small-step semantics are proved to agree.",
+  },
+  compiler: {
+    topic: "Compilers",
+    title: "A verified optimising compiler",
+    description:
+      "A typed language with let and conditionals, compiled to a typed stack machine and optimised, with both passes proved correct.",
+  },
+  c_compiler: {
+    topic: "Compilers",
+    title: "A verified C compiler",
+    description:
+      "A C subset with assignment, if and while, compiled to a jump-based stack machine, with every terminating run proved preserved.",
+  },
+  js_interpreter: {
+    topic: "Interpreters",
+    title: "A JavaScript interpreter",
+    description:
+      "A JavaScript subset with heap objects and closures, whose interpreter is proved stable under more fuel and never to shrink the heap.",
+  },
+  hott: {
+    topic: "Homotopy type theory",
+    title: "Homotopy type theory",
+    description:
+      "Book HoTT without K: groupoid laws, transport, paths in pairs, equivalences, h-levels and Hedberg's theorem.",
+  },
+  cubical: {
+    topic: "Cubical Agda",
+    title: "Paths in Cubical Agda",
+    description:
+      "Paths as functions on the interval: funExt, path induction, the groupoid laws, univalence and higher inductive types.",
+  },
+  algebraic_topology: {
+    topic: "Algebraic topology",
+    title: "The fundamental group of S¹",
+    description:
+      "The loops of the circle are the integers, proved by encode–decode, and the torus is the product of two circles.",
+  },
+  cryptography: {
+    topic: "Ciphers and checksums",
+    title: "Ciphers and checksums",
+    description:
+      "Stream, Caesar, Feistel and CBC ciphers that invert, a parity check and a rolling hash.",
+  },
+  file_operations: {
+    topic: "I/O models",
+    title: "File operations as effects",
+    description:
+      "A free monad of file commands with a pure handler over a file system and descriptor table, proved to read back what it writes.",
+  },
+  stdio_operations: {
+    topic: "I/O models",
+    title: "Standard input and output",
+    description:
+      "Programs that read and write lines, run by a pure handler over an input stream, with cat, interact and wc proved correct.",
+  },
+  network_operations: {
+    topic: "I/O models",
+    title: "Sockets and a key–value protocol",
+    description:
+      "Clients connect, send and receive over a modelled network of key–value servers, with remote calls and pipelining proved correct.",
+  },
+  process_operations: {
+    topic: "I/O models",
+    title: "Processes: spawn, wait and pipes",
+    description:
+      "Child processes as pure program images in a process table, with spawn, wait, kill and shell pipelines proved correct.",
+  },
+  atomic_registers: {
+    topic: "Atomic operations",
+    title: "Atomic registers and compare-and-swap",
+    description:
+      "Threads interleave atomic reads, writes and CAS on a shared register, and a CAS counter never loses an increment on any schedule.",
+  },
+  permission_calculus: {
+    topic: "Permissions",
+    title: "Fractional permissions and the frame rule",
+    description:
+      "Heap cells owned in fractions, with split and join laws, soundness, the frame rule, and commuting of separately owned commands.",
+  },
+  linear_regression: {
+    topic: "Regression",
+    title: "Least-squares linear regression",
+    description:
+      "A closed-form line fit whose coefficients satisfy the normal equations for every data set.",
+  },
+  logistic_regression: {
+    topic: "Classification",
+    title: "Logistic regression",
+    description:
+      "A sigmoid classifier trained by gradient descent, with the exact effect of one step on a score proved.",
+  },
+  random_forest: {
+    topic: "Classification",
+    title: "Decision trees and random forests",
+    description:
+      "Decision trees with a proved path semantics, stumps chosen optimally, and a forest's majority vote.",
+  },
+  support_vector_machine: {
+    topic: "Classification",
+    title: "Linear support vector machines",
+    description:
+      "A linear separator with every margin at least 1, zero and minimal hinge loss, and the dual form proved equal to the primal.",
+  },
+  k_nearest_neighbours: {
+    topic: "Classification",
+    title: "k-nearest neighbours",
+    description:
+      "Neighbours chosen by sorting on distance, proved closest, with the answer proved to have the most votes.",
+  },
+  neural_networks: {
+    topic: "Neural networks",
+    title: "Neural networks and backpropagation",
+    description:
+      "Dimension-typed layers, the chain rule and backpropagation for linear layers, and a ReLU network that computes exclusive or.",
+  },
+  transformer: {
+    topic: "Neural networks",
+    title: "Transformer blocks",
+    description:
+      "A dimension-typed attention block, proved equivariant under permutations of its tokens.",
+  },
+  sat_solver: {
+    topic: "Satisfiability",
+    title: "A DPLL SAT solver",
+    description:
+      "DPLL with unit propagation, whose satisfiable and unsatisfiable answers carry their proofs.",
+  },
+  smt_solver: {
+    topic: "Satisfiability",
+    title: "An SMT solver for equality",
+    description:
+      "Congruence closure for uninterpreted functions inside a DPLL(T) loop with blocking clauses, with both answers proved.",
+  },
+  linear_programming: {
+    topic: "Optimization",
+    title: "Linear programming with certificates",
+    description:
+      "A simplex method whose answer is accepted only by a checker proved sound by weak duality.",
+  },
+  assignment_problem: {
+    topic: "Optimization",
+    title: "The assignment problem",
+    description:
+      "The cheapest assignment of workers to jobs, found by enumerating permutations and proved optimal.",
   },
   blank: {
     title: "Blank module",

@@ -1,31 +1,27 @@
-// The examples menu, derived from the directory layout under `examples/`.
-// An example lives in `NN_field/NN_topic/NN_id/Example.agda`; the numbers
-// give the order and the labels shown in the menu, such as 2.3.3. The blank
-// module lives in `blank/Example.agda` and closes the list without a number.
-// `example_labels.ts` gives the names of the fields, topics, and examples.
+// The examples menu, derived from the files under `examples/`. An example is
+// the module `NN_field/<id>.agda`, named `<id>` after its file. The field
+// directories' two-digit numbers order the fields; within a field, examples
+// follow the order of `exampleLabels` and are numbered from 01. The blank
+// module, `blank.agda`, closes the list without a number.
 
-import { exampleLabels, fieldNames, topicNames, type Label } from "./example_labels";
+import { exampleLabels, fieldNames, type Label } from "./example_labels";
 
 export type ExampleEntry = Label & {
-  /** The directory name without its number. It stays stable when examples are renumbered. */
+  /** The module and file name. It stays stable when examples are renumbered. */
   id: string;
   /** The module's path relative to `examples/`. */
   path: string;
-  /** Dotted position, such as "2.3.3", or the empty string for the blank module. */
+  /** The two-digit position within the field, or the empty string for the blank module. */
   number: string;
-  /** The field and the topic within it, each with its number. */
+  /** The field, with its two-digit number. */
   group?: { number: string; name: string };
-  section?: { number: string; name: string };
 };
 
-const numbered = /^(\d\d)_([a-z0-9]+(?:_[a-z0-9]+)*)$/;
-export const blankPath = "blank/Example.agda";
+export const blankPath = "blank.agda";
 
-function segment(name: string, path: string) {
-  const match = numbered.exec(name);
-  if (!match) throw new Error(`Example directory ${name} in ${path} is not NN_snake_case`);
-  return { position: Number(match[1]), slug: match[2] };
-}
+const fieldDirectory = /^(\d\d)_([a-z0-9]+(?:_[a-z0-9]+)*)$/;
+const moduleFile = /^([a-z][a-z0-9]*(?:_[a-z0-9]+)*)\.agda$/;
+const order = Object.keys(exampleLabels);
 
 function label<T>(table: Readonly<Record<string, T>>, key: string, path: string) {
   const found = table[key];
@@ -33,55 +29,55 @@ function label<T>(table: Readonly<Record<string, T>>, key: string, path: string)
   return found;
 }
 
+const twoDigits = (n: number) => String(n).padStart(2, "0");
+
 /**
- * Orders the example modules by their paths relative to `examples/` and
- * numbers them. A layout whose numbers do not count 01, 02, … within each
- * directory, or that names an unlabelled directory, is rejected.
+ * Orders and numbers the example modules from their paths relative to
+ * `examples/`. A field directory out of sequence, a malformed or repeated
+ * name, or an unlabelled field or module is rejected.
  */
 export function catalogOf(paths: readonly string[]): ExampleEntry[] {
-  const entries: ExampleEntry[] = [];
+  const fields = new Map<string, string[]>();
   let hasBlank = false;
-  // Sorted paths list each directory's children consecutively, so each new
-  // child must take the position after the previous one.
-  const lastChild = new Map<string, { key: string; position: number }>();
-  function place(parent: string, key: string, position: number) {
-    const last = lastChild.get(parent);
-    if (last?.key === key) return;
-    const expected = (last?.position ?? 0) + 1;
-    if (position !== expected) {
-      throw new Error(
-        `Example directory ${key} should be numbered ${String(expected).padStart(2, "0")}`,
-      );
-    }
-    lastChild.set(parent, { key, position });
-  }
-  for (const path of [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+  for (const path of paths) {
     if (path === blankPath) {
       hasBlank = true;
       continue;
     }
     const parts = path.split("/");
-    if (parts.length !== 4 || parts[3] !== "Example.agda") {
-      throw new Error(`Example module ${path} is not NN_field/NN_topic/NN_id/Example.agda`);
+    const file = moduleFile.exec(parts[1] ?? "");
+    if (parts.length !== 2 || !file) {
+      throw new Error(`Example module ${path} is not NN_field/<snake_case>.agda`);
     }
-    const [field, topic, example] = parts.slice(0, 3).map((name) => segment(name, path));
-    const [fieldDir, topicDir, exampleDir] = [1, 2, 3].map((n) => parts.slice(0, n).join("/"));
-    place("", fieldDir, field.position);
-    place(fieldDir, topicDir, topic.position);
-    place(topicDir, exampleDir, example.position);
-    if (entries.some(({ id }) => id === example.slug)) {
-      throw new Error(`Example id ${example.slug} is used twice`);
+    fields.set(parts[0], [...(fields.get(parts[0]) ?? []), file[1]]);
+  }
+
+  const entries: ExampleEntry[] = [];
+  const seen = new Set<string>();
+  const directories = [...fields.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  for (const [index, directory] of directories.entries()) {
+    const field = fieldDirectory.exec(directory);
+    if (!field) throw new Error(`Example field ${directory} is not NN_snake_case`);
+    if (Number(field[1]) !== index + 1) {
+      throw new Error(`Example field ${directory} should be numbered ${twoDigits(index + 1)}`);
     }
-    const fieldNumber = String(field.position);
-    const topicNumber = `${fieldNumber}.${topic.position}`;
-    entries.push({
-      id: example.slug,
-      path,
-      number: `${topicNumber}.${example.position}`,
-      group: { number: fieldNumber, name: label(fieldNames, field.slug, path) },
-      section: { number: topicNumber, name: label(topicNames, topic.slug, path) },
-      ...label(exampleLabels, example.slug, path),
-    });
+    const group = { number: field[1], name: label(fieldNames, field[2], directory) };
+    const ids = fields.get(directory) ?? [];
+    for (const id of ids) {
+      if (seen.has(id)) throw new Error(`Example module ${id} is used twice`);
+      seen.add(id);
+      label(exampleLabels, id, `${directory}/${id}.agda`);
+    }
+    ids.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    for (const [position, id] of ids.entries()) {
+      entries.push({
+        id,
+        path: `${directory}/${id}.agda`,
+        number: twoDigits(position + 1),
+        group,
+        ...exampleLabels[id],
+      });
+    }
   }
   if (hasBlank) {
     entries.push({

@@ -27,7 +27,12 @@ function excerpt(text: string, { start, end }: Diagnostic["range"]) {
   return code;
 }
 
-function entry(diagnostic: Diagnostic, source: Source, jump: (d: Diagnostic) => void) {
+function entry(
+  file: string,
+  diagnostic: Diagnostic,
+  source: Source,
+  jump: (d: Diagnostic) => void,
+) {
   const { start } = diagnostic.range;
   const severity = severityName(diagnostic.severity);
   const span = (className: string, text: string) => {
@@ -42,7 +47,7 @@ function entry(diagnostic: Diagnostic, source: Source, jump: (d: Diagnostic) => 
   button.dataset.severity = severity;
   button.append(
     span("inspector-heading", capitalized(severity)),
-    span("diagnostic-location", `Example.agda:${start.line + 1}:${start.character + 1}`),
+    span("diagnostic-location", `${file}:${start.line + 1}:${start.character + 1}`),
     span("diagnostic-message", diagnostic.message),
     excerpt(source.lineAt(start.line), diagnostic.range),
   );
@@ -65,7 +70,8 @@ export function renderDiagnostics(
   panel.setAttribute("aria-busy", String(state.kind === "checking"));
   if (state.kind === "checking") return;
   const diagnostics = state.kind === "checked" ? state.diagnostics : [];
-  list.replaceChildren(...diagnostics.map((diagnostic) => entry(diagnostic, source, jump)));
+  const file = state.kind === "checked" ? state.file : "";
+  list.replaceChildren(...diagnostics.map((diagnostic) => entry(file, diagnostic, source, jump)));
   list.hidden = diagnostics.length === 0;
   count.textContent = diagnostics.length === 0 ? "" : String(diagnostics.length);
   note.hidden = diagnostics.length !== 0;

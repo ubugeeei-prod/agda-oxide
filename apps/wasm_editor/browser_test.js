@@ -2,14 +2,14 @@ import { devices, expect, test } from "@playwright/test";
 import { readdirSync } from "node:fs";
 import { catalogOf } from "./src/example_catalog.ts";
 
-// The menu as the page derives it from the layout of examples/.
+// The menu as the page derives it from the files under examples/.
 const catalog = catalogOf(
   readdirSync(new URL("examples/", import.meta.url), { recursive: true })
     .map((path) => path.split("\\").join("/"))
-    .filter((path) => path.endsWith("/Example.agda")),
+    .filter((path) => path.endsWith(".agda")),
 );
 const correct = catalog.filter(({ id }) => id !== "vectors");
-const name = ({ number, title }) => (number ? `${number} ${title}` : title);
+const name = ({ number, title }) => (number ? `${number}. ${title}` : title);
 
 // Open the Info hover and wait for its content. Monaco can drop a hover that
 // is opening while the page moves; ask again, within a bounded time.
@@ -171,7 +171,7 @@ test.describe("phone editing", () => {
     await expect(page.locator("#cursor-position")).toContainText("Ln 8,");
     const back = page.getByRole("button", { name: "Back to previous location" });
     await back.tap();
-    await expect(page.locator(".view-lines")).toContainText("module Example where");
+    await expect(page.locator(".view-lines")).toContainText("module vectors where");
     await expect(page.locator("#cursor-position")).toHaveText("Ln 3, Col 37");
   });
 });
@@ -241,13 +241,13 @@ test("filters the examples and moves between matches with the keyboard", async (
   const panel = page.getByRole("complementary", { name: "Examples" });
   const filter = panel.getByRole("searchbox", { name: "Filter examples" });
   const matching = (word) =>
-    catalog.filter(({ id, number, title, description, group, section }) =>
+    catalog.filter(({ id, number, title, description, group, topic }) =>
       [
-        number,
+        number && `${number}.`,
         title,
         description,
-        group && `${group.number} ${group.name}`,
-        section && `${section.number} ${section.name}`,
+        group && `${group.number}. ${group.name}`,
+        topic,
         id,
       ]
         .join(" ")
@@ -280,21 +280,22 @@ test("filters the examples and moves between matches with the keyboard", async (
   const topic = matching("dynamic programming");
   expect(topic.length).toBeGreaterThan(1);
   await expect(shown).toHaveText(topic.map(text));
-  const unique = (names) => [...new Set(names)];
+  // A heading shows for each run of matches in one field or topic.
+  const runs = (key) =>
+    topic.map(key).filter((value, index, all) => value !== undefined && value !== all[index - 1]);
   await expect(panel.getByRole("heading", { level: 3 })).toHaveText(
-    unique(topic.map(({ group }) => `${group.number} ${group.name}`)),
+    runs(({ group }) => `${group.number}. ${group.name}`),
   );
   await expect(panel.getByRole("heading", { level: 4 })).toHaveText(
-    unique(topic.map(({ section }) => `${section.number} ${section.name}`)),
+    runs(({ group, topic }) => topic && `${group.number}. ${topic}`).map((run) => run.slice(4)),
   );
-  expect(topic.map(({ section }) => section.name)).toContain("Dynamic programming");
+  expect(topic.map(({ topic }) => topic)).toContain("Dynamic programming");
 
-  // So do the numbers that the menu shows.
-  await filter.fill("2.3.");
-  const numbered = matching("2.3.");
-  expect(numbered.map(({ number }) => number)).toEqual(
-    numbered.map((_, index) => `2.3.${index + 1}`),
-  );
+  // So do the numbers that the menu shows, such as a field's "03.".
+  await filter.fill("03.");
+  const numbered = matching("03.");
+  expect(numbered.some(({ number }) => number === "03")).toBe(true);
+  expect(numbered.some(({ group }) => group.number === "03")).toBe(true);
   await expect(shown).toHaveText(numbered.map(text));
 
   await filter.fill("no such topic");

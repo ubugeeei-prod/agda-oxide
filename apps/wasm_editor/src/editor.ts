@@ -36,7 +36,11 @@ export function createAgdaEditor(
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrow = window.matchMedia("(max-width: 820px)");
-  const model = monaco.editor.createModel(source, "agda", monaco.Uri.parse("file:///Example.agda"));
+  const model = monaco.editor.createModel(
+    source,
+    "agda",
+    monaco.Uri.parse("inmemory://playground/document.agda"),
+  );
   const navigation = connectDocumentNavigation(model, navigate);
   const editor = monaco.editor.create(container, {
     model,

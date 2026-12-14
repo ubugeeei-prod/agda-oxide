@@ -1,4 +1,8 @@
-const uri = "file:///Example.agda";
+// The checker sees the document as the file named after its module, as Agda
+// requires; the page names the file and its own URI for the document. Replies
+// report locations in the page's URI.
+let uri;
+let editorUri;
 let receive;
 let opened = false;
 // The revision the server last checked, which its navigation index covers.
@@ -8,13 +12,26 @@ function rpc(method, params, id) {
   return JSON.parse(receive(JSON.stringify({ jsonrpc: "2.0", id, method, params })));
 }
 
+// Locations in the checked file, renamed to the page's URI for the document.
+function forEditor(result) {
+  if (uri === undefined || editorUri === undefined) return result;
+  const name = JSON.stringify(uri);
+  return JSON.parse(JSON.stringify(result).split(name).join(JSON.stringify(editorUri)));
+}
+
 function documentSymbols() {
   try {
     const [reply] = rpc("textDocument/documentSymbol", { textDocument: { uri } }, 2);
-    return Array.isArray(reply?.result) ? reply.result : [];
+    return Array.isArray(reply?.result) ? forEditor(reply.result) : [];
   } catch {
     return [];
   }
+}
+
+function close() {
+  if (opened) rpc("textDocument/didClose", { textDocument: { uri } });
+  opened = false;
+  checkedVersion = undefined;
 }
 
 Object.defineProperty(self, "agxReceive", {
@@ -44,7 +61,7 @@ function navigate({ id, method, version, position, params }) {
       kind: "navigation",
       id,
       available: !reply?.error,
-      result: reply?.result ?? null,
+      result: forEditor(reply?.result ?? null),
     });
   } catch {
     self.postMessage({ kind: "navigation", id, available: false, result: null });
@@ -56,7 +73,19 @@ self.addEventListener("message", ({ data }) => {
     navigate(data);
     return;
   }
-  const { version, text } = data;
+  const { version, text, file } = data;
+  editorUri = data.editorUri;
+  // A renamed module is a different file: close the old one first.
+  const fileUri = `file:///${file}`;
+  if (fileUri !== uri) {
+    try {
+      close();
+    } catch (closeError) {
+      self.postMessage({ kind: "unavailable", message: closeError.message });
+      return;
+    }
+    uri = fileUri;
+  }
   const textDocument = { uri, version };
   try {
     const messages = opened
@@ -79,6 +108,7 @@ self.addEventListener("message", ({ data }) => {
     self.postMessage({
       kind: "checked",
       version,
+      file,
       diagnostics: publication.params.diagnostics,
       symbols: documentSymbols(),
     });

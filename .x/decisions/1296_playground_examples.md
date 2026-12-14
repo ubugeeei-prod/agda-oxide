@@ -8,31 +8,43 @@ checked them with Ag2O, and the upstream checks were done by hand.
 
 ## Decision
 
-- Each example is one module,
-  `apps/wasm_editor/examples/NN_field/NN_topic/NN_id/Example.agda`. The worker
-  opens the document as `file:///Example.agda`, so every module is named
-  `Example`. Agda requires that name for the file as well, so each example has
-  its own directory and the file keeps the tool-required name.
-- The owner asked for numbered examples classified by directory. The
-  directories are the single source of order: two-digit numbers count from 01
-  within each directory, and the path gives each example its dotted number,
-  such as 2.3.3, shown in the menu with "2 Data structures" and "2.3 Search
-  structures" above it. [The labels](../../apps/wasm_editor/src/example_labels.ts)
-  name fields, topics, and examples by their directory names without the
-  numbers, so ids stay stable when examples are renumbered, and name the
-  module the page opens on. [The catalog](../../apps/wasm_editor/src/example_catalog.ts)
-  derives the menu from the paths and rejects skipped or repeated numbers,
-  malformed names, and unlabelled directories. `examples.ts` bundles the
-  sources with Vite's `import.meta.glob` and a `?raw` query. The Playwright
-  test runs in Node without Vite's loaders, so it lists `examples/` with the
-  file system and calls the same catalog function.
-- [A Dune rule](../../apps/wasm_editor/examples/dune) checks every complete
-  example with the native `ag2o check` in one run under `@runtest`, and a
-  second rule expects the opening module's deliberate mistake to fail. Dune
-  globs cannot name a file in every subdirectory, so the rule lists each file.
+- Each example is the module `apps/wasm_editor/examples/NN_field/<name>.agda`,
+  named `<name>` after its file in lowercase snake case. Earlier versions
+  kept every example in `…/Example.agda` and named every module `Example`; the
+  owner asked for descriptive file names and a flatter tree. Agda 2.8.0 and
+  Ag2O both reject a module name that starts with a digit, such as
+  `01_red_black_trees`, and reject names with a keyword part, such as
+  `data_and_functions` or `with_and_rewrite`, which became
+  `datatypes_and_functions` and `abstraction_and_rewriting`. The numbers
+  therefore live in the field directories and the label table.
+- The field directories' two-digit numbers order the fields. Within a field,
+  examples follow the order of [the labels](../../apps/wasm_editor/src/example_labels.ts),
+  which also give each one's topic, title, and description and name the module
+  the page opens on. The menu shows "02. Data structures" above "03. Red–black
+  trees", numbering examples from 01 within their field, with unnumbered topic
+  subheadings. Module names are the ids, so they stay stable when examples are
+  renumbered. [The catalog](../../apps/wasm_editor/src/example_catalog.ts)
+  derives the menu from the paths and the labels and rejects misnumbered
+  fields, malformed or repeated names, and unlabelled fields or modules.
+  `examples.ts` bundles the sources with Vite's `import.meta.glob` and a `?raw`
+  query. The Playwright test runs in Node without Vite's loaders, so it lists
+  `examples/` with the file system and calls the same catalog function.
+- The worker opens the document as the file named after its top-level module
+  ([the rule](../../apps/wasm_editor/src/document_file.ts)), so diagnostics
+  and navigation see the example's real file name, and reopens it when the
+  module is renamed. It reports locations in the editor's own URI for the
+  document, so navigation compares them as before. The running head and the
+  diagnostics show the file name.
+- [Dune rules](../../apps/wasm_editor/examples/dune) check each complete
+  example with the native `ag2o check` under `@runtest`, with `--max-steps
+  1000000`, the browser language server's default budget from
+  `Workspace.create`, one rule per module so that each gets the budget it gets
+  in the browser. Another rule compares the opening module's deliberate
+  mistake with a snapshot. Dune globs cannot name a file in every
+  subdirectory, so the rules list each file.
   [The unit test](../../apps/wasm_editor/src/examples_test.ts) keeps that list,
   the labels, and the directories in step and checks the numbering rules. It also checks that each module is
-  named `Example`, imports only `Agda.Builtin.*` and `Agda.Primitive*`, and
+  named after its file, imports only `Agda.Builtin.*` and `Agda.Primitive*`, and
   gives every `open import` a `using` list.
 - The browser test still opens every example from the menu and expects a clean
   check in the Wasm worker. That test now allows ten minutes, since it checks
@@ -51,7 +63,7 @@ checked them with Ag2O, and the upstream checks were done by hand.
 
 The pinned upstream Agda is not part of the default Dune graph, so the
 upstream check of the examples stays a manual step. Each example was checked
-with `agda --no-libraries Example.agda` from a copy in a scratch directory,
+with `agda --no-libraries <name>.agda` from a copy in a scratch directory,
 which keeps Agda's interface files out of the tree.
 
 ## Evidence
