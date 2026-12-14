@@ -16,7 +16,7 @@ record Backend : Set where
 
 open import ui.core Backend using
   ( Task; Client; View; done; fetch; _>>=_; return; signal; observe; constant
-  ; _<$>_; async; modify; on; attr; text; show; element; suspense; catch
+  ; _<$>_; async; modify; react; attr; text; show; element; suspense; catch
   ; nested; []; _∷_; ClientView
   )
 

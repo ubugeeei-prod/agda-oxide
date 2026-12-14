@@ -54,6 +54,15 @@ these, with the errors shown:
 | `signal` in a `Component server ready flow` | `Prog R (setup client) … !=< Prog R (setup server) …` |
 | `expose "f" (λ f → return (f 1))` for a `Remote (ℕ → ℕ) ℕ` | No instance of `Serial (ℕ → ℕ)` |
 
+`react e h` is the handler of the event `e`. An event without a payload
+(`click`, `focus`) takes an action, and an event with one takes a function of
+it, so `react input-event (set query)` receives the text of an input.
+`debounce n s` follows `s` after `n` milliseconds of quiet. It is asynchronous,
+so `async (debounce 200 (observe query)) search` needs both boundaries, as
+the `search` example shows. The markup of
+[decision 1352](../../../.x/decisions/1352_html_syntax.md) elaborates
+`onInput={set query}` to that `react`.
+
 A task may reject, so an asynchronous signal also has the fault index
 `mayFail`. `suspense` handles waiting and `catch` (the error boundary)
 handles failure; the same component with the heading inside both checks.

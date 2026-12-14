@@ -37,7 +37,9 @@ open import ui.availability using
   ; Environment; server; client
   )
 open import ui.html using
-  (Tag; Kind; flow; phrasing; _⊑_; produces; inside; Void; Attr; Event)
+  ( Tag; Kind; flow; phrasing; _⊑_; produces; inside; Void; Attr; Event; Key
+  ; click; focus; keydown; input-event
+  )
 open import ui.wire using (Serial)
 
 ------------------------------------------------------------------------
@@ -190,6 +192,12 @@ call f x = step (call-remote-task f x) return
 delay : ℕ → Task ⊤
 delay n = step (wait n) return
 
+-- A signal that follows `s` after `n` milliseconds of quiet. It is
+-- asynchronous like `async`, which keeps only the latest run, so a value
+-- that is replaced within `n` never arrives.
+debounce : ∀ {R p ε A} → ℕ → Signal R p ε A → Signal R mayWait mayFail A
+debounce n s = async s (λ a → delay n >> done a)
+
 expose : ∀ {A B} ⦃ _ : Serial A ⦄ ⦃ _ : Serial B ⦄ → String →
   (∀ {R} → A → Server R B) → Remote A B
 expose ⦃ a ⦄ ⦃ b ⦄ n h = remote n a b h
@@ -203,6 +211,22 @@ call-remote f x = perform (call f x)
 
 data Handler (R : Set → Set) (t : Tag) : Set₁ where
   on : ∀ {P} → Event t P → (P → Action R ⊤) → Handler R t
+
+-- What a handler of an event is given. An event without a payload takes an
+-- action, and an event with one takes a function of it. So
+-- `react click (modify n suc)` and `react input-event (set query)` are both
+-- handlers, and the markup `onClick={…}` and `onInput={…}` elaborate to them.
+Reaction : ∀ {t P} → (Set → Set) → Event t P → Set₁
+Reaction R click = Action R ⊤
+Reaction R focus = Action R ⊤
+Reaction R keydown = Key → Action R ⊤
+Reaction R input-event = String → Action R ⊤
+
+react : ∀ {R t P} (e : Event t P) → Reaction R e → Handler R t
+react click a = on click (λ _ → a)
+react focus a = on focus (λ _ → a)
+react keydown f = on keydown f
+react input-event f = on input-event f
 
 data Prop (R : Set → Set) : Availability → Faults → Tag → Set₁ where
   attr : ∀ {p ε t A} → Attr t A → Signal R p ε A → Prop R p ε t

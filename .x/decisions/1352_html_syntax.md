@@ -119,7 +119,7 @@ markup, and navigation records the written tags and attributes.
 
 | Markup | Term |
 | --- | --- |
-| `<t a="s" b={e} onX={h}>c₁ … cₙ</t>`, `t` lowercase | `element t (attr a (constant "s") ∷ attr b (e) ∷ []) (on X′ (λ _ → h) ∷ []) (c₁ ∷ … ∷ cₙ ∷ [])` |
+| `<t a="s" b={e} onX={h}>c₁ … cₙ</t>`, `t` lowercase | `element t (attr a (constant "s") ∷ attr b (e) ∷ []) (react X′ (h) ∷ []) (c₁ ∷ … ∷ cₙ ∷ [])` |
 | `<t … />` | `void t (props) (handlers)` |
 | text | `text "…"`, with JSX whitespace |
 | `{e}` as a child | `show (e)` |
@@ -130,7 +130,7 @@ markup, and navigation records the written tags and attributes.
 
 Lists use the `[]` and `_∷_` in scope. In `ui.core` these are overloaded
 for `Props` and `Children`, and the handler lists are ordinary `List`s.
-A handler ignores its event payload. Attribute names are the
+Attribute names are the
 constructor names of `ui.html.Attr`, except for this small table:
 `className` ↦ `class`, `tabindex`/`tabIndex` ↦ `tab-index`, and `type` ↦
 `button-type` on `button` and `input-type` on `input`. The events are
@@ -176,9 +176,34 @@ is unchanged.
 - Fragments `<>…</>`, spread attributes, attributes without a value
   (`<input disabled/>`), HTML entities, and qualified tags such as `<M.C/>`
   are not supported. Each is a diagnostic or an ordinary scope error.
-- Handlers ignore their payload. An `onInput={λ v → …}` that reads the value
-  would need a rule for when the handler is a function.
 - The boundary hints are chosen by the text of the type error. A typed
   check of the expected availability would be sturdier.
 - The formatter and the language server treat markup tokens as opaque text
   and symbols. Semantic highlighting of tags is not done.
+
+## Amended: handlers read their payload
+
+The first version elaborated `onX={h}` to `on X′ (λ _ → h)`, so a handler
+could not read the event's payload. `ui.core` now has
+`Reaction R e`, the type of what a handler of the event `e` is given:
+`Action R ⊤` for `click` and `focus`, and `P → Action R ⊤` for `keydown` and
+`input-event`. `react e h` builds the handler. The markup now elaborates to
+`react X′ (h)`, so `onClick={modify count suc}` and `onInput={set query}`
+both check. `onInput={λ _ → a}` ignores the text.
+
+An instance class `Respond R P X` with one instance for actions and one for
+functions was tried first. Pinned Agda found no instance for
+`handle (modify count suc)`. Without an expected type, `modify`'s
+representation `R` was a metavariable `_R` with the constraint `_R ℕ = R ℕ`,
+which unification cannot solve, so neither candidate matched. `Reaction`
+computes the expected type from the event constructor, which the markup
+always writes, so `h` is checked against a known type. A class `Watch`
+that observed a cell bound to an attribute was dropped for a similar reason.
+Ag2O could not solve the universe level of its target before instance search,
+so a cell bound to an attribute is still written `value={observe query}`.
+
+`debounce n s` is `async s (λ a → delay n >> done a)`. It relies on `async`
+keeping only the latest run. Both checkers accept the hand-written
+`search` in `ui.core_examples`, and Ag2O accepts its markup in
+`.x/fixtures/html_syntax/accept/search.agda`.
+

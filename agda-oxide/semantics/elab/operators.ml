@@ -977,25 +977,9 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
             match value with
             | Parse.Html_braced
                 ({ node = Parse.Html_splice body; _ } as handler) ->
-                let first = handler.Parse.markup_first in
-                let ignored =
-                  {
-                    Parse.visibility = Parse.Explicit;
-                    names = [];
-                    type_ = None;
-                    irrelevant = false;
-                    erasure = None;
-                    tactic = None;
-                    pattern = Some (atom first first Parse.Underscore);
-                    local = None;
-                  }
-                in
-                let lambda =
-                  atom first handler.markup_last
-                    (Parse.Lambda ([ ignored ], body))
-                in
                 Either.Right
-                  (attribute, call attribute "on" [ event; leaf lambda ])
+                  ( attribute,
+                    call attribute "react" [ event; spliced handler body ] )
             | _ ->
                 Session.fail e attribute
                   ("the handler " ^ written ^ " needs an expression in {…}")

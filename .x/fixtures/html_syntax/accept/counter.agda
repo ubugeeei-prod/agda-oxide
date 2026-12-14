@@ -15,7 +15,7 @@ record Backend : Set where
 
 open import ui.core Backend using
   ( _>>=_; return; signal; observe; constant; computed; _<$>_; set; modify
-  ; on; attr; text; show; element; void; []; _∷_; ClientView
+  ; react; attr; text; show; element; void; []; _∷_; ClientView
   )
 
 decimal : ℕ → String
@@ -33,6 +33,6 @@ counter = do
       <button onClick={set count 0}>
         Reset
       </button>
-      <input placeholder="Step" onInput={modify count suc}/>
+      <input placeholder="Step" onInput={λ _ → modify count suc}/>
     </div>
   ⟧

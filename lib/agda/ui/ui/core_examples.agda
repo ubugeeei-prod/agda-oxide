@@ -11,7 +11,10 @@ open import prelude.nat using (ℕ; zero; suc; _*_)
 open import prelude.string using (String; _++ˢ_; from-list; show-ℕ)
 open import ui.availability using (ready; mayWait; never; mayFail; server; client)
 open import ui.html using
-  (flow; div; p; h1; button; section; main; a; class; href; click)
+  ( flow; div; p; h1; button; section; main; a; input; class; href; placeholder
+  ; click; input-event
+  )
+  renaming (value to input-value)
 
 -- What the server's backend holds for these examples.
 record Backend : Set where
@@ -23,8 +26,8 @@ open import ui.wire using (serial-ℕ)
 open import ui.core Backend using
   ( Task; done; fetch; _>>=_; _>>_; return; signal; query; Remote; expose; UI
   ; Signal; observe; constant; computed; _<$>_; async; set; modify; call-remote
-  ; optimistic; call; on; attr; View; text; show; element; suspense; catch; island
-  ; []; _∷_; Component; ClientView
+  ; optimistic; call; on; react; debounce; attr; View; text; show; element
+  ; void; suspense; catch; island; []; _∷_; Component; ClientView
   )
 
 open import prelude.equality using (_≡_; refl)
@@ -91,6 +94,29 @@ profile-body : Component client mayWait mayFail flow
 profile-body = do
   user-id ← signal 1
   return (element h1 [] [] (show (User.name <$> async (observe user-id) fetch-user) ∷ []))
+
+------------------------------------------------------------------------
+-- A search box whose handler reads the input's value
+
+-- `react` takes an action for an event without a payload and a function
+-- of the payload otherwise: `set query` receives the text of the input.
+-- The results follow the query after 200 ms of quiet.
+search-for : String → Task String
+search-for q = fetch ("/search?q=" ++ˢ q)
+
+search : ClientView
+search = do
+  query ← signal ""
+  let results = async (debounce 200 (observe query)) search-for
+  return
+    (element div [] []
+      ( void input
+          (attr input-value (observe query) ∷ attr placeholder (constant "Search") ∷ [])
+          (react input-event (set query) ∷ [])
+      ∷ catch (element p [] [] (text "Search failed." ∷ []))
+          (suspense (element p [] [] (text "Searching…" ∷ []))
+            (element p [] [] (text "Results: " ∷ show results ∷ [])))
+      ∷ []))
 
 ------------------------------------------------------------------------
 -- 5 and 6. A server page with a client island and a server function
