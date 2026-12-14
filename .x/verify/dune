@@ -17,6 +17,7 @@
   agx-dev.upstream_flags
   agx-exec
   agx-dev.progress
+  agx-dev.proof_stamp
   agx-dev.source_audit
   agx-dev.agda_library
   unix))
@@ -70,6 +71,17 @@
  (name fixture_run_test)
  (modules fixture_run_test)
  (libraries agx-dev.fixture_run agx-exec agx-test))
+
+(library
+ (name proof_stamp)
+ (public_name agx-dev.proof_stamp)
+ (modules proof_stamp)
+ (libraries agx-dev.agda_library))
+
+(test
+ (name proof_stamp_test)
+ (modules proof_stamp_test)
+ (libraries agx-dev.agda_library agx-dev.proof_stamp agx-exec agx-test))
 
 (library
  (name dependency_policy)

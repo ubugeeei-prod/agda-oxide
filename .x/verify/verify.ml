@@ -243,14 +243,6 @@ let implementations () =
   if implementations = [] then fail "no implementations discovered";
   implementations
 
-(* Lemmas that specifications share. Every specification check can import
-   them through one extra include directory, and every proof stamp covers
-   them. The library is optional so that a workspace without it still
-   checks. *)
-let proof_prelude = "lib/proof_prelude"
-let proof_prelude_source = "lib/proof_prelude/proof_prelude.agda"
-let has_proof_prelude () = Sys.file_exists proof_prelude_source
-
 (* The Agda libraries under lib/agda, in directory order. Each directory
    holds exactly the one library file that [Agda_library.file_of] names. *)
 let agda_libraries () =
@@ -283,37 +275,14 @@ let resolved_agda_libraries () =
 let library_modules (library : Agda_library.t) =
   files library.directory |> List.filter (suffix ".agda")
 
-let library_owner libraries path =
-  List.find_opt
-    (fun ((library : Agda_library.t), _) ->
-      String.starts_with ~prefix:(library.directory ^ "/") path)
-    libraries
-
-(* Agda resolves [depend:] through this file. It lists every library file
-   relative to the repository root, where Agda runs. *)
-let agda_libraries_file = ".tools/check_cache/agda_libraries"
-
-(* The include directories of one specification: its own directory, then
-   the prelude. A library module reads its own library and every library it
-   depends on. *)
-let proof_includes ?(libraries = []) path =
-  match library_owner libraries path with
-  | Some (library, dependencies) ->
-      List.map
-        (fun (library : Agda_library.t) -> library.directory)
-        (library :: dependencies)
-  | None ->
-      let directory = Filename.dirname path in
-      if has_proof_prelude () && directory <> proof_prelude then
-        [ directory; proof_prelude ]
-      else [ directory ]
-
 let proof_targets () =
   let prelude =
-    if has_proof_prelude () then (
-      if not (contains (read_file proof_prelude_source) "--safe") then
-        fail ("specification does not declare --safe: " ^ proof_prelude_source);
-      [ proof_prelude_source ])
+    if Proof_stamp.has_prelude () then (
+      if not (contains (read_file Proof_stamp.prelude_source) "--safe") then
+        fail
+          ("specification does not declare --safe: "
+         ^ Proof_stamp.prelude_source);
+      [ Proof_stamp.prelude_source ])
     else []
   in
   prelude
@@ -328,99 +297,6 @@ let proof_targets () =
           fail ("specification does not declare --safe: " ^ specification);
         specification)
       (implementations ())
-
-(* A proof result is reused only when every input its invocation can read is
-   unchanged: the resolved checker, the argument vector, and each Agda source
-   under its include directories, the prelude included. A stamp is written only after Agda exits 0, so
-   failed, interrupted, and unfinished checks always run again. *)
-let proof_cache = ".tools/check_cache/agda"
-
-let agda_source path =
-  suffix ".agda" path || suffix ".agda-lib" path
-  || contains (Filename.basename path) ".lagda"
-
-let resolve_program program =
-  if String.contains program '/' then Some program
-  else
-    Option.value ~default:"" (Sys.getenv_opt "PATH")
-    |> String.split_on_char ':'
-    |> List.find_map (fun directory ->
-           let candidate =
-             Filename.concat (if directory = "" then "." else directory) program
-           in
-           if Sys.file_exists candidate && not (Sys.is_directory candidate) then
-             Some candidate
-           else None)
-
-(* Read the sources visible through one include directory. Each call reads
-   the files again, so a later call observes edits made in between. *)
-let proof_inputs include_directory =
-  files include_directory |> List.filter agda_source
-  |> List.concat_map (fun path -> [ path; Digest.to_hex (Digest.file path) ])
-
-(* [proof_inputs] of each directory, read once. *)
-let read_proof_inputs () =
-  let observed = Hashtbl.create 32 in
-  fun directory ->
-    match Hashtbl.find_opt observed directory with
-    | Some inputs -> inputs
-    | None ->
-        let inputs = proof_inputs directory in
-        Hashtbl.add observed directory inputs;
-        inputs
-
-(* The sources one specification check can read, through [proof_includes]. *)
-let specification_inputs ?libraries inputs path =
-  List.concat_map inputs (proof_includes ?libraries path)
-
-let agda_invocation ?(libraries = []) agda path =
-  match library_owner libraries path with
-  | Some ((library : Agda_library.t), _) ->
-      [
-        agda;
-        "--library-file=" ^ agda_libraries_file;
-        "--library=" ^ library.name;
-        "--ignore-interfaces";
-        "--double-check";
-        path;
-      ]
-  | None ->
-      [
-        agda;
-        "--no-libraries";
-        "--ignore-interfaces";
-        "--safe";
-        "--without-K";
-        "--double-check";
-      ]
-      @ List.concat_map
-          (fun directory -> [ "-i"; directory ])
-          (proof_includes path)
-      @ [ path ]
-
-(* The paths of each directory in order, largest group first. *)
-let directory_groups paths =
-  let module Directories = Map.Make (String) in
-  List.fold_right
-    (fun path groups ->
-      Directories.update (Filename.dirname path)
-        (function None -> Some [ path ] | Some paths -> Some (path :: paths))
-        groups)
-    paths Directories.empty
-  |> Directories.bindings |> List.map snd
-  |> List.sort (fun left right ->
-         Int.compare (List.length right) (List.length left))
-
-let proof_key ~checker arguments inputs =
-  Digest.to_hex
-    (Digest.string
-       (String.concat "\000"
-          (("agx-proof-cache-v1" :: checker :: arguments) @ inputs)))
-
-let proof_checker agda =
-  match resolve_program agda with
-  | Some path -> path ^ "\000" ^ Digest.to_hex (Digest.file path)
-  | None -> fail ("Agda executable not found: " ^ agda)
 
 let proof_workers () =
   match Sys.getenv_opt "AGX_PROOF_JOBS" with
@@ -545,18 +421,23 @@ let check_proofs ?background ~mode progress agda =
         List.concat_map (fun (library, _) -> library_modules library) libraries
       in
       if libraries <> [] then (
-        Exec.make_directories (Filename.dirname agda_libraries_file);
-        Exec.write_file agda_libraries_file
+        Exec.make_directories (Filename.dirname Proof_stamp.libraries_file);
+        Exec.write_file Proof_stamp.libraries_file
           (Agda_library.libraries_file (List.map fst libraries)));
       let targets = specifications @ modules in
       let total = List.length targets in
-      let checker = lazy (proof_checker agda) in
-      let invocation = agda_invocation ~libraries agda in
-      let specification_inputs = specification_inputs ~libraries in
-      let inputs = read_proof_inputs () in
+      let checker =
+        lazy
+          (match Proof_stamp.checker agda with
+          | Ok checker -> checker
+          | Error message -> fail message)
+      in
+      let invocation = Proof_stamp.invocation ~libraries ~agda in
+      let specification_inputs = Proof_stamp.inputs ~libraries in
+      let inputs = Proof_stamp.observe ~list:files in
       let stamp inputs path =
-        Filename.concat proof_cache
-          (proof_key ~checker:(Lazy.force checker)
+        Filename.concat Proof_stamp.cache
+          (Proof_stamp.key ~checker:(Lazy.force checker)
              (List.tl (invocation path))
              inputs)
       in
@@ -574,7 +455,7 @@ let check_proofs ?background ~mode progress agda =
          again next time. *)
       let passed = ref [] in
       let record () =
-        let current = read_proof_inputs () in
+        let current = Proof_stamp.observe ~list:files in
         List.iter
           (fun path ->
             let now = specification_inputs current path in
@@ -583,7 +464,7 @@ let check_proofs ?background ~mode progress agda =
           !passed
       in
       let reused = List.length unchanged in
-      if mode <> Uncached && changed <> [] then make_directory proof_cache;
+      if mode <> Uncached && changed <> [] then make_directory Proof_stamp.cache;
       Fun.protect
         ~finally:(fun () ->
           (* A stamp that cannot be written only means the proof runs again. *)
@@ -592,7 +473,7 @@ let check_proofs ?background ~mode progress agda =
           run_proof_groups ?background progress ~invocation ~completed:reused
             ~total
             ~on_pass:(fun path -> passed := path :: !passed)
-            (directory_groups changed));
+            (Proof_stamp.groups changed));
       let checked =
         if modules = [] then
           Printf.sprintf "%d safe specifications" (List.length specifications)
@@ -727,7 +608,8 @@ let self_rule () =
      sequence so that they do not compete for the same domains. The prelude
      is both a source and the include directory of every other one. *)
   let prelude_include =
-    if has_proof_prelude () then "--include " ^ proof_prelude ^ " " else ""
+    if Proof_stamp.has_prelude () then "--include " ^ Proof_stamp.prelude ^ " "
+    else ""
   in
   let checks =
     [ "reference"; "cached"; "native"; "projection" ]
@@ -740,7 +622,7 @@ let self_rule () =
   in
   emit_check_rule ~alias:"self"
     ~action:("(ignore-stdout (progn\n   " ^ checks ^ "))")
-    ((if has_proof_prelude () then [ proof_prelude_source ] else [])
+    ((if Proof_stamp.has_prelude () then [ Proof_stamp.prelude_source ] else [])
     @ List.map (with_extension ".agda") (implementations ()))
 
 (* Every module of each Agda library, checked by ag2o in every mode. The
@@ -1383,7 +1265,7 @@ let check_proof_controls agda ~version =
         let source = Unix.realpath path in
         let result =
           Exec.run ~timeout:60. ~max_output:1_048_576
-            (agda_invocation agda source)
+            (Proof_stamp.invocation ~agda source)
         in
         let output = result.stdout ^ result.stderr in
         match expected with
@@ -1496,7 +1378,7 @@ let import_sources () =
   (* Use the same colocated proof inventory as [self_rule]. The rule
      generator never needs to glob Agda inputs under .x/fixtures. *)
   ocaml
-  @ (if has_proof_prelude () then [ proof_prelude_source ] else [])
+  @ (if Proof_stamp.has_prelude () then [ Proof_stamp.prelude_source ] else [])
   @ List.map (with_extension ".agda") (implementations ())
   @ List.concat_map library_modules (agda_libraries ())
 
