@@ -12,7 +12,7 @@ let rec value_term checked (value : Core.value) =
       | _, Core.Constructor info when info.fields = List.length fields ->
           List.fold_left
             (fun acc field ->
-              match (acc, value_term checked field) with
+              match (acc, value_term checked field.Core.unforced) with
               | Some fn, Some argument -> Some (Core.App (fn, argument))
               | _ -> None)
             (Some (Core.Con id)) (List.rev fields)

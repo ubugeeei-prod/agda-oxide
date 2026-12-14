@@ -716,7 +716,7 @@ let non_rigid_argument e goal =
     | Core.VDef (head, spine) ->
         arguments (Core.global e.core head).Core.type_value spine
     | Core.VRigid (_, spine) -> elims spine
-    | Core.VCon (_, values) -> List.exists within values
+    | Core.VCon (_, values) -> Core.exists_value within values
     | _ -> false
   and elims spine =
     List.exists

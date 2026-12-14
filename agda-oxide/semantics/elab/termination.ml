@@ -56,7 +56,8 @@ let shape context value =
       (* Agda strips the projections of an inductive record, so [x .fst]
          is [x], and an applied variable is the variable. *)
       Variable (level, value)
-  | Core.VCon (constructor, fields) -> Constructor (constructor, List.rev fields)
+  | Core.VCon (constructor, fields) ->
+      Constructor (constructor, Core.rev_values fields [])
   | Core.VLit (Core.Nat 0) when context.zero >= 0 ->
       Constructor (context.zero, [])
   | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number)
@@ -1074,7 +1075,7 @@ let check ?(captures = []) e group =
           elims spine
       | Core.VCon (_, fields) ->
           step ();
-          List.iter value fields
+          Core.iter_values value fields
       | Core.VLam (binder, closure) ->
           step ();
           binder_terms binder;
@@ -1289,7 +1290,8 @@ let check ?(captures = []) e group =
             let same_line value =
               Core.tick core;
               match value with
-              | Core.VCon (other, Core.VRigid (i, []) :: args)
+              | Core.VCon
+                  (other, { Core.unforced = Core.VRigid (i, []) } :: args)
                 when other = id && i = slot ->
                   Core.charge core info.Core.fields;
                   List.compare_length_with args info.fields = 0
@@ -1301,7 +1303,7 @@ let check ?(captures = []) e group =
               Session.Ids.mem e.session.higher_inductive info.datatype
               && List.compare_length_with fields info.fields = 0
               && List.exists (fun cell -> same_line cell.Core.unforced) leaf
-            then Core.VCon (id, coordinate :: fields)
+            then Core.VCon (id, { Core.unforced = coordinate } :: fields)
             else opaque
         | _ -> opaque)
     | _ -> opaque
@@ -1370,7 +1372,7 @@ let check ?(captures = []) e group =
     | _ -> opaque
   and smaller_face env ~applied a b p spine =
     let member slot fields =
-      List.exists
+      Core.exists_value
         (fun field ->
           Core.tick core;
           match field with Core.VRigid (k, []) -> k = slot | _ -> false)
@@ -1881,7 +1883,10 @@ let check ?(captures = []) e group =
                 | Some (fields_count, subtree)
                   when List.length fields = fields_count ->
                     select subtree
-                      (List.map Lazy.from_val fields @ values)
+                      (List.map
+                         (fun { Core.unforced = field } -> Lazy.from_val field)
+                         fields
+                      @ values)
                       (count + fields_count)
                       (List.map (fun _ -> source) fields @ sources)
                       bound arguments
@@ -1897,7 +1902,11 @@ let check ?(captures = []) e group =
                       branch (Core.constructor_info core zero).Core.ordinal []
                   | _, Some suc when not (Core.natural_zero number) ->
                       branch (Core.constructor_info core suc).Core.ordinal
-                        [ Core.VLit (Core.natural_pred number) ]
+                        [
+                          {
+                            Core.unforced = Core.VLit (Core.natural_pred number);
+                          };
+                        ]
                   | _ -> None)
               | (Core.VRigid _ | Core.VDef _ | Core.VBlocked _)
                 when Core.eta_record core data
@@ -1916,7 +1925,11 @@ let check ?(captures = []) e group =
                   Array.iteri
                     (fun field projection ->
                       fields :=
-                        Core.project core scrutinee field projection :: !fields)
+                        {
+                          Core.unforced =
+                            Core.project core scrutinee field projection;
+                        }
+                        :: !fields)
                     info.Core.projections;
                   branch 0 !fields
               | _ -> None)
@@ -2416,7 +2429,10 @@ let check ?(captures = []) e group =
                 && Session.Ids.mem e.session.inductive_records data
             | _ -> true
           in
-          List.fold_left (visit ~counts flag) found fields
+          List.fold_left
+            (fun found { Core.unforced = field } ->
+              visit ~counts flag found field)
+            found fields
       (* A size column always counts, so it needs no test here. *)
       | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
         when id = sizes.successor ->
@@ -2680,7 +2696,10 @@ let check ?(captures = []) e group =
                     Array.iteri
                       (fun field projection ->
                         fields :=
-                          Core.project core scrutinee field projection
+                          {
+                            Core.unforced =
+                              Core.project core scrutinee field projection;
+                          }
                           :: !fields)
                       info.projections;
                     if List.length !fields = count then

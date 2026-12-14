@@ -421,7 +421,7 @@ let rec fixed_natural e ~first ~limit value =
   Core.tick e.Session.core;
   match Core.force e.core value with
   | Core.VRigid (i, []) -> first <= i && i < limit
-  | Core.VCon (c, [ n ]) when c = e.core.nat_suc ->
+  | Core.VCon (c, [ { Core.unforced = n } ]) when c = e.core.nat_suc ->
       fixed_natural e ~first ~limit n
   | _ -> false
 
@@ -463,11 +463,12 @@ let constructor_square e data ~first slot family left right x y =
     in
     let rec fields moving = function
       | [] -> Some moving
-      | arg :: rest -> (
+      | { Core.unforced = arg } :: rest -> (
           Core.tick e.core;
           match Core.force e.core arg with
           | Core.VCon (id, args) when earlier id args ->
-              if List.for_all fixed args then fields moving rest else None
+              if Core.for_all_values fixed args then fields moving rest
+              else None
           | arg when fixed arg -> fields moving rest
           | arg
             when (not moving) && Indices.line_side e data ~first ~limit:slot arg
@@ -504,7 +505,7 @@ let constructor_cube e data slot left right edge x y =
     let info = Session.constructor_of e id in
     info.Core.datatype = data
     && List.compare_length_with args info.fields = 0
-    && List.for_all fixed args
+    && Core.for_all_values fixed args
   in
   let face value =
     match Core.force e.core value with
@@ -513,7 +514,9 @@ let constructor_cube e data slot left right edge x y =
   in
   let side value =
     match Core.path_constructor e.core (Core.force e.core value) with
-    | Some (id, Core.VRigid (i, []) :: args, Core.Line_faces _) ->
+    | Some
+        (id, { Core.unforced = Core.VRigid (i, []) } :: args, Core.Line_faces _)
+      ->
         i = slot && earlier id args
     | _ -> face value
   in
@@ -728,7 +731,8 @@ let data e ctx token name params signature constructors =
                                 && ((not corner)
                                    ||
                                    match fields with
-                                   | [ child ] -> visit pending child
+                                   | [ { Core.unforced = child } ] ->
+                                       visit pending child
                                    | _ -> next (List.rev_append fields pending)
                                    )
                             | Core.VRigid (slot, [ Core.EProj _ ])
@@ -747,7 +751,7 @@ let data e ctx token name params signature constructors =
                             | value -> field_endpoint value && next pending
                           and next = function
                             | [] -> true
-                            | child :: rest -> visit rest child
+                            | child :: rest -> visit rest child.Core.unforced
                           in
                           visit [] value
                         in

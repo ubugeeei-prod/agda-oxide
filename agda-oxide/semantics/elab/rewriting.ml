@@ -261,7 +261,7 @@ let patterns e token ~bound head_type arguments =
               refuse "that matches a constructor with missing parameters")
         in
         Core.Rewrite_application
-          (constructor, applied constructor_type (List.rev fields))
+          (constructor, applied constructor_type (Core.rev_values fields []))
     | ( Core.VDef (data, _),
         (Core.VDef (other, spine) | Core.VBlocked (other, spine, _)) )
       when Core.eta_record core data && other <> Core.erased ->
@@ -459,7 +459,7 @@ let check_rule e token written id =
         Core.arguments_of spine
     | Core.VCon (other, fields) when Option.is_some constructor && other = head
       ->
-        List.rev fields
+        Core.rev_values fields []
     | reduct -> reduces reduct
   in
   let written = List.map (Session.eval e ctx) written_arguments in

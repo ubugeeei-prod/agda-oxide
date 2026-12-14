@@ -134,7 +134,11 @@ let () =
         {
           ctx with
           env =
-            { Core.unforced = Core.VCon (9, [ second; first ]) }
+            {
+              Core.unforced =
+                Core.VCon
+                  (9, [ { Core.unforced = second }; { Core.unforced = first } ]);
+            }
             :: List.tl ctx.env;
         }
       in
@@ -166,7 +170,11 @@ let () =
         {
           ctx with
           env =
-            { Core.unforced = Core.VCon (8, [ second; first ]) }
+            {
+              Core.unforced =
+                Core.VCon
+                  (8, [ { Core.unforced = second }; { Core.unforced = first } ]);
+            }
             :: List.tl ctx.env;
         }
       in
@@ -176,7 +184,12 @@ let () =
       in
       let whole = args (Core.Var 0) in
       let pair owner fields = pair_with owner (Core.VCon (10, fields)) in
-      let fields = [ Core.VRigid (1, []); Core.VRigid (0, []) ] in
+      let fields =
+        [
+          { Core.unforced = Core.VRigid (1, []) };
+          { Core.unforced = Core.VRigid (0, []) };
+        ]
+      in
       let fresh ctx = Context.meta_term ~fresh:true ctx 7 in
       require
         (fresh (pair 2 fields) = args (Core.Proj (Core.Var 0, 1, 9)))

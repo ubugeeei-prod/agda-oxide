@@ -821,6 +821,8 @@ let canonical e ctx slot =
       match (Session.builtin e "ZERO", Session.builtin e "SUC") with
       | Some zero, Some suc ->
           if Core.natural_zero number then Some (zero, [])
-          else Some (suc, [ Core.VLit (Core.natural_pred number) ])
+          else
+            Some
+              (suc, [ { Core.unforced = Core.VLit (Core.natural_pred number) } ])
       | _ -> None)
   | _ -> None

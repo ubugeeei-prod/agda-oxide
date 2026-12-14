@@ -168,13 +168,20 @@ let () =
       st.Term.faces <- { st.faces with Term.path = Term.erased };
       let meta = Term.fresh_meta st in
       let shared =
-        Term.VCon (Term.erased, [ variable 5; Term.VFlex (meta, []) ])
+        Term.VCon
+          ( Term.erased,
+            [
+              { Term.unforced = variable 5 };
+              { Term.unforced = Term.VFlex (meta, []) };
+            ] )
       in
       let family level =
         Term.VCon
           ( Term.erased,
-            variable level
-            :: (List.init 254 (fun i -> Term.VLit (Term.Nat i)) @ [ shared ]) )
+            { Term.unforced = variable level }
+            :: (List.init 254 (fun i ->
+                    { Term.unforced = Term.VLit (Term.Nat i) })
+               @ [ { Term.unforced = shared } ]) )
       in
       let empty st =
         require (Option.is_none st.Term.scope.bounds) "retained a bound"
@@ -224,7 +231,10 @@ let () =
 
   it "should share only completed bounds within a single transport" (fun () ->
       let st = Term.create () in
-      let tree = Term.VCon (Term.erased, List.init 512 variable) in
+      let tree =
+        Term.VCon
+          (Term.erased, List.init 512 (fun i -> { Term.unforced = variable i }))
+      in
       let empty () =
         equal_int ~expected:(-1) st.scope.bounds_at;
         require (Option.is_none st.scope.bounds) "retained a line bound"
@@ -268,8 +278,12 @@ let () =
 
   it "should keep four exact bounds for colliding transport subtrees" (fun () ->
       let st = Term.create () in
-      let shared = List.init 32 (fun i -> Term.VLit (Term.Nat i)) in
-      let tree i = Term.VCon (Term.erased, shared @ [ variable i ]) in
+      let shared =
+        List.init 32 (fun i -> { Term.unforced = Term.VLit (Term.Nat i) })
+      in
+      let tree i =
+        Term.VCon (Term.erased, shared @ [ { Term.unforced = variable i } ])
+      in
       let trees = Array.init 5 tree in
       Array.iter
         (fun t -> equal_int ~expected:(Hashtbl.hash trees.(0)) (Hashtbl.hash t))
@@ -280,7 +294,11 @@ let () =
         before - Term.remaining_steps st
       in
       Eval.with_record_lines st (fun () ->
-          let warm = Term.VCon (Term.erased, List.init 256 variable) in
+          let warm =
+            Term.VCon
+              ( Term.erased,
+                List.init 256 (fun i -> { Term.unforced = variable i }) )
+          in
           equal_int ~expected:256 (Eval.transport_bound st warm);
           for i = 0 to 3 do
             require (read i > 1) "accepted a hash match without identity"
@@ -948,7 +966,12 @@ let () =
           | None ->
               ( variable 0,
                 variable result,
-                Term.VCon (constructor, [ variable 1; variable 0 ]) )
+                Term.VCon
+                  ( constructor,
+                    [
+                      { Term.unforced = variable 1 };
+                      { Term.unforced = variable 0 };
+                    ] ) )
           | Some source ->
               ( Eval.apply_elim st (variable source) (Term.EProj (0, first)),
                 Eval.apply_elim st (variable result) (Term.EProj (1, second)),
@@ -1022,7 +1045,7 @@ let () =
             { Term.unforced = Term.VRigid (source, [ Term.EProj (field, id) ]) }
         in
         let left = Term.VFlex (meta, List.rev_map argument fields) in
-        let right = Term.VCon (wrap, [ variable 0 ]) in
+        let right = Term.VCon (wrap, [ { Term.unforced = variable 0 } ]) in
         (* Test the postponed equation before ordinary pruning can
            replace a mixed-source spine by a narrower metavariable. *)
         st.Term.postponed <-
@@ -1396,7 +1419,10 @@ let () =
             (2, [ Term.EApp { Term.unforced = arg }; Term.EProj (0, first) ])
         in
         let fields =
-          [ observe (Term.EProj (1, second)); observe (Term.EProj (0, first)) ]
+          [
+            { Term.unforced = observe (Term.EProj (1, second)) };
+            { Term.unforced = observe (Term.EProj (0, first)) };
+          ]
         in
         let inputs =
           if duplicate then [ Term.EApp { Term.unforced = variable 0 } ] else []
@@ -1518,7 +1544,10 @@ let () =
         let constructor, _, _ = pair st ~irrelevant:false in
         let carrier = datatype_family st in
         let meta = Term.fresh_meta st in
-        let record = Term.VCon (constructor, [ y; x ]) in
+        let record =
+          Term.VCon
+            (constructor, [ { Term.unforced = y }; { Term.unforced = x } ])
+        in
         let family =
           Term.VFlex
             ( meta,
@@ -1555,7 +1584,10 @@ let () =
         let constructor, _, _ = pair st ~irrelevant:false in
         let meta = Term.fresh_meta st in
         if frozen then Term.freeze_meta st meta;
-        let record = Term.VCon (constructor, [ y; x ]) in
+        let record =
+          Term.VCon
+            (constructor, [ { Term.unforced = y }; { Term.unforced = x } ])
+        in
         let family =
           Term.VFlex
             ( meta,
@@ -1591,7 +1623,10 @@ let () =
         let constructor, _, _ = pair st ~irrelevant in
         let meta = Term.fresh_meta st in
         if frozen then Term.freeze_meta st meta;
-        let record = Term.VCon (constructor, [ y; x ]) in
+        let record =
+          Term.VCon
+            (constructor, [ { Term.unforced = y }; { Term.unforced = x } ])
+        in
         let family =
           Term.VFlex
             ( meta,
@@ -1621,7 +1656,9 @@ let () =
   it "should invert both levels of a nested eta pair" (fun () ->
       let st = Term.create () in
       let constructor, _, _ = pair st ~irrelevant:false in
-      let pack a b = Term.VCon (constructor, [ b; a ]) in
+      let pack a b =
+        Term.VCon (constructor, [ { Term.unforced = b }; { Term.unforced = a } ])
+      in
       let x, y, z, w = (variable 0, variable 1, variable 2, variable 3) in
       let argument = pack (pack x y) (pack z w) in
       let solve ?(frozen = false) arg value =
@@ -1641,10 +1678,25 @@ let () =
       blocked (solve (pack x (pack x y)) x);
       blocked (solve (pack (pack x y) (pack z x)) x);
       blocked (solve (pack x (pack y (pack z w))) w);
-      blocked (solve (Term.VCon (constructor, [ pack x y ])) x);
-      blocked (solve (Term.VCon (constructor, [ x; y; z ])) x);
+      blocked
+        (solve (Term.VCon (constructor, [ { Term.unforced = pack x y } ])) x);
+      blocked
+        (solve
+           (Term.VCon
+              ( constructor,
+                [
+                  { Term.unforced = x };
+                  { Term.unforced = y };
+                  { Term.unforced = z };
+                ] ))
+           x);
       let other, _, _ = pair st ~irrelevant:false in
-      blocked (solve (pack x (Term.VCon (other, [ z; y ]))) y);
+      blocked
+        (solve
+           (pack x
+              (Term.VCon
+                 (other, [ { Term.unforced = z }; { Term.unforced = y } ])))
+           y);
       let data = (Term.constructor_info st constructor).Term.datatype in
       let info = Term.datatype_info st data in
       info.Term.eta <- false;
@@ -1662,7 +1714,11 @@ let () =
         let st = Term.create () in
         let constructor, _, _ = pair st ~irrelevant:false in
         let data = (Term.constructor_info st constructor).Term.datatype in
-        let argument = Term.VCon (constructor, fields st) in
+        let argument =
+          Term.VCon
+            ( constructor,
+              List.map (fun field -> { Term.unforced = field }) (fields st) )
+        in
         let meta = Term.fresh_meta st in
         protect st meta;
         let family =
@@ -1699,8 +1755,17 @@ let () =
         let family =
           Term.VFlex
             ( meta,
-              [ Term.EApp { Term.unforced = Term.VCon (constructor, fields) } ]
-            )
+              [
+                Term.EApp
+                  {
+                    Term.unforced =
+                      Term.VCon
+                        ( constructor,
+                          List.map
+                            (fun field -> { Term.unforced = field })
+                            fields );
+                  };
+              ] )
         in
         Unify.equate st 3 family value;
         (Term.meta_solved st meta, Unify.convertible st 3 family value)
@@ -1751,7 +1816,12 @@ let () =
               Term.EApp
                 {
                   Term.unforced =
-                    Term.VCon (constructor, [ variable 2; variable 1 ]);
+                    Term.VCon
+                      ( constructor,
+                        [
+                          { Term.unforced = variable 2 };
+                          { Term.unforced = variable 1 };
+                        ] );
                 };
             ] )
       in
@@ -1766,7 +1836,11 @@ let () =
       let solve arguments value =
         let st = Term.create () in
         let constructor, _, _ = pair st ~irrelevant:false in
-        let pair = Term.VCon (constructor, [ second; first ]) in
+        let pair =
+          Term.VCon
+            ( constructor,
+              [ { Term.unforced = second }; { Term.unforced = first } ] )
+        in
         let meta = Term.fresh_meta st in
         let family =
           Term.VFlex
@@ -2268,7 +2342,9 @@ let () =
                 Term.EApp { Term.unforced = arg };
               ] )
         in
-        let box = Term.VCon (constructor, [ call parameter ]) in
+        let box =
+          Term.VCon (constructor, [ { Term.unforced = call parameter } ])
+        in
         let left, right =
           if reverse then (box, parameter) else (parameter, box)
         in
@@ -2555,7 +2631,18 @@ let () =
         in
         let rhs =
           Term.VCon
-            (constructor, [ under; Term.VCon (constructor, [ shared; shared ]) ])
+            ( constructor,
+              [
+                { Term.unforced = under };
+                {
+                  Term.unforced =
+                    Term.VCon
+                      ( constructor,
+                        [
+                          { Term.unforced = shared }; { Term.unforced = shared };
+                        ] );
+                };
+              ] )
         in
         let expected = Rename.rename_full st (-1) 1 rhs in
         let meta = Term.fresh_meta st in
@@ -2605,7 +2692,10 @@ let () =
         let try_field field =
           Unify.probe_equate st 1
             (Term.VFlex (meta, spine))
-            (Term.VCon (constructor, [ field; variable 0 ]))
+            (Term.VCon
+               ( constructor,
+                 [ { Term.unforced = field }; { Term.unforced = variable 0 } ]
+               ))
         in
         assert_eq ~expected:Unify.Different
           (try_field (Term.VFlex (meta, spine)));
@@ -2639,9 +2729,11 @@ let () =
       in
       Unify.equate st 0
         (Term.VFlex (meta, []))
-        (Term.VCon (constructor, [ family; set_value ]));
+        (Term.VCon
+           ( constructor,
+             [ { Term.unforced = family }; { Term.unforced = set_value } ] ));
       match Eval.force st (Term.VFlex (meta, [])) with
-      | Term.VCon (_, Term.VPi (binder, _, _) :: _) ->
+      | Term.VCon (_, { Term.unforced = Term.VPi (binder, _, _) } :: _) ->
           assert_eq ~expected:Term.Unknown_levels binder.Term.transport_levels
       | _ -> fail "missing function field");
   it "should propagate depth exhaustion during a constructor assignment"
@@ -2652,7 +2744,12 @@ let () =
       let meta = Term.fresh_meta st in
       let rec nest n =
         if n = 0 then set_value
-        else Term.VCon (constructor, [ nest (n - 1); set_value ])
+        else
+          Term.VCon
+            ( constructor,
+              [
+                { Term.unforced = nest (n - 1) }; { Term.unforced = set_value };
+              ] )
       in
       let rhs = nest (st.max_depth + 1) in
       raises ~expected:"depth budget"
@@ -2682,7 +2779,10 @@ let () =
       let rhs =
         Term.VCon
           ( constructor,
-            [ Term.VLam (b, { Term.env = []; Term.body }); set_value ] )
+            [
+              { Term.unforced = Term.VLam (b, { Term.env = []; Term.body }) };
+              { Term.unforced = set_value };
+            ] )
       in
       st.fuel <- 1;
       raises ~expected:"step budget"
@@ -3028,7 +3128,11 @@ let () =
       (Term.datatype_info st data).Term.irrelevant <- [| true; true |];
       let select, chosen = selection ~result_type:(fun _ -> Term.Def data) st in
       let choice = variable 0 and meta = Term.fresh_meta st in
-      let result = Term.VCon (constructor, [ set_value; set_value ]) in
+      let result =
+        Term.VCon
+          ( constructor,
+            [ { Term.unforced = set_value }; { Term.unforced = set_value } ] )
+      in
       let hole = Term.VFlex (meta, []) in
       Unify.equate st 1 (select hole result) (select choice result);
       require (not (Term.meta_solved st meta)) "the choice was guessed";
@@ -3820,7 +3924,10 @@ let () =
                      index_refinements = None;
                    })))
       in
-      let pair_value = Term.VCon (mk, [ set_value; set_value ]) in
+      let pair_value =
+        Term.VCon
+          (mk, [ { Term.unforced = set_value }; { Term.unforced = set_value } ])
+      in
       probe Unify.Waits
         (eval st
            [ Term.VLit (Term.Nat 1); pair_value; snd (hole ()) ]
@@ -4611,7 +4718,7 @@ let () =
                  Unify.equate st 1 left right)))
         [
           (erase (erase hole), erase hole);
-          (erase hole, erase (Term.VCon (suc, [ hole ])));
+          (erase hole, erase (Term.VCon (suc, [ { Term.unforced = hole } ])));
         ];
       assert_eq ~expected:false (Term.meta_solved st meta));
   it "should keep an erased goal open when its witness cannot be reused"
@@ -4695,7 +4802,8 @@ let () =
               "changed the equation"
         | _ -> fail "missing projected equation");
         let field = if wrong then Term.VDef (a, []) else right in
-        Unify.set_solution st hole (Term.VCon (make, [ field ]));
+        Unify.set_solution st hole
+          (Term.VCon (make, [ { Term.unforced = field } ]));
         assert_eq ~expected:wrong (Option.is_some (Unify.retry st));
         assert_eq ~expected:[] (Term.postponed st);
         equal_int ~expected:0 (Term.depth st)
@@ -5608,7 +5716,9 @@ let () =
               Term.EApp { Term.unforced = m };
             ] )
       in
-      let sum left value = add left (Term.VCon (suc, [ value ])) in
+      let sum left value =
+        add left (Term.VCon (suc, [ { Term.unforced = value } ]))
+      in
       let prefix =
         Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = m } ])
       in
@@ -5996,26 +6106,55 @@ let () =
         Term.VRigid (0, [ Term.EProj (field, projection) ])
       in
       Unify.equate st 1
-        (Term.VCon (constructor, [ projected 1 second; projected 0 first ]))
+        (Term.VCon
+           ( constructor,
+             [
+               { Term.unforced = projected 1 second };
+               { Term.unforced = projected 0 first };
+             ] ))
         p;
       Unify.equate st 1 p
-        (Term.VCon (constructor, [ projected 1 second; projected 0 first ]));
+        (Term.VCon
+           ( constructor,
+             [
+               { Term.unforced = projected 1 second };
+               { Term.unforced = projected 0 first };
+             ] ));
       mismatch (fun () ->
           Unify.equate st 1
-            (Term.VCon (constructor, [ set_value; projected 0 first ]))
+            (Term.VCon
+               ( constructor,
+                 [
+                   { Term.unforced = set_value };
+                   { Term.unforced = projected 0 first };
+                 ] ))
             p);
       (* An irrelevant field is the same whatever it holds. *)
       let st = Term.create () in
       let constructor, first, _ = pair st ~irrelevant:true in
       Unify.equate st 1
-        (Term.VCon (constructor, [ set_value; projected 0 first ]))
+        (Term.VCon
+           ( constructor,
+             [
+               { Term.unforced = set_value };
+               { Term.unforced = projected 0 first };
+             ] ))
         p;
       Unify.equate st 1 p
         (Term.VCon
-           (constructor, [ Term.VDef (Term.erased, []); projected 0 first ]));
+           ( constructor,
+             [
+               { Term.unforced = Term.VDef (Term.erased, []) };
+               { Term.unforced = projected 0 first };
+             ] ));
       mismatch (fun () ->
           Unify.equate st 1
-            (Term.VCon (constructor, [ Term.VDef (Term.erased, []); set_value ]))
+            (Term.VCon
+               ( constructor,
+                 [
+                   { Term.unforced = Term.VDef (Term.erased, []) };
+                   { Term.unforced = set_value };
+                 ] ))
             p));
   it "should require a known argument type for unit eta" (fun () ->
       let st = Term.create () in
@@ -6431,13 +6570,19 @@ let () =
       in
       let partial = Term.App (Term.Def outcome, Term.Def hidden) in
       let carrier = Term.App (partial, Term.Def hidden) in
-      let left = Term.VCon (answer, [ variable 0 ]) in
-      let right = Term.VCon (answer, [ variable 1 ]) in
+      let left = Term.VCon (answer, [ { Term.unforced = variable 0 } ]) in
+      let right = Term.VCon (answer, [ { Term.unforced = variable 1 } ]) in
       compare carrier left right;
       mismatch (fun () -> compare partial left right);
       mismatch (fun () -> compare carrier left (Term.VCon (answer, [])));
       mismatch (fun () ->
-          compare carrier left (Term.VCon (answer, [ variable 1; variable 1 ]))));
+          compare carrier left
+            (Term.VCon
+               ( answer,
+                 [
+                   { Term.unforced = variable 1 };
+                   { Term.unforced = variable 1 };
+                 ] ))));
   it "should compare dependent constructor fields at the computed index type"
     (fun () ->
       let st = Term.create ~max_steps:4096 () in
@@ -6509,7 +6654,12 @@ let () =
               [ Term.EApp { Term.unforced = Term.VLit (Term.Nat carrier) } ] )
         in
         let instance value =
-          Term.VCon (make, [ value; Term.VLit (Term.Nat index) ])
+          Term.VCon
+            ( make,
+              [
+                { Term.unforced = value };
+                { Term.unforced = Term.VLit (Term.Nat index) };
+              ] )
         in
         Unify.equate_argument st ~variable_type:no_variable_type 2 carrier
           (instance (variable 0))
@@ -6523,7 +6673,8 @@ let () =
     (fun () ->
       let st = Term.create () in
       let _, zero, suc = naturals st in
-      let zero = Term.VCon (zero, []) and suc n = Term.VCon (suc, [ n ]) in
+      let zero = Term.VCon (zero, [])
+      and suc n = Term.VCon (suc, [ { Term.unforced = n } ]) in
       let check value n expected =
         let literal = Term.VLit (Term.Nat n) in
         assert_eq ~expected (Unify.convertible st 0 value literal);
@@ -8006,7 +8157,7 @@ let () =
           Term.VLevel (0, [ (i, 1) ]);
           Term.VSort (Term.VUniverse i);
           Term.VPi (binder, i, { Term.env = []; Term.body = set });
-          Term.VCon (9, [ i ]);
+          Term.VCon (9, [ { Term.unforced = i } ]);
           Term.VRigid (1, [ Term.EApp { Term.unforced = j } ]);
           shared 270;
         ];

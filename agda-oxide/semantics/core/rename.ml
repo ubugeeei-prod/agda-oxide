@@ -137,12 +137,17 @@ and invert_fields st (map @ local) domain constructor fields = exclave_
   let rec go (map @ local) index fields = exclave_
     match fields with
     | [] -> Some map
-    | field :: rest -> (
+    | { Term.unforced = field } :: rest -> (
         let next key = exclave_
           go ((key, field_position domain index) :: map) (index - 1) rest
         in
         match Eval.force st field with
-        | Term.VCon (id, [ Term.VRigid (y, []); Term.VRigid (x, []) ])
+        | Term.VCon
+            ( id,
+              [
+                { Term.unforced = Term.VRigid (y, []) };
+                { Term.unforced = Term.VRigid (x, []) };
+              ] )
           when id = constructor && count = 2 && x <> y
                && (not
                      (mapped x map || projected x map || mapped y map
@@ -560,7 +565,7 @@ and rename_spine st meta domain codomain (inverse @ local) head spine =
 and rename_fields st meta domain codomain (inverse @ local) constructor =
   function
   | [] -> Term.Con constructor
-  | field :: rest ->
+  | { Term.unforced = field } :: rest ->
       let head =
         rename_fields st meta domain codomain inverse constructor rest
       in

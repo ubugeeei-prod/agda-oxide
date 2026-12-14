@@ -962,7 +962,7 @@ let force_record st value =
                       if field = Term.erased then Term.VDef (Term.erased, [])
                       else Eval.apply_global st field arguments
                     in
-                    values := v :: !values)
+                    values := { Term.unforced = v } :: !values)
                   fields;
                 Term.VCon (info.Term.constructors.(0), !values)
             | Term.Copattern _
@@ -1209,7 +1209,7 @@ let restrict_face_operand st ~nested names level map value =
             if dom == a && env == c.env then v
             else Term.VPi (b, dom, { c with Term.env })
         | Term.VCon (i, xs) ->
-            let ys = values depth xs in
+            let ys = cells depth xs in
             if ys == xs then v else Term.VCon (i, ys)
         | Term.VRigid (i, xs) ->
             let ys = spine depth xs in
@@ -1242,18 +1242,6 @@ let restrict_face_operand st ~nested names level map value =
             v
         | Term.VSort _ | Term.VLit _ -> v
         | Term.VCall _ -> raise Full
-      and values ?(direct = false) depth = function
-        | [] -> []
-        | x :: xs as all ->
-            let y =
-              match x with
-              | Term.VRigid (i, []) when direct && i = variable ->
-                  step ();
-                  endpoint
-              | _ -> visit depth x
-            in
-            let ys = values ~direct (depth - 1) xs in
-            if y == x && ys == xs then all else y :: ys
       and cells ?(direct = false) depth = function
         | [] -> []
         | ({ Term.unforced = x } as cell) :: xs as all ->
@@ -1738,7 +1726,10 @@ let matching_captures st budget (left : Term.closure) (right : Term.closure) =
     xs == ys
     ||
     match (xs, ys) with
-    | x :: xs, y :: ys -> step () && same depth x y && values depth xs ys
+    | x :: xs, y :: ys ->
+        step ()
+        && same depth x.Term.unforced y.Term.unforced
+        && values depth xs ys
     | _ -> false
   and cells depth xs ys =
     xs == ys
@@ -2358,10 +2349,10 @@ and unify st (mode @ local) level left right =
     | Term.VLit left, Term.VLit right ->
         if not (Term.equal_literals left right) then raise Term.Mismatch
     | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number),
-        Term.VCon (constructor, [ argument ]) )
+        Term.VCon (constructor, [ { Term.unforced = argument } ]) )
       when constructor = st.nat_suc ->
         unify st mode level (literal_predecessor st number argument) argument
-    | ( Term.VCon (constructor, [ argument ]),
+    | ( Term.VCon (constructor, [ { Term.unforced = argument } ]),
         Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) )
       when constructor = st.nat_suc ->
         unify st mode level argument (literal_predecessor st number argument)
@@ -2371,7 +2362,9 @@ and unify st (mode @ local) level left right =
         Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) )
       when constructor = st.nat_zero ->
         if not (Term.natural_zero number) then raise Term.Mismatch
-    | Term.VCon (s, [ x ]), Term.VCon (t, [ y ]) when s = st.nat_suc && t = s ->
+    | ( Term.VCon (s, [ { Term.unforced = x } ]),
+        Term.VCon (t, [ { Term.unforced = y } ]) )
+      when s = st.nat_suc && t = s ->
         let #(x, y) = cancel_offsets st x y in
         unify st mode level x y
     | Term.VCon (left, left_fields), Term.VCon (right, right_fields) ->
@@ -3471,8 +3464,8 @@ and path_pair st x = function
   | Term.VCon
       ( con,
         [
-          Term.VRigid (b, [ Term.EProj (1, snd) ]);
-          Term.VRigid (a, [ Term.EProj (0, fst) ]);
+          { Term.unforced = Term.VRigid (b, [ Term.EProj (1, snd) ]) };
+          { Term.unforced = Term.VRigid (a, [ Term.EProj (0, fst) ]) };
         ] )
     when a = b && a < x
          && st.Term.call_inference = Term.Unique
@@ -4010,7 +4003,7 @@ and invert_successor_sum st level id spine result =
           unify st Solve level unknown (Term.VLit (Term.Nat 0));
           true
       | _ -> false)
-  | ( Term.VCon (constructor, [ predecessor ]),
+  | ( Term.VCon (constructor, [ { Term.unforced = predecessor } ]),
       [
         Term.EApp { Term.unforced = right };
         Term.EApp { Term.unforced = unknown };
@@ -4030,7 +4023,7 @@ and invert_successor_sum st level id spine result =
               let rec peel count result =
                 Term.tick st;
                 match Eval.force st result with
-                | Term.VCon (constructor, [ predecessor ])
+                | Term.VCon (constructor, [ { Term.unforced = predecessor } ])
                   when constructor = st.nat_suc ->
                     peel (count + 1) predecessor
                 | value when same st level value right ->
@@ -4305,7 +4298,11 @@ and invert_clause st level id spine blocker arguments clause other =
             value)
     | Literal literal -> Term.VLit literal
     | Constructor (constructor, patterns) ->
-        Term.VCon (constructor, List.rev_map (build scope) patterns)
+        Term.VCon
+          ( constructor,
+            List.rev_map
+              (fun pattern -> { Term.unforced = build scope pattern })
+              patterns )
     | Dot (term, bounds) -> Eval.eval st (List.map (bound scope) bounds) term
   and bound scope = function
     | Pattern pattern -> { Term.unforced = build scope pattern }
@@ -4365,7 +4362,9 @@ and invert_clause st level id spine blocker arguments clause other =
             (fun _ _ _ -> ())
             parameters
         in
-        let result = along 0 applied typed_constructor (List.rev fields) in
+        let result =
+          along 0 applied typed_constructor (Eval.rev_values fields [])
+        in
         let depth = st.Term.depth in
         try unify st Solve level result expected
         with Term.Mismatch -> st.depth <- depth)
@@ -4430,7 +4429,7 @@ and unify_eta st (mode @ local) level constructor fields other constructor_left
   let count = List.length fields in
   let rec each index = function
     | [] -> ()
-    | field :: rest ->
+    | { Term.unforced = field } :: rest ->
         (* An irrelevant field is the same whatever it holds. *)
         (if not (Term.irrelevant_field info index) then
            let projected =
@@ -4552,7 +4551,7 @@ and unify_values st (mode @ local) level left right =
   | [], [] -> ()
   | left :: left_rest, right :: right_rest ->
       unify_values st mode level left_rest right_rest;
-      unify st mode level left right
+      unify st mode level left.Term.unforced right.Term.unforced
   | _ -> raise Term.Mismatch
 
 (* [compareElims] starts a new problem for each compared argument.
@@ -5210,7 +5209,7 @@ and restrict_datatype_arguments ?projection st level meta spine value =
         and restrict_fields scope (allowed @ local) = function
           | [] -> ()
           | field :: rest ->
-              restrict scope allowed field;
+              restrict scope allowed field.Term.unforced;
               restrict_fields scope allowed rest
         and restrict_arguments scope (allowed @ local) = function
           | [] -> ()
@@ -5293,7 +5292,10 @@ and rigid_outside st level mentioned value =
       | Term.VDef (_, spine) -> forbidden_spine scope spine
       | Term.VBlocked (_, spine, blocker) ->
           blocker = Term.rigid && forbidden_spine scope spine
-      | Term.VCon (_, fields) -> List.exists (forbidden scope) fields
+      | Term.VCon (_, fields) ->
+          List.exists
+            (fun { Term.unforced = field } -> forbidden scope field)
+            fields
       | Term.VLam (_, body) -> under scope body
       | Term.VPi (_, domain, body) -> forbidden scope domain || under scope body
       | Term.VSort
@@ -5995,7 +5997,8 @@ and equate_neutral st ~(variable_type @ local) level type_ left_value
       let rec fields count left right =
         match (left, right) with
         | [], [] when count = 0 -> constructor_type
-        | a :: left, b :: right when count > 0 -> (
+        | { Term.unforced = a } :: left, { Term.unforced = b } :: right
+          when count > 0 -> (
             Term.tick st;
             Term.enter st;
             let field = fields (count - 1) left right in
@@ -6404,7 +6407,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
   in
   let rec field_variables = function
     | [] -> Some []
-    | field :: rest -> (
+    | { Term.unforced = field } :: rest -> (
         Term.tick st;
         match (Eval.force st field, field_variables rest) with
         | Term.VRigid (variable, []), Some variables ->
@@ -6458,7 +6461,9 @@ let try_stuck_family ?(projection = fun _ -> None) st =
                  && List.compare_length_with fs
                       (Term.constructor_info st c).Term.fields
                     = 0
-                 && List.for_all observation fs ->
+                 && List.for_all
+                      (fun { Term.unforced = field } -> observation field)
+                      fs ->
               collect info (slot + 1) at true rest
           | _ -> false)
     in
@@ -6513,7 +6518,9 @@ let try_stuck_family ?(projection = fun _ -> None) st =
               match (x, y) with
               | Term.VRigid (_, []), Term.VRigid (_, []) ->
                   assign st level meta args
-                    (Term.VCon (info.constructors.(0), [ y; x ]))
+                    (Term.VCon
+                       ( info.constructors.(0),
+                         [ { Term.unforced = y }; { Term.unforced = x } ] ))
               | ( Term.VRigid (a, [ Term.EProj (0, p) ]),
                   Term.VRigid (b, [ Term.EProj (1, q) ]) )
                 when a = b && p = first && q = second ->
@@ -6582,7 +6589,8 @@ let try_stuck_family ?(projection = fun _ -> None) st =
            match value with
            | Term.VRigid (source, []) -> source = a
            | Term.VRigid (_, Term.EApp _ :: _) | Term.VPi _ -> true
-           | Term.VCon (outer, [ Term.VRigid (source, []) ]) ->
+           | Term.VCon (outer, [ { Term.unforced = Term.VRigid (source, []) } ])
+             ->
                source = a && (Term.constructor_info st outer).Term.fields = 1
            | Term.VBlocked (_, Term.EProj _ :: _, _) -> true
            | Term.VDef (id, _) -> id <> Term.erased
@@ -6622,7 +6630,11 @@ let try_stuck_family ?(projection = fun _ -> None) st =
             Term.VRigid (source, [ Term.EProj (index, id) ])
           in
           assign st level meta spine
-            (Term.VCon (info.constructors.(0), [ field 1 q; field 0 p ]))
+            (Term.VCon
+               ( info.constructors.(0),
+                 [
+                   { Term.unforced = field 1 q }; { Term.unforced = field 0 p };
+                 ] ))
       | _ -> false
     in
     (Term.constructor_info st constructor).Term.fields = 2
@@ -6644,7 +6656,12 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           complete_pair level meta args first x
       | _ when reconstruct_pair level meta spine value spine -> true
       | ( Term.EApp
-            { Term.unforced = Term.VCon (constructor, [ second; first ]) }
+            {
+              Term.unforced =
+                Term.VCon
+                  ( constructor,
+                    [ { Term.unforced = second }; { Term.unforced = first } ] );
+            }
           :: _,
           Term.VRigid (source, []) )
         when unpack_pair level meta spine source constructor first second ->
@@ -6680,7 +6697,8 @@ let try_stuck_family ?(projection = fun _ -> None) st =
                   && info.projections.(0) = id
                   && (not (Term.irrelevant_field info 0))
                   && assign st level meta spine
-                       (Term.VCon (info.constructors.(0), [ field ]))
+                       (Term.VCon
+                          (info.constructors.(0), [ { Term.unforced = field } ]))
               | _ -> false)
           | Term.VCon (constructor, fields), result
             when match result with

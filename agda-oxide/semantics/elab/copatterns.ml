@@ -1069,7 +1069,9 @@ let refine_natural e (ctx : Session.ctx) slot (check @ local) =
     Session.bind e ctx "" (Core.explicit "") (Context.slot_type ctx slot)
   in
   let successor =
-    Core.VCon (e.Session.core.nat_suc, [ Core.VRigid (ctx.Context.level, []) ])
+    Core.VCon
+      ( e.Session.core.nat_suc,
+        [ { Core.unforced = Core.VRigid (ctx.Context.level, []) } ] )
   in
   check (Session.refine e scope ~flexible:slot slot successor)
 
@@ -1240,7 +1242,12 @@ let check_boundary e head
                           check_at ctx (Core.VLit (Core.Nat 0));
                           let successor =
                             Core.VCon
-                              (e.core.nat_suc, [ Core.VRigid (ctx.level, []) ])
+                              ( e.core.nat_suc,
+                                [
+                                  {
+                                    Core.unforced = Core.VRigid (ctx.level, []);
+                                  };
+                                ] )
                           in
                           check_at
                             (Session.bind e ctx "" binder input)

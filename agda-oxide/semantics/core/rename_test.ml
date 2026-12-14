@@ -217,7 +217,11 @@ let () =
       assert_eq
         ~expected:(Term.App (Term.App (Term.Con 7, Term.Var 1), Term.Var 0))
         (Rename.rename st meta 2 4 map
-           (Term.VCon (7, [ variable 1; variable 3 ])));
+           (Term.VCon
+              ( 7,
+                [
+                  { Term.unforced = variable 1 }; { Term.unforced = variable 3 };
+                ] )));
       let expected = Eval.level_term 2 [ (Term.Var 1, 3); (Term.Var 0, 1) ] in
       assert_eq ~expected
         (Rename.rename st meta 2 4 map
@@ -335,7 +339,11 @@ let () =
           (Some (2, Term.App (Term.App (Term.Con 7, Term.Var 1), Term.Var 0)))
         (solve
            [ nested 0 1; nested 1 0 ]
-           (Term.VCon (7, [ nested 1 0; nested 0 1 ])));
+           (Term.VCon
+              ( 7,
+                [
+                  { Term.unforced = nested 1 0 }; { Term.unforced = nested 0 1 };
+                ] )));
       (* An argument [fst p] also renames [snd (fst p)] through it. *)
       assert_eq
         ~expected:(Some (1, Term.Proj (Term.Var 0, 1, 201)))
@@ -366,7 +374,15 @@ let () =
       in
       let last = projection 2 4095 and next = projection 3 0 in
       let check arguments expected =
-        let value = Term.VCon (7, [ variable 4; next; last ]) in
+        let value =
+          Term.VCon
+            ( 7,
+              [
+                { Term.unforced = variable 4 };
+                { Term.unforced = next };
+                { Term.unforced = last };
+              ] )
+        in
         let actual =
           match Rename.rename_pattern st meta 5 (spine arguments) value with
           | Some { arity; body } -> Some (arity, body)
@@ -503,10 +519,18 @@ let () =
         if depth = 0 then leaf
         else
           let child = repeat (depth - 1) leaf in
-          Term.VCon (Term.erased, [ child; child ])
+          Term.VCon
+            ( Term.erased,
+              [ { Term.unforced = child }; { Term.unforced = child } ] )
       in
       let prefix = repeat 13 (variable 1) in
-      let value = Term.VCon (Term.erased, [ Term.VFlex (m, []); prefix ]) in
+      let value =
+        Term.VCon
+          ( Term.erased,
+            [
+              { Term.unforced = Term.VFlex (m, []) }; { Term.unforced = prefix };
+            ] )
+      in
       let read meta slot =
         st.depth <- 0;
         Rename.rename st meta 1 2 [ (slot, 0) ] value

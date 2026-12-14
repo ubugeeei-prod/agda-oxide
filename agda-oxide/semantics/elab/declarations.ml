@@ -1546,7 +1546,7 @@ let export_clause_module e ~outer original token contents =
     in
     let rec visit = function
       | [] -> ()
-      | value :: rest -> (
+      | { Core.unforced = value } :: rest -> (
           Core.tick e.core;
           match value with
           | Core.VRigid (slot, []) ->

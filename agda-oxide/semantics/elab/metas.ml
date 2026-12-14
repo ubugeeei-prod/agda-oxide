@@ -123,9 +123,7 @@ let solution_erasure ~index e ctx position expected solution =
         check_spine ctx ~position
           (Core.VCon (id, []))
           type_
-          (List.rev_map
-             (fun field -> Core.EApp { Core.unforced = field })
-             fields)
+          (List.rev_map (fun field -> Core.EApp field) fields)
     | Core.VRigid (level, spine) ->
         let type_ =
           if level >= 0 && level < ctx.Context.level then (
@@ -556,7 +554,7 @@ let adopt_record_fields e ~covered obligation solution =
                     adopt field domain;
                     type_ := Core.instantiate e.core closure field
                 | _ -> raise (Core.Internal "record constructor arity"))
-              (List.rev fields)
+              (Core.rev_values fields [])
         | _ -> ())
     | Core.VFlex (meta, _), _ -> (
         (* A metavariable with an obligation already has a type, such as

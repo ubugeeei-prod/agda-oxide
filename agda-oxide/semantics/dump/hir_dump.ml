@@ -291,7 +291,10 @@ let rec value out depth (node : Core.value) =
           eliminations out child spine)
   | VCon (id, arguments) ->
       con out id;
-      enclosed out "(" ")" (fun () -> separated out (value out child) arguments)
+      enclosed out "(" ")" (fun () ->
+          separated out
+            (fun argument -> value out child argument.Core.unforced)
+            arguments)
   | VLam (binder, body) ->
       add out "λ ";
       binding out binder (fun () -> ());

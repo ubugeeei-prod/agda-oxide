@@ -185,7 +185,7 @@ type value =
   | VDef of int * spine
   | VBlocked of int * spine * int
   | VCall of int * spine * value
-  | VCon of int * value list
+  | VCon of int * operand list
   | VLam of binder * closure
   | VPi of binder * value * closure
   | VSort of vsort
@@ -211,9 +211,10 @@ and spine = elim list
 and elim = EApp of operand | EProj of int * int
 and closure = { env : operand list; body : term }
 
-(* The argument of an application elimination. Today it always holds a
-   value. Every read is spelled [unforced], so a later representation that
-   defers the value can find each read. Decision 1353 records the plan. *)
+(* An application argument, a closure environment cell or a constructor
+   field. Today it always holds a value. Every read is spelled [unforced],
+   so a later representation that defers the value can find each read.
+   Decision 1353 records the plan. *)
 and operand = { unforced : value } [@@unboxed]
 
 type tree =

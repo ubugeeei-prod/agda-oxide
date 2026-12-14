@@ -144,7 +144,7 @@ let () =
         Core.eval st (cells [ variable ])
           (Core.App (Core.App (Core.Def plus, one), Core.Var 0))
       with
-      | Core.VCon (constructor, [ Core.VRigid (0, []) ]) ->
+      | Core.VCon (constructor, [ { Core.unforced = Core.VRigid (0, []) } ]) ->
           equal_int ~expected:suc constructor
       | _ -> fail "a match on a constructor did not reduce");
   it "should ensure that literals and constructors are one representation"
@@ -183,7 +183,7 @@ let () =
       in
       require
         (Core.convertible st 0 promoted
-           (Core.VCon (suc, [ Core.VLit (Core.Nat max_int) ])))
+           (Core.VCon (suc, [ { Core.unforced = Core.VLit (Core.Nat max_int) } ])))
         "promotion lost the successor equation");
   it "should ensure that metavariables solve by pattern unification" (fun () ->
       let st = Core.create () in

@@ -148,7 +148,8 @@ let rec items r value =
   Core.tick r.e.core;
   match view r value with
   | Core.VCon (nil, []) when nil = r.kit.nil -> []
-  | Core.VCon (cons, [ item; rest ]) when cons = r.kit.cons ->
+  | Core.VCon (cons, [ { Core.unforced = item }; { Core.unforced = rest } ])
+    when cons = r.kit.cons ->
       item :: items r rest
   | value -> non_canonical r ~value "list"
 
@@ -197,9 +198,13 @@ let visibility r value =
    of quantity ω only. *)
 let argument_info r value =
   match view r value with
-  | Core.VCon (_, [ visibility_value; modality ]) -> (
+  | Core.VCon
+      (_, [ { Core.unforced = visibility_value }; { Core.unforced = modality } ])
+    -> (
       match view r modality with
-      | Core.VCon (_, [ relevance; quantity ]) -> (
+      | Core.VCon
+          (_, [ { Core.unforced = relevance }; { Core.unforced = quantity } ])
+        -> (
           match (view r relevance, view r quantity) with
           | Core.VCon (relevant, []), Core.VCon (omega, [])
             when relevant = r.kit.relevant && omega = r.kit.quantity ->
@@ -259,9 +264,11 @@ let placeholder token =
 let projection r pattern_proj value =
   let e = r.e in
   match view r value with
-  | Core.VCon (id, [ info; item ]) when id = r.kit.arg -> (
+  | Core.VCon (id, [ { Core.unforced = info }; { Core.unforced = item } ])
+    when id = r.kit.arg -> (
       match view r item with
-      | Core.VCon (tag, [ field ]) when tag = pattern_proj ->
+      | Core.VCon (tag, [ { Core.unforced = field } ]) when tag = pattern_proj
+        ->
           if argument_info r info <> Core.Explicit then
             Session.unsupported e r.token "a hidden generated projection";
           let field = name r field in
@@ -392,13 +399,15 @@ let rec unreflect ?(infer = false) r ctx value expected =
               Session.quote e ctx value
           | _ -> typed (Session.quote e ctx value) (at (Lazy.force type_)))
       | value -> non_canonical r ~value "term")
-  | Core.VCon (id, [ index; spine ]) when id = kit.var -> (
+  | Core.VCon (id, [ { Core.unforced = index }; { Core.unforced = spine } ])
+    when id = kit.var -> (
       match variable r ctx (natural r index) with
       | Some index ->
           apply ~infer r ctx (Core.var index) (List.nth ctx.types index) spine
             expected
       | None -> raise (Failed "a reflected variable is out of scope"))
-  | Core.VCon (id, [ defined; spine ]) when id = kit.def ->
+  | Core.VCon (id, [ { Core.unforced = defined }; { Core.unforced = spine } ])
+    when id = kit.def ->
       let id = name r defined in
       if id = e.session.set_id then
         let arguments = List.map (argument r) (items r spine) in
@@ -420,7 +429,9 @@ let rec unreflect ?(infer = false) r ctx value expected =
             (Quotation.free_parameters e { kit with outer = ctx.level } id)
         in
         apply ~infer r ctx term type_ spine expected)
-  | Core.VCon (id, [ constructor; spine ]) when id = kit.con -> (
+  | Core.VCon
+      (id, [ { Core.unforced = constructor }; { Core.unforced = spine } ])
+    when id = kit.con -> (
       let id = name r constructor in
       match (Core.global e.core id).Core.definition with
       | Core.Constructor _ ->
@@ -430,7 +441,12 @@ let rec unreflect ?(infer = false) r ctx value expected =
             (List.map (argument r) (items r spine))
             expected
       | _ -> raise (Failed "con applied to a name that is no constructor"))
-  | Core.VCon (id, [ visibility_value; abstraction ]) when id = kit.lam -> (
+  | Core.VCon
+      ( id,
+        [
+          { Core.unforced = visibility_value }; { Core.unforced = abstraction };
+        ] )
+    when id = kit.lam -> (
       let visibility = visibility r visibility_value in
       match (Core.force e.core expected, view r abstraction) with
       | Core.VPi (binder, domain, closure), _
@@ -445,7 +461,9 @@ let rec unreflect ?(infer = false) r ctx value expected =
                 inner value
                 (Core.instantiate e.core closure (Core.VRigid (ctx.level, [])))
             )
-      | Core.VPi (binder, domain, closure), Core.VCon (_, [ text; body ])
+      | ( Core.VPi (binder, domain, closure),
+          Core.VCon (_, [ { Core.unforced = text }; { Core.unforced = body } ])
+        )
         when binder.Core.visibility = visibility ->
           let binder = { binder with Core.name = text_of r text } in
           let inner = Session.bind e ctx binder.Core.name binder domain in
@@ -454,7 +472,7 @@ let rec unreflect ?(infer = false) r ctx value expected =
               unreflect r inner body
                 (Core.instantiate e.core closure (Core.VRigid (ctx.level, [])))
             )
-      | _, Core.VCon (_, [ text; _ ]) ->
+      | _, Core.VCon (_, [ { Core.unforced = text }; _ ]) ->
           (* Agda's [checkLambda] without a usable target type: the lambda
              has a function type of new metavariables, which must equal the
              expected type. *)
@@ -481,15 +499,15 @@ let rec unreflect ?(infer = false) r ctx value expected =
   | Core.VCon (id, [ _; _ ]) when id = kit.pi ->
       let term, sort = type_of r ctx value in
       typed term (Core.VSort sort)
-  | Core.VCon (id, [ sort ]) when id = kit.sort -> (
+  | Core.VCon (id, [ { Core.unforced = sort } ]) when id = kit.sort -> (
       match view r sort with
-      | Core.VCon (id, [ level ]) when id = kit.sort_set ->
+      | Core.VCon (id, [ { Core.unforced = level } ]) when id = kit.sort_set ->
           let level = unreflect r ctx level (Core.VDef (Core.level_type, [])) in
           typed (Core.Sort (Core.Universe level))
             (Core.VSort
                (Core.VUniverse
                   (Core.level_successor e.core (Session.eval e ctx level))))
-      | Core.VCon (id, [ number ]) when id = kit.sort_lit ->
+      | Core.VCon (id, [ { Core.unforced = number } ]) when id = kit.sort_lit ->
           let number = natural r number in
           let rec level count =
             if count = 0 then Core.Def Core.level_zero
@@ -501,12 +519,12 @@ let rec unreflect ?(infer = false) r ctx value expected =
             (Core.Sort (Core.Universe (level number)))
             (Core.VSort (Core.VUniverse (Core.VLevel (number + 1, []))))
       | _ -> Session.unsupported e r.token "unquoting this sort")
-  | Core.VCon (id, [ literal ]) when id = kit.lit -> (
+  | Core.VCon (id, [ { Core.unforced = literal } ]) when id = kit.lit -> (
       let literal_type builtin_name =
         Core.VDef (need e r.token builtin_name, [])
       in
       match view r literal with
-      | Core.VCon (id, [ value ]) -> (
+      | Core.VCon (id, [ { Core.unforced = value } ]) -> (
           match view r value with
           | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as literal)
             when id = kit.literal_nat ->
@@ -529,7 +547,8 @@ let rec unreflect ?(infer = false) r ctx value expected =
               Session.unsupported e r.token "unquoting this literal"
           | value -> non_canonical r ~value "literal")
       | value -> non_canonical r ~value "literal")
-  | Core.VCon (id, [ meta; spine ]) when id = kit.meta -> (
+  | Core.VCon (id, [ { Core.unforced = meta }; { Core.unforced = spine } ])
+    when id = kit.meta -> (
       let hole =
         match (view r meta, items r spine) with
         | Core.VLit (Core.Metavariable meta), [] ->
@@ -543,7 +562,8 @@ let rec unreflect ?(infer = false) r ctx value expected =
             "unquoting a metavariable other than the hole of the tactic")
   | Core.VCon (id, []) when id = kit.unknown ->
       Metas.typed_meta e ctx r.token expected
-  | Core.VCon (id, [ clauses; spine ]) when id = Lazy.force r.pattern_lambda ->
+  | Core.VCon (id, [ { Core.unforced = clauses }; { Core.unforced = spine } ])
+    when id = Lazy.force r.pattern_lambda ->
       pattern_lambda r ctx (items r clauses) (items r spine) expected
   | value -> non_canonical r ~value "term"
 
@@ -554,9 +574,13 @@ and pattern_lambda r ctx clauses spine expected =
   let absurd_clause = need e r.token "AGDACLAUSEABSURD"
   and absurd_pattern = need e r.token "AGDAPATABSURD" in
   match (List.map (view r) clauses, spine) with
-  | [ Core.VCon (clause, [ _; patterns ]) ], [] when clause = absurd_clause -> (
+  | [ Core.VCon (clause, [ _; { Core.unforced = patterns } ]) ], []
+    when clause = absurd_clause -> (
       match List.map (view r) (items r patterns) with
-      | [ Core.VCon (arg, [ info; pattern ]) ] when arg = r.kit.arg -> (
+      | [
+       Core.VCon (arg, [ { Core.unforced = info }; { Core.unforced = pattern } ]);
+      ]
+        when arg = r.kit.arg -> (
           match view r pattern with
           | Core.VCon (id, [ _ ]) when id = absurd_pattern ->
               let absurd = { (placeholder r.token) with form = Parse.Absurd } in
@@ -596,7 +620,13 @@ and pattern_lambda r ctx clauses spine expected =
       let clause = need e r.token "AGDACLAUSECLAUSE" in
       let proj = need e r.token "AGDAPATPROJ" in
       let fields = function
-        | Core.VCon (id, [ telescope; patterns; body ])
+        | Core.VCon
+            ( id,
+              [
+                { Core.unforced = telescope };
+                { Core.unforced = patterns };
+                { Core.unforced = body };
+              ] )
           when id = clause && items r telescope = [] ->
             let field arg =
               match projection r proj arg with
@@ -643,9 +673,12 @@ and text_of r value =
 and type_of r ctx value =
   let e = r.e and kit = r.kit in
   match view r value with
-  | Core.VCon (id, [ domain; codomain ]) when id = kit.pi -> (
+  | Core.VCon (id, [ { Core.unforced = domain }; { Core.unforced = codomain } ])
+    when id = kit.pi -> (
       match (view r domain, view r codomain) with
-      | Core.VCon (_, [ info; domain ]), Core.VCon (_, [ text; codomain ]) ->
+      | ( Core.VCon (_, [ { Core.unforced = info }; { Core.unforced = domain } ]),
+          Core.VCon
+            (_, [ { Core.unforced = text }; { Core.unforced = codomain } ]) ) ->
           let binder =
             {
               Core.name = text_of r text;
@@ -696,7 +729,8 @@ and type_of r ctx value =
 
 and argument r value =
   match view r value with
-  | Core.VCon (id, [ info; item ]) when id = r.kit.arg ->
+  | Core.VCon (id, [ { Core.unforced = info }; { Core.unforced = item } ])
+    when id = r.kit.arg ->
       {
         Operators.arg_visibility = argument_info r info;
         arg_name = None;
@@ -770,7 +804,8 @@ let declare_definition r ~postulate argument type_ =
     generating r (if postulate then "declarePostulate" else "declareDef")
   in
   match view r argument with
-  | Core.VCon (arg, [ info; name_value ]) when arg = r.kit.arg ->
+  | Core.VCon (arg, [ { Core.unforced = info }; { Core.unforced = name_value } ])
+    when arg = r.kit.arg ->
       let visibility = argument_info r info in
       let id = declared_or_reserved r name_value in
       let spelling = spelling_of r id in
@@ -818,7 +853,7 @@ let telescope_names r telescope =
   List.map
     (fun entry ->
       match view r entry with
-      | Core.VCon (_, [ text; _ ]) ->
+      | Core.VCon (_, [ { Core.unforced = text }; _ ]) ->
           let written = text_of r text in
           let base = if written = "" || written = "_" then "z" else written in
           let rec pick count =
@@ -845,9 +880,18 @@ let clause_node r generation value =
   and absurd_clause = need e r.token "AGDACLAUSEABSURD" in
   let telescope, patterns, body =
     match view r value with
-    | Core.VCon (id, [ telescope; patterns; body ]) when id = clause ->
+    | Core.VCon
+        ( id,
+          [
+            { Core.unforced = telescope };
+            { Core.unforced = patterns };
+            { Core.unforced = body };
+          ] )
+      when id = clause ->
         (telescope, patterns, Some body)
-    | Core.VCon (id, [ telescope; patterns ]) when id = absurd_clause ->
+    | Core.VCon
+        (id, [ { Core.unforced = telescope }; { Core.unforced = patterns } ])
+      when id = absurd_clause ->
         (telescope, patterns, None)
     | value -> non_canonical r ~value "clause"
   in
@@ -890,28 +934,31 @@ let clause_node r generation value =
   let rec pattern value =
     Core.tick e.core;
     match view r value with
-    | Core.VCon (id, [ constructor; arguments ]) when id = pattern_con -> (
+    | Core.VCon
+        (id, [ { Core.unforced = constructor }; { Core.unforced = arguments } ])
+      when id = pattern_con -> (
         let constructor = name r constructor in
         match (Core.global e.core constructor).Core.definition with
         | Core.Constructor _ ->
             Session.P_con
               ([ constructor ], List.map argument (items r arguments), r.token)
         | _ -> raise (Failed "con applied to a name that is no constructor"))
-    | Core.VCon (id, [ term ]) when id = pattern_dot ->
+    | Core.VCon (id, [ { Core.unforced = term } ]) when id = pattern_dot ->
         Session.P_dot (generated term)
-    | Core.VCon (id, [ index ]) when id = pattern_var ->
+    | Core.VCon (id, [ { Core.unforced = index } ]) when id = pattern_var ->
         Session.P_var (variable (natural r index), r.token)
-    | Core.VCon (id, [ index ]) when id = pattern_absurd ->
+    | Core.VCon (id, [ { Core.unforced = index } ]) when id = pattern_absurd ->
         ignore (variable (natural r index));
         Session.P_absurd r.token
-    | Core.VCon (id, [ literal ]) when id = pattern_lit ->
+    | Core.VCon (id, [ { Core.unforced = literal } ]) when id = pattern_lit ->
         literal_pattern literal
     | Core.VCon (id, [ _ ]) when id = pattern_proj ->
         Session.unsupported e r.token "a generated projection pattern"
     | value -> non_canonical r ~value "pattern"
   and argument value =
     match view r value with
-    | Core.VCon (id, [ info; item ]) when id = r.kit.arg ->
+    | Core.VCon (id, [ { Core.unforced = info }; { Core.unforced = item } ])
+      when id = r.kit.arg ->
         {
           Session.visibility = argument_info r info;
           Session.argument = None;
@@ -921,7 +968,7 @@ let clause_node r generation value =
     | value -> non_canonical r ~value "argument"
   and literal_pattern literal =
     match view r literal with
-    | Core.VCon (id, [ value ]) -> (
+    | Core.VCon (id, [ { Core.unforced = value } ]) -> (
         match view r value with
         | Core.VLit (Core.Nat number) when id = r.kit.literal_nat -> (
             match (Session.builtin e "ZERO", Session.builtin e "SUC") with
@@ -1074,7 +1121,7 @@ let define_function r name_value clauses continuation =
 
 let message_part r ctx part =
   match view r part with
-  | Core.VCon (_, [ value ]) -> (
+  | Core.VCon (_, [ { Core.unforced = value } ]) -> (
       match view r value with
       | Core.VLit (Core.Text (bytes, start)) -> Core.text_contents bytes start
       | Core.VLit (Core.Name (Core.Defined_name id | Core.Refixed_name (id, _)))
@@ -1112,7 +1159,9 @@ let debug_print r ctx key level parts =
         Core.tick e.core;
         match view r parts with
         | Core.VCon (nil, []) when nil = r.kit.nil -> Buffer.contents buffer
-        | Core.VCon (cons, [ part; rest ]) when cons = r.kit.cons ->
+        | Core.VCon
+            (cons, [ { Core.unforced = part }; { Core.unforced = rest } ])
+          when cons = r.kit.cons ->
             let text = message_part r ctx part in
             let n = String.length text in
             if remaining = 0 || n > 4096 - Buffer.length buffer then
@@ -1203,7 +1252,8 @@ let sigma_pair r =
    that exact setting can share ordinary evaluation. *)
 let require_default_reduction r options =
   match view r options with
-  | Core.VCon (pair, [ flag; names ]) when pair = sigma_pair r -> (
+  | Core.VCon (pair, [ { Core.unforced = flag }; { Core.unforced = names } ])
+    when pair = sigma_pair r -> (
       match (view r flag, view r names) with
       | Core.VCon (id, []), Core.VCon (nil, [])
         when id = need r.e r.token "FALSE" && nil = r.kit.nil ->
@@ -1359,7 +1409,10 @@ let rec run r ctx computation continuations =
             List.fold_left
               (fun inner entry ->
                 match view r entry with
-                | Core.VCon (_, [ text; argument ]) ->
+                | Core.VCon
+                    ( _,
+                      [ { Core.unforced = text }; { Core.unforced = argument } ]
+                    ) ->
                     let (binder : Core.binder), domain =
                       context_entry r inner text argument
                     in
@@ -1375,7 +1428,11 @@ let rec run r ctx computation continuations =
       | Some "AGDATCMASKREDUCEDEFS", [] ->
           proceed r ctx
             (Core.VCon
-               (sigma_pair r, [ Core.VCon (r.kit.nil, []); bool_value r false ]))
+               ( sigma_pair r,
+                 [
+                   { Core.unforced = Core.VCon (r.kit.nil, []) };
+                   { Core.unforced = bool_value r false };
+                 ] ))
             continuations
       | Some "AGDATCMWITHNORMALISATION", [ _; _; flag; computation ] ->
           let previous = !(r.normalising) in
@@ -1461,7 +1518,8 @@ and reflected_sort r ctx term =
 (* A name and a reflected [Arg Type] as a binder and its domain. *)
 and context_entry r ctx text argument =
   match view r argument with
-  | Core.VCon (id, [ info; type_ ]) when id = r.kit.arg ->
+  | Core.VCon (id, [ { Core.unforced = info }; { Core.unforced = type_ } ])
+    when id = r.kit.arg ->
       let visibility = argument_info r info in
       let domain, _ = type_of r ctx type_ in
       ( { (Core.explicit (text_of r text)) with Core.visibility },
@@ -1484,7 +1542,7 @@ and bool_value r flag =
 and definition r ctx id =
   let e = r.e in
   let constructor name fields =
-    Core.VCon (need e r.token name, List.rev fields)
+    Core.VCon (need e r.token name, Core.rev_operands fields [])
   in
   let names ids =
     Session.eval e ctx
@@ -1569,7 +1627,7 @@ and mentions_stand_in r value =
             | Core.EApp { Core.unforced = value } -> go value
             | Core.EProj _ -> false)
           spine
-    | Core.VCon (_, fields) -> List.exists go fields
+    | Core.VCon (_, fields) -> Core.exists_value go fields
     | Core.VLam (_, closure) ->
         List.exists (fun cell -> go cell.Core.unforced) closure.Core.env
     | Core.VPi (_, domain, closure) ->

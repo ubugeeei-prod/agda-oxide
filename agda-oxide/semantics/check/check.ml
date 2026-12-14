@@ -183,7 +183,12 @@ module Hir = struct
       if remaining = 0 then raise (Core.Resource_exhausted Core.Depth);
       match Core.force core value with
       | Core.VCon (id, fields) ->
-          Core.VCon (id, List.map (deep (remaining - 1)) fields)
+          Core.VCon
+            ( id,
+              List.map
+                (fun field ->
+                  { Core.unforced = deep (remaining - 1) field.Core.unforced })
+                fields )
       | other -> other
     in
     let finish result =

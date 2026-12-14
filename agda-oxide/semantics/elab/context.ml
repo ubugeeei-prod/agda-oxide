@@ -174,9 +174,15 @@ let meta_term ?(fresh = false) ctx id =
             | Core.VCon
                 ( _,
                   [
-                    ( Core.VBlocked _ | Core.VLit _ | Core.VDef _
-                    | Core.VRigid (_, Core.EApp _ :: _) );
-                    Core.VRigid (owner, [ Core.EProj (0, projection) ]);
+                    {
+                      Core.unforced =
+                        ( Core.VBlocked _ | Core.VLit _ | Core.VDef _
+                        | Core.VRigid (_, Core.EApp _ :: _) );
+                    };
+                    {
+                      Core.unforced =
+                        Core.VRigid (owner, [ Core.EProj (0, projection) ]);
+                    };
                   ] )
               when fresh && owner = ctx.level - 1 - index ->
                 Core.Proj (variable, 0, projection)
@@ -186,8 +192,14 @@ let meta_term ?(fresh = false) ctx id =
             | Core.VCon
                 ( _,
                   [
-                    Core.VRigid (owner, [ Core.EProj (1, projection) ]);
-                    (Core.VCon (_, _ :: _) | Core.VRigid (_, Core.EApp _ :: _));
+                    {
+                      Core.unforced =
+                        Core.VRigid (owner, [ Core.EProj (1, projection) ]);
+                    };
+                    {
+                      Core.unforced =
+                        Core.VCon (_, _ :: _) | Core.VRigid (_, Core.EApp _ :: _);
+                    };
                   ] )
               when fresh && owner = ctx.level - 1 - index ->
                 Core.Proj (variable, 1, projection)

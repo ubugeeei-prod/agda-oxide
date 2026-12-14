@@ -110,7 +110,7 @@ let rec normalize e (p : Session.problem) bounds =
       let intervals = ref [] in
       let slots =
         List.map
-          (fun field ->
+          (fun { Core.unforced = field } ->
             match Core.force e.core !type_ with
             | Core.VPi (binder, domain, closure) ->
                 (* A function-valued line has one ordinary field after
@@ -807,7 +807,7 @@ let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
         match Session.datatype_of e constructor.Core.datatype with
         | Some { Core.record = false; _ } ->
             List.length args = constructor.fields
-            && List.for_all structural args
+            && Core.for_all_values structural args
         | _ -> false)
     | _ -> false
   in
@@ -1229,7 +1229,10 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
         | Core.VCon (other, fields)
           when other = constructor && List.compare_lengths own_fields fields = 0
           ->
-            List.iter2 match_value own_fields fields
+            List.iter2
+              (fun { Core.unforced = own } { Core.unforced = value } ->
+                match_value own value)
+              own_fields fields
         | _ -> ())
     | _ -> ()
   in
@@ -1854,7 +1857,13 @@ and check_boundaries e (p : Session.problem) ctx token term =
     | ( Some { Session.owner_id; data_id; arity = 1; points },
         Core.VBlocked
           ( id,
-            [ Core.EApp { Core.unforced = Core.VCon (constructor, [ field ]) } ],
+            [
+              Core.EApp
+                {
+                  Core.unforced =
+                    Core.VCon (constructor, [ { Core.unforced = field } ]);
+                };
+            ],
             blocker ) )
       when id = owner_id && id = p.Session.owner
            && blocker = Core.undefined id
@@ -1875,7 +1884,8 @@ and check_boundaries e (p : Session.problem) ctx token term =
               when callee = id -> (
                 match field with
                 | Core.VRigid (_, []) -> Core.apply_global e.core id [ field ]
-                | Core.VCon (next, [ arg ]) -> descend next arg
+                | Core.VCon (next, [ { Core.unforced = arg } ]) ->
+                    descend next arg
                 | _ -> value)
             | _ -> value
         in
@@ -2179,7 +2189,7 @@ and split e p (row : Session.row) variable absurd token =
                       in
                       List.fold_left
                         (fun boundaries -> function
-                          | Core.VRigid (slot, []) ->
+                          | { Core.unforced = Core.VRigid (slot, []) } ->
                               boundary slot :: boundaries
                           | _ ->
                               raise

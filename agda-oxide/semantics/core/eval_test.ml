@@ -168,7 +168,12 @@ let () =
         let before = Term.remaining_steps st in
         let values =
           List.map (apply st)
-            [ num 0; num 18; Term.VCon (suc, [ num 9 ]); Term.VCon (zero, []) ]
+            [
+              num 0;
+              num 18;
+              Term.VCon (suc, [ { Term.unforced = num 9 } ]);
+              Term.VCon (zero, []);
+            ]
         in
         assert_eq ~expected:(List.map num [ 42; 17; 9; 42 ]) values;
         equal_int ~expected:4 (before - Term.remaining_steps st);
@@ -492,15 +497,15 @@ let () =
           ( Term.App (Term.App (Term.Con tag, Term.Var 2), Term.Var 1),
             Term.Var 0 )
       in
-      assert_eq
-        ~expected:(Term.VCon (tag, List.map (fun c -> c.Term.unforced) env))
-        (Eval.eval st env call);
+      assert_eq ~expected:(Term.VCon (tag, env)) (Eval.eval st env call);
       st.Term.nat_zero <- zero;
       st.nat_suc <- suc;
       assert_eq ~expected:(Term.VLit (Term.Nat 3))
         (Eval.eval st env (Term.App (Term.Con suc, Term.Var 0)));
       assert_eq
-        ~expected:(Term.VCon (suc, [ (List.nth env 1).Term.unforced ]))
+        ~expected:
+          (Term.VCon
+             (suc, [ { Term.unforced = (List.nth env 1).Term.unforced } ]))
         (Eval.eval st env (Term.App (Term.Con suc, Term.Var 1))));
   it "should release the meta's depth slot before applying surplus arguments"
     (fun () ->
@@ -633,7 +638,9 @@ let () =
       let id = Term.fresh_meta st and pending = Term.fresh_meta st in
       let b = Term.explicit "_" in
       let first = Term.VRigid (12, []) and second = Term.VRigid (15, []) in
-      let pair = Term.VCon (0, [ second; first ]) in
+      let pair =
+        Term.VCon (0, [ { Term.unforced = second }; { Term.unforced = first } ])
+      in
       let env =
         [
           { Term.unforced = Term.VLit (Term.Nat 0) };
@@ -642,7 +649,12 @@ let () =
           { Term.unforced = Term.VLit (Term.Nat 9) };
         ]
       in
-      let captured = [ Term.VCon (0, [ first; second ]) ] in
+      let captured =
+        [
+          Term.VCon
+            (0, [ { Term.unforced = first }; { Term.unforced = second } ]);
+        ]
+      in
       let call = Term.App (Term.App (Term.Meta id, Term.Var 2), Term.Var 1) in
       let solve index =
         st.Term.metas.(id).Term.solution <-
@@ -691,7 +703,7 @@ let () =
       let env =
         [
           { Term.unforced = Term.VLit (Term.Nat 11) };
-          { Term.unforced = Term.VCon (0, [ field ]) };
+          { Term.unforced = Term.VCon (0, [ { Term.unforced = field } ]) };
           { Term.unforced = Term.VLit (Term.Nat 2) };
           { Term.unforced = Term.VLit (Term.Nat 3) };
           { Term.unforced = Term.VLit (Term.Nat 4) };
@@ -772,9 +784,9 @@ let () =
         in
         List.iter
           (fun body ->
-            ignore (check [ marker ] body [] 1);
+            ignore (check [ { Term.unforced = marker } ] body [] 1);
             ignore (check [] body [] 1);
-            ignore (check [ marker ] body [] 0))
+            ignore (check [ { Term.unforced = marker } ] body [] 0))
           [
             Term.Var 0;
             Term.Var 1;
@@ -786,8 +798,14 @@ let () =
             Term.Lam (Term.explicit "x", Term.Var 2);
           ];
         assert_eq ~expected:(Ok marker)
-          (check [ identity ] (Term.Var 0) [ marker ] 1);
-        ignore (check [ marker; Term.VLit (Term.Nat 2) ] (Term.Var 3) [] 1)
+          (check [ { Term.unforced = identity } ] (Term.Var 0) [ marker ] 1);
+        ignore
+          (check
+             [
+               { Term.unforced = marker };
+               { Term.unforced = Term.VLit (Term.Nat 2) };
+             ]
+             (Term.Var 3) [] 1)
       in
       List.iter trial
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
@@ -797,7 +815,9 @@ let () =
       let st = Term.create ~max_steps:iterations () in
       let nat, _, suc, id = naturals st in
       let value = Term.VRigid (3, []) in
-      let env = [ { Term.unforced = Term.VCon (suc, [ value ]) } ] in
+      let env =
+        [ { Term.unforced = Term.VCon (suc, [ { Term.unforced = value } ]) } ]
+      in
       let tree =
         Term.Split
           {
@@ -941,7 +961,13 @@ let () =
         let env =
           [
             {
-              Term.unforced = Term.VCon (ctor, [ y; Term.VDef (outer, spine) ]);
+              Term.unforced =
+                Term.VCon
+                  ( ctor,
+                    [
+                      { Term.unforced = y };
+                      { Term.unforced = Term.VDef (outer, spine) };
+                    ] );
             };
             { Term.unforced = y };
           ]
@@ -954,7 +980,10 @@ let () =
         let spent = before - Term.remaining_steps st in
         assert_eq ~expected:y (observe st 1 snd);
         assert_eq ~expected:y (Eval.eval st env (Term.Proj (result, 1, snd)));
-        assert_eq ~expected:(Term.VCon (ctor, [ y; x ])) (Eval.eval st env left);
+        assert_eq
+          ~expected:
+            (Term.VCon (ctor, [ { Term.unforced = y }; { Term.unforced = x } ]))
+          (Eval.eval st env left);
         equal_int ~expected:0 (Term.depth st);
         let forward head x y =
           Term.App (Term.App (Term.Def head, Term.Var x), Term.Var y)
@@ -965,7 +994,11 @@ let () =
           let call = Term.VCall (wrapper, spine, Term.VDef (outer, spine)) in
           let env =
             [
-              { Term.unforced = Term.VCon (ctor, [ y; call ]) };
+              {
+                Term.unforced =
+                  Term.VCon
+                    (ctor, [ { Term.unforced = y }; { Term.unforced = call } ]);
+              };
               { Term.unforced = y };
             ]
           in
@@ -1000,7 +1033,12 @@ let () =
             [
               {
                 Term.unforced =
-                  Term.VCon (ctor, [ y; Term.VDef (wrapper, spine) ]);
+                  Term.VCon
+                    ( ctor,
+                      [
+                        { Term.unforced = y };
+                        { Term.unforced = Term.VDef (wrapper, spine) };
+                      ] );
               };
               { Term.unforced = y };
             ]
@@ -1227,7 +1265,7 @@ let () =
         let env =
           [
             { Term.unforced = Term.VLit (Term.Nat 12) };
-            { Term.unforced = Term.VCon (0, [ identity ]) };
+            { Term.unforced = Term.VCon (0, [ { Term.unforced = identity } ]) };
             { Term.unforced = Term.VRigid (7, []) };
             { Term.unforced = Term.VLit (Term.Nat 4) };
           ]
@@ -1322,7 +1360,7 @@ let () =
         let identity =
           Eval.eval st [] (Term.Lam (Term.explicit "x", Term.Var 0))
         in
-        let record = Term.VCon (0, [ identity ]) in
+        let record = Term.VCon (0, [ { Term.unforced = identity } ]) in
         let operand = Term.App (Term.Def delay, Term.Lit (Term.Nat 8)) in
         let body left = Term.App (Term.App (Term.Def field, left), operand) in
         let call left args = Eval.case_body st (body left) [] args in
@@ -1414,7 +1452,7 @@ let () =
         ]
       in
       let result = Term.VRigid (9, []) in
-      let args = [ Term.VCon (0, [ result ]) ] in
+      let args = [ Term.VCon (0, [ { Term.unforced = result } ]) ] in
       Test.measure_allocation "resumed_field" ~iterations ~expected:iterations
         (fun () ->
           let hits = ref 0 in
@@ -1554,8 +1592,16 @@ let () =
         run true (Term.VDef (head, arg));
         run true (Term.VFlex (meta, arg));
         run true (Term.VBlocked (head, arg, meta));
-        run false (Term.VCon (head, [ other; Term.VLit (Term.Nat 0) ]));
-        run true (Term.VCon (head, [ other; parent ]));
+        run false
+          (Term.VCon
+             ( head,
+               [
+                 { Term.unforced = other };
+                 { Term.unforced = Term.VLit (Term.Nat 0) };
+               ] ));
+        run true
+          (Term.VCon
+             (head, [ { Term.unforced = other }; { Term.unforced = parent } ]));
         run false (Term.VLam (b, { Term.env; Term.body = Term.Var 0 }));
         run true
           (Term.VLam (b, { Term.env; Term.body = Term.Lam (b, Term.Var 2) }));
@@ -1611,11 +1657,15 @@ let () =
         Term.VCon
           ( head,
             [
-              general;
-              Term.VDef
-                ( head,
-                  [ Term.EProj (0, head); Term.EApp { Term.unforced = sort } ]
-                );
+              { Term.unforced = general };
+              {
+                Term.unforced =
+                  Term.VDef
+                    ( head,
+                      [
+                        Term.EProj (0, head); Term.EApp { Term.unforced = sort };
+                      ] );
+              };
             ] )
       in
       assert_eq ~expected:true (query solution);
@@ -1663,7 +1713,10 @@ let () =
         false
       in
       let arg = Term.VFlex (id, []) in
-      let fields = List.init (Eval.Quoted.threshold + 40) (fun _ -> arg) in
+      let fields =
+        List.init (Eval.Quoted.threshold + 40) (fun _ ->
+            { Term.unforced = arg })
+      in
       let solution = Term.VCon (0, fields) in
       assert_eq ~expected:false (Eval.readback_has_meta st 0 pending solution);
       equal_int ~expected:Eval.Quoted.threshold !calls;
@@ -2000,7 +2053,7 @@ let () =
         Eval.eval st (cells [ variable ])
           (Term.App (Term.App (Term.Def plus, numeral zero suc 1), Term.Var 0))
       with
-      | Term.VCon (constructor, [ Term.VRigid (0, []) ]) ->
+      | Term.VCon (constructor, [ { Term.unforced = Term.VRigid (0, []) } ]) ->
           equal_int ~expected:suc constructor
       | _ -> fail "a match on a constructor did not reduce");
   it "should ensure that a match on a metavariable resumes" (fun () ->
@@ -2195,7 +2248,7 @@ let () =
       let value = Eval.eval st (cells [ Term.VRigid (0, []) ]) term in
       assert_eq ~expected:term (Eval.quote st 1 value);
       (match Eval.force st value with
-      | Term.VCon (head, [ tail ]) ->
+      | Term.VCon (head, [ { Term.unforced = tail } ]) ->
           equal_int ~expected:suc head;
           assert_eq ~expected:(sum 999_999_999) (Eval.quote st 1 tail)
       | _ -> fail "the leading successor did not reduce");
@@ -2319,7 +2372,7 @@ let () =
         add st "erase" set (Term.Primitive (Term.Erase_equality refl))
       in
       let meta = Term.fresh_meta st in
-      let endpoint field = Term.VCon (suc, [ field ]) in
+      let endpoint field = Term.VCon (suc, [ { Term.unforced = field } ]) in
       let left = endpoint (Term.VFlex (meta, [])) in
       let right = endpoint (Term.VLit (Term.Nat 42)) in
       let ignored = Term.VDef (Term.erased, []) in
@@ -2344,7 +2397,8 @@ let () =
       in
       let ignored = Term.VDef (Term.erased, []) in
       let endpoint field =
-        Term.VCon (Term.erased, [ Term.VLit (Term.Nat field) ])
+        Term.VCon
+          (Term.erased, [ { Term.unforced = Term.VLit (Term.Nat field) } ])
       in
       let partial =
         List.fold_left (Eval.apply st)
@@ -2543,8 +2597,8 @@ let () =
       | Term.VCon
           ( constructor,
             [
-              Term.VRigid (0, [ Term.EProj (0, _) ]);
-              Term.VRigid (0, [ Term.EProj (1, _) ]);
+              { Term.unforced = Term.VRigid (0, [ Term.EProj (0, _) ]) };
+              { Term.unforced = Term.VRigid (0, [ Term.EProj (1, _) ]) };
             ] ) ->
           equal_int ~expected:mk constructor
       | _ -> fail "a split on a variable of an eta record did not project");
@@ -2557,8 +2611,11 @@ let () =
         Eval.eval st (cells [ variable ]) (Term.App (Term.Def swap, Term.Var 0))
       with
       | Term.VCon
-          (_, [ Term.VRigid (0, [ Term.EProj (0, _) ]); Term.VDef (value, []) ])
-        ->
+          ( _,
+            [
+              { Term.unforced = Term.VRigid (0, [ Term.EProj (0, _) ]) };
+              { Term.unforced = Term.VDef (value, []) };
+            ] ) ->
           equal_int ~expected:Term.erased value
       | _ -> fail "an irrelevant field was projected");
   it "should ensure that levels evaluate to maxima" (fun () ->
@@ -3092,7 +3149,14 @@ let () =
                 (Term.String_from_list { Term.nil; Term.cons })))
       in
       let head = Term.fresh_meta st in
-      let prepend tail = Term.VCon (cons, [ tail; Term.VFlex (head, []) ]) in
+      let prepend tail =
+        Term.VCon
+          ( cons,
+            [
+              { Term.unforced = tail };
+              { Term.unforced = Term.VFlex (head, []) };
+            ] )
+      in
       let check expected tail =
         let input = prepend (prepend tail) in
         assert_eq
@@ -3187,7 +3251,14 @@ let () =
       let input = "a猫bcdef" in
       let next value =
         match Eval.apply st (Term.VDef (split, [])) value with
-        | Term.VCon (outer, [ Term.VCon (inner, [ tail; _ ]) ])
+        | Term.VCon
+            ( outer,
+              [
+                {
+                  Term.unforced =
+                    Term.VCon (inner, [ { Term.unforced = tail }; _ ]);
+                };
+              ] )
           when outer = just && inner = pair ->
             tail
         | _ -> fail "expected a character and a suffix"
@@ -3917,7 +3988,14 @@ let () =
       let dead =
         Term.VRigid (1, [ Term.EApp { Term.unforced = Term.VRigid (2, []) } ])
       in
-      let pair = Term.VCon (0, [ held; Term.VLit (Term.Nat 1) ]) in
+      let pair =
+        Term.VCon
+          ( 0,
+            [
+              { Term.unforced = held };
+              { Term.unforced = Term.VLit (Term.Nat 1) };
+            ] )
+      in
       let source = lam [ dead; pair ] (Term.Var 2) in
       let forward = lam [ source ] (Term.App (Term.Var 1, Term.Var 0)) in
       let accepts xs = Eval.glue_inputs forward 2 (cells xs) in
@@ -4032,7 +4110,18 @@ let () =
         let one = Term.VDef (names.endpoints.one, []) in
         let base = Term.VRigid (0, []) in
         let expected =
-          Term.VCon (ctor, [ one; Term.VCon (ctor, [ zero; base ]) ])
+          Term.VCon
+            ( ctor,
+              [
+                { Term.unforced = one };
+                {
+                  Term.unforced =
+                    Term.VCon
+                      ( ctor,
+                        [ { Term.unforced = zero }; { Term.unforced = base } ]
+                      );
+                };
+              ] )
         in
         let move st =
           let start = Term.remaining_steps st in
@@ -4074,20 +4163,28 @@ let () =
           | Term.VCon
               ( _,
                 [
-                  target;
-                  Term.VDef
-                    ( id,
-                      [
-                        Term.EApp { Term.unforced = image };
-                        Term.EApp { Term.unforced = extent };
-                        Term.EApp { Term.unforced = types };
-                        Term.EApp { Term.unforced = levels };
-                      ] );
+                  { Term.unforced = target };
+                  {
+                    Term.unforced =
+                      Term.VDef
+                        ( id,
+                          [
+                            Term.EApp { Term.unforced = image };
+                            Term.EApp { Term.unforced = extent };
+                            Term.EApp { Term.unforced = types };
+                            Term.EApp { Term.unforced = levels };
+                          ] );
+                  };
                 ] ) ->
               equal_int ~expected:transp id;
               assert_eq ~expected:one target;
               assert_eq ~expected:zero extent;
-              assert_eq ~expected:(Term.VCon (ctor, [ zero; base ])) image;
+              assert_eq
+                ~expected:
+                  (Term.VCon
+                     ( ctor,
+                       [ { Term.unforced = zero }; { Term.unforced = base } ] ))
+                image;
               assert_eq ~expected:universe (Eval.apply st levels one);
               types
           | _ -> fail "lost the transport along the base"
@@ -4151,7 +4248,13 @@ let () =
           Eval.eval st [] (lam (Term.App (Term.Def delay, Term.Def a)))
         in
         let base = Term.VRigid (1, []) in
-        let tag x point = Term.VCon (ctor, [ Term.VDef (point, []); x ]) in
+        let tag x point =
+          Term.VCon
+            ( ctor,
+              [
+                { Term.unforced = Term.VDef (point, []) }; { Term.unforced = x };
+              ] )
+        in
         let expected =
           tag (tag base names.endpoints.zero) names.endpoints.one
         in
@@ -4326,7 +4429,7 @@ let () =
           }
         in
         let env = cells [ fixed; point ] in
-        let domain = Term.VCon (suc, [ point ]) in
+        let domain = Term.VCon (suc, [ { Term.unforced = point } ]) in
         let value =
           Term.VPi (binder, domain, { Term.env; body = Term.Var 2 })
         in
@@ -4533,7 +4636,9 @@ let () =
           Eval.constructor_argument st transp
             (Term.EApp { Term.unforced = arg } :: spine)
         in
-        let pair_value = Term.VCon (mk, [ i; j ]) in
+        let pair_value =
+          Term.VCon (mk, [ { Term.unforced = i }; { Term.unforced = j } ])
+        in
         assert_eq ~expected:true (ready pair_value);
         assert_eq ~expected:true (ready (chain 8 pair_value));
         assert_eq ~expected:false (ready (chain 9 pair_value));
@@ -4776,7 +4881,10 @@ let () =
         let path = add st "constant" set (function_ ()) in
         let bind = Term.explicit "i" in
         let first = Term.VRigid (2, []) and second = Term.VRigid (8, []) in
-        let pair = Term.VCon (ctor, [ second; first ]) in
+        let pair =
+          Term.VCon
+            (ctor, [ { Term.unforced = second }; { Term.unforced = first } ])
+        in
         let captured =
           Term.VDef (path, [ Term.EApp { Term.unforced = pair } ])
         in
@@ -5040,16 +5148,21 @@ let () =
         complete st data [| line |] [||];
         let payload = Term.VLit (Term.Nat 7) in
         st.Term.metas.(hole).Term.solution <-
-          Some (Term.VCon (line, [ payload ]));
+          Some (Term.VCon (line, [ { Term.unforced = payload } ]));
         let actual = Eval.path_constructor st (Eval.force st blocked) in
         let endpoints =
           Eval.Line_faces (point, Eval.eval st [] zero, Eval.eval st [] one)
         in
-        let expected = Some (line, [ point; payload ], endpoints) in
+        let expected =
+          Some
+            ( line,
+              [ { Term.unforced = point }; { Term.unforced = payload } ],
+              endpoints )
+        in
         assert_eq ~expected actual;
         (* A retained application can expose the constructor immediately,
            before the interval eliminator has ever blocked. *)
-        let result = Term.VCon (line, [ payload ]) in
+        let result = Term.VCon (line, [ { Term.unforced = payload } ]) in
         let wrapped =
           Term.VCall (line, [ Term.EApp { Term.unforced = payload } ], result)
         in
@@ -5523,7 +5636,10 @@ let () =
          environment, whatever values hold them. *)
       let env =
         [
-          { Term.unforced = Term.VCon (element, [ Term.VRigid (3, []) ]) };
+          {
+            Term.unforced =
+              Term.VCon (element, [ { Term.unforced = Term.VRigid (3, []) } ]);
+          };
           { Term.unforced = Term.VSort (Term.VUniverse (Term.VRigid (5, []))) };
           { Term.unforced = Term.VLevel (1, [ (Term.VRigid (7, []), 0) ]) };
           { Term.unforced = Term.VRigid (2, [ Term.EProj (0, element) ]) };
@@ -5537,14 +5653,21 @@ let () =
            (Term.VLam (Term.explicit "i", { Term.env; Term.body = Term.Var 0 })));
       let rec shared n value =
         if n = 0 then value
-        else shared (n - 1) (Term.VCon (element, [ value; value ]))
+        else
+          shared (n - 1)
+            (Term.VCon
+               ( element,
+                 [ { Term.unforced = value }; { Term.unforced = value } ] ))
       in
       let bounded = Term.create ~max_steps:4096 () in
       assert_eq ~expected:24
         (Eval.rigid_bound bounded
            (Term.VCon
               ( element,
-                [ shared 20 (Term.VRigid (7, [])); Term.VRigid (23, []) ] )));
+                [
+                  { Term.unforced = shared 20 (Term.VRigid (7, [])) };
+                  { Term.unforced = Term.VRigid (23, []) };
+                ] )));
       (* [hcomp] at a function type whose domain sort is unknown. *)
       let hcomp =
         add st "hcomp" set
