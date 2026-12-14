@@ -250,6 +250,10 @@ type context = {
   mutable fresh : int;
   mutable fuel : int;
   proofs : (int, bool) Hashtbl.t;
+  inspected : (int, unit) Hashtbl.t;
+      (** Datatypes whose values the lowered code splits or projects. *)
+  uninspected : (int, unit) Hashtbl.t;
+      (** Datatypes that the first pass never inspected, erased in the second. *)
 }
 
 let fresh ctx =
@@ -273,6 +277,11 @@ let short_name full =
   | Some at when at + 1 < String.length full ->
       String.sub full (at + 1) (String.length full - at - 1)
   | _ -> full
+
+let rec ends_in_prop = function
+  | Core.Sort (Core.Proposition _ | Core.Proposition_omega _) -> true
+  | Core.Pi (_, _, codomain) -> ends_in_prop codomain
+  | _ -> false
 
 let rec ends_in_sort = function
   | Core.Sort _ -> true
@@ -326,55 +335,90 @@ and proof_datatype ctx id =
     | None -> false
   in
   (not builtin)
-  &&
-  match Check.Hir.compiled_definition ctx.checked id with
-  | type_, Core.Function { tree = Some tree; _ } when ends_in_sort type_ ->
-      (* A type defined by a function, such as [¬ A = A → ⊥], is a proof
+  && (Hashtbl.mem ctx.uninspected (canonical ctx id)
+     ||
+     match Check.Hir.compiled_definition ctx.checked id with
+     (* A datatype in Prop: its values are definitionally irrelevant. *)
+     | type_, Core.Datatype _ when ends_in_prop type_ -> true
+     | _ -> (
+         false
+         ||
+         match Check.Hir.compiled_definition ctx.checked id with
+         | type_, Core.Function { tree = Some tree; _ } when ends_in_sort type_
+           ->
+             (* A type defined by a function, such as [¬ A = A → ⊥], is a proof
          type when every clause gives one. *)
-      let rec leaves = function
-        | Core.Body body -> proof_type ctx body
-        | Core.Bind rest | Core.Bound (_, rest) -> leaves rest
-        | Core.Split { branches; _ } ->
-            Iarray.for_all
-              (function None -> true | Some (_, subtree) -> leaves subtree)
-              branches
-        | Core.Split_literal { cases; fallback; _ } ->
-            leaves fallback
-            && Iarray.for_all (fun (_, subtree) -> leaves subtree) cases
-        | Core.Unreachable -> true
-        | Core.Copattern _ -> false
-      in
-      leaves tree
-  | _, Core.Datatype info when info.defined -> (
-      match info.constructors with
-      | [||] -> true
-      | [| constructor |] -> (
-          match Check.Hir.compiled_definition ctx.checked constructor with
-          | type_, Core.Constructor c ->
-              let rec fields index type_ =
-                index >= c.fields
-                ||
-                match type_ with
-                | Core.Pi (binder, domain, codomain) ->
-                    let irrelevant =
-                      index < Array.length info.irrelevant
-                      && info.irrelevant.(index)
-                    in
-                    (irrelevant || erasable ctx binder domain)
-                    && fields (index + 1) codomain
-                | _ -> false
-              in
-              fields 0 (drop_binders c.parameters type_)
-          | _ -> false)
-      | _ -> false)
-  | _ -> false
+             let rec leaves = function
+               | Core.Body body -> proof_type ctx body
+               | Core.Bind rest | Core.Bound (_, rest) -> leaves rest
+               | Core.Split { branches; _ } ->
+                   Iarray.for_all
+                     (function
+                       | None -> true | Some (_, subtree) -> leaves subtree)
+                     branches
+               | Core.Split_literal { cases; fallback; _ } ->
+                   leaves fallback
+                   && Iarray.for_all (fun (_, subtree) -> leaves subtree) cases
+               | Core.Unreachable -> true
+               | Core.Copattern _ -> false
+             in
+             leaves tree
+         | _, Core.Datatype info when info.defined -> (
+             match info.constructors with
+             | [||] -> true
+             | [| constructor |] -> (
+                 match
+                   Check.Hir.compiled_definition ctx.checked constructor
+                 with
+                 | type_, Core.Constructor c ->
+                     let rec fields index type_ =
+                       index >= c.fields
+                       ||
+                       match type_ with
+                       | Core.Pi (binder, domain, codomain) ->
+                           let irrelevant =
+                             index < Array.length info.irrelevant
+                             && info.irrelevant.(index)
+                           in
+                           (irrelevant || erasable ctx binder domain)
+                           && fields (index + 1) codomain
+                       | _ -> false
+                     in
+                     fields 0 (drop_binders c.parameters type_)
+                 | _ -> false)
+             | _ -> false)
+         | _ -> false))
+
+(* A datatype as its constructors name it: a module application copies a
+   datatype under a new name whose constructors keep the original. *)
+and canonical ctx id =
+  match Check.Hir.compiled_definition ctx.checked id with
+  | _, Core.Datatype { constructors = [||]; _ } -> id
+  | _, Core.Datatype info -> datatype_of ctx info.constructors.(0)
+  | _ -> id
 
 and datatype_of ctx constructor =
   match Check.Hir.compiled_definition ctx.checked constructor with
   | _, Core.Constructor info -> info.datatype
   | _ -> -1
 
+(* A domain the elaborator left as a solved metavariable, such as the type
+   of a generalized variable, by its solution. Only the shape matters here, so
+   an applied solution's lambdas are dropped without substituting. *)
+and solved ctx term =
+  match term with
+  | Core.Meta meta -> (
+      match Check.Hir.meta_term ctx.checked meta with
+      | Some solution -> solved ctx solution
+      | None -> term)
+  | Core.App (fn, _) -> (
+      match solved ctx fn with
+      | Core.Lam (_, body) -> solved ctx body
+      | _ -> term)
+  | _ -> term
+
 and erasable ctx (binder : Core.binder) domain =
+  let domain = solved ctx domain in
   binder.erased || binder.irrelevant || type_domain domain
   || proof_type ctx domain
 
@@ -534,6 +578,8 @@ let primitive_class ctx id type_ (primitive : Core.primitive) =
                  cons = constructor_tag ctx cons;
                })
       | Core.String_from_list { nil; cons } ->
+          (* The primitive reads the list, so its datatype is inspected. *)
+          Hashtbl.replace ctx.inspected (canonical ctx (datatype_of ctx nil)) ();
           op
             (String_from_list
                {
@@ -557,6 +603,9 @@ let primitive_class ctx id type_ (primitive : Core.primitive) =
       | Core.String_equal -> op String_equal
       | Core.Show_nat -> op Show_nat
       | Core.Show_int { positive; _ } ->
+          Hashtbl.replace ctx.inspected
+            (canonical ctx (datatype_of ctx positive))
+            ();
           op (Show_int { positive = constructor_tag ctx positive }))
   | Core.Word_operation Core.Word_to_nat -> op Word_to_nat
   | Core.Word_operation Core.Word_from_nat -> op Word_from_nat
@@ -770,7 +819,24 @@ and lower_spine ctx env term args =
 
 and project ctx value field projection =
   match value with
-  | Erased -> Erased
+  | Erased ->
+      (* Projecting an erased record is an inspection too. *)
+      (match definition ctx projection with
+      | type_, _ -> (
+          let rec record_of = function
+            | Core.Pi (binder, domain, codomain) ->
+                if binder.Core.visibility = Core.Explicit then head domain
+                else record_of codomain
+            | _ -> None
+          and head = function
+            | Core.Def id -> Some id
+            | Core.App (fn, _) -> head fn
+            | _ -> None
+          in
+          match record_of type_ with
+          | Some data -> Hashtbl.replace ctx.inspected (canonical ctx data) ()
+          | None -> ()));
+      Erased
   | _ -> (
       let data =
         match definition ctx projection with
@@ -789,6 +855,7 @@ and project ctx value field projection =
             | Some data -> data
             | None -> refuse "projection without a record type")
       in
+      Hashtbl.replace ctx.inspected (canonical ctx data) ();
       let names = record_fields ctx data in
       match if field < Array.length names then names.(field) else None with
       | Some name ->
@@ -866,6 +933,9 @@ let scrutinee_local env size slot =
     refuse "a split outside the case tree's scope";
   lookup env (size - 1 - slot)
 
+let count_fields present =
+  List.fold_left (fun acc (_, (count, _)) -> acc + count) 0 present
+
 let rec lower_tree ctx scope env size next bound tree =
   spend ctx;
   match tree with
@@ -937,6 +1007,10 @@ let rec lower_tree ctx scope env size next bound tree =
       in
       match scrutinee_local env size slot with
       | Erased -> (
+          (* Matching an erased value is still an inspection: a datatype
+             erased only because nothing inspected it must be kept. *)
+          if count_fields present > 0 then
+            Hashtbl.replace ctx.inspected (canonical ctx data) ();
           match present with
           | [ (_, (count, subtree)) ] ->
               let rec push count env =
@@ -945,8 +1019,13 @@ let rec lower_tree ctx scope env size next bound tree =
               lower_tree ctx scope (push count env) (size + count) next bound
                 subtree
           | [] -> Unreachable
-          | _ -> refuse "a split on an erased argument with several branches")
+          | _ ->
+              (* Erasing this datatype was wrong for this program: say so,
+                 so that the next pass keeps it. *)
+              Hashtbl.replace ctx.inspected (canonical ctx data) ();
+              refuse "a split on an erased argument with several branches")
       | Local scrutinee ->
+          Hashtbl.replace ctx.inspected (canonical ctx data) ();
           let info = datatype_info ctx data in
           let constructor ordinal =
             if ordinal < Array.length info.constructors then
@@ -1304,6 +1383,8 @@ let context checked foreign =
     fresh = 0;
     fuel = 4_000_000;
     proofs = Hashtbl.create 16;
+    inspected = Hashtbl.create 64;
+    uninspected = Hashtbl.create 1;
   }
 
 let closed_value checked term =
@@ -1409,8 +1490,7 @@ let lift program =
   let definitions = List.map lift_definition program.definitions in
   { program with definitions = definitions @ List.rev !lifted }
 
-let lower ?roots ?(foreign = no_foreign) checked ~module_name =
-  let ctx = context checked foreign in
+let lower_once ?roots ~foreign ctx checked ~module_name =
   try
     if Check.Hir.rewriting_active checked then
       refuse "the module has active rewrite rules";
@@ -1493,3 +1573,51 @@ let lower ?roots ?(foreign = no_foreign) checked ~module_name =
   | Refuse message -> Error message
   | Core.Resource_exhausted _ ->
       Error "the checker's budget ran out while lowering"
+
+(* A whole program can erase the values of a datatype it never inspects:
+   no split and no projection reads one, so no result depends on which value
+   it is. Start by erasing every datatype except those an export's type names,
+   whose values JavaScript reads, lower, and keep each erased datatype that the
+   lowered code inspects after all; repeat until nothing changes. Proofs that
+   only inspect each other, such as the cases of [≤-trans], vanish together.
+   A program with foreign bindings keeps everything, since foreign code may
+   inspect any value. Values of a datatype in Prop are always erased. *)
+let lower ?roots ?(foreign = no_foreign) checked ~module_name =
+  let first = context checked foreign in
+  match lower_once ?roots ~foreign first checked ~module_name with
+  | Error _ as error -> error
+  | Ok program when program.trusted <> [] -> Ok program
+  | Ok program ->
+      let exported = Hashtbl.create 16 in
+      List.iter
+        (fun data -> Hashtbl.replace exported (canonical first data.data_id) ())
+        program.datatypes;
+      let erased = Hashtbl.create 64 in
+      for
+        id = Check.Hir.first_definition to Check.Hir.global_count checked - 1
+      do
+        match Check.Hir.compiled_definition checked id with
+        | _, Core.Datatype info
+          when info.defined && not (Hashtbl.mem exported (canonical first id))
+          ->
+            Hashtbl.replace erased (canonical first id) ()
+        | _ -> ()
+      done;
+      let rec iterate rounds =
+        let ctx = context checked foreign in
+        Hashtbl.iter (fun id () -> Hashtbl.replace ctx.uninspected id ()) erased;
+        let result = lower_once ?roots ~foreign ctx checked ~module_name in
+        let kept =
+          Hashtbl.fold
+            (fun id () acc ->
+              if Hashtbl.mem ctx.inspected id then id :: acc else acc)
+            erased []
+        in
+        match kept with
+        | [] -> result
+        | _ when rounds = 0 -> Ok program
+        | _ ->
+            List.iter (Hashtbl.remove erased) kept;
+            iterate (rounds - 1)
+      in
+      iterate 64

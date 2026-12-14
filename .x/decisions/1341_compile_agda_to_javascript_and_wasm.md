@@ -130,6 +130,37 @@ this rule the strict backend computed the equality proofs inside `yes`
 values, which the checker's call-by-need evaluator never forces, and one
 playground example ran for minutes.
 
+
+### Erasure rules, in full
+
+The rules match Agda's `--erasure` and MAlonzo's treat-as-erased analysis
+where those apply, and add one whole-program rule:
+
+1. A binder marked `@0`/`@erased` or irrelevant, and a domain that is a sort
+   (`Set ℓ`, `Prop ℓ`, `Setω`, `SSet`) or `Level`, after reading a solved
+   metavariable to its solution. Without that reading, a generalized
+   variable's type (`variable A : Set`) stayed a metavariable, so `length`
+   took its element type at run time and rebuilt the solution's closures on
+   every recursive call.
+2. A value of a datatype whose type ends in `Prop`: it is definitionally
+   irrelevant.
+3. A value of a proof-like type: a datatype or record with at most one
+   constructor whose fields are all erasable, or a function into one, such
+   as `_≡_`, `⊤`, `⊥`, `Acc` or `¬ A`.
+4. A value of a datatype that the whole program never inspects. Lowering
+   starts with every datatype erased except those an export's type names,
+   records the datatypes the code still splits on, matches, projects or
+   passes to a primitive that reads data (such as `primStringFromList`), keeps
+   those, and repeats until nothing changes. The final program inspects no
+   erased datatype, so no result can depend on an erased value. Bounds such
+   as `_≤_` and `All`/`Any` witnesses that only proofs inspect vanish with
+   those proofs; a `Dec` that code matches on stays. A program with foreign
+   bindings skips this rule, because foreign code may inspect anything.
+
+On the Markdown renderer (`markdown.batch`) the rules together cut retired
+instructions by 33% on the CommonMark examples and by 50–61% on 7 KB pages,
+with identical output.
+
 ### Runtime representation (JavaScript)
 
 | Agda | JavaScript |
