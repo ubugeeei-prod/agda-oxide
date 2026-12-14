@@ -543,15 +543,16 @@ Every module is checked by pinned Agda 2.8.0 and by Ag2O in all four
 evaluation modes. Times are wall-clock on the shared, loaded development
 machine, from clean interface files for each library (the prelude's were
 warm). Agda runs once per module; Ag2O checks a library's modules in one
-request with `--jobs 1`.
+request with `--jobs 1`, built from `main` at `c6e8c498`, and the figure is
+the fastest of three runs.
 
 | Library | Modules | Pinned Agda 2.8.0 | Ag2O |
 | --- | --- | --- | --- |
-| `ag2o-signals` | 3 | 19.8 s | 0.04 s |
-| `ag2o-ui` | 14 | 41.2 s | 0.08 s |
-| `ag2o-styles` | 3 | 4.2 s | 0.02 s |
+| `ag2o-signals` | 3 | 19.8 s | 0.14 s |
+| `ag2o-ui` | 14 | 41.2 s | 0.65 s |
+| `ag2o-styles` | 3 | 4.2 s | 0.11 s |
 | `ag2o-validation` | 1 | 0.9 s | 0.04 s |
-| `ag2o-router` | 3 | 4.6 s | 0.08 s |
+| `ag2o-router` | 3 | 4.6 s | 0.11 s |
 
 The examples modules evaluate the executable models (sweeps, renders,
 server pages, resolvers) by `refl`, so both checkers run the code to
