@@ -231,3 +231,87 @@ let () =
           Result.map ignore (Workspace.fmt document);
           Result.map ignore (Workspace.lint document);
         ])
+
+(* The playground checks documents against the embedded library only. A
+   workspace that restores its checked imports must give the results of one
+   that elaborates them for every check. *)
+let () =
+  describe "workspace imports" @@ fun it ->
+  let cold () =
+    Workspace.create
+      ~import_limits:{ Check.default_editor_limits with max_prefixes = 0 }
+      ()
+  in
+  let header =
+    "{-# OPTIONS --no-sized-types #-}\n\
+     open import Agda.Builtin.Bool\n\
+     open import Agda.Builtin.Nat\n\
+     open import Agda.Builtin.Equality\n\
+     open import Agda.Builtin.Reflection\n"
+  in
+  (* Each document binds NATURAL to its own copy of the naturals, which a
+     binding left behind by another document's check would refuse. *)
+  let own name =
+    header ^ "data " ^ name ^ " : Set where\n  zero : " ^ name ^ "\n  suc : "
+    ^ name ^ " → " ^ name ^ "\n{-# BUILTIN NATURAL " ^ name ^ " #-}\nthree : "
+    ^ name ^ "\nthree = 3\n"
+  in
+  let texts =
+    [
+      header ^ "two : Nat\ntwo = suc (suc zero)\n";
+      header ^ "two : Nat\ntwo = suc (suc zero)\nsame : two ≡ 2\nsame = refl\n";
+      header ^ "two : Nat\ntwo = true\nthree : Nat\nthree = 3\n";
+      own "M";
+      own "N";
+      "{-# OPTIONS --cubical-compatible #-}\n" ^ header ^ "x : Bool\nx = true\n";
+      header ^ "x : Bool\nx = false\n";
+    ]
+  in
+  let observe document =
+    let errors =
+      List.map
+        (fun (error : Check.diagnostic) -> (error.start, error.message))
+        (Workspace.errors document)
+    in
+    let declarations =
+      Result.map Check.declarations (Workspace.check document)
+      |> Result.map_error (fun (error : Check.diagnostic) -> error.message)
+    in
+    let highlights =
+      Check.navigation_highlights (Workspace.resolutions document)
+    in
+    (errors, declarations, highlights)
+  in
+  it "should restore embedded imports with the results of a cold check"
+    (fun () ->
+      let warm = Workspace.create () and cold = cold () in
+      let open_ workspace uri text =
+        Workspace.open_document workspace ~uri ~version:1
+          (Source.of_string text)
+      in
+      let warm_first = open_ warm "file:///first.agda" header
+      and cold_first = open_ cold "file:///first.agda" header in
+      let warm_second = open_ warm "file:///second.agda" header
+      and cold_second = open_ cold "file:///second.agda" header in
+      List.iteri
+        (fun index text ->
+          let version = index + 2 in
+          List.iter
+            (fun (warm_document, cold_document, text) ->
+              Workspace.change warm warm_document ~version
+                (Source.of_string text);
+              Workspace.change cold cold_document ~version
+                (Source.of_string text);
+              assert_eq ~expected:(observe cold_document)
+                (observe warm_document))
+            [
+              (warm_first, cold_first, text);
+              (warm_second, cold_second, own "Second");
+            ])
+        texts;
+      let statistics = Check.editor_statistics (Workspace.imports warm) in
+      require (statistics.hits >= 10) "the checks restored too few imports";
+      equal_int ~expected:2 statistics.prefixes;
+      equal_int ~expected:0 statistics.invalidations;
+      equal_int ~expected:0
+        (Check.editor_statistics (Workspace.imports cold)).prefixes)

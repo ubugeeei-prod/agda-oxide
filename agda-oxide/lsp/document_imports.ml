@@ -141,5 +141,21 @@ let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
               Check.Loaded (path, source, Check.No_library)
           | Error error -> Check.Refused error)
   in
-  let result = check ~load syntax in
+  (* A restored check validates its imports through the same accounting. A
+     rejected restoration rewinds it, so checking from scratch is charged as
+     if nothing had been validated. *)
+  let speculate () =
+    let saved = (!attempts, !path_bytes, !remaining, !paths, !exhausted) in
+    let rewind () =
+      let attempts', path_bytes', remaining', paths', exhausted' = saved in
+      attempts := attempts';
+      path_bytes := path_bytes';
+      remaining := remaining';
+      paths := paths';
+      exhausted := exhausted';
+      load
+    in
+    (load, rewind)
+  in
+  let result = check ~load ~speculate syntax in
   (result, if !exhausted then Exhausted else Paths !paths)

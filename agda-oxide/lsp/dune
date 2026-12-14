@@ -117,6 +117,7 @@
  (deps .snap/imports.snap)
  (libraries
   agx-snap
+  agx-semantics.check
   agx-lsp.sync
   agx-prove
   agx-lsp.wire
@@ -155,7 +156,15 @@
  (modules lsp_test)
  (deps
   (glob_files .snap/*.snap))
- (libraries agx-lsp agx-snap agx-test))
+ (libraries
+  agx-lsp
+  agx-snap
+  agx-json
+  agx-json-rpc
+  agx-semantics.check
+  agx-text-source
+  agx-workspace
+  agx-test))
 
 (test
  (name highlight_test)

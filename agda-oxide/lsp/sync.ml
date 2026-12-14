@@ -55,11 +55,13 @@ let check_file sync (files @ local) path entry =
   let max_steps = Workspace.max_steps sync.workspace in
   let outcome = ref None in
   let result, dependencies =
-    with_syntax sync files path entry.document (fun ~load syntax ->
+    with_syntax sync files path entry.document (fun ~load ~speculate syntax ->
+        let imports = Workspace.imports sync.workspace in
         let recovered =
           Recovery.check ~max_steps ~path
             ~run:(fun ?max_steps:(limit = max_steps) ~navigate syntax ->
-              Check.from_syntax ~max_steps:limit ~path ~load ~navigate syntax)
+              Check.from_syntax_editor imports ~max_steps:limit ~navigate ~path
+                ~load ~speculate syntax)
             syntax
         in
         outcome := Some recovered;
@@ -96,7 +98,8 @@ let prove sync (files @ local) document =
         when not (Document_imports.is_empty checked.dependencies) ->
           let max_steps = Workspace.max_steps sync.workspace in
           fst
-            (with_syntax sync files path document (fun ~load syntax ->
+            (with_syntax sync files path document
+               (fun ~load ~speculate:_ syntax ->
                  Prove.from_syntax ~max_steps ~path ~load syntax))
       | _ -> Workspace.prove document)
   | _ -> Workspace.prove document

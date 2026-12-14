@@ -22,7 +22,7 @@
 (test
  (name workspace_test)
  (modules workspace_test)
- (libraries agx-workspace agx-test))
+ (libraries agx-workspace agx-semantics.check agx-text-source agx-test))
 
 (install
  (section lib)

@@ -629,10 +629,10 @@ let () =
 (* A randomized differential test of re-checking open imports. Five open
    modules import each other through their in-memory texts. After every
    edit, each document's last published diagnostics must equal those of a
-   fresh session opening the current texts, the republished documents must
-   import the edited one directly or transitively (before or after the
-   edit), and every other document whose fresh diagnostics changed must be
-   among them. *)
+   fresh session opening the current texts without restoring checked
+   imports, the republished documents must import the edited one directly
+   or transitively (before or after the edit), and every other document
+   whose fresh diagnostics changed must be among them. *)
 let () =
   describe "sync re-check differential" @@ fun it ->
   let object_ = Json.object_ in
@@ -727,8 +727,11 @@ let () =
     in
     List.filter (fun index -> reaches [ index ] index) [ 0; 1; 2; 3; 4 ]
   in
+  (* The reference elaborates every import again; the session under test
+     restores the checked imports it can. *)
   let fresh chosen =
-    let sync = Sync.create (Workspace.create ()) in
+    let import_limits = { Check.default_editor_limits with max_prefixes = 0 } in
+    let sync = Sync.create (Workspace.create ~import_limits ()) in
     let table = Hashtbl.create 8 in
     List.iter
       (fun index ->

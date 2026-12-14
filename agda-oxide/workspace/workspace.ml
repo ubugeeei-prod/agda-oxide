@@ -37,6 +37,7 @@ type t = {
   max_source_bytes : int;
   max_total_bytes : int;
   max_steps : int;
+  imports : Check.editor_imports;
   mutable open_count : int;
   mutable bytes : int;
 }
@@ -45,7 +46,8 @@ let default_max_steps = 1_000_000
 
 let create ?(max_documents = 128) ?(max_uris = 4096)
     ?(max_source_bytes = 16 * 1024 * 1024) ?(max_total_bytes = 64 * 1024 * 1024)
-    ?(max_steps = default_max_steps) ?(hash_seed = 0) () =
+    ?(max_steps = default_max_steps) ?(hash_seed = 0)
+    ?(import_limits = Check.default_editor_limits) () =
   if
     max_documents < 0 || max_uris < 0 || max_source_bytes < 0
     || max_total_bytes < 0 || max_steps < 0
@@ -62,11 +64,24 @@ let create ?(max_documents = 128) ?(max_uris = 4096)
     max_source_bytes;
     max_total_bytes;
     max_steps;
+    imports = Check.editor_imports ~limits:import_limits ();
     open_count = 0;
     bytes = 0;
   }
 
 let max_steps workspace = workspace.max_steps
+let imports workspace = workspace.imports
+
+(* A document checked without a file reader sees only the embedded library,
+   whose checked imports the workspace's cache keeps between edits. *)
+let embedded_only _ = Check.Missing
+
+let check_embedded workspace ?max_steps:(limit = workspace.max_steps) ~navigate
+    syntax =
+  Check.from_syntax_editor workspace.imports ~max_steps:limit ~navigate
+    ~path:"<source>" ~load:embedded_only
+    ~speculate:(fun () -> (embedded_only, fun () -> embedded_only))
+    syntax
 
 let uri_source uri =
   if String.length uri > 8192 then raise (Resource_exhausted Uri_bytes);
@@ -134,9 +149,7 @@ let create_document workspace symbol ~version source =
             (* An editor check continues past errors for the editor's
                diagnostics and names; its result is the first check's. *)
             Recovery.check ~max_steps ~path:"<source>"
-              ~run:(fun ?max_steps:(limit = max_steps) ~navigate syntax ->
-                Check.from_syntax ~max_steps:limit ~navigate syntax)
-              syntax)
+              ~run:(check_embedded workspace) syntax)
   in
   let proved =
     derive (fun reader ->

@@ -27,12 +27,17 @@ val with_loader :
   path:string ->
   source_bytes:int ->
   Parse.t ->
-  (load:Check.loader -> Parse.t -> 'a) ->
+  (load:Check.loader ->
+  speculate:(unit -> Check.loader * (unit -> Check.loader)) ->
+  Parse.t ->
+  'a) ->
   'a * dependencies
 (** Check [syntax] with a loader that prefers an open document's snapshot
     ([overlay]) over the file on disk. The loader is bounded to 4096 lookups,
     128 KiB of distinct path spellings, 16 MiB per module, and 64 MiB of module
-    text including the document's own [source_bytes]. *)
+    text including the document's own [source_bytes]. [speculate] returns the
+    same loader and a rewind that restores these allowances and the recorded
+    paths to their state when [speculate] was called. *)
 
 val empty : dependencies
 val is_empty : dependencies -> bool
