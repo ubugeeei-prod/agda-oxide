@@ -75,7 +75,10 @@ let lexical tokens token =
   | Lex.Line_comment | Lex.Block_comment -> Some Comment
   | Lex.Pragma -> Some Pragma
   | Lex.Hole -> Some Hole
-  | Lex.String | Lex.Character -> Some Text
+  | Lex.String | Lex.Character | Lex.Markup_text -> Some Text
+  | Lex.Markup_open | Lex.Markup_close | Lex.Tag_open | Lex.End_tag_open
+  | Lex.Tag_close | Lex.Self_close ->
+      Some Symbol
   | Lex.Decimal | Lex.Natural | Lex.Negative | Lex.Exponent -> Some Number
   | Lex.Name | Lex.Whitespace | Lex.Newline | Lex.Bom | Lex.Left_paren
   | Lex.Right_paren | Lex.Left_brace | Lex.Right_brace | Lex.Dot | Lex.Semicolon

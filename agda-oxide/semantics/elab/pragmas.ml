@@ -1951,6 +1951,13 @@ let file_options e ~library (leading : Parse.declaration list) =
     | { Parse.decl = Parse.Pragma; token } :: rest -> (
         match pragma_words (pragma_body e token) with
         | "OPTIONS" :: words ->
+            (* [--html-syntax] is Ag2O's own: the lexer has already read it
+               and turned on markup, and it changes nothing else. It is
+               only an option of a file's leading pragmas; a library file
+               or a later pragma that names it gets Agda's treatment. *)
+            let words =
+              List.filter (fun word -> word <> "--html-syntax") words
+            in
             (match Options.apply e.options words with
             | Ok (options, warnings) ->
                 List.iter

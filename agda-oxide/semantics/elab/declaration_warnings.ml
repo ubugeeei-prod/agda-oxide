@@ -487,6 +487,7 @@ and expression e ~where (expr : Parse.expr) =
       block e ~where declarations;
       expression body
   | Raw_app exprs | Idiom exprs -> List.iter expression exprs
+  | Html root -> List.iter expression (Parse.html_splices root)
   | Paren inner
   | Braces inner
   | Double_braces inner

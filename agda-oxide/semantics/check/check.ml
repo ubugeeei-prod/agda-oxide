@@ -248,6 +248,9 @@ let lexical_message = function
   | Lex.Unterminated_comment -> "unterminated block comment"
   | Lex.Unterminated_literal -> "unterminated literal"
   | Lex.Unterminated_hole -> "unterminated goal"
+  | Lex.Unterminated_markup -> "unterminated html block: expected ⟧"
+  | Lex.Unterminated_splice -> "unterminated markup splice: expected }"
+  | Lex.Invalid_markup -> "unexpected character in a tag"
 
 let lexical_diagnostic tokens =
   match Lex.diagnostics tokens with

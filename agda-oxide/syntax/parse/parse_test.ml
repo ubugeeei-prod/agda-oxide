@@ -884,3 +884,50 @@ two = Set
         [
           "identity.agda"; "nat.agda"; "recursive_nat.agda"; "sort_shadow.agda";
         ])
+
+let () =
+  describe "parse markup" @@ fun it ->
+  it "should keep a multiline html block in one do statement" (fun () ->
+      let file =
+        Parse.parse
+          (Lex.scan
+             (Source.of_string
+                "{-# OPTIONS --html-syntax #-}\n\
+                 module M where\n\
+                 f = do\n\
+                \  x ← a\n\
+                \  return html⟦\n\
+                \  <p>\n\
+                 {x}\n\
+                 </p>\n\
+                \  ⟧\n\
+                 g = f\n"))
+      in
+      match Parse.declarations file with
+      | [
+       {
+         decl =
+           Parse.Clause
+             {
+               rhs =
+                 Some
+                   {
+                     form =
+                       Parse.Do
+                         ( [ Parse.Do_bind _ ],
+                           Parse.Do_result
+                             {
+                               form =
+                                 Parse.Raw_app [ _; { form = Parse.Html _; _ } ];
+                               _;
+                             } );
+                     _;
+                   };
+               _;
+             };
+         _;
+       };
+       { decl = Parse.Clause _; _ };
+      ] ->
+          ()
+      | _ -> Test.fail "the html block did not stay in its do statement")

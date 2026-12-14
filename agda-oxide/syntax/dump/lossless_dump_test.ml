@@ -330,10 +330,46 @@ updated = record (make x) { first = y }
         | _ -> Test.fail "bad row label"
       in
       let random = Random.State.make [| 0x6475_6d70 |] in
-      for _ = 1 to 500 do
-        let text =
+      (* Markup modes follow the bytes after [html⟦] under the option. *)
+      let fragments =
+        [|
+          "<";
+          "</";
+          ">";
+          "/>";
+          "{";
+          "}";
+          "=";
+          "\"";
+          "a";
+          " ";
+          "\n";
+          "\r\n";
+          "\xe2\x9f\xa7";
+          "html\xe2\x9f\xa6";
+          "{-";
+          "-}";
+          "'";
+          "\xff";
+          "\xc3\xa9";
+        |]
+      in
+      let markup = "{-# OPTIONS --html-syntax #-}\nhtml\xe2\x9f\xa6" in
+      for round = 1 to 1500 do
+        let bytes () =
           String.init (Random.State.int random 64) (fun _ ->
               Char.chr (Random.State.int random 256))
+        in
+        let text =
+          match round mod 3 with
+          | 0 -> bytes ()
+          | 1 -> markup ^ bytes ()
+          | _ ->
+              markup
+              ^ String.concat ""
+                  (List.init (Random.State.int random 32) (fun _ ->
+                       fragments.(Random.State.int random
+                                    (Array.length fragments))))
         in
         let rows =
           Lossless_dump.render_tokens (scan text)
@@ -378,14 +414,31 @@ updated = record (make x) { first = y }
             "g a = a";
           ]
       in
+      let markup () =
+        pick
+          [
+            "h = html⟦<p class=\"c\">text {y} <br/></p>⟧";
+            "h = html⟦\n\
+            \  <S fallback={<p>wait</p>}>\n\
+             {- c -}\n\
+            \  <b>{f x}</b>\n\
+             </S>\n\
+            \  ⟧";
+            "h = f html⟦<a href={g {A} y}/>⟧ html⟦ t ⟧";
+          ]
+      in
       let program () =
-        "module M where\n"
+        let option = Random.State.bool random in
+        (if option then "{-# OPTIONS --html-syntax #-}\n" else "")
+        ^ "module M where\n"
         ^ String.concat ""
             (List.init (Random.State.int random 8) (fun _ ->
-                 declaration () ^ pick [ "\n"; "\r\n"; "\n\n"; " \t\n" ]))
+                 (if option && Random.State.bool random then markup ()
+                  else declaration ())
+                 ^ pick [ "\n"; "\r\n"; "\n\n"; " \t\n" ]))
       in
       let parsed = ref 0 in
-      for _ = 1 to 300 do
+      for _ = 1 to 400 do
         let text = program () in
         let tokens = scan text in
         match Parse.parse tokens with
@@ -413,7 +466,23 @@ updated = record (make x) { first = y }
             in
             equal_string ~expected:text spelled
       done;
-      Test.require (!parsed > 100) "too few generated programs parsed");
+      Test.require (!parsed > 150) "too few generated programs parsed");
+  it "should render markup nodes with their byte ranges" (fun () ->
+      equal_string
+        ~expected:
+          "  pragma anchor 0..29\n\
+          \  clause anchor 30..31\n\
+          \    lhs/ident 30..31\n\
+          \    rhs/html 34..63\n\
+          \      root/element 41..60\n\
+          \        tag 42..43\n\
+          \        attribute 44..45\n\
+          \          value/nested 46..52\n\
+          \            body/void_element 47..51\n\
+          \              tag 48..49\n\
+          \        child/splice 53..56\n\
+          \          body/ident 54..55\n"
+        (concrete "{-# OPTIONS --html-syntax #-}\nx = html⟦<p a={<b/>}>{y}</p>⟧"));
   it "should snapshot original malformed bytes and lexical recovery" (fun () ->
       let tokens = scan "\239\187\191x = \255\000\t\r\n{- unfinished" in
       let dump = Lossless_dump.render_tokens tokens in

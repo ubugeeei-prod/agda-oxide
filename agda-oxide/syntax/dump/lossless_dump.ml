@@ -137,6 +137,9 @@ let diagnostics output =
     | Lex.Unterminated_comment -> "unterminated_comment"
     | Lex.Unterminated_literal -> "unterminated_literal"
     | Lex.Unterminated_hole -> "unterminated_hole"
+    | Lex.Unterminated_markup -> "unterminated_markup"
+    | Lex.Unterminated_splice -> "unterminated_splice"
+    | Lex.Invalid_markup -> "invalid_markup"
   in
   List.iter
     (fun (diagnostic : Lex.diagnostic) ->
@@ -197,7 +200,37 @@ let directive output depth (value : Parse.directive) =
     value.renaming;
   if Option.is_some value.public_keyword then row output depth "public"
 
-let rec expression output depth role (value : Parse.expr) =
+let rec markup output depth role (value : Parse.markup) =
+  let node kind =
+    let first = Lex.token output.tokens value.markup_first in
+    let last = Lex.token output.tokens value.markup_last in
+    start_row output depth role;
+    append output "/";
+    append output kind;
+    range output first.#start (last.#start + last.#length);
+    append output "\n"
+  in
+  match value.node with
+  | Html_element { tag; attributes; children } ->
+      node (if children = None then "void_element" else "element");
+      token_ref output (depth + 1) "tag" tag;
+      List.iter
+        (fun ({ attribute; value } : Parse.markup_attribute) ->
+          token_ref output (depth + 1) "attribute" attribute;
+          match value with
+          | Html_quoted token -> token_ref output (depth + 2) "string" token
+          | Html_braced braced -> markup output (depth + 2) "value" braced)
+        attributes;
+      Option.iter (List.iter (markup output (depth + 1) "child")) children
+  | Html_text _ -> node "text"
+  | Html_splice body ->
+      node "splice";
+      expression output (depth + 1) "body" body
+  | Html_nested element ->
+      node "nested";
+      markup output (depth + 1) "body" element
+
+and expression output depth role (value : Parse.expr) =
   let node kind =
     let first = Lex.token output.tokens value.first in
     let last = Lex.token output.tokens value.last in
@@ -304,6 +337,9 @@ let rec expression output depth role (value : Parse.expr) =
   | Quote -> node "quote"
   | Float -> node "float"
   | Generated key -> node ("generated " ^ string_of_int key)
+  | Html root ->
+      node "html";
+      markup output (depth + 1) "root" root
   | Equal (left, right) ->
       node "equal";
       nested "left" left;

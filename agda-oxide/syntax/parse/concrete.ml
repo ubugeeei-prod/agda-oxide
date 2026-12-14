@@ -44,6 +44,32 @@ and form =
   | Do of do_statement list * do_end
   (* The elaborator has already resolved the bind forms of this suffix. *)
   | Do_continuation of do_statement list * do_end
+  (* [html⟦ … ⟧] under [--html-syntax]: the one node between the brackets. *)
+  | Html of markup
+
+(* Markup keeps token indices only. The inclusive interval of a node runs
+   from its first token to its last, trivia between them included. *)
+and markup = { markup_first : int; markup_last : int; node : markup_node }
+
+and markup_node =
+  | Html_element of {
+      (* The name after [<]. *)
+      tag : int;
+      attributes : markup_attribute list;
+      (* [None] for [<t … />]. Text that JSX reads as empty is dropped. *)
+      children : markup list option;
+    }
+  (* A [Markup_text] token. *)
+  | Html_text of int
+  (* [{e}]: the Agda expression between the braces. *)
+  | Html_splice of expr
+  (* [{<t …>…</t>}]: an element in braces. *)
+  | Html_nested of markup
+
+(* [name="text"], whose value is the string token, or [name={…}], whose
+   value is an [Html_splice] or [Html_nested] node. *)
+and markup_attribute = { attribute : int; value : markup_value }
+and markup_value = Html_quoted of int | Html_braced of markup
 
 and do_statement =
   | Do_then of expr
@@ -282,3 +308,23 @@ let name_text tokens (expr : expr) =
     (Source.bytes (Lex.source tokens))
     first.#start
     (last.#start + last.#length - first.#start)
+
+(* The Agda expressions that markup splices in, in source order. *)
+let html_splices (root : markup) =
+  let rec node reversed (markup : markup) =
+    match markup.node with
+    | Html_text _ -> reversed
+    | Html_splice body -> body :: reversed
+    | Html_nested element -> node reversed element
+    | Html_element { attributes; children; _ } ->
+        let reversed =
+          List.fold_left
+            (fun reversed { value; _ } ->
+              match value with
+              | Html_quoted _ -> reversed
+              | Html_braced braced -> node reversed braced)
+            reversed attributes
+        in
+        List.fold_left node reversed (Option.value children ~default:[])
+  in
+  List.rev (node [] root)

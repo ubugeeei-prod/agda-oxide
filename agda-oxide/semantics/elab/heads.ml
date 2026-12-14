@@ -2595,7 +2595,7 @@ let scope_only e ctx bound (expr : Parse.expr) =
     | Parse.Ext_lambda _ | Parse.Let _ | Parse.Dot _ | Parse.As _ | Parse.Absurd
     | Parse.Record_from_modules _ | Parse.Ellipsis | Parse.Idiom _
     | Parse.Equal _ | Parse.Quote | Parse.Do _ | Parse.Do_continuation _
-    | Parse.Generated _ ->
+    | Parse.Generated _ | Parse.Html _ ->
         false
   and values bound fields =
     List.for_all (fun (_, value) -> expression bound value) fields

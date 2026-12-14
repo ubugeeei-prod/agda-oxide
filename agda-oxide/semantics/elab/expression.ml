@@ -747,6 +747,33 @@ let waits_for_instance e expected =
       Instances.try_blocker e blocker = `Waiting
   | _ -> false
 
+(* A view of the UI library that may wait or fail, where one that does
+   neither is expected, needs a boundary. The type error says which. *)
+let html_hint (diagnostic : Session.diagnostic) =
+  let message = diagnostic.message in
+  let mentions word =
+    let size = String.length word in
+    let rec from index =
+      index + size <= String.length message
+      && (String.sub message index size = word || from (index + 1))
+    in
+    from 0
+  in
+  let hint =
+    if not (mentions "!=<") then None
+    else if mentions "mayWait" && mentions "ready" then
+      Some
+        "This expression depends on an asynchronous signal. Consider wrapping \
+         it in <Suspense>."
+    else if mentions "mayFail" && mentions "never" then
+      Some "This expression may fail. Consider wrapping it in <ErrorBoundary>."
+    else None
+  in
+  match hint with
+  | Some hint when not (mentions hint) ->
+      { diagnostic with message = message ^ ". " ^ hint }
+  | _ -> diagnostic
+
 let rec check e ctx (expr : Parse.expr) expected =
   Core.tick e.Session.core;
   Core.set_origin e.core expr.first;
@@ -754,6 +781,10 @@ let rec check e ctx (expr : Parse.expr) expected =
   | Parse.Paren inner -> check e ctx inner expected
   | Parse.Idiom alternatives ->
       check_tree e ctx (Operators.idiom e ctx expr alternatives) expected
+  | Parse.Html root -> (
+      try check_tree e ctx (Operators.html e ctx expr root) expected
+      with Session.Error diagnostic ->
+        raise (Session.Error (html_hint diagnostic)))
   | Parse.Do (statements, result) ->
       let statements = do_statements e ctx expr statements result in
       check_do e ctx expr statements result expected
@@ -2088,6 +2119,7 @@ and infer e ctx (expr : Parse.expr) =
   | Parse.Paren inner -> infer e ctx inner
   | Parse.Idiom alternatives ->
       infer_tree e ctx (Operators.idiom e ctx expr alternatives)
+  | Parse.Html root -> infer_tree e ctx (Operators.html e ctx expr root)
   | Parse.Do (statements, result) ->
       let statements = do_statements e ctx expr statements result in
       infer_do e ctx expr statements result
@@ -2115,7 +2147,7 @@ and infer e ctx (expr : Parse.expr) =
           | None ->
               Session.fail e expr.first
                 "natural literals need the NATURAL builtin (Agda.Builtin.Nat)")
-      | Lex.String | Lex.Character -> (
+      | Lex.String | Lex.Character | Lex.Markup_text -> (
           match Lex.literal e.tokens expr.first with
           | Error message -> Session.fail e expr.first message
           | Ok decoded -> (
