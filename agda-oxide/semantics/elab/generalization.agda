@@ -8,6 +8,24 @@ open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 
+module EndpointLevel where
+  private
+    variable
+      a b : Level
+      A : Set a
+      x y : A
+      xy : x ≡ y
+
+  id : A → A
+  id t = t
+  symm : x ≡ y → y ≡ x
+  symm refl = refl
+  subst : (P : A → Set b) → x ≡ y → P x → P y
+  subst P refl z = z
+  opaque
+    law : symm xy ≡ subst (λ z → x ≡ z → z ≡ x) xy id xy
+    law {xy = refl} = refl
+
 module IndependentFamily where
   variable
     ℓ : Level

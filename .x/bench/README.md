@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Endpoint levels](history/2026_12_14_endpoint_levels/README.md) resolve a cyclic sort in equality. Median CPU time was unchanged on the common prefix.
+
 [Distinct metavariables](history/2026_12_14_distinct_heads/README.md) let a composition law generalize. The reverse law allocated 2.53% fewer bytes.
 
 [Two-field transport](history/2026_12_14_point_parameters/README.md) checks Cubical.Experiments.Generic. The control used 0.06% more instructions.

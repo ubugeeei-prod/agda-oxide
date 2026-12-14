@@ -85,6 +85,37 @@ test : |}
         (source
            "(b : Level) → cong {_} {b} f xy ≡ cong {_} {b} f xy\ntest u = refl")
         "unsolved metavariable");
+  it "should restrict a local level shared by a binder and an outer endpoint"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let law lhs endpoint clause =
+        {|
+open import Agda.Primitive using (Level)
+variable
+  a b : Level
+  A : Set a
+  x y : A
+  xy : x ≡ y
+id : A → A
+id t = t
+sym : x ≡ y → y ≡ x
+sym refl = refl
+subst : (P : A → Set b) → x ≡ y → P x → P y
+subst P refl z = z
+opaque
+  law : |}
+        ^ lhs ^ " ≡ subst (λ z → x ≡ z → z ≡ " ^ endpoint ^ ") xy id xy\n  law "
+        ^ clause ^ " = refl\n"
+      in
+      let pattern = "{xy = refl}" in
+      accepts ~options (law "sym xy" "x" pattern);
+      rejects ~options (law "sym xy" "x" "") "!=<";
+      rejects ~options (law "xy" "x" pattern) "without K";
+      accepts (law "xy" "x" pattern);
+      Test.require
+        (Result.is_error
+           (Source_cases.check ~options (law "sym xy" "y" pattern)))
+        "distinct written endpoints were identified");
   it "should generalize a pruned codomain together with its universe level"
     (fun () ->
       let options = "{-# OPTIONS --without-K #-}\n" in

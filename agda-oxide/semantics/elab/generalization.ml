@@ -987,6 +987,93 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
       e.instance_obligations;
   e.generalizing <- enclosing;
   Option.iter (fun name -> variable_parameters e g first name term) variable;
+  (* In [subst (λ z → x ≡ z → z ≡ x) xy id xy], the type of an endpoint
+     [y : A] can become [A : Set (?ℓ Γ y)]. The pending [?ℓ Γ z = ?ℓ Γ y]
+     already implies independence from the lambda variable [z]. Restrict
+     only that local level before ordering the telescope, then retry the
+     original constraints. Other holes keep their declared scope. *)
+  let st = e.core in
+  (if
+     g.created <> []
+     && Core.postponed st <> []
+     && st.operand_capture = None
+     && not (Core.rewriting_active st)
+   then
+     let outer value =
+       match Core.force st value with
+       | Core.VFlex (m, args) when Core.full_context ctx.level args -> Some m
+       | _ -> None
+     in
+     let kept_type h =
+       if h < first || not st.metas.(h).kept then None
+       else
+         match Session.Ids.find_opt e.session.kept_types h with
+         | Some (level, ty) when level = ctx.level -> Some (Core.force st ty)
+         | _ -> None
+     in
+     let cycle m endpoint =
+       match kept_type endpoint with
+       | Some (Core.VFlex (carrier, args)) when Core.full_context ctx.level args
+         -> (
+           match kept_type carrier with
+           | Some (Core.VSort (Core.VUniverse level)) -> (
+               match Core.force st level with
+               | Core.VFlex (h, Core.EApp arg :: rest)
+                 when h = m && Core.full_context ctx.level rest ->
+                   outer arg = Some endpoint
+               | _ -> false)
+           | _ -> false)
+       | _ -> false
+     in
+     (* A solved dependency may stand for a written variable, but two
+       different written variables must still be independent. *)
+     let rec distinct seen = function
+       | [] -> true
+       | (_, value, _) :: rest -> (
+           Core.tick st;
+           match outer value with
+           | Some h when not (Core.contains st h seen) ->
+               distinct (h :: seen) rest
+           | _ -> false)
+     in
+     let restrict m x y =
+       match (Core.force st x, outer y) with
+       | Core.VRigid (z, []), Some endpoint
+         when z >= ctx.level && cycle m endpoint ->
+           distinct [] g.instances
+           && List.exists
+                (fun o ->
+                  Core.tick st;
+                  match o.Session.obligation_meta with
+                  | Core.VFlex (h, spine)
+                    when h = m
+                         && o.obligation_ctx.level = ctx.level + 1
+                         && Core.full_context (ctx.level + 1) spine ->
+                      Option.is_some (open_level e ctx first o)
+                  | _ -> false)
+                e.obligations
+       | _ -> false
+     in
+     let resolve (q : Core.postponed) =
+       Core.tick st;
+       (not q.guarded)
+       &&
+       match (Core.force st q.left, Core.force st q.right) with
+       | Core.VFlex (m, Core.EApp x :: xs), Core.VFlex (n, Core.EApp y :: ys)
+         when m = n && m >= first
+              && Core.meta_birth st m >= first
+              && (not (st.metas.(m).kept || Core.meta_frozen st m))
+              && (not (Core.contains st m st.preserved_meta_scopes))
+              && Core.full_context ctx.level xs
+              && Core.full_context ctx.level ys ->
+           restrict m x y || restrict m y x
+       | _ -> false
+     in
+     if
+       List.fold_left
+         (fun changed q -> resolve q || changed)
+         false (Core.postponed st)
+     then Metas.finish_declaration ~defer:true e (Core.meta_count st));
   (* A solved dependency can expose a fresh index. In [W (lam t)] the
      type of [t] fixes its length to [suc ?n]. Inherit [?n] before the
      constructor target fixes it to the parameter of [W]. *)
