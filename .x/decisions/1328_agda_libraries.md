@@ -180,6 +180,31 @@ and writes the files below `_build/`. No shell or JavaScript task logic is
 added. Until an evaluator exists, the checked fixtures in the Markdown
 library are the evidence that the SSG produces the expected pages.
 
+## Markdown conformance
+
+The CommonMark 0.31.2 and GFM extension examples run in
+`.x/fixtures/commonmark` against ag2o-markdown compiled to JavaScript with
+`ag2o build --target js`, compared byte for byte. At this revision 575 / 652
+CommonMark and 23 / 24 GFM examples pass. 72 of the CommonMark failures and
+the GFM one expect raw HTML to pass through; the renderer escapes every
+`html` node by design, and no sanitising passthrough is offered because its
+safety is not proved. Four more need tab stops, and one reads a lazy
+continuation line as a setext underline.
+
+Compiled code evaluates eagerly and the backend does not erase proofs, so
+the bound of a `Position` and the invariant of `locate` are delayed behind
+`⊤`. Building the documentation page took 55 s under Node before and 2.4 s
+after.
+
+## The documentation copy
+
+The build task (`./x docs`: compile `lib/agda/docs_site` to JavaScript, run
+it on the Markdown sources, write the site below `_build/docs_agda`, and
+report per page whether headings, links and text equal the Vite page) is
+written but held back while the documentation is split into pages with
+previous and next links. It will mirror the new page list, and its theme
+will add previous and next links and copy buttons.
+
 ## Embedding rendered Markdown
 
 The UI libraries render Markdown inside server components and may stream

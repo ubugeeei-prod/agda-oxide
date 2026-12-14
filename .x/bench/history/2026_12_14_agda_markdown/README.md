@@ -110,6 +110,14 @@ Agda 2.8.0 and rejected by Ag2O with "this name is used for two holes".
 Named binders are not a workaround, because Agda requires every bound name
 to occur in the notation.
 
+### Compiled code builds proof terms
+
+`ag2o build --target js` keeps proofs and implicit arguments. A parse
+whose located characters carried `offset < n` proofs, built by lemmas from
+the invariant `offset + length rest ≤ n`, spent most of 55 s in
+`prelude.list.length`, `≤-trans` and `m≤m+n` for a 7 KB page. Delaying both
+behind `⊤ →` brought it to 2.4 s.
+
 ### `depend:` is not resolved
 
 Ag2O applies the `include:` and `flags:` of the library file that owns a
