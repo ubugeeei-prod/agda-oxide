@@ -45,6 +45,7 @@ export const topicNames: Readonly<Record<string, string>> = {
   context_free_languages: "Context-free languages",
   machines: "Machines",
   cellular_automata: "Cellular automata",
+  parsing: "Parsing",
   lambda_calculi: "λ-calculi",
   combinatory_logic: "Combinatory logic",
   type_systems: "Type systems",
@@ -227,6 +228,21 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     description:
       "Wolfram's numbering, the linearity and symmetry of rule 90, and conservation of cars under rule 184.",
   },
+  parser_combinators: {
+    title: "Parser combinators",
+    description:
+      "Applicative parser combinators with ordered choice, proved to read back every printed expression.",
+  },
+  monadic_parser_combinators: {
+    title: "Monadic parser combinators",
+    description:
+      "A parser monad with proved laws, used to read length-prefixed netstrings back exactly.",
+  },
+  json_parser: {
+    title: "A verified JSON parser",
+    description:
+      "A JSON parser and printer proved inverse, so the parser accepts exactly the printed texts.",
+  },
   lambda_calculus: {
     title: "Untyped λ-calculus",
     description: "De Bruijn terms, the substitution lemma, and the Church–Rosser theorem.",
@@ -267,6 +283,11 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     title: "A verified optimising compiler",
     description:
       "A typed language with let and conditionals, compiled to a typed stack machine and optimised, with both passes proved correct.",
+  },
+  c_compiler: {
+    title: "A verified C compiler",
+    description:
+      "A C subset with assignment, if and while, compiled to a jump-based stack machine, with every terminating run proved preserved.",
   },
   hott: {
     title: "Homotopy type theory",

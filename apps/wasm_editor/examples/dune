@@ -48,6 +48,9 @@
     %{dep:06_languages_and_automata/02_context_free_languages/01_pushdown_automata/Example.agda}
     %{dep:06_languages_and_automata/03_machines/01_turing_machines/Example.agda}
     %{dep:06_languages_and_automata/04_cellular_automata/01_cellular_automata/Example.agda}
+    %{dep:06_languages_and_automata/05_parsing/01_parser_combinators/Example.agda}
+    %{dep:06_languages_and_automata/05_parsing/02_monadic_parser_combinators/Example.agda}
+    %{dep:06_languages_and_automata/05_parsing/03_json_parser/Example.agda}
     %{dep:07_type_theory_and_lambda_calculus/01_lambda_calculi/01_lambda_calculus/Example.agda}
     %{dep:07_type_theory_and_lambda_calculus/01_lambda_calculi/02_typed_lambda_calculus/Example.agda}
     %{dep:07_type_theory_and_lambda_calculus/02_combinatory_logic/01_combinators/Example.agda}
@@ -57,6 +60,7 @@
     %{dep:08_semantics_and_compilers/01_semantics/01_evaluator/Example.agda}
     %{dep:08_semantics_and_compilers/01_semantics/02_denotational_semantics/Example.agda}
     %{dep:08_semantics_and_compilers/02_compilers/01_compiler/Example.agda}
+    %{dep:08_semantics_and_compilers/02_compilers/02_c_compiler/Example.agda}
     %{dep:09_cubical_and_hott/01_homotopy_type_theory/01_hott/Example.agda}
     %{dep:09_cubical_and_hott/02_cubical_agda/01_cubical/Example.agda}
     %{dep:09_cubical_and_hott/03_algebraic_topology/01_algebraic_topology/Example.agda}
