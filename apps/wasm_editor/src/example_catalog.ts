@@ -231,8 +231,9 @@ const groups: readonly Group[] = [
         entries: [
           {
             id: "algebra",
-            title: "Monoids",
-            description: "Monoids, their homomorphisms, and lists as the free monoid.",
+            title: "Monoids, semirings and rings",
+            description:
+              "Algebraic structures as records, their derived laws, and lists as the free monoid.",
           },
         ],
       },
@@ -241,8 +242,9 @@ const groups: readonly Group[] = [
         entries: [
           {
             id: "group_theory",
-            title: "Group theory",
-            description: "Theorems that hold in every group, applied to the integers modulo 3.",
+            title: "Groups, subgroups and morphisms",
+            description:
+              "Group laws, subgroups and cosets, and homomorphisms with their kernels, on ℤ/4.",
           },
         ],
       },
@@ -252,13 +254,14 @@ const groups: readonly Group[] = [
           {
             id: "linear_algebra",
             title: "Linear algebra",
-            description: "Vectors and matrices over the naturals, with linearity of the product.",
+            description:
+              "Vectors over a commutative semiring, the dot product, and linear maps given by matrices.",
           },
           {
             id: "matrices",
             title: "Matrices over a semiring",
             description:
-              "Transposition as an involution and matrix multiplication over a semiring.",
+              "Matrix multiplication is associative, unital and distributive, and transposition reverses it.",
           },
         ],
       },
@@ -267,9 +270,9 @@ const groups: readonly Group[] = [
         entries: [
           {
             id: "analysis",
-            title: "Limits and differences",
+            title: "Sequences, limits and sums",
             description:
-              "Limits of sequences in the ε–N style and the fundamental theorem of sums.",
+              "Limits over the naturals, plateaus of bounded monotone sequences, and discrete calculus.",
           },
         ],
       },
@@ -279,7 +282,8 @@ const groups: readonly Group[] = [
           {
             id: "topology",
             title: "Topological spaces",
-            description: "Open sets, continuous maps, and the Sierpiński space.",
+            description:
+              "Open sets, continuity, closed sets, subspaces, products and the Sierpiński space.",
           },
         ],
       },
@@ -289,7 +293,8 @@ const groups: readonly Group[] = [
           {
             id: "category_theory",
             title: "Categories and functors",
-            description: "Categories, the category of types, and functors with their laws.",
+            description:
+              "Categories, functors and natural transformations, the category of types, and Yoneda.",
           },
         ],
       },
@@ -300,7 +305,7 @@ const groups: readonly Group[] = [
             id: "game_theory",
             title: "Games and equilibria",
             description:
-              "A winning strategy for a subtraction game and the Nash equilibrium of the prisoner's dilemma.",
+              "A solved subtraction game, the prisoner's dilemma, and the minimax theorem for game trees.",
           },
         ],
       },
