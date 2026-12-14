@@ -1791,13 +1791,13 @@ let () =
       assert_eq ~expected:false (Term.meta_solved st meta);
       assert_eq ~expected:None (Unify.retry st);
       assert_eq ~expected:true (Term.meta_solved st meta));
-  it "should intersect an ordinary pattern with a writable generalized family"
+  it "should immediately retry an intersection of distinct pattern heads"
     (fun () ->
       let check ?(both = false) ?(duplicate = false) ?(frozen = false)
-          ?(protected = false) reverse =
+          ?(ordinary = false) ?(protected = false) reverse =
         let st = Term.create () in
         let family = Term.fresh_meta st and hole = Term.fresh_meta st in
-        Term.keep_meta st family;
+        if not ordinary then Term.keep_meta st family;
         if frozen then Term.freeze_meta st family;
         if both then Term.keep_meta st hole;
         let apply i = Term.EApp (variable i) in
@@ -1812,12 +1812,13 @@ let () =
           if reverse then Unify.equate st 3 right left
           else Unify.equate st 3 left right
         in
-        if protected then Term.preserve_meta_scope st hole solve else solve ();
+        if protected then
+          Term.preserve_meta_scope st (if reverse then family else hole) solve
+        else solve ();
         let narrowed = not (both || duplicate || frozen || protected) in
         assert_eq ~expected:narrowed (Term.meta_solved st hole);
-        assert_eq ~expected:false (Term.meta_solved st family);
+        assert_eq ~expected:narrowed (Term.meta_solved st family);
         if narrowed then (
-          assert_eq ~expected:None (Unify.retry st);
           require (Term.postponed st = []) "scope equation still blocked";
           require
             (Unify.convertible st 3 left right)
@@ -1825,10 +1826,14 @@ let () =
       in
       check false;
       check true;
+      check ~ordinary:true false;
+      check ~ordinary:true true;
       check ~both:true false;
       check ~duplicate:true false;
       check ~frozen:true false;
-      check ~protected:true false);
+      check ~protected:true false;
+      check ~ordinary:true ~protected:true false;
+      check ~ordinary:true ~protected:true true);
   it "should prune beside a rigid application and solve the remaining equations"
     (fun () ->
       let st = Term.create () in

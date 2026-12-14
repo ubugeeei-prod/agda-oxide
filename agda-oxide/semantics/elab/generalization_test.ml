@@ -3,6 +3,55 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "generalization" @@ fun it ->
+  it "should generalize the domain shared by two composed maps" (fun () ->
+      let source extra =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+private
+  variable
+    A B C : Set
+    P : A → Set
+    x y u v : A
+    f g h : (x : A) → P x
+
+_∘_ : {B : A → Set} {C : {x : A} → B x → Set} →
+      (∀ {x} (y : B x) → C y) → (g : (x : A) → B x) →
+      ((x : A) → C (g x))
+(h ∘ k) x = h (k x)
+
+cong : (f : A → B) → x ≡ y → f x ≡ f y
+cong f refl = refl
+cong₂ : (f : A → B → C) → x ≡ y → u ≡ v → f x u ≡ f y v
+cong₂ f refl refl = refl
+
+opaque
+  law : %s{p : x ≡ y} {q : u ≡ v} →
+    cong₂ (λ x → f x ∘ g) p q ≡ cong₂ f p (cong g q)
+  law {p = refl} {q = refl} = refl
+|}
+          extra
+      in
+      let use order =
+        source ""
+        ^ Printf.sprintf
+            {|
+use : ∀ {A D B C : Set} {x y : A} {u v : D} (f : A → B → C) (g : D → B)
+      (p : x ≡ y) (q : u ≡ v) →
+    cong₂ (λ x → f x ∘ g) p q ≡ cong₂ f p (cong g q)
+use {A} {D} {B} {C} {x} {y} {u} {v} f g p q =
+  law {A} {x} {y} {D} {u} {v} %s {f} {g} {p} {q}
+|}
+            order
+      in
+      accepts ~bare:true (use "{B} {C}");
+      rejects ~bare:true (use "{C} {B}") "A → B → C !=< A → C → B";
+      accepts ~bare:true (source "{a : A} {r : f a ≡ f x} → ");
+      rejects ~bare:true
+        (source "{a : A} {r : h a ≡ h x} → ")
+        "unsolved constraint");
   it
     "should restrict a congruence codomain to the scope of a generalized family"
     (fun () ->

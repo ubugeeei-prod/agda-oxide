@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Distinct metavariables](history/2026_12_14_distinct_heads/README.md) let a composition law generalize. The reverse law allocated 2.53% fewer bytes.
+
 [Two-field transport](history/2026_12_14_point_parameters/README.md) checks Cubical.Experiments.Generic. The control used 0.06% more instructions.
 
 [Two preceding answers](history/2026_12_14_second_order/README.md) support direct Fibonacci. The single-answer control costs 72 more bytes per preparation.

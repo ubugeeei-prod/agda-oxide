@@ -814,7 +814,7 @@ compute = refl
       rejects ~bare:true
         (proof ~parameters:"{T : Set} {ℓ} {A : Set ℓ}" "i ≡ k" implicit)
         "unsolved metavariable";
-      rejects ~bare:true (proof "j ≡ k" implicit) "unsolved metavariable");
+      rejects ~bare:true (proof "j ≡ k" implicit) "!=<");
   it "should let a later conversion determine the relation for symmetry"
     (fun () ->
       let fold target =

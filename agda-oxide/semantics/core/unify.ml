@@ -2240,32 +2240,37 @@ and unify st (mode @ local) level left right =
           in
           restrict left_meta left_spine right_spine right;
           restrict right_meta right_spine left_spine left;
-          (* A generalized [f : (x : A) → P x] can be used where [A → B]
-             is required under binders Δ. In [?P Γ x = ?B Γ Δ] neither
-             spine contains the other. Restrict only the ordinary hole
-             to variables shared with the family before it freezes.
-             Retry the original equation to check the resulting solution. *)
-          let restrict_domain meta spine family family_spine =
-            if
-              st.metas.(family).Term.kept
-              && (not st.metas.(family).Term.frozen)
-              && (not st.metas.(meta).Term.kept)
-              && (not st.metas.(meta).Term.frozen)
-              && st.operand_capture = None
-              && not (Eval.rewriting_active st)
-            then
-              match
-                ( argument_heads st [] 0 true spine,
-                  argument_heads st [] 0 true family_spine )
-              with
-              | Variables (arity, xs, true), Variables (_, ys, true) ->
-                  narrow st meta arity xs (stack_ fun x -> contains st x ys)
-                  [@nontail]
-              | _ -> ()
+          (* Distinct heads applied to linear variable spines can only
+             agree through their shared variables. Restrict ordinary
+             holes on either side, leaving generalized families intact.
+             Retry after dropping arguments so that [?P Γ x = ?B Γ]
+             can solve the family before a later use fixes [?B Γ] to
+             [?P Γ y]. Each restriction shortens an ordinary spine. *)
+          let before = st.solved in
+          let writable m =
+            (not st.metas.(m).Term.frozen)
+            && not (contains st m st.preserved_meta_scopes)
           in
-          restrict_domain left_meta left_spine right_meta right_spine;
-          restrict_domain right_meta right_spine left_meta left_spine;
-          postpone st Solve level left right)
+          let ordinary m = not st.metas.(m).Term.kept in
+          (if
+             (ordinary left_meta || ordinary right_meta)
+             && writable left_meta && writable right_meta
+             && st.operand_capture = None
+             && not (Eval.rewriting_active st)
+           then
+             match
+               ( argument_heads st [] 0 true left_spine,
+                 argument_heads st [] 0 true right_spine )
+             with
+             | Variables (l, xs, true), Variables (r, ys, true) ->
+                 if ordinary left_meta then
+                   narrow st left_meta l xs (stack_ fun x -> contains st x ys);
+                 if ordinary right_meta then
+                   narrow st right_meta r ys (stack_ fun y -> contains st y xs)
+                   [@nontail]
+             | _ -> ());
+          if st.solved <> before then unify st Solve level left right
+          else postpone st Solve level left right)
     (* A frozen generalized variable is rigid. Compare a record with
        it field by field, as for an ordinary variable, without solving
        the parameter or assigning through a projection. *)
