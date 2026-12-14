@@ -2436,10 +2436,16 @@ let check e group =
                && (not (Core.rewriting_active core))
                && Option.is_some (Session.datatype_of e id) ->
             (term, types, env, size, parameters)
-        | _ ->
-            go 0
-              (Core.eval core env (Core.quote core size remaining))
-              types env size parameters)
+        | _ -> (
+            (* Only a function type adds parameters, and quotation keeps
+               the weak head. A remaining path or datatype need not be
+               normalized only to find that nothing is expanded. *)
+            match Core.force core remaining with
+            | Core.VPi _ ->
+                go 0
+                  (Core.eval core env (Core.quote core size remaining))
+                  types env size parameters
+            | _ -> (term, types, env, size, parameters)))
     | _ -> (term, types, env, size, parameters)
   in
   let rec walk ~remaining ~types caller tree env size parameters lets =

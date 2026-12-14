@@ -38,3 +38,23 @@ Termination tests now reject a call hidden in a later `where` helper
 and in a solved implicit argument, and accept the decreasing variant.
 Agda 2.8.0 agreed on all three. The termination, elaboration and
 upstream fixture suites pass.
+
+## Eta expansion of the remaining type
+
+The next samples put the remaining time in `Termination.expand`.
+Before looking for calls, it quoted the clause's remaining type and
+evaluated it again, only to count the function binders Agda's
+`etaExpandClause` would add. Quotation keeps the weak head, so force the
+type first and quote only a function type. A path or datatype result
+adds nothing either way.
+
+| Build | Instructions on lines 1–160 | User s |
+| --- | ---: | ---: |
+| skip readback | 251,051,105,851 | 28.63 |
+| also skip non-function quotation | 221,466,823,881 | 25.06 |
+
+Instructions fell another 11.8%. These two changes save checker time
+but not evaluator steps: the whole file still exhausts budgets of
+150,000,000, 250,000,000, 400,000,000 and 600,000,000 steps. The steps
+are spent while elaborating `uaCompGroupEquiv`, whose single
+declaration consumed 116,726,023 steps before either change.
