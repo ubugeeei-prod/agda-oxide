@@ -1123,28 +1123,41 @@ let[@inline] [@zero_alloc] can_reuse_opening st =
   && st.operand_capture = None
   && not (rewriting_active st)
 
-(* Renaming a single solution only reads the store. If an earlier solve
-   disabled the outer table, borrow a fresh one for that read. Leave
-   split observations, line openings and every other cache disabled. *)
-let with_transport_bounds st (read @ local) =
+(* Isolate the bounds of a read-only operation. Never enable line
+   openings or other observations here. *)
+let with_fresh_bounds st (read @ local) =
   let scope = st.Term.scope in
   let at = scope.bounds_at in
-  if at < 0 || at = st.solved then read ()
-  else
-    let saved = scope.bounds in
-    scope.bounds_at <- st.solved;
-    scope.bounds <- None;
-    let restore () =
-      scope.bounds_at <- at;
-      scope.bounds <- saved
-    in
-    match read () with
-    | result ->
-        restore ();
-        result
-    | exception error ->
-        restore ();
-        raise error
+  let saved = scope.bounds in
+  scope.bounds_at <- st.solved;
+  scope.bounds <- None;
+  let restore () =
+    scope.bounds_at <- at;
+    scope.bounds <- saved
+  in
+  match read () with
+  | result ->
+      restore ();
+      result
+  | exception error ->
+      restore ();
+      raise error
+
+(* A sparse rename borrows a table if a solve disabled the enclosing one. *)
+let with_transport_bounds st (read @ local) =
+  let at = st.Term.scope.bounds_at in
+  if at < 0 || at = st.solved then read () else with_fresh_bounds st read
+
+(* Outside conversion, opening a family and closing its components can
+   revisit the same large subtree. Keep one lazy table for the outermost
+   transport. Respect an existing scope even if a solve disabled it. *)
+let[@inline] with_line_bounds st (read @ local) =
+  if
+    st.Term.scope.bounds_at >= 0
+    || st.call_inference <> Term.Unique
+    || st.operand_capture <> None || rewriting_active st
+  then read ()
+  else with_fresh_bounds st read
 
 (* The caller has supplied a record immediately after the parameters
    of a projection. Validate the field plan before evaluating any part
@@ -3388,6 +3401,10 @@ and partial_union st id left_face right_face left right rest arguments =
    - A composition in Set on the same faces traverses its three edges.
    Every other line keeps the application stuck. *)
 and transport st id names level family face base rest arguments =
+  with_line_bounds st (fun () ->
+      reduce_transport st id names level family face base rest arguments)
+
+and reduce_transport st id names level family face base rest arguments =
   Term.tick st;
   let face = force st face in
   let stuck line = interval_stuck id arguments [ face; line ] in
@@ -6789,6 +6806,12 @@ and transport_second st id (names : Term.kan_names) size face la a lb b first
    projection. When both the family and its universe ignore that
    projection, transport needs no filler for the earlier field. *)
 and project_transport st ~defer id spine family face base field projection =
+  with_line_bounds st (fun () ->
+      project_transport_line st ~defer id spine family face base field
+        projection)
+
+and project_transport_line st ~defer id spine family face base field projection
+    =
   let parent =
     match spine with
     | Term.EProj (index, name) :: _ -> Some (index, name)

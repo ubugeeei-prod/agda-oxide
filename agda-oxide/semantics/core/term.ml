@@ -820,7 +820,8 @@ type family_cache = {
   mutable native_hits : int;
 }
 
-(* Only active during a single conversion or operand evaluation. *)
+(* Active during a single conversion or operand evaluation. A transport
+   outside either scope can borrow the subtree bounds alone. *)
 type evaluation_scope = {
   mutable opening_at : int;
   mutable bounds_at : int;

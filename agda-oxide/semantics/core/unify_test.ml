@@ -222,6 +222,50 @@ let () =
       Unify.set_solution st meta (variable 41);
       ignore (read 42));
 
+  it "should share only completed bounds within a single transport" (fun () ->
+      let st = Term.create () in
+      let tree = Term.VCon (Term.erased, List.init 512 variable) in
+      let empty () =
+        equal_int ~expected:(-1) st.scope.bounds_at;
+        require (Option.is_none st.scope.bounds) "retained a line bound"
+      in
+      let read () = equal_int ~expected:512 (Eval.transport_bound st tree) in
+      let shared () =
+        assert_eq ~expected:false (Eval.can_reuse_opening st);
+        read ();
+        read ();
+        let before = st.fuel in
+        for _ = 1 to 512 do
+          Eval.with_line_bounds st read
+        done;
+        equal_int ~expected:512 (before - st.fuel)
+      in
+      Eval.with_line_bounds st shared;
+      empty ();
+      let disabled () =
+        Eval.with_line_bounds st (fun () ->
+            read ();
+            require (Option.is_none st.scope.bounds) "unexpected cache")
+      in
+      st.call_inference <- Term.Lossy;
+      disabled ();
+      st.call_inference <- Term.Unique;
+      Eval.with_operand_capture st ~quotation:Term.erased ~return:None disabled;
+      let meta = Term.fresh_meta st in
+      Eval.with_record_lines st (fun () ->
+          Unify.set_solution st meta (variable 8);
+          disabled ());
+      empty ();
+      let before = st.fuel in
+      read ();
+      equal_int ~expected:513 (before - st.fuel);
+      st.fuel <- 300;
+      Test.raises ~expected:"steps"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> Eval.with_line_bounds st read);
+      empty ());
+
   it "should keep four exact bounds for colliding transport subtrees" (fun () ->
       let st = Term.create () in
       let shared = List.init 32 (fun i -> Term.VLit (Term.Nat i)) in

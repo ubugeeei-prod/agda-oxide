@@ -1,0 +1,16 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -1319,7 +1319,12 @@ let enter st =
+   if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
+   st.depth <- st.depth + 1
+
++let checkpoint = int_of_string (Option.value ~default:"0" (Sys.getenv_opt "AT_META"))
++
+ let fresh_meta_born ?(default_level_arity = -1) st birth =
++  if checkpoint > 0 && st.meta_count = checkpoint then (
++    Printf.eprintf "MARK %d %d %d %d %d %d %.0f\n%!" st.origin st.solved st.meta_count st.global_count (List.length st.postponed) st.fuel (Gc.allocated_bytes ());
++    raise (Resource_exhausted Steps));
+   if st.meta_count = st.max_metas then raise (Resource_exhausted Metas);
+   if st.meta_count = Array.length st.metas then (
+     let capacity = max 64 (2 * Array.length st.metas) in
