@@ -99,6 +99,40 @@ prices, ranking and indices after installation. Guards and the ordinary
 fallback still apply. See the [site pricing experiment](../../../../.x/bench/history/2026_12_14_eval_jit_admission/README.md)
 and [shared schedule measurements](../../../../.x/bench/history/2026_12_14_eval_jit_schedules/README.md).
 
+## Share one compilation across whole bodies
+
+Once guarded plans exist, use `Admission.select_bodies` to choose which
+plans to compile together. Give each candidate a positive operation
+count and an offer computed against interpreting that same plan. Use
+`None` for missing prices. Include each body's marginal generation work
+in its offer. Put the common compiler and loader cost in `fixed` once.
+Prices must be independent after removing this shared cost. In particular,
+do not add the same leaf saving to two nested bodies or charge an
+already paid schedule again.
+
+The concrete caller owns both the operation count and the bound on
+source and artifact bytes. The selector accepts up to 512 candidates
+and a budget of 1 to 512 operations. It picks indivisible bodies and
+returns their input indices in order if the total strictly beats the
+fee. Unselected plans can still be interpreted. Selected bodies use
+the original guards, evaluator state and failure handling. Store the
+code slot at installation so dispatch does no ranking or search.
+
+Let `n` be the input count, `p` the number of eligible bodies that fit
+individually, `W` their combined width and `B` the budget. Declining an
+insufficient total or accepting all fitting bodies takes O(n) work.
+Equal widths under contention use the ranked site selector. For mixed
+widths with `W > B`, compute the best totals by remaining capacity.
+After considering a prefix of width `w`, no suffix can consume more
+than `W − w` operations. Only capacities from `max(0, w − (W − B))`
+through `min(w, B)` matter. With `D = 1 + min(B, W − B)`, the work
+is O(n + B + p D). Scratch holds O(B) score words and at most
+`ceil(n / Sys.int_size) × D` words of choices. A one-operation excess
+takes linear work even for 512 competing bodies.
+
+See the [Woset batch experiment](../../../../.x/bench/history/2026_12_14_eval_jit_batch/README.md)
+for counter intervals, calibration and the limits of prediction.
+
 ## Share code across active sites
 
 For a standalone batch, pass an immutable array of 1 to 512 plans to

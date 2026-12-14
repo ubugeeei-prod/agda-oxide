@@ -28,3 +28,19 @@ val select : limit:int -> fixed:int -> offer option iarray -> int iarray option
     before generation. Never sum beyond the remaining fixed cost. *)
 
 val max_sites : int
+
+type body = { operations : int; offer : offer }
+(** One indivisible body. Its offer compares generated code to the same guarded
+    plan interpreted on a hit. Include all body-specific generation costs once
+    in [setup]. Only independent marginal costs may be added. *)
+
+val select_bodies :
+  budget:int -> fixed:int -> body option iarray -> int iarray option
+(** Maximize total net saving within an operation budget, paying [fixed] once
+    for the selected batch. Decline a tie with the fee. Among equal totals,
+    prefer omitting the highest differing input index. Return indices in input
+    order. A missing offer or oversized body is skipped. A nonpositive width,
+    negative fee, budget outside [1 .. max_operations] or more than [max_sites]
+    inputs declines the batch. No code is emitted here. *)
+
+val max_operations : int

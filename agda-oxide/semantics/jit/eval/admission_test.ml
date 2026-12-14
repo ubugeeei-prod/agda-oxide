@@ -2,12 +2,15 @@ let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
 module Admission = Eval_jit.Admission
 
-let estimate, select = Admission.(estimate, select)
+let estimate, select, select_bodies = Admission.(estimate, select, select_bodies)
 
 let cost ?(hits = 1) ?(misses = 0) ?(windows = 1) ?(extra = 0) ?(setup = 0)
     saving =
   estimate ~hits ~misses ~windows ~saving_per_hit:saving ~extra_per_miss:extra
     ~setup
+
+let body operations saving =
+  Option.map (fun offer -> Admission.{ operations; offer }) (cost saving)
 
 let () =
   describe "EvalJIT admission" @@ fun it ->
@@ -100,4 +103,80 @@ let () =
               assert_eq ~expected (select ~limit ~fixed offers))
             [ 0; max 0 (total - 1); total; total + 1 ]
         done
-      done)
+      done);
+  it "should charge one compiler fee across whole observed bodies" (fun () ->
+      let bodies = [: body 5 6; None; body 3 5 :] in
+      let choose = select_bodies ~fixed:10 bodies in
+      assert_eq ~expected:None (choose ~budget:7);
+      assert_eq ~expected:(Some [: 0; 2 :]) (choose ~budget:8);
+      assert_eq ~expected:None (select_bodies ~budget:8 ~fixed:11 bodies));
+  it "should pick the best feasible combination and never split a body"
+    (fun () ->
+      let bodies = [: body 3 5; body 4 6; body 4 6; body 8 11 :] in
+      assert_eq
+        ~expected:(Some [: 1; 2 :])
+        (select_bodies ~budget:8 ~fixed:11 bodies);
+      assert_eq ~expected:None (select_bodies ~budget:8 ~fixed:12 bodies);
+      assert_eq
+        ~expected:(Some [: 0; 1 :])
+        (select_bodies ~budget:7 ~fixed:0 bodies);
+      assert_eq
+        ~expected:(Some [: 0; 1 :])
+        (select_bodies ~budget:7 ~fixed:0 [: body 4 6; body 3 5; body 7 11 :]));
+  it "should reject invalid widths and skip oversized bodies before adding"
+    (fun () ->
+      let n = Admission.max_sites and budget = Admission.max_operations in
+      let choose = select_bodies ~fixed:0 ~budget in
+      assert_eq ~expected:None (choose [::]);
+      assert_eq ~expected:None (choose [: None; body 0 2; body 1 2 :]);
+      assert_eq ~expected:None (choose [: body 1 2; body (-1) 2 :]);
+      assert_eq ~expected:None (choose (Iarray.init (n + 1) (fun _ -> None)));
+      assert_eq ~expected:None (select_bodies ~budget:0 ~fixed:0 [: body 1 1 :]);
+      assert_eq ~expected:None
+        (select_bodies ~budget:(budget + 1) ~fixed:0 [: body 1 1 :]);
+      assert_eq ~expected:None
+        (select_bodies ~budget ~fixed:(-1) [: body 1 1 :]);
+      assert_eq ~expected:(Some [: 2 :])
+        (choose [: body max_int max_int; None; body budget 1 :]));
+
+  it "should match exhaustive subsets including exact fees and tied totals"
+    (fun () ->
+      let choices = [| (1, 0); (1, 1); (1, 2); (2, 2); (3, 4); (4, 5) |] in
+      let n = 5 in
+      let rec enumerate i cases =
+        if i < n then
+          Array.iter (fun c -> enumerate (i + 1) (c :: cases)) choices
+        else
+          let cases = Array.of_list cases in
+          let bodies =
+            Iarray.init n (fun j ->
+                let w, v = cases.(j) in
+                body w v)
+          in
+          for budget = 1 to 7 do
+            let best = ref 0 and winner = ref 0 in
+            for mask = 1 to (1 lsl n) - 1 do
+              let used = ref 0 and total = ref 0 in
+              Array.iteri
+                (fun j (w, v) ->
+                  if mask land (1 lsl j) <> 0 then (
+                    used := !used + w;
+                    total := !total + v))
+                cases;
+              if !used <= budget && !total > !best then (
+                best := !total;
+                winner := mask)
+            done;
+            let indices =
+              List.init n Fun.id
+              |> List.filter (fun j -> !winner land (1 lsl j) <> 0)
+              |> Iarray.of_list
+            in
+            let select = select_bodies ~budget in
+            assert_eq ~expected:None (select ~fixed:!best bodies);
+            if !best > 0 then
+              assert_eq ~expected:(Some indices)
+                (select ~fixed:(!best - 1) bodies)
+          done
+      in
+      enumerate 0 [])
