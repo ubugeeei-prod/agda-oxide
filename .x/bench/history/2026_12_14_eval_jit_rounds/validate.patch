@@ -1,0 +1,76 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -597,7 +597,7 @@
+ module Demand = Eval_jit.Demand
+
+ let windows = match selection with
+-  | "again" -> 1 | "pair" -> 2 | "steady" | "fail2" | "audit" -> 4
++  | "again" -> 1 | "pair" | "fail2" -> 2 | "steady" | "audit" -> 4
+   | _ -> 0
+ let observing = windows > 0 || List.mem selection ["live";"fail";"watch"]
+ let read_prices path count =
+@@ -692,6 +692,7 @@
+       Printf.eprintf "publication,%d\n%!" (read () - before)
+
+ let audited = Atomic.make 0
++let after_failure = Atomic.make 0
+
+ let since = Atomic.make 0
+ let baseline = Atomic.make 0
+@@ -1173,6 +1174,8 @@
+             | Some (Installed (idx, p)) when valid st id p source env -> (
+                 if audit then Atomic.incr (Iarray.get visits id);
+                 (if audit && idx >= 0 then (
++                  if Atomic.get rejected > 0 then
++                    Atomic.set after_failure (Atomic.get after_failure lor (1 lsl idx));
+                   let bit = 1 lsl idx in
+                   if Atomic.get audited land bit = 0 || n land 1023 = 0 then (
+                     Atomic.set audited (Atomic.get audited lor bit);
+@@ -1264,6 +1267,7 @@
+
+       Printf.eprintf "begin,%d,%d\n%!" (Atomic.get since) (Atomic.get baseline);
+       Printf.eprintf "audited,%d\n%!" (Atomic.get audited);
++      Printf.eprintf "reused,%d\n%!" (Atomic.get after_failure);
+       let cpu = Sys.time () in
+       Printf.eprintf "stats,%s,%d,%d,%d,%d,%d,%.6f,%.0f\n%!" variant
+         (Atomic.get calls) (Atomic.get hits) (Atomic.get comparisons)
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -67,7 +67,7 @@
+   if not active then invalid_arg variant;
+   let mode = if base then "base" else "trusted_jit" in
+   let batch = if base then "0" else variant in
+-  let binary = "./rounds.exe" in
++  let binary = "./verified.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -166,8 +166,8 @@
+   let initial = if short then 6 else 8 in
+   let subsequent =
+     if short then 0 else match variant with
+-    | "again" | "pair" -> 6
+-    | "steady" | "audit" | "fail2" -> 5
++    | "again" | "pair" | "fail2" -> 6
++    | "steady" | "audit" -> 5
+     | _ -> 0 in
+   let reviews = initial + subsequent in
+   require (List.length (get "review,") = reviews);
+@@ -190,6 +190,7 @@
+   require (List.length (get "publication,") = List.length expected);
+   require ((get "materialization failed: " <> []) = fail);
+   require (get "audited," = [string_of_int (if verify then (1 lsl total) - 1 else 0)]);
++  require (get "reused," = [if variant = "fail2" then "255" else "0"]);
+   let trigger = extra and count = string_of_int total in
+   let ids = if short then "none" else if again then selected ^ "/" ^ more else selected in
+   let numbers key i = List.map (fun s -> List.nth (fields s) i) (get key) in
+@@ -201,6 +202,7 @@
+   let digests = get "source," in
+   require (List.length digests = List.length expected);
+   if not short then require (List.hd digests = "aae61182f1204721aefd5ad90f520e8c");
++  if again then require (List.nth digests 1 = "7c5d4f23f334908c32f609b574386ad6");
+   let compiler = sum (List.tl (List.rev instructions))
+   and checker = List.hd (List.rev instructions)
+   and emit = sum (numbers "phases," 0)

@@ -1,0 +1,187 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -450,6 +450,11 @@
+ let policy = Option.value ~default:"all" (Sys.getenv_opt "POLICY")
+ let probe = Sys.getenv_opt "PROBE"
+ let probed = Atomic.make 0
++let later = Atomic.make 0
++let native_children = Atomic.make 0
++let paid = function
++  | 4620 | 363 | 377 | 4439 | 50 | 1020 | 4440 | 4473 -> true
++  | _ -> false
+ let focus = 4620
+
+ let priced st spent record bodies =
+@@ -1062,11 +1067,20 @@
+
+ (* Only the work loop lies between the two instruction reads. Perform
+    structural and budget comparisons on other states outside this interval. *)
+-let sample : _ @ portable = fun st id index p env ->
+-  let n = 65536 in
++let sample : _ @ portable = fun st id index p env phase ->
+   let expected = copy st in
+-  ignore (compare_entry expected index p env);
+-  Atomic.set checking (Some Base);
++  let expected_value = compare_entry expected index p env in
++  let per_call = st.fuel - expected.fuel in
++  if per_call < 1 then failwith "missing fuel delta";
++  let n = max 4 (min 32768 (262144 / per_call)) in
++  Atomic.set checking (Some Stale);
++  Atomic.set native_children 0;
++  let dry = copy st in
++  let mixed = run dry index p env Plan in
++  if dry.fuel <> expected.fuel || dry.depth <> st.depth ||
++      not (same_value mixed expected_value) then failwith "mixed differential";
++  let children = Atomic.get native_children in
++  Atomic.set checking (Some Record);
+   let trial round label mode =
+     let scratch = copy st in
+     let visit () =
+@@ -1084,16 +1098,19 @@
+     let bytes = Gc.allocated_bytes () -. allocated in
+     if after <= before || scratch.depth <> st.depth then failwith "invalid interval";
+     let steps = start_fuel - scratch.fuel in
+-    Printf.eprintf "interval,%d,%d,%s,%d,%d,%.0f,%d\n%!" id round label n
+-      (after - before) bytes steps;
+-    (value, steps, scratch.fuel)
++    if steps < n then failwith "missing loop fuel";
++    Printf.eprintf "interval,%d,%s,%d,%d,%d,%s,%d,%d,%.0f,%d\n%!"
++      id phase per_call children round label n (after - before) bytes steps;
++    let last = visit () in
++    (value, last, steps, start_fuel, scratch.fuel)
+   in
+   let plan r = trial r "plan" Plan and native r = trial r "native" Native_code in
+   for r = 1 to 4 do
+     let first, second = if r land 1 = 1 then (plan,native) else (native,plan) in
+-    let a,x,i = first r in
+-    let b,y,j = second r in
+-    if x <> y || i <> j || not (same_value a b) then failwith "probe mismatch"
++    let a,c,x,u,i = first r in
++    let b,d,y,v,j = second r in
++    if x <> y || i <> j || u <> v || not (same_value a b && same_value c d &&
++       same_value a expected_value) then failwith "probe mismatch"
+   done;
+   Atomic.set checking None
+
+@@ -1111,7 +1128,16 @@
+         | Some eval_mode -> (
+             match installed with
+             | Some (Installed (idx, p)) when valid st id p source env ->
+-                This (run st idx p env eval_mode)
++                let nested =
++                  match eval_mode with
++                  | Stale | Record ->
++                      if paid id then (
++                        if eval_mode = Stale then Atomic.incr native_children;
++                        Native_code)
++                      else Plan
++                  | _ -> eval_mode
++                in
++                This (run st idx p env nested)
+             | Some (Pending (_, p, _)) when valid st id p source env ->
+                 This (run st (-1) p env Plan)
+             | _ -> Null)
+@@ -1138,10 +1164,12 @@
+                     Atomic.set audited (Atomic.get audited lor bit);
+                     ignore (verify (copy st) idx p env))));
+                 (match probe with
+-                | Some _ when idx >= 0 && member id <> 0 &&
+-                    Atomic.get probed land member id = 0 ->
+-                    Atomic.set probed (Atomic.get probed lor member id);
+-                    sample st id idx p env
++                | Some _ when idx >= 0 && not (paid id) ->
++                    let seen, phase = if n < 524288 then probed,"early" else later,"late" in
++                    let bit = 1 lsl idx in
++                    if Atomic.get seen land bit = 0 then (
++                      Atomic.set seen (Atomic.get seen lor bit);
++                      sample st id idx p env phase)
+                 | _ -> ());
+                 Atomic.incr hits;
+                 match config.mode with
+@@ -1149,7 +1177,7 @@
+                 | Check when id = config.target || n land 1023 = 0 ->
+                     This (verify st idx p env)
+                 | Check -> Null
+-                | Plan | Native_code -> This (run st idx p env config.mode)
++                | Plan | Native_code -> This (run st idx p env Plan)
+                 | Stale | Broken | Base -> failwith "unexpected trace admission"
+                 )
+             | _ ->
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -66,7 +66,7 @@
+   let active = List.mem variant ["live";"audit";"watch";"fail"] in
+   let mode = if base then "base" else "trusted_jit" in
+   let batch = if base then "0" else variant in
+-  let binary = "./inlined.exe" in
++  let binary = "./conditional.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -90,6 +90,7 @@
+       ([
+          (if fail then "COUNT=0" else "COUNT=1");
+          "BATCH=" ^ batch;
++         "PROBE=1";
+          "SUCCESSOR=12168";
+          "RULES=2";
+          "SINGLE=0";
+@@ -140,7 +141,9 @@
+   let expect key values = require (get key = if base then [] else values) in
+   expect "batch," [ "11463,19726,16,218" ];
+   expect "shift," ["4620,1,2"];
+-  require (get "interval," = []);
++  let intervals = get "interval," in
++  require (variant = "all" && cut = "guard" && List.length intervals = 128);
++  List.iter (Printf.eprintf "%d,%s\n%!" round) intervals;
+   let gc = fields (only (get "collections,")) in
+   require (List.length gc = 5);
+   expect "reuse," [ "50,1,2"; "1544,2,3"; "1543,1,1" ];
+diff --git a/reprice.ml b/reprice.ml
+new file mode 100644
+--- /dev/null
++++ b/reprice.ml
+@@ -0,0 +1,41 @@
++let rows path = In_channel.with_open_bin path In_channel.input_lines
++  |> List.map (String.split_on_char ',')
++let n row i = int_of_string (List.nth row i)
++let median xs =
++  let a = Array.of_list xs in
++  Array.sort Int.compare a;
++  let hi = Array.length a / 2 in
++  (a.((Array.length a - 1) / 2) + a.(hi)) / 2
++
++let () =
++  let intervals = rows "conditional.csv" in
++  assert (List.length intervals = 384);
++  let calls id phase =
++    let pairs = List.filter (fun row -> n row 1 = id && List.nth row 2 = phase) intervals in
++    assert (List.length pairs = 24);
++    let children = n (List.hd pairs) 4 in
++    let rec deltas k = function
++      | [] -> []
++      | a :: b :: more ->
++          let plan, native = if List.nth a 6 = "plan" then a,b else b,a in
++          assert (List.nth plan 6 = "plan" && List.nth native 6 = "native");
++          List.iter (fun i -> assert (n a i = n b i)) [0;3;4;5;7;10];
++          assert (n a 4 = children);
++          (n plan k - n native k) / n a 7 :: deltas k more
++      | _ -> assert false
++    in
++    children, median (deltas 8 pairs), median (deltas 9 pairs)
++  in
++  let gen = List.tl (rows Sys.argv.(1)) in
++  let load = median (List.map (fun i -> n (List.nth gen i) 6) [1;19;37]) in
++  print_endline "body,width,native_children,early_saving,late_saving,early_bytes_saved,late_bytes_saved,price,setup";
++  Printf.printf "0,0,0,0,0,0,0,0,%d\n" (546539474 + load);
++  List.iter (fun row ->
++      let id = n row 0 in
++      if List.exists (fun a -> n a 1 = id) intervals then (
++        let c,e,a = calls id "early" in
++        let d,l,b = calls id "late" in
++        assert (c = d);
++        Printf.printf "%d,%d,%d,%d,%d,%d,%d,%d,%d\n"
++          id (n row 1) c e l a b (min e l) (n row 8)))
++    (List.tl (rows "prices.csv"))

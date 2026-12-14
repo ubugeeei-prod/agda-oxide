@@ -1,0 +1,161 @@
+diff --git a/inspection/replay.ml b/inspection/replay.ml
+--- a/inspection/replay.ml
++++ b/inspection/replay.ml
+@@ -1,34 +1,29 @@
+-(* Predict from complete prefixes, then compare with the next half.
+-   These rows are read only by this offline diagnostic. *)
++(* Reconstruct two consecutive residual windows from the validation
++   runs. The measured tail is never an input to online selection. *)
+ module A = Eval_jit.Admission
+
+-let read file =
+-  In_channel.with_open_bin file (fun ic ->
+-      let rows = In_channel.input_lines ic in
+-      let fields = String.split_on_char ',' in
+-      let ints row = List.map int_of_string (fields row) in
+-      (fields (List.hd rows), List.map ints (List.tl rows)))
+-
+-let headings, rows = read "census.csv"
+-let ids = Array.of_list (List.map int_of_string (List.tl (List.tl headings)))
+-let _, prices = read "prices.csv"
++let rows file = In_channel.with_open_bin file In_channel.input_lines
++                |> List.map (String.split_on_char ',')
++let prices = List.tl (rows "revised.csv") |> List.map (List.map int_of_string)
+ let fixed = List.nth (List.hd prices) 8
+ let bodies = Array.of_list (List.tl prices)
+ let sum a = Array.fold_left ( + ) 0 a
+ let column i = Array.map (fun row -> List.nth row i) bodies
++let ids = column 0
+ let widths = column 1
+-let recorded = column 2
++let bytes = column 5
+ let saving = column 7
+ let setup = column 8
+-
+-let counts n =
+-  let row = List.find (fun row -> List.hd row = n) rows in
+-  let a = Array.of_list (List.tl (List.tl row)) in
+-  assert (sum a = n && Array.length a = 16);
++let seen = rows "census.csv"
++let counts variant n =
++  let row = List.find (fun row -> List.hd row = variant &&
++    int_of_string (List.nth row 1) = n) seen in
++  let a = Array.of_list (List.map int_of_string (List.tl (List.tl row))) in
++  assert (Array.length a = 8);
+   a
+
+ let offers counts =
+-  Iarray.init 16 (fun i ->
++  Iarray.init 8 (fun i ->
+       Option.map
+         (fun offer -> A.{ operations = widths.(i); offer })
+         (A.estimate ~hits:counts.(i) ~misses:0 ~windows:1
+@@ -36,7 +31,7 @@
+
+ let select counts =
+   Option.value ~default:[::]
+-    (A.select_bodies ~fixed ~budget:218 (offers counts))
++    (A.select_bodies ~fixed ~budget:173 (offers counts))
+
+ let payoff counts selected =
+   if Iarray.length selected = 0 then 0
+@@ -45,37 +40,29 @@
+       (fun net i -> net + (counts.(i) * saving.(i)) - setup.(i))
+       (-fixed) selected
+
+-let check width =
+-  let older = counts width and seen = counts (2 * width) in
+-  let recent = Array.map2 ( - ) seen older in
+-  let common = Array.map2 min older recent in
+-  let next = Array.map2 ( - ) (counts (3 * width)) seen in
+-  let best = payoff next (select next) in
+-  let report name estimate =
+-    let selected = select estimate in
+-    let absolute = sum (Array.map2 (fun x y -> abs (x - y)) estimate next) in
+-    let excess = sum (Array.map2 (fun x y -> max 0 (x - y)) estimate next) in
+-    Printf.printf "%d,%s,%d,%d,%d,%d,%d,%d,%d\n" width name (sum estimate)
+-      absolute excess (Iarray.length selected) (payoff estimate selected)
+-      (payoff next selected) best
+-  in
+-  report "common" common;
+-  report "recent" recent;
+-  report "initial" (Array.map (fun n -> n * width / sum recorded) recorded);
+-  if width = 2097152 then
+-    Array.iteri
+-      (fun i id ->
+-        Printf.eprintf "%d,%d,%d,%d,%d,%d,%d\n" id older.(i) recent.(i)
+-          common.(i) next.(i)
+-          ((common.(i) * saving.(i)) - setup.(i))
+-          ((next.(i) * saving.(i)) - setup.(i)))
+-      ids
++let check width half full windows =
++  let start = counts "fail2" 4194304 in
++  let mid = counts "fail2" half in
++  let now = counts "fail2" full in
++  let finish = counts "fail2" 20637792 in
++  let older = Array.map2 ( - ) mid start in
++  let recent = Array.map2 ( - ) now mid in
++  let tail = Array.map2 ( - ) finish now in
++  assert (sum older = width && sum recent = width);
++  let forecast = Array.map2 (fun a b -> windows * min a b) older recent in
++  let chosen = select forecast and best = select tail in
++  let names s = Iarray.to_list (Iarray.map (fun i -> string_of_int ids.(i)) s)
++    |> String.concat "+" in
++  let follow = Iarray.fold_left (fun x i -> x + tail.(i) * bytes.(i)) 0 chosen in
++  Printf.printf "%d,%d,%d,%d,%d,%s,%d,%d,%d,%s,%d\n"
++    width windows full (sum forecast) (sum tail) (names chosen)
++    (payoff forecast chosen) (payoff tail chosen) follow (names best) (payoff tail best)
+
+ let () =
+-  assert (ids = column 0);
++  assert (ids = [|4426;481;1544;484;1543;4368;4367;4451|] && bytes = column 6);
++  List.iter (fun n -> assert (counts "audit" n = counts "fail2" n))
++    [4194304;6380112;8567241;20637792];
+   print_endline
+-    "width,policy,forecast,absolute_error,overprediction,chosen,predicted_net,next_net,best_next_net";
+-  prerr_endline "body,older,recent,forecast,next,predicted_net,next_net";
+-  for k = 14 to 22 do
+-    check (1 lsl k)
+-  done
++    "width,windows,entries,forecast,tail,chosen,predicted_net,tail_net,tail_bytes,best_tail,best_tail_net";
++  List.iter (check 262144 6380112 8567241) [1;2;4];
++  List.iter (check 524288 8567241 12954115) [1;2]
+diff --git a/inspection/overhead.ml b/inspection/overhead.ml
+--- a/inspection/overhead.ml
++++ b/inspection/overhead.ml
+@@ -42,7 +42,34 @@
+     !reviews
+   in
+   report "hits" (loop (visits (make calls))) 0;
+-  report "complete" (loop (fun () -> visits (make 16384) ())) 8
++  report "complete" (loop (fun () -> visits (make 16384) ())) 8;
++  (* Slot zero is published. Unpriced slots drop out. *)
++  let parent initial =
++    let d = Option.get (D.create ~initial ~limit:calls ~budget:512 ~fixed:0 prices) in
++    for _ = 1 to 2 * initial do ignore (D.record d ~slot:0) done;
++    assert (D.decide d ~remaining:max_int = D.Compile [:0:]);
++    d
++  in
++  let next d =
++    let r = Option.get (D.follow_up d ~fixed:max_int ~windows:4 prices) in
++    assert (Iarray.length r.slots = active - 1);
++    r.tracker
++  in
++  let run d () =
++    let reviews = ref 0 and slot = ref 0 in
++    for _ = 1 to calls do
++      if D.record d ~slot:!slot then (
++        incr reviews;
++        if D.decide d ~remaining:max_int <> D.Continue then failwith "fee");
++      incr slot;
++      if !slot = active - 1 then slot := 0
++    done;
++    !reviews
++  in
++  let start = parent calls in
++  report "residual_hits" (loop (run (next start))) 0;
++  let first = parent 16384 in
++  report "residual_complete" (loop (fun () -> run (next first) ())) 8
+
+ let () =
+   print_endline "candidates,priced,scope,calls,reviews,instructions,bytes";

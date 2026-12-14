@@ -1,0 +1,370 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -55,7 +55,16 @@
+ let misses = Atomic.make 0
+ let rejected = Atomic.make 0
+
+-(* A single native artifact and one checker worker per fresh process. *)
++(* The plugin writes a temporary table. Only the worker publishes the
++   verified append to the single suspended checker. *)
++let linked = Atomic.make (None : Eval.runner iarray option)
++let audit = selection = "audit" || selection = "fail2"
++let residual = [4426;481;1544;484;1543;4368;4367;4451]
++let visits = Iarray.init 8192 (fun _ -> Atomic.make 0)
++let census () =
++  if audit then Printf.eprintf "census,%d,%s\n%!" (Atomic.get hits)
++    (String.concat "," (List.map (fun id ->
++      string_of_int (Atomic.get (Iarray.get visits id))) residual))
+ let recorded = Atomic.make false
+ let checking = Atomic.make (None : mode option)
+
+@@ -311,15 +320,18 @@
+ let mutex = Mutex.create ()
+ let changed = Condition.create ()
+ let done_ = Atomic.make false
++let success = Atomic.make false
+
+ let get_code code =
+   Mutex.protect mutex (fun () ->
++      if Atomic.get done_ then raise Exit;
++      Atomic.set success false;
+       Atomic.set request (Some code);
+       Condition.broadcast changed;
+-      while not (Atomic.get done_) do
++      while Option.is_some (Atomic.get request) do
+         Condition.wait changed mutex
+       done;
+-      if Option.is_none (Atomic.get Eval.published) then raise Exit)
++      if not (Atomic.get success) then raise Exit)
+
+ (* Only numeric operands enter the plugin. All Agda
+    values, including the solution leaves, are supplied on every call. *)
+@@ -402,8 +414,10 @@
+           "_build/default/agda-oxide/semantics/core"
+       in
+       let inc name = Filename.concat base ("." ^ name ^ ".objs/byte") in
++      let fail = (Atomic.get mode).mode = Broken || selection = "fail" ||
++        (selection = "fail2" && Option.is_some (Atomic.get linked)) in
+       let compiler =
+-        if (Atomic.get mode).mode = Broken || selection = "fail" then path "missing_compiler"
++        if fail then path "missing_compiler"
+         else Filename.concat (Sys.getenv "OPAM_SWITCH_PREFIX") "bin/ocamlopt"
+       in
+       let args =
+@@ -426,7 +440,7 @@
+       in
+       let emit_end = read () in
+       let pid =
+-        if Sys.getenv_opt "COUNT" = Some "1" then
++        if not fail && Sys.getenv_opt "COUNT" = Some "1" then
+           Unix.create_process "/usr/bin/time"
+             (Array.append [| "/usr/bin/time"; "-lp" |] args)
+             Unix.stdin Unix.stdout Unix.stderr
+@@ -582,23 +596,28 @@
+
+ module Demand = Eval_jit.Demand
+
+-let observing = List.mem selection ["live";"audit";"fail";"watch"]
+-let prices =
+-  if not observing then [::] else
+-  In_channel.with_open_bin "prices.csv" (fun ic ->
++let windows = match selection with
++  | "again" -> 1 | "pair" -> 2 | "steady" | "fail2" | "audit" -> 4
++  | _ -> 0
++let observing = windows > 0 || List.mem selection ["live";"fail";"watch"]
++let read_prices path count =
++  In_channel.with_open_bin path (fun ic ->
+       let read line =
+         let row = String.split_on_char ',' line in
+         let n i = int_of_string (List.nth row i) in
+         (n 0,n 1,n 2,n 7,n 8)
+       in
+       let rows = List.tl (In_channel.input_lines ic) in
+-      if List.length rows <> 17 then failwith "missing prices";
++      if List.length rows <> count + 1 then failwith "missing prices";
+       Iarray.of_list (List.map read rows))
++let prices = if observing then read_prices "prices.csv" 16 else [::]
++let revised = if windows > 0 then read_prices "revised.csv" 8 else [::]
+
+ type watch = {
+   demand : Demand.t;
+   entries : (int * plan) iarray;
+   functions : string;
++  offset : int;
+ }
+
+ type trace += Pending of int * plan * watch
+@@ -614,9 +633,24 @@
+       Demand.price ~operations:width ~saving_per_hit ~setup) entries in
+   let demand = Option.get (Demand.create ~initial:16384 ~limit:8388608
+     ~fixed:fee ~budget:218 charges) in
+-  let watch = { demand; entries; functions } in
++  let watch = { demand; entries; functions; offset = 0 } in
+   Iarray.iteri (fun slot (id,p) -> installed.(id) <- Some (Pending (slot,p,watch))) entries
+
++let observe_rest st watch offset =
++  let _,_,_,_,fixed = Iarray.get revised 0 in
++  let charges = Iarray.map (fun (id,p) ->
++      match Iarray.find_opt (fun (key,_,_,_,_) -> key = id) revised with
++      | None -> None
++      | Some (_,width,_,saving_per_hit,setup) ->
++          if width <> Array.length p.code then failwith "stale price";
++          Demand.price ~operations:width ~saving_per_hit ~setup) watch.entries in
++  let next = Option.get (Demand.follow_up watch.demand ~fixed ~windows charges) in
++  let entries = Iarray.map (Iarray.get watch.entries) next.slots in
++  if Iarray.to_list (Iarray.map fst entries) <> residual then failwith "wrong residual set";
++  let rest = {demand=next.tracker; entries; functions=""; offset} in
++  Iarray.iteri (fun slot (id,p) ->
++    st.experiment.(id) <- Some (Pending (slot,p,rest))) entries
++
+ (* Change only subsequent entries. The triggering activation already
+    passed its plan guard. Publish no code on a failed materialization. *)
+ let promote st watch =
+@@ -624,19 +658,20 @@
+   let remaining = max 0 (st.fuel - 1) in
+   let outcome = Demand.decide watch.demand ~remaining in
+   let count = Atomic.get hits in
+-  if count <> 2 * width then failwith "window drift";
++  if watch.offset = 0 && count <> 2 * width then failwith "window drift";
+   let finish selected =
+     let next = ref 0 in
+     Iarray.iteri (fun slot (id,p) ->
+       let index =
+         if !next < Iarray.length selected && Iarray.get selected !next = slot then (
+-          let i = !next in incr next; i)
++          let i = watch.offset + !next in incr next; i)
+         else -1
+       in
+       st.experiment.(id) <- Some (Installed (index,p))) watch.entries;
+     if !next <> Iarray.length selected then failwith "invalid selection"
+   in
+-  Printf.eprintf "review,%d,%d,%d\n%!" count width st.fuel;
++  Printf.eprintf "review,%d,%d,%d,%d\n%!" count width st.fuel watch.offset;
++  census ();
+   match outcome with
+   | Demand.Continue -> ()
+   | Demand.Stop -> finish [::]
+@@ -649,7 +684,10 @@
+       Printf.eprintf "promotion,%d,%d,%s\n%!" count (List.length ids)
+         (String.concat "+" (List.map string_of_int ids));
+       let before = read () in
+-      (try get_code (functions,code); finish indices
++      (try
++         get_code (functions,code);
++         finish indices;
++         if windows > 0 && watch.offset = 0 then observe_rest st watch (Iarray.length indices)
+        with Exit -> Atomic.incr rejected; finish [::]);
+       Printf.eprintf "publication,%d\n%!" (read () - before)
+
+@@ -980,7 +1018,7 @@
+   | Plan -> interpret st env p
+   | _ when index < 0 -> interpret st env p
+   | _ ->
+-      (Iarray.get (Option.get (Atomic.get Eval.published)) index).run st p.terms
++      (Iarray.get (Option.get (Atomic.get linked)) index).run st p.terms
+         p.pools env
+
+ let copy st =
+@@ -1127,12 +1165,14 @@
+                 This (prepare st config id source env)
+             | Some (Pending (slot, p, watch)) when valid st id p source env ->
+                 Atomic.incr hits;
+-                if selection = "audit" && id = config.target && Atomic.get comparisons = 0 then
++                if audit then Atomic.incr (Iarray.get visits id);
++                if audit && id = config.target && Atomic.get comparisons = 0 then
+                   ignore (verify (copy st) (-1) p env);
+                 if Demand.record watch.demand ~slot then promote st watch;
+                 This (run st (-1) p env Plan)
+             | Some (Installed (idx, p)) when valid st id p source env -> (
+-                (if selection = "audit" && idx >= 0 then (
++                if audit then Atomic.incr (Iarray.get visits id);
++                (if audit && idx >= 0 then (
+                   let bit = 1 lsl idx in
+                   if Atomic.get audited land bit = 0 || n land 1023 = 0 then (
+                     Atomic.set audited (Atomic.get audited lor bit);
+@@ -1188,22 +1228,39 @@
+     Thread.create
+       (fun () ->
+         Mutex.protect mutex (fun () ->
+-            while
+-              Option.is_none (Atomic.get request) && not (Atomic.get done_)
+-            do
+-              Condition.wait changed mutex
+-            done;
+-            (try Option.iter materialize (Atomic.get request)
+-             with e ->
+-               Atomic.set Eval.published None;
+-               Printf.eprintf "materialization failed: %s\n%!"
+-                 (Printexc.to_string e));
++            let rec serve n =
++              while Option.is_none (Atomic.get request) && not (Atomic.get done_) do
++                Condition.wait changed mutex
++              done;
++              match Atomic.get request with
++              | None -> ()
++              | Some ((_,ops) as code) ->
++                  (try
++                     Atomic.set Eval.published None;
++                     materialize code;
++                     let extra = Option.get (Atomic.get Eval.published) in
++                     if Iarray.length extra <> List.length ops then failwith "incomplete table";
++                     let all = match Atomic.get linked with
++                       | None -> extra
++                       | Some first -> Iarray.append first extra
++                     in
++                     Atomic.set linked (Some all);
++                     Atomic.set success true
++                   with e -> Printf.eprintf "materialization failed: %s\n%!"
++                     (Printexc.to_string e));
++                  Atomic.set Eval.published None;
++                  Atomic.set request None;
++                  Condition.broadcast changed;
++                  if n > 1 then serve (n - 1)
++            in
++            serve 2;
+             finish ()))
+       ()
+   in
+   at_exit (fun () ->
+       Mutex.protect mutex finish;
+       Thread.join worker;
++      census ();
+
+       Printf.eprintf "begin,%d,%d\n%!" (Atomic.get since) (Atomic.get baseline);
+       Printf.eprintf "audited,%d\n%!" (Atomic.get audited);
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -61,12 +61,13 @@
+
+ let measure round cut variant =
+   let base = variant = "base" in
+-  let verify = variant = "audit" in
+-  let fail = variant = "fail" in
+-  let active = List.mem variant ["live";"audit";"watch";"fail"] in
++  let verify = List.mem variant ["audit";"fail2"] in
++  let fail = List.mem variant ["fail";"fail2"] in
++  let active = List.mem variant ["live";"again";"pair";"steady";"audit";"fail";"fail2"] in
++  if not active then invalid_arg variant;
+   let mode = if base then "base" else "trusted_jit" in
+   let batch = if base then "0" else variant in
+-  let binary = "./inlined.exe" in
++  let binary = "./rounds.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -88,7 +89,7 @@
+   let env =
+     Array.of_list
+       ([
+-         (if fail then "COUNT=0" else "COUNT=1");
++         "COUNT=1";
+          "BATCH=" ^ batch;
+          "SUCCESSOR=12168";
+          "RULES=2";
+@@ -160,39 +161,56 @@
+   in
+   expect "catalog," ["2,2"];
+   expect "schedules," ["14,1,402"];
+-  let all = batch = "all" in
+-  expect "chosen," [if all then "7,16" else "0,0"];
+-  let reviews =
+-    if not active then 0 else if cut = "guard" then 6
+-    else if variant = "watch" then 10 else 8 in
++  expect "chosen," ["0,0"];
++  let short = cut = "guard" in
++  let initial = if short then 6 else 8 in
++  let subsequent =
++    if short then 0 else match variant with
++    | "again" | "pair" -> 6
++    | "steady" | "audit" | "fail2" -> 5
++    | _ -> 0 in
++  let reviews = initial + subsequent in
+   require (List.length (get "review,") = reviews);
+   List.iteri (fun i line ->
+-    let x = fields line in
+-    require (int_of_string (List.hd x) = 32768 lsl i &&
+-             int_of_string (List.nth x 1) = 16384 lsl i))
++    let x = List.map int_of_string (fields line) in
++    let first = i < initial in
++    let width = 16384 lsl (if first then i else i - initial) in
++    require (List.nth x 3 = (if first then 0 else 8) &&
++             (not first || List.hd x = width * 2) &&
++             List.nth x 1 = width))
+     (get "review,");
+-  let promoted = active && variant <> "watch" && cut = "eighth" in
+   let selected = "4620+363+377+4439+50+1020+4440+4473" in
+-  let trigger,ids,count =
+-    if promoted then (
+-      require (get "promotion," = ["4194304,8," ^ selected]);
+-      ("4194304",selected,if fail then "0" else "8"))
+-    else (
+-      require (get "promotion," = []);
+-      if all then ("0","all","16") else ("0","none","0")) in
+-  let publication = if promoted then int_of_string (only (get "publication,")) else 0 in
++  let more = "4426+481+484+4368+4367" in
++  let again = not short && List.mem variant ["steady";"audit";"fail2";"pair"] in
++  let total = if short || variant = "fail" then 0 else if again && not fail then 13 else 8 in
++  let extra = if again then List.hd (fields (List.hd (List.rev (get "review,")))) else "0" in
++  let expected = if short then [] else
++    ["4194304,8," ^ selected] @ (if again then [extra ^ ",5," ^ more] else []) in
++  require (get "promotion," = expected);
++  require (List.length (get "publication,") = List.length expected);
+   require ((get "materialization failed: " <> []) = fail);
+-  require (get "audited," = [if verify then "255" else "0"]);
+-  let compiler, checker, emit, load, size, digest =
+-    match instructions with
+-    | [ c; v ] when count <> "0" ->
+-        (c,v,field "phases" 0,field "phases" 1,field "build" 3,only (get "source,"))
+-    | [v] when count = "0" && get "build," = [] && get "phases," = [] ->
+-        ("0",v,"0","0","0","none")
+-    | _ -> failwith errors
+-  in
+-  if all then require (digest = "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd");
+-  if promoted && not fail then require (digest = "aae61182f1204721aefd5ad90f520e8c");
++  require (get "audited," = [string_of_int (if verify then (1 lsl total) - 1 else 0)]);
++  let trigger = extra and count = string_of_int total in
++  let ids = if short then "none" else if again then selected ^ "/" ^ more else selected in
++  let numbers key i = List.map (fun s -> List.nth (fields s) i) (get key) in
++  let sum xs = string_of_int (List.fold_left (fun n s -> n + int_of_string s) 0 xs) in
++  let publication = sum (get "publication,") in
++  let loads = if total = 0 then 0 else if total = 8 then 1 else 2 in
++  require (List.length instructions = loads + 1 &&
++           List.length (get "build,") = loads && List.length (get "phases,") = loads);
++  let digests = get "source," in
++  require (List.length digests = List.length expected);
++  if not short then require (List.hd digests = "aae61182f1204721aefd5ad90f520e8c");
++  let compiler = sum (List.tl (List.rev instructions))
++  and checker = List.hd (List.rev instructions)
++  and emit = sum (numbers "phases," 0)
++  and load = sum (numbers "phases," 1)
++  and size = sum (numbers "build," 3)
++  and digest = String.concat "/" digests in
++  let stages = String.concat "/" (List.rev (List.tl (List.rev instructions))) in
++  if verify then (
++    require (List.length (get "census,") = reviews + 1);
++    List.iter (Printf.eprintf "%s,%s\n%!" variant) (get "census,"));
+   let start = int_of_string (field "begin" 0) in
+   let stop = int_of_string (only (get "end,")) in
+   require ((if base then start = 0 else start > 0) && stop > start);
+@@ -225,16 +243,16 @@
+          checker;
+          allocated;
+          digest;
+-         string_of_int publication;
++         publication;
+          (if base then "" else string_of_int (stop - start));
+          (if base then "" else string_of_int (int_of_string allocated - int_of_string (field "begin" 1)));
+-       ] @ gc))
++       ] @ gc @ [stages]))
+
+ let () =
+   let cut = Sys.argv.(1) in
+   let rounds = int_of_string Sys.argv.(2) in
+   print_endline
+-    "round,cut,variant,reviews,trigger,indices,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,publication,execution,execution_bytes,minor_collections,major_collections,promoted_words,major_words,compactions";
++    "round,cut,variant,reviews,second_trigger,indices,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,publication,execution,execution_bytes,minor_collections,major_collections,promoted_words,major_words,compactions,compiler_stages";
+   let variants = fields Sys.argv.(3) in
+   for i = 1 to rounds do
+     List.iter (measure i cut)

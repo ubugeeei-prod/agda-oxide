@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[A second EvalJIT publication](history/2026_12_14_eval_jit_rounds/README.md) added five Woset bodies after the first eight. The earlier of two promotion points saved 275 MB and 32 minor collections. Total instructions changed by −0.17% and +1.16% in opposite orders.
+
 [Division wrappers](history/2026_12_14_division_wrappers/README.md) let the standard library's `_/_` and `_%_` compile in JIT and AOT. Linked, they retired 0.60% more instructions than direct builtin calls.
 
 [Estimated division](history/2026_12_14_estimated_division/README.md) replaces the restoring sequence for natural runtime divisors. Native time per input fell from about 200 ns to 32–37 ns and the body from 3,176 to 220 bytes.
