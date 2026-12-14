@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Captured indices](history/2026_12_15_captured_indices/README.md) cover a dependent split in a pattern lambda.
+
 [Record parameters](history/2026_12_15_record_parameter_fields/README.md) compare generalization costs in Inversion.
 
 [Reopened variables](history/2026_12_15_reopened_variables/README.md) reduced instructions by 21.33% and peak RSS by 58.88% through the same Woset Simulation assignment. The full input still exhausts its budget.

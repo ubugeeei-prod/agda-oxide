@@ -1522,7 +1522,9 @@ and compile_normal ~before_index e p row =
                             (Undecided_split
                                (token, "the dotted constructor is not forced")))
                   | Session.P_con _ ->
-                      split e p row (projection_source e p variable) false token
+                      split ~source:slot e p row
+                        (projection_source e p variable)
+                        false token
                   | _ -> split e p row variable absurd token
                 with
                 | tree -> tree
@@ -2082,11 +2084,22 @@ and projection_source e (p : Session.problem) variable =
       | _ -> variable)
   | _ -> variable
 
-and split e p (row : Session.row) variable absurd token =
+and split ?source e p (row : Session.row) variable absurd token =
   if absurd then absurd_clause e p row token;
-  if variable < p.Session.flexible then
-    Session.fail e token
-      "cannot match on a variable that is bound outside this definition";
+  (* An index equation can identify a fresh field with a captured
+     variable. The pattern belongs to that field. Keep the captured
+     slot as the discriminant and refresh its dependents below. *)
+  (if variable < p.Session.flexible then
+     let local_field =
+       match source with
+       | Some slot when slot >= p.flexible && aliases e p variable slot ->
+           let binder = Context.slot_binder p.ctx slot in
+           not (binder.Core.irrelevant || binder.erased)
+       | _ -> false
+     in
+     if not local_field then
+       Session.fail e token
+         "cannot match on a variable that is bound outside this definition");
   if e.Session.instance_obligations <> [] then
     resolve_split_domain e (Context.slot_type p.ctx variable);
   (* Under an irrelevant field nothing is used relevantly, so an irrelevant
@@ -2226,7 +2239,8 @@ and split e p (row : Session.row) variable absurd token =
                   else ctx
                 in
                 let ctx =
-                  Session.refine e ctx ~flexible:p.flexible variable value
+                  Session.refine e ctx ~flexible:(min p.flexible variable)
+                    variable value
                 in
                 let target = refresh_target e ctx p.target in
                 if indexed then
