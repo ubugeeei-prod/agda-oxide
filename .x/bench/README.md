@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[EvalJIT execution choices](history/2026_12_15_eval_jit_contexts/README.md) compared five Woset sites. Native generation added 0.55% over interpreting plans. Linking in advance and testing closure shapes changed rank across runs.
+
 [EvalJIT slot calls](history/2026_12_15_eval_jit_slot_calls/README.md) on a Woset Simulation prefix saved 0.33% of median instructions with five interpreted plans. Native generation cost 0.20% more than the control.
 
 [Operand constructor fields](history/2026_12_15_operand_fields/README.md) hold constructor fields as operands. Interleaved checks moved by −0.01% to +0.48%, and 28 Cubical modules gave identical results.

@@ -1,0 +1,475 @@
+diff --git a/agda-oxide/bin/eval_trial.ml b/agda-oxide/bin/eval_trial.ml
+index 2536750..b39b651 100644
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -2,7 +2,11 @@
+ open Term
+ module Batch = Eval_jit.Batch
+
+-type Term.sample += Seen of int * value option * int | Live of int * Eval_jit.t
++type route = Plan | Run of Batch.code | Verify of Batch.code
++
++type Term.sample +=
++  | Seen of int * value option * int
++  | Live of int * Eval_jit.t * route
+
+ let window = Eval.observation_window
+ let max_sites = 32
+@@ -21,6 +25,177 @@ let checked = Atomic.make 0
+ let compiled = Atomic.make false
+ let per_site = Iarray.init max_sites (fun _ -> Atomic.make 0)
+ let verified = Iarray.init max_sites (fun _ -> Atomic.make 0)
++let contexts = Sys.getenv_opt "CONTEXT" = Some "1"
++
++let classes =
++  [:
++    "identity";
++    "capture";
++    "lambda_app";
++    "lambda_lam";
++    "lambda_proj";
++    "lambda_def";
++    "lambda_meta";
++    "lambda_other";
++    "rigid";
++    "flex";
++    "def";
++    "blocked";
++    "call";
++    "constructor";
++    "field_transport";
++    "other";
++  :]
++
++let classify = function
++  | VLam (_, { body; _ }) -> (
++      match body with
++      | Var 0 -> 0
++      | Var _ -> 1
++      | App _ -> 2
++      | Lam _ -> 3
++      | Proj _ -> 4
++      | Def _ -> 5
++      | Meta _ -> 6
++      | _ -> 7)
++  | VRigid _ -> 8
++  | VFlex _ -> 9
++  | VDef _ -> 10
++  | VBlocked _ -> 11
++  | VCall _ -> 12
++  | VCon _ -> 13
++  | VField_transport _ -> 14
++  | _ -> 15
++
++let captures =
++  Iarray.init max_sites (fun _ ->
++      Iarray.init 8 (fun _ -> Iarray.init 34 (fun _ -> Atomic.make 0)))
++
++let frequencies =
++  Iarray.init max_sites (fun _ ->
++      Iarray.init 8 (fun _ ->
++          Iarray.init (Iarray.length classes) (fun _ -> Atomic.make 0)))
++
++(* After an accepted slot plan read only the unforced argument cells. *)
++let survey index st id env count =
++  let rec visit depth = function
++    | App (Var slot, arg) when depth < 8 ->
++        let fn = Eval.read_cell env slot in
++        let kind = classify fn in
++        (match fn with
++        | VLam (_, { body = Var k; _ }) when k > 0 ->
++            Atomic.incr
++              (Iarray.get
++                 (Iarray.get (Iarray.get captures index) depth)
++                 (min k 33))
++        | _ -> ());
++        Atomic.incr
++          (Iarray.get (Iarray.get (Iarray.get frequencies index) depth) kind);
++        visit (depth + 1) arg
++    | Var _ -> ()
++    | _ -> failwith "unexpected slot body"
++  in
++  match st.metas.(id).solution with
++  | Some (VLam (_, closure)) -> (
++      match Eval.applied_leaf closure.body (count - 1) with
++      | This body -> visit 0 body
++      | Null -> failwith "missing applied body")
++  | _ -> failwith "missing live solution"
++
++(* Use only the exact five-site expression printed by the previous run.
++   Compare direct compilation, linking in advance and a guarded shortcut.
++   Only this disposable checker can adopt one of these results. *)
++let expected_source =
++  {code|let f0 = (fun st env head _operands -> Term.enter st;
++let bound=Eval.bind_slice env [] [] in
++let a3=Eval.read_cell env 0 in
++let a2=Eval.read_cell env 1 in
++let a1=Eval.eval st bound (Iarray.get _operands 1) in
++let a0=Eval.eval st bound (Iarray.get _operands 0) in
++let answer=Term.VDef (head,[Term.EApp {Term.unforced=a3};Term.EApp {Term.unforced=a2};Term.EApp {Term.unforced=a1};Term.EApp {Term.unforced=a0}]) in
++st.Term.depth <- st.Term.depth - 1; answer) in
++let f1 = (fun st env head _operands -> Term.enter st;
++let a0=Eval.read_cell env 0 in
++let answer=Eval.apply st (Eval.read_cell env head) a0 in
++st.Term.depth <- st.Term.depth - 1; answer) in
++let f2 = (fun st env head _operands -> Term.enter st;
++let a1=Eval.read_cell env 0 in
++let a0=Eval.apply st (Eval.read_cell env 1) a1 in
++let answer=Eval.apply st (Eval.read_cell env head) a0 in
++st.Term.depth <- st.Term.depth - 1; answer) in
++[: f0; f0; f2; f1; f1; :]|code}
++
++let linked : Batch.code iarray @ portable =
++  let f0 st env head _operands =
++    Term.enter st;
++    let bound = Eval.bind_slice env [] [] in
++    let a3 = Eval.read_cell env 0 in
++    let a2 = Eval.read_cell env 1 in
++    let a1 = Eval.eval st bound (Iarray.get _operands 1) in
++    let a0 = Eval.eval st bound (Iarray.get _operands 0) in
++    let answer =
++      Term.VDef
++        ( head,
++          [
++            Term.EApp { Term.unforced = a3 };
++            Term.EApp { Term.unforced = a2 };
++            Term.EApp { Term.unforced = a1 };
++            Term.EApp { Term.unforced = a0 };
++          ] )
++    in
++    st.Term.depth <- st.Term.depth - 1;
++    answer
++  in
++  let f1 st env head _operands =
++    Term.enter st;
++    let a0 = Eval.read_cell env 0 in
++    let answer = Eval.apply st (Eval.read_cell env head) a0 in
++    st.Term.depth <- st.Term.depth - 1;
++    answer
++  in
++  let f2 st env head _operands =
++    Term.enter st;
++    let a1 = Eval.read_cell env 0 in
++    let a0 = Eval.apply st (Eval.read_cell env 1) a1 in
++    let answer = Eval.apply st (Eval.read_cell env head) a0 in
++    st.Term.depth <- st.Term.depth - 1;
++    answer
++  in
++  [: f0; f0; f2; f1; f1 :]
++
++let capture st env head _operands =
++  Term.enter st;
++  let x = Eval.read_cell env 0 in
++  let answer =
++    match Eval.read_cell env head with
++    | VLam (_, { body = Var k; env = captured }) when k > 0 ->
++        Term.enter st;
++        let value = Eval.read_cell captured (k - 1) in
++        st.depth <- st.depth - 1;
++        value
++    | fn -> Eval.apply st fn x
++  in
++  st.depth <- st.depth - 1;
++  answer
++
++let identity st env head _operands =
++  Term.enter st;
++  let x = Eval.read_cell env 0 in
++  let y = Eval.apply st (Eval.read_cell env 1) x in
++  let answer =
++    match Eval.read_cell env head with
++    | VLam (_, { body = Var 0; _ }) ->
++        Term.enter st;
++        st.depth <- st.depth - 1;
++        y
++    | fn -> Eval.apply st fn y
++  in
++  st.depth <- st.depth - 1;
++  answer
++
++let guarded index prebuilt =
++  match index with 2 -> identity | 3 | 4 -> capture | _ -> prebuilt
++
+ let request = Atomic.make (None : string option)
+ let done_ = Atomic.make false
+ let mutex = Mutex.create ()
+@@ -141,14 +316,14 @@ let choose : _ @ portable =
+   Printf.eprintf "selected %d fuel %d solved %d metas %d\n%!" !accepted st.fuel
+     st.solved st.meta_count;
+   if plans <> [] && mode <> "observe" then (
+-    if mode <> "plan" then (
+-      let source =
+-        Option.get
+-          (Batch.emit (Iarray.of_list (List.map (fun (_, _, p) -> p) plans)))
+-      in
+-      Printf.eprintf "source %d %s\n%!" (String.length source)
+-        (Digest.to_hex (Digest.string source));
+-      load source);
++    let source =
++      Option.get
++        (Batch.emit (Iarray.of_list (List.map (fun (_, _, p) -> p) plans)))
++    in
++    Printf.eprintf "source %d %s\n%!" (String.length source)
++      (Digest.to_hex (Digest.string source));
++    if source <> expected_source then failwith "unexpected code";
++    if mode = "verify" || mode = "native" then load source;
+     List.iteri
+       (fun index (meta, count, p) ->
+         Printf.eprintf "site %d %d %d %s\n" index meta count
+@@ -156,7 +331,19 @@ let choose : _ @ portable =
+           | Apply -> "slot"
+           | Neutral -> "neutral"
+           | Transport -> "transport");
+-        st.samples.(meta) <- Some (Live (index, p)))
++        let route =
++          match mode with
++          | "plan" -> Plan
++          | "linked" -> Run (Iarray.get linked index)
++          | "guarded" -> Run (guarded index (Iarray.get linked index))
++          | "verify" | "native" ->
++              let code =
++                Iarray.get (Option.get (Atomic.get Eval.product)).code index
++              in
++              if mode = "verify" then Verify code else Run code
++          | _ -> failwith "unsupported comparison"
++        in
++        st.samples.(meta) <- Some (Live (index, p, route)))
+       plans)
+
+ let verify st id env count index plan code =
+@@ -175,14 +362,20 @@ let verify st id env count index plan code =
+     in
+     (result, s.depth, s.fuel)
+   in
++  let prebuilt = Iarray.get linked index in
++  let special = guarded index prebuilt in
+   let expected = trial (fun s -> Eval.ordinary_slice s id env [] count) in
+   if
+     expected <> trial (fun s -> Eval_jit.interpret plan s env)
+     || expected <> trial (fun s -> Batch.run plan code s env)
++    || expected <> trial (fun s -> Batch.run plan prebuilt s env)
++    || expected <> trial (fun s -> Batch.run plan special s env)
+   then failwith (Printf.sprintf "mismatch at slot %d" index);
+   let loop kind f =
+     let s = fresh () in
+     let n = 256 in
++    Gc.full_major ();
++    let gc = Gc.quick_stat () in
+     let bytes = Gc.allocated_bytes () in
+     let before = instructions () in
+     for _ = 1 to n do
+@@ -192,19 +385,33 @@ let verify st id env count index plan code =
+     done;
+     let diff = instructions () - before in
+     if before < 0 || diff <= 0 then failwith "no counter";
+-    Printf.eprintf "loop %d %d %s %d %.0f %d\n" id sample kind diff
+-      (Gc.allocated_bytes () -. bytes)
+-      (st.fuel - s.fuel)
++    let managed = Gc.allocated_bytes () -. bytes in
++    let after = Gc.quick_stat () in
++    Printf.eprintf "loop %d %d %s %d %.0f %d %d %d\n" id sample kind diff
++      managed (st.fuel - s.fuel)
++      (after.minor_collections - gc.minor_collections)
++      (after.major_collections - gc.major_collections)
+   in
+   let generic () =
+     loop "ordinary" (fun s -> Eval.ordinary_slice s id env [] count)
+   in
+   let native () = loop "native" (fun s -> Batch.run plan code s env) in
++  let interpret () = loop "plan" (fun s -> Eval_jit.interpret plan s env) in
++  let prebuilt_run () =
++    loop "linked" (fun s -> Batch.run plan prebuilt s env)
++  in
++  let special_run () = loop "guarded" (fun s -> Batch.run plan special s env) in
+   if sample = 0 then (
+     generic ();
+-    native ())
++    interpret ();
++    native ();
++    prebuilt_run ();
++    special_run ())
+   else (
++    special_run ();
++    prebuilt_run ();
+     native ();
++    interpret ();
+     generic ());
+   Atomic.incr checked
+
+@@ -228,23 +435,23 @@ let observe : _ @ portable =
+     Null)
+   else
+     match st.samples.(id) with
+-    | Some (Live (index, plan)) ->
++    | Some (Live (index, plan, route)) ->
+         let answer =
+-          if mode = "plan" then Eval_jit.interpret plan st env
+-          else
+-            let code =
+-              Iarray.get (Option.get (Atomic.get Eval.product)).code index
+-            in
+-            if
+-              mode = "verify"
+-              && Atomic.get (Iarray.get verified index) < 2
+-              && Eval_jit.valid plan st ~arity:count
+-            then verify st id env count index plan code;
+-            Batch.run plan code st env
++          match route with
++          | Plan -> Eval_jit.interpret plan st env
++          | Run code -> Batch.run plan code st env
++          | Verify code ->
++              if
++                Atomic.get (Iarray.get verified index) < 2
++                && Eval_jit.valid plan st ~arity:count
++              then verify st id env count index plan code;
++              Batch.run plan code st env
+         in
+         (match answer with
+         | Null -> Atomic.incr misses
+         | This _ ->
++            if contexts && Eval_jit.rule plan = Apply then
++              survey index st id env count;
+             Atomic.incr hits;
+             Atomic.incr (Iarray.get per_site index));
+         answer
+@@ -275,6 +482,31 @@ let setup () =
+   at_exit (fun () ->
+       Printf.eprintf "stats %s %d %d %d %.0f\n" mode (Atomic.get hits)
+         (Atomic.get misses) (Atomic.get checked) (Gc.allocated_bytes ());
++      Iarray.iteri
++        (fun i rows ->
++          Iarray.iteri
++            (fun depth entries ->
++              Iarray.iteri
++                (fun kind value ->
++                  let n = Atomic.get value in
++                  if n > 0 then
++                    Printf.eprintf "context %d %d %s %d\n" i depth
++                      (Iarray.get classes kind) n)
++                entries)
++            rows)
++        frequencies;
++      Iarray.iteri
++        (fun i rows ->
++          Iarray.iteri
++            (fun depth entries ->
++              Iarray.iteri
++                (fun k value ->
++                  let n = Atomic.get value in
++                  if n > 0 then
++                    Printf.eprintf "capture %d %d %d %d\n" i depth k n)
++                entries)
++            rows)
++        captures;
+       Iarray.iteri
+         (fun i n ->
+           let n = Atomic.get n in
+diff --git a/measure.ml b/measure.ml
+index 70484ed..c99dba0 100644
+--- a/measure.ml
++++ b/measure.ml
+@@ -1,24 +1,88 @@
+-let roots = [
+-  "w","Relation/Binary/Order/Woset/Simulation";
+-  "g","Algebra/Group/GroupPath";
+-  "h","HITs/SmashProduct/Hexagon";
+-  "p","HITs/SmashProduct/Pentagon";
+-  "b","Relation/Binary/Order/Woset";
+-  "s","Displayed/Subst"
+-]
++let roots =
++  [
++    ("w", "Relation/Binary/Order/Woset/Simulation");
++    ("g", "Algebra/Group/GroupPath");
++    ("h", "HITs/SmashProduct/Hexagon");
++    ("p", "HITs/SmashProduct/Pentagon");
++    ("b", "Relation/Binary/Order/Woset");
++    ("s", "Displayed/Subst");
++  ]
++
+ let root = Sys.getenv "UPSTREAM"
+-let measure exe prefix steps mode key =
++
++let measure ?(env = Unix.environment ()) exe prefix steps mode key =
+   let path = root ^ "/Cubical/" ^ List.assoc key roots ^ ".agda" in
+-  let invoke = [|exe;"check";"--jobs";"1";"--eval-mode";mode;"--diagnostics";"compact";"--max-steps";steps;"--include";root;path|] in
+-  let args = if Sys.getenv_opt "METER" = Some "1" then Array.append [|"/usr/bin/time";"-lp"|] invoke else invoke in
++  let invoke =
++    [|
++      exe;
++      "check";
++      "--jobs";
++      "1";
++      "--eval-mode";
++      mode;
++      "--diagnostics";
++      "compact";
++      "--max-steps";
++      steps;
++      "--include";
++      root;
++      path;
++    |]
++  in
++  let args =
++    if Sys.getenv_opt "METER" = Some "1" then
++      Array.append [| "/usr/bin/time"; "-lp" |] invoke
++    else invoke
++  in
+   let with_file name f =
+-    let fd = Unix.openfile (prefix ^ "." ^ key ^ "." ^ name) [O_WRONLY;O_TRUNC;O_CREAT] 0o600 in
++    let fd =
++      Unix.openfile
++        (prefix ^ "." ^ key ^ "." ^ name)
++        [ O_WRONLY; O_TRUNC; O_CREAT ]
++        0o600
++    in
+     Fun.protect ~finally:(fun () -> Unix.close fd) (fun () -> f fd)
+   in
+-  let pid = with_file "out" (fun stdout -> with_file "err" (fun stderr ->
+-    Unix.create_process args.(0) args Unix.stdin stdout stderr)) in
++  let pid =
++    with_file "out" (fun stdout ->
++        with_file "err" (fun stderr ->
++            Unix.create_process_env args.(0) args env Unix.stdin stdout stderr))
++  in
+   match snd (Unix.waitpid [] pid) with
+   | Unix.WEXITED status -> Printf.printf "%s %s %s %d\n%!" key mode steps status
+   | _ -> failwith "abnormal exit"
+-let () = String.split_on_char ',' Sys.argv.(5)
+-         |> List.iter (measure Sys.argv.(1) Sys.argv.(2) Sys.argv.(3) Sys.argv.(4))
++
++let () =
++  if Array.length Sys.argv = 3 && Sys.argv.(2) = "compare" then (
++    let keep s =
++      not
++        (List.exists
++           (fun prefix -> String.starts_with ~prefix s)
++           [ "SLOTS="; "MIN_HITS="; "TRIAL="; "CONTEXT=" ])
++    in
++    let base = List.filter keep (Array.to_list (Unix.environment ())) in
++    let run tag trial steps =
++      let env =
++        Array.of_list
++          ("SLOTS=1" :: "MIN_HITS=256" :: ("TRIAL=" ^ trial)
++          :: (if tag = 0 then "CONTEXT=1" else "CONTEXT=0")
++          :: base)
++      in
++      let id = trial ^ string_of_int tag in
++      Printf.printf "%s " id;
++      measure ~env Sys.argv.(1) id steps "native" "w"
++    in
++    run 0 "plan" "100000000";
++    List.iteri
++      (fun i order ->
++        let tag = i + 1 in
++        run tag "verify" "24000000";
++        List.iter (fun trial -> run tag trial "100000000") order)
++      [
++        [ "off"; "plan"; "native"; "linked"; "guarded" ];
++        [ "guarded"; "linked"; "native"; "plan"; "off" ];
++        [ "native"; "guarded"; "off"; "linked"; "plan" ];
++      ])
++  else
++    String.split_on_char ',' Sys.argv.(5)
++    |> List.iter (measure Sys.argv.(1) Sys.argv.(2) Sys.argv.(3) Sys.argv.(4))
