@@ -1,0 +1,134 @@
+diff --git a/agda-oxide/jit/eval/transport_prefix.ml b/agda-oxide/jit/eval/transport_prefix.ml
+index ff63fd1..dc24af0 100644
+--- a/agda-oxide/jit/eval/transport_prefix.ml
++++ b/agda-oxide/jit/eval/transport_prefix.ml
+@@ -1,7 +1,10 @@
+ (* An inspection compares the levels and families before the faces and
+    bases. Repeated partial applications often rebuild the same closures
+    around different bases. Specialize only the completed prefix. *)
++let sequence = Atomic.make 0
++
+ type version = {
++  installed : int;
+   level : int;
+   headroom : int;
+   ticks : int;
+@@ -13,6 +16,11 @@ type version = {
+ }
+
+ type t = {
++  owner : int;
++  mutable step : int;
++  mutable used : int;
++  mutable lambdas : bool;
++  mutable event : int;
+   scope : Term.evaluation_scope;
+   solved : int;
+   globals : int;
+@@ -32,6 +40,8 @@ let max_ticks = 64
+
+ let create (st : Term.t) =
+   {
++    owner = Atomic.fetch_and_add sequence 1;
++    step = 0; used = 0; lambdas = false; event = -1;
+     scope = st.scope;
+     solved = st.solved;
+     globals = st.global_count;
+@@ -105,7 +115,13 @@ let same_phase fuel threshold ticks active =
+
+ let lambda = function Term.VLam _ -> true | _ -> false
+
+-let read t st ~level ~left_level ~right_level ~left_family ~right_family
++let mark t used lambdas =
++  t.step <- t.step + 1;
++  t.event <- -1;
++  t.used <- used;
++  t.lambdas <- lambdas
++
++let attempt t st ~level ~left_level ~right_level ~left_family ~right_family
+     (ordinary @ local) =
+   if not (lambda left_family && lambda right_family && eligible t st) then (
+     ignore (ordinary () : int);
+@@ -119,6 +135,7 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
+       when st.fuel >= p.ticks
+            && st.max_depth - st.depth >= p.headroom
+            && same_phase st.fuel st.scope.capture_after p.ticks p.captures ->
++        t.event <- p.installed;
+         Term.charge st p.ticks;
+         true
+     | This _ ->
+@@ -137,9 +154,11 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
+           && same_phase start threshold ticks captures
+           && eligible t st
+         then (
++          t.event <- 0;
+           t.versions.(t.next) <-
+             This
+               {
++                installed = t.step;
+                 level;
+                 headroom = peak - depth;
+                 ticks;
+@@ -151,3 +170,21 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
+               };
+           t.next <- (t.next + 1) mod capacity);
+         false
++
++let tag = function
++  | Term.VLam (_, {body=Term.Var _;_}) -> "v"
++  | Term.VLam (_, {body=Term.App _;_}) -> "a"
++  | Term.VLam (_, {body=Term.Proj _;_}) -> "p"
++  | Term.VLam _ -> "l"
++  | _ -> "x"
++
++let read t st ~level ~left_level ~right_level ~left_family ~right_family
++    (ordinary @ local) =
++  let start = st.Term.fuel in
++  let hit =
++    attempt t st ~level ~left_level ~right_level ~left_family ~right_family ordinary
++  in
++  Printf.eprintf "trace %d %d %d %d %d %d %d %s%s%s%s\n" t.owner t.step t.used
++    (Bool.to_int t.lambdas) level t.event (start - st.fuel)
++    (tag left_family) (tag right_family) (tag left_level) (tag right_level);
++  hit
+diff --git a/agda-oxide/jit/eval/transport_prefix.mli b/agda-oxide/jit/eval/transport_prefix.mli
+index c9b2358..1eaabb7 100644
+--- a/agda-oxide/jit/eval/transport_prefix.mli
++++ b/agda-oxide/jit/eval/transport_prefix.mli
+@@ -7,6 +7,7 @@ type t
+     flag's identity. *)
+
+ val create : Term.t -> t
++val mark : t -> int -> bool -> unit
+
+ val read :
+   t ->
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index b5b602d..99e658b 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1685,6 +1685,7 @@ type comparison =
+       mutable after : int;
+       mutable lambdas : lambda_read option array;
+       mutable prefix : Prefix.t or_null;
++      initial : int;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1692,7 +1693,7 @@ type comparison =
+    backoff independent of the admission cost. *)
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||]; prefix = Null }
++    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||]; prefix = Null; initial = st.fuel }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -2966,6 +2967,7 @@ and unify_transport st (mode @ local) level projections left right =
+                 raise error
+           in
+           let start = st.fuel in
++          Prefix.mark t (p.initial - start) (Array.length p.lambdas > 0);
+           let hit =
+             Prefix.read t st ~level ~left_family:family ~right_family:family'
+               ~left_level:u ~right_level:u' observe
