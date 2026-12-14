@@ -3,6 +3,31 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should desugar a do block whose bind is a constructor" (fun () ->
+      let source body =
+        {|module test where
+open import Agda.Builtin.Nat using (Nat; zero)
+data M (A : Set) : Set₁ where
+  ret : A → M A
+  _>>=_ : ∀ {B : Set} → M B → (B → M A) → M A
+|}
+        ^ body
+      in
+      let twice block =
+        source ("twice : ∀ {A : Set} → A → M A\ntwice x = do\n" ^ block)
+      in
+      accepts ~bare:true (twice "  y ← ret x\n  ret y\n");
+      (* Inferred, as the value of an unannotated let. *)
+      accepts ~bare:true
+        (source
+           "use : M Nat\n\
+            use = let t = do y ← ret zero\n\
+           \                 ret y\n\
+           \      in t\n");
+      rejects ~bare:true (twice "  y ← ret x\n  y\n") "A !=< M A";
+      rejects ~bare:true
+        (twice "  ret x\n  ret x\n")
+        "not in scope for do notation: _>>_");
   it "should name variables in diagnostics as pinned Agda does" (fun () ->
       let source body =
         {|

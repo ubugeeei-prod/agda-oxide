@@ -2222,9 +2222,15 @@ and infer_do e ctx (origin : Parse.expr) statements result =
   | Parse.Do_let (_, declarations) :: rest, _ ->
       e.Session.hooks.local_block_term e ctx declarations (fun ctx ->
           infer_do e ctx origin rest result)
-  | _ ->
-      let term, type_, arguments = do_step e ctx origin statements result in
-      apply_arguments e ctx origin.first term type_ arguments
+  | _ -> (
+      match do_step e ctx origin statements result with
+      | Heads.Head_term (term, type_), arguments ->
+          apply_arguments e ctx origin.first term type_ arguments
+      | head, arguments ->
+          (* A constructor bind takes its type from the expected one. *)
+          let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
+          let term = do_constructor e ctx origin head arguments type_ in
+          (term, type_))
 
 and check_do e ctx (origin : Parse.expr) statements result expected =
   match (statements, result) with
@@ -2245,10 +2251,24 @@ and check_do e ctx (origin : Parse.expr) statements result expected =
               check_do e inner origin statements result
                 (Core.instantiate e.core closure
                    (Core.VRigid (ctx.Context.level, []))) )
-      | expected ->
-          let term, type_, arguments = do_step e ctx origin statements result in
-          Heads.check_application ~check:check_argument ~apply:apply_arguments e
-            ctx origin.first term type_ arguments expected)
+      | expected -> (
+          match do_step e ctx origin statements result with
+          | Heads.Head_term (term, type_), arguments ->
+              Heads.check_application ~check:check_argument
+                ~apply:apply_arguments e ctx origin.first term type_ arguments
+                expected
+          | head, arguments ->
+              do_constructor e ctx origin head arguments expected))
+
+(* As Agda, [_>>=_] and [_>>_] in a do block can be constructors. *)
+and do_constructor e ctx (origin : Parse.expr) head arguments expected =
+  match head with
+  | Heads.Head_constructors (ids, reference) ->
+      Heads.check_constructor ~apply:apply_arguments ~check:check_argument e ctx
+        origin.first ~use:(Session.Written_use reference) ids arguments expected
+  | _ ->
+      Session.unsupported e origin.first
+        "do notation whose operator is neither a function nor a constructor"
 
 and do_step e ctx (origin : Parse.expr) statements result =
   (* Parenthesized operands preserve the block's grouping and prevent an
@@ -2332,9 +2352,11 @@ and do_step e ctx (origin : Parse.expr) statements result =
         ("_>>=_", arrow, value, matching rest pattern alternatives)
   in
   match Heads.head_of_name e ctx token name with
-  | Heads.Head_term (term, type_) ->
-      (term, type_, [ explicit value None; continuation ])
-  | _ -> Session.unsupported e token "non-function operator in do notation"
+  | (Heads.Head_term _ | Heads.Head_constructors _) as head ->
+      (head, [ explicit value None; continuation ])
+  | _ ->
+      Session.unsupported e token
+        "do notation whose operator is neither a function nor a constructor"
 
 and infer_lambda ?(shared = None) e ctx token names body =
   match names with
