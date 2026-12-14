@@ -218,17 +218,17 @@ val from_syntax_editor :
   (t, diagnostic) result
 (** Check as [from_syntax], restoring a private copy of the checked leading
     imports when the cache holds them. A prefix is found by the root's library
-    and its source up to the end of its last leading import. It is used only
-    when every module it loaded resolves through [speculate]'s loader to the
-    same path, library, and bytes, in the original order, and the budget covers
-    its recorded steps. The restored check spends the steps a check of every
-    import would. A changed input removes the prefix and the check records it
-    again. A check without a usable prefix records the state after its last
-    leading import once each of them has been checked, so a failed, exhausted,
-    or interrupted import is never kept. The least recently used prefixes make
-    room for a new one; one larger than the limits is not kept.
-    [speculate]'s rewind restores the byte accounting of [load] before
-    checking from scratch. *)
+    and the spelling of its tokens up to its last leading import, without
+    comments and whitespace. It is used only when every module it loaded
+    resolves through [speculate]'s loader to the same path, library, and bytes,
+    in the original order, and the budget covers its recorded steps. The
+    restored check spends the steps a check of every import would. A changed
+    input removes the prefix and the check records it again. A check without a
+    usable prefix records the state after its last leading import once each of
+    them has been checked, so a failed, exhausted, or interrupted import is
+    never kept. The least recently used prefixes make room for a new one; one
+    larger than the limits is not kept. [speculate]'s rewind restores the byte
+    accounting of [load] before checking from scratch. *)
 
 type editor_statistics = {
   prefixes : int;

@@ -876,9 +876,9 @@ let leading_import file =
    binds nothing, and a file without a header begins with its body. Each
    import of the run is observed in order, and after the last one the
    session holds only checked imports and what the root itself did up to
-   there, which [bytes], the source up to the end of the last import,
-   determines. *)
-type import_prefix = { imports : string list; bytes : int }
+   there, which its first [tokens] tokens determine: they end with the last
+   import's last significant token. *)
+type import_prefix = { imports : string list; tokens : int }
 
 let import_prefix file =
   let tokens = Parse.tokens file in
@@ -912,20 +912,18 @@ let import_prefix file =
             | next :: _ -> (before, Some next))
         | prefix, _ -> prefix)
   in
-  (* The end of the last significant token before the next declaration. *)
+  (* Up to the last significant token before the next declaration. *)
   let limit =
     match next with Some { token; _ } -> token | None -> Lex.count tokens
   in
   let rec last token =
     if token < 0 then 0
     else if Lex.is_trivia (Lex.kind tokens token) then last (token - 1)
-    else
-      let position = Lex.token tokens token in
-      position.#start + position.#length
+    else token + 1
   in
   match names with
-  | [] -> { imports = []; bytes = 0 }
-  | _ :: _ -> { imports = names; bytes = last (limit - 1) }
+  | [] -> { imports = []; tokens = 0 }
+  | _ :: _ -> { imports = names; tokens = last (limit - 1) }
 
 (* The module A.B.C belongs in a file with stem A/B/C. Standard input
    and in-memory documents have no source suffix to match. *)

@@ -808,9 +808,9 @@ let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
 
 (* Checked import prefixes kept across editor rechecks. An entry is the
    structural checkpoint after a root's leading imports, found by the
-   root's library and its source up to its last leading import, and valid
-   while every recorded input resolves to the same path, library, and
-   bytes. *)
+   root's library and its significant tokens up to its last leading import,
+   and valid while every recorded input resolves to the same path, library,
+   and bytes. *)
 type editor_entry = {
   key : string;
   inputs : import_input list;
@@ -900,11 +900,12 @@ let editor_statistics cache =
 
 let tally cache update = cache.statistics <- update cache.statistics
 
-(* What the root contributes to its import prefix: its library flags and
-   its source up to the end of its last leading import, each spelling
-   preceded by its length. *)
+(* What the root contributes to its import prefix: its library flags, the
+   names it imports, and the spelling of its significant tokens up to its
+   last leading import, each preceded by its length. Comments and layout
+   before the imports do not select another prefix. *)
 let editor_key ?(library = No_library) syntax (prefix : Elab.import_prefix) =
-  let key = Buffer.create (prefix.bytes + 64) in
+  let key = Buffer.create 1024 in
   let add text =
     Buffer.add_string key (string_of_int (String.length text));
     Buffer.add_char key ':';
@@ -919,11 +920,14 @@ let editor_key ?(library = No_library) syntax (prefix : Elab.import_prefix) =
   | Library_error message ->
       add "error";
       add message);
-  add "source";
-  add
-    (String.sub
-       (Source.bytes (Lex.source (Parse.tokens syntax)))
-       0 prefix.bytes);
+  add "imports";
+  List.iter add prefix.imports;
+  add "tokens";
+  let tokens = Parse.tokens syntax in
+  for token = 0 to prefix.tokens - 1 do
+    if not (Lex.is_trivia (Lex.kind tokens token)) then
+      add (Lex.text tokens token)
+  done;
   Buffer.contents key
 
 (* Remove the least recently used prefixes until the cache admits one more

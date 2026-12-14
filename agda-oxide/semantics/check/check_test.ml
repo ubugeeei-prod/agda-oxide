@@ -1941,6 +1941,16 @@ let () =
       ignore (compare cache (root (use ^ "y : T\ny = x\n")));
       ignore (compare cache (root "x : T\nx = P\n"));
       equal_int ~expected:2 (statistics cache).hits;
+      (* Comments and layout among the imports keep the prefix. *)
+      ignore (compare cache ("-- Notes.\n" ^ root use ^ "\n"));
+      ignore
+        (compare cache
+           ("{-# OPTIONS --no-sized-types #-}\n\
+             module Root where\n\
+             open import A -- first\n\n\
+             open   import B\n" ^ use));
+      equal_int ~expected:4 (statistics cache).hits;
+      equal_int ~expected:1 (statistics cache).captures;
       (* A transitive input changes its bytes, then its library flags. *)
       define "C" "module C where\ndata T : Set where\n  t u : T\n";
       ignore (compare cache (root use));
