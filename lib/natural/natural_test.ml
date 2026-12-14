@@ -105,6 +105,25 @@ let () =
         (Natural.of_int (1 lsl 32));
       Test.assert_eq ~expected:(Natural.of_int 0)
         (Natural.of_word ~high:0 ~low:0));
+  it "should carry through every byte and publish one representation" (fun () ->
+      (* natural.agda proves Base.add-published and Base.canonical-unique:
+         add writes the exact sum, published canonically within the bound.
+         n bytes of 0xff plus one carry into byte n + 1, whatever n is. *)
+      let hex = Natural.of_digits ~radix:16 in
+      for bytes = 1 to 40 do
+        let ones = Option.get (hex (String.make (2 * bytes) 'f')) in
+        Test.assert_eq
+          ~expected:(hex ("1" ^ String.make (2 * bytes) '0'))
+          (Natural.add ones (Natural.of_int 1));
+        Test.assert_eq ~expected:(Some ones)
+          (Natural.add ones (Natural.of_int 0));
+        (* Leading zero digits do not change the representation. *)
+        Test.assert_eq ~expected:(Some ones)
+          (hex ("000" ^ String.make (2 * bytes) 'f'))
+      done;
+      let top = Option.get (hex (String.make (2 * Natural.max_bytes) 'f')) in
+      let below = Natural.sub top (Natural.of_int 1) in
+      Test.assert_eq ~expected:(Some top) (Natural.add below (Natural.of_int 1)));
   it "should refuse results past the bound" (fun () ->
       let top =
         Option.get

@@ -12,6 +12,15 @@ module natural where
 open import Agda.Builtin.Nat using (zero; suc; _+_; _*_) renaming (Nat to ℕ)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Maybe using (Maybe; just; nothing)
+open import Agda.Builtin.Nat using () renaming (_<_ to _<ᵇ_)
+open import proof_prelude
+  using ( sym; trans; cong; cong₂; ⊥; ⊥-elim; _⊎_; inj₁; inj₂; _×_; _,_
+        ; if_then_else_; if-true; if-false; decide; _≤_; z≤n; s≤s; _<_
+        ; ≤-refl; ≤-trans; ≤-step; ≤-<-absurd; compare; +-identityʳ; +-suc
+        ; +-assoc; +-comm; ≤-+ʳ; +-monoʳ; +-monoˡ; +-cancelˡ; *-zeroʳ; *-suc
+        ; *-distribˡ-+; *-monoʳ; length )
 
 decode : List ℕ → ℕ
 decode [] = 0
@@ -70,3 +79,412 @@ zero-empty (top d) ()
 zero-empty (more zero r rs c) p with zero-empty c (shifted-zero (decode (r ∷ rs)) p)
 ... | ()
 zero-empty (more (suc d) r rs c) ()
+
+------------------------------------------------------------------------
+-- Digits in a base of at least two
+
+-- The proofs below hold in every base k = 2 + b and are used with
+-- b = 254, k = 256. Stating them for a variable base keeps the literal 256
+-- folded.
+module Base (b : ℕ) where
+
+  k : ℕ
+  k = suc (suc b)
+
+  value : List ℕ → ℕ
+  value [] = 0
+  value (d ∷ ds) = d + k * value ds
+
+  data Digits : List ℕ → Set where
+    [] : Digits []
+    _∷_ : ∀ {d ds} → d < k → Digits ds → Digits (d ∷ ds)
+
+  ≤-+ˡ : ∀ d m → m ≤ d + m
+  ≤-+ˡ zero m = ≤-refl m
+  ≤-+ˡ (suc d) m = ≤-step (≤-+ˡ d m)
+
+  interchange : ∀ l m n → l + (m + n) ≡ m + (l + n)
+  interchange l m n =
+    trans (sym (+-assoc l m n))
+      (trans (cong (λ x → x + n) (+-comm l m)) (+-assoc m l n))
+
+  ----------------------------------------------------------------------
+  -- `n land 255` and `n lsr 8`: the low digit and the carry
+
+  record Split (v : ℕ) : Set where
+    constructor split
+    field
+      low high : ℕ
+      low-bound : low < k
+      equation : v ≡ low + k * high
+
+  -- A digit below the base is either the top digit k - 1 or not.
+  top-or-below : ∀ l → l ≤ suc b → (l < suc b) ⊎ (l ≡ suc b)
+  top-or-below l le = settle (compare (suc l) (suc b))
+    where
+    settle : (suc l ≤ suc b) ⊎ (suc b < suc l) → (l < suc b) ⊎ (l ≡ suc b)
+    settle (inj₁ below) = inj₁ below
+    settle (inj₂ (s≤s above)) = inj₂ (antisym le above)
+      where
+      antisym : ∀ {m n} → m ≤ n → n ≤ m → m ≡ n
+      antisym z≤n z≤n = refl
+      antisym (s≤s p) (s≤s q) = cong suc (antisym p q)
+
+  -- Counting up to v: below the top digit the low digit grows; at the top
+  -- it wraps to zero and the carry grows.
+  divide : ∀ v → Split v
+  divide zero = split 0 0 (s≤s z≤n) (sym (*-zeroʳ k))
+  divide (suc v) = next (divide v)
+    where
+    next : Split v → Split (suc v)
+    next (split l h (s≤s le) eq) = wrap (top-or-below l le)
+      where
+      wrap : (l < suc b) ⊎ (l ≡ suc b) → Split (suc v)
+      wrap (inj₁ below) = split (suc l) h (s≤s below) (cong suc eq)
+      wrap (inj₂ refl) =
+        split 0 (suc h) (s≤s z≤n) (trans (cong suc eq) (sym (*-suc k h)))
+
+  low high : ℕ → ℕ
+  low v = Split.low (divide v)
+  high v = Split.high (divide v)
+
+  low-bound : ∀ v → low v < k
+  low-bound v = Split.low-bound (divide v)
+
+  low-high : ∀ v → v ≡ low v + k * high v
+  low-high v = Split.equation (divide v)
+
+  -- The split is unique: a digit below the base and a carry determine
+  -- the number, and the number determines both.
+  past-digit : ∀ {l} l′ x → l < k → l ≡ l′ + (k + x) → ⊥
+  past-digit l′ x lt eq =
+    ≤-<-absurd (≤-trans (≤-+ʳ k x) (≤-trans (≤-+ˡ l′ (k + x)) (≡-≤ (sym eq)))) lt
+    where
+    ≡-≤ : ∀ {m n} → m ≡ n → m ≤ n
+    ≡-≤ {m} refl = ≤-refl m
+
+  split-unique : ∀ {l l′} h h′ → l < k → l′ < k →
+    l + k * h ≡ l′ + k * h′ → (l ≡ l′) × (h ≡ h′)
+  split-unique {l} {l′} zero zero lt lt′ eq =
+    trans (sym (+-identityʳ l))
+      (trans (cong (l +_) (sym (*-zeroʳ k)))
+        (trans eq (trans (cong (l′ +_) (*-zeroʳ k)) (+-identityʳ l′)))) , refl
+  split-unique {l} {l′} zero (suc h′) lt lt′ eq = ⊥-elim (past-digit l′ (k * h′) lt
+    (trans (sym (+-identityʳ l))
+      (trans (cong (l +_) (sym (*-zeroʳ k))) (trans eq (cong (l′ +_) (*-suc k h′))))))
+  split-unique {l} {l′} (suc h) zero lt lt′ eq = ⊥-elim (past-digit l (k * h) lt′
+    (trans (sym (+-identityʳ l′))
+      (trans (cong (l′ +_) (sym (*-zeroʳ k)))
+        (trans (sym eq) (cong (l +_) (*-suc k h))))))
+  split-unique {l} {l′} (suc h) (suc h′) lt lt′ eq =
+    lift (split-unique h h′ lt lt′ (+-cancelˡ k
+      (trans (sym (interchange l k (k * h)))
+        (trans (cong (l +_) (sym (*-suc k h)))
+          (trans eq (trans (cong (l′ +_) (*-suc k h′)) (interchange l′ k (k * h′))))))))
+    where
+    lift : (l ≡ l′) × (h ≡ h′) → (l ≡ l′) × (suc h ≡ suc h′)
+    lift (same , carry) = same , cong suc carry
+
+  -- So the computed digit and carry are those of any split.
+  low-exact : ∀ v l h → l < k → v ≡ l + k * h → (low v ≡ l) × (high v ≡ h)
+  low-exact v l h lt eq =
+    split-unique (high v) h (low-bound v) lt (trans (sym (low-high v)) eq)
+
+  -- A carry is small when the number is: v < k · (c + 1) gives a carry of
+  -- at most c.
+  high-below : ∀ v c → v < k * suc c → high v ≤ c
+  high-below v c lt = settle (compare (high v) c)
+    where
+    settle : (high v ≤ c) ⊎ (c < high v) → high v ≤ c
+    settle (inj₁ le) = le
+    settle (inj₂ over) = ⊥-elim (≤-<-absurd
+      (≤-trans (*-monoʳ k over)
+        (≤-trans (≤-+ˡ (low v) (k * high v)) (≡-≤ (sym (low-high v))))) lt)
+      where
+      ≡-≤ : ∀ {m n} → m ≡ n → m ≤ n
+      ≡-≤ {m} refl = ≤-refl m
+
+  ----------------------------------------------------------------------
+  -- Canonical encodings
+
+  cons-value : ∀ d r → value (cons d r) ≡ d + k * value r
+  cons-value zero [] = sym (*-zeroʳ k)
+  cons-value (suc d) [] = refl
+  cons-value zero (r ∷ rs) = refl
+  cons-value (suc d) (r ∷ rs) = refl
+
+  trim-value : ∀ ds → value (trim ds) ≡ value ds
+  trim-value [] = refl
+  trim-value (d ∷ ds) =
+    trans (cons-value d (trim ds)) (cong (λ v → d + k * v) (trim-value ds))
+
+  cons-digits : ∀ {d r} → d < k → Digits r → Digits (cons d r)
+  cons-digits {zero} {[]} lt [] = []
+  cons-digits {suc d} {[]} lt [] = lt ∷ []
+  cons-digits {zero} {r ∷ rs} lt ds = lt ∷ ds
+  cons-digits {suc d} {r ∷ rs} lt ds = lt ∷ ds
+
+  trim-digits : ∀ {ds} → Digits ds → Digits (trim ds)
+  trim-digits [] = []
+  trim-digits (lt ∷ ds) = cons-digits lt (trim-digits ds)
+
+  tail-canonical : ∀ {d ds} → Canonical (d ∷ ds) → Canonical ds
+  tail-canonical (top d) = nil
+  tail-canonical (more d r rs c) = c
+
+  positive : ∀ {d ds} → Canonical (d ∷ ds) → 1 ≤ value (d ∷ ds)
+  positive (top d) = s≤s z≤n
+  positive (more d r rs c) =
+    ≤-trans (lift (positive c)) (≤-+ˡ d (k * value (r ∷ rs)))
+    where
+    lift : ∀ {v} → 1 ≤ v → 1 ≤ k * v
+    lift {suc v} p = ≤-trans (s≤s z≤n) (≤-trans (≤-+ʳ k (k * v)) (≡-≤ (sym (*-suc k v))))
+      where
+      ≡-≤ : ∀ {m n} → m ≡ n → m ≤ n
+      ≡-≤ {m} refl = ≤-refl m
+
+  -- Canonical encodings are unique: two canonical digit lists with the
+  -- same value are the same list, so equal numbers have equal strings.
+  canonical-unique : ∀ {xs ys} → Canonical xs → Canonical ys → Digits xs →
+    Digits ys → value xs ≡ value ys → xs ≡ ys
+  canonical-unique nil nil [] [] eq = refl
+  canonical-unique nil (top d) [] ys ()
+  canonical-unique nil (more d r rs c) [] ys eq =
+    ⊥-elim (≤-<-absurd (≤-trans (positive (more d r rs c)) (≡-≤ (sym eq))) (s≤s z≤n))
+    where
+    ≡-≤ : ∀ {m n} → m ≡ n → m ≤ n
+    ≡-≤ {m} refl = ≤-refl m
+  canonical-unique (top d) nil xs [] ()
+  canonical-unique (more d r rs c) nil xs [] eq =
+    ⊥-elim (≤-<-absurd (≤-trans (positive (more d r rs c)) (≡-≤ eq)) (s≤s z≤n))
+    where
+    ≡-≤ : ∀ {m n} → m ≡ n → m ≤ n
+    ≡-≤ {m} refl = ≤-refl m
+  canonical-unique {x ∷ xs} {y ∷ ys} cx cy (x< ∷ dx) (y< ∷ dy) eq =
+    join (split-unique (value xs) (value ys) x< y< eq)
+    where
+    join : (x ≡ y) × (value xs ≡ value ys) → x ∷ xs ≡ y ∷ ys
+    join (refl , rest) =
+      cong (x ∷_) (canonical-unique (tail-canonical cx) (tail-canonical cy) dx dy rest)
+
+  ----------------------------------------------------------------------
+  -- Length and value
+
+  pow : ℕ → ℕ
+  pow zero = 1
+  pow (suc n) = k * pow n
+
+  ≡-≤ : ∀ {m n} → m ≡ n → m ≤ n
+  ≡-≤ {m} refl = ≤-refl m
+
+  -- n digits hold a value below k^n …
+  value-below : ∀ {ds} → Digits ds → value ds < pow (length ds)
+  value-below [] = s≤s z≤n
+  value-below {d ∷ ds} (lt ∷ rest) =
+    ≤-trans (+-monoˡ (k * value ds) lt)
+      (≤-trans (≡-≤ (sym (*-suc k (value ds)))) (*-monoʳ k (value-below rest)))
+
+  -- … and a canonical list of n + 1 digits holds at least k^n.
+  value-above : ∀ {d ds} → Canonical (d ∷ ds) → pow (length ds) ≤ value (d ∷ ds)
+  value-above (top d) = s≤s z≤n
+  value-above (more d r rs c) =
+    ≤-trans (*-monoʳ k (value-above c)) (≤-+ˡ d (k * value (r ∷ rs)))
+
+  pow-grows : ∀ n → pow n ≤ pow (suc n)
+  pow-grows n = ≤-+ʳ (pow n) (suc b * pow n)
+
+  pow-mono : ∀ {m n} → m ≤ n → pow m ≤ pow n
+  pow-mono {zero} {zero} z≤n = ≤-refl 1
+  pow-mono {zero} {suc n} z≤n = ≤-trans (pow-mono {zero} {n} z≤n) (pow-grows n)
+  pow-mono (s≤s le) = *-monoʳ k (pow-mono le)
+
+  -- A canonical list fits B digits exactly when its value is below k^B.
+  fits-below : ∀ {ds} B → Digits ds → length ds ≤ B → value ds < pow B
+  fits-below B ds le = ≤-trans (value-below ds) (pow-mono le)
+
+  past-above : ∀ {ds} B → Canonical ds → B < length ds → pow B ≤ value ds
+  past-above {d ∷ ds} B c (s≤s le) = ≤-trans (pow-mono le) (value-above c)
+
+  -- `canonical`: trim, then refuse more than [B] digits.
+  canonical : ℕ → List ℕ → Maybe (List ℕ)
+  canonical B out = if B <ᵇ length (trim out) then nothing else just (trim out)
+
+  <ᵇ-true : ∀ m n → (m <ᵇ n) ≡ true → m < n
+  <ᵇ-true zero (suc n) p = s≤s z≤n
+  <ᵇ-true (suc m) (suc n) p = s≤s (<ᵇ-true m n p)
+
+  <ᵇ-false : ∀ m n → (m <ᵇ n) ≡ false → n ≤ m
+  <ᵇ-false m zero p = z≤n
+  <ᵇ-false (suc m) (suc n) p = s≤s (<ᵇ-false m n p)
+
+  -- A published result is canonical, keeps its digits and value, and fits
+  -- the bound; a refusal means the value needs more than B digits.
+  data Published (B v : ℕ) : Maybe (List ℕ) → Set where
+    exact : ∀ zs → Canonical zs → Digits zs → value zs ≡ v → v < pow B →
+      Published B v (just zs)
+    beyond : pow B ≤ v → Published B v nothing
+
+  retarget : ∀ {B v w r} → v ≡ w → Published B v r → Published B w r
+  retarget refl p = p
+
+  canonical-published : ∀ B out → Digits out →
+    Published B (value out) (canonical B out)
+  canonical-published B out ds =
+    decide (B <ᵇ length (trim out))
+      (λ over → subst-published (if-true over)
+        (beyond (≤-trans (past-above B (trim-canonical out) (<ᵇ-true _ _ over))
+          (≡-≤ (trim-value out)))))
+      (λ within → subst-published (if-false within)
+        (exact (trim out) (trim-canonical out) (trim-digits ds) (trim-value out)
+          (≤-trans (≡-≤ (cong suc (sym (trim-value out))))
+            (fits-below B (trim-digits ds) (<ᵇ-false _ _ within)))))
+    where
+    subst-published : ∀ {r s} → r ≡ s → Published B (value out) s →
+      Published B (value out) r
+    subst-published refl p = p
+
+  ----------------------------------------------------------------------
+  -- add: one pass with a carry
+
+  head0 : List ℕ → ℕ
+  head0 [] = 0
+  head0 (d ∷ ds) = d
+
+  tail0 : List ℕ → List ℕ
+  tail0 [] = []
+  tail0 (d ∷ ds) = ds
+
+  value-head : ∀ xs → value xs ≡ head0 xs + k * value (tail0 xs)
+  value-head [] = sym (*-zeroʳ k)
+  value-head (d ∷ ds) = refl
+
+  head-digit : ∀ {xs} → Digits xs → head0 xs < k
+  head-digit [] = s≤s z≤n
+  head-digit (lt ∷ ds) = lt
+
+  tail-digits : ∀ {xs} → Digits xs → Digits (tail0 xs)
+  tail-digits [] = []
+  tail-digits (lt ∷ ds) = ds
+
+  tail-length : ∀ {xs n} → length xs ≤ suc n → length (tail0 xs) ≤ n
+  tail-length {[]} le = z≤n
+  tail-length {x ∷ xs} (s≤s le) = le
+
+  max : ℕ → ℕ → ℕ
+  max zero n = n
+  max (suc m) zero = suc m
+  max (suc m) (suc n) = suc (max m n)
+
+  max-left : ∀ m n → m ≤ max m n
+  max-left zero n = z≤n
+  max-left (suc m) zero = ≤-refl (suc m)
+  max-left (suc m) (suc n) = s≤s (max-left m n)
+
+  max-right : ∀ m n → n ≤ max m n
+  max-right zero n = ≤-refl n
+  max-right (suc m) zero = z≤n
+  max-right (suc m) (suc n) = s≤s (max-right m n)
+
+  -- The loop of `add`: for each of the n positions from the least
+  -- significant, v = digit x + digit y + carry, where a digit past the end
+  -- is 0; the position gets `v land 255` and the carry becomes `v lsr 8`.
+  add-loop : ℕ → ℕ → List ℕ → List ℕ → List ℕ
+  add-loop zero c xs ys = []
+  add-loop (suc n) c xs ys =
+    low (head0 xs + head0 ys + c) ∷
+    add-loop n (high (head0 xs + head0 ys + c)) (tail0 xs) (tail0 ys)
+
+  -- `add` writes 1 + max lx ly positions and publishes the canonical
+  -- result within [B] digits.
+  add : ℕ → List ℕ → List ℕ → Maybe (List ℕ)
+  add B xs ys = canonical B (add-loop (suc (max (length xs) (length ys))) 0 xs ys)
+
+  add-loop-digits : ∀ n c xs ys → Digits (add-loop n c xs ys)
+  add-loop-digits zero c xs ys = []
+  add-loop-digits (suc n) c xs ys =
+    low-bound (head0 xs + head0 ys + c) ∷ add-loop-digits n _ (tail0 xs) (tail0 ys)
+
+  double : k * 2 ≡ k + k
+  double = trans (*-suc k 1) (cong (k +_) (trans (*-suc k 0)
+    (trans (cong (k +_) (*-zeroʳ k)) (+-identityʳ k))))
+
+  -- With digits below the base and a carry of at most one, the sum is
+  -- below 2k, so the next carry is at most one.
+  carry-bound : ∀ x y c → x < k → y < k → c ≤ 1 → high (x + y + c) ≤ 1
+  carry-bound x y c x< y< c≤ = high-below (x + y + c) 1
+    (≤-trans (s≤s (+-monoʳ (x + y) c≤))
+      (≤-trans (≡-≤ (cong suc (trans (+-assoc x y 1) (cong (x +_) (+-comm y 1)))))
+        (≤-trans (+-monoˡ (suc y) x<)
+          (≤-trans (+-monoʳ k y<) (≡-≤ (sym double))))))
+
+  swap-middle : ∀ p q r s → (p + q) + (r + s) ≡ (p + r) + (q + s)
+  swap-middle p q r s =
+    trans (+-assoc p q (r + s))
+      (trans (cong (p +_) (interchange q r s)) (sym (+-assoc p r (q + s))))
+
+  rearrange : ∀ a b c x y → (a + b + c) + (x + y) ≡ c + (a + x) + (b + y)
+  rearrange a b c x y =
+    trans (cong (_+ (x + y)) (+-comm (a + b) c))
+      (trans (+-assoc c (a + b) (x + y))
+        (trans (cong (c +_) (swap-middle a b x y))
+          (sym (+-assoc c (a + x) (b + y)))))
+
+  -- The loop is exact: with enough positions it writes c + x + y.
+  add-loop-value : ∀ n c xs ys → c ≤ 1 → Digits xs → Digits ys →
+    length xs ≤ n → length ys ≤ n →
+    value (add-loop (suc n) c xs ys) ≡ c + value xs + value ys
+  add-loop-value zero c [] [] c≤ dx dy z≤n z≤n =
+    trans (cong (λ l → l + k * 0) (Σ-fst (low-exact c c 0 c<k
+      (sym (trans (cong (c +_) (*-zeroʳ k)) (+-identityʳ c))))))
+      (trans (cong (c +_) (*-zeroʳ k)) (sym (+-identityʳ (c + 0))))
+    where
+    Σ-fst : ∀ {A B : Set} → A × B → A
+    Σ-fst (a , b) = a
+    c<k : c < k
+    c<k = s≤s (≤-trans c≤ (s≤s z≤n))
+  add-loop-value (suc n) c xs ys c≤ dx dy lx ly =
+    trans (cong (λ r → low v + k * r)
+      (add-loop-value n (high v) (tail0 xs) (tail0 ys)
+        (carry-bound (head0 xs) (head0 ys) c (head-digit dx) (head-digit dy) c≤)
+        (tail-digits dx) (tail-digits dy) (tail-length lx) (tail-length ly)))
+      (trans (cong (low v +_) (trans (*-distribˡ-+ k (high v + value (tail0 xs)) (value (tail0 ys)))
+        (cong (_+ k * value (tail0 ys)) (*-distribˡ-+ k (high v) (value (tail0 xs))))))
+        (trans (sym (+-assoc (low v) (k * high v + k * value (tail0 xs)) (k * value (tail0 ys))))
+          (trans (cong (_+ k * value (tail0 ys)) (sym (+-assoc (low v) (k * high v) (k * value (tail0 xs)))))
+            (trans (cong (λ w → w + k * value (tail0 xs) + k * value (tail0 ys)) (sym (low-high v)))
+              (trans (+-assoc v (k * value (tail0 xs)) (k * value (tail0 ys)))
+                (trans (rearrange (head0 xs) (head0 ys) c (k * value (tail0 xs)) (k * value (tail0 ys)))
+                  (cong₂ (λ p q → c + p + q) (sym (value-head xs)) (sym (value-head ys)))))))))
+    where
+    v = head0 xs + head0 ys + c
+
+  -- So `add` publishes exactly the sum, canonical and within [B] digits,
+  -- and refuses exactly when the sum needs more than [B] digits.
+  add-published : ∀ B xs ys → Digits xs → Digits ys →
+    Published B (value xs + value ys) (add B xs ys)
+  add-published B xs ys dx dy =
+    retarget (add-loop-value (max (length xs) (length ys)) 0 xs ys z≤n dx dy
+        (max-left (length xs) (length ys)) (max-right (length xs) (length ys)))
+      (canonical-published B _
+        (add-loop-digits (suc (max (length xs) (length ys))) 0 xs ys))
+
+------------------------------------------------------------------------
+-- Bytes
+
+-- natural.ml works in base 256 with max_bytes = 4096.
+module Bytes = Base 254
+
+bytes-value : ∀ ds → Bytes.value ds ≡ decode ds
+bytes-value [] = refl
+bytes-value (d ∷ ds) = cong (λ v → d + 256 * v) (bytes-value ds)
+
+max-bytes : ℕ
+max-bytes = 4096
+
+-- 255 + 1 carries into a second byte, and with a one-byte bound it is
+-- refused.
+carry-into-byte : Bytes.add max-bytes (255 ∷ []) (1 ∷ []) ≡ just (0 ∷ 1 ∷ [])
+carry-into-byte = refl
+
+carry-past-bound : Bytes.add 1 (255 ∷ []) (1 ∷ []) ≡ nothing
+carry-past-bound = refl
