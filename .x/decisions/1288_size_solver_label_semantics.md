@@ -48,7 +48,8 @@ composites read from the graph before the step.
 
 ## Evidence and gaps
 
-Agda 2.8.0 checks the file with `--safe --without-K --double-check`.
+Agda 2.8.0 checks the file with `--safe --without-K --double-check`,
+and ag2o checks it with `--safe` in each evaluation mode.
 A [native test](../../lib/size_solver/size_solver_test.ml) runs the
 strict-composition case of `compose-sound` against the compiled solver:
 `X < Y`, `Y < Z` and `Z ≤ X + 1` are inconsistent, and `Z ≤ X + 2` is not.

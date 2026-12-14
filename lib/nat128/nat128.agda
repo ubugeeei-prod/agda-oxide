@@ -928,17 +928,18 @@ module Addition (base : Nat) where
   add-correct xs ys = checked-pass (add xs ys false)
 
 module ByteAddition where
-  open Limbs 256 using (Digit; digit; empty; _▹_; decode; limit; spill; chain; result)
+  open Limbs 256 using (Digit; digit; empty; _▹_; decode; spill; chain; result; Pass)
   open Addition 256 using (Sum; sum; add-digit; carry-bound; add; add-correct)
   open Digit using (raw; bounded)
   open Register using (Word; value; land; mask; lsr; partition; low-fits; unique; Same; carry-weight)
   open Bytes using (bit)
 
   -- Both operands in nat128.ml occupy sixteen bytes and the first carry
-  -- is clear, so Nat128.add agrees with checked addition below 2^128.
-  word : ∀ (xs ys : Bytes.Word) →
-    result (add xs ys false) ≡ checked (limit 16) (decode xs + decode ys)
-  word xs ys = add-correct xs ys
+  -- is clear. add-correct then gives checked addition below 2^128. The
+  -- instance is stated as a Pass so that no closed 2^128 is computed:
+  -- ag2o bounds Nat literals below 2^128.
+  word : ∀ (xs ys : Bytes.Word) → Pass 16 (decode xs + decode ys)
+  word xs ys = add xs ys false
 
   -- The temporary v = digit x + digit y + carry is at most 511, so
   -- carry <- v lsr 8 is a single bit.
@@ -1114,14 +1115,14 @@ module Scaling (b : Nat) where
 
 module ByteScaling where
   open import Agda.Builtin.List using (List; []; _∷_)
-  open Limbs 256 using (Buffer; digit; empty; _▹_; decode; limit)
-  open Scaling 255 using (of-digits; horner; of-digits-correct)
+  open Limbs 256 using (Buffer; digit; empty; _▹_; decode)
+  open Scaling 255 using (Scaled; scale; of-digits)
 
-  -- Every radix that of_digits admits is positive, so parsing into
-  -- sixteen bytes agrees with checked Horner evaluation below 2^128.
-  word : ∀ (acc : Buffer 16) r ds →
-    of-digits acc (suc r) ds ≡ checked (limit 16) (horner (suc r) (decode acc) ds)
-  word acc r ds = of-digits-correct acc r ds
+  -- Every radix that of_digits admits is positive, so of-digits-correct
+  -- gives checked Horner evaluation below 2^128 for sixteen bytes. As in
+  -- ByteAddition.word, the instance avoids a closed 2^128.
+  word : ∀ (acc : Buffer 16) r c → Scaled 16 (decode acc * r + c)
+  word acc r c = scale acc r c
 
   -- Decimal 256 in two bytes carries out of the low byte; in one byte
   -- the final carry is set and of_digits returns None.

@@ -23,7 +23,7 @@ sides swapped, so the proof reuses it unchanged.
   `checked (limit n) (decode xs + decode ys)` for every base and width.
   The output encodes the exact sum below the capacity, and the final
   carry reports overflow exactly.
-* `ByteAddition.word` specializes this to sixteen bytes and base 256.
+* `ByteAddition.word` instantiates the pass at sixteen bytes and base 256.
 * `ByteAddition.temporary` bounds each temporary by 511.
 * `ByteAddition.write-back`: in any register holding the temporary,
   `v land 255` and `v lsr 8` are the digit and carry of `add-digit`.
@@ -44,13 +44,25 @@ fuel. Agda's `Nat` division builtins have no lemmas in scope.
   `checked (limit n) (horner r acc ds)` for every positive radix. A
   positive radix never shrinks the accumulator, so the early `None`
   after a prefix overflow is the overflow of the whole numeral.
-* `ByteScaling.word` specializes this to sixteen bytes. `two-bytes`
+* `ByteScaling.word` instantiates `scale` at sixteen bytes. `two-bytes`
   and `one-byte` evaluate decimal 256 in two bytes and in one byte.
+
+## Keep closed values below 2^128
+
+The repository's own checker, which CI runs over every specification,
+represents `Nat` literals as `Nat128` and reports a resource error for
+a closed value of 2^128 or more. The first version stated the byte
+instances as `checked (limit 16) …`. ag2o evaluated `limit 16` and
+stopped with "literal is outside the supported range". The instances
+now return the `Pass` and `Scaled` records, which mention the limit
+only inside the conservation equation. The general theorems still give
+checked arithmetic below 2^128 for those records. Agda 2.8.0 checks
+both versions.
 
 ## Evidence
 
 Agda 2.8.0 checks `nat128.agda` with `--safe --without-K
---double-check`. A [native test](../../lib/nat128/nat128_test.ml)
+--double-check`, and ag2o checks it with `--safe` in each evaluation mode. A [native test](../../lib/nat128/nat128_test.ml)
 runs the `ByteAddition.across` example, 255 + 1 = 256, against the
 compiled code beside the existing all-bytes carry cases. It also parses
 hexadecimal `1` followed by 15, 31, 32 and 33 zeroes. Only the last
