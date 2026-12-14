@@ -795,9 +795,10 @@ attributes instead.
   `eval` does not define. `ui.generation` keeps the committed tree during
   a refetch at the boundary level; a node-level history specification is
   still open.
-* `Faults` has two points; named error sets and a failed state in the
-  server-rendering denotation (a boundary's fallback after a rejected
-  task on the server) are still open.
+* `Faults` has two points. `ui.ssr` has named failures, a failed state and
+  a stream in which `catch` shows its fallback
+  ([decision 1366](1366_failed_state_in_ssr.md)). Named error sets in the
+  types need typed tasks, which is open.
 * `ui.core` components and the `ui.view` update plans are separate models.
   [Decision 1363](1363_compiled_ui_views.md) compiles a view over a store
   of cells to a signal graph and a template and proves that its output

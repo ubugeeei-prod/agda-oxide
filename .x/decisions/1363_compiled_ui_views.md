@@ -38,7 +38,7 @@ agrees with `ui.ssr` initially and after every action of any trace.
 | `compiled v e vs` | `fill (compile v) (fill-env (compile v) e vs) ≡ render (view-at e v)` |
 | `start-agrees cs v vs` | `output cs (compile v) (start cs (compile v) vs) ≡ render (view-at vs v)` |
 | `trace-agrees cs v h as vs` | `output cs (compile v) (play cs (compile v) h as (start cs (compile v) vs)) ≡ render (view-at (replay h as vs) v)` |
-| `act-consistent` | An action keeps `cache st ≡ eval network (src t base (sources cs (written st)))` |
+| `act-consistent` | An action keeps `cache st ≡ eval wiring (src t base (sources cs (written st)))` |
 | `act-exact`, `hole-kept` | After an action the change mask is exact, so a hole whose bit is clear keeps its value |
 
 `ui.core_examples` evaluates the compiled counter (its first output is

@@ -13,7 +13,7 @@ describes the architecture.
 | `ui.wire` | JSON-like data and `Serial`, with a round-trip law per instance |
 | `ui.core` | The typed core: cells, signals, actions, tasks, server functions, components and views |
 | `ui.core_examples` | The components of the design notes and their first renders, checked by both checkers |
-| `ui.ssr` | The first render, server pages, and hydration |
+| `ui.ssr` | The first render, server pages, hydration, and the stream with failures and error boundaries |
 | `ui.compile` | A view compiled to a signal graph and a template, and its agreement with `ui.ssr` |
 | `ui.keyed` | Keyed reconciliation of a list view, and the proof that a kept key keeps its node |
 | `ui.generation` | Generations of asynchronous work, boundary commits, and submissions |
@@ -84,6 +84,15 @@ A task may reject, so an asynchronous signal also has the fault index
 `mayFail`. `suspense` handles waiting and `catch` (the error boundary)
 handles failure; the same component with the heading inside both checks.
 
+`ui.ssr` gives a failure a name (`rejected`, `network` or `remote`) and a
+message, and a `Status` may be `failed`. The first render never fails. The
+server's stream (`stream`) takes a host's answers for the tasks of
+asynchronous signals: a Suspense boundary shows its fallback while its
+content waits, a failure passes through it, and the nearest `catch` shows
+its fallback. `fetching net` is a host that runs tasks, fetching through
+`net`. `ui.core_examples` streams the profile with a host that fetches the
+user and with one that is offline.
+
 ## Compiled views
 
 `ui.compile` instantiates a view's references with references into a store
@@ -137,6 +146,10 @@ element is written `⟨ input ∣ … /⟩`. Each of these is a type error:
 | `compiled` | A compiled template filled from its holes renders what `ui.ssr` renders for the view at the same cells |
 | `start-agrees`, `trace-agrees` | The compiled view first shows `ui.ssr`'s render of the initial cells, and after every action of any trace the render of the cells the actions wrote |
 | `act-consistent`, `hole-kept` | One sweep per action keeps the graph equal to evaluation from scratch, and a hole whose change bit is clear keeps its fragment |
+| `stream-first`, `stream-page-first` | The first render is the stream before any task answers; so is a served page |
+| `stream-named` | If the host fails tasks only with errors named in `E`, every failure in the stream is named in `E` |
+| `catch-fallback`, `suspense-fails`, `suspense-waits` | An error boundary whose content failed shows its fallback; a Suspense boundary passes a failure on and shows its fallback while its content waits |
+| `never-fails`, `catch-never-fails`, `client-never-fails` | Whatever the host answers, a view whose fault index is `never` never fails, so neither does an error boundary or a `ClientView` (erased proofs) |
 | `island-agrees` | The server renders a client island exactly as the client's first render does |
 | `hydration-correct` | Hydrating the server's tree gives the tree of a client mount and creates no node |
 | `no-stale-commit` | A result of an older generation changes nothing |

@@ -36,7 +36,10 @@ open import prelude.equality using (_≡_; refl)
 open import prelude.maybe using (nothing; just)
 open import prelude.logic using (_,_)
 open import ui.dom using (Node)
-open import ui.ssr Backend using (first-render; serve; value; waiting; Status; Host)
+open import ui.ssr Backend using
+  ( first-render; serve; value; waiting; failed; fault; network; Status; Host
+  ; stream-setup; fetching
+  )
 open import ui.compile Backend using
   (Cells; []; _∷_; Ref; ref; compile; start; output; play; list-eq)
 open import signals.graph using (here)
@@ -208,6 +211,37 @@ profile-html : first-render user-profile ≡
     ∷ [])
   ∷ []
 profile-html = refl
+
+------------------------------------------------------------------------
+-- The profile streamed by the server
+
+-- Once the host has fetched the user, the boundary shows the profile.
+fetched : Host
+fetched = fetching (λ _ → value "Ada")
+
+profile-streamed : stream-setup fetched user-profile ≡ value
+  ( ui.dom.element "div" []
+      ( ui.dom.element "button" [] (ui.dom.text "Next User" ∷ [])
+      ∷ ui.dom.element "section" []
+          ( ui.dom.element "a" (("href" , just "/avatars/1") ∷ []) (ui.dom.text "Avatar" ∷ [])
+          ∷ ui.dom.element "h1" [] (ui.dom.text "Ada" ∷ [])
+          ∷ [])
+      ∷ [])
+  ∷ [])
+profile-streamed = refl
+
+-- A fetch that fails with a network error reaches the error boundary,
+-- which shows its fallback.
+offline : Host
+offline = fetching (λ _ → failed (fault network "offline"))
+
+profile-offline : stream-setup offline user-profile ≡ value
+  ( ui.dom.element "div" []
+      ( ui.dom.element "button" [] (ui.dom.text "Next User" ∷ [])
+      ∷ ui.dom.element "p" [] (ui.dom.text "Could not load the user." ∷ [])
+      ∷ [])
+  ∷ [])
+profile-offline = refl
 
 backend : Backend
 backend = record { title = λ _ → "Typed UIs" ; likes = λ _ → 3 }

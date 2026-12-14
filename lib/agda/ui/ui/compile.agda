@@ -42,7 +42,8 @@ open import ui.core Backend using
   ; Children; Props; attr; []; _∷_; Client; Action
   )
 open import ui.ssr Backend using
-  ( Id; Status; waiting; value; Avail; status; map-avail; both; current
+  ( Id; Status; waiting; value; failed; ErrorName; rejected; network; remote; Fault
+  ; fault; Avail; status; map-avail; both; current
   ; props; render; render-setup; children; choose; pick; settle; text-node
   ; element-node; void-node; attribute; concatenate; second; widen-left
   ; widen-right; Host
@@ -123,8 +124,9 @@ module _ {Γ : Ctx} (vs : Env Γ) where
 -- Actions
 
 -- Run an action against the store. A task is answered by the host; an
--- action that awaits a task still running stops there. An optimistic layer
--- commits its result to the cell, or shows its update while the task runs.
+-- action that awaits a task still running, or one that failed, stops
+-- there. An optimistic layer commits its result to the cell, shows its
+-- update while the task runs, and is rolled back if the task fails.
 run : ∀ {Γ B} → Host → Action (Ref Γ) B → Env Γ → Env Γ
 run h (return _) vs = vs
 run h (step (write r w) k) vs = run h (k tt) (Ref.put r w vs)
@@ -135,11 +137,13 @@ run {Γ} h (step (perform-task {A} t) k) vs = resume (h t)
   resume : Status A → Env Γ
   resume waiting = vs
   resume (value x) = run h (k x) vs
+  resume (failed _) = vs
 run {Γ} h (step (layer {A} {B} r u t c) k) vs = resume (h t)
   where
   resume : Status B → Env Γ
   resume waiting = Ref.put r (u (Ref.get r vs)) vs
   resume (value x) = run h (k x) (Ref.put r (c (Ref.get r vs) x) vs)
+  resume (failed _) = vs
 
 -- The cells after a trace of actions.
 replay : ∀ {Γ} → Host → List (Action (Ref Γ) ⊤) → Env Γ → Env Γ
@@ -194,15 +198,43 @@ data Templates Γ where
 ------------------------------------------------------------------------
 -- Decisions of equality for the holes
 
+name-eq : DecEq ErrorName
+name-eq rejected rejected = yes refl
+name-eq rejected network = no (λ ())
+name-eq rejected remote = no (λ ())
+name-eq network rejected = no (λ ())
+name-eq network network = yes refl
+name-eq network remote = no (λ ())
+name-eq remote rejected = no (λ ())
+name-eq remote network = no (λ ())
+name-eq remote remote = yes refl
+
+fault-eq : DecEq Fault
+fault-eq (fault n m) (fault n′ m′) = both-eq (name-eq n n′) (m ≟ˢ m′)
+  where
+  both-eq : Dec (n ≡ n′) → Dec (m ≡ m′) → Dec (fault n m ≡ fault n′ m′)
+  both-eq (yes refl) (yes refl) = yes refl
+  both-eq (yes _) (no ne) = no (λ eq → ne (cong Fault.message eq))
+  both-eq (no ne) _ = no (λ eq → ne (cong Fault.name eq))
+
 status-eq : ∀ {X} → DecEq X → DecEq (Status X)
 status-eq eq waiting waiting = yes refl
 status-eq eq waiting (value _) = no (λ ())
+status-eq eq waiting (failed _) = no (λ ())
 status-eq eq (value _) waiting = no (λ ())
 status-eq eq (value x) (value y) = map′ (cong value) (cong (unwrap x)) (eq x y)
   where
   unwrap : ∀ {X} → X → Status X → X
-  unwrap d waiting = d
-  unwrap _ (value z) = z
+  unwrap d (value z) = z
+  unwrap d _ = d
+status-eq eq (value _) (failed _) = no (λ ())
+status-eq eq (failed _) waiting = no (λ ())
+status-eq eq (failed _) (value _) = no (λ ())
+status-eq eq (failed e) (failed e′) = map′ (cong failed) (cong (cause e)) (fault-eq e e′)
+  where
+  cause : ∀ {X} → Fault → Status X → Fault
+  cause d (failed z) = z
+  cause d _ = d
 
 avail-eq : ∀ p {X} → DecEq X → DecEq (Avail p X)
 avail-eq ready eq = eq
@@ -383,11 +415,13 @@ module _ {Γ : Ctx} where
 
   fill-pick a b vs (value β) = fill-branch a b vs β
   fill-pick a b vs waiting = fill-branch a b vs true
+  fill-pick a b vs (failed _) = fill-branch a b vs true
 
   condition a b vs = top (rest a (rest b vs))
 
   fill-settle (value ns) _ = ns
   fill-settle waiting fallback = fallback
+  fill-settle (failed _) fallback = fallback
 
 ------------------------------------------------------------------------
 -- The compiled template renders what `ui.ssr` renders
@@ -474,6 +508,7 @@ module _ {Γ : Ctx} where
     picked : ∀ s → fill-pick ca cb W s ≡ pick (view-at e a) (view-at e b) s
     picked (value β) = branch-at β
     picked waiting = branch-at true
+    picked (failed _) = branch-at true
   compiled (each s f) e vs = refl
   compiled (suspense f c) e vs =
     trans
@@ -485,6 +520,7 @@ module _ {Γ : Ctx} where
     settled : ∀ s → fill-settle s (render (view-at e f)) ≡ settle (view-at e f) s
     settled (value ns) = refl
     settled waiting = refl
+    settled (failed _) = refl
   compiled (catch _ c) e vs = compiled c e vs
   compiled (island c) e vs = refl
   compiled (nested c) e vs = refl
@@ -794,8 +830,8 @@ module _ {Γ : Ctx} where
 
 module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
 
-  network : Graph (holes t Γ)
-  network = wire t (store cs) base
+  wiring : Graph (holes t Γ)
+  wiring = wire t (store cs) base
 
   record State : Set where
     constructor state
@@ -808,11 +844,11 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
   open State public using (written; cache)
 
   start : Env Γ → State
-  start vs = state vs (eval network (src t base (sources cs vs)))
+  start vs = state vs (eval wiring (src t base (sources cs vs)))
 
   -- The batch of an action: every cell gets its new value.
   sweep-after : Env Γ → State → Step (holes t Γ)
-  sweep-after vs st = propagate network (batch t base (write-all cs vs)) (cache st)
+  sweep-after vs st = propagate wiring (batch t base (write-all cs vs)) (cache st)
 
   -- Run an action on the cells, then sweep the change through the graph
   -- once.
@@ -829,7 +865,7 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
 
   -- The cache is the graph evaluated from scratch on the written cells.
   Consistent : State → Set
-  Consistent st = cache st ≡ eval network (src t base (sources cs (written st)))
+  Consistent st = cache st ≡ eval wiring (src t base (sources cs (written st)))
 
   start-consistent : ∀ vs → Consistent (start vs)
   start-consistent vs = refl
@@ -837,9 +873,9 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
   -- Glitch freedom of the sweep keeps the cache consistent.
   act-consistent : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st → Consistent st → Consistent (act h a st)
   act-consistent h a (state vs c) refl =
-    trans (Agrees.consistent (sweep network S P))
-      (trans (cong (eval network) (apply-batch t base (write-all cs vs′) (sources cs vs)))
-        (cong (λ s → eval network (src t base s)) (apply-all cs vs′ (sources cs vs))))
+    trans (Agrees.consistent (sweep wiring S P))
+      (trans (cong (eval wiring) (apply-batch t base (write-all cs vs′) (sources cs vs)))
+        (cong (λ s → eval wiring (src t base s)) (apply-all cs vs′ (sources cs vs))))
     where
     vs′ = run h a vs
     S = src t base (sources cs vs)
@@ -851,7 +887,7 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
     Changes (changed (sweep-after (run h a (written st)) st)) (cache st)
       (values (sweep-after (run h a (written st)) st))
   act-exact h a (state vs c) refl =
-    Agrees.exact (sweep network (src t base (sources cs vs))
+    Agrees.exact (sweep wiring (src t base (sources cs vs))
       (batch t base (write-all cs (run h a vs))))
 
   hole-kept : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st → Consistent st → ∀ {X} (x : holes t Γ ∋ X) →
