@@ -702,12 +702,11 @@ let collect e ctx ~relevant head =
 
 exception Depth_exhausted of string
 
-(* Agda's [areThereNonRigidMetaArguments]: with backtracking, a goal whose
-   class is applied to an unsolved metavariable, also inside a definition or
-   constructor application, waits, as a candidate's instance arguments would
-   otherwise be searched for an unknown type without end. A level argument
-   does not count, nor a frozen metavariable, which stands for a bound
-   generalizable variable. *)
+(* Defer backtracking on an unknown argument to avoid searching recursively
+   for a type that has no known head. A constructor fixes the head even if
+   some fields are open. Comparing a candidate may determine those fields,
+   including through an instance argument of its own. Levels and frozen
+   generalizable variables do not block the search. *)
 let non_rigid_argument e goal =
   let rec within value =
     Core.tick e.Session.core;
@@ -717,7 +716,7 @@ let non_rigid_argument e goal =
     | Core.VDef (head, spine) ->
         arguments (Core.global e.core head).Core.type_value spine
     | Core.VRigid (_, spine) -> elims spine
-    | Core.VCon (_, values) -> Core.exists_value e.Session.core within values
+    | Core.VCon _ -> false
     | _ -> false
   and elims spine =
     List.exists

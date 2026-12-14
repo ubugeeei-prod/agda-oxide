@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Constructor instances](history/2026_12_15_constructor_instances/README.md) let nested evidence determine an open field in Substitution.Primitive.Primitive.
+
 [Stability](history/2026_12_15_stability/README.md) compares complete and partial readings of a judgement before a product.
 
 [Inherited indices](history/2026_12_15_inherited_indices/README.md) unblock seven typed modules including weakening and inversion.

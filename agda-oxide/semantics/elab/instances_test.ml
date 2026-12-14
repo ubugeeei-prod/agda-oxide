@@ -2271,6 +2271,44 @@ r n = ix {n = suc n}
 t : {X : Set} {{_ : C X}} → X → ℕ
 t x = c x
 |});
+  it "should infer a constructor field through a nested instance" (fun () ->
+      let options = "{-# OPTIONS --backtracking-instance-search #-}\n" in
+      let source goal =
+        {|
+data Tree : Set where
+  leaf : Tree
+  fork : Tree → Tree → Tree
+data Sub : Tree → Tree → Set where
+  same : ∀ {t} → Sub t t
+  left : ∀ {s l r} → Sub s l → Sub s (fork l r)
+  right : ∀ {s l r} → Sub s r → Sub s (fork l r)
+
+instance
+  here : ∀ {t} → Sub t t
+  here = same
+  downL : ∀ {s l r} → {{_ : Sub s l}} → Sub s (fork l r)
+  downL {{p}} = left p
+  downR : ∀ {s l r} → {{_ : Sub s r}} → Sub s (fork l r)
+  downR {{p}} = right p
+
+postulate
+  A : Set
+  f : ∀ {s t} → {{_ : Sub s t}} → A
+test : Tree → A
+test x = f |}
+        ^ goal ^ "\n"
+      in
+      let accepts_goal goal = accepts ~bare:true ~options (source goal) in
+      let rejects_goal goal = rejects ~bare:true ~options (source goal) in
+      accepts_goal "{fork x _} {fork (fork x leaf) leaf}";
+      accepts_goal "{fork x _} {fork leaf (fork x leaf)}";
+      rejects_goal "{fork x _} {fork (fork x leaf) (fork x (fork leaf leaf))}"
+        "Resolve instance argument";
+      rejects_goal "{fork x _} {fork leaf leaf}" "No instance of type";
+      rejects_goal "{fork _ x} {fork (fork x leaf) leaf}" "No instance of type";
+      accepts_goal "{fork x _} {fork x leaf}";
+      rejects_goal "{fork x _} {fork (fork x leaf) (fork x leaf)}"
+        "Resolve instance argument");
   it "should compare solutions as the candidates are applied" (fun () ->
       (* [i1 {_X}] unfolds to [i0]'s record, but [_X] is still open, so
          the goal [C _X] stays ambiguous, as in pinned Agda. *)
