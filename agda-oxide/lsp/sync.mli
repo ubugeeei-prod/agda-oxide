@@ -1,0 +1,76 @@
+(** Document synchronization: open, full-text and ranged changes, close, and
+    watched import files, with the diagnostics published for each new snapshot.
+
+    A local file opened with the host's [files] is checked with its imports,
+    which prefer open documents over the files on disk, and its recorded
+    dependencies decide which open documents an edit re-checks. Any other
+    document is checked on its own. Each operation returns the
+    [publishDiagnostics] notifications to send, in order. Malformed requests
+    raise [Wire.Request_error]. *)
+
+type t
+
+type files = Document_imports.files = {
+  includes : string list @@ global;
+  read : string -> limit:int -> (Source.t option, Check.import_error) result
+  @@ global;
+}
+
+val create : Workspace.t -> t
+
+val workspace : t -> Workspace.t
+(** The workspace that owns the synchronized documents. *)
+
+(** {1 Notifications} *)
+
+type open_request = { uri : string; version : int; source : Source.t }
+
+val parse_open : (string * Json.t) list -> open_request
+(** Read a [didOpen] text document item; only the [agda] language is accepted. *)
+
+val did_open : t -> files option @ local -> open_request -> Json.t list
+(** Open the document, check it, and re-check the open documents that read its
+    path. *)
+
+val did_change :
+  t -> files option @ local -> (string * Json.t) list -> Json.t list
+(** Apply at most 4096 full-text or ranged changes, within 64 MiB of edit work,
+    to a newer version. A file whose text changed is checked again with its
+    dependents; an unchanged one republishes its last report. A rejected update
+    closes the document; when that also re-checks dependents, the error is
+    raised as [Rejected_update] with their diagnostics. *)
+
+exception Rejected_update of exn * Json.t list
+
+val did_change_watched_files :
+  t -> files option @ local -> (string * Json.t) list -> Json.t list
+(** Re-check the open documents that read an Agda file changed on disk and not
+    open, from at most 4096 events naming at most 128 KiB of URIs. *)
+
+val did_close : t -> files option @ local -> Workspace.document -> Json.t list
+(** Close the document, clear its diagnostics, and re-check the open documents
+    that read its path. *)
+
+(** {1 Analysis} *)
+
+val resolutions :
+  t -> files option @ local -> Workspace.document -> Check.navigation
+(** What the current check of the document resolved: with its imports for a
+    local file checked with the host's files, else the standalone check. *)
+
+val navigation : t -> files option @ local -> Workspace.document -> Navigation.t
+
+val prove :
+  t ->
+  files option @ local ->
+  Workspace.document ->
+  (Prove.t, Check.diagnostic) result
+(** Proof search with the same imports as the document's check. *)
+
+(** {1 Locations} *)
+
+val file_path : string -> string option
+(** As [Document_imports.file_path]. *)
+
+val file_uri : string -> string option
+(** As [Document_imports.file_uri]. *)

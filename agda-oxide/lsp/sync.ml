@@ -24,6 +24,7 @@ type entry = { document : Workspace.document; mutable checked : checked option }
 type t = { workspace : Workspace.t; mutable open_files : entry Files.t }
 
 let create workspace = { workspace; open_files = Files.empty }
+let workspace sync = sync.workspace
 
 let overlay sync path =
   Option.map

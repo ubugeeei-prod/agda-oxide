@@ -234,7 +234,7 @@ let () =
           [ full "module Base where\nW : Set₁\nW = Set\n" ]
       in
       let _, document =
-        Wire.document sync.workspace
+        Wire.document (Sync.workspace sync)
           (Wire.require_object
              (object_
                 [ ("textDocument", object_ [ ("uri", Json.string base) ]) ]))
@@ -329,7 +329,9 @@ let () =
       ignore
         (open_file sync disk main
            "module Main where\nopen import Base\nf : U → U\nf x = ?\n");
-      let document = Option.get (Workspace.find sync.workspace ~uri:main) in
+      let document =
+        Option.get (Workspace.find (Sync.workspace sync) ~uri:main)
+      in
       (match Sync.prove sync disk document with
       | Ok result ->
           assert_eq ~expected:[ "x" ]
@@ -369,7 +371,8 @@ let () =
           assert_eq
             ~expected:[ Json.string main ]
             (List.map (fun message -> field (published message) "uri") messages);
-          assert_eq ~expected:None (Workspace.find sync.workspace ~uri:base));
+          assert_eq ~expected:None
+            (Workspace.find (Sync.workspace sync) ~uri:base));
   it "should index long lines and reject positions inside a surrogate pair"
     (fun () ->
       let long = "-- " ^ String.make 5000 'x' ^ "\n" in
