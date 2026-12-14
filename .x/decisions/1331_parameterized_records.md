@@ -36,7 +36,7 @@ charges a visit for each parameter.
 
 ## Evidence
 
-[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) cover `Σ`, a local
+[Backend tests](../../agda-oxide/jit/runtime/nat_jit_test.ml) cover `Σ`, a local
 `_×_`, a nested product with a Boolean field returned from a tail loop
 and the refusal of a dependent pair, in both evaluators. A
 [command test](../../agda-oxide/bin/agx_test.ml) compares `ag2o run`, a

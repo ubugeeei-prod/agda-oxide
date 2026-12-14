@@ -1,7 +1,7 @@
 # Propagate the use of one live argument
 
 Run the private [slot-call experiment](../2026_12_15_eval_jit_slot_calls/README.md)
-with the [edge interpreter and emitter](../../../../agda-oxide/semantics/jit/eval/eval_jit.ml)
+with the [edge interpreter and emitter](../../../../agda-oxide/jit/eval/eval_jit.ml)
 on top of `8175df99`. The workload is Cubical Woset Simulation at
 `f92da774dd687f717fd0db4e095768e1b73c7a8f` on macOS arm64, OxCaml
 5.4.0+ox release, one worker. All processes reached a resource cutoff
@@ -83,7 +83,7 @@ would remove only about 0.068% of the plan total.
 
 ## Reproduce
 
-Use a disposable archive containing this change. Set `BENCH` to this
+Use a disposable archive of `9ce658e9`. Set `BENCH` to this
 directory's absolute path, `UPSTREAM` to the Cubical root and
 `OPAM_SWITCH_PREFIX` to the pinned switch with its binaries on `PATH`.
 The driver uses the development-only Darwin counter and private Dynlink

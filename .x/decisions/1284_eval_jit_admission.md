@@ -1,6 +1,9 @@
 # Price the incremental cost of checker specialization
 
-Keep the [EvalJIT library](../../agda-oxide/semantics/jit/eval/README.md)
+See [decision 1394](1394_jit_package.md) for the current package name
+and location. The pricing policy below is independent of that move.
+
+Keep the [EvalJIT library](../../agda-oxide/jit/eval/README.md)
 under `agda-oxide/semantics/jit/eval`. Preserve the public
 `agx-semantics.eval_jit` and `Eval_jit` names. The library depends on
 checker terms and the ordinary evaluator. The user-program JIT, default
@@ -35,7 +38,7 @@ model and equal slot weights, taking the largest positive savings
 maximizes the total within the limit. Break ties by input order and
 return original indices in that order. Deduct gains from the remaining
 fixed cost until it is exceeded. An overflowing sum of positive gains
-is never needed. The [Agda model](../../agda-oxide/semantics/jit/eval/admission.agda)
+is never needed. The [Agda model](../../agda-oxide/jit/eval/admission.agda)
 proves this last comparison over naturals for a given subset. The
 implementation tests cover integer bounds, ordering and compact emission.
 

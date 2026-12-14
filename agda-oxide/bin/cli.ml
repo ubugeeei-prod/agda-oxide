@@ -67,7 +67,7 @@ type command =
   | Check_format of input_files
   | Lint of input_files
   | Prove of { files : input_files; max_search : int }
-  | Run of string * bool option * Jit.vector option
+  | Run of string * bool option * Runtime_jit.vector option
   | Run_naturals of string * int array * int
   | Build_object of { file : string; unary : bool; arena : int }
   | Build of { file : string; output : string; unary : bool; arena : int }
@@ -595,9 +595,9 @@ let with_native_entry ~path ~display ~check source use =
        | Scalar.Backend_error reason -> Internal reason)
 
 let native_value_text = function
-  | Jit.Bool true -> "true\n"
-  | Jit.Bool false -> "false\n"
-  | Jit.Nat value -> string_of_int value ^ "\n"
+  | Runtime_jit.Bool true -> "true\n"
+  | Runtime_jit.Bool false -> "false\n"
+  | Runtime_jit.Nat value -> string_of_int value ^ "\n"
 
 (* A rejected parse still dumps its tokens, unless parsing ran out of
    resources. *)
@@ -711,7 +711,7 @@ type settings = {
   mutable files : string list;
   mutable eval_mode : Core.eval_mode;
   mutable argument : bool option;
-  mutable vector : Jit.vector option;
+  mutable vector : Runtime_jit.vector option;
   mutable naturals : int array option;
   mutable unary : bool;
   mutable arena : int;
@@ -761,7 +761,7 @@ let nonnegative name set value =
   set value
 
 let vector_argument value =
-  match Jit.nonempty_vector_of_string value with
+  match Runtime_jit.nonempty_vector_of_string value with
   | Some xs -> xs
   | None -> raise (Arg.Bad "--vector expects comma-separated natural numbers")
 
@@ -808,11 +808,11 @@ let natural_lines outputs =
 
 let run_main ~argument ~vector checked ~entry =
   match argument with
-  | None -> Jit.run checked ~entry
+  | None -> Runtime_jit.run checked ~entry
   | Some input ->
       Result.map
-        (fun plan -> Jit.interpret plan input)
-        (Jit.specialize ?vector checked ~entry ~argument:(Some input))
+        (fun plan -> Runtime_jit.interpret plan input)
+        (Runtime_jit.specialize ?vector checked ~entry ~argument:(Some input))
 
 let boolean_lines outputs =
   String.concat ""

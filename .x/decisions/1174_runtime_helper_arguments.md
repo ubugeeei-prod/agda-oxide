@@ -8,9 +8,9 @@ and evaluate each operand once. Reversing the resulting bindings places
 the last parameter at index zero. The same checked natural signature
 and 64-argument bound apply as for the object compiler.
 
-[The argument model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves that
+[The argument model](../../agda-oxide/jit/runtime/nat_jit.agda) proves that
 appending an argument places it first in the environment. The
-[executable test](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) distinguishes
+[executable test](../../agda-oxide/jit/runtime/nat_jit_test.ml) distinguishes
 the first and last positions, checks discarded-argument overflow
 and exercises the 64/65 boundary. Runtime branching and recursion
 remain outside this straight-line lowering.
@@ -32,7 +32,7 @@ main x = combine x 5 2
 
 ## Existing batch control
 
-Run the [square example](../../agda-oxide/semantics/jit/runtime/README.md#compiling-a-natural-function-at-runtime)
+Run the [square example](../../agda-oxide/jit/runtime/README.md#compiling-a-natural-function-at-runtime)
 with `ag2o run --nat INPUTS sample.agda`, where INPUTS contains 0 through
 4,095 in decimal, separated by commas. All ten outputs were byte-identical
 and matched truncated subtraction of two from the square. Apple Silicon,

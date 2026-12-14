@@ -88,9 +88,9 @@ Partial and extra applications, blocked heads, active constructor rewrites, and
 computed aliases use the reference evaluator. The same body step and depth
 check apply. This mode interprets the plan inside the kernel.
 
-The [experimental EvalJIT compiler](../jit/eval/README.md) has its own
+The [experimental EvalJIT compiler](../../jit/eval/README.md) has its own
 driver. Selecting `native` in the installed checker does not load the
-experimental compiler. [RuntimeJIT](../jit/runtime/README.md) runs checked
+experimental compiler. [RuntimeJIT](../../jit/runtime/README.md) runs checked
 programs after checking succeeds.
 
 ## Pattern inverse ownership

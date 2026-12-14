@@ -1,23 +1,65 @@
-# EvalJIT for solved applications
+# EvalJIT for checker operations
 
-This compiler specializes an operation of the type checker. It consumes
-a solution observed by the current evaluator and emits an OxCaml
-expression over the current open environment. The ordinary checker has
-no dependency on this library. The [Woset driver](../../../../.x/bench/history/2026_12_14_eval_jit_rules/README.md)
-owns profiling, batching, native loading and the trust choice. It uses
-a private process and publishes no user program.
+Link `agx-jit.eval` and use [`Eval_jit`](eval_jit.mli) in the driver
+that owns the checker. A caller working directly with `Term` or `Eval`
+also declares `agx-semantics.term` or `agx-semantics.eval`. See the
+[package overview](../README.md) for the split from program execution.
 
-The [installed checker modes](../../core/README.md#evaluator-modes) include a
-separate native Boolean selector. This library compiles observed operations
-for the checker. The [runtime compiler](../runtime/README.md) consumes a
-checked program and owns the caller's executable entry. See the
-[responsibility map](../../../README.md#evaljit-and-runtimejit).
+## Execution path
+
+```text
+live operation → prepare a plan → interpret at its original site
+                       │                      │
+                       │                      └─ bounded feedback → guarded version
+                       └─ price selected schedules → emit → compile and load
+                                                           │
+current solution and environment → guard → interpret or enter shared code
+                                     └─ miss → ordinary evaluation
+```
+
+The caller chooses the execution tier independently of specialization.
+A plan can use a guarded version in the interpreter. The same plan can
+also become a function in a compiled batch. Neither an observation nor
+a decision to compile validates an invocation.
+
+The [Woset driver](../../../.x/bench/history/2026_12_15_eval_jit_edges/README.md)
+observes solutions and owns the decision to compile, load and run
+the emitted OxCaml in a private process. Each invocation reads the
+current open environment. The [installed checker](../../semantics/core/README.md#evaluator-modes)
+has a separate Boolean selector and no dependency on this library.
 
 Use the reference evaluator to check reductions, including blocked
 outcomes and resource failures. Direct adoption of generated results
 in these trials uses TrustedEval. Its compiler and loader enter the
 logical trusted computing base. Differential tests exercise that trust
 boundary. They do not implement CertificateEval.
+
+### Components and ownership
+
+| Stage | Component | Lifetime |
+| --- | --- | --- |
+| Recognize a head and arity | [`Rules`](rules.mli) | A worker's bounded directory for one preparation batch |
+| Validate the solution and bind a schedule | [`prepare`, `interpret`](eval_jit.mli) | One original site, with fresh inputs on every call |
+| Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
+| Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
+| Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
+| Specialize rigid levels | [`Rigid_level`](rigid_level.mli), [`Rigid_maximum`](rigid_maximum.mli) | Observed input patterns, with bindings local to one activation |
+
+At a prepared full-slice site the driver supplies a continuation for
+the ordinary evaluator. A site miss leaves checker state untouched.
+
+```ocaml
+let run_site plan st supplied ~ordinary =
+  match Eval_jit.interpret plan st supplied with
+  | This value -> value
+  | Null -> ordinary ()
+```
+
+Here `ordinary` resumes the original operation without re-entering the
+hook. A local shape miss inside a valid plan uses the ordinary
+application at that point. A blocked value is a result. A resource
+exception propagates with the state at exhaustion. Retrying either as
+a site miss would repeat work.
 
 ## From an observation to a call
 
@@ -60,7 +102,7 @@ scope guards still apply. A change of function value needs no new code.
 
 Price `Rules.Apply` separately from global applications. Two sites with
 different outer functions and equal remaining instructions can pay for
-one shared function. The [Woset measurements](../../../../.x/bench/history/2026_12_15_eval_jit_slot_calls/README.md)
+one shared function. The [Woset measurements](../../../.x/bench/history/2026_12_15_eval_jit_slot_calls/README.md)
 separate these savings from recording, dispatch, compilation and loading.
 
 ## Observe the producer of one argument
@@ -91,7 +133,7 @@ cells and closure body are immutable. Only a read or a verified pure
 extension can disappear. For an identity, run the producer first and
 check entry depth before returning its result. On a local guard miss,
 execute the ordinary applications once. Never reuse a captured value
-from another call. See the [Woset trial](../../../../.x/bench/history/2026_12_15_eval_jit_edges/README.md).
+from another call. See the [Woset trial](../../../.x/bench/history/2026_12_15_eval_jit_edges/README.md).
 
 ## Decide which sites to compile
 
@@ -159,8 +201,8 @@ A successful batch returns original site indices and a compact source
 table. Pair code slot `j` with the plan at `Iarray.get indices j`
 during installation. Leave skipped sites uninstalled. Discard the
 prices, ranking and indices after installation. Guards and the ordinary
-fallback still apply. See the [site pricing experiment](../../../../.x/bench/history/2026_12_14_eval_jit_admission/README.md)
-and [shared schedule measurements](../../../../.x/bench/history/2026_12_14_eval_jit_schedules/README.md).
+fallback still apply. See the [site pricing experiment](../../../.x/bench/history/2026_12_14_eval_jit_admission/README.md)
+and [shared schedule measurements](../../../.x/bench/history/2026_12_14_eval_jit_schedules/README.md).
 
 ## Share one compilation across whole bodies
 
@@ -193,7 +235,7 @@ is O(n + B + p D). Scratch holds O(B) score words and at most
 `ceil(n / Sys.int_size) × D` words of choices. A one-operation excess
 takes linear work even for 512 competing bodies.
 
-See the [Woset batch experiment](../../../../.x/bench/history/2026_12_14_eval_jit_batch/README.md)
+See the [Woset batch experiment](../../../.x/bench/history/2026_12_14_eval_jit_batch/README.md)
 for counter intervals, calibration and the limits of prediction.
 
 ## Decide when to compile during evaluation
@@ -212,9 +254,9 @@ when a miss does the same work in both tiers.
    unpriced slots. Count actual entries only. Exclude probes, comparisons
    and replays. A false result needs no other work.
 3. On true, call `Demand.decide` before the next observation. Pass an
-   upper bound on further entries. In the [whole-body trial](../../../../.x/bench/history/2026_12_14_eval_jit_demand/README.md)
+   upper bound on further entries. In the [whole-body trial](../../../.x/bench/history/2026_12_14_eval_jit_demand/README.md)
    every entry consumes a tick, so remaining fuel minus the triggering
-   tick bounds the next entries. [Slot calls](../../../../.x/bench/history/2026_12_15_eval_jit_contexts/README.md)
+   tick bounds the next entries. [Slot calls](../../../.x/bench/history/2026_12_15_eval_jit_contexts/README.md)
    can cost zero ticks. Bound observation separately. Only use an entry
    budget as `remaining` if it also bounds future uses of the candidate.
    A cap on profiling alone cannot establish that bound.
@@ -244,7 +286,7 @@ O(n) retained space for n slots and O(1) work with zero heap allocation
 per hit. Starting at width `s` and stopping at `L` permits at most
 `1 + floor(log₂(L / s))` decisions. Each costs one linear pass plus
 whole-body selection. After a terminal decision no monitoring is needed.
-See [the Woset replay](../../../../.x/bench/history/2026_12_14_eval_jit_demand/README.md)
+See [the Woset replay](../../../.x/bench/history/2026_12_14_eval_jit_demand/README.md)
 for measured costs and predictions compared with future visits.
 
 ### Observe the remaining plans
@@ -375,7 +417,7 @@ The [maximum model](rigid_maximum.agda) covers atom comparisons and
 intervening fuel changes. The [successor model](rigid_level.agda)
 covers the observable sharing boundaries and allocation count.
 Native tests check the evaluator, capture matcher, admission and
-bounds. The [Woset trial](../../../../.x/bench/history/2026_12_14_eval_jit_successor/README.md)
+bounds. The [Woset trial](../../../.x/bench/history/2026_12_14_eval_jit_successor/README.md)
 checks emitted code and measures whole-checker work.
 
 ## Extending the compiler

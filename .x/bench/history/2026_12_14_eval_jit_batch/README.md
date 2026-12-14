@@ -1,7 +1,7 @@
 # EvalJIT body selection and execution counters on Woset
 
 [Decision 1299](../../../decisions/1299_eval_jit_batch.md) ·
-[Selector](../../../../agda-oxide/semantics/jit/eval/admission.mli) ·
+[Selector](../../../../agda-oxide/jit/eval/admission.mli) ·
 [Previous successor trial](../2026_12_14_eval_jit_successor/README.md)
 
 ## What changes at installation
@@ -238,7 +238,7 @@ and a rejected depth guard. Unselected entries in these checks run
 the plan interpreter. The checks are executable differentials.
 They do not establish CertificateEval or verify the native compiler.
 
-The [Agda model](../../../../agda-oxide/semantics/jit/eval/admission.agda)
+The [Agda model](../../../../agda-oxide/jit/eval/admission.agda)
 proves that the abstract recurrence attains the optimal feasible gain.
 Native unit tests enumerate all subsets for 7,776 five-entry inputs
 and seven budgets each. They check the strict fee boundary, stable

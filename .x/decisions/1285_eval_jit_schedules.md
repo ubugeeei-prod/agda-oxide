@@ -58,7 +58,7 @@ With `n` candidates, `p` positive sites, `g` competing groups and
 scratch with at most eight operands per schedule. The exact fallback
 adds O(p L) time and O(g L) scratch. The product is capped at 262,144
 by the existing 512-site limit. No selection work survives into
-dispatch. The [Agda specification](../../agda-oxide/semantics/jit/eval/schedule.agda)
+dispatch. The [Agda specification](../../agda-oxide/jit/eval/schedule.agda)
 proves the single-charge comparison for a chosen group over naturals.
 The ranking argument above and the executable subset tests are
 separate from that proof.

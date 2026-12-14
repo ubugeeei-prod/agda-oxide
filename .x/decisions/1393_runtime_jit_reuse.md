@@ -1,6 +1,6 @@
 # Price a prepared program over its expected lifetime
 
-Keep the backend choice explicit on [checked unary handles](../../agda-oxide/semantics/jit/runtime/nat_jit.mli).
+Keep the backend choice explicit on [checked unary handles](../../agda-oxide/jit/runtime/nat_jit.mli).
 The [instruction measurements](../bench/history/2026_12_15_runtime_jit_calls/README.md)
 separate preparation and first use from steady calls and count real
 batches. Follow [the split between JIT consumers](1390_jit_responsibilities.md)
@@ -23,7 +23,7 @@ and include fresh or retained handles. They do not measure a live
 backend switch. Can a bounded per-entry sample predict subsequent
 branch demand cheaply enough to pay for promotion?
 
-The [revision test](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml)
+The [revision test](../../agda-oxide/jit/runtime/nat_jit_test.ml)
 checks that a helper edit leaves the original prepared computation
 intact even when the next snapshot reuses the entry number. An entry
 index alone cannot identify the program in a cache. General publication

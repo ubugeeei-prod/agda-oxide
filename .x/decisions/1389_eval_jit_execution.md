@@ -46,7 +46,7 @@ checks local to the site. Share only code with the same instructions,
 assumptions and calling convention. Discard facts that a solver update,
 rollback or change of visibility can invalidate.
 
-[Demand.price](../../agda-oxide/semantics/jit/eval/demand.mli) already
+[Demand.price](../../agda-oxide/jit/eval/demand.mli) already
 takes the incremental saving against a guarded interpreter. Use the
 cheapest active path for each comparison. Include any extra misses,
 recording and shared generation fees. The previous whole-body trial

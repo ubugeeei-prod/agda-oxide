@@ -1,7 +1,7 @@
 # Sample Woset callers before a second EvalJIT publication
 
 [Decision 1316](../../../decisions/1316_eval_jit_sampling.md) ·
-[Demand interface](../../../../agda-oxide/semantics/jit/eval/demand.mli) ·
+[Demand interface](../../../../agda-oxide/jit/eval/demand.mli) ·
 [Prior experiment](../2026_12_14_eval_jit_rounds/README.md)
 
 **Finding.** Three paired visits to one pivotal body brought the

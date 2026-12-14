@@ -16,7 +16,7 @@ from the selected child, so a register in an unselected arm cannot leak
 between calls. No mutable scratch lives on a handle. Native calls retain
 the existing ABI and fail the entire batch on the first overflow.
 
-[Tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) alternate nested cases,
+[Tests](../../agda-oxide/jit/runtime/nat_jit_test.ml) alternate nested cases,
 check input and result ownership, observe overflow and reuse the same
 handle afterward. The [measurements](../bench/history/2026_12_14_natural_cases/README.md#returning-an-array-of-results)
 include validation of every result and separate handle preparation from

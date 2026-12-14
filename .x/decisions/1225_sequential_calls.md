@@ -27,7 +27,7 @@ computed seeds, first-error ordering, a base clause at zero fuel, the
 eighth and ninth calls and conditional rejection. Both CLI backends and
 a separately linked C host check results across the shared limit.
 Agda 2.8.0 independently checked the five positive two-loop CLI values
-by reflexivity. The [model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves
+by reflexivity. The [model](../../agda-oxide/jit/runtime/nat_jit.agda) proves
 conservation, handoff and the 4,096 bound for metered stages. Agda and
 four Ag2O evaluators accepted all 192 definitions. Relating these stages
 to emitted machine code remains open.

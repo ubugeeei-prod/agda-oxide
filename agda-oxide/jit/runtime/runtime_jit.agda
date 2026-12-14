@@ -1,6 +1,6 @@
 {-# OPTIONS --safe --without-K #-}
 
-module jit where
+module runtime_jit where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Nat using (Nat; zero; suc)

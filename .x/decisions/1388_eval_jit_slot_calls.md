@@ -10,7 +10,7 @@ and keep this experiment in EvalJIT.
 
 ## Retain the observed instruction order
 
-Allow [preparation](../../agda-oxide/semantics/jit/eval/eval_jit.mli)
+Allow [preparation](../../agda-oxide/jit/eval/eval_jit.mli)
 to recognize a closed solution with a fully applied slice of 2 to 32
 slots. Accept up to eight applications such as `f (g x)` when every
 leaf is a variable in that slice. This grammar lets both the interpreter

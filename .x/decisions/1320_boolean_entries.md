@@ -4,7 +4,7 @@
 natural functions and planned the entry and output for `Nat → Bool`.
 Admit that entry in both backends.
 
-The [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml) accepts an
+The [unary compiler](../../agda-oxide/jit/runtime/nat_jit.ml) accepts an
 explicit `Nat → Nat` or `Nat → Bool` entry and reports which through
 `Nat_jit.kind`. The lowering is unchanged: a Boolean result is the word
 0 or 1. The command line keeps production I/O at the root:
@@ -25,7 +25,7 @@ or Nat → Bool entry".
 
 ## Evidence
 
-[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) check the reported
+[Backend tests](../../agda-oxide/jit/runtime/nat_jit_test.ml) check the reported
 kind, the 0 and 1 words through the step limit and the refusal of another
 data type. A [command test](../../agda-oxide/bin/agx_test.ml) compares
 `ag2o run`, the linked driver and a C host, including exhaustion and an

@@ -165,32 +165,35 @@ let trial_check mode source =
   | Error d -> failwith d.message
 
 let trial_entry checked = Check.Hir.global_count checked - 1
-let family_result = function true -> Jit.Bool false | false -> Jit.Nat 42
+
+let family_result = function
+  | true -> Runtime_jit.Bool false
+  | false -> Runtime_jit.Nat 42
 
 (* [multiply], [selector], [chain]: run a closed main. *)
 let closed_trial workload =
   let body, expected =
     match workload with
-    | "multiply" -> ("main : Nat\nmain = 6 * 7\n", Jit.Nat 42)
+    | "multiply" -> ("main : Nat\nmain = 6 * 7\n", Runtime_jit.Nat 42)
     | "selector" ->
         ( "f : Bool → Bool → Bool\n\
            f false x = x\n\
            f true x = false\n\
            main : Bool\n\
            main = f false true\n",
-          Jit.Bool true )
+          Runtime_jit.Bool true )
     | _ ->
         ( "a0 : Nat\na0 = 1\n"
           ^ String.concat ""
               (List.init 254 (fun i ->
                    Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
           ^ "main : Nat\nmain = a254\n",
-          Jit.Nat 1 )
+          Runtime_jit.Nat 1 )
   in
   let checked = trial_check Core.Reference (trial_source body) in
   let entry = trial_entry checked in
   fun _ ->
-    if Jit.run (Sys.opaque_identity checked) ~entry <> Ok expected then
+    if Runtime_jit.run (Sys.opaque_identity checked) ~entry <> Ok expected then
       failwith "closed result"
 
 (* [prepare], [reuse], [interpret], [lookup], [known]: call the indexed main
@@ -198,21 +201,25 @@ let closed_trial workload =
 let indexed_trial workload =
   let checked = trial_check Core.Reference (trial_source trial_family) in
   let entry = trial_entry checked in
-  let prepare session = Result.get_ok (Jit.prepare session ~entry) in
-  let session = Jit.session checked in
+  let prepare session = Result.get_ok (Runtime_jit.prepare session ~entry) in
+  let session = Runtime_jit.session checked in
   let code = prepare session in
-  let residual = Result.get_ok (Jit.specialize checked ~entry ~argument:None) in
+  let residual =
+    Result.get_ok (Runtime_jit.specialize checked ~entry ~argument:None)
+  in
   let run =
     match workload with
-    | "prepare" -> fun b -> Jit.call (prepare (Jit.session checked)) b
-    | "lookup" -> fun b -> Jit.call (prepare session) b
+    | "prepare" ->
+        fun b -> Runtime_jit.call (prepare (Runtime_jit.session checked)) b
+    | "lookup" -> fun b -> Runtime_jit.call (prepare session) b
     | "known" ->
         fun b ->
-          Jit.interpret
-            (Result.get_ok (Jit.specialize checked ~entry ~argument:(Some b)))
+          Runtime_jit.interpret
+            (Result.get_ok
+               (Runtime_jit.specialize checked ~entry ~argument:(Some b)))
             b
-    | "interpret" -> Jit.interpret residual
-    | _ -> Jit.call code
+    | "interpret" -> Runtime_jit.interpret residual
+    | _ -> Runtime_jit.call code
   in
   fun i ->
     let b = i land 1 = 1 in
@@ -259,8 +266,9 @@ let known_natural_trial workload =
     let b = i land 1 = 1 in
     let expected = if b then yes else no in
     if
-      Jit.specialize checked ~entry:(trial_entry checked) ~argument:(Some b)
-      <> Ok (Jit.Constant (Nat expected))
+      Runtime_jit.specialize checked ~entry:(trial_entry checked)
+        ~argument:(Some b)
+      <> Ok (Runtime_jit.Constant (Nat expected))
     then failwith "known natural result"
 
 (* [scalar-source] checks and prepares per call; [scalar-batch] prepares once
@@ -274,11 +282,14 @@ let scalar_trial workload =
     let checked = if calls = 1 then check_source () else checked in
     let code =
       Result.get_ok
-        (Jit.prepare (Jit.session checked) ~entry:(trial_entry checked))
+        (Runtime_jit.prepare
+           (Runtime_jit.session checked)
+           ~entry:(trial_entry checked))
     in
     for j = 0 to calls - 1 do
       let b = (i + j) land 1 = 1 in
-      if Jit.call code b <> family_result b then failwith "indexed result"
+      if Runtime_jit.call code b <> family_result b then
+        failwith "indexed result"
     done
 
 (* [vector-*]: project the head of a nonempty vector argument. *)
@@ -295,12 +306,14 @@ main true (cons x _) = x
   let source = trial_source body in
   let checked = trial_check Core.Reference source in
   let entry = trial_entry checked in
-  let vector = Option.get (Jit.nonempty_vector [: 7 :]) in
-  let other = Option.get (Jit.nonempty_vector [: 42; 9 :]) in
-  let long = Option.get (Jit.nonempty_vector (Iarray.init 4096 (fun _ -> 7))) in
-  let session = Jit.session checked in
+  let vector = Option.get (Runtime_jit.nonempty_vector [: 7 :]) in
+  let other = Option.get (Runtime_jit.nonempty_vector [: 42; 9 :]) in
+  let long =
+    Option.get (Runtime_jit.nonempty_vector (Iarray.init 4096 (fun _ -> 7)))
+  in
+  let session = Runtime_jit.session checked in
   let prepare session vector =
-    Result.get_ok (Jit.prepare ~vector session ~entry)
+    Result.get_ok (Runtime_jit.prepare ~vector session ~entry)
   in
   let code = prepare session vector in
   let raw = Iarray.init 1024 (fun _ -> 7) in
@@ -311,16 +324,20 @@ main true (cons x _) = x
       match workload with
       | "vector-source" ->
           let checked = trial_check Core.Reference source in
-          let xs = Option.get (Jit.nonempty_vector raw) in
-          Result.get_ok (Jit.prepare ~vector:xs (Jit.session checked) ~entry)
+          let xs = Option.get (Runtime_jit.nonempty_vector raw) in
+          Result.get_ok
+            (Runtime_jit.prepare ~vector:xs
+               (Runtime_jit.session checked)
+               ~entry)
       | "vector-head" ->
           prepare session (if changed_head then other else vector)
-      | "vector-prepare" -> prepare (Jit.session checked) vector
+      | "vector-prepare" -> prepare (Runtime_jit.session checked) vector
       | "vector-tail" -> prepare session (if b then long else vector)
       | _ -> code
     in
     let expected = if not b then 0 else if changed_head then 42 else 7 in
-    if Jit.call program b <> Jit.Nat expected then failwith "vector projection"
+    if Runtime_jit.call program b <> Runtime_jit.Nat expected then
+      failwith "vector projection"
 
 (* [head-*] evaluate a type head and [field-*] a projected field with the
    core evaluator. A field trial publishes its core so that the caller can

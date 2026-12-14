@@ -1,6 +1,6 @@
 # Unary definitions with no argument pattern
 
-In the [power example](../../../../agda-oxide/semantics/jit/runtime/README.md#fixed-parameters)
+In the [power example](../../../../agda-oxide/jit/runtime/README.md#fixed-parameters)
 replace the final clause with each of the following definitions in turn.
 
 ```agda

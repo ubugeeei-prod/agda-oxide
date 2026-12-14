@@ -17,14 +17,14 @@ Charge n − 1 iterations plus all nested work. The portable evaluator,
 Cranelift JIT and object emitter use the same lowering. No extra
 runtime stack or table grows with n.
 
-[Rolling](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves the model's
+[Rolling](../../agda-oxide/jit/runtime/nat_jit.agda) proves the model's
 agreement with the recurrence, successful cost and exhaustion behavior
 for traces without inner calls. Agda 2.8 and all four Ag2O modes
 checked 322 definitions. They rejected each of four mutations that
 read the wrong seed, forced an unused seed, kept the wrong register or
 charged exhaustion unconditionally. Machine code is tested separately.
 
-[Tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) check asymmetric weights,
+[Tests](../../agda-oxide/jit/runtime/nat_jit_test.ml) check asymmetric weights,
 aliases, fixed arguments, budget boundaries and inactive seeds.
 [CLI tests](../../agda-oxide/bin/agx_test.ml) include overflow and
 C calls after failure. [Measurements](../bench/history/2026_12_14_second_order/README.md)

@@ -5,7 +5,7 @@ consume the erased IR of the JavaScript and Wasm backend.
 [Decision 1341](1341_compile_agda_to_javascript_and_wasm.md) confirmed the
 properties native code needs, and `Erase.lift` now makes every function
 first-order. This record fixes how the
-[unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml) moves from checked HIR to
+[unary compiler](../../agda-oxide/jit/runtime/nat_jit.ml) moves from checked HIR to
 that IR without losing a schedule or changing a published object by
 accident.
 
@@ -92,8 +92,8 @@ plan.
 
 ## Stages 1 and 2 as implemented
 
-[`Nat_erased`](../../agda-oxide/semantics/jit/runtime/nat_erased.ml) lowers `Erase.lift`ed
-programs to the plan. [`Nat_jit`](../../agda-oxide/semantics/jit/runtime/nat_jit.mli) gained
+[`Nat_erased`](../../agda-oxide/jit/runtime/nat_erased.ml) lowers `Erase.lift`ed
+programs to the plan. [`Nat_jit`](../../agda-oxide/jit/runtime/nat_jit.mli) gained
 one additive hook: it publishes the plan type as `Nat_jit.Plan` and takes
 an optional `?front_end` in `prepare`, `object_code`, `dump` and
 `uses_arena`. Without it every operation reads checked HIR, so existing
@@ -129,7 +129,7 @@ Choices made while porting:
   differs, and an entry still returns a natural or a Boolean.
 
 The harness wraps `Nat_jit` in
-[the backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) and every
+[the backend tests](../../agda-oxide/jit/runtime/nat_jit_test.ml) and every
 `--nat` command in [the command tests](../../agda-oxide/bin/agx_test.ml).
 Each prepared program also goes through the erased front end. Where both
 accept, every call and batch, in both evaluators, and every `run` must
@@ -268,6 +268,6 @@ first is two words.
 - Resolved: `If` now carries `written`, the selector's argument positions of
   the condition and the two branches. The erased front end evaluates them in
   that order, so where several fail it reports the same first failure as the
-  HIR front end. [The native tests](../../agda-oxide/semantics/jit/runtime/nat_erased_test.ml)
+  HIR front end. [The native tests](../../agda-oxide/jit/runtime/nat_erased_test.ml)
   pin every pair of overflow, step budget and arena exhaustion for selectors
   that take their true branch, their false branch or their condition last.

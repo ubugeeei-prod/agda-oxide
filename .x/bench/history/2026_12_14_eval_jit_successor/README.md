@@ -1,7 +1,7 @@
 # EvalJIT successor sharing on Woset
 
 [Decision 1292](../../../decisions/1292_eval_jit_successor.md) ·
-[Level planner](../../../../agda-oxide/semantics/jit/eval/rigid_level.mli) ·
+[Level planner](../../../../agda-oxide/jit/eval/rigid_level.mli) ·
 [Previous maximum experiment](../2026_12_14_eval_jit_reuse/README.md)
 
 ## What can be shared?

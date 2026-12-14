@@ -1,7 +1,7 @@
 # EvalJIT schedule pricing in retired instructions
 
 [Decision 1285](../../../decisions/1285_eval_jit_schedules.md) ·
-[Batch implementation](../../../../agda-oxide/semantics/jit/eval/README.md) ·
+[Batch implementation](../../../../agda-oxide/jit/eval/README.md) ·
 [Previous admission study](../2026_12_14_eval_jit_admission/README.md)
 
 Use one checker worker, OxCaml 5.4.0+ox and the same arm64 macOS

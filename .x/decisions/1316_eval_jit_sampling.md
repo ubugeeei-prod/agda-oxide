@@ -9,7 +9,7 @@ when deciding whether to pay for it.
 ## Estimate the effect of the active callees
 
 Keep one prior per body. Offer an optional
-[`Demand.Sampling`](../../agda-oxide/semantics/jit/eval/demand.mli)
+[`Demand.Sampling`](../../agda-oxide/jit/eval/demand.mli)
 review on the follow-up. Wait until demand at the prior prices would
 fit the operation budget and cover both marginal and common costs. Compare
 the interpreted parent on two isolated inputs with identical state. Run
@@ -53,7 +53,7 @@ same five bodies, and the unsampled control needed no probes. Keep
 the policy opt-in. A workload with a different first selection is
 needed to test how well the proportional rule generalizes.
 
-The [Agda model](../../agda-oxide/semantics/jit/eval/demand.agda)
+The [Agda model](../../agda-oxide/jit/eval/demand.agda)
 equates the margin test with individual removal, including ties, and
 bounds the width of a retained subsequence. Native tests also exercise
 the state transitions, exact carry arithmetic and resource limits.

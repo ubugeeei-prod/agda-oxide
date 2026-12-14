@@ -15,7 +15,7 @@ and the shared visit budget. At a known input only the selected result
 needs its host tag constructed. Tests cover colliding word payloads,
 overflow on an unselected arm, revision changes and eviction. The existing
 dependent tabulation lemma states the model-level selection property.
-[Agda model](../../agda-oxide/semantics/jit/runtime/jit.agda)
+[Agda model](../../agda-oxide/jit/runtime/runtime_jit.agda)
 
 On the measured mixed-result program, a fresh session, preparation and call
 fell from 4.78 µs to 0.111 µs. Retained calls returned an existing value

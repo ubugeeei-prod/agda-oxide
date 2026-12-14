@@ -109,7 +109,7 @@
   agx-aot.lower
   agx-aot.lower_entry
   agx-cranelift
-  agx-jit
+  agx-jit.runtime
   agx-source-cases.object_runner
   agx-source-cases.scalar_programs
   agx-semantics.scalar

@@ -33,7 +33,7 @@ identity or if the compiler changes allocation behavior.
 
 ## Keep selection out of evaluation
 
-[The mixed planner](../../agda-oxide/semantics/jit/eval/rigid_level.mli)
+[The mixed planner](../../agda-oxide/jit/eval/rigid_level.mli)
 counts successor uses in a dense slot array during the maximum scan.
 A maximum over the same slot twice and a successor have separate fees
 and binding types. Each callback receives the number of uses in one
@@ -52,7 +52,7 @@ previous budget in every measured case.
 
 ## Evidence and open questions
 
-The [Agda model](../../agda-oxide/semantics/jit/eval/rigid_level.agda)
+The [Agda model](../../agda-oxide/jit/eval/rigid_level.agda)
 checks the two-use observation for the bare-rigid fragment and counts
 saved allocations for additional uses. The native tests exercise
 selection, misses, identity and the real evaluator. The diagnostic

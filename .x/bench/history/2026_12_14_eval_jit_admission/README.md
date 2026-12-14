@@ -1,7 +1,7 @@
 # Pricing new evaluator operations
 
 [Decision](../../../decisions/1284_eval_jit_admission.md) ·
-[Library](../../../../agda-oxide/semantics/jit/eval/README.md)
+[Library](../../../../agda-oxide/jit/eval/README.md)
 
 Test the incremental cost of embedding an operation in an EvalJIT body
 that already qualifies for compilation. Compare accepting every applicable

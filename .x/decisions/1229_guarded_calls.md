@@ -16,7 +16,7 @@ host inputs. A skipped stage returns zero to a dead slot, with the
 header's entire remaining counter. No new edges or verifier rules are
 needed. Recursion from within another loop remains unsupported.
 
-The [Agda model](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves that bypassing
+The [Agda model](../../agda-oxide/jit/runtime/nat_jit.agda) proves that bypassing
 an inactive stage preserves fuel and an independent continuation.
 An active stage accounts for the available steps and its first failure
 stops execution. Agda 2.8.0 with double checking and four Ag2O modes

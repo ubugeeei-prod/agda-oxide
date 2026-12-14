@@ -23,7 +23,7 @@ main (N.suc n) = N._*_ n n
 ```
 
 The
-[JIT](https://github.com/ubugeeei-prod/agda-oxide/tree/main/agda-oxide/semantics/jit/runtime)
+[RuntimeJIT](https://github.com/ubugeeei-prod/agda-oxide/tree/main/agda-oxide/jit/runtime)
 compiles the function once for a batch. The
 [Cranelift AOT compiler](https://github.com/ubugeeei-prod/agda-oxide/tree/main/agda-oxide/aot)
 produces an executable you can reuse with new inputs. Run these commands locally with
@@ -47,13 +47,13 @@ closed Boolean or natural `main`, omit `--nat`.
 ## Recursion {#recursion}
 
 Both backends compile
-[direct Fibonacci](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/semantics/jit/runtime/README.md#two-preceding-answers)
+[direct Fibonacci](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/runtime/README.md#two-preceding-answers)
 by keeping the last two answers. Computing `fib 90` takes 89 steps. See also
-[tail recursion](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/semantics/jit/runtime/README.md#runtime-tail-calls)
+[tail recursion](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/runtime/README.md#runtime-tail-calls)
 and
-[primitive recursion for factorial](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/semantics/jit/runtime/README.md#primitive-recursion). A recursive helper can keep
-[a fixed base while the exponent decreases](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/semantics/jit/runtime/README.md#fixed-parameters). It can also
-[sum a progression such as 2, 5, 8, …](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/semantics/jit/runtime/README.md#advancing-parameters)
+[primitive recursion for factorial](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/runtime/README.md#primitive-recursion). A recursive helper can keep
+[a fixed base while the exponent decreases](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/runtime/README.md#fixed-parameters). It can also
+[sum a progression such as 2, 5, 8, …](https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/runtime/README.md#advancing-parameters)
 by increasing one argument by three while counting down another.
 
 Each input allows up to 4,096 recursive steps. If any input exceeds the limit, the program

@@ -1,15 +1,15 @@
 let describe, assert_eq = Test.(describe, assert_eq)
 
 let () =
-  describe "jit" @@ fun it ->
+  describe "runtime_jit" @@ fun it ->
   let corpus = lazy (Scalar_programs_test.generate ()) in
   it "should agree with every natural evaluator witness" (fun () ->
       let checked, cases, _ = Lazy.force corpus in
       assert_eq ~expected:10080 (List.length cases);
       List.iter
         (fun (case : Scalar_programs_test.case) ->
-          assert_eq ~expected:(Ok (Jit.Nat case.expected))
-            (Jit.run checked ~entry:case.entry))
+          assert_eq ~expected:(Ok (Runtime_jit.Nat case.expected))
+            (Runtime_jit.run checked ~entry:case.entry))
         cases);
   it "should agree with every Boolean evaluator witness" (fun () ->
       let checked, _, cases = Lazy.force corpus in
@@ -17,8 +17,8 @@ let () =
       List.iter
         (fun (case : Scalar_programs_test.case) ->
           assert_eq
-            ~expected:(Ok (Jit.Bool (case.expected = 1)))
-            (Jit.run checked ~entry:case.entry))
+            ~expected:(Ok (Runtime_jit.Bool (case.expected = 1)))
+            (Runtime_jit.run checked ~entry:case.entry))
         cases);
   let check body =
     let source =
@@ -58,9 +58,9 @@ main = value
         | Error d -> Test.fail d.message
         | Ok checked ->
             assert_eq ~expected:true (Check.Hir.rewriting_active checked);
-            Jit.run checked ~entry:(last checked)
+            Runtime_jit.run checked ~entry:(last checked)
       in
-      assert_eq ~expected:(Ok (Jit.Nat 1)) (run "f");
+      assert_eq ~expected:(Ok (Runtime_jit.Nat 1)) (run "f");
       assert_eq
         ~expected:
           (Error
@@ -80,16 +80,17 @@ sum (suc n) acc = sum n (acc + suc n)
       in
       let run main =
         let checked = check (body ^ "main : Nat\nmain = " ^ main ^ "\n") in
-        Jit.run checked ~entry:(last checked)
+        Runtime_jit.run checked ~entry:(last checked)
       in
-      assert_eq ~expected:(Ok (Jit.Nat 3)) (run "copy 3");
-      assert_eq ~expected:(Ok (Jit.Nat 24)) (run "sum (copy 5) (copy 9)");
+      assert_eq ~expected:(Ok (Runtime_jit.Nat 3)) (run "copy 3");
+      assert_eq ~expected:(Ok (Runtime_jit.Nat 24))
+        (run "sum (copy 5) (copy 9)");
       assert_eq ~expected:(Error Scalar.visit_limit) (run "copy 1000000"));
   it "should guard hidden branches and discarded natural intermediates"
     (fun () ->
       let run body =
         let checked = check body in
-        Jit.run checked ~entry:(last checked)
+        Runtime_jit.run checked ~entry:(last checked)
       in
       assert_eq
         ~expected:
@@ -124,23 +125,25 @@ main = select 0
           let checked = check source in
           let entry = last checked in
           let residual =
-            Result.get_ok (Jit.specialize checked ~entry ~argument:None)
+            Result.get_ok (Runtime_jit.specialize checked ~entry ~argument:None)
           in
           assert_eq
             ~expected:
-              (if no = yes then Jit.Constant (Bool no)
-               else Jit.Select { if_false = Bool no; if_true = Bool yes })
+              (if no = yes then Runtime_jit.Constant (Bool no)
+               else
+                 Runtime_jit.Select { if_false = Bool no; if_true = Bool yes })
             residual;
           let program =
-            Result.get_ok (Jit.prepare (Jit.session checked) ~entry)
+            Result.get_ok
+              (Runtime_jit.prepare (Runtime_jit.session checked) ~entry)
           in
           List.iter
             (fun input ->
-              let expected = Jit.Bool (if input then yes else no) in
-              assert_eq ~expected (Jit.call program input);
-              assert_eq ~expected (Jit.interpret residual input);
-              assert_eq ~expected:(Ok (Jit.Constant expected))
-                (Jit.specialize checked ~entry ~argument:(Some input)))
+              let expected = Runtime_jit.Bool (if input then yes else no) in
+              assert_eq ~expected (Runtime_jit.call program input);
+              assert_eq ~expected (Runtime_jit.interpret residual input);
+              assert_eq ~expected:(Ok (Runtime_jit.Constant expected))
+                (Runtime_jit.specialize checked ~entry ~argument:(Some input)))
             [ false; true ])
         [ (false, false); (false, true); (true, false); (true, true) ]);
   it "should specialize constant and varying natural results" (fun () ->
@@ -148,11 +151,11 @@ main = select 0
         (fun (body, expected) ->
           let checked = check ("main : Bool → Nat\n" ^ body) in
           assert_eq ~expected:(Ok expected)
-            (Jit.specialize checked ~entry:(last checked) ~argument:None))
+            (Runtime_jit.specialize checked ~entry:(last checked) ~argument:None))
         [
-          ("main _ = 42\n", Jit.Constant (Nat 42));
+          ("main _ = 42\n", Runtime_jit.Constant (Nat 42));
           ( "main false = 6 * 7\nmain true = 0\n",
-            Jit.Select { if_false = Nat 42; if_true = Nat 0 } );
+            Runtime_jit.Select { if_false = Nat 42; if_true = Nat 0 } );
         ]);
   let nat_aliases count =
     String.concat ""
@@ -169,18 +172,19 @@ main = select 0
             over _ = a127\n")
       in
       let entry = last checked - 1 in
-      let session = Jit.session checked in
-      let program = Result.get_ok (Jit.prepare session ~entry) in
+      let session = Runtime_jit.session checked in
+      let program = Result.get_ok (Runtime_jit.prepare session ~entry) in
       List.iter
         (fun b ->
-          assert_eq ~expected:(Jit.Nat 42) (Jit.call program b);
-          assert_eq ~expected:(Ok (Jit.Constant (Nat 42)))
-            (Jit.specialize checked ~entry ~argument:(Some b));
+          assert_eq ~expected:(Runtime_jit.Nat 42) (Runtime_jit.call program b);
+          assert_eq ~expected:(Ok (Runtime_jit.Constant (Nat 42)))
+            (Runtime_jit.specialize checked ~entry ~argument:(Some b));
           assert_eq ~expected:(Error Scalar.visit_limit)
-            (Jit.specialize checked ~entry:(entry + 1) ~argument:(Some b)))
+            (Runtime_jit.specialize checked ~entry:(entry + 1)
+               ~argument:(Some b)))
         [ false; true ];
       assert_eq ~expected:(Error Scalar.visit_limit)
-        (Jit.prepare session ~entry:(entry + 1)));
+        (Runtime_jit.prepare session ~entry:(entry + 1)));
   it
     "should report a late unsupported natural before charging its repeated cost"
     (fun () ->
@@ -193,7 +197,9 @@ main = select 0
         ~expected:
           (Error
              (Scalar.Unsupported_entry "expected a closed natural definition"))
-        (Jit.prepare (Jit.session checked) ~entry:(last checked)));
+        (Runtime_jit.prepare
+           (Runtime_jit.session checked)
+           ~entry:(last checked)));
   it "should charge a repeated natural operand before finishing either result"
     (fun () ->
       let branches name alias =
@@ -207,18 +213,19 @@ main = select 0
          ^ branches "over" 124)
       in
       let entry = last checked - 1 in
-      let session = Jit.session checked in
-      let code = Result.get_ok (Jit.prepare session ~entry) in
+      let session = Runtime_jit.session checked in
+      let code = Result.get_ok (Runtime_jit.prepare session ~entry) in
       List.iter
         (fun (b, n) ->
-          assert_eq ~expected:(Jit.Nat n) (Jit.call code b);
-          assert_eq ~expected:(Ok (Jit.Constant (Nat n)))
-            (Jit.specialize checked ~entry ~argument:(Some b));
+          assert_eq ~expected:(Runtime_jit.Nat n) (Runtime_jit.call code b);
+          assert_eq ~expected:(Ok (Runtime_jit.Constant (Nat n)))
+            (Runtime_jit.specialize checked ~entry ~argument:(Some b));
           assert_eq ~expected:(Error Scalar.visit_limit)
-            (Jit.specialize checked ~entry:(entry + 1) ~argument:(Some b)))
+            (Runtime_jit.specialize checked ~entry:(entry + 1)
+               ~argument:(Some b)))
         [ (false, 43); (true, 84) ];
       assert_eq ~expected:(Error Scalar.visit_limit)
-        (Jit.prepare session ~entry:(entry + 1)));
+        (Runtime_jit.prepare session ~entry:(entry + 1)));
   it "should use each referenced declaration in an indexed natural family"
     (fun () ->
       let checked =
@@ -235,8 +242,9 @@ main = select 0
            main true = (y + x) * y\n"
       in
       assert_eq
-        ~expected:(Ok (Jit.Select { if_false = Nat 4; if_true = Nat 63 }))
-        (Jit.specialize checked ~entry:(last checked) ~argument:None));
+        ~expected:
+          (Ok (Runtime_jit.Select { if_false = Nat 4; if_true = Nat 63 }))
+        (Runtime_jit.specialize checked ~entry:(last checked) ~argument:None));
   it "should check the operation on a reused natural in the unselected arm"
     (fun () ->
       let checked =
@@ -250,7 +258,8 @@ main = select 0
              max_int)
       in
       assert_eq ~expected:(Error Scalar.out_of_range)
-        (Jit.specialize checked ~entry:(last checked) ~argument:(Some false)));
+        (Runtime_jit.specialize checked ~entry:(last checked)
+           ~argument:(Some false)));
   it "should preserve the return type at each index across eviction and edits"
     (fun () ->
       let family = "F : Bool → Set\nF false = Nat\nF true = Bool\n" in
@@ -264,23 +273,28 @@ main = select 0
             (List.init 17 (fun i -> entry ("f" ^ string_of_int i) (number + i)))
       in
       let checked = check (source 42) in
-      let session = Jit.session checked in
+      let session = Runtime_jit.session checked in
       let id = last checked - 16 in
-      let first = Result.get_ok (Jit.prepare session ~entry:id) in
+      let first = Result.get_ok (Runtime_jit.prepare session ~entry:id) in
       Test.require
-        (Result.get_ok (Jit.prepare session ~entry:id) == first)
+        (Result.get_ok (Runtime_jit.prepare session ~entry:id) == first)
         "warm handle changed";
-      let other = Result.get_ok (Jit.prepare session ~entry:(id + 16)) in
+      let other =
+        Result.get_ok (Runtime_jit.prepare session ~entry:(id + 16))
+      in
       let revision = check (source 7) in
       let edited =
-        Result.get_ok (Jit.prepare (Jit.session revision) ~entry:id)
+        Result.get_ok
+          (Runtime_jit.prepare (Runtime_jit.session revision) ~entry:id)
       in
       Gc.full_major ();
-      Test.require (fst (Jit.origin first) == checked) "lost original HIR";
-      assert_eq ~expected:(Jit.Nat 42) (Jit.call first false);
-      assert_eq ~expected:(Jit.Nat 58) (Jit.call other false);
-      assert_eq ~expected:(Jit.Nat 7) (Jit.call edited false);
-      assert_eq ~expected:(Jit.Bool false) (Jit.call first true));
+      Test.require
+        (fst (Runtime_jit.origin first) == checked)
+        "lost original HIR";
+      assert_eq ~expected:(Runtime_jit.Nat 42) (Runtime_jit.call first false);
+      assert_eq ~expected:(Runtime_jit.Nat 58) (Runtime_jit.call other false);
+      assert_eq ~expected:(Runtime_jit.Nat 7) (Runtime_jit.call edited false);
+      assert_eq ~expected:(Runtime_jit.Bool false) (Runtime_jit.call first true));
   it "should distinguish equal word payloads at different result types"
     (fun () ->
       List.iter
@@ -298,20 +312,26 @@ main = select 0
           in
           let entry = last checked in
           assert_eq
-            ~expected:(Ok (Jit.Select { if_false = no; if_true = yes }))
-            (Jit.specialize checked ~entry ~argument:None);
+            ~expected:(Ok (Runtime_jit.Select { if_false = no; if_true = yes }))
+            (Runtime_jit.specialize checked ~entry ~argument:None);
           let program =
-            Result.get_ok (Jit.prepare (Jit.session checked) ~entry)
+            Result.get_ok
+              (Runtime_jit.prepare (Runtime_jit.session checked) ~entry)
           in
           List.iter
             (fun (b, expected) ->
-              assert_eq ~expected (Jit.call program b);
-              assert_eq ~expected:(Ok (Jit.Constant expected))
-                (Jit.specialize checked ~entry ~argument:(Some b)))
+              assert_eq ~expected (Runtime_jit.call program b);
+              assert_eq ~expected:(Ok (Runtime_jit.Constant expected))
+                (Runtime_jit.specialize checked ~entry ~argument:(Some b)))
             [ (false, no); (true, yes) ])
         [
-          ("Nat", "0", Jit.Nat 0, "Bool", "false", Jit.Bool false);
-          ("Bool", "true", Jit.Bool true, "Nat", "1", Jit.Nat 1);
+          ( "Nat",
+            "0",
+            Runtime_jit.Nat 0,
+            "Bool",
+            "false",
+            Runtime_jit.Bool false );
+          ("Bool", "true", Runtime_jit.Bool true, "Nat", "1", Runtime_jit.Nat 1);
         ]);
   it
     "should report overflow in the other indexed arm before publishing a result"
@@ -329,9 +349,9 @@ main = select 0
       in
       let entry = last checked in
       assert_eq ~expected:(Error Scalar.out_of_range)
-        (Jit.specialize checked ~entry ~argument:(Some false));
+        (Runtime_jit.specialize checked ~entry ~argument:(Some false));
       assert_eq ~expected:(Error Scalar.out_of_range)
-        (Jit.prepare (Jit.session checked) ~entry));
+        (Runtime_jit.prepare (Runtime_jit.session checked) ~entry));
   it "should refuse an unsupported unselected arm before specialization"
     (fun () ->
       let checked =
@@ -342,7 +362,8 @@ main = select 0
            main true = true\n"
       in
       match
-        Jit.specialize checked ~entry:(last checked) ~argument:(Some true)
+        Runtime_jit.specialize checked ~entry:(last checked)
+          ~argument:(Some true)
       with
       | Error (Scalar.Unsupported_entry _) -> ()
       | _ -> Test.fail "specialization concealed an unsupported arm")

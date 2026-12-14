@@ -1,6 +1,6 @@
 # Choose the reachable seed for a two-seed natural recurrence
 
-The [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml) used to require
+The [unary compiler](../../agda-oxide/jit/runtime/nat_jit.ml) used to require
 a step for `f (k + 2)` to use both `f k` and `f (k + 1)`. Computing
 both anyway could spend fuel on a helper or report overflow in a seed
 that the source never reaches.
@@ -28,7 +28,7 @@ directly when its destination is exactly the result register.
 
 ## Evidence and scope
 
-[Older, Recent and LiveIndex](../../agda-oxide/semantics/jit/runtime/nat_jit.agda)
+[Older, Recent and LiveIndex](../../agda-oxide/jit/runtime/nat_jit.agda)
 relate the schedules to their recursive specifications, including
 fuel, failure and the live index bounds. They model seeds and steps
 as abstract computations. They do not establish correctness of
@@ -39,7 +39,7 @@ Changing the older seed, advance or decrement, changing the recent
 seed or starting index, and weakening the live bound by one each
 broke a proof in a separate local copy.
 
-[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml),
+[Backend tests](../../agda-oxide/jit/runtime/nat_jit_test.ml),
 [command tests](../../agda-oxide/bin/agx_test.ml) and
 [measurements](../bench/history/2026_12_14_single_answer/README.md)
 exercise the implementation. General nested recursive case trees

@@ -1,6 +1,6 @@
 # Propagate a guarded use of one evaluator argument
 
-Keep [one version per observed slot plan](../../agda-oxide/semantics/jit/eval/README.md#observe-the-producer-of-one-argument)
+Keep [one version per observed slot plan](../../agda-oxide/jit/eval/README.md#observe-the-producer-of-one-argument)
 in the private EvalJIT experiment. This is the single-successor trial
 from [the execution study](1389_eval_jit_execution.md). It follows
 `dependent-jit-language-spec-v0.1.md` §§14.5–14.7 and 22. Version
@@ -32,7 +32,7 @@ bill alone was 938M instructions. Keep the installed checker unchanged
 and defer copy-and-patch. Would a producer with several dependent
 consumers expose more removable construction?
 
-The [safe Agda model](../../agda-oxide/semantics/jit/eval/eval_jit.agda)
+The [safe Agda model](../../agda-oxide/jit/eval/eval_jit.agda)
 assumes a faithful classification of pure producers and live consumers.
 It proves dispatch agreement in that model. Differential tests cover
 the implementation and its generated code, including blocker wakeup,

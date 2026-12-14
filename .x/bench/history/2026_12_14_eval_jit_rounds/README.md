@@ -1,7 +1,7 @@
 # A second EvalJIT publication on Woset
 
 [Decision 1311](../../../decisions/1311_eval_jit_follow_up.md) ·
-[Demand interface](../../../../agda-oxide/semantics/jit/eval/demand.mli) ·
+[Demand interface](../../../../agda-oxide/jit/eval/demand.mli) ·
 [First publication](../2026_12_14_eval_jit_demand/README.md)
 
 A second publication reduced allocation by **274,936,864 bytes** and

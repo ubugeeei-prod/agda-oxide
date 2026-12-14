@@ -109,9 +109,9 @@ These checks are separate from the medians above.
 
 ## Reproduce
 
-Use a disposable extraction of this revision. For the exact measured
+Use a disposable extraction of `5d50ca72`. For the exact measured
 tree extract `16b3ca3d` and overlay `agda-oxide/semantics/jit/eval`
-from this change. Set `UPSTREAM` to the absolute path of Cubical
+from `5d50ca72`. Set `UPSTREAM` to the absolute path of Cubical
 `f92da774dd687f717fd0db4e095768e1b73c7a8f`, `OPAM_SWITCH_PREFIX`
 to the pinned OxCaml switch, and `BENCH` to the absolute path of this
 directory in the checkout. The patch uses the macOS instruction counter

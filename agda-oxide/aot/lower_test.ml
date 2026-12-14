@@ -94,7 +94,8 @@ main = |}
           | Error diagnostic -> fail diagnostic.message
         in
         let entry = Check.Hir.global_count checked - 1 in
-        assert_eq ~expected:(Ok (Jit.Nat expected)) (Jit.run checked ~entry);
+        assert_eq ~expected:(Ok (Runtime_jit.Nat expected))
+          (Runtime_jit.run checked ~entry);
         let program = Result.get_ok (Lower.lower checked ~entry) in
         let bytes =
           Result.get_ok (Lower.object_code ~max_bytes:65536 program)
@@ -154,7 +155,7 @@ main = sum |}
           assert_eq ~expected:(Error expected)
             (outcome (Lower.lower checked ~entry));
           assert_eq ~expected:(Error expected)
-            (outcome (Jit.run checked ~entry)))
+            (outcome (Runtime_jit.run checked ~entry)))
         [
           ( alternates "0 1",
             Scalar.Unsupported_entry "recursive natural arguments must decrease"
@@ -201,9 +202,10 @@ main = cycle 0
         let body, _ = Cranelift.block entry ~parameters:0 in
         let check previous (case : Scalar_programs_test.case) =
           let actual =
-            match Jit.run checked ~entry:case.entry with
-            | Ok (Jit.Nat n) when kind = Scalar.Nat_result -> n
-            | Ok (Jit.Bool b) when kind = Scalar.Bool_result -> Bool.to_int b
+            match Runtime_jit.run checked ~entry:case.entry with
+            | Ok (Runtime_jit.Nat n) when kind = Scalar.Nat_result -> n
+            | Ok (Runtime_jit.Bool b) when kind = Scalar.Bool_result ->
+                Bool.to_int b
             | _ ->
                 Test.failf "JIT refused %s or returned the wrong type" case.name
           in

@@ -1,6 +1,6 @@
 (library
  (name eval_jit)
- (public_name agx-semantics.eval_jit)
+ (public_name agx-jit.eval)
  (modules
   eval_jit
   rules
@@ -18,12 +18,12 @@
 (library
  (name eval_jit_fixture_test)
  (modules eval_jit_fixture_test)
- (libraries agx-semantics.eval_jit agx-semantics.term agx-semantics.eval))
+ (libraries agx-jit.eval agx-semantics.term agx-semantics.eval))
 
 (executable
  (name generate_eval_test)
  (modules generate_eval_test)
- (libraries eval_jit_fixture_test agx-semantics.eval_jit))
+ (libraries eval_jit_fixture_test agx-jit.eval))
 
 (rule
  (target emitted_test.ml)
@@ -37,7 +37,7 @@
  (modules emitted_test compiled_test)
  (libraries
   eval_jit_fixture_test
-  agx-semantics.eval_jit
+  agx-jit.eval
   agx-semantics.term
   agx-semantics.eval
   agx-test))
@@ -47,7 +47,7 @@
  (modules eval_jit_test)
  (libraries
   eval_jit_fixture_test
-  agx-semantics.eval_jit
+  agx-jit.eval
   agx-semantics.term
   agx-semantics.eval
   agx-test))
@@ -55,46 +55,38 @@
 (test
  (name rules_test)
  (modules rules_test)
- (libraries agx-semantics.eval_jit agx-semantics.term agx-test))
+ (libraries agx-jit.eval agx-semantics.term agx-test))
 
 (test
  (name admission_test)
  (modules admission_test)
- (libraries agx-semantics.eval_jit agx-test))
+ (libraries agx-jit.eval agx-test))
 
 (test
  (name demand_test)
  (modules demand_test)
- (libraries agx-semantics.eval_jit agx-test))
+ (libraries agx-jit.eval agx-test))
 
 (test
  (name score_test)
  (modules score_test)
- (libraries agx-semantics.eval_jit agx-test))
+ (libraries agx-jit.eval agx-test))
 
 (test
  (name schedule_test)
  (modules schedule_test)
- (libraries
-  agx-semantics.eval_jit
-  agx-semantics.term
-  agx-semantics.eval
-  agx-test))
+ (libraries agx-jit.eval agx-semantics.term agx-semantics.eval agx-test))
 
 (test
  (name rigid_maximum_test)
  (modules rigid_maximum_test)
- (libraries
-  agx-semantics.eval_jit
-  agx-semantics.term
-  agx-semantics.eval
-  agx-test))
+ (libraries agx-jit.eval agx-semantics.term agx-semantics.eval agx-test))
 
 (test
  (name rigid_level_test)
  (modules rigid_level_test)
  (libraries
-  agx-semantics.eval_jit
+  agx-jit.eval
   agx-semantics.term
   agx-semantics.eval
   agx-semantics.unify

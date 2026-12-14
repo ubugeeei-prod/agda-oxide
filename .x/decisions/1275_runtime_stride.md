@@ -19,7 +19,7 @@ on the update.
 
 Use the same checked terminal product and sum as for a constant. Keep
 a zero operand distinct from an absent update. The
-[RuntimeStride proof](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) covers either
+[RuntimeStride proof](../../agda-oxide/jit/runtime/nat_jit.agda) covers either
 order, zero strides, the two setup guards, and the bound on every live
 product. The [mixed model](1269_mixed_strides.md) reconstructs independent
 slots, including shared strides. These models assume the admitted slot

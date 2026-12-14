@@ -43,7 +43,7 @@ answer and seeds use a single state word.
 
 ## Evidence
 
-[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) cover a pair
+[Backend tests](../../agda-oxide/jit/runtime/nat_jit_test.ml) cover a pair
 accumulator matched in the clause, a nested record with a Boolean word
 rebuilt on every iteration and a fixed record parameter in a primitive
 recursion, in both evaluators. Tail loops return records from two base

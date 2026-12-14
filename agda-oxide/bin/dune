@@ -23,9 +23,9 @@
   agx-erase
   agx-js.emit
   agx-wasm.emit
-  agx-jit
-  agx-jit.natural
-  agx-jit.erased
+  agx-jit.runtime
+  agx-jit.runtime.natural
+  agx-jit.runtime.erased
   agx-semantics.scalar
   agx-aot.clif_dump
   agx-fmt

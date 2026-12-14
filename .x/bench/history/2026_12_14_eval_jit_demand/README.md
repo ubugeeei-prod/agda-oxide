@@ -1,7 +1,7 @@
 # EvalJIT demand observed on Woset
 
 [Decision 1304](../../../decisions/1304_eval_jit_demand.md) ·
-[Demand interface](../../../../agda-oxide/semantics/jit/eval/demand.mli) ·
+[Demand interface](../../../../agda-oxide/jit/eval/demand.mli) ·
 [Previous batch measurements](../2026_12_14_eval_jit_batch/README.md)
 
 **Question.** Can the checker avoid compiling on a short check and
@@ -225,9 +225,9 @@ selection counts. These are executable checks on a bounded prefix
 using a private TrustedEval configuration. They establish neither
 whole-module success nor CertificateEval.
 
-The [Agda model](../../../../agda-oxide/semantics/jit/eval/demand.agda)
+The [Agda model](../../../../agda-oxide/jit/eval/demand.agda)
 proves the whole-window minimum and aggregation bounds. The
-[implementation tests](../../../../agda-oxide/semantics/jit/eval/demand_test.ml)
+[implementation tests](../../../../agda-oxide/jit/eval/demand_test.ml)
 replay all 6,561 streams of eight hits on two priced slots and one
 unpriced slot, and cover retained state, rounding and numeric limits.
 

@@ -1,7 +1,7 @@
 # EvalJIT input guards on Woset level maxima
 
 [Decision 1289](../../../decisions/1289_eval_jit_reuse.md) ·
-[Planner](../../../../agda-oxide/semantics/jit/eval/rigid_maximum.mli) ·
+[Planner](../../../../agda-oxide/jit/eval/rigid_maximum.mli) ·
 [Schedule pricing](../2026_12_14_eval_jit_schedules/README.md)
 
 The two most frequent maximum operations use the same live input pair.

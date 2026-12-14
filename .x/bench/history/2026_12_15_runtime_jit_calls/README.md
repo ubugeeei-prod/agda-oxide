@@ -2,7 +2,7 @@
 
 The [driver patch](compare.patch) extends the [unary workload](../2026_12_14_unary_jit/README.md)
 in a disposable archive of `9ce658e9`. It measures
-[RuntimeJIT](../../../../agda-oxide/semantics/jit/runtime/README.md)
+[RuntimeJIT](../../../../agda-oxide/jit/runtime/README.md)
 on macOS arm64, OxCaml 5.4.0+ox release and Cranelift 0.134.0.
 Both backends start from the same checked snapshot through
 `Nat_erased.front_end`. Checking, imports, CLI startup and printing

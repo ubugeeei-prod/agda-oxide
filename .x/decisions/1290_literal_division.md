@@ -1,6 +1,6 @@
 # Divide by a literal in natural functions
 
-The [unary compiler](../../agda-oxide/semantics/jit/runtime/nat_jit.ml) refused every call
+The [unary compiler](../../agda-oxide/jit/runtime/nat_jit.ml) refused every call
 to `div-helper` and `mod-helper`, the `NATDIVSUCAUX` and `NATMODSUCAUX`
 builtins from `Agda.Builtin.Nat`. A copy of their clauses without the
 pragma compiled as a tail loop. That loop takes one step per unit of
@@ -41,7 +41,7 @@ literal. Any other divisor is refused before code generation.
 
 ## Evidence and scope
 
-[Division](../../agda-oxide/semantics/jit/runtime/nat_jit.agda) proves all four rows
+[Division](../../agda-oxide/jit/runtime/nat_jit.agda) proves all four rows
 against the builtin clauses, and that the quotient never exceeds its
 dividend. It assumes that the machine returns a Euclidean quotient and
 remainder for a positive divisor. It does not verify instruction
@@ -53,7 +53,7 @@ successor of the quotient, returning k instead of k + n, giving the
 remainder form a nonzero accumulator, adding one to the quotient bound
 and dividing n ∸ j instead of its predecessor.
 
-[Backend tests](../../agda-oxide/semantics/jit/runtime/nat_jit_test.ml) compare 201 inputs
+[Backend tests](../../agda-oxide/jit/runtime/nat_jit_test.ml) compare 201 inputs
 of fourteen calls against a direct transcription of the clauses, in both
 the portable evaluator and native code. They also cover overflow on the
 selected arm, the largest literal divisor and a fold dividing by a fixed

@@ -106,7 +106,7 @@
   agx-dev.measure
   agx-dev.solve
   agx-bench
-  agx-jit
+  agx-jit.runtime
   agx-semantics.check
   agx-semantics.core
   agx-semantics.elab

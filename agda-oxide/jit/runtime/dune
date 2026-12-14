@@ -1,17 +1,17 @@
 (library
- (name jit)
- (public_name agx-jit)
- (modules jit nonempty)
+ (name runtime_jit)
+ (public_name agx-jit.runtime)
+ (modules runtime_jit nonempty)
  (modes native)
  (libraries agx-semantics.scalar agx-semantics.check agx-semantics.core)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (test
- (name jit_test)
- (modules jit_test)
+ (name runtime_jit_test)
+ (modules runtime_jit_test)
  (libraries
-  agx-jit
+  agx-jit.runtime
   agx-source-cases.scalar_programs
   agx-semantics.scalar
   agx-semantics.check
@@ -20,20 +20,16 @@
 
 (install
  (section lib)
- (files jit.agda nonempty.agda nat_jit.agda nat_erased.agda))
-
-(install
- (section share)
- (files ../../../../LICENSE))
+ (files runtime_jit.agda nonempty.agda nat_jit.agda nat_erased.agda))
 
 (test
  (name nonempty_test)
  (modules nonempty_test)
- (libraries agx-jit agx-semantics.check agx-text-source agx-test))
+ (libraries agx-jit.runtime agx-semantics.check agx-text-source agx-test))
 
 (library
  (name nat_jit)
- (public_name agx-jit.natural)
+ (public_name agx-jit.runtime.natural)
  (modules nat_jit)
  (modes native)
  (libraries
@@ -46,11 +42,11 @@
 
 (library
  (name nat_erased)
- (public_name agx-jit.erased)
+ (public_name agx-jit.runtime.erased)
  (modules nat_erased)
  (modes native)
  (libraries
-  agx-jit.natural
+  agx-jit.runtime.natural
   agx-erase
   agx-semantics.scalar
   agx-semantics.check)
@@ -61,8 +57,8 @@
  (name nat_erased_test)
  (modules nat_erased_test)
  (libraries
-  agx-jit.erased
-  agx-jit.natural
+  agx-jit.runtime.erased
+  agx-jit.runtime.natural
   agx-semantics.scalar
   agx-semantics.check
   agx-text-source
@@ -72,8 +68,8 @@
  (name nat_jit_test)
  (modules nat_jit_test)
  (libraries
-  agx-jit.erased
-  agx-jit.natural
+  agx-jit.runtime.erased
+  agx-jit.runtime.natural
   agx-semantics.scalar
   agx-semantics.check
   agx-text-source

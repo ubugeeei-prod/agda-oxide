@@ -9,7 +9,7 @@ operands. Whether the inputs alias is known only at evaluation time.
 
 Following *Demand-driven checking and JIT language specification v0.1*
 §§14.6–14.7 and [the attribution rule](1014_jit_attribution.md), keep
-this specialization in the [checker JIT](../../agda-oxide/semantics/jit/eval/README.md).
+this specialization in the [checker JIT](../../agda-oxide/jit/eval/README.md).
 Keep the recording hooks, native loader, workload identifiers and
 instruction prices in the experiment. The installed checker, its trust
 settings and compilation of user programs stay unchanged.
@@ -32,7 +32,7 @@ previous miss on the same pair. This preserves the exhaustion point.
 The [earlier result cache experiment](1268_eval_jit_paths.md) showed
 why replaying a previous fuel cost would be unsafe.
 
-The [Agda fragment](../../agda-oxide/semantics/jit/eval/rigid_maximum.agda)
+The [Agda fragment](../../agda-oxide/jit/eval/rigid_maximum.agda)
 proves the two-comparison model for equal bare identifiers, including
 repeated uses separated by a fuel change. The native tests exercise the
 actual evaluator and limits. The sampled differential experiment compares

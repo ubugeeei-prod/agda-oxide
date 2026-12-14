@@ -10,7 +10,7 @@ others with five and three.
 
 ## Decide before generating body code
 
-Use [Admission.select_bodies](../../agda-oxide/semantics/jit/eval/admission.mli)
+Use [Admission.select_bodies](../../agda-oxide/jit/eval/admission.mli)
 at preparation. Pass independent offers net of each body's marginal
 setup, a common fixed cost and an operation budget. Use the difference
 between two ways of running the same guarded plan. A plan already paid
@@ -55,9 +55,9 @@ as packed bits in this range and clamp the remaining capacity to
 the prefix width on recovery. Share two-word arithmetic with the
 schedule selector. No winning sum has to fit in a single machine word.
 
-The [specification](../../agda-oxide/semantics/jit/eval/admission.agda)
+The [specification](../../agda-oxide/jit/eval/admission.agda)
 proves the optimum of the natural number recurrence is feasible and
-bounds every feasible gain. The [score model](../../agda-oxide/semantics/jit/eval/score.agda)
+bounds every feasible gain. The [score model](../../agda-oxide/jit/eval/score.agda)
 proves carry normalization and lexicographic comparison for bounded low
 words. Native tests compare the implementation to all subsets for
 54,432 small input and budget combinations, then exercise machine

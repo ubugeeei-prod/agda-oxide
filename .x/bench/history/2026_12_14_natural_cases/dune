@@ -3,8 +3,8 @@
  (modules natural_cases)
  (modes native)
  (libraries
-  agx-jit.natural
-  agx-jit.erased
+  agx-jit.runtime.natural
+  agx-jit.runtime.erased
   agx-semantics.check
   agx-text-source))
 

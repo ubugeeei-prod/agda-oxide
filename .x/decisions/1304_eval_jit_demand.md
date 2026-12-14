@@ -8,7 +8,7 @@ unpriced on a longer one.
 
 ## Count guarded entries in a private worker
 
-Use [Demand](../../agda-oxide/semantics/jit/eval/demand.mli) when a
+Use [Demand](../../agda-oxide/jit/eval/demand.mli) when a
 guarded interpreter already exists for every candidate. Count a slot
 once for each real entry that passes the guard. Exclude calibration
 replays, differential checks and failed guards. A miss must have the
@@ -64,7 +64,7 @@ all plans and 1.28% against compiling all bodies. The latter reverses
 the paired result. Control variation exceeds the expected effect of
 inlining. No stable long-run win over immediate compilation is clear.
 
-The [Agda model](../../agda-oxide/semantics/jit/eval/demand.agda)
+The [Agda model](../../agda-oxide/jit/eval/demand.agda)
 proves bounds and maximality for the full-window count and the
 bound on merging two counters. Native tests cover short horizons,
 overflow, saturation of the observation limit, index boundaries and

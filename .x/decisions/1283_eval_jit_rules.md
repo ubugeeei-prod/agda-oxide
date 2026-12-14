@@ -1,6 +1,6 @@
 # Select solved evaluator operations during compilation
 
-Add [a compiler library](../../agda-oxide/semantics/jit/eval/README.md)
+Add [a compiler library](../../agda-oxide/jit/eval/README.md)
 that consumes the current solution of a full meta application. Keep
 discovery and registration outside the evaluator's repeated call path.
 The [previous experiment](1268_eval_jit_paths.md) attributed 63.73% of
@@ -48,7 +48,7 @@ instruction sequence leaves witnesses, invalidation and values local
 to each site. Keep the single-site emitter for embedding an operation
 inside a larger compiled path.
 
-The [Agda model](../../agda-oxide/semantics/jit/eval/eval_jit.agda)
+The [Agda model](../../agda-oxide/jit/eval/eval_jit.agda)
 proves that resolving a schedule against a site's operand table
 commutes with compiling its evaluation order. It assumes the table
 covers all referenced slots. The implementation builds both together.

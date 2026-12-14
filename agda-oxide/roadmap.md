@@ -35,14 +35,14 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Native compilation
 
-See [EvalJIT and RuntimeJIT](README.md#evaljit-and-runtimejit) for the
+See [EvalJIT and RuntimeJIT](jit/README.md) for the
 two consumers of generated code. Track their acceptance separately.
 
 #### EvalJIT
 
 - [x] Generate Boolean type selectors in the [checker](semantics/core/README.md#evaluator-modes)
   and check each proposed target against the current leaf.
-- [x] Compile and compare [solved applications](semantics/jit/eval/README.md)
+- [x] Compile and compare [solved applications](jit/eval/README.md)
   in private experiments. The installed checker has no dependency on this library.
 - [x] Measure [slot transitions](../.x/bench/history/2026_12_15_eval_jit_edges/README.md),
   repeated callees and discardable spine extensions with a separate visit bound.
@@ -56,7 +56,7 @@ two consumers of generated code. Track their acceptance separately.
 
 #### RuntimeJIT
 
-- [x] Execute [checked unary entries](semantics/jit/runtime/README.md#compiling-a-natural-function-at-runtime)
+- [x] Execute [checked unary entries](jit/runtime/README.md#compiling-a-natural-function-at-runtime)
   through a reusable native handle or the portable version of the same plan.
   The separate scalar path interprets Boolean residuals.
 - [x] Compare [retired instructions](../.x/bench/history/2026_12_15_runtime_jit_calls/README.md)
@@ -85,23 +85,23 @@ two consumers of generated code. Track their acceptance separately.
   executables. Inspect the host object computation with `ag2o dump clif --nat`.
 - [x] Specialize [decreasing recursive calls](../.x/decisions/1179_natural_descent.md)
   from a closed natural entry, including functions with leading accumulators.
-- [x] Compile [bounded tail calls and primitive recursion](semantics/jit/runtime/README.md#runtime-tail-calls)
-  over runtime natural inputs, including [fixed parameters](semantics/jit/runtime/README.md#fixed-parameters).
+- [x] Compile [bounded tail calls and primitive recursion](jit/runtime/README.md#runtime-tail-calls)
+  over runtime natural inputs, including [fixed parameters](jit/runtime/README.md#fixed-parameters).
   Both backends check overflow on the selected path and enforce a per-input step limit.
-- [x] Use [increasing and decreasing strides](semantics/jit/runtime/README.md#advancing-parameters) on non-tail calls
-  and [one or both preceding answers](semantics/jit/runtime/README.md#two-preceding-answers) with fixed parameters.
-- [x] Carry [Booleans](semantics/jit/runtime/README.md#booleans) as words through natural helpers,
+- [x] Use [increasing and decreasing strides](jit/runtime/README.md#advancing-parameters) on non-tail calls
+  and [one or both preceding answers](jit/runtime/README.md#two-preceding-answers) with fixed parameters.
+- [x] Carry [Booleans](jit/runtime/README.md#booleans) as words through natural helpers,
   splits and comparisons, including splits inside primitive recursion, and
   return them from `Nat → Bool` entries.
-- [x] Lower [enumerations](semantics/jit/runtime/README.md#enumerations) to odd words, the first
+- [x] Lower [enumerations](jit/runtime/README.md#enumerations) to odd words, the first
   slice of [inductive data](../.x/decisions/1338_native_inductive_data.md).
-- [x] Allocate [lists and other data](semantics/jit/runtime/README.md#lists-and-other-data) in a
+- [x] Allocate [lists and other data](jit/runtime/README.md#lists-and-other-data) in a
   bounded arena per input and walk them in tail loops.
 - [ ] Fold over list spines with an explicit stack, and print data results.
-- [x] Lower [small records](semantics/jit/runtime/README.md#small-records) in inlined helpers to
+- [x] Lower [small records](jit/runtime/README.md#small-records) in inlined helpers to
   tuples of words, including `Σ` and products, carry record arguments through
   loops and return records from tail loops and [one-seed folds](../.x/decisions/1377_record_folds.md).
-- [x] [Divide naturals](semantics/jit/runtime/README.md#division) through the checked
+- [x] [Divide naturals](jit/runtime/README.md#division) through the checked
   `div-helper` and `mod-helper` builtins in both natural backends.
 - [ ] Support general nested recursive case trees and other non-tail argument updates.
 - [ ] Lower general checked terms and case trees with justified erasure,

@@ -1,13 +1,16 @@
 # Keep both JIT implementations under semantics
 
-Place [EvalJIT](../../agda-oxide/semantics/jit/eval/README.md) and
-[RuntimeJIT](../../agda-oxide/semantics/jit/runtime/README.md) side by
+[Decision 1394](1394_jit_package.md) supersedes this layout and its
+public library names.
+
+Place [EvalJIT](../../agda-oxide/jit/eval/README.md) and
+[RuntimeJIT](../../agda-oxide/jit/runtime/README.md) side by
 side in `agda-oxide/semantics/jit/`. The directories identify the
 [consumer of each result](1390_jit_responsibilities.md). Move runtime
 sources, interfaces, tests and Agda specifications together. The ordinary
 evaluator stays in `semantics/core/` and object emission stays in `aot/`.
 
-Keep the [runtime package](../../agda-oxide/semantics/jit/runtime/dune)
+Keep the [runtime package](../../agda-oxide/jit/runtime/dune)
 independent. The CLI, AOT tests and benchmarks can continue using
 `agx-jit`, `agx-jit.natural` and `agx-jit.erased`. The natural sublibrary
 retains its Cranelift dependency. The checker and `agx-semantics.eval_jit`
