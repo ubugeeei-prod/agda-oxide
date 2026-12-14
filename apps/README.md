@@ -36,6 +36,9 @@ contents, and each lesson links to its neighbours by their headings.
 Each exercise starts with an error. The lesson explains what to change and
 the checker reports the result as the reader edits. Lesson links can be
 bookmarked, and edits survive switching lessons until the page is reloaded.
+Each lesson's prose is Markdown in
+[`tutorial/lessons/`](tutorial/lessons); the build renders it with the
+documentation's generator into the lesson's empty section of `index.html`.
 The browser test opens each exercise, observes the diagnostic, and checks
 the repaired source with the Wasm worker.
 

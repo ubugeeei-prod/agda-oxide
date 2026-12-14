@@ -45,6 +45,15 @@ pages can come from Markdown through a site generator written in Agda.
   words. It shows how a library change would alter the pages before the
   generator is promoted. Its native test runs it on a two-page fixture.
 
+- The tutorial's lesson prose is Markdown too, one file per lesson in
+  `apps/tutorial/lessons/`. `@ag2o/docs` exports `markdown_pages`;
+  the tutorial's build runs the same generator on the lessons and puts
+  each article into the lesson's empty `<section data-lesson>` in
+  `index.html`, which keeps the editor, the pager and the frame. The
+  lesson's `<h2>` gets `tabindex="-1"`, because the script focuses it, and
+  the headings lose their generated anchors, which the hand-written lessons
+  did not have.
+
 ## Alternatives
 
 - Committing the built page sources and checking them with a Dune `diff`
@@ -63,9 +72,13 @@ pages can come from Markdown through a site generator written in Agda.
   case folded they are byte-identical; a tokenizer that sorts attributes,
   decodes entities and keeps `<pre>` text exact also finds them equal. The
   assets are identical.
+- The tutorial's `dist/index.html`, built before and after moving its
+  prose to Markdown, is equal by the same two comparisons; its assets are
+  identical.
 - Compiling the generator takes about 3 s; generating the six pages takes
   about 1 s in the Vite build.
 
 ## Open questions
 
-- The tutorial's lesson prose is still HTML.
+- The playground's examples and the landing page are still written in
+  HTML and TypeScript.

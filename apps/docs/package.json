@@ -2,6 +2,9 @@
   "name": "@ag2o/docs",
   "private": true,
   "type": "module",
+  "exports": {
+    "./markdown_pages": "./markdown_pages.ts"
+  },
   "scripts": {
     "build": "vp build",
     "check": "vp check",

@@ -253,6 +253,9 @@ importers:
       '@ag2o/brand':
         specifier: workspace:*
         version: link:../brand
+      '@ag2o/docs':
+        specifier: workspace:*
+        version: link:../docs
       '@ag2o/playground':
         specifier: workspace:*
         version: link:../playground

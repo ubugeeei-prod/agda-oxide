@@ -5,10 +5,12 @@
   "scripts": {
     "build": "vp build",
     "check": "vp check",
-    "dev": "vp dev"
+    "dev": "vp dev",
+    "unit": "vp test run"
   },
   "dependencies": {
     "@ag2o/brand": "workspace:*",
+    "@ag2o/docs": "workspace:*",
     "@ag2o/playground": "workspace:*"
   }
 }
