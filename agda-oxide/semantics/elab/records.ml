@@ -488,7 +488,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                   transport_parameters.(index) <-
                     Core.Function_field { level; domain = field_term }
               | _ -> ())
-          | (Core.App _ | Core.Proj _)
+          | (Core.App _ | Core.Proj _ | Core.Pi _)
             when Array.length transport_parameters > 0
                  && not (Core.free_in 0 field_term) -> (
               match field_sorts.(count - index - 1) with

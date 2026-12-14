@@ -3400,6 +3400,55 @@ module _ {a b} (A : I → Set a) (B : (i : I) → A i → Set b)
       Source_cases.accepts ~bare:true ~options (source "(snd p)");
       Source_cases.rejects ~bare:true ~options (source "q") "!=<");
 
+  it "should project an independent function before a dependent record law"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source base =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical using (I; i0; primTransp)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+record Maps (A : Set) : Set where
+  field
+    run : A → A
+    law : (x : A) → run x ≡ x
+
+test : (A : I → Set) (s r : Maps (A i0)) →
+  Maps.run (primTransp (λ i → Maps (A i)) i0 r) ≡
+  primTransp (λ i → A i → A i) i0 (Maps.run %s)
+test A s r i = Maps.run (primTransp (λ j → Maps (A j)) i0 r)
+|}
+          base
+      in
+      Source_cases.accepts ~bare:true ~options (source "r");
+      Source_cases.rejects ~bare:true ~options (source "s") "!=");
+  it "should transport a named constant family with its original face and pair"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source rhs =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical using (I; primTransp)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; snd)
+
+constant : (A B : Set) → A → Set
+constant A B _ = B
+
+test : (A B : Set) (φ : I) (p q : Σ A (constant A B)) →
+  snd (primTransp (λ _ → Σ A (constant A B)) φ p) ≡
+  %s
+test A B φ p q _ = primTransp (λ _ → B) φ (snd p)
+|}
+          rhs
+      in
+      Source_cases.accepts ~bare:true ~options
+        (source "primTransp (λ _ → B) φ (snd p)");
+      Source_cases.rejects ~bare:true ~options
+        (source "primTransp (λ _ → B) φ (snd q)")
+        "!=";
+      Source_cases.rejects ~bare:true ~options (source "snd p") "!=");
   it "should project a transported function from a non-pattern no-eta record"
     (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in

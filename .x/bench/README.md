@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Currying](history/2026_12_15_curried_transport/README.md) Transport projections check 46 definitions in all four modes.
+
 [Pointed maps](history/2026_12_15_nested_point/README.md) Eight more agda-unimath modules check after preserving the nested carrier.
 
 [Pointwise monotonicity](history/2026_12_15_pointwise_law/README.md) added the Posets module to agda-categories, bringing its count to 460.

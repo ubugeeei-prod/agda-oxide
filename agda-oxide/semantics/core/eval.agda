@@ -3515,6 +3515,65 @@ module TransportFunction
       (trans (two-S cS (f (v (λ _ → T) φ cT u at0)))
         (cong f (two-T φ (inner (λ _ → T) φ cT at0) u)))
 
+  -- The first field of an eta record may be a function with a later
+  -- dependent law. Observing its action needs no equality of laws or
+  -- function extensionality, even when both argument and result vary.
+  module EtaField {r : Level} (A : Position → Set a) (B : Position → Set b)
+    (Law : (i : Position) → (A i → B i) → Set r)
+    (φ : Bool) (c : Side A φ) (d : Side B φ) where
+    record Package (i : Position) : Set (a ⊔ b ⊔ r) where
+      constructor pack
+      field
+        action : A i → B i
+        law : Law i action
+
+    moved : Package at0 → A at1 → B at1
+    moved p = pi-rule A (λ i _ → B i) φ c (λ _ → d) (Package.action p)
+
+    assemble : (p : Package at0) → Law at1 (moved p) → Package at1
+    assemble p proof = pack (moved p) proof
+
+    pointwise : ∀ p proof u →
+      Package.action (assemble p proof) u ≡
+      trB B φ d (Package.action p (v A φ c u at0))
+    pointwise p proof u = pi-arrow A B φ c d (Package.action p) u
+
+    independent : ∀ p q → (∀ x → Package.action p x ≡ Package.action q x) →
+      ∀ lp lq u → Package.action (assemble p lp) u ≡ Package.action (assemble q lq) u
+    independent p q same lp lq u =
+      trans (pointwise p lp u)
+        (trans (cong (trB B φ d) (same (v A φ c u at0)))
+               (reverse (pointwise q lq u)))
+
+  -- A named second family may unfold to a constant in its first field.
+  -- Retain the original extent and its side proof. The first filler
+  -- need only start propositionally at the first projection.
+  module NamedFamily (A : Position → Set a) (B : Position → Set b) where
+    open import Agda.Builtin.Sigma using (Σ; fst; snd)
+
+    Family : Set (a ⊔ lsuc b)
+    Family = (i : Position) → A i → Set b
+
+    constant : Family
+    constant i _ = B i
+
+    module Along (fill : (i : Position) → A i) (φ : Bool) where
+      line : Family → Position → Set b
+      line F i = F i (fill i)
+
+      dependent : ∀ F (p : Σ (A at0) (F at0)) →
+        fst p ≡ fill at0 → Side (line F) φ → line F at1
+      dependent F p start c =
+        trB (line F) φ c (subst (F at0) start (snd p))
+
+      omit : ∀ F (unfold : F ≡ constant) (p : Σ (A at0) (F at0))
+        (start : fst p ≡ fill at0) (c : Side B φ) →
+        subst (λ H → line H at1) unfold
+          (dependent F p start (subst (λ H → Side (line H) φ) (reverse unfold) c))
+        ≡ trB B φ c (subst (λ H → H at0 (fst p)) unfold (snd p))
+      omit .constant refl p start c =
+        cong (trB B φ c) (subst-constant (B at0) start (snd p))
+
 ----------------------------------------------------------------------
 -- primFaceForall: `∀ i. φ` over faces in disjunctive normal form, as
 -- Agda 2.8.0's primFaceForall' computes it (Primitive/Cubical.hs): keep

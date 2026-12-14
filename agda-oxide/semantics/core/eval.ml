@@ -989,6 +989,27 @@ let applied_record_family st family =
       | _ -> false)
   | _ -> false
 
+(* A named family may be partially applied. Only cross plain binders.
+   A split on the final argument needs its actual filler even if every
+   leaf has a closed body. *)
+let constant_family st id spine =
+  let rec ignores tree spine =
+    Term.tick st;
+    match (spine, tree) with
+    | [], Term.Bind (Term.Body body) -> not (Term.free_in 0 body)
+    | Term.EApp _ :: rest, Term.Bind subtree -> ignores subtree rest
+    | _ -> false
+  in
+  id >= 0 && id < st.Term.global_count && st.operand_capture = None
+  && (not (rewriting_active st))
+  &&
+  let global = st.globals.(id) in
+  match global.Term.definition with
+  | Term.Function { tree = Some tree; builtin = None; _ } when not global.sealed
+    ->
+      ignores tree spine
+  | _ -> false
+
 (* Select a generated eta field only while its source and both helpers
    are visible. The helper takes the same arguments as the producer. *)
 let pair_field st id spine field projection =
@@ -7056,6 +7077,9 @@ and project_transport_line st ~defer id spine family face base field projection
                 move
                   (instantiate st codomain unused)
                   (instantiate st body unused)
+            | Term.VDef (head, args) when constant_family st head args ->
+                let unused = Term.VDef (Term.erased, []) in
+                move (instantiate st codomain unused) (apply st arg unused)
             | _ -> dependent first a codomain arg)
         | domain -> move domain arg)
     | Term.VPi (_, _, closure), arg :: rest ->
