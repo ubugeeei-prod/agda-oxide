@@ -54,6 +54,15 @@ test.describe("phone editing", () => {
   const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = devices["Pixel 7"];
   test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });
 
+  test("stacks the inspector under the editor without a separator", async ({ page }) => {
+    await page.goto("playground/");
+    await expect(page.getByRole("status")).toHaveText("1 error");
+    await expect(page.getByRole("separator")).toHaveCount(0);
+    const editor = await page.locator("#editor").boundingBox();
+    const inspector = await page.locator("#inspector").boundingBox();
+    expect(inspector.y).toBeGreaterThanOrEqual(editor.y + editor.height);
+  });
+
   test("aligns the heading with the code on a phone", async ({ page }) => {
     await page.goto("playground/");
     await expect(page.getByRole("status")).toHaveText("1 error");
@@ -529,6 +538,66 @@ test("translates Agda input abbreviations while typing", async ({ page }) => {
   await editor.press("ControlOrMeta+Z");
   await expect(lines).toContainText("\\Gl");
   await expect(lines).not.toContainText("λ");
+});
+
+test("resizes the inspector by dragging and with the keyboard, and remembers it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1363, height: 936 });
+  await page.goto("playground/");
+  await expect(page.getByRole("status")).toHaveText("1 error");
+  const separator = page.getByRole("separator", { name: "Resize the inspector" });
+  const inspector = page.locator("#inspector");
+  const width = async () => Math.round((await inspector.boundingBox())?.width ?? 0);
+  const initial = await width();
+  await expect(separator).toHaveAttribute("aria-valuenow", String(initial));
+  await expect(separator).toHaveAttribute("aria-orientation", "vertical");
+
+  // Dragging left widens the inspector, and the editor lays out again.
+  const box = await separator.boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 120, y, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(width).toBe(initial + 120);
+  await expect(separator).toHaveAttribute("aria-valuenow", String(initial + 120));
+  await expect
+    .poll(async () => {
+      const [editor, monaco] = await Promise.all(
+        ["#editor", "#editor .monaco-editor"].map((selector) =>
+          page.locator(selector).first().boundingBox(),
+        ),
+      );
+      return Math.round(editor.width - monaco.width);
+    })
+    .toBe(0);
+  await expectHeadingAlignedWithCode(page);
+
+  // The keyboard moves it by steps, to either bound, and back to the default.
+  await separator.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(width).toBe(initial + 136);
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect.poll(width).toBe(initial + 72);
+  await page.keyboard.press("Home");
+  await expect.poll(width).toBe(Number(await separator.getAttribute("aria-valuemin")));
+  await page.keyboard.press("End");
+  await expect.poll(width).toBe(Number(await separator.getAttribute("aria-valuemax")));
+  await page.keyboard.press("Enter");
+  await expect.poll(width).toBe(initial);
+
+  // A chosen width survives a reload; a reset one returns to the default.
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText("1 error");
+  await expect.poll(width).toBe(initial + 32);
+  await expectHeadingAlignedWithCode(page);
+  await separator.dblclick();
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText("1 error");
+  await expect.poll(width).toBe(initial);
 });
 
 test("aligns the heading with the code on the desktop", async ({ page }) => {

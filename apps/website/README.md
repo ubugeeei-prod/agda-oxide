@@ -138,6 +138,15 @@ placed in the editor as text. Nothing is sent to a server.
 [Share link format](playground/src/share_link.ts) ·
 [Share link record](../../.x/decisions/1330_playground_share_links.md)
 
+A separator between the editor and the inspector sets the inspector's width.
+Drag it with any pointer, or focus it and use the arrow keys (Shift for larger
+steps), Home and End for the narrowest and widest, and Enter or a double-click
+to return to the default. The inspector stays between 220 and 720 pixels and
+leaves the editor at least 360. The width is kept in `localStorage` under
+`ag2o.playground.inspector-width.v1` and refitted to the window, and the editor
+lays out again as it changes. Below 820 pixels the inspector stacks under the
+editor and the separator is hidden. [The separator](playground/src/inspector_splitter.ts)
+
 The running head, the title, and the description start at the code's first
 column. The page measures where Monaco's gutter ends and sets that offset as
 `--code-inset`, again whenever the editor's layout changes, the window
@@ -175,6 +184,8 @@ The TypeScript entrypoint `playground/src/main.ts` composes the page.
 - `playground/src/status_readout.ts` and `playground/src/diagnostics_view.ts` render the check
   state. The readout shows the time from a request to its reply as measured by
   the page. Selecting a diagnostic moves the editor to its range.
+- `playground/src/inspector_splitter.ts` resizes the inspector.
+  [Unit tests](playground/src/inspector_splitter_test.ts)
 - `playground/src/share_link.ts` encodes and reads share links.
   [Unit tests](playground/src/share_link_test.ts)
 - `playground/src/example_catalog.ts` orders and numbers the curated modules from their

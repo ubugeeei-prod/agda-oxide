@@ -143,8 +143,16 @@
           </div>
           <div id="editor"></div>
         </section>
-        <div id="splitter" aria-hidden="true"></div>
-        <section class="inspector" aria-label="Code inspector">
+        <div
+          id="splitter"
+          role="separator"
+          tabindex="0"
+          aria-orientation="vertical"
+          aria-controls="inspector"
+          aria-label="Resize the inspector"
+          title="Drag, or use the arrow keys, to resize. Enter or double-click resets."
+        ></div>
+        <section id="inspector" class="inspector" aria-label="Code inspector">
           <div class="inspector-tabs" role="tablist" aria-label="Inspector panels">
             <button
               type="button"

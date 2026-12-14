@@ -7,6 +7,7 @@ import { examples, initial, type Example } from "./examples";
 import { connectExamplesMenu } from "./examples_menu";
 import { renderInputReference } from "./input_method_view";
 import { connectInspectorTabs } from "./inspector_tabs";
+import { connectInspectorSplitter } from "./inspector_splitter";
 import { createOutline } from "./outline_view";
 import { encodeShareFragment, readShareFragment, type ShareReading } from "./share_link";
 import { createStatusReadout } from "./status_readout";
@@ -183,6 +184,15 @@ function placeReadout() {
 }
 placeReadout();
 narrow.addEventListener("change", placeReadout);
+// The editor follows the inspector's width through its automatic layout, and
+// the heading follows the editor.
+connectInspectorSplitter({
+  page: document.body,
+  splitter: element("#splitter"),
+  inspector: element("#inspector"),
+  workspace: element(".workspace"),
+  narrow,
+});
 
 // The worker and its Wasm assets sit beside the playground page.
 const workerUrl = new URL("backend/worker.js", document.baseURI);

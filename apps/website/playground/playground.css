@@ -143,6 +143,14 @@
   padding-inline-start: var(--code-inset, var(--page-inset));
 }
 
+/* The separator between the editor and the inspector. The handoff draws it;
+   while it is dragged, text does not select and the cursor stays. */
+
+.playground-page.resizing-inspector {
+  cursor: col-resize;
+  user-select: none;
+}
+
 /* Sharing: a quiet button beside the examples menu, and a notice under the
    description that never covers the editor. */
 
