@@ -74,11 +74,14 @@ than five minutes of CPU with both builds and did not finish.
 The changed module is `Cubical.Data.IterativeSets.Sum`. The baseline
 exhausted the budget after 133.5 G instructions. The candidate stopped
 after 33.1 G with `56:19: typing: unsolved metavariable: this implicit
-argument cannot be inferred` at `E .fst = El⁰ x ⊎ El⁰ y`. With equal
-spines and no assignment, the skipped image comparison still decided an
-outcome. In the baseline it led on to an ordinary conversion that
-determined the implicit level argument. The images therefore carry
-information that the retained spines did not determine, so the
-congruence argument does not hold for the implementation. The change was
-withdrawn. Over the 48 checked modules the candidate retired 0.78% fewer
-instructions.
+argument cannot be inferred` at `E .fst = El⁰ x ⊎ El⁰ y`. With budgets
+of 300,000,000 and 1,000,000,000 steps, the baseline reports the same
+diagnostic after 195,195,998,423 and 195,196,771,550 instructions. The
+candidate reaches the existing failure sooner, and the outcome is the
+same.
+
+A debug baseline then printed every lossy comparison whose spines fitted
+without an assignment but whose images did not fit. It printed nothing
+for the 29 modules above, apart from `IterativeSets.Pi`, or for
+`GroupPath` at the default budget. Over the 48 checked modules the
+candidate retired 0.78% fewer instructions.
