@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Termination mentions](history/2026_12_14_termination_members/README.md) collect only group members. Cubical.Algebra.AbGroup.Base retired 6.46% fewer instructions.
+
 [Division by a literal](history/2026_12_14_literal_division/README.md) lets JIT and AOT natural functions call the checked division helpers. A linked run over 2,048 inputs retired 92.5% fewer instructions than tail loops copying their clauses.
 
 [Sub-second baseline](history/2026_12_14_sub_second_baseline/README.md) measured 7.8–11.6 s for single Cubical roots and an exhausted budget for 810 modules. One module retires 44 G of a 57 G closure.

@@ -381,6 +381,29 @@ let[@zero_alloc strict] rec group_member (id : int) (functions @ local) =
   | [] -> false
   | (other, _, _, _) :: rest -> other = id || group_member id rest
 
+(* The members of the group that [term] mentions, added to [found] once
+   each. An instantiated clause can be far larger than the clause, and
+   the walk should not allocate for every other definition it meets. *)
+let mentioned_members (functions @ local) found term =
+  let rec go found = function
+    | Core.Def id ->
+        if group_member id functions && not (List.mem id found) then id :: found
+        else found
+    | Core.Var _ | Core.Con _ | Core.Meta _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+        found
+    | Core.Lam (_, body)
+    | Core.Proj (body, _, _)
+    | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body)
+      ->
+        go found body
+    | Core.Pi (_, domain, body) -> go (go found domain) body
+    | Core.App (fn, argument) -> go (go found fn) argument
+  in
+  go found term [@nontail]
+
 (* Only a group reference or a metavariable can expose a recursive call.
    Scan applications from the last argument to the head, so a long chain of
    applications stays in tail position. *)
@@ -604,7 +627,10 @@ let check e group =
      that search found is the term it found, not the solution's value,
      which has already unfolded it. *)
   let rec clause_mentions fuel count found term =
-    let found = mentioned found (Core.instantiate_solved core count term) in
+    let found =
+      mentioned_members functions found
+        (Core.instantiate_solved core count term)
+    in
     let rec metas found = function
       | Core.Meta meta when fuel > 0 -> (
           match Session.Ids.find_opt e.session.instance_terms meta with
@@ -642,7 +668,10 @@ let check e group =
         let successors = Hashtbl.create 8 in
         List.iter
           (fun (id, _, _, tree) ->
-            let found = ref (mentioned [] (Core.global core id).Core.type_) in
+            let found =
+              ref
+                (mentioned_members functions [] (Core.global core id).Core.type_)
+            in
             let rec visit count = function
               | Core.Bind rest -> visit (count + 1) rest
               | Core.Bound (term, rest) ->
