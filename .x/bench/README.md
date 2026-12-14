@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Predicate universe inference](history/2026_12_15_codomain_levels/README.md) adds three agda-unimath checks.
+
 [Checking bicategories](history/2026_12_15_bicategory/README.md) brings agda-categories to 464 checks.
 
 [Reflected pattern lambdas](history/2026_12_15_reflected_clauses/README.md) checks ByEq and compares the ring control.

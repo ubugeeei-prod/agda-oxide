@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/initial-segments-natural-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/category-of-connected-set-bundles-circle.lagda.md
+.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/connected-set-bundles-circle.lagda.md
