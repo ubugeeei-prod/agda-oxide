@@ -117,13 +117,21 @@ export function mount(root: Element, component: unknown, names: Names): void {
 
   // Payloads by event name.
   const payload = (name: string, e: Event): unknown =>
-    name === "input" ? (e.target as HTMLInputElement).value : name === "keydown" ? (e as KeyboardEvent).key : undefined;
+    name === "input"
+      ? (e.target as HTMLInputElement).value
+      : name === "keydown"
+        ? (e as KeyboardEvent).key
+        : undefined;
 
   const listen = (name: string) => {
     if (listening.has(name)) return;
     listening.add(name);
     root.addEventListener(name, (e) => {
-      for (let node = e.target as Node | null; node && node !== root.parentNode; node = node.parentNode) {
+      for (
+        let node = e.target as Node | null;
+        node && node !== root.parentNode;
+        node = node.parentNode
+      ) {
         const handler = handlers.get(node)?.get(name);
         if (handler) {
           act(handler(payload(name, e)));
@@ -138,10 +146,13 @@ export function mount(root: Element, component: unknown, names: Names): void {
     for (const prop of consItems(props)) {
       const p = prop as Data;
       const attribute = names.attribute(undefined, undefined, last(p, 2));
-      bind((v) => {
-        if (v === false || v === null || v === undefined) el.removeAttribute(attribute);
-        else el.setAttribute(attribute, v === true ? "" : String(v));
-      }, last(p, 1));
+      bind(
+        (v) => {
+          if (v === false || v === null || v === undefined) el.removeAttribute(attribute);
+          else el.setAttribute(attribute, v === true ? "" : String(v));
+        },
+        last(p, 1),
+      );
     }
     const own = new Map<string, (payload: unknown) => unknown>();
     for (const handler of items(list)) {
