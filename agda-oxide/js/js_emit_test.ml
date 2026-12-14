@@ -134,6 +134,31 @@ let compile checked ~module_name =
 
 let driver =
   {|import * as fs from "node:fs";
+const $strings = (exports) => ({
+  length: (s) => s.length,
+  charCodeAt: (s, i) => s.charCodeAt(i),
+  concat: (a, b) => a + b,
+  substring: (s, start, end) => s.substring(start, end),
+  equals: (a, b) => a === b,
+  fromCharCodeArray: (array, start, end) => {
+    let s = "";
+    for (let i = start; i < end; i++) s += String.fromCharCode(exports().__unit_at(array, i));
+    return s;
+  },
+});
+// The string builtins where the engine has them, else their polyfill.
+const $load = async (bytes) => {
+  let instance;
+  const module = await WebAssembly.compile(bytes, { builtins: ["js-string"], importedStringConstants: "'" });
+  const imported = {}, constants = {};
+  for (const { module: from, name } of WebAssembly.Module.imports(module)) {
+    if (from === "wasm:js-string") imported[from] = $strings(() => instance.exports);
+    if (from === "'") constants[name] = name;
+  }
+  if (Object.keys(constants).length > 0) imported["'"] = constants;
+  instance = await WebAssembly.instantiate(module, imported);
+  return instance;
+};
 const equal = (a, b) => {
   if (typeof a !== typeof b) return false;
   if (typeof a === "number") return Object.is(a, b);
@@ -156,8 +181,7 @@ for (const file of process.argv.slice(2)) {
     const wasm = file.replace(/\.mjs$/, suffix);
     if (!fs.existsSync(wasm)) continue;
     const records = JSON.parse(fs.readFileSync(wasm + ".json", "utf8"));
-    const options = { builtins: ["js-string"], importedStringConstants: "'" };
-    const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasm), {}, options);
+    const instance = await $load(fs.readFileSync(wasm));
     const x = instance.exports;
     const decode = (v) => {
       switch (x.__kind(v)) {

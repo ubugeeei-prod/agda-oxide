@@ -35,15 +35,15 @@ const $strings = (exports) => ({
 export async function instantiate(bytes) {
   let instance;
   const exports = () => instance.exports;
-  const base = imports(exports);
-  try {
-    ({ instance } = await WebAssembly.instantiate(bytes, base, { builtins: ["js-string"], importedStringConstants: "'" }));
-  } catch (error) {
-    if (!(error instanceof WebAssembly.LinkError)) throw error;
-    const module = await WebAssembly.compile(bytes);
-    const constants = {};
-    for (const { module: from, name } of WebAssembly.Module.imports(module)) if (from === "'") constants[name] = name;
-    instance = await WebAssembly.instantiate(module, { ...base, "wasm:js-string": $strings(exports), "'": constants });
+  const module = await WebAssembly.compile(bytes, { builtins: ["js-string"], importedStringConstants: "'" });
+  // An engine that applied the builtins no longer lists their imports.
+  const imported = { ...imports(exports) };
+  const constants = {};
+  for (const { module: from, name } of WebAssembly.Module.imports(module)) {
+    if (from === "wasm:js-string") imported[from] = $strings(exports);
+    if (from === "'") constants[name] = name;
   }
+  if (Object.keys(constants).length > 0) imported["'"] = constants;
+  instance = await WebAssembly.instantiate(module, imported);
   return instance.exports;
 }

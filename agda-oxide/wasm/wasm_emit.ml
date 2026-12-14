@@ -1903,8 +1903,10 @@ let foreign_value m f b ~key binding =
   else closure_of b ~slot:(partial 0) ~count:0 ignore
 
 (* Instantiate with the [wasm:js-string] builtins, or, on an engine without
-   them, with the same functions and string constants as ordinary imports,
-   which the builtins proposal defines as their polyfill. *)
+   them (such as Node 22), with the same functions and string constants as
+   ordinary imports, which the builtins proposal defines as their polyfill.
+   An engine that applies the builtins omits their imports from
+   [WebAssembly.Module.imports]. *)
 let instantiate =
   {|const $strings = (exports) => ({
   length: (s) => s.length,
@@ -1921,16 +1923,16 @@ let instantiate =
 export async function instantiate(bytes) {
   let instance;
   const exports = () => instance.exports;
-  const base = imports(exports);
-  try {
-    ({ instance } = await WebAssembly.instantiate(bytes, base, { builtins: ["js-string"], importedStringConstants: "'" }));
-  } catch (error) {
-    if (!(error instanceof WebAssembly.LinkError)) throw error;
-    const module = await WebAssembly.compile(bytes);
-    const constants = {};
-    for (const { module: from, name } of WebAssembly.Module.imports(module)) if (from === "'") constants[name] = name;
-    instance = await WebAssembly.instantiate(module, { ...base, "wasm:js-string": $strings(exports), "'": constants });
+  const module = await WebAssembly.compile(bytes, { builtins: ["js-string"], importedStringConstants: "'" });
+  // An engine that applied the builtins no longer lists their imports.
+  const imported = { ...imports(exports) };
+  const constants = {};
+  for (const { module: from, name } of WebAssembly.Module.imports(module)) {
+    if (from === "wasm:js-string") imported[from] = $strings(exports);
+    if (from === "'") constants[name] = name;
   }
+  if (Object.keys(constants).length > 0) imported["'"] = constants;
+  instance = await WebAssembly.instantiate(module, imported);
   return instance.exports;
 }
 |}

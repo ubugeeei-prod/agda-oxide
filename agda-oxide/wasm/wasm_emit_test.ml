@@ -39,8 +39,32 @@ const equal = (a, b) => {
   const ka = Object.keys(a), kb = Object.keys(b);
   return ka.length === kb.length && ka.every((k, i) => k === kb[i] && equal(a[k], b[k]));
 };
-const options = { builtins: ["js-string"], importedStringConstants: "'" };
-WebAssembly.instantiate(fs.readFileSync(wasm), {}, options).then(({ instance }) => {
+const $strings = (exports) => ({
+  length: (s) => s.length,
+  charCodeAt: (s, i) => s.charCodeAt(i),
+  concat: (a, b) => a + b,
+  substring: (s, start, end) => s.substring(start, end),
+  equals: (a, b) => a === b,
+  fromCharCodeArray: (array, start, end) => {
+    let s = "";
+    for (let i = start; i < end; i++) s += String.fromCharCode(exports().__unit_at(array, i));
+    return s;
+  },
+});
+// The string builtins where the engine has them, else their polyfill.
+const $load = async (bytes) => {
+  let instance;
+  const module = await WebAssembly.compile(bytes, { builtins: ["js-string"], importedStringConstants: "'" });
+  const imported = {}, constants = {};
+  for (const { module: from, name } of WebAssembly.Module.imports(module)) {
+    if (from === "wasm:js-string") imported[from] = $strings(() => instance.exports);
+    if (from === "'") constants[name] = name;
+  }
+  if (Object.keys(constants).length > 0) imported["'"] = constants;
+  instance = await WebAssembly.instantiate(module, imported);
+  return instance;
+};
+$load(fs.readFileSync(wasm)).then((instance) => {
   const x = instance.exports;
   const decode = (v) => {
     switch (x.__kind(v)) {
