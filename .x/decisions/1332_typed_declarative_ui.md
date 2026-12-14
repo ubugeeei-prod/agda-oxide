@@ -590,14 +590,17 @@ The libraries move to the design notes in small pushed increments:
    `fold-earliest`, `rollback`).
 6. `html⟦ … ⟧` as an Ag2O syntax extension behind an explicit option. It
    keeps the lossless tree invariant and elaborates to ordinary terms of
-   `ui.core`, so files without the option are unaffected. Not started: it
-   needs changes outside `agda-oxide/syntax/`, described in the next
-   section, and those need agreement first.
+   `ui.core`, so files without the option are unaffected. Done, as
+   [decision 1352](1352_html_syntax.md) records: a markup lexing mode with
+   its lossless proof in `lex.agda`, a lossless `Concrete.Html` node,
+   desugaring next to the idiom brackets, and accepted and rejected cases
+   in `.x/fixtures/html_syntax/`, including a missing Suspense or error
+   boundary.
 7. The typed UI IR and reactive graph IR of section 9 are lane C's. This
    lane supplies the `ui.core` terms that the IR is generated from and the
    models that its correctness is stated against.
 
-## `html⟦ … ⟧`: what the extension needs
+## `html⟦ … ⟧`: what the extension needed
 
 A survey of the current lexer, parser and elaborator found three
 boundaries that a parser-only extension cannot cross:
