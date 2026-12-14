@@ -17,12 +17,10 @@ type binary =
   | Xor
   | Unsigned_mul_high
   | Unsigned_div
-      (** Total unsigned division. A zero divisor gives zero. [unary] accepts it
-          only when the divisor folds to a nonzero constant, since executable
-          mappings forbid trap sites. *)
+      (** Total unsigned division. A zero divisor gives zero. A divisor other
+          than a nonzero constant uses a longer sequence without a trap site. *)
   | Unsigned_rem
-      (** Total unsigned remainder. A zero divisor returns the dividend. The
-          same constant-divisor rule applies to [unary]. *)
+      (** Total unsigned remainder. A zero divisor returns the dividend. *)
 
 type comparison = Equal | Not_equal | Signed_less | Unsigned_less
 

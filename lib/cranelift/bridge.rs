@@ -414,6 +414,7 @@ fn build<M: Module>(
             let mut b = FunctionBuilder::new(&mut context.func, &mut frontend);
             let blocks: Vec<_> = function.blocks.iter().map(|_| b.create_block()).collect();
             let mut values = vec![None; function.values];
+            let mut constants: Vec<Option<i64>> = vec![None; function.values];
             for (block, body) in blocks.iter().zip(&function.blocks) {
                 for id in &body.parameters {
                     values[*id] = Some(b.append_block_param(*block, types::I64));
@@ -431,9 +432,11 @@ fn build<M: Module>(
                     };
                     let result = match instruction {
                         Instruction::Constant(id, value) => {
+                            constants[*id] = Some(*value);
                             Some((*id, b.ins().iconst(types::I64, *value)))
                         }
                         Instruction::Binary(op, id, left, right) => {
+                            let constant = constants.get(*right).copied().flatten();
                             let (left, right) = (get(*left)?, get(*right)?);
                             let value = match *op {
                                 1 => b.ins().iadd(left, right),
@@ -444,22 +447,32 @@ fn build<M: Module>(
                                 6 => b.ins().bxor(left, right),
                                 12 => b.ins().umulhi(left, right),
                                 // Total unsigned division. A zero divisor
-                                // selects one before the division and then
                                 // yields a zero quotient or the dividend.
-                                // A constant divisor folds the guard away.
-                                13 | 14 => {
-                                    let zero = b.ins().icmp_imm_u(IntCC::Equal, right, 0);
-                                    let one = b.ins().iconst(types::I64, 1);
-                                    let divisor = b.ins().select(zero, one, right);
-                                    if *op == 13 {
-                                        let quotient = b.ins().udiv(left, divisor);
-                                        let none = b.ins().iconst(types::I64, 0);
-                                        b.ins().select(zero, none, quotient)
-                                    } else {
-                                        let remainder = b.ins().urem(left, divisor);
-                                        b.ins().select(zero, left, remainder)
+                                // Only a nonzero constant divisor reaches
+                                // the hardware instruction, whose lowering
+                                // has no trap site. Any other divisor uses
+                                // restoring division.
+                                13 | 14 => match constant {
+                                    Some(0) => {
+                                        if *op == 13 {
+                                            b.ins().iconst(types::I64, 0)
+                                        } else {
+                                            left
+                                        }
                                     }
-                                }
+                                    Some(_) if *op == 13 => b.ins().udiv(left, right),
+                                    Some(_) => b.ins().urem(left, right),
+                                    None => {
+                                        let (quotient, remainder) = restoring(&mut b, left, right);
+                                        if *op == 13 {
+                                            let zero = b.ins().icmp_imm_u(IntCC::Equal, right, 0);
+                                            let none = b.ins().iconst(types::I64, 0);
+                                            b.ins().select(zero, none, quotient)
+                                        } else {
+                                            remainder
+                                        }
+                                    }
+                                },
                                 _ => unreachable!(),
                             };
                             Some((*id, value))
@@ -526,6 +539,31 @@ fn build<M: Module>(
         module.clear_context(&mut context);
     }
     Ok(ids)
+}
+
+// Divide two unsigned words in 64 unrolled steps without a trap site.
+// Each step keeps remainder < divisor, counting the bit shifted out. A
+// zero divisor gives an all-ones quotient and the dividend as remainder.
+fn restoring(b: &mut FunctionBuilder, dividend: Value, divisor: Value) -> (Value, Value) {
+    let mut quotient = b.ins().iconst(types::I64, 0);
+    let mut remainder = quotient;
+    for bit in (0..64).rev() {
+        let carry = b.ins().ushr_imm_u(remainder, 63);
+        let doubled = b.ins().ishl_imm_u(remainder, 1);
+        let next = b.ins().ushr_imm_u(dividend, bit);
+        let next = b.ins().band_imm_u(next, 1);
+        let shifted = b.ins().bor(doubled, next);
+        let fits = b
+            .ins()
+            .icmp(IntCC::UnsignedGreaterThanOrEqual, shifted, divisor);
+        let fits = b.ins().uextend(types::I64, fits);
+        let take = b.ins().bor(fits, carry);
+        let reduced = b.ins().isub(shifted, divisor);
+        remainder = b.ins().select(take, reduced, shifted);
+        let digit = b.ins().ishl_imm_u(take, bit);
+        quotient = b.ins().bor(quotient, digit);
+    }
+    (quotient, remainder)
 }
 
 fn define_function<M: Module>(

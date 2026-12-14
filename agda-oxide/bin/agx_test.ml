@@ -1420,6 +1420,30 @@ int main(void) {
   return agx_entry_nat(limit) != -1 || agx_entry_nat(limit + 1) != -1;
 }
 |});
+  it "should divide by a runtime divisor without a trap site" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+main : N.Nat → N.Nat
+main n = N._+_ (N._*_ (N.div-helper 0 n 1000000 n) 1000000) (N.mod-helper 0 n 1000000 n)
+|}
+      in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,1,6,999999,4611686018427387903"
+            "1000000000000\n500000000000\n142857000001\n1000000\n1000000\n")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 100000; ++n) {
+    int64_t d = n + 1, expected = 1000000 / d * 1000000 + 1000000 % d;
+    if (agx_entry_nat(n) != expected) return 1;
+  }
+  return agx_entry_nat(INT64_MAX / 2) != 1000000 ||
+         agx_entry_nat(INT64_MAX / 2 + 1) != -1;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

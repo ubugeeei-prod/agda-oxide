@@ -1430,6 +1430,56 @@ move a (N.suc k) = N.suc (move (N.suc a) k)
           ("N.div-helper 0 " ^ m ^ " x 0", fun n -> min n 1);
           ("N.mod-helper 0 " ^ m ^ " x 0", fun n -> max 0 (n - 1));
         ]);
+  it "should divide by a runtime divisor in every helper form" (fun () ->
+      (* The input supplies m. Other arguments are literals or the input. *)
+      List.iter
+        (fun (k, n, j) ->
+          List.iter
+            (fun (name, reference) ->
+              let call = Printf.sprintf "N.%s %s x %s %s" name k n j in
+              both (main call) (fun code ->
+                  for m = 0 to 120 do
+                    let value s =
+                      Option.value ~default:m (int_of_string_opt s)
+                    in
+                    assert_eq
+                      ~expected:(Ok (reference (value k) m (value n) (value j)))
+                      (Nat_jit.call code m)
+                  done))
+            [ ("div-helper", div_helper); ("mod-helper", mod_helper) ])
+        [
+          ("0", "100", "x"); ("4", "77", "x"); ("0", "x", "x"); ("2", "90", "3");
+        ]);
+  it "should divide by the successor of the largest runtime natural" (fun () ->
+      let body =
+        main "N._+_ (N.div-helper 0 x 12345 x) (N.mod-helper 0 x 12345 x)"
+      in
+      both body (fun code ->
+          List.iter
+            (fun (m, expected) ->
+              assert_eq ~expected:(Ok expected) (Nat_jit.call code m))
+            [
+              (0, 12345); (1, 6173); (12344, 1); (12345, 12345); (max_int, 12345);
+            ]));
+  it "should limit a program to eight runtime divisions" (fun () ->
+      let sum count =
+        main
+          (String.concat ""
+             (List.init count (fun i ->
+                  Printf.sprintf "N._+_ (N.mod-helper 0 x %d x) (" (i + 10)))
+          ^ "0" ^ String.make count ')')
+      in
+      both (sum 8) (fun code ->
+          assert_eq
+            ~expected:
+              (Ok
+                 (List.fold_left ( + ) 0
+                    (List.init 8 (fun i -> (i + 10) mod 4))))
+            (Nat_jit.call code 3));
+      assert_eq
+        ~expected:
+          (Error (Scalar.Limit "expected at most 8 runtime natural divisions"))
+        (prepare true (sum 9)));
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat
@@ -1522,8 +1572,6 @@ shift a (N.suc (N.suc k)) = N._+_ (shift (N.suc a) k) (shift a (N.suc k))
            main N.zero = 0\n\
            main (N.suc _) = unknown\n";
           "postulate unknown : N.Nat\n" ^ main "N._+_ x unknown";
-          main "N.div-helper 0 x 5 x";
-          main "N.mod-helper 0 (N._+_ 2 3) x 5";
         ]);
   it "should bound expansion even when a helper discards its input" (fun () ->
       let aliases n =

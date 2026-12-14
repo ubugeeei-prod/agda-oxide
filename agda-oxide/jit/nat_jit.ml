@@ -7,7 +7,7 @@ type operand = Input | Literal of int | Register of int
    on the selected path. Capped_product computes an internal distance
    for repeated natural subtraction, capped at the backend's limit. Source
    arithmetic always uses Minus and Times. Quotient and Remainder divide by
-   a positive literal, so no native division can trap. *)
+   the successor of their right operand, a natural. *)
 type arithmetic =
   | Plus
   | Minus
@@ -43,6 +43,7 @@ type plan = { slots : int; code : code }
 let max_loops = 8
 
 exception Too_many_loops
+exception Too_many of string
 
 let reentries = 4096
 let exhausted = Scalar.Limit "natural recursion budget exhausted"
@@ -299,7 +300,7 @@ let build checked entry targets histories =
      If n ∸ j = suc r, div-helper k m n j = k + suc (r / (m + 1)) and
      mod-helper k m n j = r mod (m + 1). Otherwise they return k and k + n.
      With j = m the first is k + n / (m + 1). With k = 0 as well, the
-     second is n mod (m + 1). Require a literal m. *)
+     second is n mod (m + 1). *)
   let division id =
     let rec naturals arity = function
       | Core.Pi (binder, Core.Def domain, rest)
@@ -321,24 +322,29 @@ let build checked entry targets histories =
         Some (op = Core.Nat_div_helper)
     | _ -> None
   in
+  (* Each division by a runtime value emits a long native sequence. *)
+  let runtime_divisions = ref 0 in
   let divide quotient = function
     | [ k; m; n; j ] -> (
         visit ();
-        let m =
-          match m with
-          | Literal m -> m
-          | _ -> Scalar.unsupported "expected a literal natural divisor"
-        in
         (* Every natural is below 2^62, the divisor for the largest m. *)
         let by x =
-          if m = max_int then if quotient then Literal 0 else x
-          else
-            emit (if quotient then Quotient else Remainder) x (Literal (m + 1))
+          match m with
+          | Literal m when m = max_int -> if quotient then Literal 0 else x
+          | _ ->
+              (match m with
+              | Literal _ -> ()
+              | _ ->
+                  if !runtime_divisions = 8 then
+                    raise_notrace
+                      (Too_many "expected at most 8 runtime natural divisions");
+                  incr runtime_divisions);
+              emit (if quotient then Quotient else Remainder) x m
         in
         let add k x = match k with Literal 0 -> x | _ -> emit Plus k x in
-        match (k, j) with
-        | _, Literal j when j = m && quotient -> add k (by n)
-        | Literal 0, Literal j when j = m -> by n
+        match k with
+        | _ when j = m && quotient -> add k (by n)
+        | Literal 0 when j = m -> by n
         | _ ->
             (* A quotient of r is at most r, so its successor fits. *)
             let t = emit Minus n j in
@@ -938,10 +944,10 @@ let rec evaluate registers input body =
           | Minus -> max 0 (x - y)
           | Difference -> x - y
           | Index_sum -> x + y
-          (* The divisor is a positive literal. On the selected path the
-             dividend is a natural. *)
-          | Quotient -> x / y
-          | Remainder -> x mod y
+          (* On the selected path both operands are naturals. The largest
+             natural has the successor 2^62, which exceeds every dividend. *)
+          | Quotient -> if y = max_int then 0 else x / (y + 1)
+          | Remainder -> if y = max_int then x else x mod (y + 1)
           | Times | Bounded_product | Capped_product ->
               if x <> 0 && y > max_int / x then
                 if op = Capped_product then max_int
@@ -1028,6 +1034,13 @@ let emit ~check_input finish plan =
     (* Until the first failure source operands are in [0,max_int]. A sum fits
      in I64. For products the high half must also be zero. Every failure
      sticks to the result, including after multiplication by zero. *)
+    (* A literal divisor stays a constant, so the bridge can use the
+       hardware instruction. A runtime m + 1 fits in a machine word. *)
+    let divisor operand value =
+      match operand with
+      | Literal m -> literal (m + 1)
+      | _ -> binary Cranelift.Add value one
+    in
     let failed = ref incoming and next = ref None in
     let guard flag = failed := binary Cranelift.Or !failed flag in
     let bounded n =
@@ -1086,8 +1099,8 @@ let emit ~check_input finish plan =
                 let wide = compare Cranelift.Not_equal high zero in
                 binary Cranelift.Or low (binary Cranelift.Sub zero wide)
             | Bounded_product -> binary Cranelift.Mul x y
-            | Quotient -> binary Cranelift.Unsigned_div x y
-            | Remainder -> binary Cranelift.Unsigned_rem x y
+            | Quotient -> binary Cranelift.Unsigned_div x (divisor right y)
+            | Remainder -> binary Cranelift.Unsigned_rem x (divisor right y)
             | Difference ->
                 (* An untaken successor may wrap. Its split discards the result. *)
                 binary Cranelift.Sub x y
@@ -1252,6 +1265,7 @@ let with_plan checked ~entry use =
   | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
   | Too_many_loops ->
       Error (Scalar.Limit "expected at most 8 recursive helper calls")
+  | Too_many reason -> Error (Scalar.Limit reason)
   | Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
   | Cranelift.Error reason -> Error (Scalar.Backend_error reason)
 

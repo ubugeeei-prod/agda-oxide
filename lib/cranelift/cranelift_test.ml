@@ -232,15 +232,82 @@ let () =
                 ~expected:((n / 7 * 1000) + (n mod 7))
                 (Cranelift.invoke_unary code n))
             [ 0; 6; 7; 50; max_int ]);
-  it "should refuse to map division by a runtime divisor" (fun () ->
+  it "should map division by a runtime divisor without a trap site" (fun () ->
       let owner, entry = divide None in
       require
         (String.length (Cranelift.unary_object owner ~entry) > 64)
         "empty unary object";
       match Cranelift.unary owner ~entry with
       | None -> ()
-      | Some _ -> Test.fail "published a trap site"
-      | exception Cranelift.Error _ -> ());
+      | Some code ->
+          (* The input divides itself: quotient one, remainder zero. *)
+          List.iter
+            (fun n ->
+              assert_eq
+                ~expected:(if n = 0 then 0 else 1000)
+                (Cranelift.invoke_unary code n))
+            [ 0; 1; 7; max_int ]);
+  it "should divide runtime words exactly, including the top bit" (fun () ->
+      let words =
+        [
+          0L;
+          1L;
+          2L;
+          3L;
+          7L;
+          10L;
+          4611686018427387904L;
+          Int64.max_int;
+          Int64.min_int;
+          -2L;
+          -1L;
+        ]
+      in
+      List.iter
+        (fun (operation, reference) ->
+          (* The callee sees runtime operands. The entry counts the pairs
+             whose result differs from the reference. *)
+          let module_ = Cranelift.create () in
+          let divide = Cranelift.declare module_ ~parameters:2 in
+          let entry = Cranelift.declare module_ ~parameters:0 in
+          let body, args = Cranelift.block divide ~parameters:2 in
+          Cranelift.return body
+            (Cranelift.binary body operation args.(0) args.(1));
+          let body, _ = Cranelift.block entry ~parameters:0 in
+          (* Commands carry OCaml ints. Double the high 63 bits to form
+             any 64-bit word. *)
+          let word w =
+            let half =
+              Cranelift.iconst body (Int64.to_int (Int64.shift_right w 1))
+            in
+            let doubled = Cranelift.binary body Cranelift.Add half half in
+            Cranelift.binary body Cranelift.Add doubled
+              (Cranelift.iconst body (Int64.to_int (Int64.logand w 1L)))
+          in
+          let mismatches =
+            List.fold_left
+              (fun count (left, right) ->
+                let actual =
+                  Cranelift.call body divide [| word left; word right |]
+                in
+                let differs =
+                  Cranelift.compare body Cranelift.Not_equal actual
+                    (word (reference left right))
+                in
+                Cranelift.binary body Cranelift.Add count differs)
+              (Cranelift.iconst body 0)
+              (List.concat_map
+                 (fun left -> List.map (fun right -> (left, right)) words)
+                 words)
+          in
+          Cranelift.return body mismatches;
+          equal_word ~expected:0 (run_object module_ ~entry))
+        [
+          ( Cranelift.Unsigned_div,
+            fun x y -> if y = 0L then 0L else Int64.unsigned_div x y );
+          ( Cranelift.Unsigned_rem,
+            fun x y -> if y = 0L then x else Int64.unsigned_rem x y );
+        ]);
   it "should emit a host object file" (fun () ->
       let module_, entry = constant 42 in
       let bytes = Cranelift.object_code module_ ~entry in

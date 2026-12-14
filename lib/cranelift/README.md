@@ -15,9 +15,10 @@ Neither unary destination requires an executable mapping.
 with one argument on supported Unix x86-64 and AArch64 hosts. The handle
 owns its immutable executable mapping. Traps and external relocations
 are forbidden. Unsigned division and remainder are total: a zero divisor
-gives a zero quotient and keeps the dividend. Only a divisor that folds
-to a nonzero constant compiles without a trap site, so `unary` refuses
-any other divisor. An unavailable mapping returns
+gives a zero quotient and keeps the dividend. A nonzero constant
+divisor uses the hardware instruction, which then has no trap site.
+Any other divisor uses [64 unrolled steps](../../.x/decisions/1297_runtime_division.md)
+of restoring division. An unavailable mapping returns
 `None`. Builder and verification errors raise `Cranelift.Error`.
 
 All three unary targets accept a single block ending in return or up to

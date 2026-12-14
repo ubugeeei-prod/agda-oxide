@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Runtime divisors](history/2026_12_14_runtime_division/README.md) compile to a trap-free restoring sequence in JIT and AOT. A linked run over 1,365 inputs retired 88.4% fewer instructions than tail loops copying the division clauses.
+
 [Termination scan](history/2026_12_14_termination_scan/README.md) skips readback when no call can appear. A 160-line prefix of Cubical.Algebra.Group.GroupPath retired 26.3% fewer instructions.
 
 [Exact successors](history/2026_12_14_exact_successor/README.md) drop the range check on `suc k` for a matched predecessor. Linked one-seed and older-only folds retired 11.26% and 22.98% fewer instructions. The control object was identical.

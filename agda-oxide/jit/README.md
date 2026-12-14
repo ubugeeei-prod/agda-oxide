@@ -101,7 +101,7 @@ main n = N._-_ (square n) 2
 The [natural runtime](nat_jit.mli) lowers an explicit unary `Nat → Nat`
 entry once and passes each number as a runtime argument. It supports
 representable literals, zero, successor, addition, truncated subtraction,
-multiplication, division by a literal, closed definitions and earlier helpers with up to 64
+multiplication, division, closed definitions and earlier helpers with up to 64
 explicit natural arguments. Functions can split on zero and successor,
 including nested patterns. Both arms and helper bodies share a budget of
 256 visits. Active rewrite rules on those heads are refused.
@@ -116,10 +116,10 @@ main N.zero = 7
 main (N.suc n) = square n
 ```
 
-### Division by a literal
+### Division
 
 The checked `div-helper` and `mod-helper` builtins from
-`Agda.Builtin.Nat` divide by a literal. Save this module as `digits.agda`.
+`Agda.Builtin.Nat` divide naturals. Save this module as `digits.agda`.
 
 ```agda
 module digits where
@@ -139,11 +139,14 @@ Both print 0, 7, 402 and 123405. The call
 `div-helper k m n m` computes `k + n / (m + 1)`. With `k` zero,
 `mod-helper 0 m n m` computes `n mod (m + 1)`. Other last
 arguments split on `n ∸ j` and divide the remaining distance. Only
-the selected sum can overflow. The other arguments may be runtime
-values, but `m` must be a literal or a fixed literal parameter.
-A runtime divisor is refused, because the native mapping would
-contain a trap site. Division takes no recursion steps.
-[Proof](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_literal_division/README.md)
+the selected sum can overflow. Division takes no recursion steps.
+
+Any argument may be a runtime value. A literal `m` compiles to a
+multiplication by a precomputed reciprocal. Native code divides by
+a runtime `m + 1` in 64 trap-free steps, so a program may contain at
+most eight such divisions. A quotient and a remainder of the same
+operands count separately.
+[Proof](nat_jit.agda) · [Literal measurements](../../.x/bench/history/2026_12_14_literal_division/README.md) · [Runtime measurements](../../.x/bench/history/2026_12_14_runtime_division/README.md)
 
 Use `Nat_jit.batch` to get a fresh array of results for up to 4,096
 inputs from one prepared handle. The portable backend reuses its
