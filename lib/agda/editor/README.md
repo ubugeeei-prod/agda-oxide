@@ -14,6 +14,7 @@ design, the sources it follows, and the measurements that chose it.
 | `editor.rope` | The text: a persistent height-balanced tree of pieces of host strings, with its line index |
 | `editor.change` | The change algebra on the list model: edits, composition, inversion and position mapping |
 | `editor.edit` | Steps that replace a range of a rope, transactions of several steps, and their undo |
+| `editor.rows` | Visual rows of wrapped text as a monoid summary that a tree can cache per node |
 | `editor.selection` | Ranges with an anchor and a head, offset mapping with a bias, sorting and merging |
 | `editor.document` | A document's text, selections and undo history, and the commands the host calls |
 | `editor.host` | The functions the host page calls, as top-level definitions that `ag2o build` exports |
@@ -72,6 +73,12 @@ to a separate function, so a loop that used one would be mutual recursion;
 the loops make their decisions in non-recursive helpers instead. Consecutive
 typing or deletion within 500 ms joins one undo entry. The host passes the
 time with each command.
+
+`editor.rows` proves that its summaries form a monoid (`combine-assoc`,
+`combine-identityˡ`, `combine-identityʳ`). It also proves that summarizing a
+concatenation combines the summaries of the parts (`summary-++`), and that
+the summary's row count equals scanning the lines (`rows-correct`). The rope
+does not cache it yet.
 
 Balance is not proved: heights only steer the cost of operations, never
 their results. The measurements record the heights reached.
