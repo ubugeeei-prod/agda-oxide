@@ -83,6 +83,13 @@ let one_line text =
    on several domains. *)
 type budget = { mutable steps : int; mutable bytes : int }
 
+(* The exit statuses of a failed request. 70 is EX_SOFTWARE. *)
+let rejected_status = 1
+let usage_status = 2
+let resource_status = 3
+let io_status = 4
+let internal_status = 70
+
 type failure =
   | Source_limit of string
   | Io_failure of string * string
@@ -273,21 +280,22 @@ let render_source_diagnostic ?(severity = Diag.Error) ~mode ~color ~kind display
         notes = [ "Diagnostic text was truncated to the output budget." ];
       }
 
+let source_budget_exhausted display =
+  Printf.sprintf "%s: resource: source byte budget exhausted\n" display
+
 let render_diagnostic ~mode ~color display (diagnostic : Check.diagnostic) =
   let render ~kind ~status =
     (status, render_source_diagnostic ~mode ~color ~kind display diagnostic)
   in
   match diagnostic.kind with
-  | Check.Lexical -> render ~kind:"lexical" ~status:1
-  | Check.Syntax -> render ~kind:"syntax" ~status:1
-  | Check.Typing -> render ~kind:"typing" ~status:1
-  | Check.Resource -> render ~kind:"resource" ~status:3
+  | Check.Lexical -> render ~kind:"lexical" ~status:rejected_status
+  | Check.Syntax -> render ~kind:"syntax" ~status:rejected_status
+  | Check.Typing -> render ~kind:"typing" ~status:rejected_status
+  | Check.Resource -> render ~kind:"resource" ~status:resource_status
   | Check.Import_error (Import_limit path) ->
-      ( 3,
-        Printf.sprintf "%s: resource: source byte budget exhausted\n"
-          (one_line path) )
+      (resource_status, source_budget_exhausted (one_line path))
   | Check.Import_error (Import_read message) ->
-      (4, "ag2o: io: " ^ one_line message ^ "\n")
+      (io_status, "ag2o: io: " ^ one_line message ^ "\n")
 
 let with_parsed_source ~files ~max_bytes ~includes budget ~path ~display source
     run =
@@ -410,28 +418,29 @@ let format_failure ~mode ~color failure =
   let report status err = { status; out = ""; err } in
   match failure with
   | Source_limit display ->
-      report 3
-        (Printf.sprintf "%s: resource: source byte budget exhausted\n" display)
+      report resource_status (source_budget_exhausted display)
   | Io_failure (display, message) ->
-      report 4 (Printf.sprintf "%s: io: %s\n" display (one_line message))
+      report io_status
+        (Printf.sprintf "%s: io: %s\n" display (one_line message))
   | Diagnostic { display; diagnostic; recovered_output } ->
       let status, err = render_diagnostic ~mode ~color display diagnostic in
       { status; out = recovered_output; err }
   | Tooling_limit display ->
-      report 3
+      report resource_status
         (Printf.sprintf "%s: resource: tooling budget exhausted\n" display)
   | Native_rejection (display, message) ->
       (* A rejected main concerns the whole module, so it has no span. *)
-      report 1
+      report rejected_status
         (render_source_diagnostic ~mode ~color ~kind:"native" display
            { (Check.resource_diagnostic message) with kind = Check.Typing })
   | Needs_formatting display ->
-      report 1 (Printf.sprintf "%s: needs formatting\n" display)
-  | Lint_findings -> report 1 ""
-  | Usage message -> report 2 (message ^ "\n")
-  | Protocol message -> report 2 ("ag2o: protocol: " ^ one_line message ^ "\n")
+      report rejected_status (Printf.sprintf "%s: needs formatting\n" display)
+  | Lint_findings -> report rejected_status ""
+  | Usage message -> report usage_status (message ^ "\n")
+  | Protocol message ->
+      report usage_status ("ag2o: protocol: " ^ one_line message ^ "\n")
   | Internal message ->
-      report 70 ("ag2o: internal error: " ^ one_line message ^ "\n")
+      report internal_status ("ag2o: internal error: " ^ one_line message ^ "\n")
 
 let write_failure { status; out; err } =
   if out <> "" then write_stdout out;
