@@ -221,7 +221,7 @@ let () =
       assert_eq ~expected:(Some ("string", [])) (at 1 8);
       assert_eq ~expected:(Some ("comment", [])) (at 1 16);
       assert_eq ~expected:(Some ("operator", [])) (at 0 2));
-  it "should color names after the first error by their spelling" (fun () ->
+  it "should resolve names after an error by checking past it" (fun () ->
       let decoded =
         tokens
           "open import Agda.Builtin.Nat\n\
@@ -233,11 +233,24 @@ let () =
            three = suc two\n"
       in
       let at = role_at decoded in
-      assert_eq ~expected:(Some ("enumMember", [ "defaultLibrary" ])) (at 6 8);
+      assert_eq ~expected:(Some ("function", [ "declaration" ])) (at 5 0);
       assert_eq ~expected:(Some ("type", [ "defaultLibrary" ])) (at 5 8);
-      assert_eq ~expected:(Some ("function", [])) (at 6 12);
-      (* [three] never resolved anywhere, so it keeps the ink. *)
-      assert_eq ~expected:None (at 5 0));
+      assert_eq ~expected:(Some ("enumMember", [ "defaultLibrary" ])) (at 6 8);
+      assert_eq ~expected:(Some ("function", [])) (at 6 12));
+  it "should color names inside a failed declaration by their spelling"
+    (fun () ->
+      let decoded =
+        tokens
+          "open import Agda.Builtin.Nat\n\
+           two : Nat\n\
+           two = suc (suc zero)\n\
+           bad : Nat\n\
+           bad = missing two\n"
+      in
+      let at = role_at decoded in
+      (* Checking stops at [missing]; [two] after it never resolves. *)
+      assert_eq ~expected:(Some ("function", [])) (at 4 14);
+      assert_eq ~expected:None (at 4 6));
   it "should carry the previous revision's classes past a new early error"
     (fun () ->
       let text =
@@ -255,5 +268,7 @@ let () =
       replace session 2 ("bad : Nat\nbad = Set\n" ^ text);
       let after = request session capabilities in
       (* The same declaration, two lines down, after the new error. *)
-      assert_eq ~expected:(Some ("function", [])) (role_at after 5 0);
+      assert_eq
+        ~expected:(Some ("function", [ "declaration" ]))
+        (role_at after 5 0);
       assert_eq ~expected:(Some ("function", [])) (role_at after 6 8))

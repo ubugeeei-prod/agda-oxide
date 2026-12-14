@@ -11,6 +11,7 @@
   agx-syntax.lex
   agx-syntax.parse
   agx-semantics.check
+  agx-semantics.recovery
   agx-semantics.navigation
   agx-fmt
   agx-lint

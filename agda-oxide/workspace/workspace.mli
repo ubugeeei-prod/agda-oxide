@@ -57,6 +57,11 @@ val tokens : document -> (Lex.t, Check.diagnostic) result
 val syntax : document -> (Parse.t, Check.diagnostic) result
 val check : document -> (Check.t, Check.diagnostic) result
 
+val errors : document -> Check.diagnostic list
+(** Every error of the current source, sorted by position, when it does not
+    check: the first error of [check], and those that checking finds after
+    blanking each failed top-level declaration. Empty when it checks. *)
+
 val resolutions : document -> Check.navigation
 (** What the check of the current source resolved, from the same query as
     [check]. *)

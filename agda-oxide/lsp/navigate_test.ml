@@ -222,4 +222,47 @@ let () =
             (Test.contains text "_++_ : {A : Set} → {m : Nat} → {n : Nat}"
             || fail text)
             "the clause head's type"
-      | None -> fail "expected a hover for the clause head")
+      | None -> fail "expected a hover for the clause head");
+  it "should publish every error and navigate past the first" (fun () ->
+      let session = Lsp.create () in
+      initialize session;
+      let opened =
+        open_document session
+          "open import Agda.Builtin.Nat\n\
+           open import Agda.Builtin.Bool\n\
+           first : Nat\n\
+           first = true\n\
+           second : Nat\n\
+           second = first\n\
+           third : Bool\n\
+           third = suc zero\n\
+           fourth : Nat\n\
+           fourth = suc zero\n"
+      in
+      let diagnostics =
+        match opened.messages with
+        | [ publication ] -> (
+            match field (field publication "params") "diagnostics" with
+            | Json.Array values ->
+                List.filter_map
+                  (fun value ->
+                    if int_field value "severity" = 1 then
+                      Some
+                        ( int_field (field (field value "range") "start") "line",
+                          match field value "message" with
+                          | Json.String text -> text
+                          | _ -> "" )
+                    else None)
+                  values
+            | _ -> fail "expected diagnostics")
+        | _ -> fail "expected one publication"
+      in
+      assert_eq
+        ~expected:[ (3, "Bool !=< Nat"); (7, "Nat !=< Bool") ]
+        diagnostics;
+      match hover_text session 9 9 with
+      | Some (text, _) ->
+          require
+            (Test.contains text "suc : Nat → Nat")
+            "a hover past the errors"
+      | None -> fail "expected a hover past the errors")

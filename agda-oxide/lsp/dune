@@ -21,6 +21,7 @@
   agx-text-utf8
   agx-text-index
   agx-semantics.check
+  agx-semantics.recovery
   agx-semantics.navigation
   agx-lint
   agx-prove

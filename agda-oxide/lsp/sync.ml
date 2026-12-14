@@ -11,8 +11,9 @@ type files = Document_imports.files = {
   @@ global;
 }
 
-(* A check either reports its warnings or fails with an error. *)
-type report = (Check.diagnostic list, Check.diagnostic) result
+(* A check either reports its warnings or fails with its errors, sorted by
+   position: the first error and those found by continuing past it. *)
+type report = (Check.diagnostic list, Check.diagnostic list) result
 
 type checked = {
   dependencies : Document_imports.dependencies;
@@ -40,25 +41,37 @@ let with_syntax sync (files @ local) path document check =
         ~source_bytes syntax check
 
 (* Positions are kept; the retained report does not own the source. *)
-let report result : report =
+let report ?(errors = []) result : report =
   let unowned (diagnostic : Check.diagnostic) =
     { diagnostic with source = None }
   in
   match result with
   | Ok checked -> Ok (List.map unowned (Check.warnings checked))
-  | Error error -> Error (unowned error)
+  | Error error ->
+      Error
+        (List.map unowned (match errors with [] -> [ error ] | _ -> errors))
 
 let check_file sync (files @ local) path entry =
   let max_steps = Workspace.max_steps sync.workspace in
-  let navigation = ref (Check.no_navigation ()) in
+  let outcome = ref None in
   let result, dependencies =
     with_syntax sync files path entry.document (fun ~load syntax ->
-        Check.from_syntax ~max_steps ~path ~load
-          ~navigate:(fun index -> navigation := index)
-          syntax)
+        let recovered =
+          Recovery.check ~max_steps ~path
+            ~run:(fun ?max_steps:(limit = max_steps) ~navigate syntax ->
+              Check.from_syntax ~max_steps:limit ~path ~load ~navigate syntax)
+            syntax
+        in
+        outcome := Some recovered;
+        recovered.result)
   in
-  let report = report result in
-  entry.checked <- Some { dependencies; report; navigation = !navigation };
+  let errors, navigation =
+    match !outcome with
+    | Some recovered -> (recovered.errors, recovered.navigation)
+    | None -> ([], Check.no_navigation ())
+  in
+  let report = report ~errors result in
+  entry.checked <- Some { dependencies; report; navigation };
   report
 
 (* What the current check of a document resolved: the check with its
@@ -119,7 +132,7 @@ let diagnostics document (report : report) =
       let checked =
         match report with
         | Ok warnings -> List.map (check_warning document) warnings
-        | Error error -> [ check_error document error ]
+        | Error errors -> List.map (check_error document) errors
       in
       checked @ lint_warnings document
     with Index.Resource_exhausted ->
@@ -141,7 +154,8 @@ let parse_open value =
   { uri; version; source }
 
 let standalone_diagnostics document =
-  diagnostics document (report (Workspace.check document))
+  diagnostics document
+    (report ~errors:(Workspace.errors document) (Workspace.check document))
 
 let refresh_dependents sync (files @ local) changed =
   let rec collect messages bindings =

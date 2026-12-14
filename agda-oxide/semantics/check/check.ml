@@ -332,38 +332,90 @@ type navigation = {
   recorded : (Elab.session * Resolutions.t) option;
   mutable index : Navigation.t option;
   mutable highlights : Navigation.highlight list option;
+  earlier : navigation list;
+      (* Checks of earlier versions of the same byte positions, oldest
+         first, whose occurrences stand where this check has none. *)
 }
 
-let navigation_index navigation =
-  match (navigation.index, navigation.recorded) with
-  | Some index, _ -> index
-  | None, None -> Navigation.empty
-  | None, Some (session, recorder) ->
+let rec navigation_index navigation =
+  match navigation.index with
+  | Some index -> index
+  | None ->
+      let own =
+        match navigation.recorded with
+        | None -> Navigation.empty
+        | Some (session, recorder) -> (
+            try Elab.navigation session recorder
+            with
+            | Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
+              Navigation.empty)
+      in
       let index =
-        try Elab.navigation session recorder
-        with Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
-          Navigation.empty
+        match navigation.earlier with
+        | [] -> own
+        | earlier ->
+            let indexes = List.map navigation_index earlier @ [ own ] in
+            Navigation.build ~source_length:max_int
+              ~truncated:(List.exists Navigation.truncated indexes)
+              (List.concat_map Navigation.occurrences indexes)
       in
       navigation.index <- Some index;
       index
 
-let navigation_highlights navigation =
-  match (navigation.highlights, navigation.recorded) with
-  | Some highlights, _ -> highlights
-  | None, None -> []
-  | None, Some (session, recorder) ->
+let rec navigation_highlights navigation =
+  match navigation.highlights with
+  | Some highlights -> highlights
+  | None ->
+      let own =
+        match navigation.recorded with
+        | None -> []
+        | Some (session, recorder) -> (
+            try Elab.highlights session recorder
+            with
+            | Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
+              [])
+      in
       let highlights =
-        try Elab.highlights session recorder
-        with Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
-          []
+        match navigation.earlier with
+        | [] -> own
+        | earlier ->
+            (* The latest check's class of an occurrence wins. *)
+            let table = Hashtbl.create 256 in
+            List.iter
+              (fun (highlight : Navigation.highlight) ->
+                Hashtbl.replace table highlight.offset highlight)
+              (List.concat_map navigation_highlights earlier @ own);
+            List.sort
+              (fun (left : Navigation.highlight) right ->
+                Int.compare left.offset right.offset)
+              (Hashtbl.fold (fun _ highlight all -> highlight :: all) table [])
       in
       navigation.highlights <- Some highlights;
       highlights
 
-let no_navigation () = { recorded = None; index = None; highlights = None }
+let no_navigation () =
+  { recorded = None; index = None; highlights = None; earlier = [] }
 
 let recorded session recorder =
-  { recorded = Some (session, recorder); index = None; highlights = None }
+  {
+    recorded = Some (session, recorder);
+    index = None;
+    highlights = None;
+    earlier = [];
+  }
+
+let navigation_remaining_steps navigation =
+  Option.map
+    (fun (session, _) -> Core.remaining_steps (Elab.core session))
+    navigation.recorded
+
+let after ~earlier navigation =
+  {
+    navigation with
+    earlier = navigation.earlier @ earlier;
+    index = None;
+    highlights = None;
+  }
 
 (* The navigation index covers what was resolved before checking stopped,
    whatever stopped it. *)

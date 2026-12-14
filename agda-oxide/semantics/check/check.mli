@@ -72,6 +72,14 @@ val navigation_highlights : navigation -> Navigation.highlight list
 (** The kind of each recorded occurrence in source order, computed on the first
     call without printing any type. *)
 
+val navigation_remaining_steps : navigation -> int option
+(** The checking steps left when the recorded check stopped. *)
+
+val after : earlier:navigation list -> navigation -> navigation
+(** Combine checks of versions of one source that keep every byte position,
+    oldest first in [earlier]: an occurrence the latest check did not record
+    comes from the latest earlier check that did. *)
+
 val no_navigation : unit -> navigation
 (** Nothing resolved, as for a source that did not parse. *)
 

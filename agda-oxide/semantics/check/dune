@@ -46,4 +46,26 @@
 
 (install
  (section lib)
- (files check.agda))
+ (files check.agda recovery.agda))
+
+(library
+ (name recovery)
+ (public_name agx-semantics.recovery)
+ (modules recovery)
+ (libraries
+  agx-text-source
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.check)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name recovery_test)
+ (modules recovery_test)
+ (libraries
+  agx-semantics.recovery
+  agx-semantics.check
+  agx-semantics.navigation
+  agx-text-source
+  agx-test))

@@ -257,6 +257,17 @@ const resolvedColors = {
   "-- Vectors": "rgb(95, 90, 81)",
 };
 
+async function expectColor(page, text, color) {
+  const colorOf = () =>
+    page.evaluate((text) => {
+      for (const span of document.querySelectorAll("#editor .view-line span span")) {
+        if (span.textContent === text) return getComputedStyle(span).color;
+      }
+      return null;
+    }, text);
+  await expect.poll(colorOf, { message: text, timeout: 20_000 }).toBe(color);
+}
+
 async function expectResolvedColors(page) {
   const colorOf = (text) =>
     page.evaluate((text) => {
@@ -634,6 +645,24 @@ test("keeps the title and repository link in a narrow window", async ({ page }) 
     return { scrollWidth, clientWidth };
   });
   expect(scrollWidth).toBe(clientWidth);
+});
+
+test("lists every error after checking past the first", async ({ page }) => {
+  await page.goto("playground/");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("1 error");
+  await replaceSource(
+    page,
+    "module twice where\n\nopen import Agda.Builtin.Nat\nopen import Agda.Builtin.Bool\n\n" +
+      "first : Nat\nfirst = true\n\nsecond : Bool\nsecond = zero\n\nthird : Nat\nthird = suc zero\n",
+  );
+  await expect(status).toHaveText("2 errors");
+  const diagnostics = page.getByRole("list", { name: "Diagnostics" }).getByRole("listitem");
+  await expect(diagnostics).toHaveCount(2);
+  await expect(diagnostics.first()).toContainText("Bool !=< Nat");
+  await expect(diagnostics.last()).toContainText("Nat !=< Bool");
+  // Names after both errors are still resolved.
+  await expectColor(page, "suc", "rgb(26, 107, 49)");
 });
 
 test("switches the inspector between diagnostics and the outline", async ({ page }) => {

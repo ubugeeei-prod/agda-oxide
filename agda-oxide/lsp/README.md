@@ -34,6 +34,14 @@ selection. A nonempty selection reaching the end of the document can include
 the final-newline insertion. Empty selections return no edits. Invalid lines,
 reversed ranges, and positions splitting a surrogate pair are rejected.
 
+A failed check continues past its error for the editor: the server blanks
+the failed top-level declaration and checks again, reporting every error it
+finds, sorted by position, with the first exactly as before, and resolving
+the names after it. A declaration that only fails because it uses a failed
+one is blanked without a diagnostic of its own. See
+[error recovery](../../.x/decisions/1349_editor_error_recovery.md). `ag2o
+check` still stops at the first error.
+
 For local file URIs, the server searches the checked module's root, each
 `--include` directory in order, and the embedded builtins. An open document
 supplies its current in-memory contents when its path matches a candidate.
