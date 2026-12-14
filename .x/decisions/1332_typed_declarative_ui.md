@@ -539,14 +539,23 @@ The migration keeps the site working at every step:
 
 ## Evidence
 
-Check times are measured on the shared development machine with warm
-interface files for the prelude; see each library's README for the
-current figures.
+Every module is checked by pinned Agda 2.8.0 and by Ag2O in all four
+evaluation modes. Times are wall-clock on the shared, loaded development
+machine, from clean interface files for each library (the prelude's were
+warm). Agda runs once per module; Ag2O checks a library's modules in one
+request with `--jobs 1`.
 
-| Module | Pinned Agda 2.8.0 | Ag2O |
-| --- | --- | --- |
-| `signals.graph` | 1.9 s | 0.05 s |
-| `signals.runtime` | 3.8 s with its imports | 0.14 s with its imports |
+| Library | Modules | Pinned Agda 2.8.0 | Ag2O |
+| --- | --- | --- | --- |
+| `ag2o-signals` | 3 | 19.8 s | 0.04 s |
+| `ag2o-ui` | 14 | 41.2 s | 0.08 s |
+| `ag2o-styles` | 3 | 4.2 s | 0.02 s |
+| `ag2o-validation` | 1 | 0.9 s | 0.04 s |
+| `ag2o-router` | 3 | 4.6 s | 0.08 s |
+
+The examples modules evaluate the executable models (sweeps, renders,
+server pages, resolvers) by `refl`, so both checkers run the code to
+accept them.
 
 ## Plan for the owner's design
 
@@ -575,10 +584,96 @@ The libraries move to the design notes in small pushed increments:
    `fold-earliest`, `rollback`).
 6. `html⟦ … ⟧` as an Ag2O syntax extension behind an explicit option. It
    keeps the lossless tree invariant and elaborates to ordinary terms of
-   `ui.core`, so files without the option are unaffected.
+   `ui.core`, so files without the option are unaffected. Not started: it
+   needs changes outside `agda-oxide/syntax/`, described in the next
+   section, and those need agreement first.
 7. The typed UI IR and reactive graph IR of section 9 are lane C's. This
    lane supplies the `ui.core` terms that the IR is generated from and the
    models that its correctness is stated against.
+
+## `html⟦ … ⟧`: what the extension needs
+
+A survey of the current lexer, parser and elaborator found three
+boundaries that a parser-only extension cannot cross:
+
+* Options. `{-# OPTIONS #-}` words are parsed in
+  `agda-oxide/semantics/elab/options.ml`, and every unknown option is an
+  error (`Unrecognized option: --html-syntax`). Ag2O has no options of its
+  own yet. The opt-in therefore needs one new flag there. It changes only
+  surface syntax, so it is neither infective nor coinfective.
+* Names. Concrete nodes hold token indices, and the elaborator reads every
+  name and literal back from the source bytes (`Session.text`,
+  `Lex.literal`). No source token is spelled `element`, `text` or `_∷_`,
+  and a text run is not a string token, so the parser cannot desugar
+  markup into existing expression forms. In this repository `do` and idiom
+  brackets are desugared in semantics too: `Operators.idiom` builds
+  `pure` and `_<*>_` by name. A new concrete form must also be handled by
+  every match over forms (`expression.ml`, `heads.ml`,
+  `declaration_warnings.ml`, `generalization.ml`).
+* Lexing. Markup needs a lexing mode: inside `html⟦ … ⟧`, `--` and a lone
+  `"` in a text run are text, not a comment or a string. The safe model in
+  `syntax/lex/lex.agda` decides how a token starts from its first byte
+  alone (`begin : ℕ → S`); a mode needs `begin : S → ℕ → S`. That model is
+  being proved by another lane.
+
+The proposal, in the style of idiom brackets:
+
+1. An Ag2O-only option `--html-syntax` in `options.ml`. Without it,
+   `html⟦` stays one name token, as it is today.
+2. A lexing mode, entered at `html⟦` only when the option is set, that
+   tiles the block into markup tokens: `<`, `</`, `/>`, `>`, tag and
+   attribute names, `=`, quoted values, text runs, and `{ … }` holes that
+   lex as ordinary Agda. Every byte stays in a token, so the lossless and
+   tiling properties extend to the block once `begin` takes the mode.
+3. A lossless `Concrete.Html` node with elements, attributes, text and
+   holes. The parser reports mismatched and unclosed tags and unclosed
+   holes with their token ranges.
+4. Desugaring next to `Operators.idiom`, by name, with the names in scope
+   and an error such as "`element` must be in scope to use html syntax":
+
+   | Markup | Term |
+   | --- | --- |
+   | `<t a="v" b={e} onClick={h}> c₁ … cₙ </t>` | `element t (attr a (constant "v") ∷ attr b (e) ∷ []) (on click (λ _ → h) ∷ []) (c₁ ∷ … ∷ cₙ ∷ [])` |
+   | `<t … />` | `void t (…) (…)` |
+   | a text run | `text "…"`, trimmed at line breaks as in JSX |
+   | `{e}` as a child | `show (e)` |
+   | `<Suspense fallback={f}> c </Suspense>` | `suspense (f) (c)` |
+   | `<Comp x={e} … />` | `nested (Comp (e) …)`, attributes in source order |
+
+   A missing boundary is then the ordinary `View … mayWait … !=< View …
+   ready …` error, positioned on the element, and the desugaring can add
+   the hint "This expression depends on an asynchronous signal. Consider
+   wrapping it in <Suspense>."
+
+The terms the table produces for the counter and Suspense examples were
+written by hand and checked with Ag2O; without `suspense` they fail with
+the expected error. Steps 1, 3 and 4 change `agda-oxide/semantics/`, and
+step 2 changes the lexer's safe model, so they wait for the owner and the
+syntax proof lane to agree. Files that use the syntax will be checked by
+Ag2O only, as owned feature cases, because pinned Agda has no such
+syntax.
+
+## What lane C needs from this lane
+
+* The source of truth for compilation is the `ui.core` term of a
+  component: `Prog R φ B` for setup, handlers and tasks, `Signal R p A`,
+  and `View R p k`. The constructors map onto section 9's IR: `element` and
+  `text` to `Template`, `show` to `BindText`, `attr` with a non-constant
+  signal to `BindAttribute`, `on` to `Event`, `switch` to `Branch`, `each`
+  to `For`, `suspense` to `Suspense`, `island` to `ClientComponent`; the
+  `Signal` constructors to `Source` (`observe`), `Computed` (`map`,
+  `combine`) and `Async` (`async`); `layer` to `Optimistic`.
+* The backend compiles a component by instantiating `R` with its own cell
+  references; parametricity keeps components from depending on them.
+* A `Remote` carries its `Serial` instances, so the RPC stub encodes with
+  `encode` and the server decodes with `decode`; the round-trip law holds
+  for every instance.
+* The models a compiled runtime must agree with: `signals.graph` and
+  `signals.runtime` (batches, effects, disposal), `ui.view` and `ui.mount`
+  (update plans), `ui.generation` (generations and boundary commits),
+  `ui.optimistic` (layers) and `ui.ssr` (first render and hydration).
+  Browser mode can check a compiled component's DOM against `ui.ssr` and
+  `ui.view` renders.
 
 ## Checker gaps
 
@@ -684,6 +779,16 @@ attributes instead.
   list's children when the list signal changes.
 * Transitions: showing the previous content while a new resource value is
   pending needs a computed node that reads its own previous value, which
-  `eval` does not define. A history-indexed specification is needed.
+  `eval` does not define. `ui.generation` keeps the committed tree during
+  a refetch at the boundary level; a node-level history specification is
+  still open.
+* Error sets (plan step 2) and error boundaries are not in `ui.core` yet;
+  the first render shows a boundary's fallback for a waiting content and
+  has no failed state.
+* `ui.core` components and the `ui.view` update plans are separate models.
+  A compilation of `ui.core` into a signal graph and a view, with a proof
+  that it agrees with `ui.ssr`'s first render, would connect them inside
+  Agda; parametric cell references make that compilation a second
+  interpretation of the same term.
 * Ag2O does not resolve `depend:` yet; the checks pass `--include` for each
   dependency, as [decision 1328](1328_agda_libraries.md) records.
