@@ -1033,14 +1033,23 @@ associate : (a x y : N.Nat) →
 associate N.zero _ _ = E.refl
 associate (N.suc a) x y rewrite associate a x y = E.refl
 
--- Reverse a non-tail call advancing a parameter by a positive stride.
+-- The fixed stride may occur on either side of the source addition.
+swap-sum : (x y : N.Nat) → E._≡_ (N._+_ x y) (N._+_ y x)
+swap-sum x N.zero = add-zero x
+swap-sum x (N.suc y) rewrite shift x y | swap-sum x y = E.refl
+
+zero-distance : (n : N.Nat) → E._≡_ (N._*_ n 0) N.zero
+zero-distance N.zero = E.refl
+zero-distance (N.suc n) = zero-distance n
+
+-- The stride is fixed for a call but may be zero at runtime.
 -- At the bottom the seed receives a + n * stride. On return k rises
 -- from zero while the parameter drops by the stride at each step.
 -- Seed and body have no inner calls.
-module Strided (extra limit : N.Nat) (seed : N.Nat → Trace)
-               (body : N.Nat → Step) where
+module RuntimeStride (d limit : N.Nat) (seed : N.Nat → Trace)
+                     (body : N.Nat → Step) where
   stride : N.Nat
-  stride = N.suc extra
+  stride = d
 
   distance : N.Nat → N.Nat
   distance n = N._*_ n stride
@@ -1051,6 +1060,19 @@ module Strided (extra limit : N.Nat) (seed : N.Nat → Trace)
   source : N.Nat → N.Nat → Outcome
   source a N.zero = reference (seed a)
   source a (N.suc k) = apply-step (body a) k (source (N._+_ a stride) k)
+
+  stationary : (a n : N.Nat) → E._≡_ d N.zero → E._≡_ (position a n) a
+  stationary a n is-zero rewrite is-zero | zero-distance n = add-zero a
+
+  left-source : N.Nat → N.Nat → Outcome
+  left-source a N.zero = reference (seed a)
+  left-source a (N.suc k) =
+    apply-step (body a) k (left-source (N._+_ stride a) k)
+
+  left-agrees : (a n : N.Nat) → E._≡_ (left-source a n) (source a n)
+  left-agrees _ N.zero = E.refl
+  left-agrees a (N.suc k)
+    rewrite swap-sum stride a | left-agrees (N._+_ a stride) k = E.refl
 
   update : N.Nat → Step
   update top k = body (N._-_ top (distance (N.suc k))) k
@@ -1162,6 +1184,30 @@ module Strided (extra limit : N.Nat) (seed : N.Nat → Trace)
   product-overflow fuel a n gt =
     overflow-first fuel a n (transitive gt (summand a (distance n)))
 
+  -- A passing terminal sum guard suffices for every selected product.
+  accepted : (x y : N.Nat) → E._≡_ (N._<_ y x) B.false → AtMost x y
+  accepted N.zero _ _ = none
+  accepted (N.suc _) N.zero ()
+  accepted (N.suc x) (N.suc y) ok = more (accepted x y ok)
+
+  selected-product : (a n j : N.Nat) → AtMost j n →
+    E._≡_ (N._<_ limit (position a n)) B.false →
+    E._≡_ (N._<_ limit (distance j)) B.false
+  selected-product a n j le ok =
+    in-range (distance j) limit
+      (product-fits a n j le (accepted (position a n) limit ok))
+
+  -- Checking both the product and sum gives the same overflow flag
+  -- as the terminal sum in run, even when the stride is zero.
+  terminal-guards : (a n : N.Nat) →
+    let high = N._<_ limit (position a n) in
+    E._≡_ (either (N._<_ limit (distance n)) high) high
+  terminal-guards a n with N._<_ limit (position a n) in ok
+  ... | B.false rewrite selected-product a n n (reflexive n) ok = E.refl
+  ... | B.true with N._<_ limit (distance n)
+  ...   | B.false = E.refl
+  ...   | B.true = E.refl
+
   -- With short fuel the last attempted body is at k = fuel. Its
   -- overflow takes priority over exhaustion, just as in a plain fold.
   prefix : (a n k : N.Nat) → AtMost k n →
@@ -1194,6 +1240,7 @@ unit-distance : (n : N.Nat) → E._≡_ (N._*_ n 1) n
 unit-distance N.zero = E.refl
 unit-distance (N.suc n) rewrite unit-distance n = E.refl
 
+module Strided (extra : N.Nat) = RuntimeStride (N.suc extra)
 module Reversed = Strided N.zero
 
 -- At the bound, seed 7 returns through parameters 4 and 1.
@@ -1328,3 +1375,22 @@ mixed-slots = slot 2 3 (slot 1 0 (slot 4 6 done))
 mixed-return : E._≡_ (rewind (terminal mixed-slots 5) 3)
                       (push 8 (push 1 (push 16 empty)))
 mixed-return = E.refl
+
+-- The middle argument supplies d to both neighbours. The last slot
+-- advances by one independently of the runtime stride.
+shared-slots : N.Nat → N.Nat → N.Nat → N.Nat → Slots
+shared-slots a d b c = slot a d (slot d 0 (slot b d (slot c 1 done)))
+
+shared-next : (a d b c : N.Nat) →
+  E._≡_ (next-call (shared-slots a d b c))
+         (shared-slots (N._+_ a d) d (N._+_ d b) (N._+_ c 1))
+shared-next a d b c rewrite add-zero d | swap-sum b d = E.refl
+
+shared-zero : (a b c n : N.Nat) →
+  E._≡_ (terminal (shared-slots a 0 b c) n) (shared-slots a 0 b (N._+_ c n))
+shared-zero a b c n
+  rewrite zero-distance n | add-zero a | add-zero b | unit-distance n = E.refl
+
+shared-return : E._≡_ (rewind (terminal (shared-slots 1 3 4 2) 5) 3)
+                       (push 7 (push 3 (push 10 (push 4 empty))))
+shared-return = E.refl

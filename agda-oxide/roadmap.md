@@ -53,7 +53,7 @@ stage records its own result; missing stages fail the completion gate.
 - [x] Compile [bounded tail calls and primitive recursion](jit/README.md#runtime-tail-calls)
   over runtime natural inputs, including [fixed parameters](jit/README.md#fixed-parameters).
   Both backends check overflow on the selected path and enforce a per-input step limit.
-- [x] Use [positive constant strides](jit/README.md#advancing-parameters) on non-tail calls
+- [x] Use [constant and runtime strides](jit/README.md#advancing-parameters) on non-tail calls
   and [two preceding answers](jit/README.md#two-preceding-answers) with fixed parameters.
 - [ ] Support general nested recursive case trees and other non-tail argument updates.
 - [ ] Lower general checked terms and case trees, define runtime representation and

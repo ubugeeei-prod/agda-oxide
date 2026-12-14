@@ -889,6 +889,89 @@ series a (N.suc k) b c =
           let inputs = Array.init 100 (fun i -> 73 * i mod 100) in
           let expected = Array.map (fun n -> series 1 n 1 1) inputs in
           assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+  it "should reconstruct several parameters from one runtime stride" (fun () ->
+      both
+        ({|series : N.Nat → N.Nat → N.Nat → N.Nat → N.Nat → N.Nat
+series a N.zero d b c = N._+_ (N._*_ a b) c
+series a (N.suc k) d b c =
+  N._+_ (N._+_ (N._*_ a c) b)
+         (series (N._+_ a d) k d (N._+_ d b) (N._+_ 2 c))
+|}
+        ^ main "series x x (N._-_ x 5) 3 1")
+        (fun code ->
+          let rec series a n d b c =
+            if n = 0 then (a * b) + c
+            else (a * c) + b + series (a + d) (n - 1) d (b + d) (c + 2)
+          in
+          let inputs = Array.init 100 (fun i -> 73 * i mod 100) in
+          let expected =
+            Array.map (fun n -> series n n (max 0 (n - 5)) 3 1) inputs
+          in
+          assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+  it "should distinguish a moving argument from its identical initial stride"
+    (fun () ->
+      both
+        ({|series : N.Nat → N.Nat → N.Nat → N.Nat
+series N.zero a d = a
+series (N.suc k) a d =
+  N._+_ (series k (N._+_ d a) d) (series k (N._+_ a d) d)
+|}
+       ^ main "series x x x")
+        (fun code ->
+          let inputs = Array.init 34 Fun.id in
+          let expected = Array.map (fun n -> (n * (n + 1)) lsl n) inputs in
+          assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+  it "should check a runtime product even when the seed drops the parameter"
+    (fun () ->
+      let shift =
+        {|shift : N.Nat → N.Nat → N.Nat → N.Nat
+shift d a N.zero = 0
+shift d a (N.suc k) = N.suc (shift d (N._+_ a d) k)
+|}
+      in
+      both
+        (shift ^ main "shift x 1 2")
+        (fun code ->
+          assert_eq ~expected:(Ok 2) (Nat_jit.call code (max_int / 2));
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.batch code [| 0; (max_int / 2) + 1 |]));
+      both
+        (shift ^ main "shift x 2 2")
+        (fun code ->
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code (max_int / 2)));
+      both
+        (shift ^ main "shift x 0 x")
+        (fun code ->
+          (* The low word of the distance is zero. *)
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code (1 lsl 32)));
+      both
+        (shift ^ main "shift 0 x x")
+        (fun code ->
+          assert_eq ~expected:(Ok 4096) (Nat_jit.call code 4096);
+          assert_eq ~expected:exhausted (Nat_jit.call code max_int)));
+  it "should reject a stride which changes with the recursive call" (fun () ->
+      let reject body =
+        let source =
+          "move : N.Nat → N.Nat → N.Nat → N.Nat → N.Nat\n\
+           move a d e N.zero = a\n\
+           move a d e (N.suc k) = N.suc (" ^ body ^ ")\n" ^ main "move x x 3 x"
+        in
+        match prepare true source with
+        | Error (Scalar.Unsupported_entry _) -> ()
+        | _ -> Test.fail ("unexpected runtime stride in " ^ body)
+      in
+      List.iter reject
+        [
+          "move (N._+_ a d) (N.suc d) e k";
+          "move (N._+_ a a) d e k";
+          "move (N._+_ a k) d e k";
+          "move (N._+_ d e) d e k";
+          "move (N._+_ a d) a e k";
+          "N._+_ (move (N._+_ a d) d e k) (move (N._+_ a e) d e k)";
+          "N._+_ (move (N._+_ a d) d e k) (move (N._+_ a 3) d e k)";
+        ]);
   it "should share a result for equivalent stride expressions" (fun () ->
       both
         ({|twice : N.Nat → N.Nat → N.Nat

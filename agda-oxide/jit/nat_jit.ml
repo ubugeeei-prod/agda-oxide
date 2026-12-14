@@ -61,11 +61,14 @@ type pair = {
 type refinement = Plain | One | Two of operand
 
 (* The split position always descends. Every other parameter has a
-   constant stride, with zero denoting an unchanged argument. *)
-type progression = Fixed | Advancing of int array | Paired of pair
+   loop-invariant stride. A runtime stride can be zero, so keep an explicit
+   distinction between adding a value and passing an argument unchanged. *)
+type progression = Fixed | Advancing of operand option array | Paired of pair
 
 let stride progression i =
-  match progression with Advancing steps -> steps.(i) | Fixed | Paired _ -> 0
+  match progression with
+  | Advancing steps -> steps.(i)
+  | Fixed | Paired _ -> None
 
 exception Recursive of int
 
@@ -166,24 +169,37 @@ let build checked entry targets =
   in
   (* Count each successor and its final variable. A binary addition
      spends two applications and two operands, as in [read]. Require
-     builtin addition with a positive literal on either side. *)
-  let update owner spend = function
+     builtin addition with a literal or a fixed argument on either side. *)
+  let addition owner spend op =
+    spend ();
+    spend ();
+    spend ();
+    spend ();
+    Scalar.earlier ~owner op;
+    if Scalar.arithmetic checked datatype op <> Scalar.Plus then mismatch ()
+  in
+  let update owner spend fixed = function
+    | Core.App (Core.App (Core.Def op, Core.Var j), Core.Var k)
+      when j >= 0 && k >= 0 -> (
+        addition owner spend op;
+        match fixed k with
+        | Some step -> #(j, step)
+        | None ->
+            let step =
+              match fixed j with Some step -> step | None -> mismatch ()
+            in
+            #(k, step))
     | Core.App (Core.App (Core.Def op, Core.Var j), Core.Lit literal)
     | Core.App (Core.App (Core.Def op, Core.Lit literal), Core.Var j)
       when j >= 0 ->
-        spend ();
-        spend ();
-        spend ();
-        spend ();
-        Scalar.earlier ~owner op;
-        if Scalar.arithmetic checked datatype op <> Scalar.Plus then mismatch ();
+        addition owner spend op;
         let step =
           match literal with
           | Core.Nat n when n > 0 -> n
           | Core.Wide_nat _ -> raise (Core.Resource_exhausted Core.Literal)
           | _ -> mismatch ()
         in
-        #(j, step)
+        #(j, Literal step)
     | term ->
         let rec count n = function
           | Core.App (Core.Con c, term) when c = layout.suc ->
@@ -196,7 +212,7 @@ let build checked entry targets =
                 | _ -> mismatch ()
               in
               spend ();
-              #(j, n)
+              #(j, Literal n)
         in
         count 0 term
   in
@@ -209,15 +225,17 @@ let build checked entry targets =
     | Some (fn, expected, answer, progression) when id = fn ->
         let rec check i result = function
           | [] when i = Array.length expected -> result
-          | term :: rest
-            when i < Array.length expected && stride progression i > 0 ->
-              let #(j, step) = update id visit term in
-              if
-                step <> stride progression i
-                || List.nth_opt env j <> Some expected.(i)
+          | _ when i >= Array.length expected -> mismatch ()
+          | term :: rest when Option.is_some (stride progression i) ->
+              let wanted = stride progression i in
+              let fixed j =
+                if List.nth_opt env j = wanted then wanted else None
+              in
+              let #(j, step) = update id visit fixed term in
+              if Some step <> wanted || List.nth_opt env j <> Some expected.(i)
               then mismatch ();
               check (i + 1) result rest
-          | Core.Var j :: rest when j >= 0 && i < Array.length expected -> (
+          | Core.Var j :: rest when j >= 0 -> (
               visit ();
               match List.nth_opt env j with
               | Some arg when arg = expected.(i) ->
@@ -233,7 +251,7 @@ let build checked entry targets =
                   | _ -> mismatch ())
               | None -> mismatch ())
           | Core.App (Core.Con c, Core.Var j) :: rest
-            when c = layout.suc && j >= 0 && i < Array.length expected -> (
+            when c = layout.suc && j >= 0 -> (
               visit ();
               visit ();
               if List.nth_opt env j <> Some expected.(i) then mismatch ();
@@ -434,7 +452,8 @@ let build checked entry targets =
      inspect the first self application. This lookahead is independently
      bounded by the remaining visit budget. The ordinary reader still
      charges every application and verifies each binder at every call. *)
-  let progression id arity slot tree =
+  let progression id initial slot tree =
+    let arity = Array.length initial in
     if arity = 1 then Fixed
     else
       let budget = ref !remaining in
@@ -444,26 +463,40 @@ let build checked entry targets =
       in
       (* Inspect the arguments only after identifying the head. An
          enclosing addition or another helper may have its own literals. *)
-      let rec arguments i steps = function
+      (* A fixed parameter must also occur as a bare variable at its
+         own position in this saturated call. Look only at its argument
+         spine (at most 63 entries). The recurrence reader verifies that
+         position and the moving binder using distinct restored registers,
+         even when the caller supplied the same operand for both. *)
+      let rec fixed root i j =
+        match root with
+        | Core.App (_, Core.Var k) when i <> slot && k = j -> Some initial.(i)
+        | Core.App (fn, _) -> fixed fn (i - 1) j
+        | _ -> None
+      in
+      let rec arguments root i steps = function
         | Core.App (fn, arg) when i >= 0 ->
             let steps =
               match arg with
               | Core.Var _ -> steps
               | _ when i = slot -> mismatch ()
               | _ ->
-                  let #(_, step) = update id spend arg in
-                  let steps =
-                    if Array.length steps = 0 then Array.make arity 0 else steps
+                  let #(_, step) =
+                    update id spend (fixed root (arity - 1)) arg
                   in
-                  steps.(i) <- step;
+                  let steps =
+                    if Array.length steps = 0 then Array.make arity None
+                    else steps
+                  in
+                  steps.(i) <- Some step;
                   steps
             in
-            arguments (i - 1) steps fn
+            arguments root (i - 1) steps fn
         | _ -> if Array.length steps = 0 then Fixed else Advancing steps
       in
       let rec find root i = function
         | Core.Def fn when fn = id && i = -1 ->
-            Some (arguments (arity - 1) [||] root)
+            Some (arguments root (arity - 1) [||] root)
         | Core.App (fn, arg) -> (
             spend ();
             match find root (i - 1) fn with
@@ -545,9 +578,9 @@ let build checked entry targets =
           | Literal 1 -> compute ()
           | _ -> under test false (branch test false compute)
         in
-        let change = if paired then Fixed else progression id arity slot s in
+        let change = if paired then Fixed else progression id initial slot s in
         let distance step n =
-          if step = 1 then n else emit Times (Literal step) n
+          match step with Literal 1 -> n | _ -> emit Times step n
         in
         (* Check the total distance before adding it to the parameter.
            Even a discarded seed checks both operations on the active path. *)
@@ -556,10 +589,11 @@ let build checked entry targets =
           | Advancing steps ->
               Array.mapi
                 (fun i arg ->
-                  if steps.(i) > 0 then
-                    guarded active (fun () ->
-                        emit Plus arg (distance steps.(i) initial.(slot)))
-                  else arg)
+                  match steps.(i) with
+                  | Some step ->
+                      guarded active (fun () ->
+                          emit Plus arg (distance step initial.(slot)))
+                  | None -> arg)
                 initial
           | Fixed | Paired _ -> initial
         in
@@ -644,10 +678,11 @@ let build checked entry targets =
                         | Advancing steps ->
                             Array.iteri
                               (fun i last ->
-                                if steps.(i) > 0 then
-                                  expected.(i) <-
-                                    emit Difference last
-                                      (distance steps.(i) next))
+                                match steps.(i) with
+                                | None -> ()
+                                | Some step ->
+                                    expected.(i) <-
+                                      emit Difference last (distance step next))
                               terminal
                         | Fixed | Paired _ -> ());
                         previous := Some (id, expected, answer, change);

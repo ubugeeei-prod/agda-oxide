@@ -1166,23 +1166,9 @@ int main(void) {
          agx_entry_nat(INT64_MAX) != -1 || agx_entry_nat(INT64_MAX / 2) != -1;
 }
 |});
-  let check_series ~first ~stride step =
-    let input =
-      Printf.sprintf
-        {|module sample where
-import Agda.Builtin.Nat as N
-
-sum : N.Nat → N.Nat → N.Nat
-sum a N.zero = a
-sum a (N.suc k) = N._+_ a (sum (%s) k)
-
-main : N.Nat → N.Nat
-main n = sum %d n
-|}
-        step first
-    in
+  let check_progression ~first ~stride ~c_stride input =
     let args = String.concat "," (List.init 4096 string_of_int) in
-    let sum n = (n + 1) * ((2 * first) + (n * stride)) / 2 in
+    let sum n = (n + 1) * ((2 * first) + (n * stride n)) / 2 in
     let expected =
       String.concat "" (List.init 4096 (fun n -> Printf.sprintf "%d\n" (sum n)))
     in
@@ -1195,6 +1181,9 @@ main n = sum %d n
           require (aot.status = Exec.Exited code) aot.stderr;
           equal_string ~expected jit.stdout;
           equal_string ~expected aot.stdout;
+          if code = 1 then (
+            containing jit.stderr "natural intermediate exceeds";
+            containing aot.stderr "natural intermediate exceeds");
           if code = 3 then (
             containing jit.stderr "recursion budget exhausted";
             containing aot.stderr "recursion budget exhausted")
@@ -1210,21 +1199,64 @@ main n = sum %d n
          {|#include <stdint.h>
 extern int64_t agx_entry_nat(int64_t);
 int main(void) {
-  int64_t expected = 0;
+  int64_t base = 0, offsets = 0, expected = 0;
   for (int64_t n = 0; n <= 4096; ++n) {
-    expected += %d + %d * n;
+    base += %d;
+    offsets += n;
+    expected = base + offsets * (%s);
     if (agx_entry_nat(n) != expected) return 1;
   }
   return agx_entry_nat(4097) != -2 || agx_entry_nat(4096) != expected ||
          agx_entry_nat(INT64_MAX / 2) != -1;
 }
 |}
-         first stride)
+         first c_stride)
+  in
+  let check_series ~first ~stride step =
+    let input =
+      Printf.sprintf
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+sum : N.Nat → N.Nat → N.Nat
+sum a N.zero = a
+sum a (N.suc k) = N._+_ a (sum (%s) k)
+
+main : N.Nat → N.Nat
+main n = sum %d n
+|}
+        step first
+    in
+    check_progression ~first ~stride:(Fun.const stride)
+      ~c_stride:(string_of_int stride) input
   in
   it "should restore a changing parameter after each recursive call" (fun () ->
       check_series ~first:3 ~stride:1 "N.suc a");
   it "should restore a stride of three in JIT and both AOT outputs" (fun () ->
       check_series ~first:2 ~stride:3 "N._+_ a 3");
+  let runtime_series step delta =
+    Printf.sprintf
+      {|module sample where
+import Agda.Builtin.Nat as N
+
+series : N.Nat → N.Nat → N.Nat → N.Nat
+series a d N.zero = a
+series a d (N.suc k) = N._+_ a (series (%s) d k)
+
+main : N.Nat → N.Nat
+main n = series 2 %s n
+|}
+      step delta
+  in
+  it "should restore a runtime stride added on the right" (fun () ->
+      check_progression ~first:2 ~stride:Fun.id ~c_stride:"n"
+        (runtime_series "N._+_ a d" "n"));
+  it "should restore a runtime stride added on the left, including zero"
+    (fun () ->
+      check_progression ~first:2
+        ~stride:(fun n -> max 0 (n - 3))
+        ~c_stride:"n > 3 ? n - 3 : 0"
+        (runtime_series "N._+_ d a" "(N._-_ n 3)"));
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

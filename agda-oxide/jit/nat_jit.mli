@@ -14,8 +14,9 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     applications across both arms of a split. Only selected calls spend fuel.
     Results can feed subsequent calls and arithmetic. A zero/successor
     recurrence may use its predecessor result in an expression. Each other
-    argument must stay fixed or advance by its own positive constant at every
-    occurrence. Check the total distance and terminal arguments for overflow
+    argument must stay fixed or advance by the same step at every occurrence.
+    The step can be a positive constant or another fixed argument, including
+    zero. Check the total distance and terminal arguments for overflow
     before evaluating the seed. With separate zero and one seeds, all other
     arguments must stay fixed and the step must use both preceding results. Only
     the selected seed runs for zero or one. Larger inputs run both seeds in

@@ -289,9 +289,9 @@ and adds 3 + n − 1 down through 3. The terminal addition must fit
 even if the base clause ignores its argument. A skipped branch
 performs no addition.
 
-Each parameter of a single-predecessor recurrence can stay fixed
-or increase by a positive constant. Write nested successors, `N._+_ a 3`
-or `N._+_ 3 a`. Every use of the recursive result must make the same
+Each extra parameter of a single-predecessor recurrence can stay fixed
+or increase by a positive constant or by a fixed parameter. Write nested
+successors, `N._+_ a 3` or `N._+_ 3 a`. Every use of the recursive result must make the same
 updates. The two-predecessor form requires fixed parameters.
 The [Agda proof](../../.x/decisions/1269_mixed_strides.md) covers the
 order and values of mixed parameters and the steps spent on each input
@@ -302,6 +302,23 @@ and set `main n = sum 2 n`. The same commands now sum 2, 5, 8 and so on,
 printing 2, 15 and 25180162. The compiler checks `3 * n` and `2 + 3 * n`
 before evaluating the base clause. A skipped call spends no steps and
 cannot report an overflow. See the [stride measurements](../../.x/bench/history/2026_12_14_strides/README.md).
+
+To choose the step at runtime, replace the definitions after the import
+with the following. Here `d` stays fixed for a single call to `series`.
+
+```agda
+series : N.Nat → N.Nat → N.Nat → N.Nat
+series a d N.zero = a
+series a d (N.suc k) = N._+_ a (series (N._+_ a d) d k)
+
+main : N.Nat → N.Nat
+main n = series 2 n n
+```
+
+For inputs `0,2,4096` the results are 2, 12 and 34368135170. A step of
+zero repeats the same term. Several parameters can share a step. The
+step cannot depend on the decreasing index or on a changing argument.
+[Runtime stride checks](../../.x/bench/history/2026_12_14_runtime_stride/README.md)
 
 [Measurements](../../.x/bench/history/2026_12_14_advancing/README.md) · [Native subtraction and linked execution](../../.x/bench/history/2026_12_14_exact_difference/README.md)
 
