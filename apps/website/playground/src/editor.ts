@@ -60,11 +60,10 @@ export function createAgdaEditor(
     guides: { indentation: false },
     hideCursorInOverviewRuler: true,
     letterSpacing: 0,
-    // The heading above starts where the code does; see onCodeEdge.
-    // A narrow gutter: the numbers take only the digits the line count needs,
-    // and a small gap separates them from the code.
+    // The numbers take only the digits the line count needs, and a clear gap
+    // separates them from the code.
     glyphMargin: false,
-    lineDecorationsWidth: narrow.matches ? 6 : 8,
+    lineDecorationsWidth: narrow.matches ? 14 : 20,
     lineHeight: narrow.matches ? 24 : 27,
     lineNumbersMinChars: 2,
     minimap: { enabled: false },
@@ -88,7 +87,7 @@ export function createAgdaEditor(
   });
   narrow.addEventListener("change", ({ matches }) => {
     editor.updateOptions({
-      lineDecorationsWidth: matches ? 6 : 8,
+      lineDecorationsWidth: matches ? 14 : 20,
       lineHeight: matches ? 24 : 27,
       wordWrap: wrap || matches ? "on" : "off",
     });
@@ -198,10 +197,6 @@ export function createAgdaEditor(
       if (selection) show(selection);
       else editor.focus();
     },
-    /** Where the first column of code starts, in viewport pixels. */
-    codeEdge: () => container.getBoundingClientRect().left + editor.getLayoutInfo().contentLeft,
-    /** Runs `listener` when the gutter or the editor's size changes. */
-    onLayout: (listener: () => void) => editor.onDidLayoutChange(listener),
     onCursor: (report: (line: number, column: number) => void) =>
       editor.onDidChangeCursorPosition(({ position }) =>
         report(position.lineNumber, position.column),

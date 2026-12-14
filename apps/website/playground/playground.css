@@ -135,12 +135,17 @@
   font: 16px/1.35 var(--font-text);
 }
 
-/* The running head and the title start at the code's first column, which the
-   page measures from the editor's gutter and sets as --code-inset. */
+/* The running head, the title and the line numbers share one left edge,
+   --gutter-inset in from the paper's edge; the code starts a clear gap to the
+   right of the numbers. */
+
+.playground-page {
+  --gutter-inset: 16px;
+}
 
 .playground-page .workbench .folio-running-head,
 .playground-page .workbench .workbench-toolbar {
-  padding-inline-start: var(--code-inset, var(--page-inset));
+  padding-inline-start: var(--gutter-inset);
 }
 
 /* The separator between the editor and the inspector. The handoff draws it;
@@ -189,14 +194,12 @@
   flex-direction: column;
 }
 
-/* The editor starts at the paper's edge, so the line numbers sit in the
-   stone's 24-pixel border and the code, with the heading aligned to it,
-   starts just inside it, about 30 pixels in, near the inspector's right
-   margin. */
+/* The editor starts at the shared left edge, so the line numbers line up with
+   the heading above them. */
 .playground-page #editor {
   flex: 1;
   min-height: 0;
-  margin-inline: 2px 12px;
+  margin-inline: var(--gutter-inset) 12px;
 }
 
 .playground-page .mobile-editor-tools {
@@ -209,10 +212,6 @@
 }
 
 @media (max-width: 820px) {
-  .playground-page #editor {
-    margin-inline: 2px 12px;
-  }
-
   .playground-page .source-pane {
     position: relative;
   }

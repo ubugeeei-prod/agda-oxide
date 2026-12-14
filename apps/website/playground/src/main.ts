@@ -113,19 +113,6 @@ window.addEventListener("hashchange", async () => {
   open(next.example, next.source);
 });
 
-// The running head and the title start at the code's first column, wherever
-// the gutter ends: at every width, once the fonts load, and when the line
-// numbers gain a digit.
-const workbench = element("#workbench");
-function alignHeading() {
-  const inset = editor.codeEdge() - workbench.getBoundingClientRect().left;
-  workbench.style.setProperty("--code-inset", `${inset}px`);
-}
-alignHeading();
-editor.onLayout(alignHeading);
-window.addEventListener("resize", alignHeading);
-void document.fonts.ready.then(alignHeading);
-
 const cursor = element("#cursor-position");
 editor.onCursor((line, column) => {
   cursor.textContent = `Ln ${line}, Col ${column}`;

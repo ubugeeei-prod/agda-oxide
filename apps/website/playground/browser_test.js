@@ -30,17 +30,22 @@ async function cursorAt(page, position) {
 
 // The running head, the title, and the description start at the code's first
 // column, within a pixel.
-async function expectHeadingAlignedWithCode(page) {
-  // Monaco reuses line elements in any order, so find the opening keyword.
+async function expectHeadingAlignedWithGutter(page) {
+  // The heading starts where the line numbers do, and the code a clear gap
+  // to the right of them.
+  const numbers = page.locator(".margin-view-overlays .line-numbers").first();
+  await expect(numbers).toBeVisible();
+  const gutter = await numbers.boundingBox();
   const code = page.locator(".view-lines .view-line span span", { hasText: /^module\b/ }).first();
   await expect(code).toBeVisible();
   const column = (await code.boundingBox())?.x ?? Number.NaN;
+  expect(column - (gutter.x + gutter.width)).toBeGreaterThanOrEqual(12);
   for (const target of [
     page.locator(".app-title"),
     page.getByRole("heading", { level: 1 }),
     page.locator("#sample-description"),
   ]) {
-    await expect.poll(async () => (await target.boundingBox())?.x).toBeCloseTo(column, 0);
+    await expect.poll(async () => (await target.boundingBox())?.x).toBeCloseTo(gutter.x, 0);
   }
 }
 
@@ -63,16 +68,16 @@ test.describe("phone editing", () => {
     expect(inspector.y).toBeGreaterThanOrEqual(editor.y + editor.height);
   });
 
-  test("aligns the heading with the code on a phone", async ({ page }) => {
+  test("aligns the heading with the line numbers on a phone", async ({ page }) => {
     await page.goto("playground/");
     await expect(page.getByRole("status")).toHaveText("1 error");
-    await expectHeadingAlignedWithCode(page);
-    // A third digit in the line numbers widens the gutter; the heading follows.
+    await expectHeadingAlignedWithGutter(page);
+    // A third digit widens the line numbers to the right; the heading stays.
     const editor = page.getByRole("textbox", { name: "Agda source" });
     await editor.press("ControlOrMeta+End");
     await page.keyboard.insertText("\n".repeat(120));
     await editor.press("ControlOrMeta+Home");
-    await expectHeadingAlignedWithCode(page);
+    await expectHeadingAlignedWithGutter(page);
   });
 
   test("checks edits from the symbol keys and opens diagnostics from the editor", async ({
@@ -583,7 +588,7 @@ test("resizes the inspector by dragging and with the keyboard, and remembers it"
       return Math.round(editor.width - monaco.width);
     })
     .toBe(0);
-  await expectHeadingAlignedWithCode(page);
+  await expectHeadingAlignedWithGutter(page);
 
   // The keyboard moves it by steps, to either bound, and back to the default.
   await separator.focus();
@@ -604,20 +609,20 @@ test("resizes the inspector by dragging and with the keyboard, and remembers it"
   await page.reload();
   await expect(page.getByRole("status")).toHaveText("1 error");
   await expect.poll(width).toBe(initial + 32);
-  await expectHeadingAlignedWithCode(page);
+  await expectHeadingAlignedWithGutter(page);
   await separator.dblclick();
   await page.reload();
   await expect(page.getByRole("status")).toHaveText("1 error");
   await expect.poll(width).toBe(initial);
 });
 
-test("aligns the heading with the code on the desktop", async ({ page }) => {
+test("aligns the heading with the line numbers on the desktop", async ({ page }) => {
   for (const width of [1800, 1363, 1000]) {
     await page.setViewportSize({ width, height: 936 });
     await page.goto("playground/");
     await expect(page.getByRole("status")).toHaveText("1 error");
     await page.evaluate(() => document.fonts.ready);
-    await expectHeadingAlignedWithCode(page);
+    await expectHeadingAlignedWithGutter(page);
   }
 });
 
