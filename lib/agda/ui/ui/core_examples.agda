@@ -7,7 +7,7 @@ module ui.core_examples where
 
 open import prelude.list using (List; []; _∷_)
 open import prelude.logic using (⊤; tt)
-open import prelude.nat using (ℕ; zero; suc; _*_)
+open import prelude.nat using (ℕ; zero; suc; _*_; _≟ℕ_)
 open import prelude.string using (String; _++ˢ_; _≟ˢ_; from-list; show-ℕ)
 open import ui.availability using (ready; mayWait; never; mayFail; server; client)
 open import ui.html using
@@ -28,7 +28,8 @@ open import ui.core Backend using
   ( Task; done; fetch; _>>=_; _>>_; return; signal; query; Remote; expose; UI
   ; Signal; observe; constant; computed; _<$>_; async; set; modify; call-remote
   ; optimistic; call; on; react; debounce; attr; View; text; show; element
-  ; void; suspense; catch; island; for; []; _∷_; Component; ClientView
+  ; void; suspense; catch; island; for; []; _∷_; Component; ClientView; Cell
+  ; Action
   )
 
 open import prelude.equality using (_≡_; refl)
@@ -36,6 +37,9 @@ open import prelude.maybe using (nothing; just)
 open import prelude.logic using (_,_)
 open import ui.dom using (Node)
 open import ui.ssr Backend using (first-render; serve; value; waiting; Status; Host)
+open import ui.compile Backend using
+  (Cells; []; _∷_; Ref; ref; compile; start; output; play; list-eq)
+open import signals.graph using (here)
 
 decimal : ℕ → String
 decimal n = from-list (show-ℕ n)
@@ -43,19 +47,24 @@ decimal n = from-list (show-ℕ n)
 ------------------------------------------------------------------------
 -- 1. A counter
 
+-- The view of the counter, given its cell.
+counter-view : ∀ {R} → Cell R ℕ → View R ready never flow
+counter-view count =
+  element div (attr class (constant "counter") ∷ []) []
+    ( element p [] [] (text "Count: " ∷ show (decimal <$> observe count) ∷ [])
+    ∷ element p [] [] (text "Doubled: " ∷ show (decimal <$> doubled) ∷ [])
+    ∷ element button [] (on click (λ _ → modify count suc) ∷ [])
+        (text "Increment" ∷ [])
+    ∷ element button [] (on click (λ _ → set count 0) ∷ [])
+        (text "Reset" ∷ [])
+    ∷ [])
+  where
+  doubled = computed count (λ n → n * 2)
+
 counter : ClientView
 counter = do
   count ← signal 0
-  let doubled = computed count (λ n → n * 2)
-  return
-    (element div (attr class (constant "counter") ∷ []) []
-      ( element p [] [] (text "Count: " ∷ show (decimal <$> observe count) ∷ [])
-      ∷ element p [] [] (text "Doubled: " ∷ show (decimal <$> doubled) ∷ [])
-      ∷ element button [] (on click (λ _ → modify count suc) ∷ [])
-          (text "Increment" ∷ [])
-      ∷ element button [] (on click (λ _ → set count 0) ∷ [])
-          (text "Reset" ∷ [])
-      ∷ []))
+  return (counter-view count)
 
 ------------------------------------------------------------------------
 -- 3 and 4. An asynchronous profile inside a Suspense boundary
@@ -124,14 +133,17 @@ search = do
 
 -- Each todo is keyed by its text, so a todo keeps its node when others
 -- are added, removed or moved (`ui.keyed.keeps-nodes`).
+todo-list : ∀ {R} → Cell R (List String) → View R ready never flow
+todo-list items =
+  element ul [] []
+    ( for _≟ˢ_ (λ item → item) (observe items)
+        (λ item → element li [] [] (show (constant item) ∷ []))
+    ∷ [])
+
 todos : ClientView
 todos = do
   items ← signal ("milk" ∷ "eggs" ∷ [])
-  return
-    (element ul [] []
-      ( for _≟ˢ_ (λ item → item) (observe items)
-          (λ item → element li [] [] (show (constant item) ∷ []))
-      ∷ []))
+  return (todo-list items)
 
 ------------------------------------------------------------------------
 -- 5 and 6. A server page with a client island and a server function
@@ -210,3 +222,52 @@ article-html : serve backend no-tasks (article-page 7) ≡ value
       ∷ [])
   ∷ [])
 article-html = refl
+
+------------------------------------------------------------------------
+-- Compiled views
+
+
+-- The counter compiled against a store with one cell. Its first output is
+-- the component's first render, and two increments update both texts.
+counter-cells : Cells (ℕ ∷ [])
+counter-cells = _≟ℕ_ ∷ []
+
+increment : Action (Ref (ℕ ∷ [])) ⊤
+increment = modify (ref here) suc
+
+compiled-counter-starts :
+  output counter-cells (compile (counter-view (ref here)))
+    (start counter-cells (compile (counter-view (ref here))) (0 , tt)) ≡
+  first-render counter
+compiled-counter-starts = refl
+
+compiled-counter-increments :
+  output counter-cells (compile (counter-view (ref here)))
+    (play counter-cells (compile (counter-view (ref here))) no-tasks
+      (increment ∷ increment ∷ [])
+      (start counter-cells (compile (counter-view (ref here))) (0 , tt))) ≡
+  ui.dom.element "div" (("class" , just "counter") ∷ [])
+    ( ui.dom.element "p" [] (ui.dom.text "Count: " ∷ ui.dom.text "2" ∷ [])
+    ∷ ui.dom.element "p" [] (ui.dom.text "Doubled: " ∷ ui.dom.text "4" ∷ [])
+    ∷ ui.dom.element "button" [] (ui.dom.text "Increment" ∷ [])
+    ∷ ui.dom.element "button" [] (ui.dom.text "Reset" ∷ [])
+    ∷ [])
+  ∷ []
+compiled-counter-increments = refl
+
+-- The keyed list compiled: a write to the list's cell renders its region
+-- again.
+todo-cells : Cells (List String ∷ [])
+todo-cells = list-eq _≟ˢ_ ∷ []
+
+compiled-todos-write :
+  output todo-cells (compile (todo-list (ref here)))
+    (play todo-cells (compile (todo-list (ref here))) no-tasks
+      (set (ref here) ("eggs" ∷ "bread" ∷ []) ∷ [])
+      (start todo-cells (compile (todo-list (ref here))) (("milk" ∷ "eggs" ∷ []) , tt))) ≡
+  ui.dom.element "ul" []
+    ( ui.dom.element "li" [] (ui.dom.text "eggs" ∷ [])
+    ∷ ui.dom.element "li" [] (ui.dom.text "bread" ∷ [])
+    ∷ [])
+  ∷ []
+compiled-todos-write = refl

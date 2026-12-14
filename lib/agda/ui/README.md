@@ -14,6 +14,7 @@ describes the architecture.
 | `ui.core` | The typed core: cells, signals, actions, tasks, server functions, components and views |
 | `ui.core_examples` | The components of the design notes and their first renders, checked by both checkers |
 | `ui.ssr` | The first render, server pages, and hydration |
+| `ui.compile` | A view compiled to a signal graph and a template, and its agreement with `ui.ssr` |
 | `ui.keyed` | Keyed reconciliation of a list view, and the proof that a kept key keeps its node |
 | `ui.generation` | Generations of asynchronous work, boundary commits, and submissions |
 | `ui.optimistic` | Optimistic layers: replay, folding, rejection and rebasing |
@@ -83,6 +84,20 @@ A task may reject, so an asynchronous signal also has the fault index
 `mayFail`. `suspense` handles waiting and `catch` (the error boundary)
 handles failure; the same component with the heading inside both checks.
 
+## Compiled views
+
+`ui.compile` instantiates a view's references with references into a store
+of cells (`Ref Γ`) and compiles the view to a `Template`: its static
+structure, with a hole wherever it reads a signal. Each hole is a computed
+node of a `signals.graph` graph over the cells, so an action writes the
+cells and one sweep updates the holes. `branch` keeps both branches of a
+switch compiled; lists, keyed lists and nested components are regions whose
+whole fragment a hole holds. `start-agrees` and `trace-agrees` prove the
+output equal to `ui.ssr`'s render of the view at the current cells, initially
+and after every action of any trace. A hole reads every cell, and the
+graph's equality check stops a recomputed fragment that did not change.
+`ui.core_examples` runs the compiled counter and todo list.
+
 ## agdax
 
 ```agda
@@ -119,6 +134,9 @@ element is written `⟨ input ∣ … /⟩`. Each of these is a type error:
 | `render-fixed` | A fixed view, such as a list item, renders the same tree in every environment |
 | `update-shown`, `dispatch-shown` | After any batch the mounted DOM is the view rendered afresh from the current values |
 | `boundary-consistent` | A mounted Suspense boundary shows its fallback exactly while its resource is pending |
+| `compiled` | A compiled template filled from its holes renders what `ui.ssr` renders for the view at the same cells |
+| `start-agrees`, `trace-agrees` | The compiled view first shows `ui.ssr`'s render of the initial cells, and after every action of any trace the render of the cells the actions wrote |
+| `act-consistent`, `hole-kept` | One sweep per action keeps the graph equal to evaluation from scratch, and a hole whose change bit is clear keeps its fragment |
 | `island-agrees` | The server renders a client island exactly as the client's first render does |
 | `hydration-correct` | Hydrating the server's tree gives the tree of a client mount and creates no node |
 | `no-stale-commit` | A result of an older generation changes nothing |

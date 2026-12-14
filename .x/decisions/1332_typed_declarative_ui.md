@@ -797,9 +797,9 @@ attributes instead.
   server-rendering denotation (a boundary's fallback after a rejected
   task on the server) are still open.
 * `ui.core` components and the `ui.view` update plans are separate models.
-  A compilation of `ui.core` into a signal graph and a view, with a proof
-  that it agrees with `ui.ssr`'s first render, would connect them inside
-  Agda; parametric cell references make that compilation a second
-  interpretation of the same term.
+  [Decision 1362](1362_compiled_ui_views.md) compiles a view over a store
+  of cells to a signal graph and a template and proves that its output
+  agrees with `ui.ssr` after every action. Compiling a component's own
+  setup is still open.
 * Ag2O does not resolve `depend:` yet; the checks pass `--include` for each
   dependency, as [decision 1328](1328_agda_libraries.md) records.
