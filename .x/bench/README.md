@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Operand constructor fields](history/2026_12_15_operand_fields/README.md) hold constructor fields as operands. Interleaved checks moved by −0.01% to +0.48%, and 28 Cubical modules gave identical results.
+
 [Transport line bounds](history/2026_12_15_line_bounds/README.md) reduced steps by 73.0% and instructions by 31.3% to a common Pentagon checkpoint. The fixed-budget run still exhausted and used more peak memory.
 
 [String-fold fusion](history/2026_12_15_string_fold_fusion/README.md) compiles a fold over `primStringToList s` to a loop over the string in the JavaScript and Wasm backends. Loading 10 MB into the editor rope took 297 ms instead of 341 ms at the median; only `size-of` is fused until the break offsets become a left fold.

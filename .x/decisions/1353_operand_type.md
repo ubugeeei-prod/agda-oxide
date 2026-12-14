@@ -62,3 +62,21 @@ environment and the argument list can no longer share one list. The
 [measurements](../bench/history/2026_12_14_operand_environments/README.md)
 show no change beyond noise. Stage 3, constructor fields, remains.
 
+## Stage 3
+
+Constructor fields are now operands: `VCon of int * operand list`. The
+same rewrite applies, so `VCon (c, [ { unforced = x } ])` matches and
+builds exactly what `VCon (c, [ x ])` did. Code that walked fields as a
+value list now uses small helpers in `Eval`. `rev_values` and
+`rev_operands` replace `List.rev` and `List.rev_append` where a field list
+meets a value list. `exists_value`, `for_all_values`, `iter_values` and
+`combine_values` replace the standard functions over fields.
+`path_constructor` now returns its fields, with the interval arguments
+in front, as operands. Each helper allocates exactly what the function it
+replaces did. The [measurements](../bench/history/2026_12_15_operand_fields/README.md)
+show no change beyond noise and an equal `__TEXT` segment. The Agda
+specifications do not model the operand type, so none changed.
+
+Every position that stage 4 may suspend now has the operand type:
+application arguments, environment cells and constructor fields. Stage 4
+changes the representation and audits each `unforced` read.
