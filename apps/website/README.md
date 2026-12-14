@@ -112,6 +112,23 @@ diagnostics show that name, and renaming the module reopens the document under
 the new name. [The naming rule](playground/src/document_file.ts)
 [Examples record](../../.x/decisions/1296_playground_examples.md)
 
+Share, beside the examples menu, puts the document in the link's fragment and
+copies the link: `#code=1d.` followed by the deflate-raw compressed UTF-8
+source in base64url, or `#code=1u.` with the uncompressed source where the
+browser lacks `CompressionStream`, and `&example=<id>` while the source is an
+unchanged example. The page reads the fragment before the first check, so the
+link opens on the same code and diagnostics. A link carries at most 64 KiB of
+decoded source. A malformed, oversized, or undecodable link leaves a notice
+under the description and opens the default example; the code is only ever
+placed in the editor as text. Nothing is sent to a server.
+[Share link format](playground/src/share_link.ts) ·
+[Share link record](../../.x/decisions/1330_playground_share_links.md)
+
+The running head, the title, and the description start at the code's first
+column. The page measures where Monaco's gutter ends and sets that offset as
+`--code-inset`, again whenever the editor's layout changes, the window
+resizes, the fonts load, or the line numbers gain a digit.
+
 The page loads the handoff's `styles.css` and `playground-refinement.css`,
 then [`playground.css`](playground/playground.css), which fits them to Monaco and to the
 checker's panels. The body carries `class="playground-page"` and
@@ -138,6 +155,8 @@ The TypeScript entrypoint `playground/src/main.ts` composes the page.
 - `playground/src/status_readout.ts` and `playground/src/diagnostics_view.ts` render the check
   state. The readout shows the time from a request to its reply as measured by
   the page. Selecting a diagnostic moves the editor to its range.
+- `playground/src/share_link.ts` encodes and reads share links.
+  [Unit tests](playground/src/share_link_test.ts)
 - `playground/src/example_catalog.ts` orders and numbers the curated modules from their
   paths, `playground/src/example_labels.ts` names them, `playground/src/examples.ts` bundles their
   sources from `playground/examples/`, and `playground/src/examples_menu.ts` opens them from the

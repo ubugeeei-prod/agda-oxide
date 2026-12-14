@@ -58,8 +58,7 @@ export function createAgdaEditor(
     guides: { indentation: false },
     hideCursorInOverviewRuler: true,
     letterSpacing: 0,
-    // With the pane's inset, the numbers end 44px in and the code starts at
-    // 64px, the left edge of the heading above.
+    // The heading above starts where the code does; see onCodeEdge.
     lineDecorationsWidth: narrow.matches ? 12 : 20,
     lineHeight: narrow.matches ? 24 : 27,
     lineNumbersMinChars: narrow.matches ? 2 : 4,
@@ -193,6 +192,10 @@ export function createAgdaEditor(
       if (selection) show(selection);
       else editor.focus();
     },
+    /** Where the first column of code starts, in viewport pixels. */
+    codeEdge: () => container.getBoundingClientRect().left + editor.getLayoutInfo().contentLeft,
+    /** Runs `listener` when the gutter or the editor's size changes. */
+    onLayout: (listener: () => void) => editor.onDidLayoutChange(listener),
     onCursor: (report: (line: number, column: number) => void) =>
       editor.onDidChangeCursorPosition(({ position }) =>
         report(position.lineNumber, position.column),

@@ -131,6 +131,35 @@
   font: 16px/1.35 var(--font-text);
 }
 
+/* The running head and the title start at the code's first column, which the
+   page measures from the editor's gutter and sets as --code-inset. */
+
+.playground-page .workbench .folio-running-head,
+.playground-page .workbench .workbench-toolbar {
+  padding-inline-start: var(--code-inset, var(--page-inset));
+}
+
+/* Sharing: a quiet button beside the examples menu, and a notice under the
+   description that never covers the editor. */
+
+.playground-page .share-button {
+  min-height: 36px;
+  padding: 6px 4px;
+  color: var(--ink);
+  font: 13px/1.4 var(--font-ui);
+}
+
+.playground-page .share-button:hover,
+.playground-page .share-button:focus-visible {
+  color: var(--red);
+}
+
+.playground-page .share-notice {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font: 13px/1.4 var(--font-ui);
+}
+
 /* The editor: Monaco fills the source pane, and the stone shows through. */
 
 .playground-page .source-pane {
@@ -206,6 +235,7 @@
 
   .playground-page .mobile-editor-tools button,
   .playground-page .example-toggle,
+  .playground-page .share-button,
   .playground-page .inspector-tabs button {
     min-width: 44px;
     min-height: 44px;

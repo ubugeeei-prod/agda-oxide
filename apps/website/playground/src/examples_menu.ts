@@ -194,9 +194,9 @@ export function connectExamplesMenu(
   applyFilter();
 
   /** Marks the example shown in the editor. */
-  return (current: Example) => {
+  return (current: Example | undefined) => {
     for (const button of buttons) {
-      if (button.dataset.example === current.id) button.setAttribute("aria-current", "page");
+      if (button.dataset.example === current?.id) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     }
   };

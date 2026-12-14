@@ -28,6 +28,22 @@ async function cursorAt(page, position) {
   await expect(page.locator("#cursor-position")).toHaveText(position);
 }
 
+// The running head, the title, and the description start at the code's first
+// column, within a pixel.
+async function expectHeadingAlignedWithCode(page) {
+  // Monaco reuses line elements in any order, so find the opening keyword.
+  const code = page.locator(".view-lines .view-line span span", { hasText: /^module\b/ }).first();
+  await expect(code).toBeVisible();
+  const column = (await code.boundingBox())?.x ?? Number.NaN;
+  for (const target of [
+    page.locator(".app-title"),
+    page.getByRole("heading", { level: 1 }),
+    page.locator("#sample-description"),
+  ]) {
+    await expect.poll(async () => (await target.boundingBox())?.x).toBeCloseTo(column, 0);
+  }
+}
+
 async function replaceSource(page, text) {
   const editor = page.getByRole("textbox", { name: "Agda source" });
   await editor.press("ControlOrMeta+A");
@@ -37,6 +53,18 @@ async function replaceSource(page, text) {
 test.describe("phone editing", () => {
   const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = devices["Pixel 7"];
   test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });
+
+  test("aligns the heading with the code on a phone", async ({ page }) => {
+    await page.goto("playground/");
+    await expect(page.getByRole("status")).toHaveText("1 error");
+    await expectHeadingAlignedWithCode(page);
+    // A third digit in the line numbers widens the gutter; the heading follows.
+    const editor = page.getByRole("textbox", { name: "Agda source" });
+    await editor.press("ControlOrMeta+End");
+    await page.keyboard.insertText("\n".repeat(120));
+    await editor.press("ControlOrMeta+Home");
+    await expectHeadingAlignedWithCode(page);
+  });
 
   test("checks edits from the symbol keys and opens diagnostics from the editor", async ({
     page,
@@ -336,6 +364,72 @@ test("filters the examples and moves between matches with the keyboard", async (
   await expect(panel.getByText("No example matches this filter.")).toBeVisible();
 });
 
+test("shares the edited module through a link that restores its source and diagnostics", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("playground/");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("1 error");
+  const program = `module shared_proof where
+
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+-- λ ∀ 「型」 🙂
+wrong : zero ≡ 1
+wrong = refl
+`;
+  await replaceSource(page, program);
+  await expect(status).toHaveText("1 error");
+  const diagnostics = page.getByRole("list", { name: "Diagnostics" });
+  const message = await diagnostics.getByRole("listitem").textContent();
+
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(page.getByText("Link copied to the clipboard.")).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toBe(page.url());
+  expect(new URL(link).hash).toMatch(/^#code=1d\.[A-Za-z0-9_-]+$/);
+
+  const opened = await context.newPage();
+  await opened.goto(link);
+  await expect(opened.getByRole("status")).toHaveText("1 error");
+  await expect(opened.getByRole("heading", { level: 1 })).toHaveText("Shared module");
+  await expect(opened.locator(".document-kind")).toHaveText("shared_proof.agda");
+  await expect(opened.locator(".view-lines")).toContainText("「型」 🙂");
+  await expect(opened.getByRole("list", { name: "Diagnostics" }).getByRole("listitem")).toHaveText(
+    message ?? "",
+  );
+});
+
+test("shares an unchanged example by its name", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("playground/");
+  await expect(page.getByRole("status")).toHaveText("1 error");
+  const monads = catalog.find(({ id }) => id === "monads");
+  await chooseExample(page, name(monads));
+  await expect(page.getByRole("status")).toHaveText("Checked");
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(page.getByText("Link copied to the clipboard.")).toBeVisible();
+  expect(new URL(page.url()).hash).toContain("&example=monads");
+
+  const opened = await context.newPage();
+  await opened.goto(page.url());
+  await expect(opened.getByRole("heading", { level: 1 })).toHaveText(monads.title);
+  await expect(opened.getByRole("status")).toHaveText("Checked");
+});
+
+test("falls back to the opening module for a broken share link", async ({ page }) => {
+  await page.goto("playground/#code=1d.not-deflate");
+  await expect(
+    page.getByText(/could not be decoded\. The default example is shown instead\./),
+  ).toBeVisible();
+  const vectors = catalog.find(({ id }) => id === "vectors");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(vectors.title);
+  await expect(page.getByRole("status")).toHaveText("1 error");
+});
+
 test("closes the examples menu with Escape", async ({ page }) => {
   await page.goto("playground/");
   const toggle = page.getByRole("button", { name: "Examples" });
@@ -395,6 +489,16 @@ test("translates Agda input abbreviations while typing", async ({ page }) => {
   await editor.press("ControlOrMeta+Z");
   await expect(lines).toContainText("\\Gl");
   await expect(lines).not.toContainText("λ");
+});
+
+test("aligns the heading with the code on the desktop", async ({ page }) => {
+  for (const width of [1800, 1363, 1000]) {
+    await page.setViewportSize({ width, height: 936 });
+    await page.goto("playground/");
+    await expect(page.getByRole("status")).toHaveText("1 error");
+    await page.evaluate(() => document.fonts.ready);
+    await expectHeadingAlignedWithCode(page);
+  }
 });
 
 test("keeps project links on one row in the desktop frontispiece", async ({ page }) => {

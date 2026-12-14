@@ -8,6 +8,7 @@ import { connectExamplesMenu } from "./examples_menu";
 import { renderInputReference } from "./input_method_view";
 import { connectInspectorTabs } from "./inspector_tabs";
 import { createOutline } from "./outline_view";
+import { encodeShareFragment, readShareFragment, type ShareReading } from "./share_link";
 import { createStatusReadout } from "./status_readout";
 
 function element<T extends HTMLElement>(selector: string) {
@@ -16,6 +17,22 @@ function element<T extends HTMLElement>(selector: string) {
   return found;
 }
 
+// A share link in the fragment replaces the opening module before the
+// editor and the checker start, so the first check is of the shared code.
+const notice = element("#share-notice");
+function tell(message: string) {
+  notice.textContent = message;
+  notice.hidden = false;
+}
+function opened(reading: ShareReading) {
+  if (reading.kind === "invalid") tell(`${reading.reason} The default example is shown instead.`);
+  if (reading.kind !== "document") return { example: initial, source: initial.source };
+  const { source, example: id } = reading.document;
+  const example = examples.find((candidate) => candidate.id === id && candidate.source === source);
+  return { example, source };
+}
+const start = opened(await readShareFragment(location.hash));
+
 const goBack = element<HTMLButtonElement>("#jump-back");
 // The checker starts after the editor, which owns the model it checks.
 let navigate: (request: NavigationRequest) => Promise<NavigationReply> = () =>
@@ -23,7 +40,7 @@ let navigate: (request: NavigationRequest) => Promise<NavigationReply> = () =>
 const editor = createAgdaEditor(
   element("#editor"),
   element("#editor-overlays"),
-  initial.source,
+  start.source,
   (canGoBack) => {
     goBack.disabled = !canGoBack;
   },
@@ -44,18 +61,68 @@ const markCurrent = connectExamplesMenu(
   },
   examples,
   (example) => {
-    show(example);
-    editor.updateOutline([]);
-    editor.replaceSource(example.source);
+    // An example chosen from the menu is no longer the shared document.
+    history.replaceState(null, "", location.pathname + location.search);
+    notice.hidden = true;
+    open(example, example.source);
   },
 );
 
-function show(example: Example) {
-  title.textContent = example.title;
-  description.textContent = example.description;
+let current: Example | undefined;
+function show(example: Example | undefined) {
+  current = example;
+  title.textContent = example?.title ?? "Shared module";
+  description.textContent = example?.description ?? "A module opened from a share link.";
   markCurrent(example);
 }
-show(initial);
+function open(example: Example | undefined, text: string) {
+  show(example);
+  editor.updateOutline([]);
+  editor.replaceSource(text);
+}
+show(start.example);
+
+// Sharing puts the document in the fragment, so the link works on the static
+// site with no server, and copies the link. The example is named only while
+// its source is unchanged.
+element("#share").addEventListener("click", async () => {
+  const text = model.getValue();
+  const example = current && current.source === text ? current.id : undefined;
+  let fragment: string;
+  try {
+    fragment = await encodeShareFragment({ source: text, example });
+  } catch {
+    tell("This module is too large to share: a link carries at most 64 KiB.");
+    return;
+  }
+  history.replaceState(null, "", `#${fragment}`);
+  try {
+    await navigator.clipboard.writeText(location.href);
+    tell("Link copied to the clipboard.");
+  } catch {
+    tell("The link is in the address bar.");
+  }
+});
+// A link pasted into the address bar of an open page also opens its code.
+window.addEventListener("hashchange", async () => {
+  const reading = await readShareFragment(location.hash);
+  if (reading.kind === "none") return;
+  const next = opened(reading);
+  open(next.example, next.source);
+});
+
+// The running head and the title start at the code's first column, wherever
+// the gutter ends: at every width, once the fonts load, and when the line
+// numbers gain a digit.
+const workbench = element("#workbench");
+function alignHeading() {
+  const inset = editor.codeEdge() - workbench.getBoundingClientRect().left;
+  workbench.style.setProperty("--code-inset", `${inset}px`);
+}
+alignHeading();
+editor.onLayout(alignHeading);
+window.addEventListener("resize", alignHeading);
+void document.fonts.ready.then(alignHeading);
 
 const cursor = element("#cursor-position");
 editor.onCursor((line, column) => {
