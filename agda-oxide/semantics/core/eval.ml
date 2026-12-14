@@ -50,7 +50,9 @@ let[@tail_mod_cons] rec combine_values st left right =
 (* The operands directly inside a value forced: the fields of a
    constructor and the arguments of a spine. A pattern that looks through
    an operand at [operand_raw] matches a value, spine or field list
-   observed this way. *)
+   observed this way. [observed] leaves a closure environment alone:
+   observe its cells with [observed_fields] or [force_operand]. A pattern
+   that reaches through two operands observes the inner value again. *)
 let[@inline] observed (_ : Term.t) (value : Term.value) = value
 let[@inline] observed_spine (_ : Term.t) (spine : Term.spine) = spine
 let[@inline] observed_fields (_ : Term.t) (fields : Term.operand list) = fields
@@ -367,7 +369,7 @@ let ( <@> ) = Build.( <@> )
 (* Only a saturated primitive on a PathP carrier can be observed
    at a point this way. Never reinterpret a projection spine. *)
 let path_composition st head spine =
-  match (st.Term.globals.(head).Term.definition, spine) with
+  match (st.Term.globals.(head).Term.definition, observed_spine st spine) with
   | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)),
       [
         Term.EApp _;
@@ -415,7 +417,7 @@ let direct_path_constructor st = function
       let path = force_operand st path in
       let y = force_operand st y in
       let x = force_operand st x in
-      match path with
+      match observed st path with
       | Term.VCon (id, fields) ->
           Some (id, j_operand :: fields, Line_faces (j, x, y))
       | Term.VDef
@@ -972,13 +974,11 @@ let applied_record_family st family =
     | _ -> false
   in
   match family with
-  | Term.VLam
-      ( _,
-        {
-          Term.env = [ { Term.operand_raw = Term.VDef (id, spine) } ];
-          body = Term.Var 1;
-        } ) ->
-      arguments st id 0 spine
+  | Term.VLam (_, { Term.env = [ cell ]; body = Term.Var 1 }) -> (
+      (* [record] rejects the body [Var 1]. *)
+      match force_operand st cell with
+      | Term.VDef (id, spine) -> arguments st id 0 spine
+      | _ -> false)
   | Term.VLam (_, closure) -> record st 0 closure.body
   | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (
       let global = st.globals.(id) in
@@ -1306,20 +1306,19 @@ let projected_family st family =
   | Term.VLam (_, { Term.env; body = Term.App (parameters, receiver) })
     when st.Term.call_inference = Term.Unique -> (
       match captured_path st env receiver with
-      | This
-          (Term.VDef
-            ( id,
-              (Term.EApp { Term.operand_raw = Term.VCon (_, [ snd; fst ]) } :: _
-               as spine) ))
+      | This (Term.VDef (id, (Term.EApp pair :: _ as spine)))
         when id >= 0 && id < st.global_count && not st.globals.(id).sealed -> (
-          let snd = force_operand st snd in
-          let fst = force_operand st fst in
-          match st.globals.(id).definition with
-          | Term.Function { tree = Some tree; builtin = None; _ }
-            when constant_path 31 spine tree -> (
-              match pending_field st 0 parameters with
-              | Term.Field_call { field = 0; _ } -> constant_line fst
-              | Term.Field_call { field = 1; _ } -> constant_line snd
+          match force_operand st pair with
+          | Term.VCon (_, [ snd; fst ]) -> (
+              let snd = force_operand st snd in
+              let fst = force_operand st fst in
+              match st.globals.(id).definition with
+              | Term.Function { tree = Some tree; builtin = None; _ }
+                when constant_path 31 spine tree -> (
+                  match pending_field st 0 parameters with
+                  | Term.Field_call { field = 0; _ } -> constant_line fst
+                  | Term.Field_call { field = 1; _ } -> constant_line snd
+                  | _ -> family)
               | _ -> family)
           | _ -> family)
       | _ -> family)
@@ -1396,7 +1395,8 @@ let glue_inputs st family size inputs =
    branches respectively. The partial element receives the canonical
    erased proof. Only the first environment cell may depend on [i]. *)
 let glue_branches st names size family snd equiv =
-  let branches = function
+  let branches system =
+    match observed st system with
     | Term.VDef
         ( head,
           [
@@ -1404,28 +1404,30 @@ let glue_branches st names size family snd equiv =
             Term.EApp { Term.operand_raw = Term.VLam (_, left) };
             Term.EApp _;
             Term.EApp { Term.operand_raw = Term.VRigid (j, []) };
-            Term.EApp
-              {
-                Term.operand_raw =
-                  Term.VDef
-                    ( neg,
-                      [ Term.EApp { Term.operand_raw = Term.VRigid (i, []) } ]
-                    );
-              };
+            Term.EApp { Term.operand_raw = Term.VDef (neg, negated) };
             Term.EApp _;
           ] )
       when head >= 0 && head = st.Term.faces.union && neg >= 0
-           && neg = names.Term.negation && i = size && j = size
-           && left.env == right.env -> (
-        let union = Term.global st head and complement = Term.global st neg in
-        match (left.env, union.definition, complement.definition) with
-        | ( { Term.operand_raw = Term.VRigid (k, []) } :: inputs,
-            Term.Primitive (Term.Partial_union u),
-            Term.Primitive (Term.Interval_negation n) )
-          when k = size && (not union.sealed) && (not complement.sealed)
-               && u = names.endpoints && n = names.endpoints
-               && glue_inputs st family size inputs ->
-            #(This left.body, This right.body, inputs)
+           && neg = names.Term.negation && j = size && left.env == right.env
+      -> (
+        match observed_spine st negated with
+        | [ Term.EApp { Term.operand_raw = Term.VRigid (i, []) } ] when i = size
+          -> (
+            let union = Term.global st head
+            and complement = Term.global st neg in
+            match
+              ( observed_fields st left.env,
+                union.definition,
+                complement.definition )
+            with
+            | ( { Term.operand_raw = Term.VRigid (k, []) } :: inputs,
+                Term.Primitive (Term.Partial_union u),
+                Term.Primitive (Term.Interval_negation n) )
+              when k = size && (not union.sealed) && (not complement.sealed)
+                   && u = names.endpoints && n = names.endpoints
+                   && glue_inputs st family size inputs ->
+                #(This left.body, This right.body, inputs)
+            | _ -> #(Null, Null, []))
         | _ -> #(Null, Null, []))
     | _ -> #(Null, Null, [])
   in
@@ -3596,8 +3598,7 @@ and reduce_transport st id names level family face base rest arguments =
                   [
                     Term.EProj (field, projection);
                     Term.EApp point;
-                    Term.EApp
-                      { Term.operand_raw = Term.VDef (head, spine) as path };
+                    Term.EApp path;
                     Term.EApp _;
                     Term.EApp _;
                     Term.EApp _;
@@ -3605,11 +3606,16 @@ and reduce_transport st id names level family face base rest arguments =
                   ] )
               when elim >= 0
                    && elim = st.Term.faces.path_elim
-                   && head >= 0 && st.operand_capture = None
+                   && st.operand_capture = None
                    && (not (rewriting_active st))
                    && interval_endpoint st face = Some Term.Interval_zero
-                   && path_transport st head spine ->
+                   &&
+                   match force_operand st path with
+                   | Term.VDef (head, spine) ->
+                       head >= 0 && path_transport st head spine
+                   | _ -> false ->
                 let point = force_operand st point in
+                let path = force_operand st path in
                 Term.enter st;
                 let projected =
                   project st (apply st path point) field projection
@@ -4045,7 +4051,7 @@ and transport_constructor st id names size face source head parameters
            && (not (first.Term.irrelevant || first.erased))
            && st.operand_capture = None
            && (not (rewriting_active st))
-           && fixed parameters -> (
+           && fixed (observed_spine st parameters) -> (
         match force st input with
         | Term.VDef (nat, [])
           when nat = (Term.constructor_info st st.nat_suc).Term.datatype -> (
@@ -4124,7 +4130,7 @@ and transport_constructor st id names size face source head parameters
                       Term.tick st;
                       true
                   | _ -> false)
-                parameters
+                (observed_spine st parameters)
            && transport_line st names size (force st input) = `Base -> (
         match force st (instantiate st body (force_operand st index)) with
         | Term.VPi
@@ -5598,7 +5604,7 @@ and split_path_composition st fn data comp face sides base rest codomain =
          | _ -> false -> (
       let motive = Term.VLam (Term.explicit "x", codomain) in
       let x = Term.VRigid (rigid_bound st motive, []) in
-      match force st (instantiate st codomain x) with
+      match observed st (force st (instantiate st codomain x)) with
       | Term.VDef
           ( p,
             [
@@ -5877,7 +5883,7 @@ and identity_split st data fn =
     | Term.Bind next, Term.VPi (b, domain, c)
       when not (b.Term.irrelevant || b.erased) -> (
         let result = instantiate st c (Term.VRigid (i, [])) in
-        match (next, force st domain) with
+        match (next, observed st (force st domain)) with
         | ( Term.Split { slot; data = d; branches; _ },
             Term.VDef
               ( id,
@@ -5972,7 +5978,8 @@ and same_endpoint st u v =
 
 and identity_index st names data con endpoint proof =
   let same = same_endpoint st in
-  let eq a x y = function
+  let eq a x y value =
+    match observed st value with
     | Term.VDef
         ( d,
           [
@@ -6349,7 +6356,7 @@ and eliminate_index st root fn slot a env args branch result codomain names make
   | Term.App (Term.App (_, Term.Var 2), Term.Var 1), _, _ :: _ :: _ :: prefix, _
     when depth = 0 && a = slot - 3 ->
       let path =
-        match codomain with
+        match observed st codomain with
         | Term.VDef
             ( p,
               [
@@ -6414,27 +6421,24 @@ and run st id tree env size arguments all =
          branches as an explicit one. Keep ordinary path application lazy. *)
       let scrutinee =
         match scrutinee with
-        | Term.VDef
-            ( elim,
-              [
-                Term.EApp point;
-                Term.EApp { Term.operand_raw = Term.VDef (head, spine) as path };
-                _;
-                _;
-                _;
-                _;
-              ] )
+        | Term.VDef (elim, [ Term.EApp point; Term.EApp path; _; _; _; _ ])
           when elim >= 0
                && elim = st.Term.faces.path_elim
-               && head >= 0 && head = st.faces.transport
-               && size = slot + 1
-               && (not (Term.global st data).Term.sealed)
-               && st.operand_capture = None
-               && (not (rewriting_active st))
-               && has_path_branch st
-                    (Term.datatype_info st data).Term.constructors branches 0
-               && path_transport st head spine ->
+               &&
+               match force_operand st path with
+               | Term.VDef (head, spine) ->
+                   head >= 0 && head = st.faces.transport
+                   && size = slot + 1
+                   && (not (Term.global st data).Term.sealed)
+                   && st.operand_capture = None
+                   && (not (rewriting_active st))
+                   && has_path_branch st
+                        (Term.datatype_info st data).Term.constructors branches
+                        0
+                   && path_transport st head spine
+               | _ -> false ->
             let point = force_operand st point in
+            let path = force_operand st path in
             Term.enter st;
             let result = force st (apply st path point) in
             st.depth <- st.depth - 1;
@@ -6677,7 +6681,8 @@ and apply_body st env body argument rest =
 
 (* The ordinary argument after an interval belongs to the branch.
    Its two faces are the endpoint functions at that same argument. *)
-and path_constructor st = function
+and path_constructor st value =
+  match observed st value with
   | Term.VDef
       ( head,
         [
@@ -6844,13 +6849,22 @@ and project_identity_cast st fn prefix con family motive arg projection =
     | _ -> false
   in
   let constant = function
-    | Term.EApp { Term.operand_raw = Term.VDef (ty, []) } when ty >= 0 -> (
-        let d = Term.global st ty in
-        match (d.Term.definition, d.type_value) with
-        | ( Term.Datatype
-              { parameters = 0; indices = 0; record = false; defined = true; _ },
-            Term.VSort (Term.VUniverse _) ) ->
-            not d.sealed
+    | Term.EApp ty -> (
+        match force_operand st ty with
+        | Term.VDef (ty, []) when ty >= 0 -> (
+            let d = Term.global st ty in
+            match (d.Term.definition, d.type_value) with
+            | ( Term.Datatype
+                  {
+                    parameters = 0;
+                    indices = 0;
+                    record = false;
+                    defined = true;
+                    _;
+                  },
+                Term.VSort (Term.VUniverse _) ) ->
+                not d.sealed
+            | _ -> false)
         | _ -> false)
     | _ -> false
   in
@@ -6935,23 +6949,25 @@ and project st record field projection =
            Term.EApp base;
            Term.EApp sides;
            Term.EApp face;
-           Term.EApp { Term.operand_raw = Term.VDef (head, parameters) };
+           Term.EApp carrier;
            Term.EApp _;
          ] as spine) )
-    when id >= 0 && id = st.faces.hcomp && head >= 0
-         && (not st.globals.(head).Term.sealed)
-         && st.operand_capture = None
-         && not (rewriting_active st) ->
-      let base = force_operand st base in
-      let sides = force_operand st sides in
-      let face = force_operand st face in
-      Term.enter st;
-      let result =
-        project_composition st id spine head parameters face sides base field
-          projection
-      in
-      st.depth <- st.depth - 1;
-      result
+    when id >= 0 && id = st.faces.hcomp && st.operand_capture = None
+         && not (rewriting_active st) -> (
+      match force_operand st carrier with
+      | Term.VDef (head, parameters)
+        when head >= 0 && not st.globals.(head).Term.sealed ->
+          let base = force_operand st base in
+          let sides = force_operand st sides in
+          let face = force_operand st face in
+          Term.enter st;
+          let result =
+            project_composition st id spine head parameters face sides base
+              field projection
+          in
+          st.depth <- st.depth - 1;
+          result
+      | _ -> Term.VDef (id, Term.EProj (field, projection) :: spine))
   | Term.VDef (id, spine) ->
       Term.VDef (id, Term.EProj (field, projection) :: spine)
   | Term.VFlex _ | Term.VBlocked _ -> (
@@ -6962,75 +6978,71 @@ and project st record field projection =
           let mapped =
             match spine with
             | Term.EApp arg
-              :: Term.EApp
-                   {
-                     Term.operand_raw =
-                       Term.VDef
-                         ( transport,
-                           [
-                             Term.EApp
-                               { Term.operand_raw = Term.VCon (con, []) };
-                             Term.EApp face;
-                             Term.EApp family;
-                             Term.EApp _;
-                           ] );
-                   }
+              :: Term.EApp cast
               :: Term.EApp _ :: Term.EApp _
               :: Term.EApp motive
               :: prefix
-              when let face = force_operand st face in
-                   blocker = Term.rigid && id >= 0 && field = 0
-                   && transport >= 0
-                   && transport = st.faces.transport
-                   && (match (Term.global st transport).Term.definition with
-                      | Term.Primitive (Term.Kan (Term.Transport, names)) ->
-                          path_transport_ready st names
-                      | _ -> false)
-                   && st.operand_capture = None
-                   && (not (rewriting_active st))
-                   && List.compare_length_with prefix 32 <= 0
-                   && List.for_all
-                        (function Term.EApp _ -> true | _ -> false)
-                        prefix
-                   && interval_endpoint st (force st face)
-                      = Some Term.Interval_zero ->
-                let arg = force_operand st arg in
-                let family = force_operand st family in
-                let motive = force_operand st motive in
-                Term.enter st;
-                let result =
-                  project_identity_cast st id (List.length prefix) con family
-                    motive arg projection
-                in
-                st.depth <- st.depth - 1;
-                result
-            | [
-             Term.EApp
-               {
-                 Term.operand_raw =
-                   Term.VDef
-                     ( comp,
-                       [
-                         Term.EApp base;
-                         Term.EApp sides;
-                         Term.EApp face;
-                         Term.EApp { Term.operand_raw = Term.VDef (data, _) };
-                         Term.EApp _;
-                       ] );
-               };
-            ]
-              when blocker = Term.rigid && id >= 0 && comp >= 0 && data >= 0
-                   && comp = st.faces.hcomp && st.operand_capture = None ->
-                let base = force_operand st base in
-                let sides = force_operand st sides in
-                let face = force_operand st face in
-                Term.enter st;
-                let result =
-                  split_composition st id data comp face sides base [] 0 []
-                    (Some (field, projection))
-                in
-                st.depth <- st.depth - 1;
-                result
+              when blocker = Term.rigid && id >= 0 && field = 0 -> (
+                match observed st (force_operand st cast) with
+                | Term.VDef
+                    ( transport,
+                      [
+                        Term.EApp { Term.operand_raw = Term.VCon (con, []) };
+                        Term.EApp face;
+                        Term.EApp family;
+                        Term.EApp _;
+                      ] )
+                  when let face = force_operand st face in
+                       transport >= 0
+                       && transport = st.faces.transport
+                       && (match (Term.global st transport).Term.definition with
+                          | Term.Primitive (Term.Kan (Term.Transport, names)) ->
+                              path_transport_ready st names
+                          | _ -> false)
+                       && st.operand_capture = None
+                       && (not (rewriting_active st))
+                       && List.compare_length_with prefix 32 <= 0
+                       && List.for_all
+                            (function Term.EApp _ -> true | _ -> false)
+                            prefix
+                       && interval_endpoint st (force st face)
+                          = Some Term.Interval_zero ->
+                    let arg = force_operand st arg in
+                    let family = force_operand st family in
+                    let motive = force_operand st motive in
+                    Term.enter st;
+                    let result =
+                      project_identity_cast st id (List.length prefix) con
+                        family motive arg projection
+                    in
+                    st.depth <- st.depth - 1;
+                    result
+                | _ -> Null)
+            | [ Term.EApp composition ] when blocker = Term.rigid && id >= 0
+              -> (
+                match observed st (force_operand st composition) with
+                | Term.VDef
+                    ( comp,
+                      [
+                        Term.EApp base;
+                        Term.EApp sides;
+                        Term.EApp face;
+                        Term.EApp { Term.operand_raw = Term.VDef (data, _) };
+                        Term.EApp _;
+                      ] )
+                  when comp >= 0 && data >= 0 && comp = st.faces.hcomp
+                       && st.operand_capture = None ->
+                    let base = force_operand st base in
+                    let sides = force_operand st sides in
+                    let face = force_operand st face in
+                    Term.enter st;
+                    let result =
+                      split_composition st id data comp face sides base [] 0 []
+                        (Some (field, projection))
+                    in
+                    st.depth <- st.depth - 1;
+                    result
+                | _ -> Null)
             | _ -> Null
           in
           match mapped with
@@ -7425,24 +7437,22 @@ and force st value =
   | Term.VField_transport (id, spine) ->
       force st (force_field_transport st id spine)
   | Term.VCall (_, _, result) -> force st result
-  | Term.VDef
-      ( id,
-        [
-          Term.EApp { Term.operand_raw = Term.VRigid _ as tail };
-          Term.EApp
-            {
-              Term.operand_raw =
-                Term.VLit ((Term.Nat _ | Term.Wide_nat _) as count);
-            };
-        ] )
-    when left_addition st id ->
-      Term.tick st;
-      if Term.natural_zero count then tail
-      else
-        Term.VCon
-          ( st.Term.nat_suc,
-            [ { Term.operand_raw = offset id (Term.natural_pred count) tail } ]
-          )
+  | Term.VDef (id, [ Term.EApp tail; Term.EApp count ]) when left_addition st id
+    -> (
+      match (force_operand st tail, force_operand st count) with
+      | ( (Term.VRigid _ as tail),
+          Term.VLit ((Term.Nat _ | Term.Wide_nat _) as count) ) ->
+          Term.tick st;
+          if Term.natural_zero count then tail
+          else
+            Term.VCon
+              ( st.Term.nat_suc,
+                [
+                  {
+                    Term.operand_raw = offset id (Term.natural_pred count) tail;
+                  };
+                ] )
+      | _ -> value)
   (* Agda's fast reducer handles zero and suc before constructor rewriting. *)
   | Term.VCon (id, fields)
     when st.rewriting.constructor_heads && id <> st.nat_suc && id <> st.nat_zero

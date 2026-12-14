@@ -61,7 +61,9 @@ let frozen_key meta = min_int + meta
 
 (* Fresh metavariables usually receive the entire context, newest first. That
    substitution is the identity: neither a position list nor a search is needed.
-   Recognize only raw variables; every other spine keeps the general path. *)
+   Recognize only raw variables; every other spine keeps the general path.
+   Callers decide by the answer, so they pass an observed spine, as
+   [Eval.observed_spine] returns. Observing here would allocate. *)
 let[@zero_alloc strict] rec full_context size = function
   | [] -> size = 0
   | Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: rest
@@ -143,7 +145,7 @@ and invert_fields st (map @ local) domain constructor fields = exclave_
         let next key = exclave_
           go ((key, field_position domain index) :: map) (index - 1) rest
         in
-        match Eval.force st field with
+        match Eval.observed st (Eval.force st field) with
         | Term.VCon
             ( id,
               [
@@ -228,7 +230,9 @@ let max_dense_width = 4096
 
 (* A dense table is worthwhile only when both the argument count and the
    addressable context justify it. Inspect raw values without forcing them:
-   anything that needs reduction or uses a projected key takes the slow path. *)
+   anything that needs reduction or uses a projected key takes the slow path.
+   An unevaluated argument is not a raw variable, so it takes the slow path
+   too, which forces it. *)
 let[@zero_alloc strict] rec dense_width level width = function
   | [] -> if width >= min_dense_width && level <= 4 * width then width else 0
   | Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: rest
@@ -239,6 +243,8 @@ let[@zero_alloc strict] rec dense_width level width = function
 external make_positions : int -> int -> int array @ local @@ portable
   = "%makearray_dynamic"
 
+(* Only after [dense_width] accepted the same spine, so every argument is a
+   raw variable and its operand needs no observation. *)
 let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
   function
   | [] -> ()

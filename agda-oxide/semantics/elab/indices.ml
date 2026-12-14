@@ -29,7 +29,9 @@ let constructor_equations e ctx id left right rest =
         equations (index + 1) pending ls rs
     | _ -> raise (Core.Internal "constructor equation arity")
   in
-  equations 0 rest left right
+  equations 0 rest
+    (Core.observed_fields e.Session.core left)
+    (Core.observed_fields e.Session.core right)
 
 (* [λ x → F x] is the same index as [F]. Contract only a variable whose
    entire spine applies it to the fresh binders in their original order. *)
@@ -49,7 +51,9 @@ let eta_index_variable e ctx value =
         Core.tick e.core;
         let body = Core.instantiate e.core closure (Core.VRigid (level, [])) in
         open_lambdas (level + 1) (Core.force e.core body)
-    | Core.VRigid (slot, spine) when slot < ctx.level && binders level spine ->
+    | Core.VRigid (slot, spine)
+      when slot < ctx.level
+           && binders level (Core.observed_spine e.Session.core spine) ->
         Core.VRigid (slot, [])
     | _ -> value
   in
@@ -1435,7 +1439,8 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
                earlier constructors at declaration time. *)
         let closed = direct && fields = 0 && parameters = [] in
         let face value = closed || fresh value in
-        let endpoint ~corner = function
+        let endpoint ~corner value =
+          match Core.observed e.Session.core value with
           | Core.VCon (id, values) ->
               (direct || (not corner)
               || (fields = 0 && parameters = [] && values = []))

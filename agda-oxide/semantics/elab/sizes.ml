@@ -898,7 +898,8 @@ let positive_variable e ctx target =
       | _ :: types, _ :: values -> inspect (level - 1) waiting types values
       | _ -> raise (Core.Internal "size context length"))
   in
-  inspect (ctx.level - 1) false ctx.types ctx.env
+  inspect (ctx.level - 1) false ctx.types
+    (Core.observed_fields e.Session.core ctx.env)
 
 (* [checkSizeLtSat]: constructing a lambda must not introduce an
    assumption that its bound is strictly positive. This check uses the

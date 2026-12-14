@@ -225,6 +225,7 @@ let rec normalize e (p : Session.problem) bounds =
       in
       normalize e { p with Session.ctx = !ctx; Session.rows } !bounds
 
+(* [env] is observed: its cells are matched as values. *)
 let[@zero_alloc strict] rec bare_rigid_at index (env @ local) =
   match env with
   | { Core.operand_raw = Core.VRigid (slot, []) } :: _ when index = 0 -> slot
@@ -302,12 +303,12 @@ let name_slots e (p : Session.problem) (row : Session.row) =
   | bindings ->
       let written : string or_null array = Array.make ctx.Context.level Null in
       let clause = row.rhs.node.token in
+      let env = Core.observed_fields e.Session.core ctx.env in
       let[@zero_alloc strict] same_forced_variable left right =
         left <> right
         &&
-        let from_left = bare_rigid_at (ctx.level - 1 - left) ctx.env in
-        from_left >= 0
-        && from_left = bare_rigid_at (ctx.level - 1 - right) ctx.env
+        let from_left = bare_rigid_at (ctx.level - 1 - left) env in
+        from_left >= 0 && from_left = bare_rigid_at (ctx.level - 1 - right) env
       in
       (* Return both list cursors when a repeated name needs conversion.
          Resume just past that pair so later repeats are still checked. *)
@@ -1047,7 +1048,7 @@ let lazy_index e (p : Session.problem) slot =
       ( { visibility = Core.Explicit; erased = false; irrelevant = false; _ },
         domain,
         _ ) -> (
-      match Core.force e.core domain with
+      match Core.observed e.core (Core.force e.core domain) with
       | Core.VDef
           (data, Core.EApp { Core.operand_raw = Core.VRigid (index, []) } :: _)
         when index = slot -> (
@@ -1868,7 +1869,7 @@ and check_boundaries e (p : Session.problem) ctx token term =
      call at a bare variable. Keep the original call if any branch
      is unavailable. Termination still sees the entire source term. *)
   let reduce_point value =
-    match (e.Session.point_split, value) with
+    match (e.Session.point_split, Core.observed e.Session.core value) with
     | ( Some { Session.owner_id; data_id; arity = 1; points },
         Core.VBlocked
           ( id,
@@ -2276,7 +2277,9 @@ and split ?source e p (row : Session.row) variable absurd token =
                               raise
                                 (Core.Internal
                                    "path split without a fresh interval"))
-                        p.boundaries (List.rev coordinates)
+                        p.boundaries
+                        (List.rev
+                           (Core.observed_fields e.Session.core coordinates))
                   | Some
                       ( _,
                         _,

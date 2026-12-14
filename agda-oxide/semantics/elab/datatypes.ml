@@ -648,6 +648,8 @@ let constructor_cube e data slot left right edge x y =
     | _ -> false
   in
   let side value =
+    (* [path_constructor] takes the interval argument from the value it
+       observed. *)
     match Core.path_constructor e.core (Core.force e.core value) with
     | Some
         ( id,

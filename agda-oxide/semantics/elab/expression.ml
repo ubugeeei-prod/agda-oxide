@@ -11,7 +11,7 @@ let relation_on_hidden_variables e ctx expected =
           (Core.instantiate e.core closure (Core.VRigid (level, [])))
     | Core.VPi (binder, domain, _) when binder.Core.visibility = Core.Explicit
       -> (
-        match Core.force e.core domain with
+        match Core.observed e.core (Core.force e.core domain) with
         | Core.VFlex
             ( _,
               Core.EApp { Core.operand_raw = Core.VRigid (right, []) }
@@ -44,7 +44,7 @@ let specialize_relation e ctx token term type_ expected =
       Core.force e.core (Core.instantiate e.core body (Core.VRigid (level, [])))
     with
     | Core.VPi ({ Core.visibility = Core.Explicit; _ }, second, _) -> (
-        match Core.force e.core second with
+        match Core.observed e.core (Core.force e.core second) with
         | Core.VFlex
             ( other,
               Core.EApp { Core.operand_raw = Core.VRigid (z, []) }
@@ -58,7 +58,7 @@ let specialize_relation e ctx token term type_ expected =
   let extra =
     match premises with
     | Core.VPi ({ Core.visibility = Core.Explicit; _ }, first, body) -> (
-        match Core.force e.core first with
+        match Core.observed e.core (Core.force e.core first) with
         | Core.VFlex
             ( relation,
               Core.EApp { Core.operand_raw = Core.VRigid (y, []) }
@@ -441,7 +441,7 @@ let equivalence_result e type_ =
    telescope. Reuse a slot only if it is still the very same rigid
    variable. Refined, let-bound and inaccessible variables need the
    ordinary check. *)
-let rigid_substitution ctx env =
+let rigid_substitution core ctx env =
   (* The captured slots of an unrefined telescope are in descending level
      order. Traverse all three context lists in lockstep, skipping newer
      binders once. A reordered environment takes the ordinary path. *)
@@ -462,7 +462,10 @@ let rigid_substitution ctx env =
         | _ -> None)
     | _ -> None
   in
-  collect (ctx.level - 1) ctx.env ctx.binders ctx.bound [] env
+  collect (ctx.level - 1)
+    (Core.observed_fields core ctx.env)
+    ctx.binders ctx.bound []
+    (Core.observed_fields core env)
 
 (* Read the domains before substituting the next checked parameter. *)
 let parameter_domains e family arguments =
@@ -670,7 +673,7 @@ let proof_middle e relation width ty ((_, value, _) as middle) =
     | Core.App (fn, _) when n > 0 -> prefix (n - 1) fn
     | _ -> false
   in
-  match Core.force e.Session.core ty with
+  match Core.observed e.Session.core (Core.force e.Session.core ty) with
   | Core.VDef
       ( sigma,
         Core.EApp
@@ -1809,7 +1812,7 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
               let right = Core.force_operand e.Session.core right in
               let left = Core.force_operand e.Session.core left in
               let pointwise side =
-                match Core.force e.core side with
+                match Core.observed e.core (Core.force e.core side) with
                 | Core.VFlex
                     ( _,
                       Core.EApp { Core.operand_raw = Core.VRigid (slot, []) }
@@ -1998,7 +2001,7 @@ and function_binder e depth count binder domain_sort codomain_sort =
                    | Some g -> id >= g.Session.mark
                    | None -> true ->
                 Core.charge e.core depth;
-                Core.full_context depth spine
+                Core.full_context depth (Core.observed_spine e.core spine)
             | _ -> false
           in
           let available = function
@@ -3548,7 +3551,7 @@ and prepare_equivalence e ctx term type_ arguments =
                       { Core.body; Core.env } ) as ty
                   when List.compare_length_with env 32 <= 0
                        && carrier_template e (List.length env + 1) body -> (
-                    match rigid_substitution ctx env with
+                    match rigid_substitution e.core ctx env with
                     | Some vars ->
                         Heads.relevant_use e ctx first i;
                         prepare first (Core.Var i) ty [] x (Some vars)

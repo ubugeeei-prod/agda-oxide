@@ -1299,7 +1299,7 @@ let wake_branch e =
               collect (slot :: slots) rest
           | _ -> false
         in
-        collect [] spine
+        collect [] (Core.observed_spine e.core spine)
     | _ -> false
   in
   List.iter

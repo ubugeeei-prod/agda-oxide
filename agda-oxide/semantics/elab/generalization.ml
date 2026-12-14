@@ -746,11 +746,13 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
         let arg = Core.VRigid (ctx.level, []) in
         match Core.force st (Core.instantiate st closure arg) with
         | Core.VFlex (h, Core.EApp index :: args)
-          when st.metas.(h).kept && Core.full_context ctx.level args -> (
+          when st.metas.(h).kept
+               && Core.full_context ctx.level (Core.observed_spine st args) -> (
             let index = Core.force_operand e.Session.core index in
             match Core.force st index with
             | Core.VFlex (n, spine) ->
-                st.metas.(n).kept && Core.full_context ctx.level spine
+                st.metas.(n).kept
+                && Core.full_context ctx.level (Core.observed_spine st spine)
             | _ -> false)
         | _ -> false
       in
@@ -763,14 +765,18 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
           match value with
           | Core.VFlex (m, _) when Core.meta_solved e.core m -> (
               match Core.force e.core value with
-              | Core.VFlex (h, args) when Core.full_context ctx.level args ->
+              | Core.VFlex (h, args)
+                when Core.full_context ctx.level
+                       (Core.observed_spine e.core args) ->
                   List.iter
                     (fun (other, alias, _) ->
                       Core.tick e.core;
                       if index <> other then
                         match Core.force e.core alias with
                         | Core.VFlex (n, args)
-                          when h = n && Core.full_context ctx.level args ->
+                          when h = n
+                               && Core.full_context ctx.level
+                                    (Core.observed_spine e.core args) ->
                             Session.fail e g.token
                               "distinct generalized variables cannot be \
                                identified"
@@ -1122,7 +1128,9 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
    then
      let outer value =
        match Core.force st value with
-       | Core.VFlex (m, args) when Core.full_context ctx.level args -> Some m
+       | Core.VFlex (m, args)
+         when Core.full_context ctx.level (Core.observed_spine st args) ->
+           Some m
        | _ -> None
      in
      let kept_type h =
@@ -1134,13 +1142,15 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
      in
      let cycle m endpoint =
        match kept_type endpoint with
-       | Some (Core.VFlex (carrier, args)) when Core.full_context ctx.level args
-         -> (
+       | Some (Core.VFlex (carrier, args))
+         when Core.full_context ctx.level (Core.observed_spine st args) -> (
            match kept_type carrier with
            | Some (Core.VSort (Core.VUniverse level)) -> (
                match Core.force st level with
                | Core.VFlex (h, Core.EApp arg :: rest)
-                 when h = m && Core.full_context ctx.level rest ->
+                 when h = m
+                      && Core.full_context ctx.level
+                           (Core.observed_spine st rest) ->
                    let arg = Core.force_operand e.Session.core arg in
                    outer arg = Some endpoint
                | _ -> false)
@@ -1170,7 +1180,8 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
                   | Core.VFlex (h, spine)
                     when h = m
                          && o.obligation_ctx.level = ctx.level + 1
-                         && Core.full_context (ctx.level + 1) spine ->
+                         && Core.full_context (ctx.level + 1)
+                              (Core.observed_spine st spine) ->
                       Option.is_some (open_level e ctx first o)
                   | _ -> false)
                 e.obligations
@@ -1186,8 +1197,8 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
               && Core.meta_birth st m >= first
               && (not (st.metas.(m).kept || Core.meta_frozen st m))
               && (not (Core.contains st m st.preserved_meta_scopes))
-              && Core.full_context ctx.level xs
-              && Core.full_context ctx.level ys ->
+              && Core.full_context ctx.level (Core.observed_spine st xs)
+              && Core.full_context ctx.level (Core.observed_spine st ys) ->
            let x = Core.force_operand e.Session.core x in
            let y = Core.force_operand e.Session.core y in
            restrict m x y || restrict m y x

@@ -159,15 +159,15 @@ let slot_binder ctx slot = List.nth ctx.binders (ctx.level - 1 - slot)
 let slot_bound ctx slot = List.nth ctx.bound (ctx.level - 1 - slot)
 
 (* A metavariable is applied to the accessible variables in scope, oldest
-   first. Defined slots are not arguments. *)
-let meta_term ?(fresh = false) ctx id =
+   first. Defined slots are not arguments. A new metavariable may take a
+   projection of a refined slot instead, which reads the slot's value
+   through [fresh]. *)
+let applied_meta (fresh : Core.t or_null) ctx id =
   let rec go index bound env =
     match (bound, env) with
     | [], [] -> Core.Meta id
-    | accessible :: rest, value :: values ->
-        (* Conservative: a cell of any other shape passes the variable. *)
-        let value = value.Core.operand_raw in
-        let fn = go (index + 1) rest values in
+    | accessible :: rest, cell :: cells ->
+        let fn = go (index + 1) rest cells in
         if not accessible then fn
         else
           let variable = Core.var index in
@@ -178,48 +178,57 @@ let meta_term ?(fresh = false) ctx id =
              as [f x] after matching a point-preservation proof on refl.
              Only choose arguments when creating a new meta. *)
           let argument =
-            match value with
-            | Core.VCon
-                ( _,
-                  [
-                    {
-                      Core.operand_raw =
-                        ( Core.VBlocked _ | Core.VLit _ | Core.VDef _
-                        | Core.VCon _
-                        | Core.VRigid (_, Core.EApp _ :: _) );
-                    };
-                    {
-                      Core.operand_raw =
-                        Core.VRigid (owner, [ Core.EProj (0, projection) ]);
-                    };
-                  ] )
-              when fresh && owner = ctx.level - 1 - index ->
-                Core.Proj (variable, 0, projection)
-            (* A constructor with fields or a local application such as
-               [f (inl x)] fixes the first field. Its arguments are in the
-               refined context, while the second projection remains free. *)
-            | Core.VCon
-                ( _,
-                  [
-                    {
-                      Core.operand_raw =
-                        Core.VRigid (owner, [ Core.EProj (1, projection) ]);
-                    };
-                    {
-                      Core.operand_raw =
-                        Core.VCon (_, _ :: _) | Core.VRigid (_, Core.EApp _ :: _);
-                    };
-                  ] )
-              when fresh && owner = ctx.level - 1 - index ->
-                Core.Proj (variable, 1, projection)
-            | _ -> variable
+            match fresh with
+            | Null -> variable
+            | This core -> (
+                match Core.observed core (Core.force_operand core cell) with
+                | Core.VCon
+                    ( _,
+                      [
+                        {
+                          Core.operand_raw =
+                            ( Core.VBlocked _ | Core.VLit _ | Core.VDef _
+                            | Core.VCon _
+                            | Core.VRigid (_, Core.EApp _ :: _) );
+                        };
+                        {
+                          Core.operand_raw =
+                            Core.VRigid (owner, [ Core.EProj (0, projection) ]);
+                        };
+                      ] )
+                  when owner = ctx.level - 1 - index ->
+                    Core.Proj (variable, 0, projection)
+                (* A constructor with fields or a local application such as
+                   [f (inl x)] fixes the first field. Its arguments are in
+                   the refined context, while the second projection remains
+                   free. *)
+                | Core.VCon
+                    ( _,
+                      [
+                        {
+                          Core.operand_raw =
+                            Core.VRigid (owner, [ Core.EProj (1, projection) ]);
+                        };
+                        {
+                          Core.operand_raw =
+                            ( Core.VCon (_, _ :: _)
+                            | Core.VRigid (_, Core.EApp _ :: _) );
+                        };
+                      ] )
+                  when owner = ctx.level - 1 - index ->
+                    Core.Proj (variable, 1, projection)
+                | _ -> variable)
           in
           Core.App (fn, argument)
     | _ -> raise (Core.Internal "metavariable context")
   in
   go 0 ctx.bound ctx.env
 
-let fresh_meta core ctx = meta_term ~fresh:true ctx (Core.fresh_meta core)
+let meta_term ctx id = applied_meta Null ctx id
+let fresh_meta_term core ctx id = applied_meta (This core) ctx id
+
+let[@inline never] fresh_meta core ctx =
+  fresh_meta_term core ctx (Core.fresh_meta core)
 
 (* The same context with its erased variables out of the scope of new
    metavariables. *)

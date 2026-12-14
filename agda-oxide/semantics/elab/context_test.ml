@@ -129,7 +129,8 @@ let () =
         "a definition became an argument of a metavariable");
   it "should project the free field only for a fresh meta on the refined slot"
     (fun () ->
-      let ctx = three (state ()) in
+      let core = state () in
+      let ctx = three core in
       let pair owner second =
         let first = Core.VRigid (owner, [ Core.EProj (0, 8) ]) in
         {
@@ -155,7 +156,7 @@ let () =
           (Core.App (Core.App (Core.Meta 7, Core.Var 2), Core.Var 1), last)
       in
       let whole = args (Core.Var 0) in
-      let fresh ctx = Context.meta_term ~fresh:true ctx 7 in
+      let fresh ctx = Context.fresh_meta_term core ctx 7 in
       List.iter
         (fun fields ->
           let value = Core.VCon (10, fields) in
@@ -180,7 +181,8 @@ let () =
         (fresh (pair 2 (Core.VRigid (1, []))) = whole)
         "a bare variable was treated as an application");
   it "should keep the second field when the first is an application" (fun () ->
-      let ctx = three (state ()) in
+      let core = state () in
+      let ctx = three core in
       let pair_with owner first =
         let second = Core.VRigid (owner, [ Core.EProj (1, 9) ]) in
         {
@@ -210,7 +212,7 @@ let () =
           { Core.operand_raw = Core.VRigid (0, []) };
         ]
       in
-      let fresh ctx = Context.meta_term ~fresh:true ctx 7 in
+      let fresh ctx = Context.fresh_meta_term core ctx 7 in
       require
         (fresh (pair 2 fields) = args (Core.Proj (Core.Var 0, 1, 9)))
         "lost the remaining free projection";

@@ -1740,7 +1740,7 @@ let check_application ~check ~apply e ctx token term type_
      first would specialize [B] at its own hidden indices. *)
   let supplies_relation operands producer =
     let rec relation visibility level type_ =
-      match Core.force e.core type_ with
+      match Core.observed e.core (Core.force e.core type_) with
       | Core.VPi (binder, _, body)
         when binder.Core.visibility = visibility && level < ctx.level + 2 ->
           relation visibility (level + 1)

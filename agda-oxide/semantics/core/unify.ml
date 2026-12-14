@@ -975,7 +975,7 @@ let force_record st value =
                    last argument into an endpoint after path application
                    has consumed the eliminator. Recover the declared
                    boundary, never eta-expand a record without eta. *)
-                match spine with
+                match Eval.observed_spine st spine with
                 | Term.EApp { Term.operand_raw = Term.VDef (i, []) } :: prefix
                   when i >= 0
                        && (i = st.faces.endpoints.zero
@@ -1003,7 +1003,7 @@ let force_record st value =
    variable as its tail. Equal lengths still require comparing the tails
    at the caller's type, including their spines. *)
 let cancel_offsets st left right =
-  match (left, right) with
+  match (Eval.observed st left, Eval.observed st right) with
   | ( Term.VDef
         ( f,
           [
@@ -1031,7 +1031,7 @@ let cancel_offsets st left right =
 
 let literal_predecessor st number argument =
   if Term.natural_zero number then raise Term.Mismatch;
-  match argument with
+  match Eval.observed st argument with
   | Term.VDef
       ( id,
         [
@@ -1096,7 +1096,7 @@ let face_branch st names level map value =
   in
   match value with
   | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (
-      match (st.globals.(id).Term.definition, spine) with
+      match (st.globals.(id).Term.definition, Eval.observed_spine st spine) with
       | ( Term.Primitive Term.Path_apply,
           [
             Term.EApp { Term.operand_raw = Term.VRigid (variable, []) };
@@ -1127,26 +1127,20 @@ let face_branch st names level map value =
             Term.EApp left;
             Term.EApp _;
             Term.EApp _;
-            Term.EApp
-              {
-                Term.operand_raw =
-                  Term.VDef
-                    ( neg,
-                      [
-                        Term.EApp
-                          { Term.operand_raw = Term.VRigid (variable, []) };
-                      ] );
-              };
+            Term.EApp { Term.operand_raw = Term.VDef (neg, negated) };
             Term.EApp _;
           ] )
         when neg >= 0 && neg < st.global_count
              &&
              match st.globals.(neg).Term.definition with
              | Term.Primitive (Term.Interval_negation ep) -> ep = names
-             | _ -> false ->
-          let right = Eval.force_operand st right in
-          let left = Eval.force_operand st left in
-          select variable left right
+             | _ -> false -> (
+          match Eval.observed_spine st negated with
+          | [ Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } ] ->
+              let right = Eval.force_operand st right in
+              let left = Eval.force_operand st left in
+              select variable left right
+          | _ -> value)
       | _ -> value)
   | _ -> value
 
@@ -1302,29 +1296,32 @@ let projected_face st names level map value =
       Term.VLam
         ( binder,
           {
-            Term.env = { Term.operand_raw = Term.VDef (id, _) as system } :: _;
+            Term.env = system :: _;
             body =
               Term.Proj
                 ( Term.App (Term.Var 1, Term.App (Term.Def proof, Term.Var 0)),
                   field,
                   projection );
           } ) )
-    when proof = Term.erased
-         && st.Term.call_inference = Term.Unique
-         && id = st.faces.union && id >= 0 && id < st.global_count
-         && Eval.can_reuse_opening st -> (
-      let head = st.globals.(id) in
-      match head.definition with
-      | Term.Primitive (Term.Partial_union kit)
-        when (not head.sealed) && kit = names ->
-          let branch = face_branch st names level map system in
-          if branch == system then Null
-          else
-            let call = Term.App (Term.Var 1, Term.Def Term.erased) in
-            let body = Term.Proj (call, field, projection) in
-            This
-              (Term.VLam
-                 (binder, { Term.env = [ { Term.operand_raw = branch } ]; body }))
+    when proof = Term.erased && st.Term.call_inference = Term.Unique -> (
+      match Eval.force_operand st system with
+      | Term.VDef (id, _) as system
+        when id = st.faces.union && id >= 0 && id < st.global_count
+             && Eval.can_reuse_opening st -> (
+          let head = st.globals.(id) in
+          match head.definition with
+          | Term.Primitive (Term.Partial_union kit)
+            when (not head.sealed) && kit = names ->
+              let branch = face_branch st names level map system in
+              if branch == system then Null
+              else
+                let call = Term.App (Term.Var 1, Term.Def Term.erased) in
+                let body = Term.Proj (call, field, projection) in
+                This
+                  (Term.VLam
+                     ( binder,
+                       { Term.env = [ { Term.operand_raw = branch } ]; body } ))
+          | _ -> Null)
       | _ -> Null)
   | _ -> Null
 
@@ -1388,7 +1385,8 @@ let complementary_faces st names = function
 (* Slot zero will be replaced. Mark any other slot that might contain
    the assigned variable. Only inspect the selected syntax when at
    least one such slot exists. A mask overflow keeps the ordinary walk.
-   Return the number of cells to charge, or zero on a miss. *)
+   Return the number of cells to charge, or zero on a miss. The cells are
+   observed. *)
 let rec face_slots variable term index uncertain = function
   | [] ->
       if uncertain = 0 || Eval.term_slots 2 term land uncertain = 0 then index
@@ -1407,7 +1405,7 @@ let glue_field st names level map value =
       Term.VLam
         ( _,
           {
-            Term.env = { Term.operand_raw = Term.VRigid (k, []) } :: tail;
+            Term.env = cell :: tail;
             body =
               Term.Proj
                 ( Term.App
@@ -1416,7 +1414,10 @@ let glue_field st names level map value =
                   field,
                   projection );
           } ) )
-    when k = variable && k >= 0 && k < level && proof = Term.erased
+    when (match Eval.force_operand st cell with
+         | Term.VRigid (k, []) -> k = variable && k >= 0 && k < level
+         | _ -> false)
+         && proof = Term.erased
          && st.Term.call_inference = Term.Unique
          && expensive_face st && Eval.can_reuse_opening st
          && complementary_faces st names faces -> (
@@ -1425,7 +1426,9 @@ let glue_field st names level map value =
       with
       | Null -> Null
       | This term ->
-          let cells = face_slots variable term 1 0 tail in
+          let cells =
+            face_slots variable term 1 0 (Eval.observed_fields st tail)
+          in
           if cells = 0 then Null
           else (
             Term.charge st (cells + 1);
@@ -1616,7 +1619,12 @@ let same_transport_line st level ~nested (l : Term.closure) (r : Term.closure) =
        | _ -> false
   in
   let depth = min 256 (st.max_depth - st.depth) in
-  if env l.Term.env r.Term.env && term depth l.body r.body then true
+  if
+    env
+      (Eval.observed_fields st l.Term.env)
+      (Eval.observed_fields st r.Term.env)
+    && term depth l.body r.body
+  then true
   else if nested then
     let quote c =
       Eval.quote_line st (level + 1)
@@ -1631,7 +1639,7 @@ let same_transport_line st level ~nested (l : Term.closure) (r : Term.closure) =
    an identifier nor the function's type proves that it forwarded its
    arguments. Restrict the environment lookup to the four call slots. *)
 let forwarded_path st arguments image =
-  match (arguments, image) with
+  match (arguments, Eval.observed st image) with
   | ( [ Term.EApp y; Term.EApp x; Term.EApp carrier; Term.EApp level ],
       Term.VDef
         ( path,
@@ -2308,7 +2316,8 @@ let same_projected_relation st (l : Term.closure) (r : Term.closure) =
 (* A datatype can take a projected relation as its final parameter.
    Discharge the application together only for a short rigid prefix.
    Comparing these variables and single projections cannot request
-   solving or change the answer for any later parameter. *)
+   solving or change the answer for any later parameter. Both spines are
+   observed. *)
 let rec same_rigid_parameters remaining left right =
   match (left, right) with
   | [], [] -> true
@@ -2325,7 +2334,7 @@ let rec same_rigid_parameters remaining left right =
   | _ -> false
 
 let projected_family st (mode @ local) left right =
-  match (mode, left, right) with
+  match (mode, Eval.observed_spine st left, Eval.observed_spine st right) with
   | ( Inspect _,
       Term.EApp { Term.operand_raw = Term.VLam (_, l) } :: xs,
       Term.EApp { Term.operand_raw = Term.VLam (_, r) } :: ys ) ->
@@ -2429,7 +2438,7 @@ and unify st (mode @ local) level left right =
            && st.faces.path >= 0 && path_application st id && can_solve mode
            && st.operand_capture = None
            && (not (Eval.rewriting_active st))
-           && (match blocked with
+           && (match Eval.observed_spine st blocked with
               | [
                Term.EApp { Term.operand_raw = Term.VRigid (i, []) };
                Term.EApp path;
@@ -2574,7 +2583,7 @@ and unify st (mode @ local) level left right =
               when (not st.metas.(meta).Term.kept)
                    && not st.metas.(meta).Term.frozen -> (
                 let arg = Eval.force_operand st arg in
-                match Eval.force st arg with
+                match Eval.observed st (Eval.force st arg) with
                 | Term.VBlocked
                     ( fn,
                       Term.EApp { Term.operand_raw = Term.VRigid (z, []) }
@@ -2583,7 +2592,7 @@ and unify st (mode @ local) level left right =
                   when blocker = Term.rigid && clause_neutral st fn
                        && (not (Eval.rewriting_active st))
                        && z < max_polarity_arguments
-                       && Rename.full_context z rest
+                       && Rename.full_context z (Eval.observed_spine st rest)
                        && nonvariant_arguments st fn land (1 lsl z) = 0
                        && same_spine st level rest args
                        && same_spine st level rest prefix ->
@@ -3003,7 +3012,7 @@ and unify_lambdas st (mode @ local) level a left b right =
    The family is the only operand whose comparison may be discharged
    syntactically. Its level, face and base still use the current mode. *)
 and unify_transport st (mode @ local) level projections left right =
-  match (left, right) with
+  match (Eval.observed_spine st left, Eval.observed_spine st right) with
   | Term.EProj (i, _) :: ls, Term.EProj (j, _) :: rs when i = j ->
       unify_transport st mode level (projections + 1) ls rs
   | ( [
@@ -3246,7 +3255,7 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
     | _ -> raise Term.Mismatch
   in
   let source, face, sides, base =
-    match Eval.force st arg with
+    match Eval.observed st (Eval.force st arg) with
     | Term.VDef
         ( op,
           [
@@ -3324,7 +3333,7 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
    nested systems over parameterized carriers can duplicate the entire
    surrounding environment at every face. *)
 and unify_composition st (mode @ local) level names left right =
-  match (left, right) with
+  match (Eval.observed_spine st left, Eval.observed_spine st right) with
   | ( Term.EApp base
       :: Term.EApp sides
       :: (Term.EApp face
@@ -3673,7 +3682,7 @@ and projected_line st x rhs =
     | Term.Copattern { record; _ } -> not (Term.eta_record st record)
     | _ -> false
   in
-  match rhs with
+  match Eval.observed st rhs with
   | Term.VBlocked
       ( fn,
         Term.EApp { Term.operand_raw = Term.VRigid (k, []) as i } :: prefix,
@@ -3700,7 +3709,8 @@ and projected_line st x rhs =
 
 (* A fresh line may also abstract over an explicit eta expansion.
    Keep the two fields intact for Rename.invert_fields to check. *)
-and path_pair st x = function
+and path_pair st x value =
+  match Eval.observed st value with
   | Term.VCon
       ( con,
         [
@@ -3752,6 +3762,9 @@ and assign_blocked_path st level blocked blocker original forced =
    consecutive fresh interval variables. Keep each path eliminator so
    both faces of each dimension compute after assignment. *)
 and assign_path ?(pending = false) st level blocked rhs =
+  (* The arms below look through operands of both sides. *)
+  let blocked = Eval.observed_spine st blocked in
+  let rhs = Eval.observed st rhs in
   let names = st.Term.faces.endpoints in
   (* A cube face can present its square as [?p @ j @ i]. Admit exactly
      the two newest variables in this order. All arguments of [?p] must
@@ -3888,7 +3901,7 @@ and assign_path ?(pending = false) st level blocked rhs =
                         | _ -> false
                       in
                       (match rhs with Term.VRigid (k, _) -> k < x | _ -> true)
-                      && at_point spine
+                      && at_point (Eval.observed_spine st spine)
                   | _ -> false -> (
             let points = Term.EApp { Term.operand_raw = point } :: points in
             let faces = (path, left, right) :: faces in
@@ -4004,7 +4017,7 @@ and assign_path ?(pending = false) st level blocked rhs =
          interval variable: [?p Γ x @ i = q x @ i]. Abstract the two
          variables in application order. The intact path eliminator
          computes both endpoints when checking the candidate. *)
-      match Eval.force st path with
+      match Eval.observed st (Eval.force st path) with
       | Term.VFlex
           ( meta,
             (Term.EApp { Term.operand_raw = Term.VRigid (x, []) } :: rest as
@@ -4036,7 +4049,10 @@ and assign_path ?(pending = false) st level blocked rhs =
    faces, must agree. Leave all constraints for the ordinary retry. *)
 and recover_function_line st level pending left right =
   let recover flex named =
-    match (Eval.force st flex, Eval.force st named) with
+    match
+      ( Eval.observed st (Eval.force st flex),
+        Eval.observed st (Eval.force st named) )
+    with
     | ( Term.VBlocked
           ( elim,
             (Term.EApp { Term.operand_raw = Term.VRigid (i, []) }
@@ -4052,7 +4068,7 @@ and recover_function_line st level pending left right =
            && fn >= 0 && awaits_argument st fn -> (
         let path = Eval.force_operand st path in
         let observes a b =
-          match (a, b) with
+          match (Eval.observed st a, Eval.observed st b) with
           | ( Term.VBlocked
                 ( id,
                   Term.EApp { Term.operand_raw = Term.VRigid (x, []) } :: args,
@@ -4078,7 +4094,7 @@ and recover_function_line st level pending left right =
               else find rest
           | _ -> None
         in
-        match (Eval.force st path, find st.postponed) with
+        match (Eval.observed st (Eval.force st path), find st.postponed) with
         | Term.VFlex (meta, args), Some eq
           when List.for_all
                  (fun arg ->
@@ -4099,7 +4115,7 @@ and recover_function_line st level pending left right =
         | _ -> ())
     | _ -> ()
   in
-  match (left, right) with
+  match (Eval.observed_fields st left, Eval.observed_fields st right) with
   | ( [ { Term.operand_raw = Term.VBlocked _ as flex } ],
       [ { Term.operand_raw = Term.VDef _ as named } ] )
   | ( [ { Term.operand_raw = Term.VDef _ as named } ],
@@ -4171,7 +4187,10 @@ and unify_constructor_function st (mode @ local) level id spine constructor =
      a path constructor. Preserve its boundary wrapper. *)
   | Term.VDef (path, boundary) when path >= 0 && path = st.Term.faces.path -> (
       let fresh = Term.VRigid (level, []) in
-      match Eval.force st (Eval.apply st (Term.VDef (id, spine)) fresh) with
+      match
+        Eval.observed st
+          (Eval.force st (Eval.apply st (Term.VDef (id, spine)) fresh))
+      with
       | Term.VDef
           ( head,
             Term.EApp { Term.operand_raw = Term.VRigid (i, []) }
@@ -5159,7 +5178,7 @@ and unify_level st (mode @ local) level left right =
 and absorb_level_maximum st level left right =
   (* Check syntax only. Pending applications need not yet be reducible. *)
   let same a b =
-    match (a, b) with
+    match (Eval.observed st a, Eval.observed st b) with
     | Term.VRigid (x, []), Term.VRigid (y, []) -> x = y
     | ( Term.VLevel (0, [ (Term.VRigid (x, []), 1) ]),
         Term.VLevel (0, [ (Term.VRigid (y, []), 1) ]) ) ->
@@ -5180,7 +5199,7 @@ and absorb_level_maximum st level left right =
     | _ -> false
   in
   let supported a b =
-    match (a, b) with
+    match (Eval.observed st a, Eval.observed st b) with
     | Term.VFlex (x, []), Term.VFlex (y, (_ :: _ as args))
     | Term.VFlex (y, (_ :: _ as args)), Term.VFlex (x, [])
       when x < y && Term.meta_frozen st x && st.Term.metas.(x).Term.kept
@@ -5457,8 +5476,8 @@ and restrict_datatype_arguments ?projection st level meta spine value =
         | Term.VRigid (local, []), 0, Term.VFlex (other, args), 1
         | Term.VFlex (other, args), 1, Term.VRigid (local, []), 0 ->
             other <> meta
-            && Rename.full_context level args
-            && Rename.full_context (level - 1) spine
+            && Rename.full_context level (Eval.observed_spine st args)
+            && Rename.full_context (level - 1) (Eval.observed_spine st spine)
             && local < level - 1
         | Term.VRigid (local, []), 1, Term.VFlex (other, args), 1
         | Term.VFlex (other, args), 1, Term.VRigid (local, []), 1 ->
@@ -5474,8 +5493,8 @@ and restrict_datatype_arguments ?projection st level meta spine value =
             in
             other <> meta
             && local < level - 1
-            && Rename.full_context (level - 1) spine
-            && extended (level - 1) args
+            && Rename.full_context (level - 1) (Eval.observed_spine st spine)
+            && extended (level - 1) (Eval.observed_spine st args)
         | _ -> false)
     | Term.VSort (Term.VUniverse _ | Term.VProposition _ | Term.VStrict _)
     | Term.VPi _ ->
@@ -5484,7 +5503,7 @@ and restrict_datatype_arguments ?projection st level meta spine value =
   in
   if
     (not rigid_type) || st.Term.metas.(meta).Term.frozen
-    || Rename.full_context level spine
+    || Rename.full_context level (Eval.observed_spine st spine)
   then false
   else
     match argument_heads st [] 0 true spine with
@@ -5815,7 +5834,7 @@ and assign st level meta spine value =
   else
     let depth = st.depth in
     try
-      if Rename.full_context level spine then
+      if Rename.full_context level (Eval.observed_spine st spine) then
         let body =
           match Eval.quote_full_solution st meta level value with
           | This body -> body
@@ -5866,7 +5885,7 @@ and project_kept_argument st meta spine = function
             find (arity + 1) position rest
         | Term.EProj _ :: _ -> false
       in
-      find 0 Null spine
+      find 0 Null (Eval.observed_spine st spine)
   | _ -> false
 
 and install st meta domain body =
@@ -6472,7 +6491,7 @@ let waits_on_path st (equation : Term.postponed) =
          && st.Term.metas.(m).Term.solution = None
          && path_application st op && st.operand_capture = None
          && not (Eval.rewriting_active st) -> (
-      match spine with
+      match Eval.observed_spine st spine with
       | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ -> true
       | [
        Term.EApp { Term.operand_raw = Term.VRigid (_, []) };
@@ -6482,7 +6501,7 @@ let waits_on_path st (equation : Term.postponed) =
        _;
        _;
       ] ->
-          p = m && projected 8 args
+          p = m && projected 8 (Eval.observed_spine st args)
       | _ -> false)
   | _ -> false
 
@@ -7062,6 +7081,10 @@ let try_stuck_family ?(projection = fun _ -> None) st =
   let candidate level meta spine value =
     if st.metas.(meta).Term.kept || st.metas.(meta).Term.frozen then false
     else
+      (* [reconstruct_pair] and the arms below look through operands of
+         both. *)
+      let spine = Eval.observed_spine st spine in
+      let value = Eval.observed st value in
       match (spine, value) with
       | ( Term.EProj (0, first) :: args,
           (Term.VRigid (_, ([] | [ Term.EProj (0, _) ])) as x) ) ->

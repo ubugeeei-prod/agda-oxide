@@ -1368,7 +1368,7 @@ let check ?(captures = []) e group =
             let info = Core.constructor_info core id in
             let same_line value =
               Core.tick core;
-              match value with
+              match Core.observed core value with
               | Core.VCon
                   (other, { Core.operand_raw = Core.VRigid (i, []) } :: args)
                 when other = id && i = slot ->
