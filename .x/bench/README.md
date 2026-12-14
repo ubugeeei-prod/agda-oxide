@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Dependent fields by constructor branch](history/2026_12_15_branch_fields/README.md) fixed the dependent binomial theorem. The parameterized control used 6.2% more instructions.
+
 [Pattern binders in inverse maps](history/2026_12_14_pattern_binders/README.md) reduced instructions by 19.6% on the repeated inverse control.
 
 [Extensive setoids](history/2026_12_14_extensive_setoids/README.md) brought agda-categories to 459 files. The standard library and all 812 counted Cubical files passed again.

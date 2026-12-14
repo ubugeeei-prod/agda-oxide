@@ -1120,6 +1120,7 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
             Session.instantiate_pi e !target (Context.slot_value ctx slot)
         done;
         match Copatterns.open_result e ctx !target with
+        | _, Core.VDef (data, _) -> Copatterns.branch_fields e ctx data mine
         | _, Core.VBlocked (family, _ :: _, blocker)
           when blocker = Core.rigid && family >= 0 -> (
             match Core.global e.core family with

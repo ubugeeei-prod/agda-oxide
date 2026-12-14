@@ -3,6 +3,51 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "copatterns" @@ fun it ->
+  it "should infer a hidden tag from the preceding field in each branch"
+    (fun () ->
+      let source left right =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Choice : Set where
+  left : Nat → Choice
+  right : Bool → Choice
+
+data Tag (b : Bool) (A : Set) : Set where
+  tag : A → Tag b A
+
+Family : Bool → Set
+Family true = Tag false Nat
+Family false = Tag true Bool
+
+pack : Choice → Σ Bool Family
+%s
+fst (pack (right b)) = false
+snd (pack (right b)) = tag %s
+
+first : (n : Nat) → pack (left n) ≡ (true , tag n)
+first n = refl
+second : (b : Bool) → pack (right b) ≡ (false , tag b)
+second b = refl
+|}
+          left right
+      in
+      let first = "fst (pack (left x)) = true" in
+      let second x = "snd (pack (left x)) = tag " ^ x in
+      let branch x = first ^ "\n" ^ second x in
+      accepts ~bare:true (source (branch "x") "b");
+      rejects ~bare:true (source (branch "true") "b") "Bool !=< Nat";
+      rejects ~bare:true (source (branch "x") "zero") "Nat !=< Bool";
+      rejects ~bare:true (source (branch "(suc x)") "b") "!=<";
+      rejects ~bare:true (source first "b") "incomplete pattern matching";
+      rejects ~bare:true
+        (source (second "x" ^ "\n" ^ first) "b")
+        "unsolved metavariable");
   it "should keep a field's family calls for lossy unification" (fun () ->
       (* As [Cubical.Categories.DistLatticeSheaf.Base]: under lossy
          unification [isMor ?cc1 ?cc2 x] meets [isMor cc cc0 x] in the

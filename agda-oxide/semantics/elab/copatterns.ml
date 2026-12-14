@@ -24,6 +24,103 @@ type part = {
 let projected (_, _, lhs) =
   match lhs with Patterns.Lhs_field _ -> true | _ -> false
 
+let same_atom e (a : Parse.expr) (b : Parse.expr) =
+  let rec tokens i =
+    if i > a.last then true
+    else (
+      Core.tick e.Session.core;
+      String.equal (Session.text e i) (Session.text e (b.first + i - a.first))
+      && tokens (i + 1))
+  in
+  a.last - a.first = b.last - b.first && tokens a.first
+
+(* In [fst (f (left x)), snd (f (left x)), …] grouping by field
+   would hide the first projection until its other branches are known.
+   Split first only for complete runs in declaration order. Each run
+   must bind the same names and start with a fresh constructor. *)
+let branch_fields e ctx data clauses =
+  let plain (clause : Parse.clause) =
+    clause.where_ = None && clause.withs = [] && clause.rewrites = []
+    && clause.using_ = [] && clause.with_patterns = []
+    && Option.is_some clause.rhs
+  in
+  let simple (child : Session.arg_pattern) =
+    match child.pattern with
+    | Session.P_var _ | Session.P_wild -> true
+    | _ -> false
+  in
+  let fresh seen arg =
+    match Patterns.pattern_of e ctx arg with
+    | Session.P_con ([ id ], children, _)
+      when (not (Session.Ids.mem seen id))
+           && (not
+                 (Core.eta_record e.core
+                    (Session.constructor_of e id).Core.datatype))
+           && List.for_all simple children ->
+        Session.Ids.replace seen id ();
+        true
+    | _ -> false
+  in
+  (* A constructor may need the first field to determine its hidden
+     parameters. Keep the shared field helpers for direct values. *)
+  let needs_parameters first = function
+    | ( _,
+        { Parse.rhs = Some { form = Raw_app (head :: _ :: _); _ }; _ },
+        Patterns.Lhs_field (_, [ field ], _, []) )
+      when field <> first -> (
+        Core.tick e.Session.core;
+        match
+          Option.map Session.alias_target (Session.named_entity e ctx head)
+        with
+        | Some (Session.Constructors uses) ->
+            List.exists
+              (fun use ->
+                Core.tick e.core;
+                (Session.constructor_of e use.Session.constructor)
+                  .Core.parameters > 0)
+              uses
+        | _ -> false)
+    | _ -> false
+  in
+  let run fields =
+    let count = Array.length fields in
+    let rec collect seen index first = function
+      | [] -> index = 0
+      | ( _,
+          clause,
+          Patterns.Lhs_field
+            ( Patterns.Lhs_name
+                (_, _, [ Mixfix.Leaf ({ form = Parse.Paren _; _ } as arg) ]),
+              [ field ],
+              atom,
+              [] ) )
+        :: rest
+        when field = fields.(index) && plain clause ->
+          Core.tick e.Session.core;
+          (match Session.field_of e ctx atom with
+          | Some (id, _) -> field = id
+          | None -> false)
+          &&
+          if index = 0 then fresh seen arg && collect seen 1 (Some arg) rest
+          else
+            Option.fold ~none:false
+              ~some:(fun start -> same_atom e start arg)
+              first
+            && collect seen ((index + 1) mod count) first rest
+      | _ -> false
+    in
+    count >= 2
+    && List.length clauses > count
+    && List.exists (needs_parameters fields.(0)) clauses
+    && collect (Session.Ids.create 4) 0 None clauses
+  in
+  match Session.datatype_of e data with
+  | Some info
+    when info.Core.record && info.eta && info.defined
+         && not (Session.Ids.mem e.session.coinductive data) ->
+      run info.projections
+  | _ -> false
+
 (* A split can determine that just one branch returns a record. Group
    projections with identical argument patterns into a copattern
    lambda checked at the refined branch type. Keep all field patterns
@@ -32,17 +129,7 @@ let mixed_branches e ctx clauses =
   let only_fields = List.for_all projected clauses in
   let rec same left right =
     match (left, right) with
-    | Mixfix.Leaf (a : Parse.expr), Mixfix.Leaf (b : Parse.expr)
-      when a.last - a.first = b.last - b.first ->
-        let rec tokens i =
-          if i > a.last then true
-          else (
-            Core.tick e.Session.core;
-            String.equal (Session.text e i)
-              (Session.text e (b.first + i - a.first))
-            && tokens (i + 1))
-        in
-        tokens a.first
+    | Mixfix.Leaf a, Mixfix.Leaf b -> same_atom e a b
     | Mixfix.Operator (f, a, xs), Mixfix.Operator (g, b, ys) ->
         Core.tick e.Session.core;
         String.equal f g
