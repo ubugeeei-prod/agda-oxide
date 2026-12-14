@@ -226,6 +226,60 @@ let () =
           (String.init (Random.State.int random 128) (fun _ ->
                Char.chr (Random.State.int random 256)))
       done);
+  it "should tile every literate source built from random lines" (fun () ->
+      (* lex.agda proves Layers.layers-tiles and layers-lossless: prose,
+         delimiters, foreign blocks and code regions are consumed in order
+         and end at the source length, so the tokens tile the source and
+         their spellings reproduce it, whether the layers are well formed
+         or rejected. *)
+      let random = Random.State.make [| 0x6c61_6764 |] in
+      let pick items =
+        List.nth items (Random.State.int random (List.length items))
+      in
+      let noise () =
+        String.init (Random.State.int random 12) (fun _ ->
+            match Random.State.int random 4 with
+            | 0 -> Char.chr (128 + Random.State.int random 128)
+            | 1 -> pick [ '{'; '-'; '}'; '"'; '\\'; '`'; '\t'; '\x0c' ]
+            | _ -> Char.chr (32 + Random.State.int random 95))
+      in
+      let line () =
+        match Random.State.int random 8 with
+        | 0 -> "```agda"
+        | 1 -> "```"
+        | 2 -> "```haskell"
+        | 3 -> "\\begin{code}"
+        | 4 -> "\\end{code}"
+        | 5 -> "x = y {- c -} -- d"
+        | _ -> noise ()
+      in
+      let source () =
+        let lines = List.init (Random.State.int random 10) (fun _ -> line ()) in
+        let joined =
+          String.concat ""
+            (List.map (fun l -> l ^ pick [ "\n"; "\r\n"; "\r" ]) lines)
+        in
+        (if Random.State.bool random then "\xef\xbb\xbf" else "")
+        ^ joined ^ noise ()
+      in
+      for _ = 1 to 600 do
+        let text = source () in
+        List.iter
+          (fun path ->
+            let tokens = Lex.scan_literate ~path (Source.of_string text) in
+            let position = ref 0 in
+            let spelled = Buffer.create (String.length text) in
+            for index = 0 to Lex.count tokens - 1 do
+              let token = Lex.token tokens index in
+              equal_int ~expected:!position token.#start;
+              require (token.#length > 0) "an empty literate token";
+              Buffer.add_string spelled (Lex.text tokens index);
+              position := !position + token.#length
+            done;
+            equal_int ~expected:(String.length text) !position;
+            equal_string ~expected:text (Buffer.contents spelled))
+          [ "M.lagda.md"; "M.lagda.tex"; "M.lagda" ]
+      done);
   it "should read maximal names and keywords only at boundaries" (fun () ->
       let tokens =
         scan
