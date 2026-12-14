@@ -32,8 +32,10 @@ async function cursorAt(page, position) {
 // column, within a pixel.
 async function expectHeadingAlignedWithGutter(page) {
   // The heading starts where the line numbers do, and the code a clear gap
-  // to the right of them.
-  const numbers = page.locator(".margin-view-overlays .line-numbers").first();
+  // to the right of them. Measure the first line's number: Monaco recycles the
+  // rows of lines that scroll out of view, so another row can leave the page
+  // between finding it and measuring it while the editor scrolls.
+  const numbers = page.locator(".margin-view-overlays .line-numbers", { hasText: /^1$/ });
   await expect(numbers).toBeVisible();
   const gutter = await numbers.boundingBox();
   const code = page.locator(".view-lines .view-line span span", { hasText: /^module\b/ }).first();
@@ -73,10 +75,13 @@ test.describe("phone editing", () => {
     await expect(page.getByRole("status")).toHaveText("1 error");
     await expectHeadingAlignedWithGutter(page);
     // A third digit widens the line numbers to the right; the heading stays.
+    // The phone's user agent gives Monaco Control bindings on every host.
     const editor = page.getByRole("textbox", { name: "Agda source" });
-    await editor.press("ControlOrMeta+End");
+    await editor.press("Control+End");
     await page.keyboard.insertText("\n".repeat(120));
-    await editor.press("ControlOrMeta+Home");
+    await cursorAt(page, "Ln 187, Col 1");
+    await editor.press("Control+Home");
+    await cursorAt(page, "Ln 1, Col 1");
     await expectHeadingAlignedWithGutter(page);
   });
 
