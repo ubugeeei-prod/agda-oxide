@@ -27,6 +27,8 @@
    --export
    type-text
    --export
+   type-apart
+   --export
    paste
    --export
    backspace

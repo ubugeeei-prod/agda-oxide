@@ -12,7 +12,7 @@ open import editor.units using (units)
 open import editor.rope using (flatten; of-string; line-start; line-of; line-count; size)
 open import editor.selection using (Range; range; cursor)
 open import editor.document
-  using ( Document; open-document; insert; delete-backward; delete-forward; undo; redo; select
+  using ( Document; open-document; insert; insert-apart; delete-backward; delete-forward; undo; redo; select
         ; move-horizontal; move-vertical )
 
 text : Document → List ℕ
@@ -116,3 +116,18 @@ extended = refl
 -- Characters outside the Basic Multilingual Plane count two code units.
 astral : size (of-string "a𝔸b") ≡ 4
 astral = refl
+
+----------------------------------------------------------------------
+-- An input-method translation is undone alone
+
+abbreviated : Document
+abbreviated = insert 100 (of-string "\\to") (select (cursor 0 ∷ []) start)
+
+translated : Document
+translated = insert-apart 150 (of-string "→") (select (range 0 3 ∷ []) abbreviated)
+
+translated-text : text translated ≡ units "→module M where\nx = 1\ny = x\n"
+translated-text = refl
+
+translation-undone : text (undo translated) ≡ text abbreviated
+translation-undone = refl

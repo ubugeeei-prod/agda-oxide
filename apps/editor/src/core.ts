@@ -111,6 +111,10 @@ export class Doc {
     }
     return new Doc(agda.paste(t, list(chunks(text)), this.state));
   }
+  /** Type as a history entry of its own, which undo takes back alone. */
+  typeApart(text: string, time = performance.now()) {
+    return new Doc(agda.type_apart(big(Math.floor(time)), text, this.state));
+  }
   backspace(time = performance.now()) {
     return new Doc(agda.backspace(big(Math.floor(time)), this.state));
   }

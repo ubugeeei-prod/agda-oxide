@@ -118,6 +118,15 @@ insert t ins d =
   where
   sel = Document.selections d
 
+-- Replace every selection by `ins` as a history entry of its own, which
+-- typing before or after never joins: an input-method translation or an
+-- accepted completion, which undo then takes back alone.
+insert-apart : ℕ → Rope → Document → Document
+insert-apart t ins d =
+  commit other t (perform-all (descending sel ins []) (Document.text d)) (placed sel (size ins) 0 0 []) d
+  where
+  sel = Document.selections d
+
 private
   -- Extend each empty selection by one unit backwards or forwards.
   widen : Bool → ℕ → Range → Range

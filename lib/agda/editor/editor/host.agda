@@ -23,6 +23,10 @@ open-text = document.open-document
 type-text : ℕ → String → Document → Document
 type-text t s = document.insert t (rope.of-string s)
 
+-- Replace every selection by text in a history entry of its own.
+type-apart : ℕ → String → Document → Document
+type-apart t s = document.insert-apart t (rope.of-string s)
+
 -- Replace every selection by pasted text, in chunks as for `open-text`.
 paste : ℕ → List String → Document → Document
 paste t chunks = document.insert t (rope.of-strings chunks)

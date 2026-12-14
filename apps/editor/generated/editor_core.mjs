@@ -23,6 +23,7 @@ function $lazyRecord(names, thunks) {
 }
 const $k0 = Object.freeze({ tag: 0 });
 const $k1 = Object.freeze({ tag: 1 });
+const $k2 = Object.freeze({ tag: 2 });
 // Agda.Builtin.Sigma.Σ.fst
 function Agda$Builtin$Sigma$Σ$fst(v583) {
   return v583.fst;
@@ -1544,6 +1545,14 @@ function editor$document$insert(v776, v777, v778) {
 function editor$document$sel(v779, v780, v781) {
   return editor$document$Document$selections(v781);
 }
+// editor.document.insert-apart
+function editor$document$insert_apart(v785, v786, v787) {
+  return editor$document$commit($k2, v785, editor$edit$perform_all(editor$document$descending(editor$document$sel$1(v785, v786, v787), v786, $k0), editor$document$Document$text(v787)), editor$document$placed(editor$document$sel$1(v785, v786, v787), editor$rope$size(v786), 0n, 0n, $k0), v787);
+}
+// editor.document.sel
+function editor$document$sel$1(v788, v789, v790) {
+  return editor$document$Document$selections(v790);
+}
 // editor.document.widen
 function editor$document$widen(v621, v622, v623) {
   return editor$document$widen_with_2(v623, editor$selection$empty$3f$(v623), v621, v622);
@@ -1598,10 +1607,10 @@ function editor$document$widen_all(a0, a1, a2, a3) {
 }
 // editor.document.delete-ranges
 function editor$document$delete_ranges(v633, v634, v635) {
-  return editor$document$commit($k1, v633, editor$edit$perform_all(editor$document$descending(editor$document$sel$1(v633, v634, v635), editor$rope$empty(), $k0), editor$document$Document$text(v635)), editor$document$placed(editor$document$sel$1(v633, v634, v635), 0n, 0n, 0n, $k0), v635);
+  return editor$document$commit($k1, v633, editor$edit$perform_all(editor$document$descending(editor$document$sel$2(v633, v634, v635), editor$rope$empty(), $k0), editor$document$Document$text(v635)), editor$document$placed(editor$document$sel$2(v633, v634, v635), 0n, 0n, 0n, $k0), v635);
 }
 // editor.document.sel
-function editor$document$sel$1(v643, v644, v645) {
+function editor$document$sel$2(v643, v644, v645) {
   return editor$selection$normalize(v644);
 }
 // editor.document.delete-backward
@@ -1831,12 +1840,16 @@ function editor$document$move_vertical(v180, v181, v182) {
   return { text: v183, selections: editor$selection$normalize(editor$document$map_ranges(((v188) => editor$document$vertical(v183, v180, v181, v188)), v184, $k0)), done: v185, undone: v186, version: v187 };
 }
 // editor.host.open-text
-function editor$host$open_text(v785) {
-  return ((v786) => ({ text: editor$rope$of_strings(v786), selections: { tag: 1, f0: editor$selection$cursor(0n), f1: $k0 }, done: $k0, undone: $k0, version: 0n }))(v785);
+function editor$host$open_text(v794) {
+  return ((v795) => ({ text: editor$rope$of_strings(v795), selections: { tag: 1, f0: editor$selection$cursor(0n), f1: $k0 }, done: $k0, undone: $k0, version: 0n }))(v794);
 }
 // editor.host.type-text
-function editor$host$type_text(v782, v783, v784) {
-  return editor$document$insert(v782, editor$rope$of_string(v783), v784);
+function editor$host$type_text(v791, v792, v793) {
+  return editor$document$insert(v791, editor$rope$of_string(v792), v793);
+}
+// editor.host.type-apart
+function editor$host$type_apart(v782, v783, v784) {
+  return editor$document$insert_apart(v782, editor$rope$of_string(v783), v784);
 }
 // editor.host.paste
 function editor$host$paste(v737, v738, v739) {
@@ -1898,4 +1911,4 @@ function editor$host$line_of(v65, v66) {
 function editor$host$segments(v0, v1, v2) {
   return editor$rope$segments(v0, v1, editor$document$Document$text(v2));
 }
-export { editor$host$open_text as open_text, editor$host$type_text as type_text, editor$host$paste as paste, editor$host$backspace as backspace, editor$host$delete_forward as delete_forward, editor$host$undo as undo, editor$host$redo as redo, editor$host$select as select, editor$host$move_horizontal as move_horizontal, editor$host$move_vertical as move_vertical, editor$host$selections as selections, editor$host$version as version, editor$host$text_size as text_size, editor$host$line_count as line_count, editor$host$line_start as line_start, editor$host$line_of as line_of, editor$host$segments as segments };
+export { editor$host$open_text as open_text, editor$host$type_text as type_text, editor$host$type_apart as type_apart, editor$host$paste as paste, editor$host$backspace as backspace, editor$host$delete_forward as delete_forward, editor$host$undo as undo, editor$host$redo as redo, editor$host$select as select, editor$host$move_horizontal as move_horizontal, editor$host$move_vertical as move_vertical, editor$host$selections as selections, editor$host$version as version, editor$host$text_size as text_size, editor$host$line_count as line_count, editor$host$line_start as line_start, editor$host$line_of as line_of, editor$host$segments as segments };

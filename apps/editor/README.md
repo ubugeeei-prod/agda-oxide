@@ -15,6 +15,11 @@ renders, routes input and talks to the checker:
   for diagnostics and semantic tokens. Until the tokens of the current
   revision arrive, [`src/lexer.ts`](src/lexer.ts) colours the visible
   lines.
+- Hover, Ctrl/Cmd+click and F12 for definitions, and completion from the
+  checker's symbols and the keywords use the same worker. Space or Tab after
+  `\abbreviation` applies the playground's input method; undo restores the
+  abbreviation. Alt or Ctrl moves and deletes by words. Alt+Z, or the
+  button, wraps lines in documents of up to 20,000 lines.
 - [`bench.html`](bench.html) hosts this editor or Monaco for
   [`.x/bench/editor/browser_bench.mjs`](../../.x/bench/editor/browser_bench.mjs).
 
@@ -22,6 +27,9 @@ The playground keeps Monaco until the coordinator agrees to replace it on
 the basis of the benchmarks.
 [Decision 1362](../../.x/decisions/1362_agda_code_editor.md) records the
 design.
+
+The browser tests run in Chromium, through EditContext, and in WebKit,
+through the textarea fallback (the `editor` and `editor-webkit` projects).
 
 `dune build @apps/editor/runtest` rebuilds the core and fails when
 the committed copy is stale.

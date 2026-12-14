@@ -12,11 +12,18 @@ export default defineConfig({
     { name: "tutorial", testMatch: "tutorial/browser_test.js" },
     { name: "playground", testMatch: "playground/browser_test.js" },
     { name: "editor", testMatch: "editor/browser_test.js" },
+    // Without EditContext, WebKit runs the editor's textarea input path.
+    {
+      name: "editor-webkit",
+      testMatch: "editor/browser_test.js",
+      use: devices["Desktop Safari"],
+    },
     { name: "agda_demo", testMatch: "agda_demo/browser_test.js" },
     { name: "iphone", testMatch: "playground/iphone_test.js", use: devices["iPhone 15"] },
   ],
   webServer: {
-    command: "pnpm --dir site preview --host 127.0.0.1 --port 4173 --strictPort --base /agda-oxide/",
+    command:
+      "pnpm --dir site preview --host 127.0.0.1 --port 4173 --strictPort --base /agda-oxide/",
     url: baseURL,
   },
 });

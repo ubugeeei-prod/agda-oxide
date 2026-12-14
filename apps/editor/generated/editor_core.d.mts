@@ -35,6 +35,7 @@ export type Document =
   | { readonly text: Rope; readonly selections: List<Range>; readonly done: List<Entry>; readonly undone: List<Entry>; readonly version: bigint };
 export declare function open_text(a0: List<string>): Document;
 export declare function type_text(a0: bigint, a1: string, a2: Document): Document;
+export declare function type_apart(a0: bigint, a1: string, a2: Document): Document;
 export declare function paste(a0: bigint, a1: List<string>, a2: Document): Document;
 export declare function backspace(a0: bigint, a1: Document): Document;
 export declare function delete_forward(a0: bigint, a1: Document): Document;

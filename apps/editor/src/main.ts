@@ -4,10 +4,11 @@ import "../editor.css";
 import { decodeTokens } from "@ag2o/brand/code_html";
 import { semanticColors } from "@ag2o/brand/code_palette";
 import { connectChecker, type CheckState, type Diagnostic } from "@ag2o/playground/checker";
+import { agdaLanguage } from "@ag2o/playground/agda_language";
 import { initial } from "@ag2o/playground/examples";
 import { Doc } from "./core";
 import type { Token } from "./lexer";
-import { EditorView, type Mark } from "./view";
+import { EditorView, wrapLimit, type Mark } from "./view";
 
 function element<T extends HTMLElement>(selector: string) {
   const found = document.querySelector<T>(selector);
@@ -22,11 +23,65 @@ style.textContent = Object.entries(semanticColors)
   .join("\n");
 document.head.append(style);
 
-const view = new EditorView(element("#editor"), Doc.open(initial.source), () =>
-  checker.documentChanged(),
+// Names the checker found in the document, for completion.
+let names: string[] = [];
+const keywords = new Set(agdaLanguage.keywords as string[]);
+
+type ServerPosition = { line: number; character: number };
+type ServerLocation = {
+  uri?: string;
+  targetUri?: string;
+  range?: { start: ServerPosition };
+  targetSelectionRange?: { start: ServerPosition };
+};
+
+function position(offset: number): ServerPosition {
+  const line = view.doc.lineOf(offset);
+  return { line, character: offset - view.doc.lineStart(line) };
+}
+
+const view = new EditorView(
+  element("#editor"),
+  Doc.open(initial.source),
+  () => checker.documentChanged(),
+  {
+    async hover(offset) {
+      const reply = await checker.navigate({
+        method: "textDocument/hover",
+        version: view.revision,
+        position: position(offset),
+      });
+      const hover = reply.result as { contents?: { value?: string } } | null;
+      return reply.available ? hover?.contents?.value : undefined;
+    },
+    async definition(offset) {
+      const reply = await checker.navigate({
+        method: "textDocument/definition",
+        version: view.revision,
+        position: position(offset),
+      });
+      if (!reply.available || !reply.result) return undefined;
+      const result = reply.result as ServerLocation | ServerLocation[];
+      const location = Array.isArray(result) ? result[0] : result;
+      const uri = location?.uri ?? location?.targetUri;
+      const start = location?.targetSelectionRange?.start ?? location?.range?.start;
+      if (uri !== editorUri || !start) return undefined;
+      return offsetOf(start);
+    },
+    completions(prefix) {
+      // Names of the document first, then keywords.
+      const found = [...new Set(names.filter((name) => name.startsWith(prefix)))].sort();
+      for (const keyword of [...keywords].sort()) {
+        if (keyword.startsWith(prefix) && !found.includes(keyword)) found.push(keyword);
+      }
+      return found;
+    },
+  },
 );
 const panel = element("#diagnostics");
 const statusLine = element("#check-status");
+
+const editorUri = "agx-editor:///Main.agda";
 
 // The legend of the language server's semantic tokens.
 const tokenTypes = Object.keys(semanticColors);
@@ -34,14 +89,14 @@ const tokenTypes = Object.keys(semanticColors);
 const checker = connectChecker(
   new Worker(new URL("../playground/backend/worker.js", document.baseURI)),
   {
-    uri: { toString: () => "agx-editor:///Main.agda" },
+    uri: { toString: () => editorUri },
     getVersionId: () => view.revision,
     getValue: () => view.doc.text(),
   },
   (state) => show(state),
 );
 
-function offset({ line, character }: Diagnostic["range"]["start"]) {
+function offsetOf({ line, character }: Diagnostic["range"]["start"]) {
   const doc = view.doc;
   if (line >= doc.lineCount) return doc.length;
   return Math.min(doc.lineStart(line) + character, doc.length);
@@ -51,10 +106,11 @@ function show(state: CheckState) {
   statusLine.textContent =
     state.kind === "checking" ? "Checking…" : state.kind === "failed" ? state.message : "Checked";
   if (state.kind === "checking") return;
+  if (state.kind === "checked") names = state.symbols.map((symbol) => symbol.name);
   const diagnostics = state.kind === "checked" ? state.diagnostics : [];
   const marks: Mark[] = diagnostics.map((diagnostic) => ({
-    from: offset(diagnostic.range.start),
-    to: offset(diagnostic.range.end),
+    from: offsetOf(diagnostic.range.start),
+    to: offsetOf(diagnostic.range.end),
     severity: diagnostic.severity === 1 ? "error" : "warning",
     message: diagnostic.message,
   }));
@@ -108,6 +164,16 @@ element<HTMLButtonElement>("#open-large").addEventListener("click", () =>
 element<HTMLButtonElement>("#open-lines").addEventListener("click", () =>
   open(Doc.open(synthetic(1_000_000, "x\n"))),
 );
+const wrapButton = element<HTMLButtonElement>("#toggle-wrap");
+wrapButton.addEventListener("click", () => {
+  const on = !view.wrapping;
+  if (!view.setWrap(on)) {
+    statusLine.textContent = `Wrapping is off above ${wrapLimit.toLocaleString("en")} lines.`;
+    return;
+  }
+  wrapButton.setAttribute("aria-pressed", String(on));
+  view.focus();
+});
 element("#input-kind").textContent =
   view.input === "editcontext" ? "Input: EditContext" : "Input: textarea fallback";
 
