@@ -26,6 +26,12 @@ type instruction =
   | Binary of { dst : int; op : arithmetic; left : operand; right : operand }
   | Repeat of { dst : int; base : int; args : operand array }
   | Split of { dst : int; test : operand; zero : block; successor : block }
+  (* A cell in the arena (decision 1338): a header word 2o + 1 for the
+     constructor's ordinal o, then one word per field. [dst] receives the
+     cell's byte offset. *)
+  | Allocate of { dst : int; tag : int; fields : operand array }
+  (* Word [index] of a cell, the header at 0 and the fields after it. *)
+  | Load of { dst : int; cell : operand; index : int }
 
 and block = { steps : instruction array; output : operand }
 
@@ -39,7 +45,19 @@ type code =
       resume : (int * code) option;
     }
 
-type plan = { slots : int; code : code }
+(* [heap] is set when the code allocates or loads, so only such a plan
+   takes an arena. *)
+type plan = { slots : int; code : code; heap : bool }
+
+(* The arena holds 16 bytes to 1 GiB, a power of two, with the scratch word
+   at offset 0. Allocation starts at offset 8. *)
+let default_arena = 1 lsl 20
+let maximum_arena = 1 lsl 30
+
+let valid_arena bytes =
+  bytes >= 16 && bytes <= maximum_arena && bytes land (bytes - 1) = 0
+
+let arena_exhausted = Scalar.Limit "natural arena exhausted"
 
 (* Match the unary Cranelift reader. Each stage shares the input's fuel. *)
 let max_loops = 8
@@ -115,18 +133,33 @@ let is_boolean checked d =
   | _ -> true
   | exception Scalar.Refused _ -> false
 
-(* A datatype without parameters or indices whose values are all nullary
-   constructors is a word (decision 1338): constructor o is 2o + 1. Only
-   nullary constructors build its values, and a split on it binds no
-   field, so the lowering refuses any other use. *)
+let rec spine args = function
+  | Core.App (f, a) -> spine (a :: args) f
+  | Core.Def d -> Some (d, args)
+  | _ -> None
+
+(* A datatype without indices, other than the naturals, Booleans and
+   records, is a word (decision 1338). Its constructor o without fields is
+   the odd word 2o + 1. A constructor with fields is the even offset of an
+   arena cell whose header is 2o + 1. *)
 let is_enumeration checked ~datatype d =
   d <> datatype
   && (not (is_boolean checked d))
   &&
   match Scalar.definition checked d with
-  | _, Core.Datatype info ->
-      (not info.record) && info.parameters = 0 && info.indices = 0
+  | _, Core.Datatype info -> (not info.record) && info.indices = 0
   | _ -> false
+
+(* A data type is such a datatype applied to all its parameters. *)
+let data_type checked ~datatype term =
+  match spine [] term with
+  | Some (d, args) -> (
+      is_enumeration checked ~datatype d
+      &&
+      match Scalar.definition checked d with
+      | _, Core.Datatype info -> info.parameters = List.length args
+      | _ -> false)
+  | None -> false
 
 let enumeration_word ordinal = (2 * ordinal) + 1
 
@@ -194,11 +227,6 @@ let rec evaluate checked fuel env term =
     | Core.Meta _ | Core.Sort _ -> Some (Type_term term)
     | _ -> None
 
-let rec spine args = function
-  | Core.App (f, a) -> spine (a :: args) f
-  | Core.Def d -> Some (d, args)
-  | _ -> None
-
 (* A record with one constructor and no indices. Return its field count. *)
 let record_layout checked d =
   match Scalar.definition checked d with
@@ -218,10 +246,8 @@ let record_layout checked d =
    levels of nesting. Return its word count and closed field types. *)
 let record_type checked ~datatype term =
   let scalar = function
-    | Core.Def d ->
-        d = datatype || is_boolean checked d
-        || is_enumeration checked ~datatype d
-    | _ -> false
+    | Core.Def d when d = datatype || is_boolean checked d -> true
+    | term -> data_type checked ~datatype term
   in
   let rec words depth term =
     if depth = 0 then None
@@ -288,10 +314,8 @@ let shape ?(records = false) ?(record_results = records) checked ~datatype
   | signature, Core.Function { tree = Some _; constant = None; builtin = None }
     ->
       let scalar = function
-        | Core.Def d ->
-            d = datatype || is_boolean checked d
-            || is_enumeration checked ~datatype d
-        | _ -> false
+        | Core.Def d when d = datatype || is_boolean checked d -> true
+        | term -> data_type checked ~datatype term
       in
       let record allowed term =
         allowed && record_type checked ~datatype term <> None
@@ -340,7 +364,10 @@ let natural_tree ?(records = false) ?(record_results = records) checked
       Core.Bind (Core.Body (Core.App (head, Core.Var 0)))
   | tree -> tree
 
-type t = Native of Cranelift.unary | Portable of plan
+type t =
+  | Native of Cranelift.unary
+  | Native_arena of Cranelift.unary * int
+  | Portable of plan * int
 
 let build checked entry targets histories =
   let layout =
@@ -354,6 +381,7 @@ let build checked entry targets histories =
   in
   let datatype = layout.datatype in
   let remaining = ref 256 and instructions = ref [] and count = ref 0 in
+  let uses_heap = ref false in
   let visit () =
     if !remaining = 0 then raise_notrace (Scalar.Refused Scalar.Resource_limit);
     decr remaining
@@ -660,6 +688,13 @@ let build checked entry targets histories =
   in
   (* A record value exists only where its type was admitted, so a
      constructor or a split needs just the layout. *)
+  let data_constructor c =
+    match Scalar.definition checked c with
+    | _, Core.Constructor info
+      when info.fields > 0 && is_enumeration checked ~datatype info.datatype ->
+        Some info.fields
+    | _ -> None
+  in
   let record_constructor c =
     match Scalar.definition checked c with
     | _, Core.Constructor info -> (
@@ -905,36 +940,66 @@ let build checked entry targets histories =
       | Core.Split { slot; data; branches; index_refinements }, _
         when is_enumeration checked ~datatype data
              && slot >= 0 && slot < size
-             && Iarray.for_all
-                  (function Some (0, _) | None -> true | Some _ -> false)
-                  branches
              && Iarray.exists Option.is_some branches
              &&
              match index_refinements with
              | None -> true
              | Some forced -> Iarray.for_all (fun shapes -> shapes = []) forced
         ->
-          (* Test each present arm's word in turn. The last present arm
-             takes every remaining word, since absurd arms never occur. *)
+          (* The tag is an odd word itself, or the header of a cell. Test
+             each present arm's tag in turn. The last present arm takes
+             every remaining tag, since absurd arms never occur. An arm
+             with fields loads them from the cell, in order. *)
           let scrutinee = List.nth env (size - slot - 1) in
           let arms =
             List.filter_map Fun.id
               (List.mapi
                  (fun ordinal arm ->
-                   Option.map (fun (_, tree) -> (ordinal, tree)) arm)
+                   Option.map
+                     (fun (fields, tree) -> (ordinal, fields, tree))
+                     arm)
                  (Iarray.to_list branches))
+          in
+          let cells = List.exists (fun (_, fields, _) -> fields > 0) arms in
+          let tag =
+            if not cells then scrutinee
+            else (
+              uses_heap := true;
+              let odd = emit Bit_and scrutinee (Literal 1) in
+              let header =
+                branch odd true (fun () ->
+                    assign (fun dst ->
+                        Load { dst; cell = scrutinee; index = 0 }))
+              in
+              let word = branch odd false (fun () -> scrutinee) in
+              assign (fun dst ->
+                  Split { dst; test = odd; zero = header; successor = word }))
+          in
+          let enter fields tree () =
+            let values =
+              List.init fields (fun i ->
+                  assign (fun dst ->
+                      Load { dst; cell = scrutinee; index = i + 1 }))
+            in
+            (* A field is smaller than its cell for a tail call. *)
+            (match loop with
+            | Some (_, parents, _) ->
+                List.iter
+                  (fun v -> parents := (v, scrutinee) :: !parents)
+                  values
+            | None -> ());
+            let env = List.fold_left (fun env v -> v :: env) env values in
+            bind env (size + fields) pending tree
           in
           let rec chain = function
             | [] -> unreachable ()
-            | [ (_, tree) ] -> bind env size pending tree
-            | (ordinal, tree) :: rest ->
+            | [ (_, fields, tree) ] -> enter fields tree ()
+            | (ordinal, fields, tree) :: rest ->
                 let test =
-                  emit Equal scrutinee (Literal (enumeration_word ordinal))
+                  emit Equal tag (Literal (enumeration_word ordinal))
                 in
                 let zero = branch test true (fun () -> chain rest) in
-                let successor =
-                  branch test false (fun () -> bind env size pending tree)
-                in
+                let successor = branch test false (enter fields tree) in
                 merge test zero successor
           in
           chain arms
@@ -1070,6 +1135,19 @@ let build checked entry targets histories =
               | None -> call id args)
           | Core.Con c when record_constructor c = Some (List.length args) ->
               handle (Array.of_list (List.map (read owner env) args))
+          | Core.Con c when data_constructor c = Some (List.length args) -> (
+              if Check.Hir.rewrites checked c then
+                Scalar.unsupported "constructor has active rewrite rules";
+              let fields = Array.of_list (List.map (read owner env) args) in
+              if Array.exists (fun f -> fields_of f <> None) fields then
+                Scalar.unsupported "expected word fields in a data constructor";
+              match Scalar.definition checked c with
+              | _, Core.Constructor info ->
+                  uses_heap := true;
+                  assign (fun dst ->
+                      Allocate
+                        { dst; tag = enumeration_word info.ordinal; fields })
+              | _ -> Scalar.unsupported "expected a data constructor")
           | _ ->
               Scalar.unsupported
                 "expected a first-order natural call with at most 64 arguments"
@@ -1594,7 +1672,7 @@ let build checked entry targets histories =
           in
           assemble resume calls
   in
-  { slots = !count; code }
+  { slots = !count; code; heap = !uses_heap }
 
 let lower checked entry =
   (* Each of at most eight recursive definitions can require one
@@ -1616,10 +1694,33 @@ let[@inline always] operand registers input = function
   | Literal n -> n
   | Register i -> registers.(i)
 
-let rec evaluate registers input body =
+(* The portable arena. [top] is the next free byte offset, starting after
+   the scratch word, and every access masks its offset like native code. *)
+type heap = { mutable top : int; words : int array; mask : int }
+
+exception Memory_exhausted
+
+let heap bytes = { top = 8; words = Array.make (bytes / 8) 0; mask = bytes - 8 }
+let no_heap () = { top = 8; words = [||]; mask = 0 }
+
+let rec evaluate registers heap input body =
   let get value = operand registers input value in
   for i = 0 to Array.length body.steps - 1 do
     match body.steps.(i) with
+    | Allocate { dst; tag; fields } ->
+        let words = Array.length fields + 1 in
+        let cell = heap.top in
+        if cell + (8 * words) > 8 * Array.length heap.words then
+          raise_notrace Memory_exhausted;
+        heap.words.(cell / 8) <- tag;
+        Array.iteri
+          (fun j field -> heap.words.((cell / 8) + 1 + j) <- get field)
+          fields;
+        heap.top <- cell + (8 * words);
+        registers.(dst) <- cell
+    | Load { dst; cell; index } ->
+        registers.(dst) <-
+          heap.words.((get cell + (8 * index)) land heap.mask / 8)
     | Repeat { dst; base; args } ->
         let n = Array.length args in
         for j = 0 to n - 1 do
@@ -1628,7 +1729,7 @@ let rec evaluate registers input body =
         registers.(dst) <- -1
     | Split { dst; test; zero; successor } ->
         let arm = if get test = 0 then zero else successor in
-        registers.(dst) <- evaluate registers input arm
+        registers.(dst) <- evaluate registers heap input arm
     | Binary { dst; op; left; right } ->
         let x = get left and y = get right in
         registers.(dst) <-
@@ -1652,7 +1753,7 @@ let rec evaluate registers input body =
   done;
   get body.output
 
-let rec iterate registers input body base width remaining =
+let rec iterate registers heap input body base width remaining =
   let #(result, remaining) =
     match body with
     (* A single split whose result is returned has no later reader
@@ -1666,9 +1767,9 @@ let rec iterate registers input body base width remaining =
         let arm =
           if operand registers input test = 0 then zero else successor
         in
-        #(evaluate registers input arm, remaining)
-    | Straight step -> #(evaluate registers input step, remaining)
-    | Loop _ -> execute registers input remaining body
+        #(evaluate registers heap input arm, remaining)
+    | Straight step -> #(evaluate registers heap input step, remaining)
+    | Loop _ -> execute registers heap input remaining body
   in
   if result <> -1 then #(result, remaining)
   else if remaining = 0 then #(-2, 0)
@@ -1680,34 +1781,40 @@ let rec iterate registers input body base width remaining =
         registers.(base + i) <- registers.(base + width + i)
       done
     else Array.blit registers (base + width) registers base width;
-    iterate registers input body base width (remaining - 1))
+    iterate registers heap input body base width (remaining - 1))
 
-and execute registers input fuel = function
-  | Straight body -> #(evaluate registers input body, fuel)
+and execute registers heap input fuel = function
+  | Straight body -> #(evaluate registers heap input body, fuel)
   | Loop { setup; base; initial; body; resume } -> (
       let #(result, left) =
-        if evaluate registers input setup = 0 then #(0, fuel)
+        if evaluate registers heap input setup = 0 then #(0, fuel)
         else
           let width = Array.length initial in
           for i = 0 to width - 1 do
             registers.(base + i) <- operand registers input initial.(i)
           done;
-          iterate registers input body base width fuel
+          iterate registers heap input body base width fuel
       in
       match resume with
       | Some (slot, suffix) when result >= 0 ->
           registers.(slot) <- result;
-          execute registers input left suffix
+          execute registers heap input left suffix
       | _ -> #(result, left))
 
-let[@inline always] interpret registers plan input =
-  let #(result, _) = execute registers input reentries plan.code in
-  result
+(* Each input starts with an empty arena. Exhausting it returns -3. *)
+let interpret registers heap plan input =
+  heap.top <- 8;
+  match execute registers heap input reentries plan.code with
+  | #(result, _) -> result
+  | exception Memory_exhausted -> -3
 
-let emit ~check_input finish plan =
+let emit ~check_input ~arena finish plan =
   let builder = Cranelift.create ~max_words:16_384 () in
-  let entry = Cranelift.declare builder ~parameters:1 in
-  let block, args = Cranelift.block entry ~parameters:1 in
+  (* Only a plan that allocates or loads takes the arena as its second
+     argument, so every other plan emits the same code as before. *)
+  let parameters = if plan.heap then 2 else 1 in
+  let entry = Cranelift.declare builder ~parameters in
+  let block, args = Cranelift.block entry ~parameters in
   let initial_failure =
     if check_input then
       Cranelift.compare block Cranelift.Unsigned_less
@@ -1716,7 +1823,11 @@ let emit ~check_input finish plan =
     else Cranelift.iconst block 0
   in
   let registers = Array.make plan.slots initial_failure in
-  let compile block incoming body =
+  (* The next free arena offset, and whether a selected allocation has run
+     out of arena. Both flow through every block in order. *)
+  let top = ref (Cranelift.iconst block 8) in
+  let memory = ref (Cranelift.iconst block 0) in
+  let compile ?active block incoming body =
     let literal = Cranelift.iconst block in
     let binary = Cranelift.binary block in
     let compare = Cranelift.compare block in
@@ -1745,10 +1856,40 @@ let emit ~check_input finish plan =
       guard (compare Cranelift.Unsigned_less limit n);
       n
     in
-    let rec run body =
-      Array.iter step body.steps;
+    (* Both arms of a split run branch-free. An arm allocates, stores and
+       advances the top only while its path is selected. *)
+    let rec run active body =
+      Array.iter (step active) body.steps;
       get body.output
-    and step = function
+    and step active = function
+      | Allocate { dst; tag; fields } ->
+          let words = Array.length fields + 1 in
+          let cell = !top in
+          let after = binary Cranelift.Add cell (literal (8 * words)) in
+          let over = compare Cranelift.Unsigned_less (literal arena) after in
+          let hit = binary Cranelift.And active over in
+          memory := binary Cranelift.Or !memory hit;
+          guard hit;
+          let condition =
+            binary Cranelift.And active (binary Cranelift.Xor over one)
+          in
+          let put index word =
+            Cranelift.store block ~arena:args.(1) ~condition
+              (binary Cranelift.Add cell (literal (8 * index)))
+              word
+          in
+          put 0 (literal tag);
+          Array.iteri (fun j field -> put (j + 1) (get field)) fields;
+          top :=
+            binary Cranelift.Add cell
+              (binary Cranelift.And
+                 (literal (8 * words))
+                 (binary Cranelift.Sub zero active));
+          registers.(dst) <- cell
+      | Load { dst; cell; index } ->
+          registers.(dst) <-
+            Cranelift.load block ~arena:args.(1)
+              (binary Cranelift.Add (get cell) (literal (8 * index)))
       | Repeat { dst; args; _ } ->
           next := Some (Array.map get args);
           registers.(dst) <- literal (-1)
@@ -1762,13 +1903,20 @@ let emit ~check_input finish plan =
             binary Cranelift.Xor y
               (binary Cranelift.And mask (binary Cranelift.Xor x y))
           in
+          let zero_active, successor_active =
+            if plan.heap then
+              ( binary Cranelift.And active is_zero,
+                binary Cranelift.And active (binary Cranelift.Xor is_zero one)
+              )
+            else (active, active)
+          in
           let incoming = !failed in
-          let x = run base in
+          let x = run zero_active base in
           let base_failed = !failed in
           let left = !next in
           next := None;
           failed := incoming;
-          let y = run successor in
+          let y = run successor_active successor in
           (* Only a repeat result can reach the backedge. If one arm
            finishes, its next-state fields are dead. *)
           (match (left, !next) with
@@ -1812,7 +1960,8 @@ let emit ~check_input finish plan =
                 binary Cranelift.And (binary Cranelift.Sub x y)
                   (binary Cranelift.Sub borrow one))
     in
-    let result = run body in
+    let active = match active with Some bit -> bit | None -> one in
+    let result = run active body in
     (result, !failed, !next, get)
   in
   let ends_in_repeat body =
@@ -1823,11 +1972,19 @@ let emit ~check_input finish plan =
     | Repeat { dst; _ }, Register i -> dst = i
     | _ -> false
   in
+  (* A memory failure also sets [failed], so it turns -1 into -3. *)
   let finish_result block result failed =
     let mask =
       Cranelift.binary block Cranelift.Sub (Cranelift.iconst block 0) failed
     in
-    Cranelift.return block (Cranelift.binary block Cranelift.Or result mask)
+    let value = Cranelift.binary block Cranelift.Or result mask in
+    let value =
+      if plan.heap then
+        Cranelift.binary block Cranelift.Sub value
+          (Cranelift.binary block Cranelift.Add !memory !memory)
+      else value
+    in
+    Cranelift.return block value
   in
   (* Emit the entire prefix up to its final block. When nested, this
      block decides whether to take the enclosing loop's backedge. *)
@@ -1836,9 +1993,18 @@ let emit ~check_input finish plan =
     | Loop { setup; base; initial; body; resume } -> (
         let active, invalid, _, get = compile block incoming setup in
         let width = Array.length initial in
-        let header, state = Cranelift.block entry ~parameters:(width + 1) in
+        (* The arena top is loop state after the fuel. *)
+        let extra = if plan.heap then 1 else 0 in
+        let header, state =
+          Cranelift.block entry ~parameters:(width + 1 + extra)
+        in
         let with_fuel fuel args =
-          Array.init (width + 1) (fun i -> if i = 0 then fuel else args.(i - 1))
+          Array.init
+            (width + 1 + extra)
+            (fun i ->
+              if i = 0 then fuel
+              else if i <= extra then !top
+              else args.(i - 1 - extra))
         in
         let fuel =
           match fuel with
@@ -1846,7 +2012,8 @@ let emit ~check_input finish plan =
           | Some remaining -> remaining
         in
         Cranelift.jump block header (with_fuel fuel (Array.map get initial));
-        Array.blit state 1 registers base width;
+        Array.blit state (1 + extra) registers base width;
+        if plan.heap then top := state.(1);
         let start = header in
         let header, invalid, left, body =
           match body with
@@ -1864,6 +2031,11 @@ let emit ~check_input finish plan =
         (* Only the selected arm may repeat or report an arithmetic error.
            Prefix errors and invalid object arguments always survive. *)
         let guarded = setup.output <> Literal 1 in
+        let value = function
+          | Input -> args.(0)
+          | Literal n -> Cranelift.iconst header n
+          | Register i -> registers.(i)
+        in
         let select bit =
           if guarded then Cranelift.binary header Cranelift.And active bit
           else bit
@@ -1879,7 +2051,19 @@ let emit ~check_input finish plan =
                operand or repeats. Keep that bit for the backedge rather
                than rebuilding it from a masked result. The untaken step
                cannot contribute an overflow, but setup failures persist. *)
-              let _, overflow, next, get = compile header zero successor in
+              (* Only a repeating iteration of a selected loop runs the
+                 successor, so only then may it allocate. *)
+              let running =
+                let repeats =
+                  Cranelift.compare header Cranelift.Not_equal (value test) zero
+                in
+                if guarded then
+                  Cranelift.binary header Cranelift.And active repeats
+                else repeats
+              in
+              let _, overflow, next, get =
+                compile ~active:running header zero successor
+              in
               let repeat =
                 select
                   (Cranelift.compare header Cranelift.Not_equal (get test) zero)
@@ -1896,7 +2080,11 @@ let emit ~check_input finish plan =
               (result, failed, repeat, next)
           | _ ->
               let result, failed, next, _ =
-                compile header (if guarded then zero else invalid) body
+                compile
+                  ?active:(if guarded then Some active else None)
+                  header
+                  (if guarded then zero else invalid)
+                  body
               in
               let failed =
                 if guarded then
@@ -1992,45 +2180,83 @@ let kind checked ~entry =
       Error (Scalar.Unsupported_entry reason)
   | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
 
-let prepare ?(native = true) checked ~entry =
-  with_plan checked ~entry (fun plan ->
-      match
-        if native then emit ~check_input:false Cranelift.unary plan else None
-      with
-      | None -> Ok (Portable plan)
-      | Some code -> Ok (Native code))
+let prepare ?(native = true) ?(arena = default_arena) checked ~entry =
+  if not (valid_arena arena) then
+    Error (Scalar.Limit "expected a power-of-two arena from 16 bytes to 1 GiB")
+  else
+    with_plan checked ~entry (fun plan ->
+        let map builder ~entry =
+          if plan.heap then
+            Option.map
+              (fun code -> Native_arena (code, arena))
+              (Cranelift.arena_unary builder ~entry ~bytes:arena)
+          else
+            Option.map
+              (fun code -> Native code)
+              (Cranelift.unary builder ~entry)
+        in
+        match
+          if native then emit ~check_input:false ~arena map plan else None
+        with
+        | None -> Ok (Portable (plan, arena))
+        | Some code -> Ok code)
 
-let artifact finish message ~max_bytes checked ~entry =
-  with_plan checked ~entry (fun plan ->
-      let bytes = emit ~check_input:true finish plan in
-      if String.length bytes > max_bytes then Error (Scalar.Limit message)
-      else Ok bytes)
+let artifact plain arena_finish message ?(arena = default_arena) ~max_bytes
+    checked ~entry =
+  if not (valid_arena arena) then
+    Error (Scalar.Limit "expected a power-of-two arena from 16 bytes to 1 GiB")
+  else
+    with_plan checked ~entry (fun plan ->
+        let finish builder ~entry =
+          if plan.heap then arena_finish builder ~entry ~bytes:arena
+          else plain builder ~entry
+        in
+        let bytes = emit ~check_input:true ~arena finish plan in
+        if String.length bytes > max_bytes then Error (Scalar.Limit message)
+        else Ok bytes)
 
 let object_code =
-  artifact Cranelift.unary_object "native object byte budget exhausted"
+  artifact Cranelift.unary_object Cranelift.arena_object
+    "native object byte budget exhausted"
 
-let dump = artifact Cranelift.unary_dump "CLIF dump byte budget exhausted"
+let dump =
+  artifact Cranelift.unary_dump Cranelift.arena_dump
+    "CLIF dump byte budget exhausted"
+
+let uses_arena checked ~entry =
+  with_plan checked ~entry (fun plan -> Ok plan.heap)
+
+let arena_buffer bytes =
+  Bigarray.Array1.create Bigarray.char Bigarray.c_layout bytes
+
+(* -2 is the step budget, -3 the arena and -4 a refused arena call. *)
+let outcome result =
+  if result = -2 then Error exhausted
+  else if result = -3 then Error arena_exhausted
+  else if result = -4 then Error (Scalar.Backend_error "arena call refused")
+  else if result < 0 then Error Scalar.out_of_range
+  else Ok result
 
 let call program input =
   if input < 0 then
     Error (Scalar.Unsupported_entry "expected a natural argument")
   else
     try
-      let result =
-        match program with
-        | Portable plan -> interpret (Array.make plan.slots 0) plan input
+      outcome
+        (match program with
+        | Portable (plan, bytes) ->
+            let heap = if plan.heap then heap bytes else no_heap () in
+            interpret (Array.make plan.slots 0) heap plan input
         | Native code -> Cranelift.invoke_unary code input
-      in
-      if result = -2 then Error exhausted
-      else if result < 0 then Error Scalar.out_of_range
-      else Ok result
+        | Native_arena (code, bytes) ->
+            Cranelift.invoke_arena code input (arena_buffer bytes))
     with Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
 
-exception Exhausted
+exception Failed of Scalar.error
 
 (* Keep the input array intact on failure. Portable instructions write
    every register they read on the selected path before returning, so one
-   scratch array suffices for the entire batch. *)
+   scratch array and one arena suffice for the entire batch. *)
 let batch program inputs =
   let count = Array.length inputs in
   if count = 0 || count > 4096 then
@@ -2040,27 +2266,32 @@ let batch program inputs =
   else
     try
       let output = Array.make count 0 in
+      let record i result =
+        match outcome result with
+        | Ok value -> output.(i) <- value
+        | Error error -> raise_notrace (Failed error)
+      in
       (match program with
       | Native code ->
           for i = 0 to count - 1 do
-            let result = Cranelift.invoke_unary code inputs.(i) in
-            if result = -2 then raise_notrace Exhausted;
-            if result < 0 then
-              raise_notrace (Core.Resource_exhausted Core.Literal);
-            output.(i) <- result
+            record i (Cranelift.invoke_unary code inputs.(i))
           done
-      | Portable plan ->
-          let registers = Array.make plan.slots 0 in
+      | Native_arena (code, bytes) ->
+          let buffer = arena_buffer bytes in
           for i = 0 to count - 1 do
-            let result = interpret registers plan inputs.(i) in
-            if result = -2 then raise_notrace Exhausted;
-            output.(i) <- result
+            record i (Cranelift.invoke_arena code inputs.(i) buffer)
+          done
+      | Portable (plan, bytes) ->
+          let registers = Array.make plan.slots 0 in
+          let heap = if plan.heap then heap bytes else no_heap () in
+          for i = 0 to count - 1 do
+            record i (interpret registers heap plan inputs.(i))
           done);
       Ok output
     with
-    | Exhausted -> Error exhausted
+    | Failed error -> Error error
     | Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
 
 let code_size = function
-  | Native code -> Cranelift.code_size code
+  | Native code | Native_arena (code, _) -> Cranelift.code_size code
   | Portable _ -> 0

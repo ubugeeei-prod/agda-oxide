@@ -1911,7 +1911,8 @@ cycle l acc (N.suc n) = cycle (next l) (N._+_ acc (duration l)) n
           ( main "N._+_ (weight (pick x)) (duration (next (next red)))",
             fun n -> (if n = 0 then 1 else 2) + 5 );
         ];
-      (* A constructor with a field still needs the heap (decision 1338). *)
+      (* A fold over a list spine needs the explicit stack of decision
+         1338's third slice. *)
       match
         prepare true
           (prelude
@@ -1924,6 +1925,76 @@ cycle l acc (N.suc n) = cycle (next l) (N._+_ acc (duration l)) n
       with
       | Error (Scalar.Unsupported_entry _) -> ()
       | _ -> Test.fail "compiled a constructor with fields");
+  it "should allocate data in an arena and walk it in loops" (fun () ->
+      let prelude =
+        {|open import Agda.Builtin.List using (List; []; _∷_)
+build : N.Nat → List N.Nat → List N.Nat
+build N.zero acc = acc
+build (N.suc k) acc = build k (k ∷ acc)
+total : N.Nat → List N.Nat → N.Nat
+total acc [] = acc
+total acc (x ∷ xs) = total (N._+_ acc x) xs
+-- Only the arm of an odd element allocates.
+keep : N.Nat → N.Nat → List N.Nat → List N.Nat
+keep N.zero x acc = acc
+keep (N.suc _) x acc = x ∷ acc
+odds : List N.Nat → List N.Nat → List N.Nat
+odds acc [] = acc
+odds acc (x ∷ xs) = odds (keep (N.mod-helper 0 1 x 1) x acc) xs
+length : N.Nat → List N.Nat → N.Nat
+length acc [] = acc
+length acc (_ ∷ xs) = length (N.suc acc) xs
+data Shape : Set where
+  point : Shape
+  square : N.Nat → Shape
+  box : N.Nat → N.Nat → Shape
+area : Shape → N.Nat
+area point = 0
+area (square s) = N._*_ s s
+area (box w h) = N._*_ w h
+shape : N.Nat → Shape
+shape N.zero = point
+shape (N.suc N.zero) = square 7
+shape (N.suc (N.suc k)) = box k 3
+|}
+      in
+      let checked body = prelude ^ body in
+      List.iter
+        (fun (body, reference, limit) ->
+          both (checked body) (fun code ->
+              for n = 0 to limit do
+                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+              done;
+              require
+                (Result.is_ok (Nat_jit.batch code (Array.init 64 Fun.id)))
+                "batch over one arena"))
+        [
+          (main "total 0 (build x [])", (fun n -> n * (n - 1) / 2), 2000);
+          (main "length 0 (odds [] (build x []))", (fun n -> n / 2), 1300);
+          ( main "area (shape x)",
+            (fun n -> if n = 0 then 0 else if n = 1 then 49 else (n - 2) * 3),
+            300 );
+        ];
+      (* A small arena runs out on the selected path, in both evaluators. *)
+      let program native =
+        let source = check (checked (main "total 0 (build x [])")) in
+        Result.get_ok
+          (Nat_jit.prepare ~native ~arena:1024 source
+             ~entry:(Check.Hir.global_count source - 1))
+      in
+      List.iter
+        (fun native ->
+          let code = program native in
+          assert_eq ~expected:(Ok 435) (Nat_jit.call code 30);
+          assert_eq ~expected:(Error (Scalar.Limit "natural arena exhausted"))
+            (Nat_jit.call code 100))
+        [ false; true ];
+      require
+        (Result.is_error
+           (Nat_jit.prepare ~arena:1000
+              (check (main "x"))
+              ~entry:(Check.Hir.global_count (check (main "x")) - 1)))
+        "accepted an arena that is not a power of two");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

@@ -4,7 +4,10 @@ type t
 (** A lowered, loop-free computation with a zero-argument entry. *)
 
 type result_kind = Bool_result | Nat_result | Nat_function | Bool_function
-type object_file = { bytes : string; result_kind : result_kind }
+
+type object_file = { bytes : string; result_kind : result_kind; arena : int }
+(** [arena] is the byte size of the arena the entry takes, or 0 when it exports
+    [agx_entry_nat] or [agx_entry]. *)
 
 type error = Scalar.error =
   | Unsupported_entry of string

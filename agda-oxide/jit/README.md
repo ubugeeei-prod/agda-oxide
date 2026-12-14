@@ -155,6 +155,41 @@ constructor with fields needs the heap of
 [decision 1338](../../.x/decisions/1338_native_inductive_data.md) and is
 refused. [Measurements](../../.x/bench/history/2026_12_14_enumerations/README.md)
 
+### Lists and other data
+
+A constructor with fields allocates a cell in an arena that belongs to
+one input. Tail loops can build and walk lists, and a case reads the
+fields of the cell it selects.
+
+```agda
+open import Agda.Builtin.List using (List; []; _∷_)
+
+build : N.Nat → List N.Nat → List N.Nat
+build N.zero acc = acc
+build (N.suc k) acc = build k (k ∷ acc)
+
+total : N.Nat → List N.Nat → N.Nat
+total acc [] = acc
+total acc (x ∷ xs) = total (N._+_ acc x) xs
+
+main : N.Nat → N.Nat
+main n = total 0 (build n [])
+```
+
+```sh
+ag2o run --nat 0,5,100 sample.agda
+ag2o build --nat -o walk sample.agda
+./walk 0,5,100
+```
+
+Both print 0, 10 and 4950. Each input gets a fresh arena of 1 MiB.
+Choose another power of two from 16 bytes to 1 GiB with
+`--arena-bytes N`. The source cannot request memory. A run that needs
+more stops with status 3 and prints nothing. A field must be a natural,
+a Boolean or another data value. A fold over a list spine, such as
+`sum (x ∷ xs) = x + sum xs`, is not compiled yet.
+[Design](../../.x/decisions/1338_native_inductive_data.md) · [Measurements](../../.x/bench/history/2026_12_14_list_arena/README.md)
+
 ### Small records
 
 A helper may take and return a record with one constructor and fields

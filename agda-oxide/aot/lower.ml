@@ -1,6 +1,6 @@
 type t = Boolean of Lower_bool.t | Natural of Lower_nat.t
 type result_kind = Bool_result | Nat_result | Nat_function | Bool_function
-type object_file = { bytes : string; result_kind : result_kind }
+type object_file = { bytes : string; result_kind : result_kind; arena : int }
 
 type error = Scalar.error =
   | Unsupported_entry of string
@@ -53,5 +53,5 @@ let object_file ~max_bytes program =
     match program with Boolean _ -> Bool_result | Natural _ -> Nat_result
   in
   Result.map
-    (fun bytes -> { bytes; result_kind })
+    (fun bytes -> { bytes; result_kind; arena = 0 })
     (object_code ~max_bytes program)

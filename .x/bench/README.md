@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Lists in an arena](history/2026_12_14_list_arena/README.md) let native code build and walk data in a bounded arena per input. A list step cost 43 instructions against 21.6 for a natural loop step, and 45 non-allocating programs kept identical objects.
+
 [GroupPath lossy profile](history/2026_12_14_lossy_equal_spines/README.md) attributes the steps of `uaCompGroupEquiv` to seven lossy comparisons. Skipping the image check at equal spines saved 16% of them but changed one failing module, so it was withdrawn.
 
 [JavaScript backend](history/2026_12_14_javascript_backend/README.md) runs a structural recursion over naturals about nine times behind the AOT executable and about ten times ahead of the evaluator, in retired instructions per call. Naturals are `bigint`s.

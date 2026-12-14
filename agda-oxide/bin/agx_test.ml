@@ -1771,6 +1771,54 @@ int main(void) {
   return agx_entry_nat(4097) != -2;
 }
 |});
+  it "should allocate lists in an arena in JIT and AOT" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+open import Agda.Builtin.List using (List; []; _∷_)
+
+build : N.Nat → List N.Nat → List N.Nat
+build N.zero acc = acc
+build (N.suc k) acc = build k (k ∷ acc)
+
+total : N.Nat → List N.Nat → N.Nat
+total acc [] = acc
+total acc (x ∷ xs) = total (N._+_ acc x) xs
+
+main : N.Nat → N.Nat
+main n = total 0 (build n [])
+|}
+      in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,1,5,100,2048" "0\n0\n10\n4950\n2096128\n";
+          check 3 "2049" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_data(int64_t, uint8_t *);
+static uint64_t arena[131072];
+int main(void) {
+  for (int64_t n = 0; n <= 2048; ++n)
+    if (agx_entry_data(n, (uint8_t *)arena) != n * (n - 1) / 2) return 1;
+  return agx_entry_data(2049, (uint8_t *)arena) != -2;
+}
+|};
+      (* A small arena runs out with the resource status, in both. *)
+      Exec.with_directory (fun directory ->
+          let program = Filename.concat directory "small" in
+          ignore
+            (run_with_exit ~input 0
+               [ "build"; "--nat"; "--arena-bytes"; "1024"; "-o"; program; "-" ]);
+          let jit =
+            run_with_exit ~input 3
+              [ "run"; "--arena-bytes"; "1024"; "--nat"; "30,100"; "-" ]
+          in
+          containing jit.stderr "natural arena exhausted";
+          let aot = Exec.run [ program; "30,100" ] in
+          require (aot.status = Exec.Exited 3) aot.stderr;
+          containing aot.stderr "natural arena exhausted";
+          equal_string ~expected:"" aot.stdout;
+          let fits = Exec.run [ program; "0,30" ] in
+          equal_string ~expected:"0\n435\n" fits.stdout));
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

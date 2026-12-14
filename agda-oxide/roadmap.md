@@ -60,6 +60,9 @@ stage records its own result; missing stages fail the completion gate.
   return them from `Nat → Bool` entries.
 - [x] Lower [enumerations](jit/README.md#enumerations) to odd words, the first
   slice of [inductive data](../.x/decisions/1338_native_inductive_data.md).
+- [x] Allocate [lists and other data](jit/README.md#lists-and-other-data) in a
+  bounded arena per input and walk them in tail loops.
+- [ ] Fold over list spines with an explicit stack, and print data results.
 - [x] Lower [small records](jit/README.md#small-records) in inlined helpers to
   tuples of words, including `Σ` and products, carry record arguments through
   loops and return records from tail loops.

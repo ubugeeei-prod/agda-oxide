@@ -95,7 +95,10 @@ returning a signed 64-bit integer. A Boolean result is encoded as zero or one.
 Choose a new output path in an existing directory.
 
 `ag2o build --nat -o OUTPUT FILE` compiles a `Nat → Nat` or
-`Nat → Bool` main.
+`Nat → Bool` main. A program that allocates data runs each input in a
+fresh arena of `--arena-bytes N` bytes, a power of two from 16 bytes to
+1 GiB and 1 MiB by default, for `run --nat`, `build --nat` and
+`build object --nat`. Running out exits with status 3.
 Pass a single decimal list to the executable, for example `./cases 0,2,7`.
 The same input bounds and overflow behavior apply as for `run --nat`.
 `ag2o build object --nat FILE` emits the [unary C ABI](../aot/README.md#runtime-natural-inputs).

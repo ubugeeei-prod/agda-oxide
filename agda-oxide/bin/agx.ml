@@ -218,13 +218,13 @@ let remove_link_file path =
 
 (* Keep the same decimal and batch bounds as [ag2o run --nat]. All inputs
    and their results must succeed before the first line is published. *)
-let unary_driver ~print =
+let unary_driver ~entry ~call ~print =
   Printf.sprintf
     {|
 #include <inttypes.h>
 #include <stdio.h>
 
-extern int64_t agx_entry_nat(int64_t);
+%s
 
 static int usage(void) {
   fputs("expected 1 to 4096 comma-separated natural numbers\n", stderr);
@@ -250,9 +250,13 @@ int main(int argc, char **argv) {
     if (*p++ != ',') return usage();
   }
   for (size_t i = 0; i < count; ++i) {
-    values[i] = agx_entry_nat(values[i]);
+    values[i] = %s;
     if (values[i] == -2) {
       fputs("natural recursion budget exhausted\n", stderr);
+      return 3;
+    }
+    if (values[i] == -3) {
+      fputs("natural arena exhausted\n", stderr);
       return 3;
     }
     if (values[i] < 0) {
@@ -265,13 +269,28 @@ int main(int argc, char **argv) {
   return fflush(stdout) == EOF;
 }
 |}
-    print
+    entry call print
 
-(* A Nat → Bool entry returns 0 or 1. Print the Boolean literals. *)
-let natural_driver = unary_driver ~print:{|printf("%" PRId64 "\n", values[i])|}
-let boolean_driver = unary_driver ~print:{|puts(values[i] ? "true" : "false")|}
+(* A Nat → Bool entry returns 0 or 1. Print the Boolean literals. A program
+   that allocates takes an arena of [arena] bytes, reset for each input by
+   the entry itself. *)
+let driver ~arena ~print =
+  if arena = 0 then
+    unary_driver ~entry:"extern int64_t agx_entry_nat(int64_t);"
+      ~call:"agx_entry_nat(values[i])" ~print
+  else
+    unary_driver
+      ~entry:
+        (Printf.sprintf
+           "extern int64_t agx_entry_data(int64_t, uint8_t *);\n\
+            static uint64_t arena[%d];"
+           (arena / 8))
+      ~call:"agx_entry_data(values[i], (uint8_t *)arena)" ~print
 
-let write_entry_wrapper path (result : Lower.result_kind) =
+let natural_print = {|printf("%" PRId64 "\n", values[i])|}
+let boolean_print = {|puts(values[i] ? "true" : "false")|}
+
+let write_entry_wrapper path (result : Lower.result_kind) ~arena =
   let closed print =
     Printf.sprintf
       "#include <inttypes.h>\n\
@@ -284,8 +303,8 @@ let write_entry_wrapper path (result : Lower.result_kind) =
     match result with
     | Bool_result -> closed {|puts(agx_entry() ? "true" : "false")|}
     | Nat_result -> closed {|printf("%" PRId64 "\n", agx_entry())|}
-    | Nat_function -> natural_driver
-    | Bool_function -> boolean_driver
+    | Nat_function -> driver ~arena ~print:natural_print
+    | Bool_function -> driver ~arena ~print:boolean_print
   in
   Out_channel.with_open_bin path (fun channel ->
       Out_channel.output_string channel source)
@@ -317,7 +336,8 @@ let link ~output (object_file : Lower.object_file) =
         List.iter remove_link_file [ wrapper; object_path; program ];
         Unix.rmdir directory)
       (fun () ->
-        write_entry_wrapper wrapper object_file.result_kind;
+        write_entry_wrapper wrapper object_file.result_kind
+          ~arena:object_file.arena;
         Out_channel.with_open_bin object_path (fun channel ->
             output_string channel object_file.bytes);
         match run_host_linker ~wrapper ~object_path ~program with

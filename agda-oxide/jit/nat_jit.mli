@@ -10,7 +10,17 @@ val kind : Check.t -> entry:int -> (kind, Scalar.error) result
 (** Whether an explicit unary entry returns a natural or a Boolean. Every call
     and object for a [Nat → Bool] entry returns 0 for [false] and 1 for [true]. *)
 
-val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
+val default_arena : int
+(** The arena size of a run when the caller names none, 1 MiB. *)
+
+val maximum_arena : int
+(** The largest arena, 1 GiB. An arena is a power of two of at least 16 bytes. *)
+
+val uses_arena : Check.t -> entry:int -> (bool, Scalar.error) result
+(** Whether the lowered program allocates, so its object takes an arena. *)
+
+val prepare :
+  ?native:bool -> ?arena:int -> Check.t -> entry:int -> (t, Scalar.error) result
 (** Lower a checked, explicit Nat → Nat or Nat → Bool function once. Use the
     portable evaluator if executable mappings are unavailable or [native] is
     false. Closed unary definitions can supply a lambda or a partial
@@ -39,9 +49,10 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
-(** Evaluate at a nonnegative runtime argument. Overflow on the selected path
-    rejects the call, including overflow in a discarded argument. Exceeding
-    4,096 recursive steps in total per input returns [Scalar.Limit]. *)
+(** Evaluate at a nonnegative runtime argument, in a fresh arena when the
+    program allocates. Overflow on the selected path rejects the call, including
+    overflow in a discarded argument. Exceeding 4,096 recursive steps in total
+    per input returns [Scalar.Limit]. *)
 
 val batch : t -> int array -> (int array, Scalar.error) result
 (** Apply a prepared program to 1 to 4,096 natural inputs in order. Return fresh
@@ -49,14 +60,24 @@ val batch : t -> int array -> (int array, Scalar.error) result
     unchanged during the call. *)
 
 val object_code :
-  max_bytes:int -> Check.t -> entry:int -> (string, Scalar.error) result
+  ?arena:int ->
+  max_bytes:int ->
+  Check.t ->
+  entry:int ->
+  (string, Scalar.error) result
 (** Emit the same computation as a host object without creating an executable
-    mapping. [agx_entry_nat] takes one I64 and returns an I64. An invalid input
-    or an overflowing intermediate on the selected path returns -1. Exceeding
-    the recursion budget returns -2. *)
+    mapping. [agx_entry_nat] takes one I64 and returns an I64. A program that
+    allocates exports [agx_entry_data] instead, which also takes an 8-byte
+    aligned arena of [arena] bytes. An invalid input or an overflowing
+    intermediate on the selected path returns -1. Exceeding the recursion budget
+    returns -2, and exhausting the arena returns -3. *)
 
 val dump :
-  max_bytes:int -> Check.t -> entry:int -> (string, Scalar.error) result
+  ?arena:int ->
+  max_bytes:int ->
+  Check.t ->
+  entry:int ->
+  (string, Scalar.error) result
 (** Verify and render the unary object computation, including its input guard. *)
 
 val code_size : t -> int

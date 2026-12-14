@@ -36,7 +36,10 @@ status 3. All three errors leave standard output empty.
 the C signature `int64_t agx_entry_nat(int64_t n)`. The accepted range
 is 0 through 2⁶² − 1. An invalid argument or overflow in a selected
 intermediate returns −1. A `Nat → Bool` main returns 1 for `true` and
-0 for `false`, and its linked executable prints those literals. The [JIT](../jit/README.md#compiling-a-natural-function-at-runtime)
+0 for `false`, and its linked executable prints those literals. A main
+that allocates exports `int64_t agx_entry_data(int64_t n, uint8_t *arena)`
+instead. The caller passes an 8-byte aligned arena of the size given to
+`--arena-bytes`, 1 MiB by default, and −3 reports that it ran out. The [JIT](../jit/README.md#compiling-a-natural-function-at-runtime)
 and unary AOT entry share the same lowering, including nested cases,
 [division](../jit/README.md#division)
 and [recurrences using one or both preceding results](../jit/README.md#two-preceding-answers).
