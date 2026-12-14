@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Extensive setoids](history/2026_12_14_extensive_setoids/README.md) brought agda-categories to 459 files. The standard library and all 812 counted Cubical files passed again.
+
 [Binary map domains](history/2026_12_14_map_domains/README.md) added three agda-unimath files, bringing the 47 additional projects to 3,073 files.
 
 [Checking singleton inverse laws](history/2026_12_14_singleton_laws/README.md) brought agda-categories to 458 of 502 files.
