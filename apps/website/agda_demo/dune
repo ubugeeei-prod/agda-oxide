@@ -1,0 +1,33 @@
+; The page imports the committed copy in generated/, so the website build does
+; not need ag2o. These rules rebuild it and fail when the copy is stale; run
+; `dune promote` after reviewing the difference.
+
+(rule
+ (targets counter.mjs counter.d.mts)
+ (deps counter.agda)
+ (action
+  (run
+   %{exe:../../../agda-oxide/bin/ag2o.exe}
+   build
+   --target
+   js
+   --no-libraries
+   --export
+   init
+   --export
+   update
+   --export
+   view
+   -o
+   counter.mjs
+   counter.agda)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/counter.mjs counter.mjs)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/counter.d.mts counter.d.mts)))
