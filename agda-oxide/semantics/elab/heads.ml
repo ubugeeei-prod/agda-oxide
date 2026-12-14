@@ -1643,8 +1643,12 @@ let check_application ~check ~apply e ctx token term type_
   (* In [pack _ _ f (λ p → h p)] the target record can determine
      both carriers. A pointwise relation on the second carrier may
      hide a further implicit binder after [p]. *)
-  let record_law atom =
-    written_function atom
+  (* A record literal can itself contain the function. Its arguments
+     are only visible once the target fixes the record parameters. *)
+  let record_law (atom : Parse.expr) =
+    (match atom.form with
+    | Parse.Record_expr _ -> true
+    | _ -> written_function atom)
     &&
     match Core.force e.core expected with
     | Core.VDef (data, _) -> (

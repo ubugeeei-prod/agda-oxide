@@ -1521,6 +1521,8 @@ and compile_normal ~before_index e p row =
                           raise
                             (Undecided_split
                                (token, "the dotted constructor is not forced")))
+                  | Session.P_con _ ->
+                      split e p row (projection_source e p variable) false token
                   | _ -> split e p row variable absurd token
                 with
                 | tree -> tree
@@ -2024,6 +2026,60 @@ and other_absurd_patterns e p (row : Session.row) token =
         ignore
           (compile e { p with Session.rows = [ { row with Session.active } ] })))
   else row.rhs.node.used <- true
+
+(* In [refl] at [p .fst .snd ≡ q .snd .fst], solving either
+   projected field in isolation can lose the sibling fields needed
+   later. Expose a flexible eta record by the ordinary record split
+   before checking the equality. Prefer the longer projection chain.
+   The split replaces one neutral source by its constructor. *)
+and projection_source e (p : Session.problem) variable =
+  match Core.force e.Session.core (Context.slot_type p.ctx variable) with
+  | Core.VDef (id, Core.EApp right :: Core.EApp left :: _)
+    when Session.builtin e "EQUALITY" = Some id -> (
+      let available slot =
+        slot >= p.flexible && slot < p.ctx.level && slot <> variable
+        &&
+        let binder = Context.slot_binder p.ctx slot in
+        (not (binder.Core.irrelevant || binder.erased))
+        &&
+        match
+          ( Core.force e.core (Context.slot_value e.core p.ctx slot),
+            Core.force e.core (Context.slot_type p.ctx slot) )
+        with
+        | Core.VRigid (i, []), Core.VDef (data, _) when i = slot && data >= 0
+          -> (
+            match Session.datatype_of e data with
+            | Some
+                {
+                  Core.record = true;
+                  eta = true;
+                  defined = true;
+                  projections = [| _; _ |];
+                  _;
+                } ->
+                not (Core.global e.core data).Core.sealed
+            | _ -> false)
+        | _ -> false
+      in
+      let read operand =
+        Core.force e.core (Core.force_operand e.core operand)
+      in
+      let projected = function
+        | [ Core.EProj _ ]
+        | [ Core.EProj _; Core.EProj _ ]
+        | [ Core.EProj _; Core.EProj _; Core.EProj _ ] ->
+            true
+        | _ -> false
+      in
+      match (read left, read right) with
+      | Core.VRigid (x, xs), Core.VRigid (y, ys)
+        when x <> y && projected xs && projected ys ->
+          let a, b =
+            if List.length xs > List.length ys then (x, y) else (y, x)
+          in
+          if available a then a else if available b then b else variable
+      | _ -> variable)
+  | _ -> variable
 
 and split e p (row : Session.row) variable absurd token =
   if absurd then absurd_clause e p row token;

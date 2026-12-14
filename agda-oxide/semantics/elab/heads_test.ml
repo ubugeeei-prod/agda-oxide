@@ -3,6 +3,38 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "heads" @@ fun it ->
+  it "should expose a record field's arguments from the target parameter"
+    (fun () ->
+      let source body =
+        Printf.sprintf
+          {|{-# OPTIONS --without-K --safe #-}
+module test where
+open import Agda.Builtin.Bool using (Bool; true; false)
+
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+record Ops : Set₁ where
+  field Arrow : Set → Set → Set
+open Ops using (Arrow)
+record Raw (C : Ops) : Set₁ where
+  field f : {X : Set} → Arrow C X (Σ Bool (λ _ → X))
+record Box (C : Ops) : Set₁ where
+  field raw : Raw C
+wrap : (C : Ops) → Raw C → Box C
+wrap C r = record { raw = r }
+rel : Ops
+rel = record { Arrow = λ X Y → X → Y → Bool }
+
+test : Box rel
+test = wrap _ record { f = λ { %s } }
+|}
+          body
+      in
+      accepts ~bare:true (source "x (y , _) → y");
+      rejects ~bare:true (source "x (y , _) → x") "!=< Bool";
+      rejects ~bare:true
+        (source "x (true , _) → true")
+        "incomplete pattern matching");
   it "should use the inverse target before projecting a pattern binder"
     (fun () ->
       let source body =

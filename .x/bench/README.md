@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Monoidal relations](history/2026_12_15_projected_equalities/README.md) All 75 definitions pass in four modes after splitting pairs in equality indices.
+
 [Reflection solvers](history/2026_12_15_tc_projections/README.md) The category and functor examples now check in all four evaluators.
 
 [Forwarded paths](history/2026_12_15_forwarded_paths/README.md) OrderedPair retired 27.1% fewer instructions across five paired runs.
