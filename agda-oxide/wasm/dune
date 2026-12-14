@@ -1,0 +1,25 @@
+(library
+ (name wasm_emit)
+ (public_name agx-wasm.emit)
+ (modules wasm_emit)
+ (modes native)
+ (libraries agx-erase)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name wasm_emit_test)
+ (modules wasm_emit_test)
+ (libraries
+  agx-erase
+  agx-js.emit
+  agx-wasm.emit
+  agx-semantics.check
+  agx-semantics.core
+  agx-text-source
+  agx-exec
+  agx-test))
+
+(install
+ (section lib)
+ (files wasm_emit.agda))

@@ -1,2 +1,3 @@
 0 values agree
+wasm: 0 values agree, 0 trapped
 refused assume: the postulate irrelevant_definitions.assume has no {-# COMPILE JS #-} binding

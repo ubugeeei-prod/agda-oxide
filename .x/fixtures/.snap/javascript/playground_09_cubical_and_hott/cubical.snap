@@ -1,4 +1,5 @@
 0 values agree
+wasm: 0 values agree, 0 trapped
 refused Interval-contr: a branch of cubical.seg binds an unexpected field count
 refused J: the primitive Agda.Primitive.Cubical.primTransp is not compiled
 refused J-refl: the primitive Agda.Primitive.Cubical.primTransp is not compiled

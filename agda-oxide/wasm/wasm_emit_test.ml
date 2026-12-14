@@ -1,0 +1,232 @@
+let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
+
+(* Each closed value the Wasm module computes is read back through its
+   exported readers and compared with the evaluator's normal form, written as
+   the JavaScript backend writes values. *)
+
+let rec value_term checked (value : Core.value) =
+  match value with
+  | Core.VLit literal -> Some (Core.Lit literal)
+  | Core.VCon (id, fields) -> (
+      match Check.Hir.compiled_definition checked id with
+      | _, Core.Constructor info when info.fields = List.length fields ->
+          List.fold_left
+            (fun acc field ->
+              match (acc, value_term checked field) with
+              | Some fn, Some argument -> Some (Core.App (fn, argument))
+              | _ -> None)
+            (Some (Core.Con id)) (List.rev fields)
+      | _ -> None)
+  | Core.VPi _ | Core.VSort _ | Core.VLevel _ -> Some (Core.Def Core.erased)
+  | _ -> None
+
+let node_available =
+  lazy
+    (match Exec.run ~timeout:30. [ "node"; "--version" ] with
+    | { status = Exec.Exited 0; _ } -> true
+    | _ -> false
+    | exception _ -> false)
+
+let driver =
+  {|const fs = require("node:fs");
+const [wasm, expectedFile, recordsFile] = process.argv.slice(2);
+const expected = JSON.parse(fs.readFileSync(expectedFile, "utf8"));
+const records = JSON.parse(fs.readFileSync(recordsFile, "utf8"));
+const equal = (a, b) => {
+  if (typeof a !== typeof b) return false;
+  if (typeof a !== "object" || a === null) return a === b;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k, i) => k === kb[i] && equal(a[k], b[k]));
+};
+WebAssembly.instantiate(fs.readFileSync(wasm)).then(({ instance }) => {
+  const x = instance.exports;
+  const decode = (v) => {
+    switch (x.__kind(v)) {
+      case 0: return x.__nat(v);
+      case 1: return x.__bool(v) === 1;
+      case 3: return null;
+    }
+    const names = records[x.__datatype(v)];
+    const out = names ? {} : { tag: x.__tag(v) };
+    for (let i = 0; i < x.__size(v); i++) out[names ? names[i] : "f" + i] = decode(x.__field(v, i));
+    return out;
+  };
+  for (const [name, source] of expected) {
+    const wanted = (0, eval)("(" + source + ")");
+    const actual = decode(x[name]());
+    const show = (v) => JSON.stringify(v, (_, y) => typeof y === "bigint" ? y + "n" : y);
+    console.log(`${name}\t${equal(actual, wanted) ? "ok" : "mismatch " + show(actual) + " vs " + show(wanted)}`);
+  }
+});
+|}
+
+(* Lower, lift and emit a module, then run every closed value under Node. *)
+let run source =
+  let checked =
+    match Check.run ~path:"sample.agda" (Source.of_string source) with
+    | Ok checked -> checked
+    | Error (error : Check.diagnostic) -> fail error.message
+  in
+  let program =
+    match Erase.lower checked ~module_name:"sample" with
+    | Ok program -> Erase.lift program
+    | Error message -> fail message
+  in
+  let names = Js_emit.export_names program in
+  let constants =
+    List.filter_map
+      (fun (export : Erase.export) ->
+        match export.ty with
+        | Erase.Ty_function _ -> None
+        | _ ->
+            let name =
+              fst (List.find (fun (_, agda) -> agda = export.name) names)
+            in
+            Some (name, export.target))
+      (Erase.exports program)
+  in
+  let expected =
+    List.map
+      (fun (name, target) ->
+        match
+          Check.Hir.normal_form checked ~steps:5_000_000 (Core.Def target)
+        with
+        | None -> fail (name ^ ": the evaluator ran out of steps")
+        | Some value -> (
+            match value_term checked value with
+            | None -> fail (name ^ ": not a first-order value")
+            | Some term -> (
+                match Erase.closed_value checked term with
+                | Ok literal -> (name, Js_emit.expression literal)
+                | Error message -> fail message)))
+      constants
+  in
+  match Wasm_emit.emit ~exports:constants program with
+  | Error message -> Error message
+  | Ok output ->
+      Ok
+        (Exec.with_directory (fun directory ->
+             let file name = Filename.concat directory name in
+             Exec.write_file (file "m.wasm") output.bytes;
+             Exec.write_file (file "driver.js") driver;
+             let json_string s =
+               "\"" ^ String.concat "\\\"" (String.split_on_char '"' s) ^ "\""
+             in
+             Exec.write_file (file "expected.json")
+               ("["
+               ^ String.concat ","
+                   (List.map
+                      (fun (name, source) ->
+                        "[" ^ json_string name ^ "," ^ json_string source ^ "]")
+                      expected)
+               ^ "]");
+             Exec.write_file (file "records.json")
+               ("{"
+               ^ String.concat ","
+                   (List.map
+                      (fun (id, fields) ->
+                        "\"" ^ string_of_int id ^ "\":["
+                        ^ String.concat ","
+                            (Array.to_list (Array.map json_string fields))
+                        ^ "]")
+                      output.records)
+               ^ "}");
+             let result =
+               Exec.run ~timeout:60.
+                 [
+                   "node";
+                   file "driver.js";
+                   file "m.wasm";
+                   file "expected.json";
+                   file "records.json";
+                 ]
+             in
+             (match result.status with
+             | Exec.Exited 0 -> ()
+             | _ -> fail ("node failed: " ^ result.stderr));
+             String.split_on_char '\n' result.stdout |> List.filter (( <> ) "")))
+
+let () =
+  describe "Wasm emitter" @@ fun it ->
+  let header =
+    "module sample where\n\
+     open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _*_; _-_; _<_; \
+     _==_; div-helper; mod-helper)\n\
+     open import Agda.Builtin.Bool using (Bool; true; false)\n\
+     open import Agda.Builtin.List using (List; []; _∷_)\n\
+     open import Agda.Builtin.Sigma using (Σ; _,_)\n"
+  in
+  it
+    "should compute the evaluator's values for naturals, data, records and \
+     closures" (fun () ->
+      if not (Lazy.force node_available) then
+        print_endline "node is not available; skipping the run"
+      else
+        let source =
+          header
+          ^ "data Tree : Set where\n\
+            \  leaf : Tree\n\
+            \  node : Tree → Nat → Tree → Tree\n\
+             insert : Nat → Tree → Tree\n\
+             insert x leaf = node leaf x leaf\n\
+             insert x (node l y r) with x < y\n\
+             ... | true = node (insert x l) y r\n\
+             ... | false = node l y (insert x r)\n\
+             toList : Tree → List Nat → List Nat\n\
+             toList leaf acc = acc\n\
+             toList (node l x r) acc = toList l (x ∷ toList r acc)\n\
+             build : List Nat → Tree\n\
+             build [] = leaf\n\
+             build (x ∷ xs) = insert x (build xs)\n\
+             triangle : Nat → Nat → Nat\n\
+             triangle zero acc = acc\n\
+             triangle (suc n) acc = triangle n (acc + suc n)\n\
+             sorted : List Nat\n\
+             sorted = toList (build (5 ∷ 3 ∷ 8 ∷ 1 ∷ 4 ∷ [])) []\n\
+             big : Nat\n\
+             big = triangle 1000 0 * 1000\n\
+             arithmetic : List Nat\n\
+             arithmetic = (3 - 5) ∷ (10 - 4) ∷ div-helper 0 2 17 2 ∷ \
+             mod-helper 0 2 17 2 ∷ []\n\
+             tests : List Bool\n\
+             tests = (3 < 4) ∷ (4 == 5) ∷ []\n\
+             pair : Σ Nat (λ _ → Bool)\n\
+             pair = 7 , true\n\
+             foldr : {A B : Set} → (A → B → B) → B → List A → B\n\
+             foldr f z [] = z\n\
+             foldr f z (x ∷ xs) = f x (foldr f z xs)\n\
+             map : {A B : Set} → (A → B) → List A → List B\n\
+             map f [] = []\n\
+             map f (x ∷ xs) = f x ∷ map f xs\n\
+             total : Nat\n\
+             total = foldr (λ x acc → x + acc) 0 sorted\n\
+             shifted : List Nat\n\
+             shifted = map (_+_ total) (map (λ n → n * n) sorted)\n"
+        in
+        match run source with
+        | Error message -> fail message
+        | Ok lines ->
+            assert_eq
+              ~expected:
+                [
+                  "sorted\tok";
+                  "big\tok";
+                  "arithmetic\tok";
+                  "tests\tok";
+                  "pair\tok";
+                  "total\tok";
+                  "shifted\tok";
+                ]
+              lines);
+  it "should refuse what this slice does not compile, naming it" (fun () ->
+      match
+        run
+          (header
+         ^ "open import Agda.Builtin.String using (String)\n\
+            greeting : String\n\
+            greeting = \"hi\"\n")
+      with
+      | Error message ->
+          assert_eq ~expected:"a string, character, float or word literal"
+            message
+      | Ok _ -> fail "a string compiled")

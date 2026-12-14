@@ -13,6 +13,7 @@
  (libraries
   agx-erase
   agx-js.emit
+  agx-wasm.emit
   agx-semantics.check
   agx-semantics.core
   agx-text-source

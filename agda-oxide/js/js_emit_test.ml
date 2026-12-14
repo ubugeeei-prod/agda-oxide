@@ -31,6 +31,8 @@ let rec value_term checked (value : Core.value) =
    consumes: both must agree with the evaluator. *)
 type compiled = {
   module_texts : string list;
+  wasm : (Wasm_emit.output, string) result;
+      (** The lifted program as a Wasm GC module exporting its constants. *)
   refused : (string * string) list;
   compared : int;
 }
@@ -91,6 +93,19 @@ let compile checked ~module_name =
           (Erase.exports program)
       in
       let compared = List.length expected in
+      let constants =
+        List.filter_map
+          (fun (export : Erase.export) ->
+            match export.ty with
+            | Erase.Ty_function _ -> None
+            | _ ->
+                Option.map
+                  (fun (name, _) -> (name, export.target))
+                  (List.find_opt
+                     (fun (_, agda) -> String.equal agda export.name)
+                     exported))
+          (Erase.exports program)
+      in
       let expected =
         "export const $$expected = [\n" ^ String.concat "" expected ^ "];\n"
       in
@@ -103,12 +118,14 @@ let compile checked ~module_name =
             (Js_emit.emit ~inline:false ~module_name (Erase.lift program))
               .javascript ^ expected;
           ];
+        wasm = Wasm_emit.emit ~exports:constants (Erase.lift program);
         refused;
         compared;
       }
 
 let driver =
-  {|const equal = (a, b) => {
+  {|import * as fs from "node:fs";
+const equal = (a, b) => {
   if (typeof a !== typeof b) return false;
   if (typeof a === "number") return Object.is(a, b);
   if (typeof a !== "object" || a === null) return a === b;
@@ -124,6 +141,29 @@ for (const file of process.argv.slice(2)) {
     const actual = m[name], wanted = expected();
     console.log(`${file}\t${equal(actual, wanted) ? "ok" : "mismatch"}\t${name}\t${equal(actual, wanted) ? "" : show(actual) + " vs " + show(wanted)}`);
   }
+  // The same values from the Wasm GC module, read back through its readers.
+  const wasm = file.replace(/\.mjs$/, ".wasm");
+  if (!fs.existsSync(wasm)) continue;
+  const records = JSON.parse(fs.readFileSync(wasm + ".json", "utf8"));
+  const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasm));
+  const x = instance.exports;
+  const decode = (v) => {
+    switch (x.__kind(v)) {
+      case 0: return x.__nat(v);
+      case 1: return x.__bool(v) === 1;
+      case 3: return null;
+    }
+    const names = records[x.__datatype(v)];
+    const out = names ? {} : { tag: x.__tag(v) };
+    for (let i = 0; i < x.__size(v); i++) out[names ? names[i] : "f" + i] = decode(x.__field(v, i));
+    return out;
+  };
+  for (const [name, expected] of m.$$expected) {
+    let actual;
+    try { actual = decode(x[name]()); } catch (e) { console.log(`${file}\twasm-trap\t${name}\t${String(e).split("\n")[0]}`); continue; }
+    const wanted = expected();
+    console.log(`${file}\t${equal(actual, wanted) ? "wasm-ok" : "wasm-mismatch"}\t${name}\t${equal(actual, wanted) ? "" : show(actual) + " vs " + show(wanted)}`);
+  }
 }
 |}
 
@@ -135,7 +175,7 @@ let node_available =
     | exception _ -> false)
 
 (* Run each module and return the driver's lines by file. *)
-let run_modules ?(timeout = 600.) modules =
+let run_modules ?(timeout = 600.) ?wasm modules =
   Exec.with_directory (fun directory ->
       let files =
         List.mapi
@@ -147,6 +187,25 @@ let run_modules ?(timeout = 600.) modules =
             file)
           modules
       in
+      (match wasm with
+      | Some (output : Wasm_emit.output) ->
+          let file = Filename.concat directory "m000.wasm" in
+          Exec.write_file file output.bytes;
+          let quote text =
+            "\"" ^ String.concat "\\\"" (String.split_on_char '"' text) ^ "\""
+          in
+          Exec.write_file (file ^ ".json")
+            ("{"
+            ^ String.concat ","
+                (List.map
+                   (fun (id, names) ->
+                     quote (string_of_int id)
+                     ^ ":["
+                     ^ String.concat "," (Array.to_list (Array.map quote names))
+                     ^ "]")
+                   output.records)
+            ^ "}")
+      | None -> ());
       let script = Filename.concat directory "driver.mjs" in
       Exec.write_file script driver;
       let result =
@@ -188,8 +247,16 @@ let conformance it ~path ~case =
         | Ok checked -> (
             let module_name = Check.module_name ~path (Check.syntax checked) in
             let compiled = compile checked ~module_name in
-            match run_modules ~timeout:60. compiled.module_texts with
-            | [ lines; lifted ] ->
+            let wasm = Result.to_option compiled.wasm in
+            match run_modules ~timeout:60. ?wasm compiled.module_texts with
+            | [ all; lifted ] ->
+                let wasm_lines, lines =
+                  List.partition
+                    (function
+                      | ("wasm-ok" | "wasm-mismatch" | "wasm-trap") :: _ -> true
+                      | _ -> false)
+                    all
+                in
                 if lifted <> lines then
                   fail
                     ("the lifted module disagrees: "
@@ -207,6 +274,28 @@ let conformance it ~path ~case =
                 if ok <> compiled.compared then
                   fail "not every expected value ran";
                 Printf.bprintf report "%d values agree\n" ok;
+                (match compiled.wasm with
+                | Error reason ->
+                    Printf.bprintf report "wasm refused: %s\n" reason
+                | Ok _ ->
+                    let count tag =
+                      List.length
+                        (List.filter
+                           (function t :: _ -> t = tag | [] -> false)
+                           wasm_lines)
+                    in
+                    (match
+                       List.filter
+                         (function "wasm-mismatch" :: _ -> true | _ -> false)
+                         wasm_lines
+                     with
+                    | [] -> ()
+                    | lines ->
+                        fail
+                          (String.concat "\n"
+                             (List.map (String.concat " ") lines)));
+                    Printf.bprintf report "wasm: %d values agree, %d trapped\n"
+                      (count "wasm-ok") (count "wasm-trap"));
                 List.iter
                   (fun (root, reason) ->
                     Printf.bprintf report "refused %s: %s\n" root reason)

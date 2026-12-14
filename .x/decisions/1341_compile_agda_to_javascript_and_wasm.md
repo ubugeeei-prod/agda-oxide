@@ -195,17 +195,20 @@ emitter cannot express becomes `unknown`, which is sound for a consumer.
 
 ### WebAssembly
 
-Cranelift does not emit WebAssembly, so the Wasm backend emits Wasm directly
-from the same IR rather than going through `lib/cranelift`. It targets
-WebAssembly GC (`struct`, `array`, `ref.i31`, typed function references and
-`return_call`), which current browsers and Node support. Constructors become GC
-structs with an i32 tag, closures structs holding a typed function reference
-and the environment, small naturals `i31ref` with a boxed bignum fallback, and
-strings an `array i8` of UTF-8 with JS string builtins at the boundary. A JS
-host module provides the FFI. GC avoids writing a collector and makes tail
-calls (`return_call`) available, which removes the JavaScript stack limit.
-Emission is binary with an optional text dump for snapshots, owned in
-`agda-oxide/wasm/` with no third-party encoder.
+Cranelift does not emit WebAssembly, so [`Wasm_emit`](../../agda-oxide/wasm/README.md)
+emits WebAssembly GC directly from the lifted IR, with its own binary
+encoder. The first slice, implemented, makes every value an `anyref`:
+naturals are structs of `i64` that trap when they leave its range (resource
+exhaustion, not a result), Booleans `i31ref`, constructors and records one
+struct type with datatype, tag and a field array, closures a struct of a
+table slot and captured values applied through `call_indirect` and
+trampolines, and erased values `null`. Constants are cached in globals and
+self tail calls are loops. Every conformance module also runs as Wasm under
+Node with the same comparison against the evaluator: 151 values in 110
+modules agree and 12 modules are refused, all for strings or characters.
+Next: strings as JS strings through the host (or `array i8`), naturals as
+`i31ref` with a bignum fallback, `return_call` for mutual tail calls, and
+measuring the signal graph in Wasm against JavaScript, as the UI design asks.
 
 ## Trust and soundness
 
