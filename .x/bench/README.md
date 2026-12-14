@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[EvalJIT Glue inputs](history/2026_12_15_eval_jit_inputs/README.md) skipped 36,247 more line constructions on the Woset Simulation prefix. Instructions fell 0.25% and allocation fell 0.64% against the previous private EvalJIT. Five other roots showed no consistent gain.
+
 [EvalJIT Glue openings](history/2026_12_15_eval_jit_glue/README.md) skipped 128,544 intermediate constructions on a Woset Simulation prefix. Instructions fell 1.63% and allocation fell 3.49%. Peak RSS rose 0.51%.
 
 [Operand forcing](history/2026_12_15_operand_forcing/README.md) reads every operand through one forcing function. Interleaved checks moved by −0.22% to +0.28%; the `Int.Properties` change follows a shift in its adaptive space overhead. 28 Cubical modules gave identical results.

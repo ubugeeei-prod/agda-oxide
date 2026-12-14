@@ -1,0 +1,95 @@
+diff --git a/agda-oxide/bin/eval_trial.ml b/agda-oxide/bin/eval_trial.ml
+index d67a9ac..b0866f6 100644
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -10,6 +10,7 @@ let checked = Atomic.make 0
+ let credited = Atomic.make 0
+ let steps = Atomic.make 0
+ let increment x = Atomic.incr x
++let profile_depth = Atomic.make false
+ let verify = Atomic.make false
+
+ let snapshot st =
+@@ -70,6 +71,12 @@ let open_zero : _ @ portable =
+       ignore (Atomic.fetch_and_add steps (start - st.fuel));
+       #(true, moved)
+   | Null ->
++      let peak_depth =
++        if Atomic.get profile_depth then (
++          st.depth_mark <- st.depth;
++          Some (fun () -> st.depth_mark))
++        else None
++      in
+       st.watch <- Watching;
+       let stable () =
+         if st.watch = Watching then true
+@@ -80,12 +87,14 @@ let open_zero : _ @ portable =
+       let line =
+         try
+           let #(ok, line) =
+-            Glue.observe plan st ~transport ~names ~size ~family ~stable
++            Glue.observe ?peak_depth plan st ~transport ~names ~size ~family ~stable
+           in
++          st.depth_mark <- st.max_depth;
+           st.watch <- Idle;
+           if ok then increment installed;
+           line
+         with exn ->
++          st.depth_mark <- st.max_depth;
+           st.watch <- Idle;
+           raise exn
+       in
+@@ -93,10 +102,11 @@ let open_zero : _ @ portable =
+
+ let setup () =
+   let trial = Sys.getenv "TRIAL" in
++  Atomic.set profile_depth (trial = "verify" || trial = "peak");
+   Atomic.set verify (trial = "verify");
+   (match trial with
+   | "off" -> ()
+-  | "verify" | "plan" -> Atomic.set Eval.workload (Some { Eval.open_zero })
++  | "verify" | "peak" | "plan" -> Atomic.set Eval.workload (Some { Eval.open_zero })
+   | _ -> invalid_arg "TRIAL");
+   at_exit (fun () ->
+       Printf.eprintf "stats %s %d %d %d %d %d %d %d %.0f\n%!" trial
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index c553e74..c9576b3 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -905,6 +905,7 @@ type watch = Idle | Watching | Tainted
+ type t = {
+   mutable trace : trace or_null;
+   mutable watch : watch;
++  mutable depth_mark : int;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;
+   mutable globals : global array;
+@@ -1072,6 +1073,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+       evaluation = evaluation_cache eval_mode;
+       trace = Null;
+       watch = Idle;
++      depth_mark = max_depth;
+       scope = evaluation_scope ();
+       globals = [||];
+       global_count = 0;
+@@ -1176,6 +1178,7 @@ let fork st ~fuel =
+     evaluation = fresh_evaluation_cache st.evaluation;
+     trace = Null;
+     watch = Idle;
++    depth_mark = st.max_depth;
+     scope = evaluation_scope ();
+     globals;
+     global_count = st.global_count;
+@@ -1334,7 +1337,11 @@ let charge st steps =
+   st.fuel <- st.fuel - steps
+
+ let enter st =
+-  if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
++  (* Use the ordinary ceiling outside observation. While watching, visit
++     the slow path only once for each new peak. The hard limit still wins. *)
++  if st.depth >= st.depth_mark then (
++    if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
++    st.depth_mark <- st.depth + 1);
+   st.depth <- st.depth + 1
+
+ let fresh_meta_born ?(default_level_arity = -1) st birth =

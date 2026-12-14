@@ -41,7 +41,7 @@ boundary. They do not implement CertificateEval.
 | Recognize a head and arity | [`Rules`](rules.mli) | A worker's bounded directory for one preparation batch |
 | Validate the solution and bind a schedule | [`prepare`, `interpret`](eval_jit.mli) | One original site, with fresh inputs on every call |
 | Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
-| Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Two openings per active evaluation or conversion |
+| Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
 | Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
 | Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
 | Specialize rigid levels | [`Rigid_level`](rigid_level.mli), [`Rigid_maximum`](rigid_maximum.mli) | Observed input patterns, with bindings local to one activation |
@@ -161,24 +161,54 @@ sometimes needs only two branch bodies and inputs already in the caller.
    demand discovery and flexible scrutinee recording.
 4. Only a literal pair of endpoint faces, a checked forward projection,
    a shared partial union and constant captured level and base type
-   qualify. Every selected input must have a slot in the source closure.
-   A plan retains that closure as evidence, two branch bodies and
-   indices. It discards the opened line and the result of transport.
+   qualify. Retain the source syntax, guarded operands, branch bodies
+   and binding locations. Discard the opened line and transport result.
 
-Keep the two most recent installations. Each guard visits at most 48
-syntax nodes and 16 environment cells. Distinct list spines can match
-when every operand is identical. The guard rejects changed fresh points,
-modes, primitive evidence, scope and demand state. It requires at least
-the observed opening fuel and as much available depth as on the completed
-visit. With less headroom the ordinary path determines the failure site.
+Keep one entry for a path passed in a variable and two for other
+openings. A lookup checks one class, at most two guards. Each guard
+visits up to 48 syntax nodes, 16 environment cells and eight path
+arguments. It requires the same fresh point, scope, solution stamp,
+modes, primitive evidence and demand state.
 
-Charge the exact opening cost, then read the current slots and rebuild
-the branch bindings. Run the kernel's endpoint selections, forward map,
-base transport and centre projection with the current base. These
-operations still produce fresh results and can block or exhaust resources.
-Never restart a hit. The [Agda model](glue.agda) assumes exact cost and
-slot evidence. The [tests](glue_test.ml) and
-[workload comparison](../../../.x/bench/history/2026_12_15_eval_jit_glue/README.md)
+### Which inputs can change
+
+Start with all source reads and every cell used to rebuild a branch.
+Omitting a syntactically unused cell is safe only if the continuation
+also has no use for it. At a successful `f (PathP.apply … path i)`
+opening with an identity lambda `f` and a fresh interior point, the
+path reduced before the evaluator needed the level, family or endpoints.
+A stuck application would have retained the eliminator. The guard can
+therefore check the identity body and the path's dependencies, subject
+to the ordinary `Eval.glue_inputs` capture requirements.
+
+- A computed path still needs its live cells. For a copattern receiver
+  used only by a head projection, allow a fresh rigid wrapper around
+  the same single bare rigid argument and the same checked head.
+- A directly supplied, partially applied function may have a fresh
+  wrapper and list. Check its head and every application operand by
+  identity. Use this route only when those arguments supply the entire
+  branch environment in order. Read them from the current spine.
+- Otherwise use the ordinary slot guard. Unavailable bindings decline
+  installation. Matching branch inputs alone cannot establish which
+  reduction produced them or what it cost.
+
+### Charging and resumption
+
+Require the observed opening fuel and at least the original available
+depth. A driver that measures the full nested peak during observation
+may instead supply `peak_depth`. Then the required headroom is the
+peak minus the entry depth. On insufficient headroom the ordinary
+path determines the failure site.
+
+Charge the exact opening cost, rebuild fresh branch bindings and run
+the kernel's endpoint selections, forward map, base transport and centre
+projection with the current base. These operations still produce fresh
+results and can block or exhaust resources. Never restart a hit.
+
+The [Agda model](glue.agda) derives agreement of reconstructed inputs
+from agreement on the selected slots. It assumes a chargeable prefix.
+The [tests](glue_test.ml) and
+[workload comparison](../../../.x/bench/history/2026_12_15_eval_jit_inputs/README.md)
 check the implementation separately. The installed checker has no
 observation hook.
 

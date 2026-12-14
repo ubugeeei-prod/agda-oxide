@@ -1,0 +1,90 @@
+diff --git a/agda-oxide/jit/eval/glue.ml b/agda-oxide/jit/eval/glue.ml
+index 9a5614f..567979b 100644
+--- a/agda-oxide/jit/eval/glue.ml
++++ b/agda-oxide/jit/eval/glue.ml
+@@ -7,7 +7,7 @@ type plan = {
+   transp_proof : bool;
+   demand_depth : int;
+   level_universe : bool;
+-  depth : int;
++  depth_limit : int;
+   cost : int;
+   id : int;
+   primitive : Term.definition;
+@@ -90,7 +90,7 @@ let rec slot cell i = function
+   | [] -> raise Exit
+   | x :: xs -> if x == cell then i else slot cell (i + 1) xs
+
+-let prepare st id names size family source cost line =
++let prepare st id names size family source cost depth_limit line =
+   if id < 0 || id >= st.Term.global_count then raise Exit;
+   let primitive = st.globals.(id).definition in
+   (match primitive with
+@@ -136,7 +136,7 @@ let prepare st id names size family source cost line =
+                     transp_proof = st.transp_proof;
+                     demand_depth = st.demand_depth;
+                     level_universe = st.level_universe;
+-                    depth = st.depth;
++                    depth_limit;
+                     cost;
+                     id;
+                     primitive;
+@@ -155,14 +155,22 @@ let prepare st id names size family source cost line =
+       | _ -> raise Exit)
+   | _ -> raise Exit
+
+-let observe t st ~transport ~names ~size ~family ~(stable @ local) =
++let observe ?peak_depth t st ~transport ~names ~size ~family ~(stable @ local) =
+   let start = st.Term.fuel in
+   let line = Eval.force st (Eval.apply st family (Term.VRigid (size, []))) in
+   let cost = start - st.fuel in
+   let installed =
+     match family with
+     | Term.VLam (_, source) when cost > 0 && stable () && eligible st -> (
+-        match prepare st transport names size family source cost line with
++        let depth_limit =
++          match peak_depth with
++          | None -> st.depth
++          | Some peak_depth ->
++              let peak = peak_depth () in
++              if peak <= st.depth || peak > st.max_depth then st.depth
++              else st.max_depth - (peak - st.depth)
++        in
++        match prepare st transport names size family source cost depth_limit line with
+         | plan ->
+             t.previous <- t.last;
+             t.last <- This plan;
+@@ -207,7 +215,7 @@ let try_plan opt st ~transport ~names ~size ~family ~base =
+          && p.transp_proof = st.transp_proof
+          && p.demand_depth = st.demand_depth
+          && p.level_universe = st.level_universe
+-         && st.depth <= p.depth && st.fuel >= p.cost
++         && st.depth <= p.depth_limit && st.fuel >= p.cost
+          && same_cells p.source.env c.env
+          && same_body p.source.body c.body -> (
+       match Eval.glue_image_field st p.kit.equiv_fun with
+diff --git a/agda-oxide/jit/eval/glue.mli b/agda-oxide/jit/eval/glue.mli
+index c1b94e3..1c19af6 100644
+--- a/agda-oxide/jit/eval/glue.mli
++++ b/agda-oxide/jit/eval/glue.mli
+@@ -25,6 +25,7 @@ val run :
+     ordinary opening exactly once. *)
+
+ val observe :
++  ?peak_depth:(unit -> int) @ local ->
+   t ->
+   Term.t ->
+   transport:int ->
+@@ -36,8 +37,10 @@ val observe :
+ (** Perform the ordinary opening at a miss. Return the installation flag and the
+     actual line. Continue ordinary classification with that line. The driver
+     must veto installation via [stable] if the opening consulted a stateful
+-    cache or produced an effect beyond fuel and balanced depth. No failed
+-    opening installs a plan. *)
++    cache or produced an effect beyond fuel and balanced depth. When supplied,
++    [peak_depth] must return the maximum absolute depth reached during this
++    opening, including nested evaluation. Without this witness a hit requires
++    at least the original depth headroom. No failed opening installs a plan. *)
+
+ val max_slots : int
+ val max_nodes : int
