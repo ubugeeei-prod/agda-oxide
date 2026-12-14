@@ -159,11 +159,9 @@ let () =
       require
         (fresh (pair 2 (Core.VRigid (1, []))) = whole)
         "a bare variable was treated as an application");
-  it "should keep the second field when the first is a constructor application"
-    (fun () ->
+  it "should keep the second field when the first is an application" (fun () ->
       let ctx = three (state ()) in
-      let pair owner fields =
-        let first = Core.VCon (10, fields) in
+      let pair_with owner first =
         let second = Core.VRigid (owner, [ Core.EProj (1, 9) ]) in
         {
           ctx with
@@ -177,6 +175,7 @@ let () =
           (Core.App (Core.App (Core.Meta 7, Core.Var 2), Core.Var 1), last)
       in
       let whole = args (Core.Var 0) in
+      let pair owner fields = pair_with owner (Core.VCon (10, fields)) in
       let fields = [ Core.VRigid (1, []); Core.VRigid (0, []) ] in
       let fresh ctx = Context.meta_term ~fresh:true ctx 7 in
       require
@@ -186,7 +185,22 @@ let () =
         (Context.meta_term (pair 2 fields) 7 = whole)
         "changed the argument of an existing meta";
       require (fresh (pair 0 fields) = whole) "projected a different slot";
-      require (fresh (pair 2 []) = whole) "changed a nullary constructor");
+      require (fresh (pair 2 []) = whole) "changed a nullary constructor";
+      let application =
+        Core.VRigid (1, [ Core.EApp { Core.unforced = Core.VRigid (0, []) } ])
+      in
+      require
+        (fresh (pair_with 2 application) = args (Core.Proj (Core.Var 0, 1, 9)))
+        "the local call entered the fresh meta spine";
+      require
+        (Context.meta_term (pair_with 2 application) 7 = whole)
+        "changed a pre-existing meta after the split";
+      require
+        (fresh (pair_with 0 application) = whole)
+        "the witness came from another slot";
+      require
+        (fresh (pair_with 2 (Core.VRigid (1, []))) = whole)
+        "a variable was treated as a call");
   it "should ensure that refinement replaces a variable everywhere" (fun () ->
       let core = state () in
       let ctx = three core in

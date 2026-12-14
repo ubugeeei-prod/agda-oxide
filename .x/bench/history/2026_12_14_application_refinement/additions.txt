@@ -1,0 +1,12 @@
+.x/fixtures/git/agda_unimath/src/finite-group-theory/finite-commutative-monoids.lagda.md
+.x/fixtures/git/agda_unimath/src/finite-group-theory/finite-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/finite-group-theory/finite-monoids.lagda.md
+.x/fixtures/git/agda_unimath/src/finite-group-theory/finite-semigroups.lagda.md
+.x/fixtures/git/agda_unimath/src/foundation/set-presented-types.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/finitely-presented-types.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/main-classes-of-latin-hypercubes.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/main-classes-of-latin-squares.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/pi-finite-types.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/truncated-pi-finite-types.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/unbounded-pi-finite-types.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/untruncated-pi-finite-types.lagda.md

@@ -180,14 +180,14 @@ let meta_term ?(fresh = false) ctx id =
                   ] )
               when fresh && owner = ctx.level - 1 - index ->
                 Core.Proj (variable, 0, projection)
-            (* Refining the first field to a constructor such as [x ∷ xs]
-               leaves the second projection free. The constructor fields
-               already have slots in the refined telescope. *)
+            (* A constructor with fields or a local application such as
+               [f (inl x)] fixes the first field. Its arguments are in the
+               refined context, while the second projection remains free. *)
             | Core.VCon
                 ( _,
                   [
                     Core.VRigid (owner, [ Core.EProj (1, projection) ]);
-                    Core.VCon (_, _ :: _);
+                    (Core.VCon (_, _ :: _) | Core.VRigid (_, Core.EApp _ :: _));
                   ] )
               when fresh && owner = ctx.level - 1 - index ->
                 Core.Proj (variable, 1, projection)

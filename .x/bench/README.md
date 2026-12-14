@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Dependent witnesses](history/2026_12_14_application_refinement/README.md) added twelve agda-unimath modules. Allocation was unchanged and peak RSS rose by 32 KiB on the control.
+
 [Record folds](history/2026_12_14_record_folds/README.md) returned both words in one loop. The linked program retired 28.5% fewer instructions than the equivalent tail program and used 16 KiB more peak RSS.
 
 [Nested projections](history/2026_12_14_nested_projection/README.md) added six agda-unimath modules. Allocation stayed at 92,760,112 bytes on the control.

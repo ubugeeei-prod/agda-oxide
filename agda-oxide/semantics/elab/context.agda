@@ -487,6 +487,15 @@ module PointRefinement where
              f (point X) ≡ point Y → point Y ≡ point Y
   inferred {X} f refl = at-point (f (point X))
 
+-- A local application determines the first projection. The second
+-- projection is enough to reconstruct the pair at the refined index.
+module ApplicationRefinement where
+  open import Agda.Builtin.Sigma using (Σ; fst; snd) renaming (_,_ to pair)
+
+  rebuild : ∀ {X Y : Set} {B : Y → Set} (v : Σ Y B) (f : X → Y) x →
+            fst v ≡ f x → Σ (B (f x)) (λ p → v ≡ pair (f x) p)
+  rebuild v f x refl = pair (snd v) refl
+
 -- A list constructor fixes the first projection of a dependent pair.
 -- Its fields are in scope after the split, so the second projection
 -- suffices to recover the original pair even for a dependent witness.

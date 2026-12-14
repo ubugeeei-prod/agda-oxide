@@ -1199,6 +1199,45 @@ test {Y} f refl = same (a Y)|})
 test : {X Y : P} (f : A X → A Y) (z : A Y) → f (a X) ≡ a Y → a Y ≡ a Y
 test f z refl = same z|})
         "!=<");
+  it "should infer a witness type after a local call fixes the first field"
+    (fun () ->
+      let source body =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+open import Agda.Builtin.Nat using (Nat; suc)
+same : {A : Set} (x : A) → x ≡ x
+same x = refl
+|}
+        ^ body
+      in
+      accepts ~bare:true
+        (source
+           {|
+keep : {B : Nat → Set} (p : Σ Nat B) (f : Nat → Nat) (x : Nat) →
+       fst p ≡ f (suc x) → snd p ≡ snd p
+keep p f x refl = same (snd p)
+two : {B : Nat → Set} (p q : Σ Nat B) (f : Nat → Nat) (x y : Nat) →
+      fst p ≡ f x → f y ≡ fst q → x ≡ x
+two p q f x y refl refl = same x
+|});
+      rejects ~bare:true
+        (source
+           {|
+bad : {B : Nat → Set} (p : Σ Nat B) (f : Nat → Nat) (x : Nat) (q : B (fst p)) →
+      fst p ≡ f (suc x) → snd p ≡ q
+bad p f x q refl = same (snd p)
+|})
+        "!=<";
+      rejects ~bare:true
+        (source
+           {|
+bad : {B : Nat → Set} (p : Σ Nat B) (f : Nat → Nat) (x : Nat) →
+      fst p ≡ f (suc x) → fst p ≡ f x
+bad p f x refl = same (f (suc x))
+|})
+        "!=<");
   it "should infer a length after refining the first projection to a cons"
     (fun () ->
       let source implicit target =
