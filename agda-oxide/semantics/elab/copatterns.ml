@@ -628,9 +628,12 @@ let plan ~path_field e (ctx : Session.ctx) id name head
             (Core.global e.core projection).Core.type_value
             (parameters @ [ self ])
         in
+        (* Keep the family calls of the field type, as for a split's
+           signature, so lossy inference can compare their arguments. *)
         let auxiliary =
           Session.add_function e ctx (auxiliary_name index)
-            (Context.close_above ctx.level inner (Session.quote e inner type_))
+            (Context.close_above ctx.level inner
+               (Core.quote_signature e.core inner.Context.level type_))
         in
         if Session.Ids.mem e.session.irrelevant projection then
           Session.Ids.replace e.session.irrelevant auxiliary ();

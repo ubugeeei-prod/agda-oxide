@@ -3,6 +3,49 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "copatterns" @@ fun it ->
+  it "should keep a field's family calls for lossy unification" (fun () ->
+      (* As [Cubical.Categories.DistLatticeSheaf.Base]: under lossy
+         unification [isMor ?cc1 ?cc2 x] meets [isMor cc cc0 x] in the
+         field type, and only their arguments fix the hidden indices. *)
+      let source ~lossy clauses =
+        (if lossy then "{-# OPTIONS --lossy-unification #-}\n" else "")
+        ^ {|module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.Sigma using (Σ)
+postulate
+  H V : Set
+  op : H → H → H
+record Cone (c : H) : Set where
+  field out : V → H
+open Cone
+isMor : {c1 c2 : H} (cc1 : Cone c1) (cc2 : Cone c2) → H → Set
+isMor cc1 cc2 f = (v : V) → op f (out cc2 v) ≡ out cc1 v
+postulate
+  lemma : {c1 c2 : H} (cc1 : Cone c1) (cc2 : Cone c2) (f : H) →
+          isMor cc1 cc2 f → Set
+  use : {B : H → Set} → ((x : H) → B x → Set) → Σ H B → Set
+record Box (A : Set) : Set₁ where
+  field item : A → Set
+open Box
+P : (c c0 : H) (cc : Cone c) (cc0 : Cone c0) → Nat →
+    Box (Σ H (λ f → isMor cc cc0 f))
+|}
+        ^ clauses
+      in
+      let copatterns = "item (P c c0 cc cc0 n) = use (lemma _ _)\n" in
+      (* A clause that splits first checks the copatterns in a pattern
+         lambda. *)
+      let mixed =
+        "item (P c c0 cc cc0 zero) = use (lemma _ _)\n\
+         P c c0 cc cc0 (suc n) = P c c0 cc cc0 n\n"
+      in
+      accepts ~bare:true (source ~lossy:true copatterns);
+      accepts ~bare:true (source ~lossy:true mixed);
+      rejects ~bare:true
+        (source ~lossy:false copatterns)
+        "unsolved metavariable";
+      rejects ~bare:true (source ~lossy:false mixed) "unsolved metavariable");
   it "should split a computed record family before checking its projections"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

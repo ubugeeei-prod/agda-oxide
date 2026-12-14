@@ -2031,11 +2031,16 @@ let signature_lambda e (ctx : Session.ctx) id (g : Session.generalization) =
         Session.signature_reference e ctx id prefix arguments
   | _ -> lambda_reference e ctx id
 
-(* A pattern-matching lambda is an auxiliary function over the context. *)
+(* A pattern-matching lambda is an auxiliary function over the context.
+   Its signature keeps the family calls of the expected type for lossy
+   inference, as a split's signature does. *)
 let extended_lambda e ctx (expr : Parse.expr) expected =
   e.Session.auxiliaries <- e.Session.auxiliaries + 1;
   let name = Printf.sprintf "λ-%d" e.auxiliaries in
-  let id = Session.add_function e ctx name (Session.quote e ctx expected) in
+  let id =
+    Session.add_function e ctx name
+      (Core.quote_signature e.core ctx.Context.level expected)
+  in
   match expr.form with
   | Parse.Ext_lambda (_, clauses)
     when List.exists (Patterns.clause_projects e ctx) clauses ->
