@@ -1023,6 +1023,16 @@ fold-exhausted step (N.suc fuel) (N.suc left) k acc out
 ... | pair B.false x | rest
   rewrite fold-exhausted step fuel left (N.suc k) (pair B.false x) rest = E.refl
 
+-- At each reachable step the subtraction is exact.
+recover : (a n : N.Nat) → E._≡_ (N._-_ (N._+_ a n) n) a
+recover a N.zero rewrite add-zero a = E.refl
+recover a (N.suc n) rewrite shift a n = recover a n
+
+associate : (a x y : N.Nat) →
+  E._≡_ (N._+_ (N._+_ a x) y) (N._+_ a (N._+_ x y))
+associate N.zero _ _ = E.refl
+associate (N.suc a) x y rewrite associate a x y = E.refl
+
 -- Reverse a non-tail call advancing a parameter by a positive stride.
 -- At the bottom the seed receives a + n * stride. On return k rises
 -- from zero while the parameter drops by the stride at each step.
@@ -1044,16 +1054,6 @@ module Strided (extra limit : N.Nat) (seed : N.Nat → Trace)
 
   update : N.Nat → Step
   update top k = body (N._-_ top (distance (N.suc k))) k
-
-  -- At each reachable step the subtraction is exact.
-  recover : (a n : N.Nat) → E._≡_ (N._-_ (N._+_ a n) n) a
-  recover a N.zero rewrite add-zero a = E.refl
-  recover a (N.suc n) rewrite shift a n = recover a n
-
-  associate : (a x y : N.Nat) →
-    E._≡_ (N._+_ (N._+_ a x) y) (N._+_ a (N._+_ x y))
-  associate N.zero _ _ = E.refl
-  associate (N.suc a) x y rewrite associate a x y = E.refl
 
   unwind : (a k : N.Nat) (x : Outcome) →
     E._≡_ (apply-step (update (position a (N.suc k))) k x)
@@ -1201,3 +1201,130 @@ three-apart : E._≡_
   (Strided.run 2 7 result (λ a k x → result (N._+_ (N._-_ x a) k)) 2 1 2)
   (paid (paid (end (stopped (represented 3)))))
 three-apart = E.refl
+
+-- Bundle each parameter with its own stride. A fixed parameter uses
+-- zero. The compiler checks terminal values before starting this fold.
+data Slots : Set where
+  done : Slots
+  slot : N.Nat → N.Nat → Slots → Slots
+
+values : Slots → Args
+values done = empty
+values (slot a _ xs) = push a (values xs)
+
+next-call : Slots → Slots
+next-call done = done
+next-call (slot a d xs) = slot (N._+_ a d) d (next-call xs)
+
+terminal : Slots → N.Nat → Slots
+terminal done _ = done
+terminal (slot a d xs) n = slot (N._+_ a (N._*_ n d)) d (terminal xs n)
+
+rewind : Slots → N.Nat → Args
+rewind done _ = empty
+rewind (slot a d xs) n = push (N._-_ a (N._*_ n d)) (rewind xs n)
+
+at-seed : (xs : Slots) → E._≡_ (terminal xs N.zero) xs
+at-seed done = E.refl
+at-seed (slot a d xs) rewrite add-zero a | at-seed xs = E.refl
+
+same-end : (xs : Slots) (k : N.Nat) →
+  E._≡_ (terminal (next-call xs) k) (terminal xs (N.suc k))
+same-end done _ = E.refl
+same-end (slot a d xs) k
+  rewrite associate a d (N._*_ k d) | same-end xs k = E.refl
+
+restore : (xs : Slots) (n : N.Nat) →
+  E._≡_ (rewind (terminal xs n) n) (values xs)
+restore done _ = E.refl
+restore (slot a d xs) n
+  rewrite recover a (N._*_ n d) | restore xs n = E.refl
+
+-- A body can read and combine all the saved arguments at once.
+module Mixed (seed : Args → Trace) (body : Args → Step) where
+  source : Slots → N.Nat → Outcome
+  source xs N.zero = reference (seed (values xs))
+  source xs (N.suc k) = apply-step (body (values xs)) k (source (next-call xs) k)
+
+  update : Slots → Step
+  update top k = body (rewind top (N.suc k)) k
+
+  unwind : (xs : Slots) (k : N.Nat) (x : Outcome) →
+    E._≡_ (apply-step (update (terminal xs (N.suc k))) k x)
+           (apply-step (body (values xs)) k x)
+  unwind _ _ overflow = E.refl
+  unwind xs k (represented _) rewrite restore xs (N.suc k) = E.refl
+
+  reversal : (xs : Slots) (n : N.Nat) →
+    let top = terminal xs n in
+    E._≡_ (recursive (seed (values top)) (update top) n) (source xs n)
+  reversal xs N.zero rewrite at-seed xs = E.refl
+  reversal xs (N.suc k) with reversal (next-call xs) k
+  ... | ih rewrite same-end xs k | ih = unwind xs k (source (next-call xs) k)
+
+  run : (top : Slots) (fuel n : N.Nat) → Run fuel
+  run top fuel n =
+    meter-fold (update top) fuel n N.zero (collect B.false (seed (values top)))
+
+  preserves : (xs : Slots) (fuel n : N.Nat) → AtMost n fuel →
+    E._≡_ (outcome (run (terminal xs n) fuel n)) (stopped (source xs n))
+  preserves xs fuel n enough
+    rewrite fold-outcome (update (terminal xs n)) fuel n N.zero
+              (collect B.false (seed (values (terminal xs n))))
+          | bottom-up-preserves (seed (values (terminal xs n)))
+                                (update (terminal xs n)) fuel n enough
+          | reversal xs n = E.refl
+
+  cost : (top : Slots) (fuel n y : N.Nat) →
+    E._≡_ (outcome (run top fuel n)) (stopped (represented y)) →
+    E._≡_ (spent (run top fuel n)) n
+  cost top fuel n y ok =
+    fold-cost (update top) fuel n N.zero (collect B.false (seed (values top))) y ok
+
+  -- Skip the outer calls that a short budget cannot reach. The last
+  -- attempted step can still report overflow before exhaustion.
+  descend : Slots → N.Nat → Slots
+  descend xs N.zero = xs
+  descend xs (N.suc skip) = descend (next-call xs) skip
+
+  suffix-end : (xs : Slots) (skip k : N.Nat) →
+    E._≡_ (terminal (descend xs skip) k) (terminal xs (N._+_ skip k))
+  suffix-end xs N.zero k = E.refl
+  suffix-end xs (N.suc skip) k
+    rewrite suffix-end (next-call xs) skip k | same-end xs (N._+_ skip k) = E.refl
+
+  rejoin-count : (n k : N.Nat) → AtMost k n → E._≡_ (N._+_ (N._-_ n k) k) n
+  rejoin-count n N.zero none = add-zero n
+  rejoin-count (N.suc n) (N.suc k) (more le)
+    rewrite shift (N._-_ n k) k | rejoin-count n k le = E.refl
+
+  prefix : (xs : Slots) (n k : N.Nat) → AtMost k n →
+    let top = terminal xs n in
+    E._≡_ (recursive (seed (values top)) (update top) k)
+           (source (descend xs (N._-_ n k)) k)
+  prefix xs n k le with reversal (descend xs (N._-_ n k)) k
+  ... | ih rewrite suffix-end xs (N._-_ n k) k | rejoin-count n k le = ih
+
+  short : (xs : Slots) (fuel n : N.Nat) → AtMost (N.suc fuel) n →
+    E._≡_ (outcome (run (terminal xs n) fuel n))
+           (timeout (source (descend xs (N._-_ n (N.suc fuel))) (N.suc fuel)))
+  short xs fuel n less
+    rewrite fold-outcome (update (terminal xs n)) fuel n N.zero
+              (collect B.false (seed (values (terminal xs n))))
+          | bottom-up-short (seed (values (terminal xs n)))
+                            (update (terminal xs n)) fuel n less
+          | prefix xs n (N.suc fuel) less = E.refl
+
+  exhausted-cost : (top : Slots) (fuel n : N.Nat) →
+    E._≡_ (outcome (run top fuel n)) exhausted →
+    E._≡_ (spent (run top fuel n)) fuel
+  exhausted-cost top fuel n bad =
+    fold-exhausted (update top) fuel n N.zero (collect B.false (seed (values top))) bad
+
+-- A fixed argument between two changing ones stays in place.
+mixed-slots : Slots
+mixed-slots = slot 2 3 (slot 1 0 (slot 4 6 done))
+
+mixed-return : E._≡_ (rewind (terminal mixed-slots 5) 3)
+                      (push 8 (push 1 (push 16 empty)))
+mixed-return = E.refl

@@ -293,6 +293,9 @@ Each parameter of a single-predecessor recurrence can stay fixed
 or increase by a positive constant. Write nested successors, `N._+_ a 3`
 or `N._+_ 3 a`. Every use of the recursive result must make the same
 updates. The two-predecessor form requires fixed parameters.
+The [Agda proof](../../.x/decisions/1269_mixed_strides.md) covers the
+order and values of mixed parameters and the steps spent on each input
+after the initial range checks.
 
 For example, replace `N.suc a` in the recursive call with `N._+_ a 3`
 and set `main n = sum 2 n`. The same commands now sum 2, 5, 8 and so on,
