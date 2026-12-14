@@ -70,6 +70,7 @@ const designNotices = [
 const pages = {
   landing: fileURLToPath(new URL("index.html", import.meta.url)),
   docs: fileURLToPath(new URL("docs/index.html", import.meta.url)),
+  tutorial: fileURLToPath(new URL("tutorial/index.html", import.meta.url)),
   playground: fileURLToPath(new URL("playground/index.html", import.meta.url)),
   // A counter written in Agda and compiled by ag2o build --target js.
   agdaDemo: fileURLToPath(new URL("agda_demo/index.html", import.meta.url)),

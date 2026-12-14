@@ -5,6 +5,14 @@ root at [ag2o.dev](https://ag2o.dev/). The [documentation](https://ag2o.dev/docs
 and [playground](https://ag2o.dev/playground/) use relative links so both
 also work under a repository path.
 
+The Japanese [Agda tutorial](https://ag2o.dev/tutorial/) puts four editing
+exercises beside a Monaco editor connected to the playground's Wasm worker.
+Each exercise starts with an error. The lesson explains what to change and
+the checker reports the result as the reader edits. Lesson links can be
+bookmarked, and edits survive switching lessons until the page is reloaded.
+The browser test opens each exercise, observes the diagnostic, and checks
+the repaired source with the Wasm worker.
+
 The landing page is `index.html` with `landing.css` and its test at the root of
 this directory, because Vite serves the root page from there. `docs/` holds the
 documentation. `playground/` holds the playground page with its TypeScript

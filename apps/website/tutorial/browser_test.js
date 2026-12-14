@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+
+test("checks all four tutorial edits with the browser's Agda worker", async ({ page }) => {
+  await page.goto("playground/");
+  await page.getByRole("link", { name: "Agda 入門" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("はじめての Agda");
+
+  const explanation = await page
+    .getByRole("heading", { name: "残りが 0 件だったら？" })
+    .boundingBox();
+  const editor = await page.locator("#editor").boundingBox();
+  expect(explanation.x + explanation.width).toBeLessThan(editor.x);
+
+  const status = page.getByRole("status");
+  const diagnostics = page.getByRole("list", { name: "診断" });
+  const source = page.getByRole("textbox", { name: "Agda ソースコード" });
+  const edits = [
+    { message: /incomplete pattern/, keys: ["Home"], text: "decrement zero = zero\n" },
+    {
+      message: /Readings 0/,
+      keys: ["End", "Shift+Home"],
+      text: "sample = first (cons 12 nil)",
+    },
+    {
+      message: /Readings n/,
+      keys: ["End", "Shift+Home"],
+      text: "fill (suc n) value = cons value (fill n value)",
+    },
+    {
+      message: /value ≡ suc value/,
+      keys: ["ArrowUp", "End", ...Array("suc value".length).fill("Shift+ArrowLeft")],
+      text: "value",
+    },
+  ];
+  for (const [index, { message, keys, text }] of edits.entries()) {
+    await expect(status).toHaveText("型エラーがあります");
+    await diagnostics.getByRole("button", { name: message }).click();
+    for (const key of keys) await source.press(key);
+    await page.keyboard.insertText(text);
+    await expect(status).toHaveText("型チェック成功");
+    await expect(diagnostics).toBeHidden();
+    if (index < edits.length - 1) await page.getByRole("link", { name: "次へ →" }).click();
+  }
+
+  await page.getByRole("link", { name: "← 前へ" }).click();
+  await expect(status).toHaveText("型チェック成功");
+  await page.getByRole("button", { name: "初期コードに戻す" }).click();
+  await expect(status).toHaveText("型エラーがあります");
+});
+
+test("opens a bookmarked lesson and stacks the editor below it on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("tutorial/#nonempty");
+  const heading = page.getByRole("heading", { name: "先頭を取るには 1 件いる" });
+  await expect(heading).toBeVisible();
+  const explanation = await heading.boundingBox();
+  const editor = await page.locator("#editor").boundingBox();
+  expect(explanation.y + explanation.height).toBeLessThan(editor.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const diagnostic = page.getByRole("list", { name: "診断" }).getByRole("button").first();
+  await diagnostic.click();
+  await expect(page.getByRole("textbox", { name: "Agda ソースコード" })).toBeFocused();
+});

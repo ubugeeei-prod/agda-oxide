@@ -30,6 +30,7 @@ export function createAgdaEditor(
   source: string,
   onBackStateChange: (canGoBack: boolean) => void,
   navigate: (request: NavigationRequest) => Promise<NavigationReply>,
+  { ariaLabel = "Agda source", wrap = false } = {},
 ) {
   globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() };
   registerAgda(monaco);
@@ -45,7 +46,7 @@ export function createAgdaEditor(
   const navigation = connectDocumentNavigation(model, navigate);
   const editor = monaco.editor.create(container, {
     model,
-    ariaLabel: "Agda source",
+    ariaLabel,
     automaticLayout: true,
     bracketPairColorization: { enabled: false },
     cursorBlinking: reducedMotion ? "solid" : "blink",
@@ -80,14 +81,14 @@ export function createAgdaEditor(
     stickyScroll: { enabled: false },
     // Agda source is meant to contain these characters.
     unicodeHighlight: { ambiguousCharacters: false, nonBasicASCII: false },
-    wordWrap: narrow.matches ? "on" : "off",
+    wordWrap: wrap || narrow.matches ? "on" : "off",
   });
   narrow.addEventListener("change", ({ matches }) => {
     editor.updateOptions({
       lineDecorationsWidth: matches ? 12 : 20,
       lineHeight: matches ? 24 : 27,
       lineNumbersMinChars: matches ? 2 : 4,
-      wordWrap: matches ? "on" : "off",
+      wordWrap: wrap || matches ? "on" : "off",
     });
   });
   bindInputMethod(editor, model);
@@ -203,13 +204,18 @@ export function createAgdaEditor(
       editor.onDidChangeCursorPosition(({ position }) =>
         report(position.lineNumber, position.column),
       ),
-    replaceSource: (text: string) => {
+    replaceSource: (text: string, { resetUndo = false } = {}) => {
       showSource();
-      editor.pushUndoStop();
-      editor.executeEdits("example", [{ range: model.getFullModelRange(), text }], () => [
-        new monaco.Selection(1, 1, 1, 1),
-      ]);
-      editor.pushUndoStop();
+      if (resetUndo) {
+        model.setValue(text);
+        editor.setPosition({ lineNumber: 1, column: 1 });
+      } else {
+        editor.pushUndoStop();
+        editor.executeEdits("example", [{ range: model.getFullModelRange(), text }], () => [
+          new monaco.Selection(1, 1, 1, 1),
+        ]);
+        editor.pushUndoStop();
+      }
       editor.setScrollTop(0);
     },
     insertSymbol: (text: string) => {
