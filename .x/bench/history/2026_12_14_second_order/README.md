@@ -28,3 +28,29 @@ The benefit is the ability to compile direct recurrences such as
 [Fibonacci](../../../../agda-oxide/jit/README.md#two-preceding-answers).
 The CLI and C host tests check all 91 representable Fibonacci answers
 and overflow at 91 on the 63-bit natural backend.
+
+## End-to-end step boundary
+
+Save this as `series.agda`. Agda 2.8.0 double-checked it with
+`--no-libraries`.
+
+```agda
+{-# OPTIONS --safe --without-K #-}
+module series where
+import Agda.Builtin.Nat as N
+series : N.Nat → N.Nat → N.Nat → N.Nat
+series a N.zero b = a
+series a (N.suc N.zero) b = b
+series a (N.suc j@(N.suc k)) b =
+  N._+_ (series a j b) (N.suc (N._-_ (series a j b) (series a k b)))
+main : N.Nat → N.Nat
+main n = series 3 n 4
+```
+
+Use `ag2o run --nat INPUTS series.agda`, the standalone executable
+from `ag2o build --nat`, and a C host calling `agx_entry_nat` from
+`ag2o build object --nat`. At 563ae137 all 4,098 inputs from 0
+through 4,097, split into batches of 4,096 and two, matched
+3 + n(n+1)/2 on all three paths. Calling the object at 4,097,
+4,098 and 4,097 returned 8,394,756, −2 and 8,394,756. Exhaustion
+applies to one input and leaves the object reusable.
