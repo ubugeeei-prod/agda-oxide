@@ -928,33 +928,59 @@ let navigation (session : session) (recorder : Resolutions.t) =
       | Core.Constructor _ -> Navigation.Constructor
       | Core.Primitive _ -> Navigation.Primitive
   in
-  let globals = Hashtbl.create 64 in
+  (* A source without a header or a file has no module name of its own:
+     its names are shown unqualified. *)
+  let anonymous =
+    match recorder.root with
+    | Some (_, name, _) when String.length name > 0 && name.[0] = '<' ->
+        Some (name ^ ".")
+    | Some _ | None -> None
+  in
+  let shown qualified =
+    match anonymous with
+    | Some prefix when String.starts_with ~prefix qualified ->
+        String.sub qualified (String.length prefix)
+          (String.length qualified - String.length prefix)
+    | Some prefix when String.equal prefix (qualified ^ ".") -> ""
+    | Some _ | None -> qualified
+  in
+  let shown_module = function
+    | Some name when Option.is_some anonymous && shown name = "" -> None
+    | Some name -> Some (shown name)
+    | None -> None
+  in
+  let globals = Resolutions.Ints.create 64 in
   let global id =
-    match Hashtbl.find_opt globals id with
+    match Resolutions.Ints.find_opt globals id with
     | Some symbol -> symbol
     | None ->
         let entry = Core.global core id in
-        let site = Hashtbl.find_opt recorder.sites id in
+        let site = Resolutions.Ints.find_opt recorder.sites id in
         let symbol =
           {
             Navigation.name = Core.short_name entry.Core.name;
-            qualified = entry.name;
+            qualified = shown entry.name;
             kind = kind id;
             type_ = print [] entry.type_;
             module_name =
-              (match site with
-              | Some site -> Some site.Navigation.site_module
-              | None -> module_of entry.name);
+              shown_module
+                (match site with
+                | Some site -> Some site.Navigation.site_module
+                | None -> module_of entry.name);
             builtins =
-              Option.value (Hashtbl.find_opt recorder.builtins id) ~default:[];
+              Option.value
+                (Resolutions.Ints.find_opt recorder.builtins id)
+                ~default:[];
             site;
           }
         in
-        Hashtbl.replace globals id symbol;
+        Resolutions.Ints.replace globals id symbol;
         symbol
   in
   let root_module =
-    match recorder.root with Some (_, name, _) -> Some name | None -> None
+    match recorder.root with
+    | Some (_, name, _) -> shown_module (Some name)
+    | None -> None
   in
   let written start length =
     match recorder.root with
@@ -962,6 +988,52 @@ let navigation (session : session) (recorder : Resolutions.t) =
         Option.value ~default:""
           (Source.slice (Lex.source tokens) ~start ~length)
     | None -> ""
+  in
+  (* Uses of one binder in one context share the printed type. *)
+  let local_types = Resolutions.Ints.create 64 in
+  let local_type site (local : Resolutions.local) =
+    let key =
+      match site with Some site -> site.Navigation.site_start | None -> -1
+    in
+    let known =
+      Option.value (Resolutions.Ints.find_opt local_types key) ~default:[]
+    in
+    match
+      List.find_opt
+        (fun ((other : Resolutions.local), _) ->
+          other.type_ == local.type_
+          && other.binders == local.binders
+          && other.level = local.level)
+        known
+    with
+    | Some (_, text) -> text
+    | None ->
+        let text =
+          match Core.quote core local.level local.type_ with
+          | term ->
+              print
+                (List.map
+                   (fun (binder : Core.binder) -> binder.Core.name)
+                   local.binders)
+                term
+          | exception
+              ( Core.Resource_exhausted _ | Core.Internal _ | Invalid_argument _
+              | Not_found | Failure _ | Stack_overflow ) ->
+              None
+        in
+        (* Keep a few recent contexts per binder, so the search is short. *)
+        let recent = List.filteri (fun index _ -> index < 7) known in
+        Resolutions.Ints.replace local_types key ((local, text) :: recent);
+        text
+  in
+  let binders =
+    Resolutions.binder_sites recorder
+      (Resolutions.Ints.fold
+         (fun start (_, target) uses ->
+           match target with
+           | Resolutions.Local local -> (start, local.name) :: uses
+           | _ -> uses)
+         recorder.uses [])
   in
   let symbol start length = function
     | Resolutions.Global id -> global id
@@ -977,25 +1049,16 @@ let navigation (session : session) (recorder : Resolutions.t) =
                  (fun (symbol : Navigation.symbol) -> symbol.qualified)
                  candidates);
         }
-    | Resolutions.Local (ctx, index) ->
-        let name = List.nth ctx.Context.names index in
+    | Resolutions.Local local ->
+        let site = Resolutions.Ints.find_opt binders start in
         {
-          Navigation.name;
-          qualified = name;
+          Navigation.name = local.name;
+          qualified = local.name;
           kind = Navigation.Variable;
-          type_ =
-            (match
-               Context.quote core ctx (List.nth ctx.Context.types index)
-             with
-            | term -> print (Context.display ctx) term
-            | exception
-                ( Core.Resource_exhausted _ | Core.Internal _
-                | Invalid_argument _ | Not_found | Failure _ | Stack_overflow )
-              ->
-                None);
+          type_ = local_type site local;
           module_name = root_module;
           builtins = [];
-          site = Resolutions.binder_site recorder start name;
+          site;
         }
     | Resolutions.Generalizable index ->
         let variable = session.Session.generalizables.(index) in
@@ -1008,7 +1071,9 @@ let navigation (session : session) (recorder : Resolutions.t) =
                ~length:(last.#start + last.#length - first.#start))
             bounded
         in
-        let site = Hashtbl.find_opt recorder.generalizable_sites index in
+        let site =
+          Resolutions.Ints.find_opt recorder.generalizable_sites index
+        in
         {
           Navigation.name = variable.variable;
           qualified = variable.variable;
@@ -1058,7 +1123,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
         core.fuel <- fuel;
         core.depth <- depth)
       (fun () ->
-        Hashtbl.fold
+        Resolutions.Ints.fold
           (fun start (length, target) occurrences ->
             { Navigation.start; length; symbol = symbol start length target }
             :: occurrences)

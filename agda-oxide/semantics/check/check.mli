@@ -59,6 +59,18 @@ type diagnostic = {
   message : string;
 }
 
+type navigation
+(** The names a check resolved, kept with the checked session until
+    [navigation_index] prints them. *)
+
+val navigation_index : navigation -> Navigation.t
+(** Print the recorded resolutions into a plain index on the first call and
+    return the same index afterwards. Printing has its own step allowance and
+    restores the session's counters, so the check's results are unchanged. *)
+
+val no_navigation : unit -> navigation
+(** Nothing resolved, as for a source that did not parse. *)
+
 val run :
   ?eval_mode:Core.eval_mode ->
   ?library:library ->
@@ -67,18 +79,18 @@ val run :
   ?safe:bool ->
   ?rewriting:bool ->
   ?solve:(Elab.goal -> Parse.expr -> Core.term option) ->
-  ?navigate:(Navigation.t -> unit) ->
+  ?navigate:(navigation -> unit) ->
   ?path:string ->
   ?load:loader ->
   Source.t ->
   (t, diagnostic) result
 (** Scan, parse, and check one source, owned by [library] (none by default).
-    [navigate] receives the navigation index once, before the result is
-    returned: every name resolved before checking stopped, or an empty index
-    when the source did not scan or parse. Recording it does not change the
-    result. Imports resolve through [load] first and then through the embedded
-    builtin library; without a loader no file is read. Budgets default to 16 MiB
-    of source and 100M kernel steps. Checker exhaustion produces [Resource];
+    [navigate] receives what checking resolved once, before the result is
+    returned: every name resolved before checking stopped, or nothing when the
+    source did not scan or parse. Recording it does not change the result.
+    Imports resolve through [load] first and then through the embedded builtin
+    library; without a loader no file is read. Budgets default to 16 MiB of
+    source and 100M kernel steps. Checker exhaustion produces [Resource];
     refused import reads produce [Import_error]. [safe] and [rewriting] apply
     before library flags on every module. They cannot both be enabled. *)
 
@@ -89,7 +101,7 @@ val from_syntax :
   ?safe:bool ->
   ?rewriting:bool ->
   ?solve:(Elab.goal -> Parse.expr -> Core.term option) ->
-  ?navigate:(Navigation.t -> unit) ->
+  ?navigate:(navigation -> unit) ->
   ?path:string ->
   ?load:loader ->
   Parse.t ->
@@ -147,6 +159,9 @@ val from_syntax_serial :
   (t, diagnostic) result
 (** Reuse the same validated import prefix in a caller-ordered batch. The cache
     and results belong to its calling domain. *)
+
+val builtin_source : string -> string option
+(** The embedded source of a builtin module. *)
 
 val declarations : t -> int
 (** Definitions published by the checked source, excluding its imports. *)

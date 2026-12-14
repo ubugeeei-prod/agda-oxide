@@ -295,7 +295,15 @@ let scoped_head ?last e ctx scope token name =
 let head_of_name e ctx token name =
   let index = Context.lookup ctx name in
   if index >= 0 then (
-    Session.note e token (Resolutions.Local (ctx, index));
+    if Session.navigating e then
+      Session.note e token
+        (Resolutions.Local
+           {
+             name;
+             level = ctx.Context.level;
+             binders = ctx.binders;
+             type_ = List.nth ctx.types index;
+           });
     head_of_local e ctx token index)
   else
     match scoped_head e ctx e.Session.scope token name with

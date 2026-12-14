@@ -15,9 +15,12 @@ against the document's parser outline.
 - Only the root module's occurrences are kept. Declaration sites and `BUILTIN`
   bindings are kept for every module the check loads, including the embedded
   builtin modules.
-- After the outcome is decided, `Elab.navigation` prints every symbol into a
-  plain `Navigation.t` that shares nothing with the session, so a failed check
-  still yields the occurrences resolved before the failure.
+- `navigate` receives a `Check.navigation`, which keeps the session until
+  `Check.navigation_index` is first called. That call prints every symbol
+  into a plain `Navigation.t` that shares nothing with the session. A failed
+  check still yields the occurrences resolved before the failure.
+- A variable keeps only its type value, its context depth, and the binder
+  names its type is printed with, not the whole context.
 
 The recording points are few and named by responsibility:
 `Heads.head_of_entity` and `head_of_name` for names in expressions, the
@@ -34,11 +37,18 @@ constructors, and builtin bindings. A textual lookup cannot resolve imported
 names, qualified names, operator parts, locals, or builtins, and it shows a
 source line instead of a type.
 
-Printing at the end, rather than at each occurrence, keeps the cost on the
-checking path to a table insertion. The printer gets its own allowance of one
-million steps; the checker's fuel and depth are restored afterwards, so the
-check's results, including its remaining steps, are those of a check without
-the index.
+Printing on the first request, rather than at each occurrence or at the end
+of every check, keeps the cost on the checking path to a table insertion.
+An editor checks after each pause in typing but asks for hovers far less
+often. Workspace queries and the language server keep the `Check.navigation`
+of a document's current check, so the session of that check stays alive
+until the document changes, as a successful `Check.t` already does. The
+printer gets its own allowance of one million steps; the checker's fuel and
+depth are restored afterwards, so the check's results, including its
+remaining steps, are those of a check without the index. The
+[measurements](../bench/history/2026_12_14_navigation_index/README.md)
+show recording at 10–13% more instructions per check and printing at 14–19%
+of a check on the first request.
 
 ## Bounds
 
@@ -49,8 +59,10 @@ the index.
 - Doc comments read at most 4 KiB before a declaration.
 - Mixfix part search scans at most 4,096 tokens after the first part.
 - The binder of a local variable is the nearest earlier name token of the
-  same spelling that no resolution claims, searched over at most 65,536
+  same spelling that no resolution claims, found in one pass over the root's
   tokens. This is an approximation: binders are not recorded.
+- Uses of one binder whose context and type are the same share their printed
+  type; at most eight contexts are remembered per binder.
 
 ## Builtin documents
 

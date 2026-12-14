@@ -273,36 +273,56 @@ let embedded name =
   | Some text -> Loaded ("<builtin>/" ^ name, Source.of_string text, No_library)
   | None -> Missing
 
+let builtin_source = Library.find
+
 let with_embedded load name =
   match load name with
   | Missing -> embedded name
   | (Loaded _ | Conflicting_sources _ | Refused _) as reply -> reply
 
+(* What a check resolved, printed into an index the first time it is asked
+   for. Until then it keeps the session that the recorded values belong to. *)
+type navigation = { mutable state : navigation_state }
+
+and navigation_state =
+  | Recorded of Elab.session * Resolutions.t
+  | Indexed of Navigation.t
+
+let navigation_index navigation =
+  match navigation.state with
+  | Indexed index -> index
+  | Recorded (session, recorder) ->
+      let index =
+        try Elab.navigation session recorder
+        with Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
+          Navigation.empty
+      in
+      navigation.state <- Indexed index;
+      index
+
+let no_navigation () = { state = Indexed Navigation.empty }
+
 (* The navigation index covers what was resolved before checking stopped,
-   whatever stopped it. It is built after the outcome is decided. *)
+   whatever stopped it. *)
 let navigated navigate session recorder outcome =
-  let index recorder =
-    try Elab.navigation session recorder
-    with Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
-      Navigation.empty
-  in
   match (navigate, recorder, outcome) with
-  | Some navigate, Some recorder, Ok _ -> navigate (index recorder)
+  | Some navigate, Some recorder, Ok _ ->
+      navigate { state = Recorded (session, recorder) }
   | ( Some navigate,
       Some recorder,
       Error
         ( Elab.Error _ | Elab.Import_failed _ | Core.Internal _
         | Core.Resource_exhausted _ | Lex.Resource_exhausted _
         | Parse.Resource_exhausted ) ) ->
-      navigate (index recorder)
-  | Some navigate, _, _ -> navigate Navigation.empty
+      navigate { state = Recorded (session, recorder) }
+  | Some navigate, _, _ -> navigate (no_navigation ())
   | None, _, _ -> ()
 
 let check_syntax ?library ~session ~load ?solve ?observe ?navigate ~path syntax
     =
   let tokens = Parse.tokens syntax in
   let navigate_empty () =
-    Option.iter (fun navigate -> navigate Navigation.empty) navigate
+    Option.iter (fun navigate -> navigate (no_navigation ())) navigate
   in
   guard (fun () ->
       match lexical_diagnostic tokens with
@@ -671,7 +691,7 @@ let run ?eval_mode ?library ?max_bytes ?max_steps ?safe ?rewriting ?solve
       from_syntax ?eval_mode ?library ?max_steps ?safe ?rewriting ?solve
         ?navigate ?path ?load syntax
   | Error _ as failure ->
-      Option.iter (fun navigate -> navigate Navigation.empty) navigate;
+      Option.iter (fun navigate -> navigate (no_navigation ())) navigate;
       failure
 
 let eval_hits checked =

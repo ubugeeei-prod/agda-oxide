@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Navigation index](history/2026_12_14_navigation_index/README.md) records resolved names for hover and go to definition. Recording cost 12.6% and 9.7% more instructions on two safe models, and printing the index on the first request 18.9% and 14.3% more.
+
 [Natural program suite](history/2026_12_14_natural_suite/README.md) records nine representative JIT and AOT programs. Native loops ran 6.7–17.9× faster than the portable evaluator, while runtime division ran 6.3× slower.
 
 [EvalJIT body selection](history/2026_12_14_eval_jit_batch/README.md) charged one compiler fee for three Woset bodies. Joint generation used 55.3–55.9% fewer instructions than separate builds. The long runs saved 1.70 GB of allocation against interpreted plans with opposite instruction changes.

@@ -8,8 +8,9 @@ site. Sites in embedded builtin modules carry the `<builtin>/` path and the
 embedded source, so an editor can open them as read-only documents under the
 `agx-builtin:/Agda.Builtin.Nat.agda` URI scheme.
 
-The index holds plain values. [`Check.run`](../check/check.mli) builds it when a
-caller passes `~navigate`, from the occurrences that elaboration recorded
+The index holds plain values. [`Check.run`](../check/check.mli) records the
+occurrences when a caller passes `~navigate`, and `Check.navigation_index`
+prints them into the index on first use, from what elaboration resolved
 before checking stopped. [`resolutions`](../elab/resolutions.ml) records them;
 see the [decision record](../../../.x/decisions/1293_checker_navigation_index.md)
 for which resolutions are recorded and the bounds.

@@ -7,25 +7,42 @@
    Occurrences are bounded per check; past the bound they are dropped and the
    index says so. *)
 
+(* Byte offsets and global ids spread over the buckets by themselves. *)
+module Ints = Hashtbl.MakePortable (struct
+  type t = int
+
+  let equal = Int.equal
+  let hash key = key land max_int
+end)
+
 type target =
   | Global of int
   | Constructors of int list
-  | Local of Context.t * int  (** A context and a de Bruijn index in it. *)
+  | Local of local
   | Generalizable of int
   | Module of string  (** A qualified module name. *)
   | Sort of string
   | Literal of string * int  (** The builtin that types it, and its id. *)
+
+(* A variable: what printing its type later needs, and nothing else of its
+   context, so the recorder keeps little alive. *)
+and local = {
+  name : string;
+  level : int;  (** The depth of the context it is used in. *)
+  binders : Core.binder list;  (** The names its type is printed with. *)
+  type_ : Core.value;
+}
 
 type t = {
   max_uses : int;
   max_sites : int;
   (* By the start byte of the occurrence: its length and its target. A later
      resolution of the same occurrence replaces an earlier one. *)
-  uses : (int, int * target) Hashtbl.t;
-  sites : (int, Navigation.site) Hashtbl.t;
-  generalizable_sites : (int, Navigation.site) Hashtbl.t;
+  uses : (int * target) Ints.t;
+  sites : Navigation.site Ints.t;
+  generalizable_sites : Navigation.site Ints.t;
   module_sites : (string, Navigation.site) Hashtbl.t;
-  builtins : (int, string list) Hashtbl.t;
+  builtins : string list Ints.t;
   mutable truncated : bool;
   mutable root : (Lex.t * string * string) option;
       (** The root module's tokens, name, and path. *)
@@ -45,11 +62,11 @@ let create ?(max_uses = 65_536) ?(max_sites = 262_144) () =
   {
     max_uses;
     max_sites;
-    uses = Hashtbl.create 256;
-    sites = Hashtbl.create 256;
-    generalizable_sites = Hashtbl.create 8;
+    uses = Ints.create 4096;
+    sites = Ints.create 256;
+    generalizable_sites = Ints.create 8;
     module_sites = Hashtbl.create 16;
-    builtins = Hashtbl.create 64;
+    builtins = Ints.create 64;
     truncated = false;
     root = None;
   }
@@ -102,12 +119,27 @@ let module_ recorder ~root ~path ~name ~header tokens =
     Hashtbl.replace recorder.module_sites name (site m ~module_name:name header);
   m
 
+(* Elaboration can resolve one occurrence many times, as when it checks an
+   expression again; an unchanged resolution is not stored again. *)
+let same left right =
+  match (left, right) with
+  | Global left, Global right | Generalizable left, Generalizable right ->
+      left = right
+  | Local left, Local right ->
+      left.type_ == right.type_
+      && left.binders == right.binders
+      && left.level = right.level
+  | Module left, Module right | Sort left, Sort right -> String.equal left right
+  | _ -> left == right
+
 let add_use recorder (start, length) target =
-  if
-    Hashtbl.mem recorder.uses start
-    || Hashtbl.length recorder.uses < recorder.max_uses
-  then Hashtbl.replace recorder.uses start (length, target)
-  else recorder.truncated <- true
+  match Ints.find_opt recorder.uses start with
+  | Some (known, previous) when known = length && same previous target -> ()
+  | Some _ -> Ints.replace recorder.uses start (length, target)
+  | None ->
+      if Ints.length recorder.uses < recorder.max_uses then
+        Ints.add recorder.uses start (length, target)
+      else recorder.truncated <- true
 
 let use m ~first ~last target =
   if m.root_module then add_use m.recorder (span m.tokens ~first ~last) target
@@ -125,8 +157,8 @@ let declared m ~module_name name ids target =
       let recorder = m.recorder in
       List.iter
         (fun id ->
-          if Hashtbl.length recorder.sites < recorder.max_sites then
-            Hashtbl.replace recorder.sites id (site m ~module_name place))
+          if Ints.length recorder.sites < recorder.max_sites then
+            Ints.replace recorder.sites id (site m ~module_name place))
         ids;
       if m.root_module then add_use recorder place target
 
@@ -136,7 +168,7 @@ let generalizable m ~module_name name index =
   | Some token ->
       Hashtbl.remove m.pending name;
       let place = name_span m.tokens token name in
-      Hashtbl.replace m.recorder.generalizable_sites index
+      Ints.replace m.recorder.generalizable_sites index
         (site m ~module_name place);
       if m.root_module then add_use m.recorder place (Generalizable index)
 
@@ -156,17 +188,17 @@ let pragma_name m token name target =
 
 let bound_builtin recorder builtin id =
   let previous =
-    Option.value (Hashtbl.find_opt recorder.builtins id) ~default:[]
+    Option.value (Ints.find_opt recorder.builtins id) ~default:[]
   in
   if not (List.mem builtin previous) then
-    Hashtbl.replace recorder.builtins id (previous @ [ builtin ])
+    Ints.replace recorder.builtins id (previous @ [ builtin ])
 
 (* Mixfix parts after the first of an operator application, such as [then]
    and [else] after [if]. The tree keeps only the first part, so look for
    the others after it, skipping nested uses of the same operator. *)
 let operator_parts m ~origin name =
   let origin_start = (Lex.token m.tokens origin).#start in
-  match Hashtbl.find_opt m.recorder.uses origin_start with
+  match Ints.find_opt m.recorder.uses origin_start with
   | Some (_, target) when m.root_module -> (
       let parts =
         List.filter (fun part -> part <> "") (String.split_on_char '_' name)
@@ -198,39 +230,42 @@ let operator_parts m ~origin name =
           scan (origin + 1) 4096 0 rest)
   | Some _ | None -> ()
 
-(* The token binding a variable used at [token]: the nearest earlier name of
-   the same spelling that no resolution claims. Binders are not recorded as
-   occurrences, so this finds the innermost binder in source order. *)
-let binder_site recorder token_start spelling =
-  match recorder.root with
-  | None -> None
+(* The tokens binding the variables used at [uses], ordered by start: for
+   each, the nearest earlier name of the same spelling that no resolution
+   claims. Binders are not recorded as occurrences, so this is the innermost
+   binder in source order. One pass over the root's tokens finds them all. *)
+let binder_sites recorder (uses : (int * string) list) =
+  let found = Ints.create 64 in
+  (match recorder.root with
+  | None -> ()
   | Some (tokens, module_name, path) ->
       let count = Lex.count tokens in
-      let rec find_token low high =
-        if low >= high then low
-        else
-          let middle = low + ((high - low) / 2) in
-          if (Lex.token tokens middle).#start < token_start then
-            find_token (middle + 1) high
-          else find_token low middle
+      let latest = Hashtbl.create 256 in
+      let rec sweep token = function
+        | [] -> ()
+        | (start, spelling) :: rest as pending ->
+            let position = Lex.token tokens token in
+            if token < count && position.#start < start then (
+              if
+                position.#kind = Lex.Name
+                && not (Ints.mem recorder.uses position.#start)
+              then Hashtbl.replace latest (Lex.text tokens token) token;
+              sweep (token + 1) pending)
+            else (
+              (match Hashtbl.find_opt latest spelling with
+              | Some binder ->
+                  let binder = Lex.token tokens binder in
+                  Ints.replace found start
+                    {
+                      Navigation.site_module = module_name;
+                      path;
+                      source = Lex.source tokens;
+                      site_start = binder.#start;
+                      site_length = binder.#length;
+                    }
+              | None -> ());
+              sweep token rest)
       in
-      let rec back token budget =
-        if token < 0 || budget = 0 then None
-        else
-          let position = Lex.token tokens token in
-          if
-            position.#kind = Lex.Name
-            && Lex.matches tokens token spelling
-            && not (Hashtbl.mem recorder.uses position.#start)
-          then
-            Some
-              {
-                Navigation.site_module = module_name;
-                path;
-                source = Lex.source tokens;
-                site_start = position.#start;
-                site_length = position.#length;
-              }
-          else back (token - 1) (budget - 1)
-      in
-      back (find_token 0 count - 1) 65_536
+      sweep 0
+        (List.sort (fun (left, _) (right, _) -> Int.compare left right) uses));
+  found

@@ -28,7 +28,7 @@ double n = n + n
     let index = ref None in
     let result =
       Check.run ~path:"Main.agda" ~load
-        ~navigate:(fun found -> index := Some found)
+        ~navigate:(fun found -> index := Some (Check.navigation_index found))
         (Source.of_string text)
     in
     match !index with
