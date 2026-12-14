@@ -97,6 +97,9 @@ test.describe("phone editing", () => {
   });
 
   test("shows info and jumps from an infix use to its declaration", async ({ page }) => {
+    page.on("console", (message) => {
+      if (message.text().startsWith("agx hover")) console.log(message.text());
+    });
     await page.goto("playground/");
     await expect(page.getByRole("status")).toHaveText("1 error");
     await page.getByRole("button", { name: "Diagnostics", exact: true }).tap();

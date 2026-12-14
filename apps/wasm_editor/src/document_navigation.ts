@@ -89,9 +89,19 @@ export function connectDocumentNavigation(model: monaco.editor.ITextModel, navig
   });
 
   monaco.languages.registerHoverProvider("agda", {
-    async provideHover(document, position) {
+    async provideHover(document, position, token) {
       if (document !== model) return;
       const reply = await request("textDocument/hover", position);
+      console.debug(
+        "agx hover",
+        JSON.stringify({
+          position,
+          modelVersion: model.getVersionId(),
+          outlineVersion: version,
+          cancelled: token.isCancellationRequested,
+          reply,
+        }),
+      );
       if (reply.available) {
         const hover = reply.result as { contents: { value: string }; range: ServerRange } | null;
         if (!hover) return;
