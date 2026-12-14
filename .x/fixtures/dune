@@ -1,5 +1,6 @@
 (dirs
  owned
+ html_syntax
  git
  .snap
  features
@@ -72,6 +73,25 @@
    (chdir
     %{workspace_root}
     (run %{exe:../verify/verify.exe} upstream-rejected-rules)))))
+
+; Ag2O-only cases of --html-syntax against lib/agda/ui. Pinned Agda cannot
+; read them, so they stay out of the owned inventories that the oracle checks.
+
+(test
+ (name html_syntax_test)
+ (modules html_syntax_test)
+ (libraries agx-exec agx-test)
+ (deps
+  (glob_files html_syntax/accept/*.agda)
+  (glob_files html_syntax/reject/*.agda)
+  (glob_files_rec ../../lib/agda/prelude/*.agda)
+  (glob_files_rec ../../lib/agda/prelude/*.agda-lib)
+  (glob_files_rec ../../lib/agda/signals/*.agda)
+  (glob_files_rec ../../lib/agda/signals/*.agda-lib)
+  (glob_files_rec ../../lib/agda/ui/*.agda)
+  (glob_files_rec ../../lib/agda/ui/*.agda-lib))
+ (action
+  (run %{test} %{exe:../../agda-oxide/bin/agx.exe} ../../lib/agda)))
 
 (executable
  (name dump_test)
