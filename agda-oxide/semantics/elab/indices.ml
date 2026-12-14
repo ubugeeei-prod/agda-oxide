@@ -1018,8 +1018,12 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
             Array.fold_left
               (fun env -> function
                 | Some equation ->
-                    (if right then equation.right else equation.left) :: env
-                | None -> Core.VDef (Core.erased, []) :: env)
+                    {
+                      Core.unforced =
+                        (if right then equation.right else equation.left);
+                    }
+                    :: env
+                | None -> { Core.unforced = Core.VDef (Core.erased, []) } :: env)
               original.env residual
           in
           let lhs = mapped false and rhs = mapped true in

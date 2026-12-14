@@ -548,7 +548,10 @@ let record ~body:elaborate ~between e ctx token name params signature body =
             (wrap (inner.level + 1)
                (Core.Body (Core.Proj (Core.Var 0, index, projection))));
           projection_env :=
-            Core.project e.core record_value index projection :: !projection_env;
+            {
+              Core.unforced = Core.project e.core record_value index projection;
+            }
+            :: !projection_env;
           space :=
             Scope.add !space spelling
               (Scope.entry

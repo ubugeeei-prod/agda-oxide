@@ -538,8 +538,9 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
       (fun index value ->
         let level = size - 1 - index in
         if level < prefix then value
-        else if of_parent.(level) >= 0 then Core.VRigid (of_parent.(level), [])
-        else Core.zero_level)
+        else if of_parent.(level) >= 0 then
+          { Core.unforced = Core.VRigid (of_parent.(level), []) }
+        else { Core.unforced = Core.zero_level })
       ctx.env
   in
   let transport value = Core.eval core transport_env (quote_here value) in
@@ -580,7 +581,11 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
     | [] -> []
     | _ ->
         let _, args = Core.spine_view [] !call in
-        let actual = List.rev_map (Session.eval e ctx) args in
+        let actual =
+          List.rev_map
+            (fun arg -> { Core.unforced = Session.eval e ctx arg })
+            args
+        in
         let endpoint (original, abstracted) =
           let term = move total !abstracted in
           if

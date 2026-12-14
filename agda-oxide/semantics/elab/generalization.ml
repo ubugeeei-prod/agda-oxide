@@ -228,12 +228,18 @@ let zonk ?(quote = Core.quote) e (ctx : Session.ctx) term =
             Core.App (go level env fn, go level env argument)
         | _ -> term)
     | Core.Lam (binder, body) ->
-        Core.Lam (binder, go (level + 1) (Core.VRigid (level, []) :: env) body)
+        Core.Lam
+          ( binder,
+            go (level + 1)
+              ({ Core.unforced = Core.VRigid (level, []) } :: env)
+              body )
     | Core.Pi (binder, domain, body) ->
         Core.Pi
           ( Core.map_binder_terms (go level env) binder,
             go level env domain,
-            go (level + 1) (Core.VRigid (level, []) :: env) body )
+            go (level + 1)
+              ({ Core.unforced = Core.VRigid (level, []) } :: env)
+              body )
     | Core.Proj (record, field, projection) ->
         Core.Proj (go level env record, field, projection)
     | Core.Sort (Core.Universe inner) ->
@@ -313,7 +319,8 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
     | Some (meta, occurrence, depth) -> (
         let level = ctx.level + depth in
         let env =
-          List.init depth (fun index -> Core.VRigid (level - 1 - index, []))
+          List.init depth (fun index ->
+              { Core.unforced = Core.VRigid (level - 1 - index, []) })
           @ ctx.env
         in
         match Core.eval core env occurrence with
@@ -639,7 +646,8 @@ let signature_scope e (ctx : Session.ctx) (g : Session.generalization) =
       else (
         Core.charge e.Session.core inner;
         let rec extend env i =
-          if i = level then env else extend (Core.VRigid (i, []) :: env) (i + 1)
+          if i = level then env
+          else extend ({ Core.unforced = Core.VRigid (i, []) } :: env) (i + 1)
         in
         extend ctx.env ctx.level)
     in
@@ -982,10 +990,7 @@ let constrain_path_carrier e (ctx : Session.ctx) g first id term =
               when meta >= first && not (written_variable e g meta) ->
                 let target =
                   Core.VDef
-                    ( id,
-                      List.map
-                        (fun value -> Core.EApp { Core.unforced = value })
-                        ctx.Context.env )
+                    (id, List.map (fun cell -> Core.EApp cell) ctx.Context.env)
                 in
                 ignore (Core.try_equate e.core (level + 1) carrier target)
             | _ -> ()))

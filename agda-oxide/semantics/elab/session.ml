@@ -1824,7 +1824,9 @@ let argument_value e ctx term =
           Core.charge e.core arity;
           match point_leaf e data_id (Array.get points) (List.rev args) with
           | Some (env, body) ->
-              Core.eval e.core (List.map (eval e ctx) env) body
+              Core.eval e.core
+                (List.map (fun term -> { Core.unforced = eval e ctx term }) env)
+                body
           | None -> eval e ctx term)
       | _ -> eval e ctx term)
 

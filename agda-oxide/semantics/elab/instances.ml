@@ -565,7 +565,7 @@ let collect e ctx ~relevant head =
     match (binders, types, env, bound) with
     | ( (binder : Core.binder) :: binders,
         type_ :: types,
-        value :: env,
+        { Core.unforced = value } :: env,
         b :: bound ) ->
         Core.tick e.core;
         (* The domain of a non-dependent function type is no variable of
@@ -1018,7 +1018,8 @@ and over_bound e ctx term =
           Core.Var (outer + depth + count - 1 - position.(level))
         else
           go (outer + depth) 0
-            (Core.quote e.core ctx.level (List.nth ctx.env (index - depth)))
+            (Core.quote e.core ctx.level
+               (List.nth ctx.env (index - depth)).Core.unforced)
     | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
     | Core.Sort
         ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _

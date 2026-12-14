@@ -1,5 +1,6 @@
 let require, equal_int, equal_string = Test.(require, equal_int, equal_string)
 let raises, invalid_argument, fail = Test.(raises, invalid_argument, fail)
+let cells values = List.map (fun value -> { Core.unforced = value }) values
 
 let () =
   Test.describe "core" @@ fun it ->
@@ -132,7 +133,7 @@ let () =
       let one = Core.App (Core.Con suc, Core.Con (suc - 1)) in
       let variable = Core.VRigid (0, []) in
       (match
-         Core.eval st [ variable ]
+         Core.eval st (cells [ variable ])
            (Core.App (Core.App (Core.Def plus, Core.Var 0), one))
        with
       | Core.VBlocked (id, _, blocker) ->
@@ -140,7 +141,7 @@ let () =
           equal_int ~expected:Core.rigid blocker
       | _ -> fail "a match on a variable reduced");
       match
-        Core.eval st [ variable ]
+        Core.eval st (cells [ variable ])
           (Core.App (Core.App (Core.Def plus, one), Core.Var 0))
       with
       | Core.VCon (constructor, [ Core.VRigid (0, []) ]) ->
@@ -190,7 +191,7 @@ let () =
       (* ?m x =?= x → x under one variable gives ?m := λ x. x → x *)
       let variable = Core.VRigid (0, []) in
       let target =
-        Core.eval st [ variable ]
+        Core.eval st (cells [ variable ])
           (Core.Pi (Core.explicit "_", Core.Var 0, Core.Var 1))
       in
       Core.equate st 1
@@ -246,7 +247,7 @@ let () =
       let st = Core.create () in
       let variable = Core.VRigid (0, []) in
       let expanded =
-        Core.eval st [ variable ]
+        Core.eval st (cells [ variable ])
           (Core.Lam (Core.explicit "x", Core.App (Core.Var 1, Core.Var 0)))
       in
       require

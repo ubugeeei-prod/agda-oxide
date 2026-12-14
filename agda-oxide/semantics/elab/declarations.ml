@@ -1885,7 +1885,8 @@ let lambda_reference e (ctx : Session.ctx) id =
          capture as an argument; their solutions show which are used. *)
       let zonk inner term =
         let env =
-          List.init inner (fun index -> Core.VRigid (inner - 1 - index, []))
+          List.init inner (fun index ->
+              { Core.unforced = Core.VRigid (inner - 1 - index, []) })
         in
         Generalization.zonk e
           { ctx with Context.level = inner; Context.env }

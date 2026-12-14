@@ -126,7 +126,11 @@ and core_check e ctx term expected =
         (Core.apply e.core family (Core.VRigid (ctx.level, [])));
       List.iter
         (fun (name, endpoint) ->
-          let actual = Core.eval e.core (builtin_value name :: ctx.env) body in
+          let actual =
+            Core.eval e.core
+              ({ Core.unforced = builtin_value name } :: ctx.env)
+              body
+          in
           if not (Core.convertible e.core ctx.level actual endpoint) then
             raise (Ill_typed "a path lambda does not have its endpoints"))
         [ ("IZERO", x); ("IONE", y) ]

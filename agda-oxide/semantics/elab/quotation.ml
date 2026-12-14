@@ -120,7 +120,7 @@ let construct constructor fields =
    takes apart; such a slot evaluates to its value. A slot is a variable
    when it evaluates to itself. *)
 let variable_slot level env index =
-  match List.nth env index with
+  match (List.nth env index).Core.unforced with
   | Core.VRigid (slot, []) -> slot = level - 1 - index
   | _ -> false
 
@@ -129,7 +129,7 @@ let variable_slot level env index =
 let agda_index level env index =
   let rec count found position = function
     | _ when position = index -> found
-    | value :: rest ->
+    | { Core.unforced = value } :: rest ->
         let found =
           match value with
           | Core.VRigid (slot, []) when slot = level - 1 - position -> found + 1
@@ -144,7 +144,7 @@ let agda_index level env index =
 let agx_index level env index =
   let rec find remaining position = function
     | [] -> None
-    | value :: rest -> (
+    | { Core.unforced = value } :: rest -> (
         match value with
         | Core.VRigid (slot, []) when slot = level - 1 - position ->
             if remaining = 0 then Some position
@@ -339,7 +339,7 @@ let rec instantiate ~read_back e token level env term =
 
 and under ~read_back e token level env body =
   instantiate ~read_back e token (level + 1)
-    (Core.VRigid (level, []) :: env)
+    ({ Core.unforced = Core.VRigid (level, []) } :: env)
     body
 
 (* Whether de Bruijn index [index] occurs in [term]. *)
@@ -542,7 +542,7 @@ let rec reflect e kit level env types term expected =
             | Core.Instance -> kit.instance);
           abstraction kit binder
             (reflect e kit (level + 1)
-               (Core.VRigid (level, []) :: env)
+               ({ Core.unforced = Core.VRigid (level, []) } :: env)
                (domain :: types) body codomain);
         ]
   | Core.Pi (binder, domain, codomain) when arguments = [] ->
@@ -552,7 +552,7 @@ let rec reflect e kit level env types term expected =
           arg kit binder (reflect e kit level env types domain None);
           abstraction kit binder
             (reflect e kit (level + 1)
-               (Core.VRigid (level, []) :: env)
+               ({ Core.unforced = Core.VRigid (level, []) } :: env)
                (Some domain_value :: types)
                codomain None);
         ]
@@ -746,10 +746,12 @@ let reflect_normal_form e ctx kit value type_ =
   and supply level env type_ tree args =
     Core.tick core;
     match (tree, args) with
-    | Core.Bind next, Core.EApp { Core.unforced = x } :: rest -> (
+    | Core.Bind next, Core.EApp x :: rest -> (
         match Core.force core type_ with
         | Core.VPi (_, _, closure) ->
-            supply level (x :: env) (Core.instantiate core closure x) next rest
+            supply level (x :: env)
+              (Core.instantiate core closure x.Core.unforced)
+              next rest
         | _ -> None)
     | Core.Bind _, [] -> expand level env type_ tree
     | _ -> None
@@ -761,7 +763,8 @@ let reflect_normal_form e ctx kit value type_ =
             Core.enter core;
             let x = Core.VRigid (level, []) in
             let body =
-              expand (level + 1) (x :: env)
+              expand (level + 1)
+                ({ Core.unforced = x } :: env)
                 (Core.instantiate core closure x)
                 next
             in

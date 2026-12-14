@@ -1,6 +1,7 @@
 let describe, assert_eq = Test.(describe, assert_eq)
 let require, raises = Test.(require, raises)
 let measure_allocation, fail = Test.(measure_allocation, fail)
+let cells values = List.map (fun value -> { Term.unforced = value }) values
 
 let () =
   describe "rename" @@ fun it ->
@@ -117,7 +118,7 @@ let () =
         Term.VLam
           ( binder,
             {
-              Term.env = [ variable 31 ];
+              Term.env = [ { Term.unforced = variable 31 } ];
               Term.body = Term.Lam (binder, Term.App (Term.Var 1, Term.Var 2));
             } )
       in
@@ -142,7 +143,7 @@ let () =
       let outer = Term.explicit "outer" and inner = Term.explicit "inner" in
       let value =
         Eval.eval st
-          [ variable 33 ]
+          (cells [ variable 33 ])
           (Term.Lam
              ( outer,
                Term.Pi (inner, Term.Var 1, Term.App (Term.Var 1, Term.Var 0)) ))
@@ -574,7 +575,13 @@ let () =
         Term.VPi
           ( binder (Term.Var 0) (Term.Var 1),
             Term.VSort Term.VInterval_universe,
-            { Term.env = [ variable 3; variable 1 ]; Term.body = Term.Var 0 } )
+            {
+              Term.env =
+                [
+                  { Term.unforced = variable 3 }; { Term.unforced = variable 1 };
+                ];
+              Term.body = Term.Var 0;
+            } )
       in
       let body = Rename.rename st meta 2 4 [ (3, 0); (1, 1) ] value in
       assert_eq
@@ -604,7 +611,10 @@ let () =
         Term.VPi
           ( binder 0,
             Term.VSort Term.VInterval_universe,
-            { Term.env = [ variable 3 ]; Term.body = Term.Var 0 } )
+            {
+              Term.env = [ { Term.unforced = variable 3 } ];
+              Term.body = Term.Var 0;
+            } )
       in
       let body = Rename.rename st meta 2 4 [ (3, 0); (1, 1) ] value in
       assert_eq
@@ -689,7 +699,7 @@ let () =
               Term.VLam
                 ( Term.explicit "x",
                   {
-                    Term.env = List.rev arguments;
+                    Term.env = cells (List.rev arguments);
                     Term.body = Term.App (Term.Var 0, Term.Var 1);
                   } );
               Term.VPi

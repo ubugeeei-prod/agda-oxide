@@ -1,3 +1,12 @@
+(* Fields pushed onto an environment, first field outermost, as [fields @
+   env] would place them. *)
+let[@tail_mod_cons] rec push_fields fields env =
+  match fields with
+  | [] -> env
+  | field :: more -> { Term.unforced = field } :: push_fields more env
+
+(* The value in an environment cell. *)
+let[@inline] read_cell env index = (Term.lookup env index).Term.unforced
 let ascii_digit scalar = scalar >= 0x30 && scalar <= 0x39
 
 let character_property property scalar =
@@ -262,14 +271,15 @@ let captures_continuation st capture id = function
    number of binders above it. Its other free variables are the values that
    [capture] records, which [Build.environment] lists in order. *)
 module Build = struct
-  type t = { mutable captured : Term.value list; mutable count : int }
+  type t = { mutable captured : Term.operand list; mutable count : int }
   type built = int -> Term.term
 
   let create () = { captured = []; count = 0 }
 
   let capture builder value : built =
     let index = builder.count in
-    builder.captured <- value :: builder.captured;
+    builder.captured <- { Term.unforced = value } :: builder.captured;
+
     builder.count <- index + 1;
     fun depth -> Term.Var (depth + index)
 
@@ -671,7 +681,7 @@ let rec bind_prefix env arguments tail =
   if arguments == tail then env
   else
     match arguments with
-    | next :: more -> bind_prefix (next :: env) more tail
+    | next :: more -> bind_prefix ({ Term.unforced = next } :: env) more tail
     | [] -> assert false
 
 (* Only a unary call to a candidate family needs the family dispatch.
@@ -690,8 +700,11 @@ let[@inline] direct_case_entry mode plan rest =
 let rec bind_call tree env size arguments =
   match (tree, arguments) with
   | Term.Bind (Term.Bind tree), a :: b :: rest ->
-      bind_call tree (b :: a :: env) (size + 2) rest
-  | Term.Bind tree, a :: rest -> bind_call tree (a :: env) (size + 1) rest
+      bind_call tree
+        ({ Term.unforced = b } :: { Term.unforced = a } :: env)
+        (size + 2) rest
+  | Term.Bind tree, a :: rest ->
+      bind_call tree ({ Term.unforced = a } :: env) (size + 1) rest
   | _ -> #(tree, env, size, arguments)
 
 (* [remaining] counts available arguments after the outer lambda. A partial
@@ -722,8 +735,7 @@ let[@tail_mod_cons] rec slice_spine values tail =
   if values == tail then []
   else
     match values with
-    | value :: more ->
-        Term.EApp { Term.unforced = value } :: slice_spine more tail
+    | value :: more -> Term.EApp value :: slice_spine more tail
     | [] -> assert false
 
 (* Reconstruct the ordinary collector state at the first gap or other head.
@@ -731,13 +743,13 @@ let[@tail_mod_cons] rec slice_spine values tail =
 let rec collect_slice values tail rest =
   match values with
   | value :: more ->
-      if more == tail then #(value, rest)
-      else collect_slice more tail (value :: rest)
+      if more == tail then #(value.Term.unforced, rest)
+      else collect_slice more tail (value.Term.unforced :: rest)
   | [] -> assert false
 
 let[@inline] slice_variable supplied count captured slot =
-  if slot < count then Term.lookup supplied slot
-  else Term.lookup captured (slot - count)
+  if slot < count then read_cell supplied slot
+  else read_cell captured (slot - count)
 
 let rec field_argument remaining argument rest =
   if remaining = 0 then #(This argument, rest)
@@ -847,7 +859,7 @@ let captured_path st env = function
          && (not (rewriting_active st))
          && (not st.globals.(id).Term.sealed)
          && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply ->
-      This (Term.lookup env (slot - 1))
+      This (read_cell env (slot - 1))
   | _ -> Null
 
 let interior_family st family =
@@ -859,7 +871,9 @@ let interior_family st family =
   | _ -> family
 
 let constant_line value =
-  Term.VLam (Term.explicit "i", { Term.env = [ value ]; body = Term.Var 1 })
+  Term.VLam
+    ( Term.explicit "i",
+      { Term.env = [ { Term.unforced = value } ]; body = Term.Var 1 } )
 
 (* An applied record has no head reduction for transport. Follow only
    plain binders up to the fresh point, without inspecting any operand.
@@ -893,8 +907,12 @@ let applied_record_family st family =
     | _ -> false
   in
   match family with
-  | Term.VLam (_, { Term.env = [ Term.VDef (id, spine) ]; body = Term.Var 1 })
-    ->
+  | Term.VLam
+      ( _,
+        {
+          Term.env = [ { Term.unforced = Term.VDef (id, spine) } ];
+          body = Term.Var 1;
+        } ) ->
       arguments st id 0 spine
   | Term.VLam (_, closure) -> record st 0 closure.body
   | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (
@@ -1209,14 +1227,14 @@ let glue_inputs family size inputs =
     match family with
     | Term.VLam (_, { Term.env; body = Term.App (Term.Var n, Term.Var 0) })
       when n > 0 && n <= 16 ->
-        Term.lookup env (n - 1)
+        read_cell env (n - 1)
     | _ -> family
   in
   match source with
   | Term.VLam (_, closure) ->
       let live = closure_slots closure.body in
       let rec captured value mask limit = function
-        | x :: xs when limit > 0 && mask <> 0 ->
+        | { Term.unforced = x } :: xs when limit > 0 && mask <> 0 ->
             mask land 1 <> 0
             && (value == x
                ||
@@ -1230,7 +1248,7 @@ let glue_inputs family size inputs =
       in
       let rec check limit = function
         | [] -> true
-        | value :: rest ->
+        | { Term.unforced = value } :: rest ->
             limit > 0
             && (match value with
                | Term.VRigid (i, []) -> i >= 0 && i < size
@@ -1266,7 +1284,7 @@ let glue_branches st names size family snd equiv =
            && left.env == right.env -> (
         let union = Term.global st head and complement = Term.global st neg in
         match (left.env, union.definition, complement.definition) with
-        | ( Term.VRigid (k, []) :: inputs,
+        | ( { Term.unforced = Term.VRigid (k, []) } :: inputs,
             Term.Primitive (Term.Partial_union u),
             Term.Primitive (Term.Interval_negation n) )
           when k = size && (not union.sealed) && (not complement.sealed)
@@ -1280,7 +1298,7 @@ let glue_branches st names size family snd equiv =
   | Term.VLam
       ( _,
         {
-          Term.env = system :: _;
+          Term.env = { Term.unforced = system } :: _;
           body = Term.Proj (Term.App (Term.Var 1, _), 1, projection);
         } )
     when projection = snd ->
@@ -1719,7 +1737,7 @@ let[@inline] demand_leaf st id =
 
 let rec eval st env term =
   match term with
-  | Term.Var index -> Term.lookup env index
+  | Term.Var index -> read_cell env index
   | Term.Def id -> global_value st id
   | Term.Con id ->
       if id = st.Term.nat_zero then Term.VLit (Term.Nat 0)
@@ -1745,7 +1763,7 @@ let rec eval st env term =
     when id >= 0 && id = st.faces.path_elim && st.operand_capture = None
          && not (rewriting_active st) ->
       let fn =
-        match Term.lookup env index with
+        match read_cell env index with
         | Term.VFlex _ as v -> force st v
         | v -> v
       in
@@ -1800,7 +1818,7 @@ let rec eval st env term =
          poll, and dispatch that a call to [eval] pays on entry. *)
       let argument =
         match operand with
-        | Term.Var index -> Term.lookup env index
+        | Term.Var index -> read_cell env index
         | _ -> eval st env operand
       in
       match st.operand_capture with
@@ -1814,7 +1832,7 @@ let rec eval st env term =
           | Term.App _ | Term.Def _ -> eval_application st env fn argument []
           | _ -> apply st (eval st env fn) argument))
   | Term.Proj (Term.Var slot, field, projection) ->
-      project st (Term.lookup env slot) field projection
+      project st (read_cell env slot) field projection
   | Term.Proj (Term.Proj (Term.App ((Term.Proj _ as fn), arg), i, p), j, q)
     when st.operand_capture = None && not (rewriting_active st) ->
       project_application st env fn arg i p j q
@@ -1889,8 +1907,10 @@ and eval_variable_call st env supplied tail index head =
                 Term.enter st;
                 Term.tick st;
                 let value =
-                  project st (List.hd supplied) plan.field plan.projection
+                  project st (List.hd supplied).Term.unforced plan.field
+                    plan.projection
                 in
+
                 st.depth <- st.depth - 1;
                 This value
             | _ -> Null)
@@ -2006,7 +2026,8 @@ and eval_application_from st env tail next head first rest =
       in
       match cursor with
       | value :: tail ->
-          eval_application_from st env tail (index + 1) fn value (first :: rest)
+          eval_application_from st env tail (index + 1) fn value.Term.unforced
+            (first :: rest)
       | [] -> raise (Term.Internal "unbound variable"))
   | Term.App (fn, argument) ->
       if st.Term.demand_depth > 0 && maybe_costly argument then
@@ -2044,12 +2065,12 @@ and eval_application_from st env tail next head first rest =
             | _ -> (
                 match rest with
                 | [] ->
-                    let only = [ first ] in
-                    run st id tree only 1 [] only
+                    run st id tree [ { Term.unforced = first } ] 1 [] [ first ]
                 | _ -> (
                     let #(leaf, env, size, surplus) =
-                      bind_call tree [ first ] 1 rest
+                      bind_call tree [ { Term.unforced = first } ] 1 rest
                     in
+
                     match leaf with
                     | Term.Body body -> leaf_body st id body env surplus
                     | _ -> run st id leaf env size surplus (first :: rest)))
@@ -2112,7 +2133,7 @@ and demand_call st env id term evaluated =
     | Term.App (fn, operand) ->
         let cell =
           match operand with
-          | Term.Var index -> Evaluated (Term.lookup env index)
+          | Term.Var index -> Evaluated (read_cell env index)
           | operand when immediate_operand st operand ->
               Evaluated (eval st env operand)
           | operand -> Deferred { operand; forced = Null }
@@ -2225,8 +2246,9 @@ and demand_env st env cells reads =
             | Evaluated value | Deferred { forced = This value; _ } -> value
             | Deferred { forced = Null; _ } -> unread
         in
-        value :: build (index + 1) more
+        { Term.unforced = value } :: build (index + 1) more
   in
+
   build 0 cells
 
 and demand_force st env = function
@@ -2451,8 +2473,11 @@ and try_rewrite st arguments count stuck blocker = function
                Agda's lazy reduction stops; the depth bound catches it. *)
             Term.enter st;
             let env =
-              Array.fold_left (fun env value -> value :: env) [] bound
+              Array.fold_left
+                (fun env value -> { Term.unforced = value } :: env)
+                [] bound
             in
+
             let value = apply_all st (eval st env rule.rhs) remaining in
             let value =
               if st.Term.rewriting.constructor_heads then force st value
@@ -3227,7 +3252,8 @@ and transport_back st names transport level family element =
 and transport_side st names transport ~reverse level family element =
   let level_line =
     Term.VLam
-      (Term.explicit "i", { Term.env = [ level ]; Term.body = Term.Var 1 })
+      ( Term.explicit "i",
+        { Term.env = [ { Term.unforced = level } ]; Term.body = Term.Var 1 } )
   in
   let point =
     if reverse then Term.App (Term.Def names.Term.negation, Term.Var 0)
@@ -3237,7 +3263,7 @@ and transport_side st names transport ~reverse level family element =
     Term.VLam
       ( Term.explicit "i",
         {
-          Term.env = [ family ];
+          Term.env = [ { Term.unforced = family } ];
           Term.body =
             Term.App (Term.App (Term.Var 1, point), Term.Def Term.erased);
         } )
@@ -3450,7 +3476,13 @@ and transport st id names level family face base rest arguments =
                   Term.VLam
                     ( binder,
                       {
-                        Term.env = [ Term.VDef (id, Term.spine_of arguments) ];
+                        Term.env =
+                          [
+                            {
+                              Term.unforced =
+                                Term.VDef (id, Term.spine_of arguments);
+                            };
+                          ];
                         Term.body = Term.App (Term.Var 1, Term.Var 0);
                       } ))
           | `Data (head, parameters) -> (
@@ -3664,7 +3696,10 @@ and transport_constructor st id names size face head parameters constructor
                   let constant v =
                     Term.VLam
                       ( Term.explicit "i",
-                        { Term.env = [ v ]; Term.body = Term.Var 1 } )
+                        {
+                          Term.env = [ { Term.unforced = v } ];
+                          Term.body = Term.Var 1;
+                        } )
                   in
                   Term.enter st;
                   let value =
@@ -3792,7 +3827,9 @@ and transport_constructor st id names size face head parameters constructor
 
 and transport_field st id size face level arg field =
   Term.charge st size;
-  let outer = List.init size (fun i -> Term.VRigid (size - 1 - i, [])) in
+  let outer =
+    List.init size (fun i -> { Term.unforced = Term.VRigid (size - 1 - i, []) })
+  in
   let line value =
     Term.VLam
       ( Term.explicit "i",
@@ -3802,7 +3839,10 @@ and transport_field st id size face level arg field =
 
 (* Abstract the fresh point of a line once for all its components. *)
 and abstract_line st size =
-  let env = List.init size (fun index -> Term.VRigid (size - 1 - index, [])) in
+  let env =
+    List.init size (fun index ->
+        { Term.unforced = Term.VRigid (size - 1 - index, []) })
+  in
   fun value ->
     Term.VLam
       (Term.explicit "i", { Term.env; Term.body = quote st (size + 1) value })
@@ -3855,13 +3895,20 @@ and transport_glue st id names size kit family la lt a side equiv base =
         | #(This left, This right, inputs) ->
             let select body point =
               Term.tick st;
-              let pair = apply_body st (point :: inputs) body erased [] in
+              let pair =
+                apply_body st
+                  ({ Term.unforced = point } :: inputs)
+                  body erased []
+              in
               project st pair 1 kit.snd
             in
             (* The validated tail excludes the fresh point. A base type
                and level already in that tail are constant along the line. *)
             let #(levels, types) =
-              if List.memq la inputs && List.memq a inputs then
+              let captured v =
+                List.exists (fun cell -> cell.Term.unforced == v) inputs
+              in
+              if captured la && captured a then
                 #(constant_line la, constant_line a)
               else
                 let #(levels, types, _) = base_lines () in
@@ -3934,7 +3981,11 @@ and composition st id names level type_ face sides base rest arguments =
                   Term.VLam
                     ( Term.explicit "i",
                       {
-                        Term.env = [ argument; sides ];
+                        Term.env =
+                          [
+                            { Term.unforced = argument };
+                            { Term.unforced = sides };
+                          ];
                         Term.body =
                           Term.Lam
                             ( { (Term.explicit "o") with Term.irrelevant = true },
@@ -3961,7 +4012,13 @@ and composition st id names level type_ face sides base rest arguments =
                 Term.VLam
                   ( binder,
                     {
-                      Term.env = [ Term.VDef (id, Term.spine_of arguments) ];
+                      Term.env =
+                        [
+                          {
+                            Term.unforced =
+                              Term.VDef (id, Term.spine_of arguments);
+                          };
+                        ];
                       Term.body = Term.App (Term.Var 1, Term.Var 0);
                     } ))
       | Term.VDef
@@ -4059,7 +4116,10 @@ and compose_successors st id level type_ face sides base arguments =
     | Same_literal, _ -> base
     | Peeled body, Some pred ->
         Term.charge st size;
-        let env = List.init size (fun i -> Term.VRigid (size - i - 1, [])) in
+        let env =
+          List.init size (fun i ->
+              { Term.unforced = Term.VRigid (size - i - 1, []) })
+        in
         let walls = Term.VLam (Term.explicit "j", { Term.env; Term.body }) in
         Term.VCon
           ( st.nat_suc,
@@ -4352,7 +4412,8 @@ and type_in_universe st level value =
 and transport_function st id names size level levels face base domain codomain
     argument =
   let outer =
-    List.init size (fun index -> Term.VRigid (size - 1 - index, []))
+    List.init size (fun index ->
+        { Term.unforced = Term.VRigid (size - 1 - index, []) })
   in
   let { Term.zero; Term.max; _ } = names.Term.endpoints in
   let binder = Term.explicit in
@@ -4371,7 +4432,10 @@ and transport_function st id names size level levels face base domain codomain
         let constant n =
           Term.VLam
             ( binder "i",
-              { Term.env = [ Term.VLevel (n, []) ]; Term.body = Term.Var 1 } )
+              {
+                Term.env = [ { Term.unforced = Term.VLevel (n, []) } ];
+                Term.body = Term.Var 1;
+              } )
         in
         (constant d, constant c)
   in
@@ -4403,7 +4467,14 @@ and transport_function st id names size level levels face base domain codomain
           (Term.VLam
              ( binder "i",
                {
-                 Term.env = outer @ [ line; face; argument; domain_level ];
+                 Term.env =
+                   outer
+                   @ [
+                       { Term.unforced = line };
+                       { Term.unforced = face };
+                       { Term.unforced = argument };
+                       { Term.unforced = domain_level };
+                     ];
                  Term.body =
                    applied (Term.Def id)
                      [
@@ -4429,7 +4500,7 @@ and transport_function st id names size level levels face base domain codomain
         ( Term.VLam
             ( binder "i",
               {
-                Term.env = outer @ [ argument ];
+                Term.env = outer @ [ { Term.unforced = argument } ];
                 Term.body = Term.App (codomain, extra 1 0);
               } ),
           argument )
@@ -4437,7 +4508,7 @@ and transport_function st id names size level levels face base domain codomain
         ( Term.VLam
             ( binder "i",
               {
-                Term.env = outer @ [ filler ];
+                Term.env = outer @ [ { Term.unforced = filler } ];
                 Term.body = Term.App (codomain, Term.App (extra 1 0, Term.Var 0));
               } ),
           apply st filler (Term.VDef (zero, [])) )
@@ -4567,13 +4638,15 @@ and variable_bound st live value =
       | Term.Open_levels _ -> false
       | _ -> true
     then slots bound (closure_slots closure.Term.body) closure.env
-    else List.fold_left go bound closure.env
+    else List.fold_left go_cell bound closure.env
+  and go_cell bound cell = go bound cell.Term.unforced
   and slots bound mask env =
     match (mask, env) with
     | 0, _ | _, [] -> bound
-    | -1, _ -> List.fold_left go bound env
+    | -1, _ -> List.fold_left go_cell bound env
     | _, head :: tail ->
-        let bound = if mask land 1 = 0 then bound else go bound head in
+        let bound = if mask land 1 = 0 then bound else go_cell bound head in
+
         slots bound (mask lsr 1) tail
   and spine_bound bound spine =
     List.fold_left
@@ -4750,11 +4823,12 @@ and observe_binary_call st observer producer x y =
     Term.tick st;
     let next = walk (depth - 1) result in
     match (t, args) with
-    | Term.Bind t, a :: rest -> next (a :: env) (size + 1) rest t
+    | Term.Bind t, a :: rest ->
+        next ({ Term.unforced = a } :: env) (size + 1) rest t
     | Term.Bound (Term.Var i, t), _ ->
         next (Term.lookup env i :: env) (size + 1) args t
     | Term.Split { slot; data; branches; _ }, _ -> (
-        match force st (Term.lookup env (size - 1 - slot)) with
+        match force st (read_cell env (size - 1 - slot)) with
         | Term.VCon (c, fields)
           when (Term.constructor_info st c).Term.datatype = data
                && (not (Term.global st data).Term.sealed)
@@ -4766,7 +4840,7 @@ and observe_binary_call st observer producer x y =
               when n = (Term.constructor_info st c).Term.fields
                    && n <= 8
                    && List.compare_length_with fields n = 0 ->
-                next (fields @ env) (size + n) args t
+                next (push_fields fields env) (size + n) args t
             | _ -> raise Constructor_tag.Unknown)
         | _ -> raise Constructor_tag.Unknown)
     | Term.Body (Term.App (Term.Con c, _)), []
@@ -4783,7 +4857,7 @@ and observe_binary_call st observer producer x y =
         let data, branches = observe map in
         let c =
           walk (depth - 1) data [] 0
-            [ Term.lookup env a; Term.lookup env b ]
+            [ read_cell env a; read_cell env b ]
             (Constructor_tag.root st fn)
         in
         Constructor_tag.select ~through_apply:true st data branches c 0 result
@@ -4800,7 +4874,7 @@ and observe_binary_call st observer producer x y =
         let right = eval st env r in
         let left = eval st env l in
         next [] 0
-          [ Term.lookup env a; Term.lookup env b; left; right ]
+          [ read_cell env a; read_cell env b; left; right ]
           (Constructor_tag.root st fn)
     | _ -> raise Constructor_tag.Unknown
   in
@@ -4830,8 +4904,8 @@ and case_body st body env arguments =
          && st.call_inference = Term.Unique
          && not (rewriting_active st) -> (
       match
-        observe_binary_call st observer producer (Term.lookup env 1)
-          (Term.lookup env 0)
+        observe_binary_call st observer producer (read_cell env 1)
+          (read_cell env 0)
       with
       | This v -> v
       | Null -> eval st env body)
@@ -4980,7 +5054,14 @@ and split_composition st fn data comp face sides base rest slot env projection =
       (* A recursor can take its result type and its point and line
          cases before it splits. Only follow ordinary binders to the
          first split. Their values stay fixed over the composition. *)
-      let prefix = if slot = 0 then [] else List.rev (List.tl env) in
+      let prefix =
+        if slot = 0 then []
+        else
+          List.fold_left
+            (fun values cell -> cell.Term.unforced :: values)
+            [] (List.tl env)
+      in
+
       let rec locate tree type_ args =
         Term.tick st;
         match (tree, force st type_, args) with
@@ -5474,7 +5555,10 @@ and split_index_transport st fn data slot env args =
       info.Term.constructors )
   with
   | ( Term.Primitive (Term.Kan (Term.Transport, names)),
-      proof :: y :: x :: _,
+      { Term.unforced = proof }
+      :: { Term.unforced = y }
+      :: { Term.unforced = x }
+      :: _,
       [| con |] )
     when (not
             ((Term.global st data).Term.sealed
@@ -5560,7 +5644,7 @@ and eliminate_index st root fn slot a env args branch result codomain names make
   | ( Term.Pi
         (_, Term.App (Term.Var 3, Term.Var 2), Term.App (Term.Var 4, Term.Var 2)),
       Term.Bind (Term.Body (Term.Var 0)),
-      _ :: _ :: _ :: motive :: prefix,
+      _ :: _ :: _ :: { Term.unforced = motive } :: prefix,
       arg :: rest ) -> (
       let rec target type_ = function
         | [] -> (
@@ -5571,7 +5655,7 @@ and eliminate_index st root fn slot a env args branch result codomain names make
                 | Term.VSort (Term.VUniverse l) -> This l
                 | _ -> Null)
             | _ -> Null)
-        | a :: more -> (
+        | { Term.unforced = a } :: more -> (
             Term.tick st;
             match force st type_ with
             | Term.VPi (_, _, c) -> target (instantiate st c a) more
@@ -5583,13 +5667,16 @@ and eliminate_index st root fn slot a env args branch result codomain names make
           let zero = Term.VDef (names.Term.endpoints.zero, []) in
           let const v =
             Term.VLam
-              (Term.explicit "i", { Term.env = [ v ]; Term.body = Term.Var 1 })
+              ( Term.explicit "i",
+                { Term.env = [ { Term.unforced = v } ]; Term.body = Term.Var 1 }
+              )
           in
           let line =
             Term.VLam
               ( Term.explicit "i",
                 {
-                  Term.env = [ motive; index ];
+                  Term.env =
+                    [ { Term.unforced = motive }; { Term.unforced = index } ];
                   Term.body =
                     Term.App (Term.Var 1, Term.App (Term.Var 2, Term.Var 0));
                 } )
@@ -5625,8 +5712,12 @@ and eliminate_index st root fn slot a env args branch result codomain names make
       if not path then Null
       else
         let start =
-          apply_global st fn (List.rev_append prefix [ x; x; base ])
+          apply_global st fn
+            (List.fold_left
+               (fun values cell -> cell.Term.unforced :: values)
+               [ x; x; base ] prefix)
         in
+
         let i =
           Term.VRigid (max (rigid_bound st start) (rigid_bound st x), [])
         in
@@ -5642,18 +5733,22 @@ and run st id tree env size arguments all =
       match arguments with
       | argument :: remaining ->
           let #(tree, env, size, surplus) =
-            bind_call rest (argument :: env) (size + 1) remaining
+            bind_call rest
+              ({ Term.unforced = argument } :: env)
+              (size + 1) remaining
           in
           run st id tree env size surplus all
       | [] -> stuck_run st id all (Term.VDef (id, Term.spine_of all)))
   | Term.Bound (term, rest) ->
-      run st id rest (eval st env term :: env) (size + 1) arguments all
+      run st id rest
+        ({ Term.unforced = eval st env term } :: env)
+        (size + 1) arguments all
   | Term.Unreachable | Term.Copattern _ ->
       stuck_run st id all (Term.VBlocked (id, Term.spine_of all, Term.rigid))
   | Term.Split_literal { slot; cases; fallback } ->
       run_literal st id slot cases fallback env size arguments all
   | Term.Split { slot; data; branches; _ } -> (
-      let input = Term.lookup env (size - 1 - slot) in
+      let input = read_cell env (size - 1 - slot) in
       let scrutinee = force st input in
       (* The stuck call keeps its original arguments. Remember one input
          that forced through a solution to another flexible head, before
@@ -5700,7 +5795,7 @@ and run st id tree env size arguments all =
             (* Bind the newest value before charging the body. A nullary
                branch takes it from the environment surrounding the split. *)
             let value =
-              match fields with field :: _ -> field | [] -> Term.lookup env 0
+              match fields with field :: _ -> field | [] -> read_cell env 0
             in
             Term.tick st;
             let result =
@@ -5719,12 +5814,19 @@ and run st id tree env size arguments all =
                           Term.VLit (Term.Nat (m - pairs));
                           Term.VLit (Term.Nat (n - pairs));
                         ]
-                  | _ -> leaf_eval st id (value :: (fields @ env)) body)
-              | _ -> leaf_eval st id (value :: (fields @ env)) body
+                  | _ ->
+                      leaf_eval st id
+                        ({ Term.unforced = value } :: push_fields fields env)
+                        body)
+              | _ ->
+                  leaf_eval st id
+                    ({ Term.unforced = value } :: push_fields fields env)
+                    body
             in
             apply_all st result arguments
         | Some (count, subtree) ->
-            run st id subtree (fields @ env) (size + count) arguments all
+            run st id subtree (push_fields fields env) (size + count) arguments
+              all
         | None ->
             stuck_run st id all
               (Term.VBlocked (id, Term.spine_of all, Term.rigid))
@@ -5855,7 +5957,7 @@ and leaf_eval st id env body =
 
 and[@inline never] run_literal st id slot cases fallback env size arguments all
     =
-  match force st (Term.lookup env (size - 1 - slot)) with
+  match force st (read_cell env (size - 1 - slot)) with
   | Term.VLit literal ->
       let branch =
         literal_branch st cases fallback literal 0 (Iarray.length cases)
@@ -5899,20 +6001,24 @@ and apply_body st env body argument rest =
           match leaf with
           | Term.Var 0 -> last
           | Term.Var i when i = distance -> argument
-          | Term.Var i when i > distance -> Term.lookup env (i - distance - 1)
+          | Term.Var i when i > distance -> read_cell env (i - distance - 1)
           | Term.Var i when i > 0 -> Term.lookup rest (distance - i - 1)
-          | leaf -> eval st (bind_prefix (argument :: env) rest tail) leaf
+          | leaf ->
+              eval st
+                (bind_prefix ({ Term.unforced = argument } :: env) rest tail)
+                leaf
         in
         #(value, tail)
     | _ ->
         let value =
           match body with
           | Term.Var 0 -> argument
-          | Term.Var index -> Term.lookup env (index - 1)
-          | body -> eval st (argument :: env) body
+          | Term.Var index -> read_cell env (index - 1)
+          | body -> eval st ({ Term.unforced = argument } :: env) body
         in
         #(value, rest)
   in
+
   st.Term.depth <- st.depth - 1;
   apply_all st value surplus
 
@@ -6001,7 +6107,8 @@ and apply_with_operand st fn argument operand =
   | Some capture -> (
       match force st fn with
       | Term.VLam (_, closure) ->
-          let env = argument :: closure.Term.env in
+          let env = { Term.unforced = argument } :: closure.Term.env in
+
           remember_operand st capture (Term.Bound_operand env) operand;
           Term.enter st;
           let value = eval st env closure.body in
@@ -6306,7 +6413,7 @@ and project_composition st id spine head parameters face sides base field
                 Term.VLam
                   ( Term.explicit "i",
                     {
-                      Term.env = [ sides ];
+                      Term.env = [ { Term.unforced = sides } ];
                       Term.body =
                         Term.Lam
                           ( { (Term.explicit "o") with Term.irrelevant = true },
@@ -6380,7 +6487,9 @@ and open_record_line st family =
 and transport_second st id (names : Term.kan_names) size face la a lb b first
     second =
   Term.charge st size;
-  let env = List.init size (fun i -> Term.VRigid (size - 1 - i, [])) in
+  let env =
+    List.init size (fun i -> { Term.unforced = Term.VRigid (size - 1 - i, []) })
+  in
   let line value =
     Term.VLam
       ( Term.explicit "i",
@@ -6408,7 +6517,13 @@ and transport_second st id (names : Term.kan_names) size face la a lb b first
     Term.VLam
       ( Term.explicit "i",
         {
-          Term.env = [ line la; line a; line b; first ];
+          Term.env =
+            [
+              { Term.unforced = line la };
+              { Term.unforced = line a };
+              { Term.unforced = line b };
+              { Term.unforced = first };
+            ];
           Term.body = Term.App (Term.App (Term.Var 3, Term.Var 0), filler);
         } )
   in
@@ -6450,7 +6565,11 @@ and project_transport st ~defer id spine family face base field projection =
         with
         | Term.VSort (Term.VUniverse lb) ->
             Term.charge st (List.length args);
-            let la = eval st (List.rev args) level in
+            let la =
+              eval st
+                (List.rev_map (fun value -> { Term.unforced = value }) args)
+                level
+            in
             transport_second st id names size face la a lb arg
               (project st base 0 fst)
               (project st base field projection)
@@ -6547,13 +6666,14 @@ and project_transport st ~defer id spine family face base field projection =
           | Term.Function_field { level; domain } ->
               Term.charge st info.parameters;
               let env =
-                Term.VDef (Term.erased, [])
+                { Term.unforced = Term.VDef (Term.erased, []) }
                 :: List.map
                      (function
-                       | Term.EApp { Term.unforced = arg } -> arg
+                       | Term.EApp arg -> arg
                        | _ -> raise (Term.Internal "record argument"))
                      parameters
               in
+
               let level, domain = (eval st env level, eval st env domain) in
               if
                 parent <> None
@@ -7390,14 +7510,15 @@ let apply_tactic st env source hole =
           | Some body ->
               let cells =
                 List.map
-                  (function
-                    | Term.EApp { Term.unforced = x } -> x
-                    | Term.EProj _ -> assert false)
+                  (function Term.EApp x -> x | Term.EProj _ -> assert false)
                   spine
               in
               remember source cells;
               Term.enter st;
-              let result = case_body st body (hole :: cells) [] in
+              let result =
+                case_body st body ({ Term.unforced = hole } :: cells) []
+              in
+
               st.depth <- st.depth - 1;
               result)
       | _ -> ordinary ())

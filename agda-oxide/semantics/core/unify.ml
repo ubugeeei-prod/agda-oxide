@@ -45,7 +45,10 @@ let rec application_head = function
   | head -> head
 
 let read_solution st size term =
-  let env = List.init size (fun index -> Term.VRigid (size - 1 - index, [])) in
+  let env =
+    List.init size (fun index ->
+        { Term.unforced = Term.VRigid (size - 1 - index, []) })
+  in
   Eval.quote st size (Eval.eval st env term)
 
 (* [term] under [size] variables, with each solved metavariable replaced by
@@ -689,7 +692,7 @@ let clause_head st slots body =
         List.mapi
           (fun index _ ->
             Term.tick st;
-            Term.VRigid (index, []))
+            { Term.unforced = Term.VRigid (index, []) })
           slots
       in
       match Eval.force st (Eval.eval st env body) with
@@ -1052,17 +1055,23 @@ let face_environment names level map =
       map;
     List.init level (fun index ->
         let variable = level - 1 - index in
-        match Bytes.get slots variable with
-        | '\002' -> Term.VDef (names.Term.one, [])
-        | '\001' -> Term.VDef (names.zero, [])
-        | _ -> Term.VRigid (variable, [])))
+        {
+          Term.unforced =
+            (match Bytes.get slots variable with
+            | '\002' -> Term.VDef (names.Term.one, [])
+            | '\001' -> Term.VDef (names.zero, [])
+            | _ -> Term.VRigid (variable, []));
+        }))
   else
     List.init level (fun index ->
         let variable = level - 1 - index in
-        match List.assoc_opt variable map with
-        | Some true -> Term.VDef (names.one, [])
-        | Some false -> Term.VDef (names.zero, [])
-        | None -> Term.VRigid (variable, []))
+        {
+          Term.unforced =
+            (match List.assoc_opt variable map with
+            | Some true -> Term.VDef (names.one, [])
+            | Some false -> Term.VDef (names.zero, [])
+            | None -> Term.VRigid (variable, []));
+        })
 
 (* A saturated path application or partial union can select its result
    before readback when the map directly fixes its deciding variable.
@@ -1192,11 +1201,11 @@ let restrict_face_operand st ~nested names level map value =
       and node depth v =
         match v with
         | Term.VLam (b, c) ->
-            let env = values depth c.Term.env in
+            let env = cells depth c.Term.env in
             if env == c.env then v else Term.VLam (b, { c with Term.env })
         | Term.VPi (b, a, c) ->
             let dom = visit depth a in
-            let env = values depth c.Term.env in
+            let env = cells depth c.Term.env in
             if dom == a && env == c.env then v
             else Term.VPi (b, dom, { c with Term.env })
         | Term.VCon (i, xs) ->
@@ -1245,6 +1254,19 @@ let restrict_face_operand st ~nested names level map value =
             in
             let ys = values ~direct (depth - 1) xs in
             if y == x && ys == xs then all else y :: ys
+      and cells ?(direct = false) depth = function
+        | [] -> []
+        | ({ Term.unforced = x } as cell) :: xs as all ->
+            let y =
+              match x with
+              | Term.VRigid (i, []) when direct && i = variable ->
+                  step ();
+                  endpoint
+              | _ -> visit depth x
+            in
+            let ys = cells ~direct (depth - 1) xs in
+            if y == x && ys == xs then all
+            else (if y == x then cell else { Term.unforced = y }) :: ys
       and spine depth = function
         | [] -> []
         | e :: xs as all ->
@@ -1265,7 +1287,7 @@ let restrict_face_operand st ~nested names level map value =
       try
         match value with
         | Term.VLam (b, c) ->
-            let env = values ~direct:true depth c.Term.env in
+            let env = cells ~direct:true depth c.Term.env in
             Some
               (if env == c.env then value else Term.VLam (b, { c with Term.env }))
         | _ -> Some (visit depth value)
@@ -1282,7 +1304,7 @@ let projected_face st names level map value =
       Term.VLam
         ( binder,
           {
-            Term.env = (Term.VDef (id, _) as system) :: _;
+            Term.env = { Term.unforced = Term.VDef (id, _) as system } :: _;
             body =
               Term.Proj
                 ( Term.App (Term.Var 1, Term.App (Term.Def proof, Term.Var 0)),
@@ -1302,7 +1324,9 @@ let projected_face st names level map value =
           else
             let call = Term.App (Term.Var 1, Term.Def Term.erased) in
             let body = Term.Proj (call, field, projection) in
-            This (Term.VLam (binder, { Term.env = [ branch ]; body }))
+            This
+              (Term.VLam
+                 (binder, { Term.env = [ { Term.unforced = branch } ]; body }))
       | _ -> Null)
   | _ -> Null
 
@@ -1372,9 +1396,9 @@ let rec face_slots variable term index uncertain = function
       if uncertain = 0 || Eval.term_slots 2 term land uncertain = 0 then index
       else 0
   | _ when index >= 48 || index >= Sys.int_size - 1 -> 0
-  | Term.VRigid (i, []) :: tail when i <> variable ->
+  | { Term.unforced = Term.VRigid (i, []) } :: tail when i <> variable ->
       face_slots variable term (index + 1) uncertain tail
-  | Term.VDef (_, []) :: tail ->
+  | { Term.unforced = Term.VDef (_, []) } :: tail ->
       face_slots variable term (index + 1) uncertain tail
   | _ :: tail ->
       face_slots variable term (index + 1) (uncertain lor (1 lsl index)) tail
@@ -1385,7 +1409,7 @@ let glue_field st names level map value =
       Term.VLam
         ( _,
           {
-            Term.env = Term.VRigid (k, []) :: tail;
+            Term.env = { Term.unforced = Term.VRigid (k, []) } :: tail;
             body =
               Term.Proj
                 ( Term.App
@@ -1412,8 +1436,13 @@ let glue_field st names level map value =
             in
             let evidence = Term.VDef (Term.erased, []) in
             (* The branch proof and the outer proof precede the captures. *)
-            This (Eval.eval st (evidence :: evidence :: endpoint :: tail) term))
-      )
+            This
+              (Eval.eval st
+                 ({ Term.unforced = evidence }
+                 :: { Term.unforced = evidence }
+                 :: { Term.unforced = endpoint }
+                 :: tail)
+                 term)))
   | _ -> Null
 
 (* Share the full readback across sibling maps, still evaluating it
@@ -1480,7 +1509,9 @@ let compare_faces st names level maps left right (compare @ local) =
 let same_transport_line st level ~nested (l : Term.closure) (r : Term.closure) =
   let rec env l r =
     match (l, r) with
-    | Term.VRigid (x, []) :: xs, Term.VRigid (y, []) :: ys when x = y ->
+    | ( { Term.unforced = Term.VRigid (x, []) } :: xs,
+        { Term.unforced = Term.VRigid (y, []) } :: ys )
+      when x = y ->
         Term.tick st;
         env xs ys
     | [], [] -> true
@@ -1709,6 +1740,13 @@ let matching_captures st budget (left : Term.closure) (right : Term.closure) =
     match (xs, ys) with
     | x :: xs, y :: ys -> step () && same depth x y && values depth xs ys
     | _ -> false
+  and cells depth xs ys =
+    xs == ys
+    ||
+    match (xs, ys) with
+    | { Term.unforced = x } :: xs, { Term.unforced = y } :: ys ->
+        step () && same depth x y && cells depth xs ys
+    | _ -> false
   and spine depth xs ys =
     xs == ys
     ||
@@ -1720,8 +1758,9 @@ let matching_captures st budget (left : Term.closure) (right : Term.closure) =
         i = k && j = l && step () && spine depth xs ys
     | _ -> false
   and closure depth (c : Term.closure) d =
-    c.Term.body == d.Term.body && values depth c.env d.env
+    c.Term.body == d.Term.body && cells depth c.env d.env
   in
+
   closure (min 256 (st.max_depth - st.depth)) left right
 
 let same_captures st left right =
@@ -2094,7 +2133,10 @@ let projected_receiver st i p j q = function
 let same_rigid_capture xs x ys y =
   x > 0 && y > 0 && x <= 32 && y <= 32
   &&
-  match (Term.lookup xs (x - 1), Term.lookup ys (y - 1)) with
+  match
+    ( (Term.lookup xs (x - 1)).Term.unforced,
+      (Term.lookup ys (y - 1)).Term.unforced )
+  with
   | Term.VRigid (i, []), Term.VRigid (j, []) -> i = j
   | _ -> false
 
@@ -3052,7 +3094,9 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
     | _ -> raise Term.Mismatch
   in
   let constant v =
-    Term.VLam (Term.explicit "i", { Term.env = [ v ]; Term.body = Term.Var 1 })
+    Term.VLam
+      ( Term.explicit "i",
+        { Term.env = [ { Term.unforced = v } ]; Term.body = Term.Var 1 } )
   in
   let map = Term.VDef (fn, prefix) in
   let mapped = map_sides st map sides in
@@ -3314,7 +3358,10 @@ and compare_glue_transport st (mode @ local) level names transport composition
   in
   let outer, inner = hcomp image in
   let system, start = hcomp inner in
-  let env = List.init level (fun i -> Term.VRigid (level - i - 1, [])) in
+  let env =
+    List.init level (fun i ->
+        { Term.unforced = Term.VRigid (level - i - 1, []) })
+  in
   let forward r value =
     let line body =
       let family =
@@ -3325,7 +3372,7 @@ and compare_glue_transport st (mode @ local) level names transport composition
       Term.VLam
         ( Term.explicit "j",
           {
-            Term.env = [ family; r ];
+            Term.env = [ { Term.unforced = family }; { Term.unforced = r } ];
             Term.body =
               Term.App
                 ( Term.Var 1,
@@ -3507,9 +3554,13 @@ and assign_path st level blocked rhs =
                     let env =
                       List.init level (fun i ->
                           Term.tick st;
-                          if i = 0 then reversed
-                          else Term.VRigid (level - 1 - i, []))
+                          {
+                            Term.unforced =
+                              (if i = 0 then reversed
+                               else Term.VRigid (level - 1 - i, []));
+                          })
                     in
+
                     let candidate =
                       Eval.eval st env (Eval.quote st level rhs)
                     in
@@ -3768,8 +3819,10 @@ and recover_function_line st level pending left right =
     | _ -> ()
   in
   match (left, right) with
-  | [ (Term.VBlocked _ as flex) ], [ (Term.VDef _ as named) ]
-  | [ (Term.VDef _ as named) ], [ (Term.VBlocked _ as flex) ] ->
+  | ( [ { Term.unforced = Term.VBlocked _ as flex } ],
+      [ { Term.unforced = Term.VDef _ as named } ] )
+  | ( [ { Term.unforced = Term.VDef _ as named } ],
+      [ { Term.unforced = Term.VBlocked _ as flex } ] ) ->
       recover flex named
   | _ -> ()
 
@@ -4255,10 +4308,12 @@ and invert_clause st level id spine blocker arguments clause other =
         Term.VCon (constructor, List.rev_map (build scope) patterns)
     | Dot (term, bounds) -> Eval.eval st (List.map (bound scope) bounds) term
   and bound scope = function
-    | Pattern pattern -> build scope pattern
-    | Let (term, bounds) -> Eval.eval st (List.map (bound scope) bounds) term
-    | Unused -> Term.VLit (Term.Nat 0)
+    | Pattern pattern -> { Term.unforced = build scope pattern }
+    | Let (term, bounds) ->
+        { Term.unforced = Eval.eval st (List.map (bound scope) bounds) term }
+    | Unused -> { Term.unforced = Term.VLit (Term.Nat 0) }
   in
+
   let compare ~dots position pattern =
     let argument = List.nth arguments position in
     match pattern with
@@ -6925,9 +6980,12 @@ let[@zero_alloc strict] rec outer_level_atoms level (atoms @ local) =
 
 let eval_strengthened st level term =
   let rec environment count =
-    if count < 0 then [] else Term.VRigid (count, []) :: environment (count - 1)
+    if count < 0 then []
+    else { Term.unforced = Term.VRigid (count, []) } :: environment (count - 1)
   in
-  Eval.eval st (Term.zero_level :: environment (level - 1)) term
+  Eval.eval st
+    ({ Term.unforced = Term.zero_level } :: environment (level - 1))
+    term
 
 let strengthen_level st level value =
   eval_strengthened st level (Eval.quote st (level + 1) value)

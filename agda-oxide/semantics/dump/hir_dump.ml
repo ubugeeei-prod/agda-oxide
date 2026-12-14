@@ -335,7 +335,9 @@ and closure out depth (body : Core.closure) =
   enclosed out "⟨" "⟩" (fun () ->
       term out (depth + 1) Arrow body.body;
       enclosed out " | [" "]" (fun () ->
-          separated out (value out (depth + 1)) body.env))
+          separated out
+            (fun cell -> value out (depth + 1) cell.Core.unforced)
+            body.env))
 
 and eliminations out depth (spine : Core.spine) =
   match spine with

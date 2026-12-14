@@ -111,7 +111,8 @@ let rec instantiate_metas e depth term =
       match Core.spine_view [] term with
       | Core.Meta meta, _ when Core.meta_solved e.Session.core meta ->
           let env =
-            List.init depth (fun index -> Core.VRigid (depth - 1 - index, []))
+            List.init depth (fun index ->
+                { Core.unforced = Core.VRigid (depth - 1 - index, []) })
           in
           Core.quote e.core depth (Core.eval e.core env term)
       | _ -> (

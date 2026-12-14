@@ -54,7 +54,7 @@ type run = {
   kit : Quotation.kit;
   (* The holes that this run gave the computation, by metavariable: their
      term, their type, and the environment they belong to. *)
-  holes : (Core.term * Core.value * Core.value list) Session.Generated.t ref;
+  holes : (Core.term * Core.value * Core.operand list) Session.Generated.t ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
@@ -219,7 +219,7 @@ let variable r (ctx : Session.ctx) index =
   (* Among the first [limit] positions of [ctx]: [Left] the position of
      the variable numbered [remaining], or [Right] how many are numbered. *)
   let rec find limit remaining position count = function
-    | value :: rest when position < limit -> (
+    | { Core.unforced = value } :: rest when position < limit -> (
         match value with
         | Core.VRigid (slot, [])
           when slot = ctx.Context.level - 1 - position
@@ -369,8 +369,11 @@ let rec unreflect ?(infer = false) r ctx value expected =
             let env =
               List.init level (fun index ->
                   let target = ctx.level - 1 - index in
-                  if target >= 0 then Core.VRigid (target, [])
-                  else Core.VDef (Core.erased, []))
+                  {
+                    Core.unforced =
+                      (if target >= 0 then Core.VRigid (target, [])
+                       else Core.VDef (Core.erased, []));
+                  })
             in
             Core.eval e.core env term
           in
@@ -1567,9 +1570,11 @@ and mentions_stand_in r value =
             | Core.EProj _ -> false)
           spine
     | Core.VCon (_, fields) -> List.exists go fields
-    | Core.VLam (_, closure) -> List.exists go closure.Core.env
+    | Core.VLam (_, closure) ->
+        List.exists (fun cell -> go cell.Core.unforced) closure.Core.env
     | Core.VPi (_, domain, closure) ->
-        go domain || List.exists go closure.Core.env
+        go domain
+        || List.exists (fun cell -> go cell.Core.unforced) closure.Core.env
     | Core.VSort _ | Core.VLit _ | Core.VLevel _ -> false
   in
   go value
@@ -1604,7 +1609,7 @@ and context r ctx =
     match (binders, telescope, env) with
     | ( (binder : Core.binder) :: binders,
         (type_ : Core.term Lazy.t) :: telescope,
-        value :: env ) -> (
+        { Core.unforced = value } :: env ) -> (
         Core.tick e.core;
         let rest () = entries (slot - 1) binders telescope env in
         match value with

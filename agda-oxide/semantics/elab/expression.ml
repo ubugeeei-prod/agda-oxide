@@ -446,12 +446,14 @@ let rigid_substitution ctx env =
      binders once. A reordered environment takes the ordinary path. *)
   let rec collect level values binders bound acc = function
     | [] -> Some (List.rev acc)
-    | Core.VRigid (slot, []) :: rest as pending when slot >= 0 && slot <= level
-      -> (
+    | { Core.unforced = Core.VRigid (slot, []) } :: rest as pending
+      when slot >= 0 && slot <= level -> (
         match (values, binders, bound) with
         | _ :: vs, _ :: bs, _ :: flags when slot < level ->
             collect (level - 1) vs bs flags acc pending
-        | Core.VRigid (i, []) :: vs, (binder : Core.binder) :: bs, true :: flags
+        | ( { Core.unforced = Core.VRigid (i, []) } :: vs,
+            (binder : Core.binder) :: bs,
+            true :: flags )
           when i = slot && not (binder.Core.irrelevant || binder.erased) ->
             collect (level - 1) vs bs flags
               (Core.var (ctx.Context.level - 1 - slot) :: acc)
@@ -543,7 +545,12 @@ let inverse_section e ctx ty =
                 if i = 4 then
                   let expected =
                     Core.eval e.core
-                      [ v 3; v 2; v 1; v 0 ]
+                      [
+                        { Core.unforced = v 3 };
+                        { Core.unforced = v 2 };
+                        { Core.unforced = v 1 };
+                        { Core.unforced = v 0 };
+                      ]
                       (Core.App
                          ( Core.App
                              ( Core.App
@@ -629,7 +636,7 @@ let same_middle_levels e ctx env prefix levels =
         | Core.App (fn, argument) ->
             let actual =
               Core.eval e.Session.core
-                (Core.VRigid (ctx.Context.level, []) :: env)
+                ({ Core.unforced = Core.VRigid (ctx.Context.level, []) } :: env)
                 argument
             in
             Core.convertible e.core (ctx.level + 1) actual level
@@ -679,7 +686,7 @@ let proof_middle e relation width ty ((_, value, _) as middle) =
          && i > 0 && i <= 32
          && prefix (2 * width) rel -> (
       match List.nth_opt env (i - 1) with
-      | Some x when x == value -> Some (middle, env, rel)
+      | Some x when x.Core.unforced == value -> Some (middle, env, rel)
       | _ -> None)
   | _ -> None
 
@@ -1128,7 +1135,9 @@ and path_boundary e ctx token family body x y =
         | None -> Session.fail e token ("a path needs the " ^ name ^ " builtin")
       in
       let actual =
-        Core.eval e.Session.core (endpoint :: ctx.Context.env) body
+        Core.eval e.Session.core
+          ({ Core.unforced = endpoint } :: ctx.Context.env)
+          body
       in
       Core.set_origin e.core token;
       try Core.equate e.core ctx.level actual expected
@@ -1276,7 +1285,7 @@ and endpoint names positive =
 and refine_face e (ctx : Session.ctx) slot value =
   let rec earliest lower level = function
     | [] -> lower
-    | item :: rest ->
+    | { Core.unforced = item } :: rest ->
         Core.tick e.Session.core;
         let lower =
           match item with
@@ -1480,7 +1489,7 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
            alias. Restrict the original rigid coordinate, so every
            occurrence of it sees the same endpoint. *)
           let coordinate =
-            match List.nth ctx.env index with
+            match (List.nth ctx.env index).Core.unforced with
             | Core.VRigid (level, [])
               when level >= 0 && level < slot
                    && Context.slot_bound ctx level
@@ -1597,7 +1606,8 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
                 let shared = restrict both in
                 let at term =
                   Core.eval core
-                    (Core.VDef (Core.erased, []) :: shared.Context.env)
+                    ({ Core.unforced = Core.VDef (Core.erased, []) }
+                    :: shared.Context.env)
                     term
                 in
                 let left = at term and right = at other in
@@ -3377,7 +3387,7 @@ and prepare_equivalence e ctx term type_ arguments =
             let term, type_, witness =
               match
                 supply_carriers e ctx term type_ raw
-                  (value :: closure.Core.env)
+                  ({ Core.unforced = value } :: closure.Core.env)
                   eq
                   (Session.builtin e "EQUIVFUN" <> Some id)
                   [ l; r; a; b ]

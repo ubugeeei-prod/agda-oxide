@@ -1034,7 +1034,8 @@ let check_boundary e head
         let advance binder domain target =
           face
             (Session.bind e ctx "" binder domain)
-            (fresh :: env) target
+            ({ Core.unforced = fresh } :: env)
+            target
             (Core.apply e.core expected fresh)
             (remaining - 1)
         in
@@ -1052,7 +1053,8 @@ let check_boundary e head
                   (Core.apply e.core family fresh))
     in
     let ctx, env, result, expected =
-      face ctx (point :: ctx.Context.env)
+      face ctx
+        ({ Core.unforced = point } :: ctx.Context.env)
         (Core.apply e.core family point)
         expected later
     in

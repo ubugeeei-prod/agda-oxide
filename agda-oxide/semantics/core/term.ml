@@ -209,7 +209,7 @@ and vsort =
 
 and spine = elim list
 and elim = EApp of operand | EProj of int * int
-and closure = { env : value list; body : term }
+and closure = { env : operand list; body : term }
 
 (* The argument of an application elimination. Today it always holds a
    value. Every read is spelled [unforced], so a later representation that
@@ -769,7 +769,9 @@ exception Internal of string
 (* Operand syntax kept while running a metaprogram. A computation's value
    identifies the application that built it. A continuation's environment
    cell identifies the particular binding that received an operand. *)
-type operand_key = Application_operand of value | Bound_operand of value list
+type operand_key =
+  | Application_operand of value
+  | Bound_operand of operand list
 
 type operand_capture = {
   quotation : int;
@@ -1650,7 +1652,7 @@ let codomain_needs_argument ?uses st (closure : closure) =
   in
   match closure.body with
   | App (Var i, Var 0) when i > 0 && i <= 32 && st.operand_capture = None -> (
-      match lookup closure.env (i - 1) with
+      match (lookup closure.env (i - 1)).unforced with
       | VFlex (id, spine) -> (
           match st.metas.(id).solution with
           | Some (VLam (_, family)) -> not (ignores_last 32 family.body spine)

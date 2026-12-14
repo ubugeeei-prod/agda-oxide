@@ -1758,7 +1758,8 @@ let check_application ~check ~apply e ctx token term type_
            &&
            let path =
              Core.eval e.core
-               (Core.VRigid (ctx.level, []) :: closure.Core.env)
+               ({ Core.unforced = Core.VRigid (ctx.level, []) }
+               :: closure.Core.env)
                input
            in
            match Session.path_type e path with
@@ -1774,7 +1775,9 @@ let check_application ~check ~apply e ctx token term type_
            [p i] is interval application. Its domain is independent of
            the family. Check it first, but apply in source order. *)
         let input =
-          Core.eval e.core (Core.VDef (Core.erased, []) :: closure.env) input
+          Core.eval e.core
+            ({ Core.unforced = Core.VDef (Core.erased, []) } :: closure.env)
+            input
         in
         let path = check e ctx proof input in
         (* Inferring the path through a square can leave equations waiting

@@ -193,7 +193,9 @@ let arity e id =
     Core.tick core;
     match term with
     | Core.Pi (_, _, body) ->
-        syntactic (level + 1) (Core.VRigid (level, []) :: env) body
+        syntactic (level + 1)
+          ({ Core.unforced = Core.VRigid (level, []) } :: env)
+          body
     | _ -> semantic level (Core.eval core env term)
   in
   syntactic 0 [] (Core.global core id).Core.type_
@@ -399,7 +401,7 @@ and scan e g owner ctx size at term =
             let env =
               List.init size (fun i ->
                   Core.tick e.core;
-                  Core.VRigid (size - i - 1, []))
+                  { Core.unforced = Core.VRigid (size - i - 1, []) })
             in
             let fn = Core.eval e.core env term in
             let body = Core.apply e.core fn (Core.VRigid (size, [])) in
@@ -635,7 +637,10 @@ and scan_datatype e g id (info : Core.datatype) written =
           (* A function-valued line introduces a field after its interval.
              Open even a named family before checking this field, just as
              the constructor target check does. *)
-          let env = List.init size (fun i -> Core.VRigid (size - i - 1, [])) in
+          let env =
+            List.init size (fun i ->
+                { Core.unforced = Core.VRigid (size - i - 1, []) })
+          in
           let carrier =
             Core.apply e.core
               (Core.eval e.core env family)

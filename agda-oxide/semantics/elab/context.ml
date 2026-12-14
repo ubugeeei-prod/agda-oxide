@@ -1,6 +1,6 @@
 type t = {
   level : int;
-  env : Core.value list;
+  env : Core.operand list;
   types : Core.value list;
   names : string list;
   name_indices : int Scope.Names.t list;
@@ -74,7 +74,7 @@ let bind ?(accessible = true) ?(quote = Core.quote) core ctx name binder type_ =
   let binder = context_binder binder in
   {
     level = ctx.level + 1;
-    env = Core.VRigid (ctx.level, []) :: ctx.env;
+    env = { Core.unforced = Core.VRigid (ctx.level, []) } :: ctx.env;
     types = type_ :: ctx.types;
     names = name :: ctx.names;
     name_indices = push_name ctx.level name ctx.names ctx.name_indices;
@@ -88,7 +88,7 @@ let define core ctx name binder type_ value =
   let binder = context_binder binder in
   {
     level = ctx.level + 1;
-    env = value :: ctx.env;
+    env = { Core.unforced = value } :: ctx.env;
     types = type_ :: ctx.types;
     names = name :: ctx.names;
     name_indices = push_name ctx.level name ctx.names ctx.name_indices;
@@ -120,7 +120,8 @@ let display ctx =
   in
   let rec assign level binders env =
     match (binders, env) with
-    | (binder : Core.binder) :: binders, value :: env when level >= 0 ->
+    | (binder : Core.binder) :: binders, { Core.unforced = value } :: env
+      when level >= 0 ->
         assign (level - 1) binders env;
         shown.(level) <-
           (match value with
@@ -143,7 +144,10 @@ let display ctx =
 
 let show core ctx value = Core.print core (display ctx) (quote core ctx value)
 let show_term core ctx term = Core.print core (display ctx) term
-let slot_value ctx slot = List.nth ctx.env (ctx.level - 1 - slot)
+
+let slot_value ctx slot =
+  (List.nth ctx.env (ctx.level - 1 - slot)).Core.unforced
+
 let slot_type ctx slot = List.nth ctx.types (ctx.level - 1 - slot)
 let slot_binder ctx slot = List.nth ctx.binders (ctx.level - 1 - slot)
 let slot_bound ctx slot = List.nth ctx.bound (ctx.level - 1 - slot)
@@ -154,7 +158,7 @@ let meta_term ?(fresh = false) ctx id =
   let rec go index bound env =
     match (bound, env) with
     | [], [] -> Core.Meta id
-    | accessible :: rest, value :: values ->
+    | accessible :: rest, { Core.unforced = value } :: values ->
         let fn = go (index + 1) rest values in
         if not accessible then fn
         else
@@ -253,7 +257,11 @@ let refresh core ctx value =
    projections it did not determine. *)
 let refine core ctx ?(keep_bound = false) ~flexible slot value =
   let index = ctx.level - 1 - slot in
-  let env = List.mapi (fun i v -> if i = index then value else v) ctx.env in
+  let env =
+    List.mapi
+      (fun i v -> if i = index then { Core.unforced = value } else v)
+      ctx.env
+  in
   let bound =
     if keep_bound then ctx.bound
     else List.mapi (fun i b -> if i = index then false else b) ctx.bound
@@ -272,7 +280,17 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
   let keep = if keep_bound then index else -1 in
   {
     ctx with
-    env = renew_recent Core.quote keep env;
+    env =
+      List.mapi
+        (fun i cell ->
+          if i < recent && i <> keep then
+            {
+              Core.unforced =
+                Core.eval core env
+                  (Core.quote core ctx.level cell.Core.unforced);
+            }
+          else cell)
+        env;
     types = renew_recent Core.quote_signature (-1) ctx.types;
     bound;
   }

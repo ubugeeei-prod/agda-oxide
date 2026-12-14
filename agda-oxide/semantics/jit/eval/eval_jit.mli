@@ -22,7 +22,7 @@ val prepare :
     descending de Bruijn order. Only a closed solution with exactly this many
     available binders and a supported application can match. *)
 
-val interpret : t -> Term.t -> Term.value list -> Term.value or_null
+val interpret : t -> Term.t -> Term.operand list -> Term.value or_null
 (** A miss leaves the state unchanged. A hit has the resource behavior of
     [Eval.eval_meta_slice] with an empty tail, including exhaustion. *)
 
@@ -48,7 +48,8 @@ val rule : t -> Rules.rule
 type input = private Variable of int | Evaluate of int
 
 module Batch : sig
-  type code = Term.t -> Term.value list -> int -> Term.term iarray -> Term.value
+  type code =
+    Term.t -> Term.operand list -> int -> Term.term iarray -> Term.value
 
   val emit : t iarray -> string option
   (** Emit an OxCaml expression of type [code iarray] in input order. Each
@@ -70,7 +71,7 @@ module Batch : sig
       to the input plan at index [Iarray.get sites j]. Install at the original
       sites only. Unselected sites retain ordinary evaluation. *)
 
-  val run : t -> code -> Term.t -> Term.value list -> Term.value or_null
+  val run : t -> code -> Term.t -> Term.operand list -> Term.value or_null
   (** Pair a plan with code at the same index of its own compiled batch. Check
       this plan immediately before passing its head and operands to the shared
       function. A miss requests ordinary evaluation. *)

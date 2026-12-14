@@ -1,5 +1,6 @@
 let describe, require, equal_int = Test.(describe, require, equal_int)
 let raises, fail, assert_eq = Test.(raises, fail, assert_eq)
+let cells values = List.map (fun value -> { Term.unforced = value }) values
 
 let () =
   describe "eval" @@ fun it ->
@@ -376,13 +377,14 @@ let () =
         let id = Term.fresh_meta st in
         let env = List.init 7 (fun i -> Term.VRigid (i, [])) in
         let captured = [ Term.VLit (Term.Nat 11); Term.VLit (Term.Nat 13) ] in
+        let env_cells = cells env and captured_cells = cells captured in
         let binder = Term.explicit "_" in
         let call =
           Term.App
             ( Term.App (Term.App (Term.Meta id, Term.Var 4), Term.Var 3),
               Term.Var 2 )
         in
-        let run () = Eval.eval st env call in
+        let run () = Eval.eval st env_cells call in
         let neutral = run () in
         let supplied = List.map (List.nth env) [ 2; 3; 4 ] in
         assert_eq
@@ -393,7 +395,7 @@ let () =
         let solve body =
           st.Term.metas.(id).Term.solution <-
             Some
-              (Eval.eval st captured
+              (Eval.eval st captured_cells
                  (Term.Lam (binder, Term.Lam (binder, Term.Lam (binder, body)))))
         in
         List.iteri
@@ -407,12 +409,12 @@ let () =
         solve (Term.Lam (binder, Term.Var 3));
         (match run () with
         | Term.VLam (_, closure) ->
-            assert_eq ~expected:(supplied @ captured) closure.Term.env;
+            assert_eq ~expected:(cells (supplied @ captured)) closure.Term.env;
             require
-              (Eval.drop_variables closure.env 3 == captured)
+              (Eval.drop_variables closure.env 3 == captured_cells)
               "lost the captured suffix";
             require
-              (closure.env != Eval.drop_variables env 2)
+              (closure.env != Eval.drop_variables env_cells 2)
               "aliased the caller's bindings"
         | _ -> fail "expected a residual closure");
         st.metas.(id).Term.solution <- None;
@@ -430,16 +432,18 @@ let () =
       let captured = Term.VRigid (7, []) in
       let env =
         [
-          Term.VLit (Term.Nat 8);
-          Term.VRigid (3, []);
-          Term.VRigid (2, []);
-          Term.VRigid (1, []);
+          { Term.unforced = Term.VLit (Term.Nat 8) };
+          { Term.unforced = Term.VRigid (3, []) };
+          { Term.unforced = Term.VRigid (2, []) };
+          { Term.unforced = Term.VRigid (1, []) };
         ]
       in
       let call = Term.App (Term.App (Term.Meta meta, Term.Var 2), Term.Var 1) in
       let run body =
         st.Term.metas.(meta).Term.solution <-
-          Some (Eval.eval st [ captured ] (Term.Lam (b, Term.Lam (b, body))));
+          Some
+            (Eval.eval st (cells [ captured ])
+               (Term.Lam (b, Term.Lam (b, body))));
         Eval.eval st env call
       in
       List.iteri
@@ -449,7 +453,11 @@ let () =
           assert_eq
             ~expected:(Term.VLevel (0, [ (value, 1) ]))
             (run (Term.App (Term.Def Term.level_suc, Term.Var i))))
-        [ List.nth env 1; List.nth env 2; captured ];
+        [
+          (List.nth env 1).Term.unforced;
+          (List.nth env 2).Term.unforced;
+          captured;
+        ];
       equal_int ~expected:0 (Term.depth st);
       raises ~expected:"unbound variable"
         ~matches:(function
@@ -473,20 +481,26 @@ let () =
              })
       in
       let env =
-        [ Term.VLit (Term.Nat 2); Term.VRigid (7, []); Term.VLit (Term.Nat 4) ]
+        [
+          { Term.unforced = Term.VLit (Term.Nat 2) };
+          { Term.unforced = Term.VRigid (7, []) };
+          { Term.unforced = Term.VLit (Term.Nat 4) };
+        ]
       in
       let call =
         Term.App
           ( Term.App (Term.App (Term.Con tag, Term.Var 2), Term.Var 1),
             Term.Var 0 )
       in
-      assert_eq ~expected:(Term.VCon (tag, env)) (Eval.eval st env call);
+      assert_eq
+        ~expected:(Term.VCon (tag, List.map (fun c -> c.Term.unforced) env))
+        (Eval.eval st env call);
       st.Term.nat_zero <- zero;
       st.nat_suc <- suc;
       assert_eq ~expected:(Term.VLit (Term.Nat 3))
         (Eval.eval st env (Term.App (Term.Con suc, Term.Var 0)));
       assert_eq
-        ~expected:(Term.VCon (suc, [ List.nth env 1 ]))
+        ~expected:(Term.VCon (suc, [ (List.nth env 1).Term.unforced ]))
         (Eval.eval st env (Term.App (Term.Con suc, Term.Var 1))));
   it "should release the meta's depth slot before applying surplus arguments"
     (fun () ->
@@ -496,7 +510,12 @@ let () =
       let identity = Eval.eval st [] (Term.Lam (binder, Term.Var 0)) in
       let selected = Term.VRigid (4, []) in
       let env =
-        [ selected; Term.VLit (Term.Nat 8); identity; Term.VLit (Term.Nat 99) ]
+        [
+          { Term.unforced = selected };
+          { Term.unforced = Term.VLit (Term.Nat 8) };
+          { Term.unforced = identity };
+          { Term.unforced = Term.VLit (Term.Nat 99) };
+        ]
       in
       let term =
         Term.App
@@ -518,7 +537,7 @@ let () =
   it "should keep the original syntax of a quoted variable run" (fun () ->
       let st = Term.create () in
       let id = add st "quote" set Term.Axiom in
-      let env = List.init 4 (fun i -> Term.VRigid (i, [])) in
+      let env = cells (List.init 4 (fun i -> Term.VRigid (i, []))) in
       let operand = Term.Var 1 in
       let term =
         Term.App
@@ -548,7 +567,7 @@ let () =
                    (fun n ->
                      Term.EApp { Term.unforced = Term.VLit (Term.Nat n) })
                    expected ))
-          (Eval.eval st env (apply (Term.Meta id) args))
+          (Eval.eval st (cells env) (apply (Term.Meta id) args))
       in
       check
         [ Term.Var 8; Term.Var 2; Term.Var 2; Term.Var 1; Term.Var 0 ]
@@ -566,13 +585,15 @@ let () =
           | Term.Internal "unbound variable" -> true | _ -> false)
         (fun () ->
           ignore
-            (Eval.eval st env (apply (Term.Meta id) [ Term.Var 9; Term.Var 8 ])));
+            (Eval.eval st (cells env)
+               (apply (Term.Meta id) [ Term.Var 9; Term.Var 8 ])));
       raises ~expected:"binder depth"
         ~matches:(function
           | Term.Resource_exhausted Term.Depth -> true | _ -> false)
         (fun () ->
           ignore
-            (Eval.eval st env (apply (Term.Meta id) [ Term.Var 8; Term.Var 7 ]))));
+            (Eval.eval st (cells env)
+               (apply (Term.Meta id) [ Term.Var 8; Term.Var 7 ]))));
   it
     "should project a solved meta from consecutive variables without allocating"
     (fun () ->
@@ -598,6 +619,7 @@ let () =
             Term.Var 1 )
       in
       let expected = List.nth env 2 in
+      let env = cells env in
       let iterations = 100_000 in
       Test.measure_allocation "meta_argument_run" ~iterations
         ~expected:iterations (fun () ->
@@ -614,10 +636,10 @@ let () =
       let pair = Term.VCon (0, [ second; first ]) in
       let env =
         [
-          Term.VLit (Term.Nat 0);
-          pair;
-          Term.VFlex (pending, []);
-          Term.VLit (Term.Nat 9);
+          { Term.unforced = Term.VLit (Term.Nat 0) };
+          { Term.unforced = pair };
+          { Term.unforced = Term.VFlex (pending, []) };
+          { Term.unforced = Term.VLit (Term.Nat 9) };
         ]
       in
       let captured = [ Term.VCon (0, [ first; second ]) ] in
@@ -625,7 +647,7 @@ let () =
       let solve index =
         st.Term.metas.(id).Term.solution <-
           Some
-            (Eval.eval st captured
+            (Eval.eval st (cells captured)
                (Term.Lam (b, Term.Lam (b, Term.Proj (Term.Var index, 0, id)))))
       in
       solve 0;
@@ -668,11 +690,11 @@ let () =
       let field = Term.VRigid (7, []) in
       let env =
         [
-          Term.VLit (Term.Nat 11);
-          Term.VCon (0, [ field ]);
-          Term.VLit (Term.Nat 2);
-          Term.VLit (Term.Nat 3);
-          Term.VLit (Term.Nat 4);
+          { Term.unforced = Term.VLit (Term.Nat 11) };
+          { Term.unforced = Term.VCon (0, [ field ]) };
+          { Term.unforced = Term.VLit (Term.Nat 2) };
+          { Term.unforced = Term.VLit (Term.Nat 3) };
+          { Term.unforced = Term.VLit (Term.Nat 4) };
         ]
       in
       let call =
@@ -704,7 +726,12 @@ let () =
         in
         let check fields body surplus fuel =
           let constructor = if fields = [] then z else successor in
-          let env = [ Term.VCon (constructor, fields); marker ] in
+          let env =
+            [
+              { Term.unforced = Term.VCon (constructor, fields) };
+              { Term.unforced = marker };
+            ]
+          in
           let subtree = Term.Bound (Term.Var 0, Term.Body body) in
           let split =
             Term.Split
@@ -725,7 +752,9 @@ let () =
             (result, Term.remaining_steps state, Term.depth state)
           in
           let expected =
-            observe subtree (fields @ env) (2 + List.length fields)
+            observe subtree
+              (Eval.push_fields fields env)
+              (2 + List.length fields)
           in
           let actual = observe split env 2 in
           assert_eq ~expected actual;
@@ -768,7 +797,7 @@ let () =
       let st = Term.create ~max_steps:iterations () in
       let nat, _, suc, id = naturals st in
       let value = Term.VRigid (3, []) in
-      let env = [ Term.VCon (suc, [ value ]) ] in
+      let env = [ { Term.unforced = Term.VCon (suc, [ value ]) } ] in
       let tree =
         Term.Split
           {
@@ -909,7 +938,14 @@ let () =
         let outer = pair "outer" inner b in
         let x = Term.VLit (Term.Nat 3) and y = Term.VLit (Term.Nat 7) in
         let spine = [ Term.EApp { Term.unforced = x } ] in
-        let env = [ Term.VCon (ctor, [ y; Term.VDef (outer, spine) ]); y ] in
+        let env =
+          [
+            {
+              Term.unforced = Term.VCon (ctor, [ y; Term.VDef (outer, spine) ]);
+            };
+            { Term.unforced = y };
+          ]
+        in
         let result = Term.App (Term.Proj (Term.Var 0, 0, fst), Term.Var 1) in
         let left = Term.Proj (result, 0, fst) in
         let observe st i p = Eval.eval st env (Term.Proj (left, i, p)) in
@@ -927,7 +963,12 @@ let () =
         let retained state =
           state.Term.call_inference <- Term.Lossy;
           let call = Term.VCall (wrapper, spine, Term.VDef (outer, spine)) in
-          let env = [ Term.VCon (ctor, [ y; call ]); y ] in
+          let env =
+            [
+              { Term.unforced = Term.VCon (ctor, [ y; call ]) };
+              { Term.unforced = y };
+            ]
+          in
           Eval.eval state env (Term.Proj (left, 0, fst))
         in
         let selected = Term.fork st ~fuel:100 in
@@ -956,7 +997,13 @@ let () =
           (fun () -> ignore (retained limited));
         let wrapped st =
           let env =
-            [ Term.VCon (ctor, [ y; Term.VDef (wrapper, spine) ]); y ]
+            [
+              {
+                Term.unforced =
+                  Term.VCon (ctor, [ y; Term.VDef (wrapper, spine) ]);
+              };
+              { Term.unforced = y };
+            ]
           in
           Eval.eval st env (Term.Proj (left, 0, fst))
         in
@@ -1143,7 +1190,7 @@ let () =
           | 2 -> Term.Var 0
           | _ -> Term.Meta (Term.fresh_meta st)
         in
-        let env = [ Term.VRigid (0, []) ] in
+        let env = [ { Term.unforced = Term.VRigid (0, []) } ] in
         let before = Term.remaining_steps st in
         let value = Eval.eval st env (Term.App (Term.Def outer, scrutinee)) in
         ( (value, Eval.quote st 1 value, Term.depth st),
@@ -1179,10 +1226,10 @@ let () =
         in
         let env =
           [
-            Term.VLit (Term.Nat 12);
-            Term.VCon (0, [ identity ]);
-            Term.VRigid (7, []);
-            Term.VLit (Term.Nat 4);
+            { Term.unforced = Term.VLit (Term.Nat 12) };
+            { Term.unforced = Term.VCon (0, [ identity ]) };
+            { Term.unforced = Term.VRigid (7, []) };
+            { Term.unforced = Term.VLit (Term.Nat 4) };
           ]
         in
         let call =
@@ -1360,7 +1407,12 @@ let () =
       install st id tree;
       (Term.global st id).Term.call_plan <- Term.compile_call tree;
       let body = Term.App (Term.App (Term.Def id, Term.Var 1), Term.Var 0) in
-      let env = [ Term.VRigid (2, []); Term.VRigid (1, []) ] in
+      let env =
+        [
+          { Term.unforced = Term.VRigid (2, []) };
+          { Term.unforced = Term.VRigid (1, []) };
+        ]
+      in
       let result = Term.VRigid (9, []) in
       let args = [ Term.VCon (0, [ result ]) ] in
       Test.measure_allocation "resumed_field" ~iterations ~expected:iterations
@@ -1384,7 +1436,7 @@ let () =
               (fun body _ -> Term.Lam (binder, body))
               (Term.Var index) arguments
           in
-          let fn = Eval.eval st [ value 0 ] term in
+          let fn = Eval.eval st (cells [ value 0 ]) term in
           let actual = Eval.apply_all st fn arguments in
           assert_eq ~expected:(value (count - index)) actual;
           equal_int ~expected:0 (Term.depth st)
@@ -1398,7 +1450,7 @@ let () =
         let st = Term.create ~max_depth:1 ~max_steps:0 () in
         let fn =
           Eval.eval st
-            [ Term.VLit (Term.Nat 1); outer ]
+            (cells [ Term.VLit (Term.Nat 1); outer ])
             (Term.Lam (binder, Term.Lam (binder, Term.Var index)))
         in
         Eval.apply_all st fn [ Term.VLit (Term.Nat 2); Term.VLit (Term.Nat 3) ]
@@ -1489,7 +1541,7 @@ let () =
         let meta = Term.fresh_meta st in
         let head = add st "neutral" set Term.Axiom in
         let pending = Term.VFlex (meta, []) in
-        let env = [ parent; other ] in
+        let env = [ { Term.unforced = parent }; { Term.unforced = other } ] in
         let run expected value =
           assert_eq ~expected (Term.free_in 0 (Eval.quote st 2 value));
           assert_eq ~expected (Eval.mentions_parent st 1 value);
@@ -1546,7 +1598,9 @@ let () =
       in
       let head = add st "opaque" set Term.Axiom in
       let arg = Term.VFlex (hole, []) and general = Term.VFlex (kept, []) in
-      let body = { Term.env = [ arg ]; Term.body = Term.Var 0 } in
+      let body =
+        { Term.env = [ { Term.unforced = arg } ]; Term.body = Term.Var 0 }
+      in
       assert_eq ~expected:false (query (Term.VPi (b, general, body)));
       assert_eq ~expected:true (query (Term.VPi (b, arg, body)));
       assert_eq ~expected:true
@@ -1585,7 +1639,10 @@ let () =
       assert_eq ~expected:false (query (Term.VRigid (0, [ Term.EProj (0, f) ])));
       let b = { (Term.explicit "x") with Term.tactic = Some (Term.Def f) } in
       let under value =
-        Term.VLam (b, { Term.env = [ value ]; Term.body = Term.Var 1 })
+        Term.VLam
+          ( b,
+            { Term.env = [ { Term.unforced = value } ]; Term.body = Term.Var 1 }
+          )
       in
       assert_eq ~expected:true (query (under call));
       assert_eq ~expected:false (query (under other));
@@ -1645,7 +1702,7 @@ let () =
           (fun () -> ignore (Eval.drop_variables env n))
       in
       for length = 0 to 17 do
-        let env = List.init length (fun i -> Term.VLit (Term.Nat i)) in
+        let env = cells (List.init length (fun i -> Term.VLit (Term.Nat i))) in
         let rec check n suffix =
           let actual = Eval.drop_variables env n in
           require (actual == suffix) "copied an environment suffix";
@@ -1670,10 +1727,10 @@ let () =
             ( head,
               List.rev_map
                 (fun term ->
-                  Term.EApp { Term.unforced = Eval.eval st env term })
+                  Term.EApp { Term.unforced = Eval.eval st (cells env) term })
                 arguments )
         in
-        assert_eq ~expected (Eval.eval st env (apply arguments))
+        assert_eq ~expected (Eval.eval st (cells env) (apply arguments))
       in
       check (List.init 80 (fun i -> Term.Var (79 - i)));
       check
@@ -1697,7 +1754,7 @@ let () =
               | Term.Internal "unbound variable" -> true | _ -> false)
             (fun () ->
               ignore
-                (Eval.eval st env
+                (Eval.eval st (cells env)
                    (apply [ Term.Var index; Term.Var 79; Term.Var 0 ]))))
         [ 80; 100; -1 ]);
   it "should keep captured operand syntax scoped to its original binding"
@@ -1717,7 +1774,10 @@ let () =
           | Term.VLam (_, caller) -> (
               assert_eq ~expected:(Some operand)
                 (Eval.captured_binding st caller.Term.env);
-              match Eval.apply_global st id caller.env with
+              match
+                Eval.apply_global st id
+                  (List.map (fun c -> c.Term.unforced) caller.env)
+              with
               | Term.VLam (_, callee) ->
                   assert_eq ~expected:None
                     (Eval.captured_binding st callee.Term.env)
@@ -1929,7 +1989,7 @@ let () =
       let _, zero, suc, plus = naturals st in
       let variable = Term.VRigid (0, []) in
       (match
-         Eval.eval st [ variable ]
+         Eval.eval st (cells [ variable ])
            (Term.App (Term.App (Term.Def plus, Term.Var 0), Term.Con zero))
        with
       | Term.VBlocked (id, _, blocker) ->
@@ -1937,7 +1997,7 @@ let () =
           equal_int ~expected:Term.rigid blocker
       | _ -> fail "a match on a variable reduced");
       match
-        Eval.eval st [ variable ]
+        Eval.eval st (cells [ variable ])
           (Term.App (Term.App (Term.Def plus, numeral zero suc 1), Term.Var 0))
       with
       | Term.VCon (constructor, [ Term.VRigid (0, []) ]) ->
@@ -2132,7 +2192,7 @@ let () =
         Term.App (Term.App (Term.Def plus, Term.Lit (Term.Nat n)), Term.Var 0)
       in
       let term = sum 1_000_000_000 in
-      let value = Eval.eval st [ Term.VRigid (0, []) ] term in
+      let value = Eval.eval st (cells [ Term.VRigid (0, []) ]) term in
       assert_eq ~expected:term (Eval.quote st 1 value);
       (match Eval.force st value with
       | Term.VCon (head, [ tail ]) ->
@@ -2140,7 +2200,9 @@ let () =
           assert_eq ~expected:(sum 999_999_999) (Eval.quote st 1 tail)
       | _ -> fail "the leading successor did not reduce");
       assert_eq ~expected:(Term.VLit (Term.Nat 1_000_000_007))
-        (Eval.eval st [ Term.VLit (Term.Nat 7) ] (Eval.quote st 1 value));
+        (Eval.eval st
+           (cells [ Term.VLit (Term.Nat 7) ])
+           (Eval.quote st 1 value));
       st.Term.fuel <- 0;
       raises ~expected:"successor step"
         ~matches:(function
@@ -2176,7 +2238,9 @@ let () =
           ( Term.App (Term.Def plus, Term.Lit (Term.Nat 1_000_000_000)),
             Term.Var 0 )
       in
-      match Eval.force st (Eval.eval st [ Term.VRigid (0, []) ] term) with
+      match
+        Eval.force st (Eval.eval st (cells [ Term.VRigid (0, []) ]) term)
+      with
       | Term.VBlocked (head, _, blocker) ->
           equal_int ~expected:plus head;
           equal_int ~expected:Term.rigid blocker
@@ -2473,7 +2537,8 @@ let () =
               }));
       let variable = Term.VRigid (0, []) in
       (match
-         Eval.eval st [ variable ] (Term.App (Term.Def swap, Term.Var 0))
+         Eval.eval st (cells [ variable ])
+           (Term.App (Term.Def swap, Term.Var 0))
        with
       | Term.VCon
           ( constructor,
@@ -2489,7 +2554,7 @@ let () =
       | Term.Datatype info -> info.Term.irrelevant <- [| false; true |]
       | _ -> fail "not a datatype");
       match
-        Eval.eval st [ variable ] (Term.App (Term.Def swap, Term.Var 0))
+        Eval.eval st (cells [ variable ]) (Term.App (Term.Def swap, Term.Var 0))
       with
       | Term.VCon
           (_, [ Term.VRigid (0, [ Term.EProj (0, _) ]); Term.VDef (value, []) ])
@@ -2523,7 +2588,7 @@ let () =
             Term.App (Term.Def Term.level_suc, Term.Var 0) )
       in
       require
-        (Eval.quote st 2 (Eval.eval st [ b; a ] max) = max)
+        (Eval.quote st 2 (Eval.eval st (cells [ b; a ]) max) = max)
         "a normal maximum changed");
   it "should quote level maxima in order with only meaningful components"
     (fun () ->
@@ -2582,7 +2647,7 @@ let () =
       let identity = Term.Lam (Term.explicit "n", Term.Var 0) in
       let neutral = strict_call force (Term.Var 0) identity in
       let rigid_value = Term.VRigid (0, []) in
-      let stuck = Eval.eval st [ rigid_value ] neutral in
+      let stuck = Eval.eval st (cells [ rigid_value ]) neutral in
       (match stuck with
       | Term.VBlocked (_, _, blocker) -> equal_int ~expected:Term.rigid blocker
       | _ -> fail "strict application reduced on a neutral input");
@@ -3222,7 +3287,7 @@ let () =
       let check point arg' shared =
         let result =
           Eval.eval st
-            [ Term.VLit (Term.Nat point) ]
+            (cells [ Term.VLit (Term.Nat point) ])
             (Term.App (Term.App (Term.Def fn, arg), arg'))
         in
         match result with
@@ -3243,7 +3308,8 @@ let () =
                      ] ))
               first;
             assert_eq
-              ~expected:(Eval.eval st [ Term.VLit (Term.Nat point) ] arg')
+              ~expected:
+                (Eval.eval st (cells [ Term.VLit (Term.Nat point) ]) arg')
               last
         | _ -> fail "missing operands"
       in
@@ -3360,7 +3426,10 @@ let () =
       in
       let value = graph 14 in
       let under =
-        Term.VLam (binder, { Term.env = [ value ]; Term.body = Term.Var 1 })
+        Term.VLam
+          ( binder,
+            { Term.env = [ { Term.unforced = value } ]; Term.body = Term.Var 1 }
+          )
       in
       let input =
         Term.VDef
@@ -3411,7 +3480,7 @@ let () =
                 Term.EApp { Term.unforced = child };
               ] )
       in
-      let env = [ graph 14 ] in
+      let env = [ { Term.unforced = graph 14 } ] in
       let close env = Term.VLam (binder, { Term.env; Term.body }) in
       let first = close env and second = close (Sys.opaque_identity env) in
       require (first != second) "expected independent wrappers";
@@ -3440,7 +3509,7 @@ let () =
         | This _ -> fail "reused a different lambda at the same hash"
         | Null -> ()
       in
-      miss (close [ Term.VRigid (1, []) ]);
+      miss (close [ { Term.unforced = Term.VRigid (1, []) } ]);
       miss (Term.VLam (Term.explicit "j", { Term.env; Term.body }));
       miss (Term.VLam (binder, { Term.env; Term.body = Term.Var 0 }));
       st.Term.faces <- { st.faces with Term.path = 0 };
@@ -3459,7 +3528,8 @@ let () =
           let found = same_at policy in
           assert_eq ~expected:true (found 1 second);
           assert_eq ~expected:false (found 2 second);
-          assert_eq ~expected:false (found 1 (close [ Term.VRigid (1, []) ]));
+          assert_eq ~expected:false
+            (found 1 (close [ { Term.unforced = Term.VRigid (1, []) } ]));
           assert_eq ~expected:false
             (found 1 (Term.VLam (Term.explicit "j", { Term.env; Term.body })));
           assert_eq ~expected:false
@@ -3471,7 +3541,7 @@ let () =
       | This term -> require (shared term) "duplicated a checked solution"
       | Null -> fail "missing solution");
       let blocked v =
-        match solution (close [ v ]) with
+        match solution (close [ { Term.unforced = v } ]) with
         | Null -> ()
         | This _ -> fail "skipped a scope or occurrence check"
       in
@@ -3838,7 +3908,9 @@ let () =
   it "should restrict Glue branch inputs to earlier levels and live captures"
     (fun () ->
       let binder = Term.explicit "i" in
-      let lam env body = Term.VLam (binder, { Term.env; body }) in
+      let lam values body =
+        Term.VLam (binder, { Term.env = cells values; body })
+      in
       let held =
         Term.VRigid (0, [ Term.EApp { Term.unforced = Term.VRigid (1, []) } ])
       in
@@ -3848,7 +3920,7 @@ let () =
       let pair = Term.VCon (0, [ held; Term.VLit (Term.Nat 1) ]) in
       let source = lam [ dead; pair ] (Term.Var 2) in
       let forward = lam [ source ] (Term.App (Term.Var 1, Term.Var 0)) in
-      let accepts xs = Eval.glue_inputs forward 2 xs in
+      let accepts xs = Eval.glue_inputs forward 2 (cells xs) in
       assert_eq ~expected:true (accepts [ held; pair; Term.VRigid (1, []) ]);
       assert_eq ~expected:false (accepts [ dead ]);
       assert_eq ~expected:false (accepts [ Term.VRigid (2, []) ]);
@@ -3871,19 +3943,19 @@ let () =
             Term.EApp { Term.unforced = copy };
           ]
       in
-      assert_eq ~expected:true (Eval.glue_inputs captured 2 [ held ]);
-      assert_eq ~expected:false (Eval.glue_inputs captured 2 [ copy ]);
-      assert_eq ~expected:false (Eval.glue_inputs captured 2 [ dead ]);
+      assert_eq ~expected:true (Eval.glue_inputs captured 2 (cells [ held ]));
+      assert_eq ~expected:false (Eval.glue_inputs captured 2 (cells [ copy ]));
+      assert_eq ~expected:false (Eval.glue_inputs captured 2 (cells [ dead ]));
       let projected =
         applied [ Term.EProj (0, 0); Term.EApp { Term.unforced = held } ]
       in
-      assert_eq ~expected:false (Eval.glue_inputs projected 2 [ held ]);
+      assert_eq ~expected:false (Eval.glue_inputs projected 2 (cells [ held ]));
       let copies = List.init 8 (fun _ -> held) in
       assert_eq ~expected:true (accepts copies);
       assert_eq ~expected:false (accepts (held :: copies));
       let at n = lam (List.init n (fun _ -> held)) (Term.Var n) in
-      assert_eq ~expected:true (Eval.glue_inputs (at 16) 2 [ held ]);
-      assert_eq ~expected:false (Eval.glue_inputs (at 17) 2 [ held ]));
+      assert_eq ~expected:true (Eval.glue_inputs (at 16) 2 (cells [ held ]));
+      assert_eq ~expected:false (Eval.glue_inputs (at 17) 2 (cells [ held ])));
 
   let glue_fixture st =
     let a = add st "A" set (datatype ()) in
@@ -3990,7 +4062,8 @@ let () =
         let universe = Term.VRigid (1, []) in
         let lines ty =
           let family =
-            Eval.eval st [ fixed; universe ]
+            Eval.eval st
+              (cells [ fixed; universe ])
               (lam
                  (app glue
                     [ Term.Var 2; level; ty; face; lam (Term.Def a); equiv ]))
@@ -4069,7 +4142,7 @@ let () =
         let proof = lam (pair (pair marked set) set) in
         let equiv =
           Eval.eval st
-            [ Term.VRigid (0, []) ]
+            (cells [ Term.VRigid (0, []) ])
             (lam (pair (lam marked) (pair proof set)))
         in
         let delay = add st "delay" set (function_ ()) in
@@ -4168,7 +4241,7 @@ let () =
             Term.VLam
               ( binder,
                 {
-                  Term.env = [ Eval.eval st [] call ];
+                  Term.env = [ { Term.unforced = Eval.eval st [] call } ];
                   body = Term.App (Term.Var 1, Term.Var 0);
                 } )
           in
@@ -4211,7 +4284,9 @@ let () =
                 ] )
         in
         let value = graph 14 in
-        let codomain = { Term.env = [ value ]; Term.body = Term.Var 1 } in
+        let codomain =
+          { Term.env = [ { Term.unforced = value } ]; Term.body = Term.Var 1 }
+        in
         let identity =
           Eval.eval st [] (Term.Lam (Term.explicit "f", Term.Var 0))
         in
@@ -4233,8 +4308,21 @@ let () =
               ) -> (
               match (family.Term.env, family.body) with
               | ( [
-                    Term.VLam
-                      (_, { Term.env = [ Term.VLam (_, domain); _; _; _ ]; _ });
+                    {
+                      Term.unforced =
+                        Term.VLam
+                          ( _,
+                            {
+                              Term.env =
+                                [
+                                  { Term.unforced = Term.VLam (_, domain) };
+                                  _;
+                                  _;
+                                  _;
+                                ];
+                              _;
+                            } );
+                    };
                   ],
                   Term.App (Term.Lam (_, body), _) ) ->
                   line shared 1 domain.Term.body;
@@ -4455,7 +4543,9 @@ let () =
         let level = Term.VLevel (0, []) in
         let constant v =
           Term.VLam
-            (Term.explicit "i", { Term.env = [ v ]; Term.body = Term.Var 1 })
+            ( Term.explicit "i",
+              { Term.env = [ { Term.unforced = v } ]; Term.body = Term.Var 1 }
+            )
         in
         let family = constant (Term.VRigid (0, [])) in
         let x = Term.VRigid (1, []) and y = Term.VRigid (2, []) in
@@ -4551,9 +4641,13 @@ let () =
       st.faces <- { st.faces with path_elim };
       let b = Term.explicit "i" in
       let path = Eval.eval st [] (Term.Lam (b, Term.Var 0)) in
-      let wrap env slot at =
+      let wrap values slot at =
         Term.VLam
-          (b, { Term.env; body = call set set zero one (Term.Var slot) at })
+          ( b,
+            {
+              Term.env = cells values;
+              body = call set set zero one (Term.Var slot) at;
+            } )
       in
       let point = Term.Var 0 in
       let family = wrap [ Term.VRigid (8, []); path ] 2 point in
@@ -4612,7 +4706,15 @@ let () =
               Term.App (Term.App (Term.Def projection, Term.Var 2), receiver)
             in
             Term.VLam
-              (bind, { Term.env = [ value; Term.VRigid (19, []) ]; body })
+              ( bind,
+                {
+                  Term.env =
+                    [
+                      { Term.unforced = value };
+                      { Term.unforced = Term.VRigid (19, []) };
+                    ];
+                  body;
+                } )
           in
           let family = wrap captured (Term.Var 0) in
           let line = Eval.projected_family st family in
@@ -4687,12 +4789,16 @@ let () =
         let b = Term.explicit "x" in
         let left = Term.Lit (Term.Nat 41) and right = Term.Lit (Term.Nat 17) in
         let point = call set set left right (Term.Lam (b, left)) zero in
-        let run fn = Eval.eval st [ fn ] (Term.App (Term.Var 0, point)) in
+        let run fn =
+          Eval.eval st (cells [ fn ]) (Term.App (Term.Var 0, point))
+        in
         let constant =
           Term.VLam
             ( b,
-              { Term.env = [ Term.VLit (Term.Nat 13) ]; Term.body = Term.Var 1 }
-            )
+              {
+                Term.env = [ { Term.unforced = Term.VLit (Term.Nat 13) } ];
+                Term.body = Term.Var 1;
+              } )
         in
         let meta = Term.fresh_meta st in
         let pending = Term.VFlex (meta, []) in
@@ -4778,10 +4884,11 @@ let () =
         install st delay (Term.Bind (Term.Body (Term.Var 0)));
         let costly = Term.App (Term.Def delay, Term.Lit (Term.Nat 19)) in
         let at p = call costly costly costly costly p (Term.Var 0) in
-        let env = [ Term.VRigid (0, []) ] in
+        let env = [ { Term.unforced = Term.VRigid (0, []) } ] in
         let test path =
           let before = Term.remaining_steps st in
-          assert_eq ~expected:(List.hd env) (Eval.eval st env (at path));
+          assert_eq ~expected:(List.hd env).Term.unforced
+            (Eval.eval st env (at path));
           before - Term.remaining_steps st
         in
         equal_int ~expected:1 (test (Term.Lam (b, Term.Var 0)));
@@ -4792,7 +4899,7 @@ let () =
           call (Term.Def Term.level_zero) set zero one (Term.Var 1)
             (Term.Meta hole)
         in
-        let blocked = Eval.eval st [ Term.VRigid (1, []); path ] term in
+        let blocked = Eval.eval st (cells [ Term.VRigid (1, []); path ]) term in
         (match blocked with
         | Term.VBlocked
             ( head,
@@ -4827,7 +4934,7 @@ let () =
           call (Term.Def Term.level_zero) set zero one (Term.Meta hole)
             (Term.Var 0)
         in
-        let blocked = Eval.eval st [ point ] term in
+        let blocked = Eval.eval st (cells [ point ]) term in
         let data = add st "D" set (datatype ()) in
         let line =
           add st "line" set
@@ -4859,7 +4966,7 @@ let () =
         let apply =
           call (Term.Def Term.level_zero) set zero one (Term.Var 1) (Term.Var 0)
         in
-        let interior = Eval.eval st [ point; wrapped ] apply in
+        let interior = Eval.eval st (cells [ point; wrapped ]) apply in
         assert_eq ~expected (Eval.path_constructor st interior);
         st.metas.(hole).Term.solution <- None;
         assert_eq ~expected:term (Eval.quote st 1 blocked)
@@ -4890,7 +4997,9 @@ let () =
         let named =
           Term.VDef (family_id, [ Term.EApp { Term.unforced = ty } ])
         in
-        let lambda = Term.VLam (binder, { Term.env = [ ty ]; body }) in
+        let lambda =
+          Term.VLam (binder, { Term.env = [ { Term.unforced = ty } ]; body })
+        in
         let path_elim = add st "apply" set (Term.Primitive Term.Path_apply) in
         st.faces <- { st.faces with path = path_elim; path_elim };
         let endpoint = Term.App (Term.Def record, Term.Def a) in
@@ -4901,7 +5010,7 @@ let () =
               (Term.Def path_elim)
               [ set; set; endpoint; endpoint; Term.Var 1; Term.Var 0 ]
           in
-          Term.VLam (binder, { Term.env = [ lambda ]; body })
+          Term.VLam (binder, { Term.env = [ { Term.unforced = lambda } ]; body })
         in
         let level =
           Eval.eval st [] (Term.Lam (binder, Term.Def Term.level_zero))
@@ -5007,7 +5116,11 @@ let () =
       let st = Term.create ~eval_mode:Term.Native () in
       let binder = Term.explicit "i" in
       let env =
-        [ Term.VRigid (2, []); Term.VRigid (17, []); Term.VRigid (5, []) ]
+        [
+          { Term.unforced = Term.VRigid (2, []) };
+          { Term.unforced = Term.VRigid (17, []) };
+          { Term.unforced = Term.VRigid (5, []) };
+        ]
       in
       let family body = Term.VLam (binder, { Term.env; Term.body }) in
       let body =
@@ -5062,7 +5175,7 @@ let () =
       in
       let distant =
         Term.VLam
-          (binder, { Term.env = long; Term.body = Term.Var Sys.int_size })
+          (binder, { Term.env = cells long; Term.body = Term.Var Sys.int_size })
       in
       equal_int ~expected:Sys.int_size (Eval.transport_bound st distant);
       equal_int ~expected:0 (Term.depth st));
@@ -5222,7 +5335,7 @@ let () =
       require
         (match
            Eval.eval st
-             [ Term.VRigid (0, []) ]
+             (cells [ Term.VRigid (0, []) ])
              (Term.App
                 ( Term.App
                     ( Term.App (Term.App (Term.Def transp, level), Term.Var 0),
@@ -5275,7 +5388,7 @@ let () =
             ]
         in
         stuck
-          ~env:[ Term.VRigid (1, []); Term.VRigid (0, []) ]
+          ~env:(cells [ Term.VRigid (1, []); Term.VRigid (0, []) ])
           (arrow domain (Term.Def data))
       in
       let zero_level = Term.Def Term.level_zero in
@@ -5320,10 +5433,10 @@ let () =
          environment, whatever values hold them. *)
       let env =
         [
-          Term.VCon (element, [ Term.VRigid (3, []) ]);
-          Term.VSort (Term.VUniverse (Term.VRigid (5, [])));
-          Term.VLevel (1, [ (Term.VRigid (7, []), 0) ]);
-          Term.VRigid (2, [ Term.EProj (0, element) ]);
+          { Term.unforced = Term.VCon (element, [ Term.VRigid (3, []) ]) };
+          { Term.unforced = Term.VSort (Term.VUniverse (Term.VRigid (5, []))) };
+          { Term.unforced = Term.VLevel (1, [ (Term.VRigid (7, []), 0) ]) };
+          { Term.unforced = Term.VRigid (2, [ Term.EProj (0, element) ]) };
         ]
       in
       require
@@ -5377,7 +5490,7 @@ let () =
       in
       let compose face extra =
         Eval.eval st
-          [ Term.VRigid (0, []) ]
+          (cells [ Term.VRigid (0, []) ])
           (List.fold_left
              (fun fn argument -> Term.App (fn, argument))
              (Term.Def comp)
@@ -5422,7 +5535,7 @@ let () =
       in
       let unite extra =
         Eval.eval st
-          [ Term.VRigid (0, []) ]
+          (cells [ Term.VRigid (0, []) ])
           (List.fold_left
              (fun fn argument -> Term.App (fn, argument))
              (Term.Def union)

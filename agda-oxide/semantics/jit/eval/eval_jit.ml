@@ -115,7 +115,7 @@ let interpret p st env =
       else
         let arg =
           match Iarray.get p.inputs i with
-          | Variable slot -> Term.lookup env slot
+          | Variable slot -> (Term.lookup env slot).Term.unforced
           | Evaluate k -> Eval.eval st bound (Iarray.get p.operands k)
         in
         collect (i - 1) (arg :: rest)
@@ -166,7 +166,8 @@ let emit p =
   Buffer.contents source
 
 module Batch = struct
-  type code = Term.t -> Term.value list -> int -> Term.term iarray -> Term.value
+  type code =
+    Term.t -> Term.operand list -> int -> Term.term iarray -> Term.value
 
   let run p code st env =
     if not (accepts p st env) then Null

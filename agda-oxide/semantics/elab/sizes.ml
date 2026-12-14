@@ -876,7 +876,7 @@ let positive_variable e ctx target =
     else (
       Core.tick e.Session.core;
       match (types, values) with
-      | type_ :: types, Core.VRigid (variable, []) :: values
+      | type_ :: types, { Core.unforced = Core.VRigid (variable, []) } :: values
         when variable = level ->
           let forced = Core.force e.core type_ in
           let waiting =

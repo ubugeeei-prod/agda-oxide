@@ -627,7 +627,8 @@ let () =
       let needs fn =
         Term.codomain_needs_argument st
           {
-            Term.env = [ Term.zero_level; fn ];
+            Term.env =
+              [ { Term.unforced = Term.zero_level }; { Term.unforced = fn } ];
             Term.body = Term.App (Term.Var 2, Term.Var 0);
           }
       in

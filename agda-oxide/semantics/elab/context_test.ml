@@ -131,7 +131,12 @@ let () =
       let ctx = three (state ()) in
       let pair owner second =
         let first = Core.VRigid (owner, [ Core.EProj (0, 8) ]) in
-        { ctx with env = Core.VCon (9, [ second; first ]) :: List.tl ctx.env }
+        {
+          ctx with
+          env =
+            { Core.unforced = Core.VCon (9, [ second; first ]) }
+            :: List.tl ctx.env;
+        }
       in
       let application =
         Core.VRigid (1, [ Core.EApp { Core.unforced = Core.VRigid (0, []) } ])
@@ -160,7 +165,12 @@ let () =
       let pair owner fields =
         let first = Core.VCon (10, fields) in
         let second = Core.VRigid (owner, [ Core.EProj (1, 9) ]) in
-        { ctx with env = Core.VCon (8, [ second; first ]) :: List.tl ctx.env }
+        {
+          ctx with
+          env =
+            { Core.unforced = Core.VCon (8, [ second; first ]) }
+            :: List.tl ctx.env;
+        }
       in
       let args last =
         Core.App

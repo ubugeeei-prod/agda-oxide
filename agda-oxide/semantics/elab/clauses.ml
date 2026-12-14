@@ -226,7 +226,7 @@ let rec normalize e (p : Session.problem) bounds =
 
 let[@zero_alloc strict] rec bare_rigid_at index (env @ local) =
   match env with
-  | Core.VRigid (slot, []) :: _ when index = 0 -> slot
+  | { Core.unforced = Core.VRigid (slot, []) } :: _ when index = 0 -> slot
   | _ :: rest when index > 0 -> bare_rigid_at (index - 1) rest
   | _ -> -1
 
@@ -814,7 +814,9 @@ let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
   let rec collect index found before_bound after_bound values =
     match (before_bound, after_bound, values) with
     | [], [], [] -> List.rev found
-    | was_bound :: before, bound :: after_bound, value :: values ->
+    | ( was_bound :: before,
+        bound :: after_bound,
+        { Core.unforced = value } :: values ) ->
         Core.tick e.core;
         let found =
           if was_bound && (not bound) && index <> split then
@@ -846,13 +848,15 @@ let owner_arguments e (p : Session.problem) env =
         match exposed with
         | [] -> args
         | _ -> raise (Core.Internal "missing path owner argument"))
-    | value :: rest -> (
+    | ({ Core.unforced = value } as cell) :: rest -> (
         Core.tick e.Session.core;
         match exposed with
         | arg :: tail when arg.Session.exposed_slot = slot ->
             collect (slot - 1) tail (value :: args) rest
         | _ when slot < p.Session.flexible ->
-            List.rev_append (value :: rest) args
+            List.fold_left
+              (fun args cell -> cell.Core.unforced :: args)
+              args (cell :: rest)
         | _ -> collect (slot - 1) exposed args rest)
   in
   collect (p.ctx.level - 1) p.exposed [] env
@@ -867,11 +871,12 @@ let boundary_call e (p : Session.problem) token data points variable env =
       Session.unsupported e token "a foreign path endpoint";
     match points.(info.ordinal) with
     | Some (count, tree) when List.compare_length_with fields count = 0 ->
-        Core.run e.Session.core p.Session.owner tree (fields @ env)
+        Core.run e.Session.core p.Session.owner tree
+          (Core.push_fields fields env)
           (p.ctx.level + count) [] args
     | _ -> Session.unsupported e token "a forward path endpoint"
   in
-  match List.nth env (p.ctx.level - 1 - variable) with
+  match (List.nth env (p.ctx.level - 1 - variable)).Core.unforced with
   | Core.VCon (id, fields) -> earlier id fields
   | value -> (
       match Core.path_constructor e.core value with
@@ -1173,9 +1178,14 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
   let own_level = own.Context.level and level = leaf.Context.level in
   let base = checked.checked_base in
   if level < base || own_level < base then raise Unmatched;
-  let own_values = Array.of_list (List.rev own.Context.env)
+  let own_values =
+    Array.of_list
+      (List.rev_map (fun cell -> cell.Core.unforced) own.Context.env)
   and own_bound = Array.of_list (List.rev own.Context.bound)
-  and values = Array.of_list (List.rev leaf.Context.env) in
+  and values =
+    Array.of_list
+      (List.rev_map (fun cell -> cell.Core.unforced) leaf.Context.env)
+  in
   let bound_image = Array.make own_level Null in
   let var slot = Core.Var (level - 1 - slot) in
   (* The arguments of the clause correspond in telescope order. *)
@@ -2197,7 +2207,9 @@ and split e p (row : Session.row) variable absurd token =
                       recursive slot :: p.boundaries
                   | Some (_, _, Core.Line_faces (Core.VRigid (slot, []), x, y))
                     ->
-                      let endpoint point = call (point :: List.tl p.ctx.env) in
+                      let endpoint point =
+                        call ({ Core.unforced = point } :: List.tl p.ctx.env)
+                      in
                       path_boundary slot (endpoint x) (endpoint y)
                       :: p.boundaries
                   | Some _ ->

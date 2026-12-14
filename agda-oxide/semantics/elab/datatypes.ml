@@ -283,7 +283,8 @@ let data_sort e (inner : Session.ctx) id =
   let drop_indices sort =
     let term = Core.quote e.Session.core !level sort in
     let rec dummies count env =
-      if count = 0 then env else dummies (count - 1) (Core.zero_level :: env)
+      if count = 0 then env
+      else dummies (count - 1) ({ Core.unforced = Core.zero_level } :: env)
     in
     Core.eval e.core (dummies info.indices inner.env) term
   in

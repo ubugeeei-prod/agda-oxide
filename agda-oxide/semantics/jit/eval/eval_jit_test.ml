@@ -1,3 +1,5 @@
+let cells values = List.map (fun value -> { Term.unforced = value }) values
+
 let describe, assert_eq, require, fail =
   Test.(describe, assert_eq, require, fail)
 
@@ -24,7 +26,11 @@ let fixture ?(captured = []) ?(definition = Term.Axiom) make =
   st.faces <- { st.faces with path = head };
   (st, head, meta, observed)
 
-let env = [ Term.VRigid (0, []); Term.VRigid (1, []) ]
+let env =
+  [
+    { Term.unforced = Term.VRigid (0, []) };
+    { Term.unforced = Term.VRigid (1, []) };
+  ]
 
 let path h =
   apply h [ Term.Var 1; Term.Lam (binder, Term.Var 2); Term.Var 0; Term.Var 1 ]
@@ -193,10 +199,10 @@ let () =
         in
         let expected =
           measure (fun s ->
-              Eval.eval s values
+              Eval.eval s (cells values)
                 (Term.App (Term.App (Term.Meta meta, Term.Var 1), Term.Var 0)))
         in
-        let got = measure (fun s -> run p s values) in
+        let got = measure (fun s -> run p s (cells values)) in
         assert_eq ~expected got;
         got
       in
@@ -233,9 +239,9 @@ let () =
           (fun () -> ignore (f st))
       in
       exercise (fun s ->
-          Eval.eval s values
+          Eval.eval s (cells values)
             (Term.App (Term.App (Term.Meta meta, Term.Var 1), Term.Var 0)));
-      exercise (fun s -> run p s values));
+      exercise (fun s -> run p s (cells values)));
   it "should share code across heads and keep each residual operand and guard"
     (fun () ->
       let st, h, m, o = fixture path in

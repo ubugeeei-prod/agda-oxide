@@ -254,7 +254,7 @@ let remember_captures e id (ctx : Session.ctx) =
       let level = ref ctx.level in
       let values =
         List.rev_map2
-          (fun bound value ->
+          (fun bound { Core.unforced = value } ->
             decr level;
             match value with
             | Core.VRigid (slot, []) when slot = !level -> None
