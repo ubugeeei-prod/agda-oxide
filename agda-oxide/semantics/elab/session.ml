@@ -1670,9 +1670,10 @@ let library_module e =
   || String.equal e.qualifier "Agda.Primitive"
 
 (* Agda accepts any polymorphic relation with one reflexivity constructor as
-   EQUALITY. Rewriting, equations of [with … in], and the primitives that
-   state equations build [_≡_ {a} {A} x y] and match on [refl], so they use
-   the binding only when it has the shape of Agda.Builtin.Equality:
+   EQUALITY. Primitives that state equations build [_≡_ {a} {A} x y] and
+   require the shape of Agda.Builtin.Equality. Abstraction separately
+   checks a small equality with no universe parameter for rewrite and with.
+   The universe-polymorphic shape is
    [_≡_ {a} {A : Set a} (x : A) : A → Set a] with [refl : x ≡ x]. *)
 let standard_equality e =
   match (builtin e "EQUALITY", builtin e "REFL") with

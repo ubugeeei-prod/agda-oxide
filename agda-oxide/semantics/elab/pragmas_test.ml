@@ -1567,20 +1567,34 @@ primitive
             ("postulate C : Set\nmodule _ (A : Set) where\n  " ^ pragma)
             "cannot appear inside a bound context")
         [ "CHAR"; "STRING"; "WORD64" ];
-      (* Agda accepts any polymorphic relation as EQUALITY, but rewriting
-         needs the shape of Agda.Builtin.Equality. *)
+      (* A small equality works for rewrite but does not change the
+         required type of a built-in primitive. *)
       let relation =
         "data _≡_ {A : Set} (x : A) : A → Set where\n\
         \  refl : x ≡ x\n\
          {-# BUILTIN EQUALITY _≡_ #-}\n"
       in
-      accepts ~bare:true relation;
-      rejects ~bare:true
+      accepts ~bare:true
         (relation
        ^ "data B : Set where\n\
          \  t : B\n\
           same : (b : B) → b ≡ t → B\n\
-          same b p rewrite p = t\n")
+          same b p rewrite p = t\n");
+      rejects ~bare:true
+        (relation
+       ^ "primitive primEraseEquality : ∀ {A : Set} {x y : A} → x ≡ y → x ≡ y\n"
+        )
+        "needs the standard equality type";
+      rejects ~bare:true
+        {|
+data _≡_ {A : Set} (x : A) : A → Set₁ where
+  refl : x ≡ x
+{-# BUILTIN EQUALITY _≡_ #-}
+data B : Set where
+  t : B
+same : (b : B) → b ≡ t → B
+same b p rewrite p = t
+|}
         "unsupported: an EQUALITY builtin other than";
       rejects ~bare:true
         "data Always {A : Set} (x : A) : A → Set where\n\

@@ -10,7 +10,13 @@ let rewrite e p ctx (equation : Parse.expr) rhs =
   if Core.postponed e.Session.core <> [] then Metas.settle_pending ~defer:true e;
   match Core.force e.core type_ with
   | Core.VDef (id, spine) when id = equality -> (
-      match Session.arguments_of_spine spine with
+      let spine = Session.arguments_of_spine spine in
+      let spine =
+        if (Core.datatype_info e.core equality).parameters = 2 then
+          Core.zero_level :: spine
+        else spine
+      in
+      match spine with
       | [ level; carrier; left; right ] ->
           let size = ctx.Context.level in
           let reflexive = Core.convertible e.core size left right in
@@ -109,9 +115,17 @@ let with_item e ctx ~prefix (with_ : Parse.with_expr) =
     match with_.binder with
     | None -> Abstraction.Plain
     | Some binder -> (
-        ignore (Abstraction.equality_type e binder);
+        let equality = Abstraction.equality_type e binder in
         match Option.map (Core.force e.core) (Session.type_of e ctx type_) with
         | Some (Core.VSort (Core.VUniverse level)) ->
+            if
+              (Core.datatype_info e.core equality).parameters = 2
+              && not
+                   (Core.convertible e.core ctx.Context.level level
+                      Core.zero_level)
+            then
+              Session.fail e expr.first
+                "this equality requires a carrier in Set";
             Abstraction.Bound_equation
               (binder, Core.quote e.core ctx.Context.level level)
         | _ ->

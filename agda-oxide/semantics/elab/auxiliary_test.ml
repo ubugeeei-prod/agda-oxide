@@ -49,6 +49,38 @@ a : pred? 5 true ≡ 4
 a = refl
 |}
   in
+  it "should check rewrite and with equations at a fixed small universe"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let relation =
+        {|
+data _≡_ {A : Set} (x : A) : A → Set where
+  refl : x ≡ x
+{-# BUILTIN EQUALITY _≡_ #-}
+data B : Set where
+  t f : B
+|}
+      in
+      let accept source = accepts ~bare:true ~options (relation ^ source) in
+      let reject source = rejects ~bare:true ~options (relation ^ source) in
+      accept
+        {|
+transport : (x y : B) → x ≡ y → x ≡ y
+transport x y p rewrite p = refl
+reduced : transport t t refl ≡ refl
+reduced = refl
+witness : (x : B) → x ≡ x
+witness x with x in eq
+... | y = refl
+|};
+      reject "bad : (x y : B) → x ≡ y → x ≡ f\nbad x y p rewrite p = refl\n"
+        "!=<";
+      reject "bad : (x y : B) → x ≡ y → x ≡ y\nbad x y p rewrite p = _\n"
+        "unsolved metavariable";
+      reject "bad : (x : B) → x ≡ x → B\nbad x p rewrite p = x\n" "without K";
+      reject "bad : (x : Set) → Set\nbad x with x in eq\n... | y = y\n"
+        "this equality requires a carrier in Set";
+      reject "bad : (x : B) → x ≡ x\nbad x with x in eq\n... | y = eq\n" "!=<");
   it "should ensure that rewrite replaces the left side in the goal" (fun () ->
       accepts
         (lemmas

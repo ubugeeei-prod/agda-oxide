@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[PLFA Equality](history/2026_12_14_small_equality/README.md) reached 52 definitions in all four modes. The control retained equal allocation.
+
 [Runtime strides](history/2026_12_14_runtime_stride/README.md) let a fixed argument supply the step. The constant control cost an extra 144 bytes per preparation.
 
 [Module shadowing](history/2026_12_14_module_clash/README.md) matched Agda on 119 reduced cases. Allocation rose 0.74% in the declaration control and 576 bytes across eight filtered import checks.

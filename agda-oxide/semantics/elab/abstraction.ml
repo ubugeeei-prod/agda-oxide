@@ -176,13 +176,56 @@ type item = {
   item_equation : equation;
 }
 
+(* PLFA's equality has no level argument. Check both complete types
+   before building a three-argument equation. Primitives still require
+   the universe-polymorphic shape checked by Session.standard_equality. *)
+let small_equality e equality =
+  let core = e.Session.core in
+  let data = Core.datatype_info core equality in
+  match Session.builtin e "REFL" with
+  | Some refl
+    when (not data.Core.record) && data.parameters = 2 && data.indices = 1
+         && data.constructors = [| refl |] ->
+      let info = Core.constructor_info core refl in
+      let hidden name domain body =
+        Core.Pi
+          ( { (Core.explicit name) with Core.visibility = Core.Implicit },
+            domain,
+            body )
+      in
+      let set = Core.Sort (Core.Universe (Core.Def Core.level_zero)) in
+      let relation =
+        hidden "A" set
+          (Core.Pi
+             ( Core.explicit "x",
+               Core.Var 0,
+               Core.Pi (Core.explicit "y", Core.Var 1, set) ))
+      in
+      let reflexivity =
+        hidden "A" set
+          (hidden "x" (Core.Var 0)
+             (List.fold_left
+                (fun fn arg -> Core.App (fn, arg))
+                (Core.Def equality)
+                [ Core.Var 1; Core.Var 0; Core.Var 0 ]))
+      in
+      let has_type id expected =
+        Core.convertible core 0 (Core.global core id).Core.type_value
+          (Core.eval core [] expected)
+      in
+      info.Core.datatype = equality
+      && info.fields = 0 && has_type equality relation
+      && has_type refl reflexivity
+  | _ -> false
+
 let equality_type e token =
   match (Session.builtin e "EQUALITY", Session.standard_equality e) with
   | _, Some (equality, _) -> equality
+  | Some equality, None when small_equality e equality -> equality
   | Some _, None ->
       Session.unsupported e token
         "an EQUALITY builtin other than _≡_ {a} {A : Set a} (x : A) : A → Set \
-         a with refl : x ≡ x"
+         a or _≡_ {A : Set} (x : A) : A → Set with refl : x ≡ x"
   | None, None ->
       Session.fail e token
         "this needs the EQUALITY builtin (import Agda.Builtin.Equality)"
@@ -322,8 +365,12 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
     let carrier = item_types.(index) in
     let apply argument function_ = Core.App (function_, argument) in
     let proposition =
-      Core.Def (Lazy.force equality)
-      |> apply universe |> apply carrier |> apply left |> apply right
+      let id = Lazy.force equality in
+      let relation =
+        if (Core.datatype_info core id).parameters = 2 then Core.Def id
+        else apply universe (Core.Def id)
+      in
+      relation |> apply carrier |> apply left |> apply right
     in
     equation_types.(index) <- Some proposition
   in
