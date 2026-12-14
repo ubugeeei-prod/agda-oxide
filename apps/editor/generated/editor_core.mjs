@@ -1722,13 +1722,23 @@ function editor$document$horizontal(v327, v328, v329, v330) {
 function editor$document$horizontal_with_4(v333, v334, v335, v336, v337, v338) {
   const v339 = { anchor: v337, head: v338 };
   if (v334) {
-    return editor$document$horizontal_with_4_with_6(v335, v335, v333, v336, v337, v338);
+    return editor$document$horizontal_with_4_with_5(v335, v335, v333, v336, v337, v338);
   } else {
-    return editor$document$horizontal_with_4_with_5(v335, v337, v338, editor$selection$empty$3f$(v339), v335, v333, v336);
+    return editor$document$horizontal_with_4_with_6(v335, v337, v338, editor$selection$empty$3f$(v339), v335, v333, v336);
   }
 }
 // editor.document.horizontal-with-4-with-5
-function editor$document$horizontal_with_4_with_5(v351, v352, v353, v354, v355, v356, v357) {
+function editor$document$horizontal_with_4_with_5(v340, v341, v342, v343, v344, v345) {
+  const v346 = true;
+  const v347 = { anchor: v344, head: v345 };
+  if (v341) {
+    return { anchor: v344, head: $natSub(v345, 1n) };
+  } else {
+    return { anchor: v344, head: editor$units$smaller((v345 + 1n), v343) };
+  }
+}
+// editor.document.horizontal-with-4-with-6
+function editor$document$horizontal_with_4_with_6(v351, v352, v353, v354, v355, v356, v357) {
   const v358 = false;
   const v359 = { anchor: v352, head: v353 };
   if (v354) {
@@ -1743,16 +1753,6 @@ function editor$document$horizontal_with_4_with_5(v351, v352, v353, v354, v355, 
     } else {
       return editor$selection$collapse($k1, v359);
     }
-  }
-}
-// editor.document.horizontal-with-4-with-6
-function editor$document$horizontal_with_4_with_6(v340, v341, v342, v343, v344, v345) {
-  const v346 = true;
-  const v347 = { anchor: v344, head: v345 };
-  if (v341) {
-    return { anchor: v344, head: $natSub(v345, 1n) };
-  } else {
-    return { anchor: v344, head: editor$units$smaller((v345 + 1n), v343) };
   }
 }
 // editor.document.column-in
