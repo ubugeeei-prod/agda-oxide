@@ -9,6 +9,36 @@ agree on the four bodies. The explicit valid inverse used to fail at
 the new pair. The inferred component still passes and the two invalid
 inverses still fail.
 
+## Additional projects
+
+The [3,077 distinct paths](current.txt) cover at least 32.65% of the
+9,424 files in 47 projects. The [previous inventory](../2026_12_14_map_domains/current.txt)
+and [four additions](additions.txt) bring agda-unimath to 1,891 of 3,071.
+All four are independent of Cubical. This gives 3,024 with v0.9, 3,027
+with 2d159b4d and 3,075 with f92da774. The union counts each file once.
+
+For each added file run the following with the pinned agda-unimath
+sources, setting MODE to reference, cached, native or projection.
+
+```sh
+/usr/bin/time -lp ag2o check --eval-mode "$MODE" --jobs 1 \
+  --diagnostics compact --include .x/fixtures/git/agda_unimath/src "$FILE"
+```
+
+The [four modes](modes.tsv) returned identical output with no diagnostics
+at default limits. The formatted build repeated the reference checks.
+The two arithmetic laws yielded 31 and 29 definitions and the two
+Cauchy product modules yielded 40 and 3. All four passed the
+[upstream Agda check](../2026_12_14_map_domains/README.md#reproduce-the-source-checks)
+in the original 13-file survey. Ag2O now checks seven of those files.
+All six remaining roots stop at line 59 of
+`foundation/dependent-binomial-theorem.lagda.md`.
+
+The candidate repeated the [combined package checks](../2026_12_14_extensive_setoids/README.md)
+for all 812 counted Cubical modules and all 1,187 standard library
+modules. Standard library output and diagnostics matched the control
+byte for byte. Indexed multicategories also passed with 22 definitions.
+
 ## Cost on a shared input
 
 The control places the two indices in separate binders so both versions

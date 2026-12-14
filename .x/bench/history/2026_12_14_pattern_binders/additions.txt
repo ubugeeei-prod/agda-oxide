@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/foundation/arithmetic-law-coproduct-and-sigma-decompositions.lagda.md
+.x/fixtures/git/agda_unimath/src/foundation/arithmetic-law-product-and-pi-decompositions.lagda.md
+.x/fixtures/git/agda_unimath/src/species/cauchy-products-species-of-types-in-subuniverses.lagda.md
+.x/fixtures/git/agda_unimath/src/species/products-cauchy-series-species-of-types-in-subuniverses.lagda.md
