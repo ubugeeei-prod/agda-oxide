@@ -16,12 +16,25 @@
   agx-dev.upstream_flags
   agx-exec
   agx-dev.progress
+  agx-dev.source_audit
+  unix))
+
+(library
+ (name source_audit)
+ (public_name agx-dev.source_audit)
+ (modules source_audit)
+ (libraries
+  agx-exec
   agx-syntax.cursor
   agx-syntax.directives
   agx-syntax.lex
   agx-text-source
-  compiler-libs.common
-  unix))
+  compiler-libs.common))
+
+(test
+ (name source_audit_test)
+ (modules source_audit_test)
+ (libraries agx-dev.source_audit agx-exec agx-test))
 
 (library
  (name dependency_policy)
