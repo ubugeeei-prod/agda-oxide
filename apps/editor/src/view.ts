@@ -198,8 +198,14 @@ export class EditorView {
     this.render();
   }
 
+  /** A read-only view accepts selections and refuses edits. */
+  readOnly = false;
+
   apply(doc: Doc) {
     if (doc === this.doc) return;
+    // Every edit, undo and redo advances the core's version; a selection
+    // does not.
+    if (this.readOnly && doc.version !== this.doc.version) return;
     this.doc = doc;
     this.revision++;
     if (this.wrapped) this.measureRows();

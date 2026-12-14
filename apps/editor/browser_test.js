@@ -196,3 +196,31 @@ test("wraps long lines and keeps the cursor on the wrapped row", async ({ page }
     .poll(async () => (await page.locator(".agx-cursor").boundingBox())?.y ?? 0)
     .toBeGreaterThan(top + 22);
 });
+
+test("opens a builtin module's definition read-only and comes back", async ({ page }) => {
+  await page.goto("editor/");
+  await checked(page);
+  const original = await text(page);
+  const line = 6;
+  const { x, y } = await point(page, line, (await lineText(page, line)).indexOf("Nat") + 1);
+  await page.keyboard.down("ControlOrMeta");
+  await page.mouse.click(x, y);
+  await page.keyboard.up("ControlOrMeta");
+  const banner = page.locator("#builtin-banner");
+  await expect(banner).toBeVisible({ timeout: 10_000 });
+  await expect(banner).toContainText("Nat");
+  await expect.poll(() => text(page)).toContain("data Nat");
+  // The cursor sits on the definition, and typing changes nothing.
+  const at = await page.evaluate(() => {
+    const { view } = globalThis.agdaEditor;
+    const head = view.selections[0].head;
+    return view.doc.lines(view.doc.lineOf(head), view.doc.lineOf(head))[0];
+  });
+  expect(at).toContain("Nat");
+  const builtin = await text(page);
+  await page.keyboard.type("zz");
+  expect(await text(page)).toBe(builtin);
+  await page.getByRole("button", { name: "Back to the module" }).click();
+  await expect(banner).toBeHidden();
+  expect(await text(page)).toBe(original);
+});

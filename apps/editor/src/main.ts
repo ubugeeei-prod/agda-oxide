@@ -35,6 +35,13 @@ type ServerLocation = {
   targetSelectionRange?: { start: ServerPosition };
 };
 
+// The module the checker sees. While a builtin module is shown, the view
+// holds that read-only document instead, and the checker keeps this one.
+let mainDoc = Doc.open(initial.source);
+let mainRevision = 0;
+let showingBuiltin = false;
+let lastMarks: Mark[] = [];
+
 function position(offset: number): ServerPosition {
   const line = view.doc.lineOf(offset);
   return { line, character: offset - view.doc.lineStart(line) };
@@ -42,22 +49,29 @@ function position(offset: number): ServerPosition {
 
 const view = new EditorView(
   element("#editor"),
-  Doc.open(initial.source),
-  () => checker.documentChanged(),
+  mainDoc,
+  (doc) => {
+    if (showingBuiltin) return;
+    mainDoc = doc;
+    mainRevision++;
+    checker.documentChanged();
+  },
   {
     async hover(offset) {
+      if (showingBuiltin) return undefined;
       const reply = await checker.navigate({
         method: "textDocument/hover",
-        version: view.revision,
+        version: mainRevision,
         position: position(offset),
       });
       const hover = reply.result as { contents?: { value?: string } } | null;
       return reply.available ? hover?.contents?.value : undefined;
     },
     async definition(offset) {
+      if (showingBuiltin) return undefined;
       const reply = await checker.navigate({
         method: "textDocument/definition",
-        version: view.revision,
+        version: mainRevision,
         position: position(offset),
       });
       if (!reply.available || !reply.result) return undefined;
@@ -65,7 +79,12 @@ const view = new EditorView(
       const location = Array.isArray(result) ? result[0] : result;
       const uri = location?.uri ?? location?.targetUri;
       const start = location?.targetSelectionRange?.start ?? location?.range?.start;
-      if (uri !== editorUri || !start) return undefined;
+      if (!uri || !start) return undefined;
+      if (uri.startsWith(`${builtinScheme}:`)) {
+        await showBuiltin(uri, start);
+        return undefined;
+      }
+      if (uri !== editorUri) return undefined;
       return offsetOf(start);
     },
     completions(prefix) {
@@ -90,14 +109,13 @@ const checker = connectChecker(
   new Worker(new URL("../playground/backend/worker.js", document.baseURI)),
   {
     uri: { toString: () => editorUri },
-    getVersionId: () => view.revision,
-    getValue: () => view.doc.text(),
+    getVersionId: () => mainRevision,
+    getValue: () => mainDoc.text(),
   },
   (state) => show(state),
 );
 
-function offsetOf({ line, character }: Diagnostic["range"]["start"]) {
-  const doc = view.doc;
+function offsetOf({ line, character }: Diagnostic["range"]["start"], doc = mainDoc) {
   if (line >= doc.lineCount) return doc.length;
   return Math.min(doc.lineStart(line) + character, doc.length);
 }
@@ -114,7 +132,8 @@ function show(state: CheckState) {
     severity: diagnostic.severity === 1 ? "error" : "warning",
     message: diagnostic.message,
   }));
-  view.showMarks(marks);
+  lastMarks = marks;
+  if (!showingBuiltin) view.showMarks(marks);
   panel.replaceChildren(
     ...diagnostics.map((diagnostic) => {
       const item = document.createElement("li");
@@ -128,7 +147,7 @@ function show(state: CheckState) {
     item.textContent = state.kind === "checked" ? "No problems." : "";
     panel.append(item);
   }
-  if (state.kind === "checked") void requestTokens(view.revision);
+  if (state.kind === "checked") void requestTokens(mainRevision);
 }
 
 async function requestTokens(version: number) {
@@ -142,7 +161,9 @@ async function requestTokens(version: number) {
     if (!tokens) lines.set(line, (tokens = []));
     tokens.push({ start, length, type });
   }
-  view.showSemanticTokens({ version, lines });
+  if (version === mainRevision && !showingBuiltin) {
+    view.showSemanticTokens({ version: view.revision, lines });
+  }
 }
 
 // Large inputs for trying the editor at scale.
@@ -150,14 +171,50 @@ function synthetic(lines: number, line: string) {
   return line.repeat(lines);
 }
 function open(doc: Doc) {
+  leaveBuiltin(false);
   view.open(doc);
+  mainDoc = doc;
+  mainRevision++;
   checker.documentChanged();
 }
+
+// Builtin modules are documents the language server serves read-only.
+const builtinScheme = "agx-builtin";
+const banner = element("#builtin-banner");
+const bannerName = element("#builtin-name");
+
+async function showBuiltin(uri: string, start: ServerPosition) {
+  const reply = await checker.navigate({ method: "agx/virtualDocument", params: { uri } });
+  const text = (reply.result as { text?: unknown } | null)?.text;
+  if (!reply.available || typeof text !== "string") return;
+  showingBuiltin = true;
+  view.readOnly = true;
+  view.open(Doc.open(text));
+  const target = offsetOf(start, view.doc);
+  view.apply(view.doc.select([{ anchor: target, head: target }]));
+  view.scrollToLine(Math.max(0, start.line - 5));
+  bannerName.textContent = `${decodeURIComponent(uri.replace(/^agx-builtin:\/*/, ""))} (read-only)`;
+  banner.hidden = false;
+  view.focus();
+}
+
+function leaveBuiltin(restore: boolean) {
+  if (!showingBuiltin) return;
+  showingBuiltin = false;
+  view.readOnly = false;
+  banner.hidden = true;
+  if (!restore) return;
+  view.open(mainDoc);
+  view.showMarks(lastMarks);
+  void requestTokens(mainRevision);
+  view.focus();
+}
+element<HTMLButtonElement>("#builtin-back").addEventListener("click", () => leaveBuiltin(true));
 element<HTMLButtonElement>("#open-example").addEventListener("click", () =>
   open(Doc.open(initial.source)),
 );
 element<HTMLButtonElement>("#open-large").addEventListener("click", () =>
-  view.open(
+  open(
     Doc.open(synthetic(163_935, "  foo : ∀ {A : Set} → List A → ℕ -- a line of Agda-like text\n")),
   ),
 );
