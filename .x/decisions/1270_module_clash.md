@@ -30,3 +30,10 @@ with or without the implicit sort import.
 [Measurements and oracle comparisons](../bench/history/2026_12_14_module_clash/README.md)
 cover the namespace distinction. The rejected project file remains
 outside the compatibility inventory.
+
+The [second constructor block](../fixtures/owned/features/ch11_mutualrecursion/ex10_reject_second_constructors_block.agda)
+already has a completed datatype and its constructor namespace. Agda 2.8.0
+reports a duplicate definition of Colour on line 14. Ag2O now reports
+the duplicate module there, replacing the misleading missing signature
+message. The case still rejects. Replaying all 1,067 owned feature cases
+changed only this diagnostic.

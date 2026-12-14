@@ -7,7 +7,7 @@ ex06_forward_declared_recordtype	accept	accepted
 ex07_reject_typed_parameters_definition	reject	rejected	ch11_mutualrecursion/ex07_reject_typed_parameters_definition.agda:13:11: typing: unexpected type signature for parameter A
 ex08_definition_hidden_parameters	accept	accepted
 ex09_universe_forward_declaration	accept	accepted
-ex10_reject_second_constructors_block	reject	rejected	ch11_mutualrecursion/ex10_reject_second_constructors_block.agda:14:6: typing: the datatype Colour has no signature
+ex10_reject_second_constructors_block	reject	rejected	ch11_mutualrecursion/ex10_reject_second_constructors_block.agda:14:6: typing: duplicate definition of module Colour
 ex11_privatedeclaration_abstractdefinition	accept	accepted
 ex12_oldstyle_mutualblock	accept	accepted
 ex13_oldstyle_mutualblock_universe	accept	accepted
