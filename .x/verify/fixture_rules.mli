@@ -18,6 +18,14 @@ val dump :
     directory. A feature case depends on the siblings it imports; any other
     fixture on the sources of its directory, which it may import. *)
 
+val javascript : string list -> string
+(** One JavaScript conformance run per Agda module, given by its path from the
+    workspace root. Each run checks and compiles the module to JavaScript, runs
+    it under Node and compares its closed values with the evaluator, then
+    compares the report with the snapshot
+    [.snap/javascript/<group>/<name>.snap]. The group of a playground example is
+    its chapter and that of an owned fixture is [owned]. *)
+
 val upstream : arguments:('a -> string) -> 'a Upstream_case.t list -> string
 (** One outcome check per upstream case. [arguments] renders the expected
     outcome as the final arguments of the check. *)

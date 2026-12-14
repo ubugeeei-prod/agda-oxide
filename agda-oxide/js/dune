@@ -1,7 +1,3 @@
-(dirs :standard .snap)
-
-(data_only_dirs .snap)
-
 (library
  (name js_emit)
  (public_name agx-js.emit)
@@ -23,12 +19,8 @@
   agx-exec
   agx-snap
   agx-test)
- (deps
-  .snap/js_backend.snap
-  (glob_files_rec ../../apps/website/playground/examples/*.agda)
-  (glob_files ../../.x/fixtures/owned/*.agda))
  (action
-  (run %{test} %{deps})))
+  (run %{test})))
 
 (install
  (section lib)

@@ -1,0 +1,6 @@
+; The JavaScript backend's conformance runs: one compile, Node run and
+; comparison with the evaluator per playground example and owned fixture,
+; each with its snapshot below ../.snap/javascript/<group>/, generated from
+; the inventory.
+
+(dynamic_include ../javascript_rules.inc)

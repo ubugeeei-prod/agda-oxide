@@ -848,6 +848,18 @@ let dump_rules () =
   in
   print_rules (Fixture_rules.dump ~features ~owned:others)
 
+(* The modules the JavaScript backend's conformance runs cover: every
+   playground example and every owned fixture at the top of the owned
+   directory, in path order. *)
+let javascript_cases () =
+  let examples = "apps/website/playground/examples" in
+  let owned = ".x/fixtures/owned" in
+  (files examples |> List.filter (suffix ".agda"))
+  @ (files owned
+    |> List.filter (fun path ->
+           suffix ".agda" path && Filename.dirname path = owned))
+  |> List.sort String.compare
+
 (* The feature matrix and the chapter READMEs in the case directory, derived
    from the case headers and comments, the chapters' outcome snapshots, and
    the known wrong acceptances. *)
@@ -1138,6 +1150,9 @@ let verification ({ action; agda; mode; scope } : Invocation.t) =
       0
   | Dump_rules ->
       dump_rules ();
+      0
+  | Javascript_rules ->
+      print_string (Fixture_rules.javascript (javascript_cases ()));
       0
   | Upstream_accepted_rules ->
       Fixture_rules.upstream

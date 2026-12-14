@@ -1,0 +1,34 @@
+0 values agree
+refused J: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused J′: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused _∙_: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused circles→torus: a branch of algebraic_topology.loop binds an unexpected field count
+refused cong: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused decode: a branch of algebraic_topology.loop binds an unexpected field count
+refused decode-encode: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused decodeSquare: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused encode: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused every-loop: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused fibre: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused fill0: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused fill1: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused fill2: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused iso→equiv: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused lemma: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused loop^: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused p: the primitive Agda.Primitive.Cubical.i1 is not compiled
+refused sq: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused sq1: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused sucEquiv: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused sym: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused torus→circles: a branch of algebraic_topology.line₁ binds an unexpected field count
+refused torus≅circles: a branch of algebraic_topology.line₁ binds an unexpected field count
+refused transport: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused winding: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused winding-loop^: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused ΩS¹≃ℤ: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused ΩS¹≅ℤ: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused ΩS¹≡ℤ: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused λ-1: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused λ-2: a branch of algebraic_topology.loop binds an unexpected field count
+refused λ-3: a branch of algebraic_topology.line₁ binds an unexpected field count

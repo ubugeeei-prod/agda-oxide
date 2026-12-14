@@ -1,5 +1,4 @@
-let describe, assert_eq, require, fail =
-  Test.(describe, assert_eq, require, fail)
+let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
 
 (* Compare every closed first-order top-level definition of each module with
    the checker's evaluator: the emitted ES module runs under Node, and the
@@ -126,7 +125,7 @@ let node_available =
     | exception _ -> false)
 
 (* Run each module and return the driver's lines by file. *)
-let run_modules modules =
+let run_modules ?(timeout = 600.) modules =
   Exec.with_directory (fun directory ->
       let files =
         List.mapi
@@ -141,12 +140,14 @@ let run_modules modules =
       let script = Filename.concat directory "driver.mjs" in
       Exec.write_file script driver;
       let result =
-        Exec.run ~timeout:600.
+        Exec.run ~timeout
           ~max_output:(64 * 1024 * 1024)
           ("node" :: "--stack-size=8000" :: script :: files)
       in
       (match result.status with
       | Exec.Exited 0 -> ()
+      | Exec.Timed_out ->
+          fail (Printf.sprintf "node ran longer than %.0f s" timeout)
       | _ -> fail ("node failed: " ^ result.stderr));
       let lines =
         String.split_on_char '\n' result.stdout
@@ -162,22 +163,58 @@ let run_modules modules =
             lines)
         files)
 
-let () =
-  describe "JavaScript backend" @@ fun it ->
-  let arguments = Array.to_list Sys.argv |> List.tl in
-  let snapshot, corpus =
-    match arguments with
-    | snapshot :: corpus -> (snapshot, corpus)
-    | [] -> fail "expected the snapshot and the corpus files"
-  in
-  it
-    "should compute the evaluator's values for a program with data, records \
-     and strings" (fun () ->
+(* One module of the inventory: [verify javascript-rules] generates a run per
+   playground example and owned fixture. A module that does not check is
+   recorded as such. Each Node run has a time limit, each evaluator normal form
+   a step budget, and each lowering its own budget, so a run is bounded. *)
+let conformance it ~path ~case =
+  it ("should agree with the evaluator on " ^ path) (fun () ->
       if not (Lazy.force node_available) then
         print_endline "node is not available; skipping the run"
       else
-        let source =
-          {|module sample where
+        let report = Buffer.create 1024 in
+        (match check path (Exec.read_file path) with
+        | Error _ -> Buffer.add_string report "does not check\n"
+        | Ok checked -> (
+            let module_name = Check.module_name ~path (Check.syntax checked) in
+            let compiled = compile checked ~module_name in
+            match run_modules ~timeout:60. [ compiled.module_text ] with
+            | [ lines ] ->
+                let failures =
+                  List.filter (function "ok" :: _ -> false | _ -> true) lines
+                in
+                (match failures with
+                | [] -> ()
+                | lines ->
+                    fail
+                      (String.concat "\n" (List.map (String.concat " ") lines)));
+                let ok = List.length lines in
+                if ok <> compiled.compared then
+                  fail "not every expected value ran";
+                Printf.bprintf report "%d values agree\n" ok;
+                List.iter
+                  (fun (root, reason) ->
+                    Printf.bprintf report "refused %s: %s\n" root reason)
+                  compiled.refused
+            | _ -> fail "one module"));
+        let logical = ".x/fixtures/.snap/javascript/" ^ case ^ ".snap" in
+        Snap.check
+          ~file:("../.snap/javascript/" ^ case ^ ".snap")
+          ~path:logical (Buffer.contents report))
+
+let () =
+  describe "JavaScript backend" @@ fun it ->
+  match Array.to_list Sys.argv with
+  | [ _; "case"; path; case ] -> conformance it ~path ~case
+  | [ _ ] ->
+      it
+        "should compute the evaluator's values for a program with data, \
+         records and strings" (fun () ->
+          if not (Lazy.force node_available) then
+            print_endline "node is not available; skipping the run"
+          else
+            let source =
+              {|module sample where
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _*_; _<_)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
@@ -221,80 +258,23 @@ pair = 3 , "three"
 reversed : String
 reversed = primStringFromList (foldr (λ c acc → foldr _∷_ (c ∷ []) acc) [] (primStringToList "héllo→"))
 |}
-        in
-        let checked =
-          match check "sample.agda" source with
-          | Ok checked -> checked
-          | Error message -> fail message
-        in
-        let compiled = compile checked ~module_name:"sample" in
-        assert_eq ~expected:[] compiled.refused;
-        assert_eq ~show:string_of_int ~expected:5 compiled.compared;
-        match run_modules [ compiled.module_text ] with
-        | [ lines ] ->
-            assert_eq ~expected:5 (List.length lines);
-            List.iter
-              (fun line ->
-                match line with
-                | "ok" :: _ -> ()
-                | _ -> fail (String.concat " " line))
-              lines
-        | _ -> fail "one module");
-  it
-    "should agree with the evaluator on the playground examples and owned \
-     fixtures" (fun () ->
-      if not (Lazy.force node_available) then
-        print_endline "node is not available; skipping the run"
-      else
-        let entries =
-          List.filter_map
-            (fun path ->
-              let source = Exec.read_file path in
-              match check path source with
-              | Error _ -> None
-              | Ok checked ->
-                  let module_name =
-                    Check.module_name ~path (Check.syntax checked)
-                  in
-                  Some (path, compile checked ~module_name))
-            corpus
-        in
-        let results =
-          run_modules (List.map (fun (_, c) -> c.module_text) entries)
-        in
-        let report = Buffer.create 4096 in
-        let failures = ref [] in
-        let total_ok = ref 0 and total_refused = ref 0 in
-        List.iter2
-          (fun (path, compiled) lines ->
-            let ok =
-              List.length
-                (List.filter (function "ok" :: _ -> true | _ -> false) lines)
             in
-            total_ok := !total_ok + ok;
-            total_refused := !total_refused + List.length compiled.refused;
-            List.iter
-              (function
-                | "ok" :: _ -> ()
-                | line ->
-                    failures :=
-                      (path ^ ": " ^ String.concat " " line) :: !failures)
-              lines;
-            if ok <> compiled.compared then
-              failures := (path ^ ": not every expected value ran") :: !failures;
-            Printf.bprintf report "%s: %d values agree, %d roots refused\n"
-              (Filename.basename path) ok
-              (List.length compiled.refused);
-            List.iter
-              (fun (root, reason) ->
-                Printf.bprintf report "  refused %s: %s\n" root reason)
-              compiled.refused)
-          entries results;
-        Printf.bprintf report "total: %d values agree, %d roots refused\n"
-          !total_ok !total_refused;
-        (match !failures with
-        | [] -> ()
-        | failures -> fail (String.concat "\n" (List.rev failures)));
-        require (!total_ok > 0) "some values were compared";
-        Snap.check ~file:snapshot ~path:"agda-oxide/js/.snap/js_backend.snap"
-          (Buffer.contents report))
+            let checked =
+              match check "sample.agda" source with
+              | Ok checked -> checked
+              | Error message -> fail message
+            in
+            let compiled = compile checked ~module_name:"sample" in
+            assert_eq ~expected:[] compiled.refused;
+            assert_eq ~show:string_of_int ~expected:5 compiled.compared;
+            match run_modules [ compiled.module_text ] with
+            | [ lines ] ->
+                assert_eq ~expected:5 (List.length lines);
+                List.iter
+                  (fun line ->
+                    match line with
+                    | "ok" :: _ -> ()
+                    | _ -> fail (String.concat " " line))
+                  lines
+            | _ -> fail "one module")
+  | _ -> fail "expected no arguments, or case PATH GROUP/NAME"

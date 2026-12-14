@@ -1,4 +1,12 @@
-(dirs owned git .snap features dumps upstream_accepted upstream_rejected)
+(dirs
+ owned
+ git
+ .snap
+ features
+ dumps
+ javascript
+ upstream_accepted
+ upstream_rejected)
 
 (data_only_dirs git .snap)
 
@@ -80,6 +88,19 @@
    (chdir
     %{workspace_root}
     (run %{exe:../verify/verify.exe} dump-rules)))))
+
+(rule
+ (targets javascript_rules.inc)
+ (deps
+  (glob_files_rec ../../apps/website/playground/examples/*.agda)
+  (glob_files owned/*.agda)
+  (sandbox always))
+ (action
+  (with-stdout-to
+   %{targets}
+   (chdir
+    %{workspace_root}
+    (run %{exe:../verify/verify.exe} javascript-rules)))))
 
 (executable
  (name feature_test)

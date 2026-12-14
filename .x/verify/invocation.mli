@@ -22,6 +22,7 @@ and action =
   | Check_rules
   | Feature_rules
   | Dump_rules
+  | Javascript_rules
   | Upstream_accepted_rules
   | Upstream_rejected_rules
   | Feature_matrix

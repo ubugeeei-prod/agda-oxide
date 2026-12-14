@@ -145,6 +145,38 @@ let dump ~features ~owned =
     (features @ List.map owned_dumped owned);
   Ok (Buffer.contents buffer)
 
+(* The snapshot group of a conformance case: the chapter of a playground
+   example, or [owned]. *)
+let javascript_case path =
+  let name = Filename.remove_extension (Filename.basename path) in
+  let directory = Filename.basename (Filename.dirname path) in
+  let group =
+    if String.starts_with ~prefix:".x/fixtures/owned/" path then "owned"
+    else "playground_" ^ directory
+  in
+  (group, name)
+
+let javascript paths =
+  let buffer = Buffer.create 16384 in
+  List.iter
+    (fun path ->
+      let group, name = javascript_case path in
+      Printf.bprintf buffer
+        "(rule\n\
+        \ (alias runtest)\n\
+        \ (deps\n\
+        \  (sandbox always)\n\
+        \  (glob_files ../.snap/javascript/%s/%s.snap))\n\
+        \ (action\n\
+        \  (run\n\
+        \   %%{exe:../../../agda-oxide/js/js_emit_test.exe}\n\
+        \   case\n\
+        \   %%{dep:../../../%s}\n\
+        \   %s/%s)))\n\n"
+        group name path group name)
+    paths;
+  Buffer.contents buffer
+
 let upstream_test_directory = "git/agda/test"
 
 let upstream ~arguments cases =

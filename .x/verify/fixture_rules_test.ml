@@ -82,6 +82,30 @@ let () =
       require
         (Test.contains text "   sibling_builtins/Agda:.\n")
         "a nested fixture includes its directory and the root");
+  it "should run each JavaScript conformance case against its own snapshot"
+    (fun () ->
+      let text =
+        Fixture_rules.javascript
+          [
+            "apps/website/playground/examples/03_algorithms/sorting.agda";
+            ".x/fixtures/owned/nat.agda";
+          ]
+      in
+      assert_eq ~expected:2 (count text "(rule\n");
+      require
+        (Test.contains text
+           "(glob_files \
+            ../.snap/javascript/playground_03_algorithms/sorting.snap)")
+        "an example's snapshot is grouped by its chapter";
+      require
+        (Test.contains text
+           "%{dep:../../../apps/website/playground/examples/03_algorithms/sorting.agda}\n\
+           \   playground_03_algorithms/sorting)")
+        "the run names its source and its case";
+      require
+        (Test.contains text "   owned/nat)")
+        "an owned fixture is in the owned group");
   it "should emit nothing for no fixtures" (fun () ->
       assert_eq ~expected:(Ok "") (Fixture_rules.dump ~features:[] ~owned:[]);
-      assert_eq ~expected:(Ok "") (Fixture_rules.feature []))
+      assert_eq ~expected:(Ok "") (Fixture_rules.feature []);
+      assert_eq ~expected:"" (Fixture_rules.javascript []))

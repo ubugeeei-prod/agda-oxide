@@ -233,9 +233,14 @@ fixture it lowers each top-level definition, runs the emitted module under
 Node, and compares every closed first-order value with the checker's
 evaluator: the evaluator's normal form is read back and lowered to a
 JavaScript literal beside the compiled definition, and the two are compared
-structurally. The [snapshot](../../agda-oxide/js/.snap/js_backend.snap)
-records the agreeing values and every refused root with its reason; any
-disagreement fails the test.
+structurally. `verify javascript-rules` generates one Dune rule per module
+from the inventory, as for the fixture dumps, so only a changed module or a
+changed backend reruns. Each module has its own
+[snapshot](../fixtures/.snap/javascript) of the agreeing values and every
+refused root with its reason; any disagreement fails its rule. Each run is
+bounded: Node gets 60 seconds, each evaluator normal form 5 M kernel steps,
+and each lowering 4 M IR nodes, so the 127 runs cannot exceed about two hours
+in the worst case and took 9 seconds in parallel locally.
 
 [Measurements](../bench/history/2026_12_14_javascript_backend/README.md)
 put the compiled JavaScript about nine times behind the AOT executable and

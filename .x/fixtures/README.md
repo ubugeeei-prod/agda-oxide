@@ -10,6 +10,12 @@ its include roots. Agda's nested submodules are outside that scope.
 different outcomes: a negative test passes only if its expected diagnostic is
 produced. An infrastructure error is never an expected rejection.
 
+`javascript/` runs the JavaScript backend's conformance check once per
+playground example and top-level owned fixture: `verify javascript-rules`
+generates the rules from the inventory, and each module's agreeing values and
+refused definitions are in `.snap/javascript/<group>/<name>.snap`. A run is
+bounded by a 60-second Node limit and the evaluator's step budget.
+
 `owned/rejected/` groups modules that pinned Agda rejects by category, such as
 `positivity`, `termination`, and `unification`. The first line of each module
 names the upstream error, as in

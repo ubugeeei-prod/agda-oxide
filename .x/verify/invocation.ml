@@ -18,6 +18,7 @@ type action =
   | Check_rules
   | Feature_rules
   | Dump_rules
+  | Javascript_rules
   | Upstream_accepted_rules
   | Upstream_rejected_rules
   | Feature_matrix
@@ -62,6 +63,7 @@ let action = function
   | "check-rules" -> Some Check_rules
   | "feature-rules" -> Some Feature_rules
   | "dump-rules" -> Some Dump_rules
+  | "javascript-rules" -> Some Javascript_rules
   | "upstream-accepted-rules" -> Some Upstream_accepted_rules
   | "upstream-rejected-rules" -> Some Upstream_rejected_rules
   | "feature-matrix" -> Some Feature_matrix

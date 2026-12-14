@@ -1,0 +1,31 @@
+0 values agree
+refused Interval-contr: a branch of cubical.seg binds an unexpected field count
+refused J: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused J-refl: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused _∙_: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused _■_: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused along: a branch of cubical.seg binds an unexpected field count
+refused cong: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused cong-∘: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused contract: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused flip: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused funExt: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused funExt′: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused involution: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused not-equiv: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused refl-∙: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused singleton-contr: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused subst: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused sym: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused sym-sym: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused sym-∙: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused transport: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused transport-refl: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused λ-1: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused λ-2: the primitive Agda.Primitive.Cubical.primTransp is not compiled
+refused λ-4: a branch of cubical.seg binds an unexpected field count
+refused ∙-assoc: the primitive Agda.Primitive.Cubical.PathP.apply is not compiled
+refused ∙-refl: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused ∙-sym: the primitive Agda.Primitive.Cubical.primHComp is not compiled
+refused ∥∥-map: a branch of cubical.squash binds an unexpected field count
+refused ∥∥-rec: a branch of cubical.squash binds an unexpected field count
