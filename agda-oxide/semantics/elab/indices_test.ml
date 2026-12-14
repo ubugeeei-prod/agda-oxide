@@ -3,6 +3,41 @@ let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let () =
   describe "indices" @@ fun it ->
+  it "should refine an eta field from two projections of another slot"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(eta = "") ?(proof = "refl") equation conclusion =
+        {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Pair : Set where
+|}
+        ^ eta
+        ^ {|  constructor pair
+  field left right : Nat
+open Pair using (left; right)
+record Bundle : Set where
+  constructor pack
+  field inner : Pair
+open Bundle using (inner)
+test : (s : Bundle) (p : Pair) → |}
+        ^ equation ^ " → " ^ conclusion ^ "\ntest s p " ^ proof ^ " = refl\n"
+      in
+      let forward = "left p ≡ right (inner s)" in
+      let backward = "right (inner s) ≡ left p" in
+      let accept source = accepts ~bare:true ~options source in
+      let reject source = rejects ~bare:true ~options source in
+      accept (source forward backward);
+      accept (source backward forward);
+      accept (source forward "p ≡ pair (right (inner s)) (right p)");
+      reject (source forward "left p ≡ left (inner s)") "!=<";
+      reject (source forward "p ≡ pair (right (inner s)) (left p)") "!=<";
+      reject
+        (source ~eta:"  no-eta-equality\n" forward backward)
+        "cannot decide whether the constructor refl applies";
+      reject
+        (source ~proof:"refl refl" (forward ^ " → " ^ forward) backward)
+        "cannot eliminate the reflexive equation");
   it "should refine the first flexible variable through a single projection"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

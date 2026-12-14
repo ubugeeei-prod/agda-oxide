@@ -1,0 +1,9 @@
+path	exit	definitions	seconds	first_error
+higher-group-theory/transitive-higher-group-actions.lagda.md	0	31	5.84	-
+group-theory/transitive-concrete-group-actions.lagda.md	0	36	6.21	-
+synthetic-homotopy-theory/connected-set-bundles-circle.lagda.md	1	-	17.69	synthetic-homotopy-theory/connected-set-bundles-circle.lagda.md:69:29: typing: unsolved metavariable: this implicit argument cannot be inferred
+group-theory/subgroups-concrete-groups.lagda.md	0	38	6.26	-
+synthetic-homotopy-theory/category-of-connected-set-bundles-circle.lagda.md	1	-	18.60	synthetic-homotopy-theory/connected-set-bundles-circle.lagda.md:69:29: typing: unsolved metavariable: this implicit argument cannot be inferred
+group-theory/normal-subgroups-concrete-groups.lagda.md	0	4	6.22	-
+group-theory/stabilizer-groups-concrete-group-actions.lagda.md	0	11	6.23	-
+group-theory/orbit-stabilizer-theorem-concrete-groups.lagda.md	0	7	6.16	-

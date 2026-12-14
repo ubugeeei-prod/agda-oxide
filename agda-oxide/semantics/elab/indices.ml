@@ -540,6 +540,24 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
             solve_field x y field projection other_field other_projection right
           else
             solve_field y x other_field other_projection field projection left
+      (* A field of a flexible eta record may be determined by two
+         projections from a different slot. Keep the other record intact.
+         [solve_projection] checks the field type and dependencies. *)
+      | ( Core.VRigid (slot, [ Core.EProj (field, projection) ]),
+          (Core.VRigid (other, [ Core.EProj (_, p); Core.EProj (_, q) ]) as
+           value) )
+      | ( (Core.VRigid (other, [ Core.EProj (_, p); Core.EProj (_, q) ]) as value),
+          Core.VRigid (slot, [ Core.EProj (field, projection) ]) )
+        when slot >= flexible && slot <> other
+             &&
+             let binder = Context.slot_binder ctx other in
+             not
+               (binder.Core.erased || binder.irrelevant
+               || Session.Ids.mem e.session.erased p
+               || Session.Ids.mem e.session.erased q
+               || Session.Ids.mem e.session.irrelevant p
+               || Session.Ids.mem e.session.irrelevant q) ->
+          solve_projection slot field projection value
       | ( Core.VRigid (x, [ Core.EProj (0, projection) ]),
           (Core.VCon (id, []) as value) )
       | ( (Core.VCon (id, []) as value),

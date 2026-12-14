@@ -69,6 +69,25 @@ module Selected where
   keep-β : ∀ {P : Bool → Set} (x : P true) → keep (choose {P} true x) refl ≡ x
   keep-β x = refl
 
+-- A second projection can select a new tag without changing the
+-- payload. In the branch its type is indexed by the selected tag.
+module NestedField where
+  open Selected using (Choice; choose)
+  open Choice using (tag; payload)
+
+  record Bundle (P : Bool → Set) : Set where
+    constructor bundle
+    field target : Choice P
+  open Bundle using (target)
+
+  keep : ∀ {P} (b : Bundle P) (d : Choice P) →
+         tag d ≡ tag (target b) → P (tag (target b))
+  keep b d refl = payload d
+
+  keep-β : ∀ {P : Bool → Set} (i : Bool) (x y : P i) →
+           keep (bundle {P} (choose i x)) (choose i y) refl ≡ y
+  keep-β i x y = refl
+
 -- Matching on a value of an indexed family unifies the family's indices with
 -- those of each constructor. The unifier uses four rules; these are the facts
 -- about constructors that justify them, stated for ℕ.

@@ -1,0 +1,6 @@
+.x/fixtures/git/agda_unimath/src/group-theory/normal-subgroups-concrete-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/orbit-stabilizer-theorem-concrete-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/stabilizer-groups-concrete-group-actions.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/subgroups-concrete-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/transitive-concrete-group-actions.lagda.md
+.x/fixtures/git/agda_unimath/src/higher-group-theory/transitive-higher-group-actions.lagda.md

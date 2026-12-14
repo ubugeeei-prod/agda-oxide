@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Nested projections](history/2026_12_14_nested_projection/README.md) added six agda-unimath modules. Allocation stayed at 92,760,112 bytes on the control.
+
 [Operand environments](history/2026_12_14_operand_environments/README.md) hold closure and context environments as operands. Interleaved checks moved by −0.34% to +0.19%, and 28 Cubical modules gave identical results.
 
 [The erased front end](history/2026_12_14_erased_front_end/README.md) emits byte-identical native objects for the nine natural programs, all 177 backend test programs and the 39 command-test objects and dumps. Lowering an entry costs 7–10 µs more than the HIR front end, 2–4% of native preparation.
