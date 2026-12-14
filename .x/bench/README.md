@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Editor import reuse](history/2026_12_14_editor_imports/README.md) restores the checked leading imports on each editor recheck. On `site.agda`, whose 31 imported modules dominate its check, a keystroke took 27–88 ms instead of 1.2–6.0 s natively on a shared host, with a third less peak memory. The playground's builtin-only imports were within noise.
+
 [`--omega-in-omega`](history/2026_12_14_omega_in_omega/README.md) supports conversion between infinite sort indices. The equal-output standard-library control stayed within 0.11% of the baseline in median retired instructions.
 
 [Universe cumulativity](history/2026_12_14_universe_cumulativity/README.md) advances seven owned cases. Median retired instructions rose by 0.38% in the standard-library control and 0.18% in the Cubical control.
