@@ -26,22 +26,36 @@ modes.
 | `markdown.file_map` | The stream format of a built site, `decode-encode` round trip |
 | `markdown.site_cases` | A two-page site built by evaluation |
 | `markdown.batch` | `render-all`: many documents in one call, for compiled use |
+| `markdown.options` | `Options` (`commonmark`, `github`) and link references |
+| `markdown.text` | Unicode classes, character references, label folding, URL encoding |
+| `markdown.entities` | The HTML5 named character references |
 
 ## Supported syntax
 
-Blocks: ATX and setext headings, thematic breaks, fenced and indented code,
-block quotes, bullet and ordered lists (tight and loose), GFM task items,
-GFM tables with alignment, footnote definitions, and paragraphs.
-Inlines: backslash escapes, code spans, emphasis and strong emphasis with
-`*` and `_`, GFM strikethrough, links and images with inline destinations,
-autolinks, GFM extended `http://`, `https://` and `www.` autolinks, footnote
-references, and hard line breaks.
+CommonMark 0.31.2: ATX and setext headings, thematic breaks, indented and
+fenced code, HTML blocks, block quotes and lists with lazy continuation
+lines, link reference definitions, paragraphs; backslash escapes, entity and
+numeric character references, code spans, emphasis and strong emphasis by
+the delimiter-run algorithm with the rule of three, inline, full, collapsed
+and shortcut links and images with titles, autolinks, raw HTML and hard line
+breaks. `markdown.options.github` adds the GFM tables, task list items,
+strikethrough, extended `www.`, `http://`, `https://`, `ftp://` and email
+autolinks, and footnotes; `parse` uses it, `parse-with commonmark` does not.
 
-Not implemented: CommonMark's full delimiter-run algorithm (a run of one,
-two or three delimiters closes at the next run of the same length), link
-reference definitions, entity references, raw HTML, lazy continuation lines
-in block quotes and list items, and link titles. Unsupported constructs
-stay literal text, which the renderer escapes.
+Raw HTML, inline or as a block, is parsed into `html` nodes and rendered
+escaped, never passed through. A tab counts as four columns wherever it
+occurs in indentation, rather than advancing to the next tab stop.
+
+The official examples run in [`.x/fixtures/commonmark`](../../../.x/fixtures/commonmark):
+the library is compiled to JavaScript by `ag2o build --target js` and renders
+all 652 examples of CommonMark 0.31.2 in CommonMark mode and the 24 GFM
+extension examples in GFM mode; the HTML is compared byte for byte, without
+normalization. 575 / 652 CommonMark and 23 / 24 GFM examples pass. Of the 77
+CommonMark failures, 72 expect raw HTML to pass through, which the escaping
+renderer does not do by design, 4 need tab stops, and 1 reads a lazy
+continuation line as a setext underline. The failing GFM example also expects
+raw HTML. The [snapshot](../../../.x/fixtures/commonmark/.snap/conformance.snap)
+records the counts per section and every failing example.
 
 ## What is proved
 
@@ -78,11 +92,7 @@ stay literal text, which the renderer escapes.
 HTML is what the CommonMark and GFM reference renderers produce for the same
 input. They are tests, not proofs about all inputs.
 
-The official examples run in [`.x/fixtures/commonmark`](../../../.x/fixtures/commonmark):
-the library compiled to JavaScript by `ag2o build --target js` renders all
-652 examples of CommonMark 0.31.2 and the 24 GFM extension examples, and the
-HTML is compared byte for byte. The [current counts](../../../.x/fixtures/commonmark/.snap/conformance.snap)
-are part of the snapshot.
+
 
 ## The site generator
 

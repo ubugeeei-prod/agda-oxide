@@ -10,7 +10,8 @@ open import Agda.Builtin.String using (String; primStringToList; primStringFromL
 open import prelude.bool using (Bool; true; false)
 open import prelude.char using (_==ᶜ_)
 open import prelude.list using (List; []; _∷_; _++_; reverse)
-open import markdown.parse using (parse-chars)
+open import markdown.parse using (parse-chars-with)
+open import markdown.options using (Options; commonmark; github)
 open import markdown.render using (render)
 
 -- The pieces of a text between NUL characters.
@@ -25,13 +26,19 @@ split cs = go [] cs
   pick acc c cs false = go (c ∷ acc) cs
 
 -- The HTML of each Markdown document, in order.
-render-each : List (List Char) → List Char
-render-each [] = []
-render-each (d ∷ []) = render (parse-chars d)
-render-each (d ∷ ds@(_ ∷ _)) = render (parse-chars d) ++ '\0' ∷ render-each ds
+render-each : Options → List (List Char) → List Char
+render-each o [] = []
+render-each o (d ∷ []) = render (parse-chars-with o d)
+render-each o (d ∷ ds@(_ ∷ _)) = render (parse-chars-with o d) ++ '\0' ∷ render-each o ds
 
+-- With the GitHub Flavored Markdown extensions.
 render-all : String → String
-render-all s = primStringFromList (render-each (split (primStringToList s)))
+render-all s = primStringFromList (render-each github (split (primStringToList s)))
+
+-- CommonMark alone.
+render-all-commonmark : String → String
+render-all-commonmark s =
+  primStringFromList (render-each commonmark (split (primStringToList s)))
 
 render-all-example :
   render-all "*a*\0# b" ≡ "<p><em>a</em></p>\n\0<h1>b</h1>\n"

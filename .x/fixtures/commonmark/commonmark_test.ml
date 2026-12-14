@@ -75,9 +75,9 @@ let examples ~suite text =
 
 let driver =
   {|import { readFileSync, writeFileSync } from "node:fs";
-const [, , module, input, output] = process.argv;
-const { render_all } = await import(module);
-writeFileSync(output, render_all(readFileSync(input, "utf8")));
+const [, , module, name, input, output] = process.argv;
+const exports = await import(module);
+writeFileSync(output, exports[name](readFileSync(input, "utf8")));
 |}
 
 let node_available =
@@ -86,7 +86,8 @@ let node_available =
   | _ -> false
   | exception _ -> false
 
-(* The HTML of each example, by one compiled call. *)
+(* The HTML of each example, rendered by the export that a suite names:
+   CommonMark alone, or with the GFM extensions. *)
 let render ~ag2o ~library examples =
   Exec.with_directory (fun directory ->
       let compiled = Filename.concat directory "markdown.mjs" in
@@ -101,6 +102,8 @@ let render ~ag2o ~library examples =
             Filename.concat library "prelude";
             "--export";
             "render-all";
+            "--export";
+            "render-all-commonmark";
             "-o";
             compiled;
             Filename.concat library "markdown/markdown/batch.agda";
@@ -108,19 +111,27 @@ let render ~ag2o ~library examples =
       in
       if build.status <> Exec.Exited 0 then
         Test.fail ("ag2o build failed: " ^ build.stderr);
-      let input = Filename.concat directory "input.txt" in
-      let output = Filename.concat directory "output.txt" in
       let script = Filename.concat directory "driver.mjs" in
-      Exec.write_file input
-        (String.concat "\000" (List.map (fun e -> e.markdown) examples));
       Exec.write_file script driver;
-      let run =
-        Exec.run ~timeout:600.
-          [ "node"; "--stack-size=65500"; script; compiled; input; output ]
+      let suite name examples =
+        let input = Filename.concat directory "input.txt" in
+        let output = Filename.concat directory "output.txt" in
+        Exec.write_file input
+          (String.concat "\000" (List.map (fun e -> e.markdown) examples));
+        let run =
+          Exec.run ~timeout:600.
+            [
+              "node"; "--stack-size=8000"; script; compiled; name; input; output;
+            ]
+        in
+        if run.status <> Exec.Exited 0 then
+          Test.fail ("node failed: " ^ run.stderr);
+        String.split_on_char '\000' (Exec.read_file output)
       in
-      if run.status <> Exec.Exited 0 then
-        Test.fail ("node failed: " ^ run.stderr);
-      String.split_on_char '\000' (Exec.read_file output))
+      let commonmark, gfm =
+        List.partition (fun e -> e.suite = "commonmark-0.31.2") examples
+      in
+      suite "render_all_commonmark" commonmark @ suite "render_all" gfm)
 
 let report examples outputs =
   let buffer = Buffer.create 65536 in

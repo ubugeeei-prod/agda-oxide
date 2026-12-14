@@ -88,7 +88,7 @@ tag-name input = 'i' ∷ 'n' ∷ 'p' ∷ 'u' ∷ 't' ∷ []
 
 data Name : Set where
   href src alt class id start type align checked disabled lang charset rel
-    name content : Name
+    name content title-attribute : Name
 
 attribute-name : Name → List Char
 attribute-name href = 'h' ∷ 'r' ∷ 'e' ∷ 'f' ∷ []
@@ -106,6 +106,7 @@ attribute-name charset = 'c' ∷ 'h' ∷ 'a' ∷ 'r' ∷ 's' ∷ 'e' ∷ 't' ∷
 attribute-name rel = 'r' ∷ 'e' ∷ 'l' ∷ []
 attribute-name name = 'n' ∷ 'a' ∷ 'm' ∷ 'e' ∷ []
 attribute-name content = 'c' ∷ 'o' ∷ 'n' ∷ 't' ∷ 'e' ∷ 'n' ∷ 't' ∷ []
+attribute-name title-attribute = 't' ∷ 'i' ∷ 't' ∷ 'l' ∷ 'e' ∷ []
 
 record Attribute : Set where
   constructor _≔_
@@ -117,6 +118,8 @@ data Node : Set where
   element : Tag → List Attribute → List Node → Node
   -- An element without content, written `<tag … />`.
   void : Tag → List Attribute → Node
+  -- A start tag alone, written `<tag …>`, as HTML writes `input`.
+  start-tag : Tag → List Attribute → Node
   text : Safe → Node
   newline : Node
 
@@ -166,6 +169,8 @@ node-tokens (element t as cs) =
   markup tag-end ∷ nodes-tokens cs ++ markup (close-tag t) ∷ []
 node-tokens (void t as) =
   markup (open-tag t) ∷ attribute-tokens as ++ markup void-end ∷ []
+node-tokens (start-tag t as) =
+  markup (open-tag t) ∷ attribute-tokens as ++ markup tag-end ∷ []
 node-tokens (text s) = escaped-text s ∷ []
 node-tokens newline = markup line-end ∷ []
 

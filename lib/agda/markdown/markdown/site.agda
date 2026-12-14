@@ -35,8 +35,9 @@ open import markdown.front_matter using (Field; read; lookup)
 open import markdown.position using (Point; Span)
 open import markdown.tree using
   (Inline; text; emphasis; strong; delete; inline-code; hard-break; link; image;
-   footnote-reference; Block; paragraph; heading; thematic-break; blockquote;
-   list; code; table; footnote-definition; Item; item; Document; document)
+   footnote-reference; html; Block; paragraph; heading; thematic-break; blockquote;
+   list; code; table; footnote-definition; html-block; definition; Item; item;
+   Document; document)
 open import markdown.parse using (parse-chars)
 open import markdown.html using
   (Node; element; void; newline; _≔_; text-of; url; serialize-page;
@@ -234,22 +235,23 @@ module _ (outs : List Path) (source from : Path) where
 
   -- A resolved link keeps its rewritten destination; an unresolved one
   -- leaves its text.
-  keep-link : Span Point → List (Inline Point) →
+  keep-link : Span Point → Maybe (List Char) → List (Inline Point) →
     Maybe (Σ (List Char) (Good outs from)) → List (Inline Point)
-  keep-link s xs (just (h , _)) = link s h xs ∷ []
-  keep-link s xs nothing = xs
+  keep-link s t xs (just (h , _)) = link s h t xs ∷ []
+  keep-link s t xs nothing = xs
 
   rewrite-inline : Inline Point → List (Inline Point)
   rewrite-inlines : List (Inline Point) → List (Inline Point)
 
-  rewrite-inline (link s u xs) = keep-link s (rewrite-inlines xs) (resolve outs source from u)
+  rewrite-inline (link s u t xs) = keep-link s t (rewrite-inlines xs) (resolve outs source from u)
   rewrite-inline (emphasis s xs) = emphasis s (rewrite-inlines xs) ∷ []
   rewrite-inline (strong s xs) = strong s (rewrite-inlines xs) ∷ []
   rewrite-inline (delete s xs) = delete s (rewrite-inlines xs) ∷ []
   rewrite-inline x@(text _ _) = x ∷ []
   rewrite-inline x@(inline-code _ _) = x ∷ []
   rewrite-inline x@(hard-break _) = x ∷ []
-  rewrite-inline x@(image _ _ _) = x ∷ []
+  rewrite-inline x@(image _ _ _ _) = x ∷ []
+  rewrite-inline x@(html _ _) = x ∷ []
   rewrite-inline x@(footnote-reference _ _) = x ∷ []
 
   rewrite-inlines [] = []
@@ -275,6 +277,8 @@ module _ (outs : List Path) (source from : Path) where
   rewrite-block (footnote-definition s l bs) = footnote-definition s l (rewrite-blocks bs)
   rewrite-block b@(thematic-break _) = b
   rewrite-block b@(code _ _ _) = b
+  rewrite-block b@(html-block _ _) = b
+  rewrite-block b@(definition _ _ _ _) = b
 
   rewrite-blocks [] = []
   rewrite-blocks (b ∷ bs) = rewrite-block b ∷ rewrite-blocks bs
@@ -288,14 +292,15 @@ module _ (outs : List Path) (source from : Path) where
 inline-links : ∀ {P} → Inline P → List (List Char)
 inlines-links : ∀ {P} → List (Inline P) → List (List Char)
 
-inline-links (link _ u xs) = u ∷ inlines-links xs
+inline-links (link _ u _ xs) = u ∷ inlines-links xs
 inline-links (emphasis _ xs) = inlines-links xs
 inline-links (strong _ xs) = inlines-links xs
 inline-links (delete _ xs) = inlines-links xs
 inline-links (text _ _) = []
 inline-links (inline-code _ _) = []
 inline-links (hard-break _) = []
-inline-links (image _ _ _) = []
+inline-links (image _ _ _ _) = []
+inline-links (html _ _) = []
 inline-links (footnote-reference _ _) = []
 
 inlines-links [] = []
@@ -321,6 +326,8 @@ block-links (table _ _ rs) = rows-links rs
 block-links (footnote-definition _ _ bs) = blocks-links bs
 block-links (thematic-break _) = []
 block-links (code _ _ _) = []
+block-links (html-block _ _) = []
+block-links (definition _ _ _ _) = []
 
 blocks-links [] = []
 blocks-links (b ∷ bs) = block-links b ++ blocks-links bs
@@ -337,16 +344,16 @@ module _ (outs : List Path) (source from : Path) where
     G : List Char → Set
     G = Good outs from
 
-    keep-good : ∀ s xs r → All G (inlines-links xs) →
-      All G (inlines-links (keep-link outs source from s xs r))
-    keep-good s xs (just (h , g)) p = g ∷ All-++ p []
-    keep-good s xs nothing p = p
+    keep-good : ∀ s t xs r → All G (inlines-links xs) →
+      All G (inlines-links (keep-link outs source from s t xs r))
+    keep-good s t xs (just (h , g)) p = g ∷ All-++ p []
+    keep-good s t xs nothing p = p
 
   inline-good : ∀ x → All G (inlines-links (rewrite-inline outs source from x))
   inlines-good : ∀ xs → All G (inlines-links (rewrite-inlines outs source from xs))
 
-  inline-good (link s u xs) =
-    keep-good s (rewrite-inlines outs source from xs) (resolve outs source from u)
+  inline-good (link s u t xs) =
+    keep-good s t (rewrite-inlines outs source from xs) (resolve outs source from u)
       (inlines-good xs)
   inline-good (emphasis s xs) = All-++ (inlines-good xs) []
   inline-good (strong s xs) = All-++ (inlines-good xs) []
@@ -354,7 +361,8 @@ module _ (outs : List Path) (source from : Path) where
   inline-good (text _ _) = []
   inline-good (inline-code _ _) = []
   inline-good (hard-break _) = []
-  inline-good (image _ _ _) = []
+  inline-good (image _ _ _ _) = []
+  inline-good (html _ _) = []
   inline-good (footnote-reference _ _) = []
 
   inlines-good [] = []
@@ -390,6 +398,8 @@ module _ (outs : List Path) (source from : Path) where
   block-good (footnote-definition s l bs) = blocks-good bs
   block-good (thematic-break _) = []
   block-good (code _ _ _) = []
+  block-good (html-block _ _) = []
+  block-good (definition _ _ _ _) = []
 
   blocks-good [] = []
   blocks-good (b ∷ bs) = All-++ (block-good b) (blocks-good bs)
@@ -430,8 +440,9 @@ private
   plain-inline (emphasis _ xs) = plain-inlines xs
   plain-inline (strong _ xs) = plain-inlines xs
   plain-inline (delete _ xs) = plain-inlines xs
-  plain-inline (link _ _ xs) = plain-inlines xs
-  plain-inline (image _ _ alt) = alt
+  plain-inline (link _ _ _ xs) = plain-inlines xs
+  plain-inline (image _ _ _ alt) = alt
+  plain-inline (html _ cs) = cs
   plain-inline (hard-break _) = ' ' ∷ []
   plain-inline (footnote-reference _ _) = []
   plain-inlines [] = []
@@ -458,6 +469,8 @@ plain-block (code _ _ v) = v
 plain-block (table _ _ rs) = concat-map (concat-map (λ c → plain-inlines c ++ ' ' ∷ [])) rs
 plain-block (footnote-definition _ _ bs) = plain-blocks bs
 plain-block (thematic-break _) = []
+plain-block (html-block _ cs) = cs
+plain-block (definition _ _ _ _) = []
 plain-blocks [] = []
 plain-blocks (b ∷ bs) = plain-block b ++ ' ' ∷ plain-blocks bs
 plain-items [] = []

@@ -14,17 +14,20 @@ open import prelude.logic using (_×_; _,_)
 open import prelude.maybe using (Maybe; just; nothing)
 open import prelude.nat using (ℕ; zero; suc; _==ℕ_)
 open import prelude.string using (show-ℕ)
+open import markdown.text using (encode-url)
 open import markdown.tree using
   (Inline; text; emphasis; strong; delete; inline-code; hard-break; link; image;
    footnote-reference;
    Block; paragraph; heading; thematic-break; blockquote; list; code; table;
-   footnote-definition; Item; item; Align; align-none; align-left; align-center;
+   footnote-definition; html-block; definition; html;
+   Item; item; Align; align-none; align-left; align-center;
    align-right; List-kind; bullet; ordered; Document; document)
 open import markdown.html using
-  (Node; element; void; newline; Attribute; _≔_; text-of; empty; url; serialize;
+  (Node; element; void; start-tag; newline; Attribute; _≔_; text-of; empty; url; serialize;
    Tag; h1; h2; h3; h4; h5; h6; p; em; del; a; img; br; hr; ul; ol; li; pre;
    thead; tbody; tr; th; td; sup; section; input;
-   Name; href; src; alt; class; id; start; type; align; checked; disabled)
+   Name; href; src; alt; class; id; start; type; align; checked; disabled;
+   title-attribute)
   renaming (text to text-node; code to code-tag; table to table-tag;
             blockquote to blockquote-tag; strong to strong-tag)
 
@@ -59,11 +62,15 @@ private
   task-box : Maybe Bool → List Node
   task-box nothing = []
   task-box (just done) =
-    void input
-      ((type ≔ text-of ('c' ∷ 'h' ∷ 'e' ∷ 'c' ∷ 'k' ∷ 'b' ∷ 'o' ∷ 'x' ∷ [])) ∷
-       (if done then (checked ≔ empty) ∷ (disabled ≔ empty) ∷ []
-        else (disabled ≔ empty) ∷ [])) ∷
+    start-tag input
+      ((if done then (checked ≔ empty) ∷ [] else []) ++
+       (disabled ≔ empty) ∷
+       (type ≔ text-of ('c' ∷ 'h' ∷ 'e' ∷ 'c' ∷ 'k' ∷ 'b' ∷ 'o' ∷ 'x' ∷ [])) ∷ []) ∷
     text-node (text-of (' ' ∷ [])) ∷ []
+
+  titled : Maybe (List Char) → List Attribute
+  titled (just t) = (title-attribute ≔ text-of t) ∷ []
+  titled nothing = []
 
   list-element : List-kind → List Node → Node
   list-element (bullet _) = element ul []
@@ -94,9 +101,11 @@ module _ {P : Set} where
   inline-nodes (inline-code _ cs) =
     element code-tag [] (text-node (text-of cs) ∷ []) ∷ []
   inline-nodes (hard-break _) = void br [] ∷ newline ∷ []
-  inline-nodes (link _ u xs) = element a (url href u ∷ []) (inlines-nodes xs) ∷ []
-  inline-nodes (image _ u description) =
-    void img (url src u ∷ (alt ≔ text-of description) ∷ []) ∷ []
+  inline-nodes (link _ u t xs) =
+    element a (url href (encode-url u) ∷ titled t) (inlines-nodes xs) ∷ []
+  inline-nodes (image _ u t description) =
+    void img (url src (encode-url u) ∷ (alt ≔ text-of description) ∷ titled t) ∷ []
+  inline-nodes (html _ cs) = text-node (text-of cs) ∷ []
   inline-nodes (footnote-reference _ label) =
     element sup []
       (element a ((href ≔ text-of ('#' ∷ fn label)) ∷ (id ≔ text-of (fnref label)) ∷ [])
@@ -148,6 +157,8 @@ module _ {P : Set} where
       (element code-tag (language lang) (text-node (text-of value) ∷ []) ∷ []) ∷
     newline ∷ []
   block-nodes (table _ als rows) = table-nodes als rows
+  block-nodes (html-block _ cs) = text-node (text-of cs) ∷ []
+  block-nodes (definition _ _ _ _) = []
   block-nodes (footnote-definition _ label bs) =
     footnote-section (footnote-item label (blocks-nodes bs))
 

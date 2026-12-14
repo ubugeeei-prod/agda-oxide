@@ -1,9 +1,9 @@
-commonmark-0.31.2: 370 / 652 passed
-gfm-0.29: 15 / 24 passed
+commonmark-0.31.2: 575 / 652 passed
+gfm-0.29: 23 / 24 passed
 
 commonmark-0.31.2 · Tabs: 7 / 11
-commonmark-0.31.2 · Backslash escapes: 8 / 13
-commonmark-0.31.2 · Entity and numeric character references: 5 / 17
+commonmark-0.31.2 · Backslash escapes: 12 / 13
+commonmark-0.31.2 · Entity and numeric character references: 16 / 17
 commonmark-0.31.2 · Precedence: 1 / 1
 commonmark-0.31.2 · Thematic breaks: 19 / 19
 commonmark-0.31.2 · ATX headings: 18 / 18
@@ -11,26 +11,26 @@ commonmark-0.31.2 · Setext headings: 26 / 27
 commonmark-0.31.2 · Indented code blocks: 12 / 12
 commonmark-0.31.2 · Fenced code blocks: 29 / 29
 commonmark-0.31.2 · HTML blocks: 0 / 44
-commonmark-0.31.2 · Link reference definitions: 6 / 27
+commonmark-0.31.2 · Link reference definitions: 26 / 27
 commonmark-0.31.2 · Paragraphs: 8 / 8
 commonmark-0.31.2 · Blank lines: 1 / 1
-commonmark-0.31.2 · Block quotes: 19 / 25
-commonmark-0.31.2 · List items: 40 / 48
-commonmark-0.31.2 · Lists: 19 / 26
+commonmark-0.31.2 · Block quotes: 25 / 25
+commonmark-0.31.2 · List items: 48 / 48
+commonmark-0.31.2 · Lists: 24 / 26
 commonmark-0.31.2 · Inlines: 1 / 1
-commonmark-0.31.2 · Code spans: 18 / 22
-commonmark-0.31.2 · Emphasis and strong emphasis: 70 / 132
-commonmark-0.31.2 · Links: 20 / 90
-commonmark-0.31.2 · Images: 4 / 22
-commonmark-0.31.2 · Autolinks: 14 / 19
+commonmark-0.31.2 · Code spans: 21 / 22
+commonmark-0.31.2 · Emphasis and strong emphasis: 129 / 132
+commonmark-0.31.2 · Links: 86 / 90
+commonmark-0.31.2 · Images: 22 / 22
+commonmark-0.31.2 · Autolinks: 19 / 19
 commonmark-0.31.2 · Raw HTML: 7 / 20
 commonmark-0.31.2 · Hard line breaks: 13 / 15
 commonmark-0.31.2 · Soft line breaks: 2 / 2
 commonmark-0.31.2 · Textual content: 3 / 3
 gfm-0.29 · Tables (extension): 8 / 8
-gfm-0.29 · Task list items (extension): 0 / 2
+gfm-0.29 · Task list items (extension): 2 / 2
 gfm-0.29 · Strikethrough (extension): 2 / 2
-gfm-0.29 · Autolinks (extension): 5 / 11
+gfm-0.29 · Autolinks (extension): 11 / 11
 gfm-0.29 · Disallowed Raw HTML (extension): 0 / 1
 
 Failing examples
@@ -38,23 +38,8 @@ commonmark-0.31.2 5 Tabs
 commonmark-0.31.2 6 Tabs
 commonmark-0.31.2 7 Tabs
 commonmark-0.31.2 9 Tabs
-commonmark-0.31.2 20 Backslash escapes
 commonmark-0.31.2 21 Backslash escapes
-commonmark-0.31.2 22 Backslash escapes
-commonmark-0.31.2 23 Backslash escapes
-commonmark-0.31.2 24 Backslash escapes
-commonmark-0.31.2 25 Entity and numeric character references
-commonmark-0.31.2 26 Entity and numeric character references
-commonmark-0.31.2 27 Entity and numeric character references
 commonmark-0.31.2 31 Entity and numeric character references
-commonmark-0.31.2 32 Entity and numeric character references
-commonmark-0.31.2 33 Entity and numeric character references
-commonmark-0.31.2 34 Entity and numeric character references
-commonmark-0.31.2 37 Entity and numeric character references
-commonmark-0.31.2 38 Entity and numeric character references
-commonmark-0.31.2 39 Entity and numeric character references
-commonmark-0.31.2 40 Entity and numeric character references
-commonmark-0.31.2 41 Entity and numeric character references
 commonmark-0.31.2 93 Setext headings
 commonmark-0.31.2 148 HTML blocks
 commonmark-0.31.2 149 HTML blocks
@@ -100,207 +85,17 @@ commonmark-0.31.2 188 HTML blocks
 commonmark-0.31.2 189 HTML blocks
 commonmark-0.31.2 190 HTML blocks
 commonmark-0.31.2 191 HTML blocks
-commonmark-0.31.2 192 Link reference definitions
-commonmark-0.31.2 193 Link reference definitions
-commonmark-0.31.2 194 Link reference definitions
-commonmark-0.31.2 195 Link reference definitions
-commonmark-0.31.2 196 Link reference definitions
-commonmark-0.31.2 198 Link reference definitions
-commonmark-0.31.2 200 Link reference definitions
 commonmark-0.31.2 201 Link reference definitions
-commonmark-0.31.2 202 Link reference definitions
-commonmark-0.31.2 203 Link reference definitions
-commonmark-0.31.2 204 Link reference definitions
-commonmark-0.31.2 205 Link reference definitions
-commonmark-0.31.2 206 Link reference definitions
-commonmark-0.31.2 207 Link reference definitions
-commonmark-0.31.2 208 Link reference definitions
-commonmark-0.31.2 210 Link reference definitions
-commonmark-0.31.2 214 Link reference definitions
-commonmark-0.31.2 215 Link reference definitions
-commonmark-0.31.2 216 Link reference definitions
-commonmark-0.31.2 217 Link reference definitions
-commonmark-0.31.2 218 Link reference definitions
-commonmark-0.31.2 232 Block quotes
-commonmark-0.31.2 233 Block quotes
-commonmark-0.31.2 238 Block quotes
-commonmark-0.31.2 247 Block quotes
-commonmark-0.31.2 250 Block quotes
-commonmark-0.31.2 251 Block quotes
-commonmark-0.31.2 280 List items
-commonmark-0.31.2 281 List items
-commonmark-0.31.2 282 List items
-commonmark-0.31.2 283 List items
-commonmark-0.31.2 290 List items
-commonmark-0.31.2 291 List items
-commonmark-0.31.2 292 List items
-commonmark-0.31.2 293 List items
-commonmark-0.31.2 307 Lists
 commonmark-0.31.2 308 Lists
 commonmark-0.31.2 309 Lists
-commonmark-0.31.2 312 Lists
-commonmark-0.31.2 317 Lists
-commonmark-0.31.2 318 Lists
-commonmark-0.31.2 319 Lists
-commonmark-0.31.2 341 Code spans
-commonmark-0.31.2 342 Code spans
 commonmark-0.31.2 344 Code spans
-commonmark-0.31.2 346 Code spans
-commonmark-0.31.2 352 Emphasis and strong emphasis
-commonmark-0.31.2 353 Emphasis and strong emphasis
-commonmark-0.31.2 354 Emphasis and strong emphasis
-commonmark-0.31.2 362 Emphasis and strong emphasis
-commonmark-0.31.2 367 Emphasis and strong emphasis
-commonmark-0.31.2 368 Emphasis and strong emphasis
-commonmark-0.31.2 369 Emphasis and strong emphasis
-commonmark-0.31.2 373 Emphasis and strong emphasis
-commonmark-0.31.2 375 Emphasis and strong emphasis
-commonmark-0.31.2 376 Emphasis and strong emphasis
-commonmark-0.31.2 380 Emphasis and strong emphasis
-commonmark-0.31.2 388 Emphasis and strong emphasis
-commonmark-0.31.2 389 Emphasis and strong emphasis
-commonmark-0.31.2 392 Emphasis and strong emphasis
-commonmark-0.31.2 401 Emphasis and strong emphasis
-commonmark-0.31.2 402 Emphasis and strong emphasis
-commonmark-0.31.2 407 Emphasis and strong emphasis
-commonmark-0.31.2 408 Emphasis and strong emphasis
-commonmark-0.31.2 409 Emphasis and strong emphasis
-commonmark-0.31.2 413 Emphasis and strong emphasis
-commonmark-0.31.2 414 Emphasis and strong emphasis
-commonmark-0.31.2 415 Emphasis and strong emphasis
-commonmark-0.31.2 417 Emphasis and strong emphasis
-commonmark-0.31.2 418 Emphasis and strong emphasis
-commonmark-0.31.2 419 Emphasis and strong emphasis
-commonmark-0.31.2 425 Emphasis and strong emphasis
-commonmark-0.31.2 426 Emphasis and strong emphasis
-commonmark-0.31.2 427 Emphasis and strong emphasis
-commonmark-0.31.2 430 Emphasis and strong emphasis
-commonmark-0.31.2 431 Emphasis and strong emphasis
-commonmark-0.31.2 432 Emphasis and strong emphasis
-commonmark-0.31.2 437 Emphasis and strong emphasis
-commonmark-0.31.2 440 Emphasis and strong emphasis
-commonmark-0.31.2 442 Emphasis and strong emphasis
-commonmark-0.31.2 443 Emphasis and strong emphasis
-commonmark-0.31.2 444 Emphasis and strong emphasis
-commonmark-0.31.2 445 Emphasis and strong emphasis
-commonmark-0.31.2 446 Emphasis and strong emphasis
-commonmark-0.31.2 447 Emphasis and strong emphasis
-commonmark-0.31.2 449 Emphasis and strong emphasis
-commonmark-0.31.2 452 Emphasis and strong emphasis
-commonmark-0.31.2 454 Emphasis and strong emphasis
-commonmark-0.31.2 455 Emphasis and strong emphasis
-commonmark-0.31.2 456 Emphasis and strong emphasis
-commonmark-0.31.2 457 Emphasis and strong emphasis
-commonmark-0.31.2 458 Emphasis and strong emphasis
-commonmark-0.31.2 459 Emphasis and strong emphasis
-commonmark-0.31.2 464 Emphasis and strong emphasis
-commonmark-0.31.2 465 Emphasis and strong emphasis
-commonmark-0.31.2 466 Emphasis and strong emphasis
-commonmark-0.31.2 468 Emphasis and strong emphasis
-commonmark-0.31.2 471 Emphasis and strong emphasis
-commonmark-0.31.2 472 Emphasis and strong emphasis
-commonmark-0.31.2 473 Emphasis and strong emphasis
-commonmark-0.31.2 474 Emphasis and strong emphasis
 commonmark-0.31.2 475 Emphasis and strong emphasis
 commonmark-0.31.2 476 Emphasis and strong emphasis
 commonmark-0.31.2 477 Emphasis and strong emphasis
-commonmark-0.31.2 478 Emphasis and strong emphasis
-commonmark-0.31.2 479 Emphasis and strong emphasis
-commonmark-0.31.2 480 Emphasis and strong emphasis
-commonmark-0.31.2 481 Emphasis and strong emphasis
-commonmark-0.31.2 482 Links
-commonmark-0.31.2 488 Links
-commonmark-0.31.2 489 Links
-commonmark-0.31.2 490 Links
 commonmark-0.31.2 491 Links
-commonmark-0.31.2 492 Links
-commonmark-0.31.2 493 Links
 commonmark-0.31.2 494 Links
-commonmark-0.31.2 495 Links
-commonmark-0.31.2 496 Links
-commonmark-0.31.2 497 Links
-commonmark-0.31.2 498 Links
-commonmark-0.31.2 499 Links
-commonmark-0.31.2 500 Links
-commonmark-0.31.2 502 Links
-commonmark-0.31.2 503 Links
-commonmark-0.31.2 504 Links
-commonmark-0.31.2 505 Links
-commonmark-0.31.2 506 Links
-commonmark-0.31.2 507 Links
-commonmark-0.31.2 508 Links
-commonmark-0.31.2 509 Links
-commonmark-0.31.2 510 Links
-commonmark-0.31.2 518 Links
-commonmark-0.31.2 519 Links
-commonmark-0.31.2 520 Links
-commonmark-0.31.2 521 Links
 commonmark-0.31.2 524 Links
-commonmark-0.31.2 525 Links
-commonmark-0.31.2 526 Links
-commonmark-0.31.2 527 Links
-commonmark-0.31.2 528 Links
-commonmark-0.31.2 529 Links
-commonmark-0.31.2 530 Links
-commonmark-0.31.2 531 Links
-commonmark-0.31.2 532 Links
-commonmark-0.31.2 533 Links
-commonmark-0.31.2 534 Links
-commonmark-0.31.2 535 Links
 commonmark-0.31.2 536 Links
-commonmark-0.31.2 537 Links
-commonmark-0.31.2 538 Links
-commonmark-0.31.2 539 Links
-commonmark-0.31.2 540 Links
-commonmark-0.31.2 541 Links
-commonmark-0.31.2 542 Links
-commonmark-0.31.2 543 Links
-commonmark-0.31.2 544 Links
-commonmark-0.31.2 545 Links
-commonmark-0.31.2 549 Links
-commonmark-0.31.2 550 Links
-commonmark-0.31.2 553 Links
-commonmark-0.31.2 554 Links
-commonmark-0.31.2 555 Links
-commonmark-0.31.2 556 Links
-commonmark-0.31.2 557 Links
-commonmark-0.31.2 558 Links
-commonmark-0.31.2 559 Links
-commonmark-0.31.2 560 Links
-commonmark-0.31.2 561 Links
-commonmark-0.31.2 562 Links
-commonmark-0.31.2 563 Links
-commonmark-0.31.2 564 Links
-commonmark-0.31.2 565 Links
-commonmark-0.31.2 566 Links
-commonmark-0.31.2 567 Links
-commonmark-0.31.2 568 Links
-commonmark-0.31.2 569 Links
-commonmark-0.31.2 570 Links
-commonmark-0.31.2 571 Links
-commonmark-0.31.2 572 Images
-commonmark-0.31.2 573 Images
-commonmark-0.31.2 574 Images
-commonmark-0.31.2 575 Images
-commonmark-0.31.2 576 Images
-commonmark-0.31.2 577 Images
-commonmark-0.31.2 579 Images
-commonmark-0.31.2 582 Images
-commonmark-0.31.2 583 Images
-commonmark-0.31.2 584 Images
-commonmark-0.31.2 585 Images
-commonmark-0.31.2 586 Images
-commonmark-0.31.2 587 Images
-commonmark-0.31.2 588 Images
-commonmark-0.31.2 589 Images
-commonmark-0.31.2 591 Images
-commonmark-0.31.2 592 Images
-commonmark-0.31.2 593 Images
-commonmark-0.31.2 602 Autolinks
-commonmark-0.31.2 603 Autolinks
-commonmark-0.31.2 606 Autolinks
-commonmark-0.31.2 608 Autolinks
-commonmark-0.31.2 611 Autolinks
 commonmark-0.31.2 613 Raw HTML
 commonmark-0.31.2 614 Raw HTML
 commonmark-0.31.2 615 Raw HTML
@@ -316,12 +111,4 @@ commonmark-0.31.2 630 Raw HTML
 commonmark-0.31.2 631 Raw HTML
 commonmark-0.31.2 642 Hard line breaks
 commonmark-0.31.2 643 Hard line breaks
-gfm-0.29 9 Task list items (extension)
-gfm-0.29 10 Task list items (extension)
-gfm-0.29 16 Autolinks (extension)
-gfm-0.29 18 Autolinks (extension)
-gfm-0.29 20 Autolinks (extension)
-gfm-0.29 21 Autolinks (extension)
-gfm-0.29 22 Autolinks (extension)
-gfm-0.29 23 Autolinks (extension)
 gfm-0.29 24 Disallowed Raw HTML (extension)

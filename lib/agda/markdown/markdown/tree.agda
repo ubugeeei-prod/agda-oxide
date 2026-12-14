@@ -33,10 +33,12 @@ data Inline (P : Set) : Set where
   delete : Span P → List (Inline P) → Inline P
   inline-code : Span P → List Char → Inline P
   hard-break : Span P → Inline P
-  -- The destination and the link text.
-  link : Span P → List Char → List (Inline P) → Inline P
+  -- The destination, the title and the link text.
+  link : Span P → List Char → Maybe (List Char) → List (Inline P) → Inline P
   -- The source and the alternative text.
-  image : Span P → List Char → List Char → Inline P
+  image : Span P → List Char → Maybe (List Char) → List Char → Inline P
+  -- Raw HTML as written. The renderer escapes it.
+  html : Span P → List Char → Inline P
   footnote-reference : Span P → List Char → Inline P
 
 data Block (P : Set) : Set
@@ -56,6 +58,10 @@ data Block P where
   -- header.
   table : Span P → List Align → List (List (List (Inline P))) → Block P
   footnote-definition : Span P → List Char → List (Block P) → Block P
+  -- An HTML block as written. The renderer escapes it.
+  html-block : Span P → List Char → Block P
+  -- A link reference definition: the label, the destination and the title.
+  definition : Span P → List Char → List Char → Maybe (List Char) → Block P
 
 data Item P where
   -- `nothing` for an ordinary item, `just checked` for a task item.
@@ -82,8 +88,9 @@ map-inline f (strong s xs) = strong (map-span f s) (map-inlines f xs)
 map-inline f (delete s xs) = delete (map-span f s) (map-inlines f xs)
 map-inline f (inline-code s cs) = inline-code (map-span f s) cs
 map-inline f (hard-break s) = hard-break (map-span f s)
-map-inline f (link s u xs) = link (map-span f s) u (map-inlines f xs)
-map-inline f (image s u a) = image (map-span f s) u a
+map-inline f (link s u t xs) = link (map-span f s) u t (map-inlines f xs)
+map-inline f (image s u t a) = image (map-span f s) u t a
+map-inline f (html s cs) = html (map-span f s) cs
 map-inline f (footnote-reference s l) = footnote-reference (map-span f s) l
 
 map-inlines f [] = []
@@ -111,6 +118,8 @@ map-block f (code s i v) = code (map-span f s) i v
 map-block f (table s as rs) = table (map-span f s) as (map-rows f rs)
 map-block f (footnote-definition s l bs) =
   footnote-definition (map-span f s) l (map-blocks f bs)
+map-block f (html-block s cs) = html-block (map-span f s) cs
+map-block f (definition s l u t) = definition (map-span f s) l u t
 
 map-blocks f [] = []
 map-blocks f (b ∷ bs) = map-block f b ∷ map-blocks f bs
@@ -137,8 +146,9 @@ inline-points (strong s xs) = span-points s ++ inlines-points xs
 inline-points (delete s xs) = span-points s ++ inlines-points xs
 inline-points (inline-code s _) = span-points s
 inline-points (hard-break s) = span-points s
-inline-points (link s _ xs) = span-points s ++ inlines-points xs
-inline-points (image s _ _) = span-points s
+inline-points (link s _ _ xs) = span-points s ++ inlines-points xs
+inline-points (image s _ _ _) = span-points s
+inline-points (html s _) = span-points s
 inline-points (footnote-reference s _) = span-points s
 
 inlines-points [] = []
@@ -164,6 +174,8 @@ block-points (list s _ _ is) = span-points s ++ items-points is
 block-points (code s _ _) = span-points s
 block-points (table s _ rs) = span-points s ++ rows-points rs
 block-points (footnote-definition s _ bs) = span-points s ++ blocks-points bs
+block-points (html-block s _) = span-points s
+block-points (definition s _ _ _) = span-points s
 
 blocks-points [] = []
 blocks-points (b ∷ bs) = block-points b ++ blocks-points bs
@@ -201,9 +213,10 @@ inline-natural f (delete s xs) =
   joined f (span-points s) (inlines-points xs) (span-natural f s) (inlines-natural f xs)
 inline-natural f (inline-code s _) = span-natural f s
 inline-natural f (hard-break s) = span-natural f s
-inline-natural f (link s _ xs) =
+inline-natural f (link s _ _ xs) =
   joined f (span-points s) (inlines-points xs) (span-natural f s) (inlines-natural f xs)
-inline-natural f (image s _ _) = span-natural f s
+inline-natural f (image s _ _ _) = span-natural f s
+inline-natural f (html s _) = span-natural f s
 inline-natural f (footnote-reference s _) = span-natural f s
 
 inlines-natural f [] = refl
@@ -243,6 +256,8 @@ block-natural f (table s _ rs) =
   joined f (span-points s) (rows-points rs) (span-natural f s) (rows-natural f rs)
 block-natural f (footnote-definition s _ bs) =
   joined f (span-points s) (blocks-points bs) (span-natural f s) (blocks-natural f bs)
+block-natural f (html-block s _) = span-natural f s
+block-natural f (definition s _ _ _) = span-natural f s
 
 blocks-natural f [] = refl
 blocks-natural f (b ∷ bs) =

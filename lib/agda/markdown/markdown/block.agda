@@ -3,11 +3,11 @@
 -- Block parsing: a state machine that reads one line at a time.
 --
 -- It recognizes ATX and setext headings, thematic breaks, fenced and
--- indented code, block quotes, bullet and ordered lists with GFM task
--- items, GFM tables, footnote definitions and paragraphs. Deviations from
--- CommonMark: block quotes and list items take no lazy continuation lines,
--- HTML blocks and link reference definitions are paragraphs, and a tab
--- counts as four columns wherever it occurs in indentation.
+-- indented code, HTML blocks, block quotes, bullet and ordered lists, link
+-- reference definitions and paragraphs, and with GFM also task items,
+-- tables and footnote definitions. Block quotes and list items take lazy
+-- continuation lines when their last line is paragraph text. A tab counts
+-- as four columns wherever it occurs in indentation.
 --
 -- Container contents are parsed again as blocks. The fuel bounds that
 -- nesting; the caller passes one more than the number of characters, and
@@ -15,6 +15,7 @@
 module markdown.block where
 
 open import Agda.Builtin.Char using (Char)
+open import Agda.Builtin.String using (String; primStringToList)
 open import prelude.bool using (Bool; true; false; not; _∧_; _∨_; if_then_else_)
 open import prelude.char using (_==ᶜ_; is-digit; primCharToNat)
 open import prelude.list using (List; []; _∷_; _++_; reverse; length; map; all; any; concat-map; filter; foldl)
@@ -25,18 +26,28 @@ open import markdown.position using (Located; located; Span; span; chars)
 open import markdown.tree using
   (Inline; Block; Item; item; Align; align-none; align-left; align-center; align-right;
    List-kind; bullet; ordered;
-   paragraph; heading; thematic-break; blockquote; list; code; table; footnote-definition)
+   paragraph; heading; thematic-break; blockquote; list; code; table; footnote-definition;
+   html-block; definition)
 open import markdown.lines using
   (Line; line; is; blank; span-while; drop-while; indentation; unindent;
    trim-start; trim-end; trim; is-blank-line; last-of; span-of; starts-with;
    head-is; count; take; drop)
-open import markdown.inline using (inlines)
+open import markdown.inline using (inlines-with; html-after)
+  renaming (definition to reference-definition)
+open import markdown.options using (Options; Reference)
+open import markdown.text using (fold; unescape)
 
-module _ {P : Set} where
+module _ {P : Set} (opts : Options) (references : List Reference) where
 
   private
     L : Set
     L = Located P
+
+    gfm : Bool
+    gfm = Options.gfm opts
+
+    inlines : List L → List (Inline P)
+    inlines = inlines-with opts references
 
   content : Line P → List L
   content = Line.content
@@ -90,7 +101,7 @@ module _ {P : Set} where
   fence [] = nothing
   fence (x ∷ xs) =
     if (is '`' x ∨ is '~' x) ∧ (3 ≤ᵇ k) ∧ info-ok
-    then just (Located.char x , k , chars (first-word (trim (drop (k ∸ 1) xs))))
+    then just (Located.char x , k , unescape (chars (first-word (trim (drop (k ∸ 1) xs)))))
     else nothing
     where
     k : ℕ
@@ -146,6 +157,102 @@ module _ {P : Set} where
       else nothing
     label _ = nothing
   footnote-label _ = nothing
+
+  ----------------------------------------------------------------------
+  -- HTML blocks
+
+  private
+    lower : List L → List Char
+    lower ys = map (λ y → prelude.char.to-lower (Located.char y)) ys
+
+    same : List Char → List Char → Bool
+    same [] [] = true
+    same (a ∷ as) (b ∷ bs) = (a ==ᶜ b) ∧ same as bs
+    same _ _ = false
+
+    member : List Char → List (List Char) → Bool
+    member n = any (same n)
+
+    t : String → List Char
+    t = primStringToList
+
+    raw-tags : List (List Char)
+    raw-tags = t "pre" ∷ t "script" ∷ t "style" ∷ t "textarea" ∷ []
+
+    block-tags : List (List Char)
+    block-tags = map t
+      ("address" ∷ "article" ∷ "aside" ∷ "base" ∷ "basefont" ∷ "blockquote" ∷
+       "body" ∷ "caption" ∷ "center" ∷ "col" ∷ "colgroup" ∷ "dd" ∷ "details" ∷
+       "dialog" ∷ "dir" ∷ "div" ∷ "dl" ∷ "dt" ∷ "fieldset" ∷ "figcaption" ∷
+       "figure" ∷ "footer" ∷ "form" ∷ "frame" ∷ "frameset" ∷ "h1" ∷ "h2" ∷ "h3" ∷
+       "h4" ∷ "h5" ∷ "h6" ∷ "head" ∷ "header" ∷ "hr" ∷ "html" ∷ "iframe" ∷
+       "legend" ∷ "li" ∷ "link" ∷ "main" ∷ "menu" ∷ "menuitem" ∷ "nav" ∷
+       "noframes" ∷ "ol" ∷ "optgroup" ∷ "option" ∷ "p" ∷ "param" ∷ "search" ∷
+       "section" ∷ "summary" ∷ "table" ∷ "tbody" ∷ "td" ∷ "tfoot" ∷ "th" ∷
+       "thead" ∷ "title" ∷ "tr" ∷ "track" ∷ "ul" ∷ [])
+
+    name-end : List L → Bool
+    name-end [] = true
+    name-end (y ∷ ys) = blank y ∨ is '>' y ∨ (is '/' y ∧ head-is '>' ys)
+
+    -- Text that occurs somewhere in the characters, case insensitively.
+    contains : List Char → List L → Bool
+    contains needle [] = false
+    contains needle (y ∷ ys) = prefix needle (y ∷ ys) ∨ contains needle ys
+      where
+      prefix : List Char → List L → Bool
+      prefix [] _ = true
+      prefix (c ∷ cs) [] = false
+      prefix (c ∷ cs) (z ∷ zs) = (prelude.char.to-lower (Located.char z) ==ᶜ c) ∧ prefix cs zs
+
+  -- The kind of HTML block that a line starts, 1 to 7 in the order of the
+  -- specification, or 0.
+  html-start : List L → ℕ
+  html-start [] = 0
+  html-start (y ∷ ys) with is '<' y
+  ... | false = 0
+  ... | true = kind ys
+    where
+    name : List L → List L × List L
+    name zs = span-while (λ z → prelude.char.is-alphanumeric (Located.char z)) zs
+    complete : List L → Bool
+    complete zs = from (html-after zs)
+      where
+      from : Maybe (List L) → Bool
+      from (just rest) = is-blank-line rest
+      from nothing = false
+    named : List L → Bool → ℕ
+    named zs closing = classify (name zs)
+      where
+      classify : List L × List L → ℕ
+      classify (n , rest) =
+        if not closing ∧ member (lower n) raw-tags ∧ name-end rest then 1
+        else if member (lower n) block-tags ∧ name-end rest then 6
+        else if complete ys then 7
+        else 0
+    kind : List L → ℕ
+    kind zs =
+      if starts-with (t "!--") zs then 2
+      else if starts-with (t "?") zs then 3
+      else if starts-with (t "![CDATA[") zs then 5
+      else if head-is '!' zs ∧ letter (drop 1 zs) then 4
+      else if head-is '/' zs then named (drop 1 zs) true
+      else named zs false
+      where
+      letter : List L → Bool
+      letter [] = false
+      letter (z ∷ _) = prelude.char.is-alpha (Located.char z)
+
+  -- Whether a line ends an HTML block of kinds 1 to 5.
+  html-end : ℕ → List L → Bool
+  html-end 1 ys =
+    contains (t "</script>") ys ∨ contains (t "</pre>") ys ∨
+    contains (t "</style>") ys ∨ contains (t "</textarea>") ys
+  html-end 2 ys = contains (t "-->") ys
+  html-end 3 ys = contains (t "?>") ys
+  html-end 4 ys = contains (t ">") ys
+  html-end 5 ys = contains (t "]]>") ys
+  html-end _ ys = false
 
   ----------------------------------------------------------------------
   -- Tables
@@ -239,20 +346,69 @@ module _ {P : Set} where
   ... | true = drop-blank-lines ls
   ... | false = l ∷ ls
 
-  -- A loose list item holds a blank line between two non-blank ones.
-  gap : List (Line P) → Bool
-  gap ls = inner (drop-blank-lines ls)
+  -- Whether a blank line separates two blocks that an item contains
+  -- directly. Blank lines inside a fenced code block or inside a nested
+  -- list item, whose lines are indented to its content, do not count.
+  spread : List (Line P) → Bool
+  spread ls = top false false ls
     where
-    inner : List (Line P) → Bool
-    inner [] = false
-    inner (l ∷ ls) with is-blank-line (content l)
-    ... | true = any (λ m → not (is-blank-line (content m))) ls
-    ... | false = inner ls
+    top : Bool → Bool → List (Line P) → Bool
+    nested : ℕ → Bool → List (Line P) → Bool
+    fenced : Char → ℕ → List (Line P) → Bool
+    top-line : Bool → Bool → Line P → List (Line P) → List L → Bool
+    top seen pending [] = false
+    top seen pending (l ∷ ls) with is-blank-line (content l)
+    ... | true = top seen seen ls
+    ... | false = pending ∨ top-line seen pending l ls (unindent 3 (content l))
+    top-line seen pending l ls r = choose (fence r) (marker r)
+      where
+      choose : Maybe (Char × ℕ × List Char) → Maybe (List-kind × L × ℕ × List L) → Bool
+      choose (just (c , k , _)) _ = fenced c k ls
+      choose nothing (just (_ , _ , width , after)) =
+        nested (indentation (content l) + width + 1) false ls
+      choose nothing nothing = top true false ls
+    -- `blank`: a blank line has been seen inside the nested item.
+    nested w blank [] = false
+    nested w blank (l ∷ ls) with is-blank-line (content l) | w ≤ᵇ indentation (content l)
+    ... | true | _ = nested w true ls
+    ... | false | true = nested w blank ls
+    ... | false | false = blank ∨ top-line true false l ls (unindent 3 (content l))
+    fenced c k [] = false
+    fenced c k (l ∷ ls) with closes-fence c k (unindent 3 (content l))
+    ... | true = top true false ls
+    ... | false = fenced c k ls
 
-  paragraph-block : L → List (Line P) → Block P
-  paragraph-block x ls =
-    paragraph (span (Located.at x) (Located.at (last-char x ls)))
-      (inlines (joined ls))
+  -- A closed paragraph: its leading link reference definitions, then the
+  -- paragraph of the remaining text, if any.
+  -- The link reference definitions at the start of a paragraph's text,
+  -- and the text after them.
+  definitions : List L → List (Block P) × List L
+  definitions text = scan-defs (suc (length text)) text
+    where
+    scan-defs : ℕ → List L → List (Block P) × List L
+    found-def : ℕ → List L → Maybe (Reference × L × List L) → List (Block P) × List L
+    scan-defs zero cs = [] , cs
+    scan-defs (suc f) cs = found-def f cs (reference-definition cs)
+    found-def f (first ∷ _) (just ((name , d , t) , last , rest)) =
+      add (definition (span (Located.at first) (Located.at last)) name d t) (scan-defs f rest)
+      where
+      add : Block P → List (Block P) × List L → List (Block P) × List L
+      add b (bs , r) = b ∷ bs , r
+    found-def f cs _ = [] , cs
+
+  -- A closed paragraph: its leading link reference definitions, then the
+  -- paragraph of the remaining text, if any.
+  paragraph-blocks : L → List (Line P) → List (Block P)
+  paragraph-blocks x ls = from (definitions (joined ls))
+    where
+    rest-paragraph : List L → List (Block P)
+    rest-paragraph [] = []
+    rest-paragraph (y ∷ ys) with is-blank-line (y ∷ ys)
+    ... | true = []
+    ... | false =
+      paragraph (span (Located.at y) (Located.at (last-of y ys))) (inlines (y ∷ ys)) ∷ []
+    from : List (Block P) × List L → List (Block P)
+    from (defs , rest) = defs ++ rest-paragraph rest
 
   ----------------------------------------------------------------------
   -- The state machine
@@ -281,6 +437,8 @@ module _ {P : Set} where
     -- The first character, the alignments, and rows (newest first).
     in-table : L → List Align → List (List (List L)) → L → Open
     in-footnote : L → List Char → List (Line P) → Open
+    -- The first character, the kind and the lines, newest first.
+    in-html : L → ℕ → List (Line P) → Open
 
   private
     -- Remove the `>` of a quoted line and one following space.
@@ -294,7 +452,7 @@ module _ {P : Set} where
     -- The task box at the start of an item, and the content after it.
     task-box : List L → Maybe Bool × List L
     task-box (o ∷ m ∷ c ∷ s ∷ rest) =
-      if is '[' o ∧ is ']' c ∧ blank s ∧ (is ' ' m ∨ is 'x' m ∨ is 'X' m)
+      if gfm ∧ is '[' o ∧ is ']' c ∧ blank s ∧ (is ' ' m ∨ is 'x' m ∨ is 'X' m)
       then (just (not (is ' ' m)) , rest)
       else (nothing , o ∷ m ∷ c ∷ s ∷ rest)
     task-box xs = (nothing , xs)
@@ -331,7 +489,7 @@ module _ {P : Set} where
     interrupts : List L → Bool
     interrupts r =
       is-some (atx r) ∨ thematic r ∨ is-some (fence r) ∨ head-is '>' r ∨
-      bullet-item (marker r)
+      bullet-item (marker r) ∨ interrupting-html (html-start r)
       where
       is-some : ∀ {A : Set} → Maybe A → Bool
       is-some (just _) = true
@@ -341,6 +499,36 @@ module _ {P : Set} where
       bullet-item (just (ordered n _ , _ , _ , after)) =
         (n ==ℕ 1) ∧ not (is-blank-line after)
       bullet-item nothing = false
+      interrupting-html : ℕ → Bool
+      interrupting-html zero = false
+      interrupting-html (suc k) = k <ᵇ 6
+
+    -- Whether a collected line ends with paragraph text, so that a lazy
+    -- line may continue it.
+    paragraph-text : List L → Bool
+    paragraph-text r = text-at (length r) r
+      where
+      is-some : ∀ {A : Set} → Maybe A → Bool
+      is-some (just _) = true
+      is-some nothing = false
+      list-text : Maybe (List-kind × L × ℕ × List L) → Bool
+      list-text (just (_ , _ , _ , after)) = not (is-blank-line after)
+      list-text nothing = true
+      text-at : ℕ → List L → Bool
+      text-at zero _ = false
+      text-at (suc f) [] = false
+      text-at (suc f) r@(y ∷ ys) with is-blank-line r | is '>' y | marker r
+      ... | true | _ | _ = false
+      ... | false | true | _ = text-at f (strip-quote ys)
+      ... | false | false | just (_ , _ , _ , after) = text-at f (trim-start after)
+      ... | false | false | nothing =
+        not (interrupts r) ∧ not (is-some (fence r)) ∧ (html-start r ==ℕ 0)
+
+    lazy : List (Line P) → Line P → Bool
+    lazy [] l = false
+    lazy (m ∷ _) l =
+      (indentation (content m) <ᵇ 4) ∧ paragraph-text (unindent 3 (content m)) ∧
+      not (is-blank-line (content l)) ∧ not (interrupts (unindent 3 (content l)))
 
     feed : ℕ → Open → Line P → List (Line P) → List (Block P)
     feed f idle l ls = start f l ls
@@ -352,12 +540,27 @@ module _ {P : Set} where
         else if all (λ y → is '-' y) (trim r) ∧ head-is '-' r then just 2
         else nothing
       as-heading : ℕ → List (Block P)
-      as-heading depth =
-        heading (span (Located.at x) (Located.at (last-char x (l ∷ []))))
-          depth (inlines (joined (reverse acc))) ∷ go f idle ls
+      -- A setext heading of the text after any definitions. Without such
+      -- text the underline starts a paragraph.
+      as-heading depth = from (definitions (joined (reverse acc)))
+        where
+        in-paragraph′ : List (Line P) → Open
+        in-paragraph′ ms = in-paragraph (first-of l) ms
+          where
+          first-of : Line P → L
+          first-of (line (z ∷ _) _) = z
+          first-of (line [] _) = x
+        from : List (Block P) × List L → List (Block P)
+        from (defs , text@(y ∷ ys)) with is-blank-line text
+        ... | false =
+          defs ++
+          heading (span (Located.at y) (Located.at (last-char x (l ∷ []))))
+            depth (inlines text) ∷ go f idle ls
+        ... | true = defs ++ go f (in-paragraph′ (l ∷ [])) ls
+        from (defs , []) = defs ++ go f (in-paragraph′ (l ∷ [])) ls
       header-row : List (Line P) → Maybe (List L)
       header-row (h ∷ []) =
-        if any (is '|') (content h) then just (content h) else nothing
+        if gfm ∧ any (is '|') (content h) then just (content h) else nothing
       header-row _ = nothing
       as-table : Maybe (List L) → Maybe (List Align) → List (Block P)
       as-table (just h) (just aligns) with length (cells h) ==ℕ length aligns
@@ -396,18 +599,29 @@ module _ {P : Set} where
     feed f st@(in-quote x acc) l ls = quote-line (shallow l)
       where
       quote-line : Maybe (List L) → List (Block P)
+      lazy-line : Bool → List (Block P)
+      lazy-line true = go f (in-quote x (l ∷ acc)) ls
+      lazy-line false = restart f st l ls
       quote-line (just (y ∷ ys)) with is '>' y
       ... | true = go f (in-quote x (with-content l (strip-quote ys) ∷ acc)) ls
-      ... | false = restart f st l ls
-      quote-line _ = restart f st l ls
+      ... | false = lazy-line (lazy acc l)
+      quote-line _ = lazy-line (lazy acc l)
     feed f st@(in-list kind w done current) l ls =
       choose-line (is-blank-line (content l)) (w ≤ᵇ indentation (content l))
       where
       add-line : Line P → Entry
       add-line m = entry (Entry.mark current) (Entry.task current) (m ∷ Entry.lines current)
       next-item : Maybe (List L) → List (Block P)
+      lazy-line : Bool → List (Block P)
       choose-line : Bool → Bool → List (Block P)
-      choose-line true _ = go f (in-list kind w done (add-line (with-content l []))) ls
+      choose-line true _ =
+        go f (in-list kind (if empty-start (Entry.lines current) then 1000 else w) done
+               (add-line (with-content l []))) ls
+        where
+        -- An item that starts with a blank line ends at the next one.
+        empty-start : List (Line P) → Bool
+        empty-start (m ∷ []) = is-blank-line (content m)
+        empty-start _ = false
       choose-line false true =
         go f (in-list kind w done (add-line (with-content l (unindent w (content l))))) ls
       choose-line false false = next-item (shallow l)
@@ -422,8 +636,10 @@ module _ {P : Set} where
           continue : Bool → List (Block P)
           continue true = begin (start-item (indentation (content l)) y width after l)
           continue false = restart f st l ls
-        choose nothing = restart f st l ls
-      next-item nothing = restart f st l ls
+        choose nothing = lazy-line (lazy (Entry.lines current) l)
+      next-item nothing = lazy-line (lazy (Entry.lines current) l)
+      lazy-line true = go f (in-list kind w done (add-line l)) ls
+      lazy-line false = restart f st l ls
     feed f st@(in-table x aligns rows last) l ls
       with is-blank-line (content l) | interrupts (unindent 3 (content l))
     ... | true | _ = close f st ++ go f idle ls
@@ -435,6 +651,12 @@ module _ {P : Set} where
       with is-blank-line (content l) ∨ (4 ≤ᵇ indentation (content l))
     ... | true = go f (in-footnote x label (with-content l (unindent 4 (content l)) ∷ acc)) ls
     ... | false = restart f st l ls
+
+    feed f st@(in-html x k acc) l ls
+      with (5 <ᵇ k) ∧ is-blank-line (content l) | html-end k (content l)
+    ... | true | _ = close f st ++ go f idle ls
+    ... | false | true = close f (in-html x k (l ∷ acc)) ++ go f idle ls
+    ... | false | false = go f (in-html x k (l ∷ acc)) ls
 
     go f st [] = close f st
     go f st (l ∷ ls) = feed f st l ls
@@ -449,7 +671,7 @@ module _ {P : Set} where
         where
         begin : ℕ × Entry → List (Block P)
         begin (w , e) = go f (in-list kind w [] e) ls
-      as-list nothing r = as-footnote (footnote-label r) r
+      as-list nothing r = as-footnote (if gfm then footnote-label r else nothing) r
         where
         as-footnote : Maybe (List Char × List L) → List L → List (Block P)
         as-footnote (just (label , rest)) (y ∷ _) =
@@ -485,10 +707,18 @@ module _ {P : Set} where
         choose : Bool → Bool → List (Block P)
         choose true _ = go f idle ls
         choose false true = quoted y ys
-        choose false false = as-heading (atx (y ∷ ys)) (y ∷ ys)
+        choose false false = as-html (html-start (y ∷ ys))
+          where
+          as-html : ℕ → List (Block P)
+          as-html zero = as-heading (atx (y ∷ ys)) (y ∷ ys)
+          as-html k@(suc _) with (k <ᵇ 6) ∧ html-end k (y ∷ ys)
+          ... | true = close f (in-html y k (l ∷ [])) ++ go f idle ls
+          ... | false = go f (in-html y k (l ∷ [])) ls
 
     close f idle = []
-    close f (in-paragraph x acc) = paragraph-block x (reverse acc) ∷ []
+    close f (in-html x k acc) =
+      html-block (span (Located.at x) (Located.at (last-char x acc))) (literal (reverse acc)) ∷ []
+    close f (in-paragraph x acc) = paragraph-blocks x (reverse acc)
     close f (in-fence x c k ind lang acc) =
       code (span (Located.at x) (Located.at (last-char x acc))) lang
         (literal (reverse acc)) ∷ []
@@ -522,13 +752,15 @@ module _ {P : Set} where
         last-entry e [] = e
         last-entry e (d ∷ ds) = last-entry d ds
       -- Items separated by a blank line, or holding one between blocks.
+      -- A blank line after the item's first line.
       ends-blank : List (Line P) → Bool
       ends-blank [] = false
-      ends-blank (m ∷ _) = is-blank-line (content m)
+      ends-blank (m ∷ []) = false
+      ends-blank (m ∷ _ ∷ _) = is-blank-line (content m)
       loose : Bool
       loose =
         any (λ e → ends-blank (Entry.lines e)) done ∨
-        any (λ e → gap (reverse (Entry.lines e))) entries
+        any (λ e → spread (reverse (Entry.lines e))) entries
       to-item : Entry → Item P
       to-item (entry mark task ls) =
         item (span (Located.at mark) (Located.at (last-char mark ls))) task

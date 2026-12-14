@@ -59,7 +59,7 @@ loose-list = refl
 ordered-start : "3) x\n4) y" ⇒ "<ol start=\"3\">\n<li>x</li>\n<li>y</li>\n</ol>\n"
 ordered-start = refl
 
-task-list : "- [ ] foo\n- [x] bar" ⇒ "<ul>\n<li><input type=\"checkbox\" disabled=\"\" /> foo</li>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> bar</li>\n</ul>\n"
+task-list : "- [ ] foo\n- [x] bar" ⇒ "<ul>\n<li><input disabled=\"\" type=\"checkbox\"> foo</li>\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> bar</li>\n</ul>\n"
 task-list = refl
 
 emphasis-and-strong : "*a* **b** ***c*** _d_ snake_case_name" ⇒ "<p><em>a</em> <strong>b</strong> <em><strong>c</strong></em> <em>d</em> snake_case_name</p>\n"
@@ -80,7 +80,7 @@ autolinks = refl
 escapes : "\\*not\\* & <b>" ⇒ "<p>*not* &amp; &lt;b&gt;</p>\n"
 escapes = refl
 
-unsafe-link : "[x](javascript:alert(1))" ⇒ "<p><a href=\"\">x</a>)</p>\n"
+unsafe-link : "[x](javascript:alert(1))" ⇒ "<p><a href=\"\">x</a></p>\n"
 unsafe-link = refl
 
 tables : "| a | b |\n|:--|--:|\n| 1 | 2 |" ⇒ "<table>\n<thead>\n<tr>\n<th align=\"left\">a</th>\n<th align=\"right\">b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td align=\"left\">1</td>\n<td align=\"right\">2</td>\n</tr>\n</tbody>\n</table>\n"
