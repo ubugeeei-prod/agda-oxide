@@ -62,6 +62,7 @@ export const topicNames: Readonly<Record<string, string>> = {
   io_models: "I/O models",
   atomic_operations: "Atomic operations",
   permissions: "Permissions",
+  step_by_step: "Step by step",
 };
 
 export const exampleLabels: Readonly<Record<string, Label>> = {
@@ -354,6 +355,36 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     title: "Fractional permissions and the frame rule",
     description:
       "Heap cells owned in fractions, with split and join laws, soundness, the frame rule, and commuting of separately owned commands.",
+  },
+  data_and_functions: {
+    title: "Lesson 1: data types and functions",
+    description:
+      "Declare data types and define functions on them by pattern matching and recursion.",
+  },
+  implicit_arguments_and_vectors: {
+    title: "Lesson 2: implicit arguments and vectors",
+    description: "Pass types implicitly, and let a vector's type carry its length.",
+  },
+  equality_and_induction: {
+    title: "Lesson 3: equality and induction",
+    description: "Prove equations by computation, congruence and induction.",
+  },
+  records_and_modules: {
+    title: "Lesson 4: records and modules",
+    description: "Group fields in records, and write modules that take parameters.",
+  },
+  with_and_rewrite: {
+    title: "Lesson 5: with and rewrite",
+    description: "Match on intermediate values with with, and change goals with rewrite.",
+  },
+  mixfix_operators: {
+    title: "Lesson 6: mixfix operators",
+    description:
+      "Declare prefix, infix, postfix and mixfix operators with precedence and associativity.",
+  },
+  universes_and_sigma: {
+    title: "Lesson 7: universes and dependent pairs",
+    description: "Universe levels, type families computed by recursion, and Σ types as existence.",
   },
   blank: {
     title: "Blank module",

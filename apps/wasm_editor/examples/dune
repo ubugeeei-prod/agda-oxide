@@ -15,6 +15,13 @@
     %{exe:../../../agda-oxide/bin/ag2o.exe}
     check
     %{dep:01_foundations/01_agda_basics/02_words/Example.agda}
+    %{dep:01_foundations/02_step_by_step/01_data_and_functions/Example.agda}
+    %{dep:01_foundations/02_step_by_step/02_implicit_arguments_and_vectors/Example.agda}
+    %{dep:01_foundations/02_step_by_step/03_equality_and_induction/Example.agda}
+    %{dep:01_foundations/02_step_by_step/04_records_and_modules/Example.agda}
+    %{dep:01_foundations/02_step_by_step/05_with_and_rewrite/Example.agda}
+    %{dep:01_foundations/02_step_by_step/06_mixfix_operators/Example.agda}
+    %{dep:01_foundations/02_step_by_step/07_universes_and_sigma/Example.agda}
     %{dep:02_data_structures/01_sequences/01_vector_laws/Example.agda}
     %{dep:02_data_structures/01_sequences/02_linked_lists/Example.agda}
     %{dep:02_data_structures/01_sequences/03_arrays/Example.agda}
