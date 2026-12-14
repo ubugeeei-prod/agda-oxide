@@ -349,7 +349,7 @@ example : (u t : T) → box c ≡ box c
 example u t = cong k (trans (subwk t) (substId t))
 |}
         )
-        "!=<");
+        "unsolved metavariable: this implicit argument cannot be inferred");
   it "should infer an indexed motive before checking the path operands"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

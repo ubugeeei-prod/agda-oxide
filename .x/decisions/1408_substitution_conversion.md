@@ -14,6 +14,15 @@ Require the saturated result to have the constructor's own visible,
 defined non-record datatype. Keep the path boundary case separate.
 Decline this step when capturing operands or applying rewrite rules.
 
+There is a diagnostic consequence for a constant map over transitivity.
+The map exposes neither endpoint, so the substitution and weakening in
+`subwk t` remain unknown. Comparing the functions now postpones their
+application equation instead of reporting a mismatch. Agda 2.8.0 with
+`--double-check` rejects this [control](../../agda-oxide/semantics/elab/heads_test.ml)
+with unsolved implicits at `subwk` and a blocked equation at a fresh
+variable. Require this rejection and keep the separate mismatch checks
+for an incorrect endpoint or proof under the injective map.
+
 At line 4683 the section `_[ _ ]` of a congruence generates an
 obligation of the form `?m Γ (f x) = σ`. The expression `f x` is
 sealed. In this scope it is a neutral argument with a rigid occurrence
