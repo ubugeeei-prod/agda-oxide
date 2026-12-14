@@ -1,0 +1,63 @@
+diff --git a/agda-oxide/semantics/eval_jit/rules.ml b/agda-oxide/semantics/eval_jit/rules.ml
+--- a/agda-oxide/semantics/eval_jit/rules.ml
++++ b/agda-oxide/semantics/eval_jit/rules.ml
+@@ -2,46 +2,37 @@
+    covers 64 global IDs. Only registration allocates the second level. *)
+ type rule = Neutral | Transport
+ type registration = Added | Duplicate | Out_of_range
+-type t = bytes array
++type t = rule option array array
+
+ let max_head = 65535
+ let max_arguments = 8
+-let page_bits = 6
+-let page_size = 1 lsl page_bits
+-let create () = Array.make ((max_head + 1) lsr page_bits) (Bytes.create 0)
++let create () = Array.make 1024 [||]
+
+ let[@inline] available head arguments =
+   head >= 0 && head <= max_head && arguments > 0 && arguments <= max_arguments
+
+ let[@inline] position head arguments =
+-  let row = head land (page_size - 1) in
+-  (row * max_arguments) + arguments - 1
++  (head land 63 * max_arguments) + arguments - 1
+
+-let encode = function Neutral -> '\001' | Transport -> '\002'
+-
+ let register t ~head ~arguments rule =
+   if (not (available head arguments)) || (rule = Transport && arguments <> 4)
+   then Out_of_range
+   else
+-    let page = head lsr page_bits in
+-    if Bytes.length t.(page) = 0 then
+-      t.(page) <- Bytes.make (page_size * max_arguments) '\000';
++    let page = head lsr 6 in
++    if Array.length t.(page) = 0 then
++      t.(page) <- Array.make (64 * max_arguments) None;
+     let row = t.(page) and key = position head arguments in
+-    if Bytes.get row key <> '\000' then Duplicate
+-    else (
+-      Bytes.set row key (encode rule);
+-      Added)
++    match row.(key) with
++    | Some _ -> Duplicate
++    | None ->
++        row.(key) <- Some rule;
++        Added
+
+ let[@zero_alloc] find t ~head ~arguments =
+   if not (available head arguments) then None
+   else
+-    let row = t.(head lsr page_bits) in
+-    if Bytes.length row = 0 then None
+-    else
+-      match Bytes.get row (position head arguments) with
+-      | '\001' -> Some Neutral
+-      | '\002' -> Some Transport
+-      | _ -> None
++    let row = t.(head lsr 6) in
++    if Array.length row = 0 then None else row.(position head arguments)
+
+ let cubical (st : Term.t) =
+   let t = create () in

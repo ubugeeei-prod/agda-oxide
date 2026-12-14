@@ -1,0 +1,206 @@
+diff --git a/active/dune b/active/dune
+new file mode 100644
+--- /dev/null
++++ b/active/dune
+@@ -0,0 +1,24 @@
++(library
++ (name sites)
++ (modules sites)
++ (libraries agx-semantics.eval_jit agx-semantics.term agx-semantics.eval))
++
++(executable
++ (name generate)
++ (modules generate)
++ (libraries sites agx-semantics.eval_jit))
++
++(rule
++ (with-stdout-to generated.ml
++  (run %{exe:generate.exe} individual)))
++
++(rule
++ (with-stdout-to shared.ml
++  (run %{exe:generate.exe} shared)))
++
++(executable
++ (name active)
++ (modes native)
++ (modules active generated shared)
++ (libraries sites agx-semantics.eval_jit agx-semantics.term agx-semantics.eval)
++ (ocamlopt_flags (:standard -O3)))
+diff --git a/active/sites.ml b/active/sites.ml
+new file mode 100644
+--- /dev/null
++++ b/active/sites.ml
+@@ -0,0 +1,51 @@
++(* Synthetic checker states. Construct the same inputs in the offline emitter
++   and the consumer. Each set of eight has the same application shapes. *)
++module Rules = Eval_jit.Rules
++
++type t = { meta : int; expr : Term.term; plan : Eval_jit.t }
++
++let make () =
++  let st = Term.create ~eval_mode:Term.Native () in
++  let add name definition =
++    Term.add_global st ~name ~type_:(Term.Def Term.level_zero)
++      ~type_value:Term.zero_level definition
++  in
++  let one = add "one" (Term.Primitive Term.Interval_one) in
++  let names : Term.kan_names =
++    { interval = 0; endpoints = Term.no_faces.endpoints; negation = 0 }
++  in
++  let b = Term.explicit "_" in
++  let rules = Rules.create () in
++  let site i =
++    let arguments = 1 + (i land 7) in
++    let definition, rule, args =
++      if arguments = 4 then
++        ( Term.Primitive (Term.Kan (Term.Transport, names)),
++          Rules.Transport,
++          [ Term.Var 0; Term.Var 0; Term.Var 1; Term.Var 0 ] )
++      else
++        ( Term.Axiom,
++          Rules.Neutral,
++          List.init arguments (fun n ->
++              if n = 3 then Term.Lam (b, Term.Var 1) else Term.Var (n land 1))
++        )
++    in
++    let head = add (string_of_int i) definition in
++    if Rules.register rules ~head ~arguments rule <> Rules.Added then
++      failwith "unexpected overlap";
++    let leaf =
++      List.fold_left (fun f x -> Term.App (f, x)) (Term.Def head) args
++    in
++    let meta = Term.fresh_meta st in
++    let observed = Some (Eval.eval st [] (Term.Lam (b, Term.Lam (b, leaf)))) in
++    st.metas.(meta).solution <- observed;
++    let expr = Term.App (Term.App (Term.Meta meta, Term.Var 1), Term.Var 0) in
++    let plan =
++      Option.get (Eval_jit.prepare rules st ~meta ~observed ~arity:2)
++    in
++    { meta; expr; plan }
++  in
++  let sites = Array.init 512 site in
++  st.scope.opening_at <- st.solved;
++  let input k = [ Term.VRigid (k, []); Term.VDef (one, []) ] in
++  (st, sites, [| input 0; input 1 |])
+diff --git a/active/generate.ml b/active/generate.ml
+new file mode 100644
+--- /dev/null
++++ b/active/generate.ml
+@@ -0,0 +1,35 @@
++let individual plans =
++  let b = Buffer.create 512 in
++  Iarray.iteri
++    (fun i p -> Printf.bprintf b "let f%d = %s\n" i (Eval_jit.emit p))
++    plans;
++  Buffer.add_string b "let code = [|\n";
++  Iarray.iteri (fun i _ -> Printf.bprintf b "f%d;\n" i) plans;
++  Buffer.add_string b "|]\n";
++  Buffer.contents b
++
++let shared plans = "let code = " ^ Option.get (Eval_jit.Batch.emit plans) ^ "\n"
++
++let () =
++  let _, sites, _ = Sites.make () in
++  let plans = Iarray.init (Array.length sites) (fun i -> sites.(i).plan) in
++  let measure round (mode, emit) =
++    Gc.full_major ();
++    let before = Gc.allocated_bytes () and start = Sys.time () in
++    let source = emit plans in
++    let elapsed = Sys.time () -. start in
++    let bytes = Gc.allocated_bytes () -. before in
++    Printf.printf "%d,%s,%.6f,%.0f,%d\n%!" round mode elapsed bytes
++      (String.length source)
++  in
++  match Sys.argv.(1) with
++  | "individual" -> print_string (individual plans)
++  | "shared" -> print_string (shared plans)
++  | "measure" ->
++      print_endline "round,mode,cpu_s,allocated_bytes,source_bytes";
++      let modes = [ ("individual", individual); ("shared", shared) ] in
++      for round = 1 to 10 do
++        List.iter (measure round)
++          (if round land 1 = 0 then List.rev modes else modes)
++      done
++  | _ -> invalid_arg "expected individual, shared or measure"
+diff --git a/active/active.ml b/active/active.ml
+new file mode 100644
+--- /dev/null
++++ b/active/active.ml
+@@ -0,0 +1,76 @@
++let () =
++  let st, sites, inputs = Sites.make () in
++  let ordinary i env = Eval.eval st env sites.(i).expr in
++  let interpreted i env =
++    match Eval_jit.interpret sites.(i).plan st env with
++    | This result -> result
++    | Null -> ordinary i env
++  in
++  let generated i env =
++    let plan = sites.(i).plan in
++    if Eval_jit.valid plan st ~arity:(List.length env) then
++      Generated.code.(i) st env (Eval_jit.operands plan)
++    else ordinary i env
++  in
++  let shared i env =
++    match
++      Eval_jit.Batch.run sites.(i).plan (Iarray.get Shared.code i) st env
++    with
++    | This answer -> answer
++    | Null -> ordinary i env
++  in
++  Array.iteri
++    (fun i site ->
++      let slot = st.metas.(site.Sites.meta) in
++      let observed = slot.solution in
++      let compare env =
++        let run f =
++          let before = st.fuel in
++          let answer = f i env in
++          if st.depth <> 0 then failwith "depth mismatch";
++          (answer, before - st.fuel)
++        in
++        let expected = run ordinary in
++        if
++          run interpreted <> expected
++          || run generated <> expected
++          || run shared <> expected
++        then failwith "differential mismatch"
++      in
++      Array.iter compare inputs;
++      slot.solution <- None;
++      Array.iter compare inputs;
++      slot.solution <- observed)
++    sites;
++  let calls = 1_048_576 in
++  let measure round n (name, run) =
++    Gc.full_major ();
++    let initial = st.fuel in
++    let before = Gc.allocated_bytes () and start = Sys.time () in
++    for j = 0 to calls - 1 do
++      let index = j land (n - 1) in
++      let env = inputs.(Bool.to_int (j land n <> 0)) in
++      ignore (Sys.opaque_identity (run index env))
++    done;
++    let elapsed = Sys.time () -. start in
++    let bytes = Gc.allocated_bytes () -. before in
++    if initial - st.fuel <> calls / 8 || st.depth <> 0 then
++      failwith "resource mismatch";
++    Printf.printf "%d,%d,%s,%d,%.6f,%.0f\n%!" round n name calls elapsed bytes
++  in
++  let sizes = [ 8; 32; 128; 512 ] in
++  let rec loop round modes =
++    if round <= 12 then (
++      List.iter
++        (fun n -> List.iter (measure round n) modes)
++        (if round land 1 = 0 then List.rev sizes else sizes);
++      loop (round + 1) (List.tl modes @ [ List.hd modes ]))
++  in
++  print_endline "round,sites,mode,calls,cpu_s,allocated_bytes";
++  loop 1
++    [
++      ("ordinary", ordinary);
++      ("plan", interpreted);
++      ("individual", generated);
++      ("shared", shared);
++    ]

@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[EvalJIT rule selection](history/2026_12_14_eval_jit_rules/README.md) kept Woset code identical at 2 and 65,538 registrations. Sharing eight schedules across 512 active sites saved 10–13% of warm CPU but cost 8–14% more at eight sites.
+
 [One reachable predecessor](history/2026_12_14_single_answer/README.md) supports two more JIT and AOT schedules. The rolling control saved 36 native bytes and 13% of portable CPU on reuse.
 
 [Solved composition carriers](history/2026_12_14_composition_carrier/README.md) added KcompPrelims. Inferred carriers used 3.36% fewer instructions and explicit ones used 0.044% more.

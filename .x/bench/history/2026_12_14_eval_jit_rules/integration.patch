@@ -1,0 +1,305 @@
+diff --git a/agda-oxide/bin/dune b/agda-oxide/bin/dune
+--- a/agda-oxide/bin/dune
++++ b/agda-oxide/bin/dune
+@@ -40,6 +40,7 @@
+   agx_cli
+   threads.posix
+   dynlink
++  agx-semantics.eval_jit
+   agx-semantics.eval
+   agx-semantics.term
+   agx-text-build
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1039,7 +1039,7 @@
+   else check ()
+
+ (* A callback inside the scope can temporarily capture syntax. *)
+-let[@inline] can_reuse_opening st =
++let[@inline] [@zero_alloc] can_reuse_opening st =
+   st.Term.scope.opening_at = st.solved
+   && (not st.scope.reading_line)
+   && st.operand_capture = None
+@@ -1494,7 +1494,13 @@
+
+ (* The diagnostic entry can only propose a body value, never a conversion. *)
+ type runner = {
+-  run : Term.t -> Term.term array -> Term.value list -> Term.value @@ portable;
++  run :
++    Term.t ->
++    Term.term array ->
++    Term.term iarray array ->
++    Term.value list ->
++    Term.value
++  @@ portable;
+ }
+
+ type observer = {
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -2,6 +2,7 @@
+ open Term
+
+ type op =
++  | Specialized of int * string
+   | Slot of int
+   | Residual of int
+   | Solved of int * int
+@@ -13,6 +14,8 @@
+   | Field of int * int * int
+
+ type plan = {
++  selected : Eval_jit.t array;
++  pools : term iarray array;
+   source : term;
+   tree : tree;
+   arity : int;
+@@ -56,6 +59,7 @@
+   && List.compare_length_with env p.arity = 0
+   && st.max_depth - st.depth >= 8
+   && (try visible st id == p.tree with Exit -> false)
++  && Array.for_all (fun q -> Eval_jit.valid q st ~arity:p.arity) p.selected
+   && Array.for_all
+        (fun (i, s) -> i >= 0 && i < st.meta_count && st.metas.(i).solution == s)
+        p.dependencies
+@@ -70,7 +74,8 @@
+ (* Recognize only a full variable slice, in de Bruijn order, whose
+    solution was observed in this invocation. The leaf may use the
+    supplied variables. The solution itself must have no captures. *)
+-let lower st id source supplied recording =
++let lower rules st id source supplied recording =
++  let selected = ref [] and count = ref 0 in
+   let tree = visible st id in
+   let arity, body = root 0 tree in
+   if source != body || supplied <> arity then raise Exit;
+@@ -171,6 +176,16 @@
+       when nesting > 0 && x >= 0 && x < arity && y >= 0 && y < arity
+            && primitive k Level_max ->
+         emit leaf (Level_max_of (nesting, x, y))
++    | _ when nesting = 1 -> (
++        let meta = slice 0 t in
++        let observed = st.metas.(meta).solution in
++        match Eval_jit.prepare rules st ~meta ~observed ~arity with
++        | Some plan ->
++            let index = !count in
++            incr count;
++            selected := plan :: !selected;
++            emit leaf (Specialized (index, Eval_jit.emit plan))
++        | None -> emit leaf (Solved (nesting, !next)))
+     | _ when nesting > 0 -> emit leaf (Solved (nesting, !next))
+     | _ -> (
+         let head, n, args = gather 0 [] t in
+@@ -192,7 +207,10 @@
+   | Call _ | Neutral _ | Field _ -> ()
+   | _ -> raise Exit);
+   if List.length !deps < 2 then raise Exit;
++  let selected = Array.of_list (List.rev !selected) in
+   {
++    selected;
++    pools = Array.map Eval_jit.operands selected;
+     source;
+     tree;
+     arity;
+@@ -216,6 +234,10 @@
+     (fun i op ->
+       let value =
+         match op with
++        | Specialized (j, _) -> (
++            match Eval_jit.interpret p.selected.(j) st env with
++            | This v -> v
++            | Null -> failwith "lost solution after batch guard")
+         | Slot k -> lookup env k
+         | Residual k -> Eval.eval st env p.terms.(k)
+         | Call (k, first :: rest) ->
+@@ -271,7 +293,7 @@
+   emit "[@@@warning \"-26\"]\nopen Term\n";
+   let name i = Printf.sprintf "v%d" i in
+   let compile index (arity, ops) =
+-    emit "let run%d st terms env = match env with\n| %s ->\n" index
++    emit "let run%d st terms _pools env = match env with\n| %s ->\n" index
+       (String.concat "::"
+          (List.init arity (fun i -> Printf.sprintf "_a%d" i) @ [ "[]" ]));
+     let nested n fmt =
+@@ -289,6 +311,7 @@
+       (fun i op ->
+         emit "let v%d = (" i;
+         (match op with
++        | Specialized (j, code) -> emit "%s st env _pools.(%d)" code j
+         | Slot k -> emit "_a%d" k
+         | Residual k -> emit "Eval.eval st env terms.(%d)" k
+         | Neutral (k, xs) ->
+@@ -314,6 +337,8 @@
+   emit "let () = Atomic.set Eval.published (Some [:%s:])\n"
+     (String.concat ";"
+        (List.mapi (fun i _ -> Printf.sprintf "{Eval.run=run%d}" i) operations));
++  Printf.eprintf "source,%s\n%!"
++    (Digest.to_hex (Digest.string (Buffer.contents buffer)));
+   let dir = Filename.temp_dir ~perms:0o700 "eval_trace" "" in
+   let path = Filename.concat dir in
+   Fun.protect
+@@ -386,12 +411,26 @@
+   let spent = before - st.fuel in
+   (try
+      if spent < 64 || record.remaining = 0 then raise Exit;
++     let declared =
++       Option.value ~default:2
++         (Option.bind (Sys.getenv_opt "RULES") int_of_string_opt)
++     in
++     let module Rules = Eval_jit.Rules in
++     let rules = if declared = 0 then Rules.create () else Rules.cubical st in
++     if declared = 65538 then
++       for head = 0 to Rules.max_head do
++         match Rules.register rules ~head ~arguments:8 Rules.Neutral with
++         | Rules.Added -> ()
++         | _ -> failwith "unexpected catalog overlap"
++       done
++     else if declared <> 0 && declared <> 2 then invalid_arg "RULES";
++     let admitted = ref 0 in
+      let candidates = ref [] in
+      Array.iteri
+        (fun k -> function
+          | Some (body, n) when k = id || record.counts.(k) >= 2 -> (
+              try
+-               let p = lower st k body n record in
++               let p = lower rules st k body n record in
+                let score =
+                  if k = id then max_int
+                  else record.counts.(k) * Array.length p.dependencies
+@@ -433,11 +472,13 @@
+            (if config.mode = Stale then
+               let i, _ = p.dependencies.(0) in
+               p.dependencies.(0) <- (i, None));
++           admitted := !admitted + Array.length p.selected;
+            installed.(k) <- Some (Installed (!count, p));
+            batch := (p.arity, Array.to_list p.code) :: !batch;
+            incr count;
+            total := !total + len))
+        ranked;
++     Printf.eprintf "catalog,%d,%d\n%!" declared !admitted;
+      Printf.eprintf "batch,%d,%d,%d,%d\n%!" spent (32768 - record.remaining)
+        !count !total;
+      (match config.mode with
+@@ -592,7 +633,7 @@
+   | Plan -> interpret st env p
+   | _ ->
+       (Iarray.get (Option.get (Atomic.get Eval.published)) index).run st p.terms
+-        env
++        p.pools env
+
+ let copy st =
+   let c = st.scope in
+diff --git a/measure.ml b/measure.ml
+--- a/measure.ml
++++ b/measure.ml
+@@ -52,22 +52,22 @@
+
+ let retries =
+   [
+-    "0 16 64898 69288 384078006";
+-    "1 16 64898 69288 334018267";
+-    "2 18 64898 69288 285182101";
+-    "3 18 64898 69288 236345935";
+-    "4 20 64898 69288 233164810";
+-    "5 20 64898 69288 231573865";
+-    "6 20 64898 69288 131113894";
+-    "7 20 64898 69288 126354893";
++    "0 16 64898 69288 384086255";
++    "1 16 64898 69288 334026516";
++    "2 18 64898 69288 285190350";
++    "3 18 64898 69288 236354184";
++    "4 20 64898 69288 233173059";
++    "5 20 64898 69288 231582114";
++    "6 20 64898 69288 131122143";
++    "7 20 64898 69288 126363142";
+   ]
+
+ let landmarks =
+   [
+-    "guard 606726009 11452 64848 69287 12";
+-    "assign 578358186 11452 64850 69287 32";
+-    "later 472446180 11577 64883 69288 65";
+-    "eighth 126354893 11452 64898 69288 0";
++    "guard 606734258 11452 64848 69287 12";
++    "assign 578366435 11452 64850 69287 32";
++    "later 472454429 11577 64883 69288 65";
++    "eighth 126363142 11452 64898 69288 0";
+   ]
+
+ let markers = Sys.getenv_opt "MARKERS" = Some "1"
+@@ -76,7 +76,14 @@
+   let target = name = woset in
+   let single = variant = "single" in
+   let reference = variant = "reference" in
+-  let mode = if single || reference then "trusted_jit" else variant in
++  let declared, mode =
++    match variant with
++    | "empty" -> (0, "trusted_jit")
++    | "small" -> (2, "trusted_jit")
++    | "large" -> (65538, "trusted_jit")
++    | "verify" -> (65538, "verify")
++    | _ -> (2, if single || reference then "trusted_jit" else variant)
++  in
+   let root =
+     if target then Sys.getenv "UPSTREAM"
+     else
+@@ -102,7 +109,10 @@
+   let env =
+     Array.append
+       [|
+-        "TRIAL=" ^ mode; "CUT=" ^ cut; ("SINGLE=" ^ if single then "1" else "0");
++        "RULES=" ^ string_of_int declared;
++        "TRIAL=" ^ mode;
++        "CUT=" ^ cut;
++        ("SINGLE=" ^ if single then "1" else "0");
+       |]
+       (Array.of_list
+          (List.filter
+@@ -110,7 +120,7 @@
+               not
+                 (List.exists
+                    (fun prefix -> String.starts_with ~prefix line)
+-                   [ "TRIAL="; "CUT="; "SINGLE=" ]))
++                   [ "RULES="; "TRIAL="; "CUT="; "SINGLE=" ]))
+             (Array.to_list (Unix.environment ()))))
+   in
+   let status, wall, output, errors = run binary env args in
+@@ -148,6 +158,18 @@
+     require
+       (status = Unix.WEXITED 0
+       && output = Printf.sprintf "checked %s (%d definitions)\n" input count);
++  let selected = if single then 7 else 14 in
++  let inventory =
++    if enabled && mode <> "base" then (
++      let observed = only (get "catalog,") in
++      require
++        (observed
++        = Printf.sprintf "%d,%d" declared (if declared = 0 then 0 else selected)
++        );
++      observed)
++    else "0,0"
++  in
++  let digest = if must_build then only (get "source,") else "" in
+   let stats = fields (only (get "stats,")) in
+   let calls, hits, verified, misses, rejected, cpu, bytes =
+     match stats with
+@@ -196,7 +218,8 @@
+       (cpu, bytes, only (get "live "))
+   in
+   Printf.printf "%d,%s,%s,%s,%.6f,%s,%s,%s,%s,%s,%s,%s,%s,%s\n%!" round cut name
+-    variant wall cpu bytes live calls hits verified misses rejected build
++    variant wall cpu bytes live calls hits verified misses rejected
++    (String.concat "," [ build; inventory; digest ])
+
+ let () =
+   let binary = Sys.argv.(1)
+@@ -210,7 +233,7 @@
+     | _ -> invalid_arg "choose guard, eighth or controls"
+   in
+   print_endline
+-    "round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes";
++    "round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes,rules,selected,source_digest";
+   if cut = "eighth" && markers then
+     prerr_endline "round,mode,guard_bytes,guard_cpu_s,later_bytes,later_cpu_s";
+   let rec loop i variants =

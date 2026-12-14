@@ -1,0 +1,102 @@
+diff --git a/scale/dune b/scale/dune
+new file mode 100644
+--- /dev/null
++++ b/scale/dune
+@@ -0,0 +1,5 @@
++(executable
++ (name scale)
++ (modes native)
++ (libraries agx-semantics.eval_jit agx-semantics.term agx-semantics.eval)
++ (ocamlopt_flags (:standard -O3 -zero-alloc-check all)))
+diff --git a/scale/scale.ml b/scale/scale.ml
+new file mode 100644
+--- /dev/null
++++ b/scale/scale.ml
+@@ -0,0 +1,87 @@
++(* Measure initial registration separately from repeated cold lookups
++   and the already prepared guard. Exercise hits and same-page misses. *)
++module Rules = Eval_jit.Rules
++
++let fixture () =
++  let st = Term.create ~eval_mode:Term.Native () in
++  let add name definition =
++    Term.add_global st ~name ~type_:(Term.Def Term.level_zero)
++      ~type_value:Term.zero_level definition
++  in
++  let path = add "PathP" Term.Axiom in
++  let names : Term.kan_names =
++    { interval = 0; endpoints = Term.no_faces.endpoints; negation = 0 }
++  in
++  let transport =
++    add "transport" (Term.Primitive (Term.Kan (Term.Transport, names)))
++  in
++  st.faces <- { st.faces with path; transport };
++  let meta = Term.fresh_meta st in
++  let b = Term.explicit "_" in
++  let expr =
++    List.fold_left
++      (fun f x -> Term.App (f, x))
++      (Term.Def path)
++      [ Term.Var 1; Term.Lam (b, Term.Var 1); Term.Var 0; Term.Var 1 ]
++  in
++  let observed = Some (Eval.eval st [] (Term.Lam (b, Term.Lam (b, expr)))) in
++  st.metas.(meta).solution <- observed;
++  st.scope.opening_at <- st.solved;
++  (st, meta, observed)
++
++let register st count =
++  let rules = Rules.cubical st in
++  for head = 0 to count - 1 do
++    if Rules.register rules ~head ~arguments:8 Rules.Neutral <> Rules.Added then
++      failwith "unexpected duplicate"
++  done;
++  rules
++
++let[@zero_alloc] lookups rules head iterations =
++  let mutable n = 0 in
++  for i = 0 to iterations - 1 do
++    let arguments = if i land 1 = 0 then 4 else 5 in
++    match Rules.find rules ~head ~arguments with
++    | Some Rules.Neutral -> n <- n + 1
++    | None -> ()
++    | _ -> failwith "unexpected rule"
++  done;
++  n
++
++let[@zero_alloc] guards plan st iterations =
++  let mutable n = 0 in
++  for i = 0 to iterations - 1 do
++    let arity = if i land 1 = 0 then 2 else 3 in
++    if Eval_jit.valid plan st ~arity then n <- n + 1
++  done;
++  n
++
++let measure st meta observed round count =
++  let iterations = 10_000_000 in
++  Gc.full_major ();
++  let before = Gc.allocated_bytes () and begin_build = Sys.time () in
++  let rules = register st count in
++  let allocated = Gc.allocated_bytes () -. before in
++  let build = Sys.time () -. begin_build in
++  let plan = Option.get (Eval_jit.prepare rules st ~meta ~observed ~arity:2) in
++  let text = Eval_jit.emit plan in
++  let start = Sys.time () in
++  let n = lookups (Sys.opaque_identity rules) st.faces.path iterations in
++  let middle = Sys.time () in
++  let k = guards (Sys.opaque_identity plan) st iterations in
++  let stop = Sys.time () in
++  if n <> iterations / 2 || k <> n then failwith "incorrect hit count";
++  Printf.printf "%d,%d,%.0f,%.9f,%d,%.9f,%.9f,%s\n%!" round (2 + count)
++    allocated build iterations (middle -. start) (stop -. middle)
++    (Digest.to_hex (Digest.string text));
++  ignore (Sys.opaque_identity rules)
++
++let () =
++  let st, m, o = fixture () in
++  let samples = [ 0; 64; 4096; 65536 ] in
++  print_endline
++    "round,rules,setup_bytes,setup_s,iterations,lookup_s,guard_s,source_digest";
++  for round = 1 to 9 do
++    List.iter (measure st m o round)
++      (if round land 1 = 0 then List.rev samples else samples)
++  done

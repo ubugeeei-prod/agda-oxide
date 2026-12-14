@@ -1,0 +1,5 @@
+round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes,rules,selected,source_digest
+1,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,large,59.453318,56.326478,171348366808,775028448,20637812,20637792,0,19,0,0.770399,0.307742,72648,18235,65538,14,aa887f153399ef2421c3c9a5c5af4418
+1,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,small,58.464508,55.405255,171347826664,775028448,20637812,20637792,0,19,0,0.722887,0.308889,72648,18235,2,14,aa887f153399ef2421c3c9a5c5af4418
+2,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,small,58.008188,55.137008,171347826664,775028448,20637812,20637792,0,19,0,0.651364,0.271792,72648,18235,2,14,aa887f153399ef2421c3c9a5c5af4418
+2,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,large,58.027811,55.320151,171348366808,775028448,20637812,20637792,0,19,0,0.409397,0.270944,72648,18235,65538,14,aa887f153399ef2421c3c9a5c5af4418
