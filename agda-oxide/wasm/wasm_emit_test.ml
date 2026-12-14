@@ -308,6 +308,8 @@ let () =
       "floats";
       "tests";
       "word";
+      "measured";
+      "unmeasured";
     ]
   in
   let text_source =
@@ -373,7 +375,18 @@ let () =
        tests : List Bool\n\
        tests = primFloatLess 1.0 2.0 ∷ primFloatLess 2.0 1.0 ∷ []\n\
        word : Nat\n\
-       word = primWord64ToNat (primWord64FromNat 12345678901234)\n"
+       word = primWord64ToNat (primWord64FromNat 12345678901234)\n\
+       advance : Nat → Nat → Nat\n\
+       advance n i with n < 65536\n\
+       ... | true = suc i\n\
+       ... | false = suc (suc i)\n\
+       size-of : List Char → Nat → Nat\n\
+       size-of [] i = i\n\
+       size-of (c ∷ cs) i = size-of cs (advance (primCharToNat c) i)\n\
+       measured : Nat\n\
+       measured = size-of (primStringToList \"h\\233llo \\120120gda\") 0\n\
+       unmeasured : Nat\n\
+       unmeasured = size-of (primStringToList \"\") 5\n"
   in
   it
     "should compute strings, characters, floats and words with JavaScript \

@@ -413,6 +413,9 @@ type fn = {
   ir : (int, int) Hashtbl.t;  (** IR local to Wasm local. *)
   mutable count : int;  (** Wasm locals so far, parameters included. *)
   mutable extra : valtype list;  (** Locals after the parameters, reversed. *)
+  mutable fused : (int * int * int) option;
+      (** In a string fold's loop: the IR local of the rest of the list, and the
+          Wasm locals of the index and of the current code point's width. *)
 }
 
 let new_fn parameters =
@@ -421,6 +424,7 @@ let new_fn parameters =
     ir = Hashtbl.create 8;
     count = List.length parameters;
     extra = [];
+    fused = None;
   }
 
 let local f t =
@@ -1977,6 +1981,9 @@ type context = {
   records : (int, string array) Hashtbl.t;
   foreign : (string, string * binding) Hashtbl.t;
       (** A binding's code to its key and form. *)
+  definitions : (int, Erase.definition) Hashtbl.t;
+  folds : (int * int * int, int option) Hashtbl.t;
+      (** The loop function of a string fold, by definition and list tags. *)
   mutable apply : int;  (** The function that applies a closure. *)
 }
 
@@ -2047,6 +2054,17 @@ let rec expr ctx f (e : Erase.expr) =
   | Erase.Erased -> ref_null_any b
   | Erase.Literal value -> literal ctx b value
   | Erase.Constant id | Erase.Call (id, []) -> call b (function_index ctx id)
+  | Erase.Call
+      ( id,
+        (Erase.Primitive (Erase.String_to_list { nil; cons }, [ text ]) :: rest
+         as args) ) -> (
+      match fold ctx ~nil ~cons id with
+      | Some index ->
+          List.iter (expr ctx f) (text :: rest);
+          call b index
+      | None ->
+          List.iter (expr ctx f) args;
+          call b (function_index ctx id))
   | Erase.Call (id, args) ->
       List.iter (expr ctx f) args;
       call b (function_index ctx id)
@@ -2374,13 +2392,11 @@ and primitive ctx f op args =
           call b ctx.apply
       | _ -> refuse "a force arity")
 
-(* {1 Statements}
-
-   Statements leave a function by [return], so every arm ends there and a
+(* Statements leave a function by [return], so every arm ends there and a
    fall-through is unreachable. [depth] counts the blocks between the
-   statement and the loop of a self tail call. *)
-
-let rec stmt ctx f ~parameters ~depth (s : Erase.stmt) =
+   statement and the loop of a self tail call. Expressions and statements
+   are one group, because a call of a string fold emits its loop. *)
+and stmt ctx f ~parameters ~depth (s : Erase.stmt) =
   let b = f.code in
   match s with
   | Erase.Return e ->
@@ -2391,6 +2407,29 @@ let rec stmt ctx f ~parameters ~depth (s : Erase.stmt) =
       local_set b (ir_local f index);
       stmt ctx f ~parameters ~depth rest
   | Erase.Unreachable -> unreachable b
+  | Erase.Again (Erase.Local first :: rest)
+    when match f.fused with Some (tail, _, _) -> tail = first | None -> false
+    -> (
+      (* The rest of the list is the string after the current code point. *)
+      match f.fused with
+      | Some (_, index, width) ->
+          let temporaries = List.map (fun _ -> local f Any) rest in
+          List.iter2
+            (fun a t ->
+              expr ctx f a;
+              local_set b t)
+            rest temporaries;
+          List.iter2
+            (fun t p ->
+              local_get b t;
+              local_set b p)
+            temporaries (List.tl parameters);
+          local_get b index;
+          local_get b width;
+          i32_add b;
+          local_set b index;
+          br b depth
+      | None -> unreachable b)
   | Erase.Again args ->
       let temporaries = List.map (fun _ -> local f Any) args in
       List.iter2
@@ -2533,6 +2572,62 @@ let rec stmt ctx f ~parameters ~depth (s : Erase.stmt) =
               end_ b)
             arms;
           stmt ctx f ~parameters ~depth fallback)
+
+(* Decision 1362's string-fold fusion: a fold over [primStringToList s]
+   becomes a loop over the code points of [s], with no list built. The loop
+   takes the string and the fold's other parameters. *)
+and fold ctx ~nil ~cons id =
+  match Hashtbl.find_opt ctx.folds (id, nil, cons) with
+  | Some found -> found
+  | None ->
+      let found =
+        match Hashtbl.find_opt ctx.definitions id with
+        | None -> None
+        | Some d -> (
+            match Erase.string_fold ~nil ~cons d with
+            | None -> None
+            | Some shape ->
+                let rest = List.tl d.parameters in
+                let params = List.map (fun _ -> Any) d.parameters in
+                let m = ctx.m in
+                Some
+                  (helper m (Printf.sprintf "fold %d %d %d" id nil cons)
+                     params [ Any ] (fun f b ->
+                       List.iteri
+                         (fun n index -> Hashtbl.replace f.ir index (n + 1))
+                         rest;
+                       let index = local f I32 and width = local f I32 in
+                       let code = local f I32 and length = local f I32 in
+                       local_get b 0;
+                       call b (string_length m);
+                       local_set b length;
+                       loop b;
+                       local_get b index;
+                       local_get b length;
+                       i32_ge_u b;
+                       if_ b None;
+                       f.fused <- None;
+                       stmt ctx f
+                         ~parameters:(List.mapi (fun n _ -> n) params)
+                         ~depth:1 shape.on_nil;
+                       end_ b;
+                       decode m b ~string:0 ~index ~length ~code ~width;
+                       Option.iter
+                         (fun head ->
+                           local_get b code;
+                           box_char b;
+                           local_set b (ir_local f head))
+                         shape.head;
+                       f.fused <- Some (shape.tail, index, width);
+                       stmt ctx f
+                         ~parameters:(List.mapi (fun n _ -> n) params)
+                         ~depth:0 shape.on_cons;
+                       f.fused <- None;
+                       end_ b;
+                       unreachable b)))
+      in
+      Hashtbl.replace ctx.folds (id, nil, cons) found;
+      found
 
 let definition ctx (d : Erase.definition) =
   let params = List.map (fun _ -> Any) d.parameters in
@@ -2893,9 +2988,14 @@ let emit ?(strings = Js_strings) ?(names = false) ~exports program =
         literals = Hashtbl.create 16;
         records = Hashtbl.create 8;
         foreign = Hashtbl.create 8;
+        definitions = Hashtbl.create 64;
+        folds = Hashtbl.create 8;
         apply = 0;
       }
     in
+    List.iter
+      (fun (d : Erase.definition) -> Hashtbl.replace ctx.definitions d.id d)
+      definitions;
     let texts = List.rev found.text_order in
     (* Imports come first in their index spaces. *)
     (match strings with

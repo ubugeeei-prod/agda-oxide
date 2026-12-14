@@ -306,6 +306,35 @@ let () =
                foreign.bindings);
           assert_eq ~expected:[ "import { x } from \"y\";" ] foreign.blocks
       | Error message -> fail message);
+  it "should find folds that consume a list of characters front to back"
+    (fun () ->
+      let program =
+        lower
+          (header
+         ^ "open import Agda.Builtin.Char using (Char; primCharToNat)\n\
+            open import Agda.Builtin.List using (List; []; _∷_)\n\
+            total : List Char → Nat → Nat\n\
+            total [] n = n\n\
+            total (c ∷ cs) n = total cs (primCharToNat c + n)\n\
+            len : List Char → Nat\n\
+            len [] = 0\n\
+            len (c ∷ cs) = suc (len cs)\n\
+            twice : List Char → Nat → Nat\n\
+            twice [] n = n\n\
+            twice (c ∷ cs) n = twice cs (total cs n)\n")
+      in
+      let fold name =
+        Option.is_some
+          (Erase.string_fold ~nil:0 ~cons:1 (definition program name))
+      in
+      assert_eq ~expected:true (fold "total");
+      (* Not a tail call, and the rest used twice. *)
+      assert_eq ~expected:false (fold "len");
+      assert_eq ~expected:false (fold "twice");
+      (* Other constructor tags are another datatype. *)
+      assert_eq ~expected:false
+        (Option.is_some
+           (Erase.string_fold ~nil:1 ~cons:0 (definition program "total"))));
   it "should read the pragmas of the backend it is asked for" (fun () ->
       match
         Erase.foreign_pragmas ~backend:"WASM" ~module_name:"m" ~path:"m.agda"

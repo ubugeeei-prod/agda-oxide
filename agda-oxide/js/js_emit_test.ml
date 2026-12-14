@@ -816,6 +816,21 @@ classified = foldr (λ c acc → primIsAlpha c ∷ primIsPrint c ∷ acc) [] (pr
 
 escaped : String
 escaped = primShowString "tab\there\x7f\x378 1"
+
+open import Agda.Builtin.Char using (primCharToNat)
+
+-- A fold over the code points, compiled to a loop over the string.
+advance : Nat → Nat → Nat
+advance n i with n < 65536
+... | true = suc i
+... | false = suc (suc i)
+
+size-of : List Char → Nat → Nat
+size-of [] i = i
+size-of (c ∷ cs) i = size-of cs (advance (primCharToNat c) i)
+
+measured : Nat
+measured = size-of (primStringToList "héllo 𝔸gda") 0
 |}
             in
             let checked =
@@ -825,11 +840,25 @@ escaped = primShowString "tab\there\x7f\x378 1"
             in
             let compiled = compile checked ~module_name:"sample" in
             assert_eq ~expected:[] compiled.refused;
-            assert_eq ~show:string_of_int ~expected:8 compiled.compared;
+            assert_eq ~show:string_of_int ~expected:9 compiled.compared;
+            (* The fold over primStringToList is a loop over the string. *)
+            List.iter
+              (fun text ->
+                let contains needle =
+                  let n = String.length needle in
+                  let rec go i =
+                    i + n <= String.length text
+                    && (String.sub text i n = needle || go (i + 1))
+                  in
+                  go 0
+                in
+                if not (contains "size_of$chars") then
+                  fail "the string fold was not fused")
+              compiled.module_texts;
             match run_modules compiled.module_texts with
             | [ lines; lifted ] ->
                 assert_eq ~expected:lines lifted;
-                assert_eq ~expected:8 (List.length lines);
+                assert_eq ~expected:9 (List.length lines);
                 List.iter
                   (fun line ->
                     match line with

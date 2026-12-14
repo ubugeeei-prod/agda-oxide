@@ -1659,3 +1659,111 @@ let lower ?roots ?(foreign = no_foreign) checked ~module_name =
          pass repeats it, so its program is the result. *)
       let consulted id () found = found || Hashtbl.mem first.consulted id in
       if Hashtbl.fold consulted erased false then iterate 64 else Ok program
+
+(* {1 Folds over the characters of a string} *)
+
+type string_fold = {
+  head : int option;
+  tail : int;
+  on_nil : stmt;
+  on_cons : stmt;
+}
+
+(* Whether [index] occurs in an expression or statement. *)
+let rec mentions_expr index (e : expr) =
+  match e with
+  | Local i -> i = index
+  | Erased | Literal _ | Constant _ | Foreign _ -> false
+  | Call (_, args)
+  | Construct (_, args)
+  | Primitive (_, args)
+  | Closure (_, args) ->
+      List.exists (mentions_expr index) args
+  | Apply (fn, args) -> List.exists (mentions_expr index) (fn :: args)
+  | Lambda (_, body) -> mentions_expr index body
+  | If (c, t, f, _) -> List.exists (mentions_expr index) [ c; t; f ]
+  | Field (record, _, _) -> mentions_expr index record
+  | Lazy_record (_, values) -> Array.exists (mentions_expr index) values
+
+(* The statement mentions [index] only as the first argument of [Again], and
+   every [Again] passes it there. *)
+let rec tail_only index (s : stmt) =
+  match s with
+  | Return e -> not (mentions_expr index e)
+  | Let (_, e, rest) -> (not (mentions_expr index e)) && tail_only index rest
+  | Switch { scrutinee; arms; default; _ } ->
+      scrutinee <> index
+      && List.for_all (fun (arm : arm) -> tail_only index arm.body) arms
+      && Option.fold ~none:true ~some:(tail_only index) default
+  | Literal_switch { scrutinee; arms; default } ->
+      scrutinee <> index
+      && List.for_all (fun (_, body) -> tail_only index body) arms
+      && tail_only index default
+  | Again (Local first :: rest) ->
+      first = index && not (List.exists (mentions_expr index) rest)
+  | Again _ -> false
+  | Unreachable -> true
+
+let rec has_again (s : stmt) =
+  match s with
+  | Return _ | Unreachable -> false
+  | Again _ -> true
+  | Let (_, _, rest) -> has_again rest
+  | Switch { arms; default; _ } ->
+      List.exists (fun (arm : arm) -> has_again arm.body) arms
+      || Option.fold ~none:false ~some:has_again default
+  | Literal_switch { arms; default; _ } ->
+      List.exists (fun (_, body) -> has_again body) arms || has_again default
+
+let string_fold ~nil ~cons (d : definition) =
+  match (d.parameters, d.body) with
+  | ( list :: _,
+      Switch
+        { scrutinee; kind = Tagged_switch; arms = [ a; b ]; default = None; _ }
+    )
+    when scrutinee = list -> (
+      let nil_arm, cons_arm =
+        if a.tag = nil && b.tag = cons then (a, b) else (b, a)
+      in
+      let field name =
+        List.find_map
+          (fun (local, f) -> if String.equal f name then Some local else None)
+          cons_arm.binds
+      in
+      let mentions_list s =
+        let rec go (s : stmt) =
+          match s with
+          | Return e -> mentions_expr list e
+          | Let (_, e, rest) -> mentions_expr list e || go rest
+          | Switch { scrutinee; arms; default; _ } ->
+              scrutinee = list
+              || List.exists (fun (arm : arm) -> go arm.body) arms
+              || Option.fold ~none:false ~some:go default
+          | Literal_switch { scrutinee; arms; default } ->
+              scrutinee = list
+              || List.exists (fun (_, body) -> go body) arms
+              || go default
+          | Again args -> List.exists (mentions_expr list) args
+          | Unreachable -> false
+        in
+        go s
+      in
+      match field "f1" with
+      | Some tail
+        when nil_arm.tag = nil && cons_arm.tag = cons && nil_arm.binds = []
+             && List.for_all
+                  (fun (_, f) -> String.equal f "f0" || String.equal f "f1")
+                  cons_arm.binds
+             && (not (has_again nil_arm.body))
+             && tail_only tail cons_arm.body
+             && (not (mentions_list nil_arm.body))
+             && not (mentions_list cons_arm.body) ->
+          Some
+            {
+              head = field "f0";
+              tail;
+              on_nil = nil_arm.body;
+              on_cons = cons_arm.body;
+            }
+      | _ -> None)
+  | _ -> None

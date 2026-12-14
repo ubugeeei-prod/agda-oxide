@@ -221,3 +221,22 @@ val blocks : program -> string list
 
 val trusted : program -> string list
 (** The qualified names of the foreign bindings the program uses. *)
+
+(** {1 Folds over the characters of a string} *)
+
+type string_fold = {
+  head : int option;  (** The local bound to the character, if used. *)
+  tail : int;  (** The local bound to the rest of the list. *)
+  on_nil : stmt;  (** The body at the end of the list. *)
+  on_cons : stmt;
+      (** The body for a character. It mentions [tail] only as the first
+          argument of [Again], which every [Again] in it has. *)
+}
+
+val string_fold : nil:int -> cons:int -> definition -> string_fold option
+(** A definition whose first parameter is a list, with the constructor tags
+    [nil] and [cons], that it splits once and consumes only through self tail
+    calls on the rest. A backend may compile [Call (d, String_to_list s :: _)]
+    to a loop over the code points of [s] that builds no list: the result is the
+    same, because [primStringToList s] is exactly that list and the definition
+    consumes it once, front to back (decision 1362). *)

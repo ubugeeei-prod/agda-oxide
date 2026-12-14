@@ -285,6 +285,12 @@ type names = {
   inline : (int, int * Erase.expr) Hashtbl.t;
       (** Lifted definitions to write back in place, by id: the bound local and
           the body. *)
+  definitions : (int, Erase.definition) Hashtbl.t;
+  folds : (int * int * int, Erase.string_fold option) Hashtbl.t;
+      (** String folds by definition and list constructor tags, found on first
+          use; a found one is emitted as a loop over the string. *)
+  mutable fused : int option;
+      (** In a fold's loop, the local of the rest of the list. *)
 }
 
 let local index = "v" ^ string_of_int index
@@ -316,6 +322,15 @@ let rec expr names (e : Erase.expr) =
           "((" ^ local bound ^ ") => " ^ body_expr names body ^ ")("
           ^ expr names argument ^ ")"
       | [] -> failwith "Js_emit: inlined call without an argument")
+  | Erase.Call
+      ( id,
+        (Erase.Primitive (Erase.String_to_list { nil; cons }, [ text ]) :: rest
+         as args) ) -> (
+      match fold names ~nil ~cons id with
+      | Some _ ->
+          Printf.sprintf "%s$chars%d_%d(%s)" (global names id) nil cons
+            (arguments names (text :: rest))
+      | None -> global names id ^ "(" ^ arguments names args ^ ")")
   | Erase.Call (id, args) -> global names id ^ "(" ^ arguments names args ^ ")"
   | Erase.Apply (fn, args) ->
       let head =
@@ -351,6 +366,20 @@ let rec expr names (e : Erase.expr) =
       ^ "])"
 
 (* An arrow body that is an object literal needs parentheses. *)
+(* Decision 1362's string-fold fusion: a fold over [primStringToList s]
+   becomes a loop over the code points of [s]. *)
+and fold names ~nil ~cons id =
+  match Hashtbl.find_opt names.folds (id, nil, cons) with
+  | Some found -> found
+  | None ->
+      let found =
+        match Hashtbl.find_opt names.definitions id with
+        | Some d -> Erase.string_fold ~nil ~cons d
+        | None -> None
+      in
+      Hashtbl.replace names.folds (id, nil, cons) found;
+      found
+
 and body_expr names e =
   match e with
   | Erase.Construct (Erase.Record _, _) | Erase.Construct (Erase.Tagged _, _) ->
@@ -519,6 +548,22 @@ let rec stmt names buffer indent (s : Erase.stmt) =
       line ("const " ^ local index ^ " = " ^ expr names e ^ ";");
       stmt names buffer indent rest
   | Erase.Unreachable -> line "return $unreachable();"
+  | Erase.Again (Erase.Local first :: _ as args) when names.fused = Some first
+    ->
+      (* The rest of the list is the next code point. *)
+      let temporaries = List.tl (List.mapi (fun i a -> (i, a)) args) in
+      line "{";
+      List.iter
+        (fun (i, a) ->
+          line ("  const t" ^ string_of_int i ^ " = " ^ expr names a ^ ";"))
+        temporaries;
+      List.iter
+        (fun (i, _) ->
+          line ("  a" ^ string_of_int i ^ " = t" ^ string_of_int i ^ ";"))
+        temporaries;
+      line "  $i = $next;";
+      line "  continue;";
+      line "}"
   | Erase.Again args ->
       let temporaries = List.mapi (fun i a -> (i, a)) args in
       line "{";
@@ -846,8 +891,14 @@ let emit ?(inline = true) ~module_name program =
       standalone = false;
       text = false;
       inline = (if inline then inlined program else Hashtbl.create 1);
+      definitions = Hashtbl.create 64;
+      folds = Hashtbl.create 8;
+      fused = None;
     }
   in
+  List.iter
+    (fun (d : Erase.definition) -> Hashtbl.replace names.definitions d.id d)
+    (Erase.definitions program);
   let body = Buffer.create 4096 in
   List.iter
     (fun (d : Erase.definition) ->
@@ -889,6 +940,54 @@ let emit ?(inline = true) ~module_name program =
             stmt names body "  " d.body;
             Buffer.add_string body "}\n"))
     (Erase.definitions program);
+  (* Each fold used on a string, as a loop over its code points; a loop may
+     use further folds. *)
+  let emitted = Hashtbl.create 8 in
+  let rec emit_folds () =
+    let pending =
+      Hashtbl.fold
+        (fun key found acc ->
+          match found with
+          | Some fold when not (Hashtbl.mem emitted key) -> (key, fold) :: acc
+          | _ -> acc)
+        names.folds []
+      |> List.sort compare
+    in
+    if pending <> [] then (
+      List.iter
+        (fun (((id, nil, cons) as key), (fold : Erase.string_fold)) ->
+          Hashtbl.replace emitted key ();
+          let d = Hashtbl.find names.definitions id in
+          let rest = List.tl d.parameters in
+          Printf.bprintf body
+            "function %s$chars%d_%d($s%s) {\n  let $i = 0;\n  for (;;) {\n"
+            (global names id) nil cons
+            (String.concat ""
+               (List.mapi (fun i _ -> ", a" ^ string_of_int (i + 1)) rest));
+          List.iteri
+            (fun i p ->
+              Printf.bprintf body "    const %s = a%d;\n" (local p) (i + 1))
+            rest;
+          Buffer.add_string body "    if ($i >= $s.length) {\n";
+          names.fused <- None;
+          stmt names body "      " fold.on_nil;
+          Buffer.add_string body
+            "    }\n\
+            \    const $cp = $s.codePointAt($i);\n\
+            \    const $next = $i + ($cp > 0xffff ? 2 : 1);\n";
+          Option.iter
+            (fun head ->
+              Printf.bprintf body "    const %s = String.fromCodePoint($cp);\n"
+                (local head))
+            fold.head;
+          names.fused <- Some fold.tail;
+          stmt names body "    " fold.on_cons;
+          names.fused <- None;
+          Buffer.add_string body "  }\n}\n")
+        pending;
+      emit_folds ())
+  in
+  emit_folds ();
   let output = Buffer.create (Buffer.length body + 4096) in
   let add text = Buffer.add_string output text in
   add
@@ -944,5 +1043,8 @@ let expression value =
       standalone = true;
       text = false;
       inline = Hashtbl.create 1;
+      definitions = Hashtbl.create 1;
+      folds = Hashtbl.create 1;
+      fused = None;
     }
     value
