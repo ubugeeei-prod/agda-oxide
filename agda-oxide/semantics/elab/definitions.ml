@@ -274,30 +274,28 @@ let clause_helpers e (p : Session.problem) (global : Core.global) =
   let rec rewrites (node : Session.node) =
     node.Session.rewrites <> [] || List.exists rewrites node.children
   in
+  let rec has_pattern_lambda (expr : Parse.expr) =
+    Core.tick e.Session.core;
+    match expr.form with
+    | Parse.Ext_lambda _ -> true
+    | Parse.Raw_app atoms -> List.exists has_pattern_lambda atoms
+    | Parse.Paren expr
+    | Parse.Braces expr
+    | Parse.Double_braces expr
+    | Parse.Named (_, expr) ->
+        has_pattern_lambda expr
+    | _ -> false
+  in
   let needs_helper (node : Session.node) =
     rewrites node
     ||
     match node.body with
     | Some body when p.boundaries = [] && node.withs = [] && node.using_ = []
       -> (
-        match (node.where_, body.form) with
-        | Some (Parse.Local_where _), _ -> true
-        | None, Parse.Raw_app atoms ->
-            List.for_all
-              (fun (pat : Session.arg_pattern) ->
-                Core.tick e.Session.core;
-                match pat.pattern with
-                | Session.P_var _ | Session.P_wild -> true
-                | _ -> false)
-              node.patterns
-            && List.exists
-                 (fun (atom : Parse.expr) ->
-                   Core.tick e.core;
-                   match atom.form with
-                   | Parse.Ext_lambda _ -> true
-                   | _ -> false)
-                 atoms
-        | _ -> false)
+        match node.where_ with
+        | Some (Parse.Local_where _) -> true
+        | None -> has_pattern_lambda body
+        | Some (Parse.Named_where _) -> false)
     | _ -> false
   in
   let rec scan prior helpers = function

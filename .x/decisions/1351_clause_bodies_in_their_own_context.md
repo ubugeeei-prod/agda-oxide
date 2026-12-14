@@ -2,7 +2,9 @@
 
 Status: the general approach is proposed. Ordinary local `where` blocks
 use [clause functions](1350_local_where_clause_context.md) when earlier
-clauses can specialize their context.
+clauses can specialize their context. The same path now checks a pattern
+lambda in a direct right-hand side or inside applications, including grouped
+arguments. The clause can itself contain constructor patterns.
 
 Ag2O compiles all clauses of a definition into one case tree, then checks
 each body at the leaves that reach its clause. A leaf's context is refined
@@ -13,12 +15,15 @@ tree for coverage (`coverageCheck`). The difference previously accepted
 which is now in the rejection snapshot. The context difference also
 rejects programs that Agda accepts:
 
-- `pair (yes _) (no ne) = no (λ { refl → ne refl })` after a clause
-  `pair (yes refl) (yes refl)`: the leaf has unified `c` with `c′`, so the
-  pattern lambda meets `c = c` and cannot drop it without K (lane B,
-  [decision 1332](1332_typed_declarative_ui.md)).
 - A pattern lambda on `refl` after a `with` match in a decidable list
   equality ([Markdown lane](../bench/history/2026_12_14_agda_markdown/README.md)).
+
+The fixed example is `pair (yes _) (no ne) = no (λ { refl → ne refl })`
+after `pair (yes refl) (yes refl)`. An earlier split equated the first
+components, leaving the lambda with a reflexive equation that it could not
+drop without K. The [feature case](../fixtures/owned/features/ch32_without_k/ex19_pair_decision.agda)
+checks both branch results in Agda 2.8.0 and all four Ag2O evaluation modes.
+[Measurements](../bench/history/2026_12_14_constructor_pattern_lambdas/README.md)
 
 ## Proposal
 
@@ -39,9 +44,9 @@ rejects programs that Agda accepts:
    over Γ's variables, so they are instantiated rather than declared again.
    Confirm the instantiated body with `Kernel.verify` against the leaf's
    target, which also guards the substitution.
-4. Preserve the rejection of `ex24`. Add regression tests for the two
-   repros above and a case where a body depends on an index refined only
-   by its own patterns.
+4. Preserve the rejection of `ex24` and the acceptance of the pair decision.
+   Add a regression test for the `with` example and a case where a body
+   depends on an index refined only by its own patterns.
 
 ## Open questions
 

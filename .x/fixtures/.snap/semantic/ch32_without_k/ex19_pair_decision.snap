@@ -1,0 +1,231 @@
+== features/ch32_without_k/ex19_pair_decision.agda
+exit 0
+agx-ir hir v2
+module ch32_without_k.ex19_pair_decision [bytes=1334, own=12, checked=22]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+record @Agda.Builtin.Sigma.Σ : {a : @Level} → {b : @Level} → (A : Set[%1]) → (B : (_ : %0) → Set[%2]) → Set[@_⊔_ %3 %2] [params=4, indices=0, eta=true, defined=true] {
+  constructors [#"Agda.Builtin.Sigma._,_"]
+  projections [@Agda.Builtin.Sigma.Σ.fst, @Agda.Builtin.Sigma.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true, true, true]
+}
+
+ctor #"Agda.Builtin.Sigma._,_" : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (fst : %1) → (snd : %1 %0) → @Agda.Builtin.Sigma.Σ %5 %4 %3 %2 [data=@Agda.Builtin.Sigma.Σ, ordinal=0, params=4, fields=2]
+
+fn @Agda.Builtin.Sigma.Σ.fst : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.fst, 0]
+}
+
+fn @Agda.Builtin.Sigma.Σ.snd : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %1 %0 .[@Agda.Builtin.Sigma.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.snd, 1]
+}
+
+data @ch32_without_k.ex19_pair_decision.Empty : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+data @ch32_without_k.ex19_pair_decision.Dec : (P : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#ch32_without_k.ex19_pair_decision.yes, #ch32_without_k.ex19_pair_decision.no]
+  positive [false]
+}
+
+ctor #ch32_without_k.ex19_pair_decision.yes : {P : Set[@lzero]} → (_ : %0) → @ch32_without_k.ex19_pair_decision.Dec %1 [data=@ch32_without_k.ex19_pair_decision.Dec, ordinal=0, params=1, fields=1]
+
+ctor #ch32_without_k.ex19_pair_decision.no : {P : Set[@lzero]} → (_ : (_ : %0) → @ch32_without_k.ex19_pair_decision.Empty) → @ch32_without_k.ex19_pair_decision.Dec %1 [data=@ch32_without_k.ex19_pair_decision.Dec, ordinal=1, params=1, fields=1]
+
+fn @ch32_without_k.ex19_pair_decision.Pair : Set[@lzero] {
+  return @Agda.Builtin.Sigma.Σ ?0 ?1 @Agda.Builtin.Bool.Bool (λ (_) → @Agda.Builtin.Bool.Bool)
+}
+
+fn @ch32_without_k.ex19_pair_decision.decidePair : {x : @Agda.Builtin.Bool.Bool} → {x′ : @Agda.Builtin.Bool.Bool} → {y : @Agda.Builtin.Bool.Bool} → {y′ : @Agda.Builtin.Bool.Bool} → (_ : @ch32_without_k.ex19_pair_decision.Dec (@Agda.Builtin.Equality._≡_ (?2 %3 %2 %1 %0) (?3 %3 %2 %1 %0) %3 %2)) → (_ : @ch32_without_k.ex19_pair_decision.Dec (@Agda.Builtin.Equality._≡_ (?4 %4 %3 %2 %1) (?5 %4 %3 %2 %1) %2 %1)) → @ch32_without_k.ex19_pair_decision.Dec (@Agda.Builtin.Equality._≡_ (?6 %5 %4 %3 %2) @ch32_without_k.ex19_pair_decision.Pair (#"Agda.Builtin.Sigma._,_" %5 %3) (#"Agda.Builtin.Sigma._,_" %4 %2)) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $4 : @ch32_without_k.ex19_pair_decision.Dec {
+    | #ch32_without_k.ex19_pair_decision.yes [ordinal=0, fields=1] → {
+      bind = %0
+      split $5 : @Agda.Builtin.Equality._≡_ {
+        | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
+          bind
+          split $7 : @ch32_without_k.ex19_pair_decision.Dec {
+            | #ch32_without_k.ex19_pair_decision.yes [ordinal=0, fields=1] → {
+              bind = %0
+              split $8 : @Agda.Builtin.Equality._≡_ {
+                | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
+                  return #ch32_without_k.ex19_pair_decision.yes #Agda.Builtin.Equality.refl
+                }
+              }
+            }
+            | #ch32_without_k.ex19_pair_decision.no [ordinal=1, fields=1] → {
+              bind = %0
+              return @ch32_without_k.ex19_pair_decision.decidePair-clause-1 %9 %8 %7 %6 %5 %2
+            }
+          }
+        }
+      }
+    }
+    | #ch32_without_k.ex19_pair_decision.no [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #ch32_without_k.ex19_pair_decision.no (@"ch32_without_k.ex19_pair_decision.λ-3" %7 %6 %5 %4 %1)
+    }
+  }
+}
+
+fn @ch32_without_k.ex19_pair_decision.decidePair-clause-1 : {x : @Agda.Builtin.Bool.Bool} → {x′ : @Agda.Builtin.Bool.Bool} → {y : @Agda.Builtin.Bool.Bool} → {y′ : @Agda.Builtin.Bool.Bool} → (_ : @ch32_without_k.ex19_pair_decision.Dec (@Agda.Builtin.Equality._≡_ (?2 %3 %2 %1 %0) (?3 %3 %2 %1 %0) %3 %2)) → (_ : @ch32_without_k.ex19_pair_decision.Dec (@Agda.Builtin.Equality._≡_ (?4 %4 %3 %2 %1) (?5 %4 %3 %2 %1) %2 %1)) → @ch32_without_k.ex19_pair_decision.Dec (@Agda.Builtin.Equality._≡_ (?6 %5 %4 %3 %2) @ch32_without_k.ex19_pair_decision.Pair (#"Agda.Builtin.Sigma._,_" %5 %3) (#"Agda.Builtin.Sigma._,_" %4 %2)) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $5 : @ch32_without_k.ex19_pair_decision.Dec {
+    | #ch32_without_k.ex19_pair_decision.yes [ordinal=0, fields=1] → {
+      bind = %0
+      unreachable
+    }
+    | #ch32_without_k.ex19_pair_decision.no [ordinal=1, fields=1] → {
+      bind = %0
+      split $4 : @ch32_without_k.ex19_pair_decision.Dec {
+        | #ch32_without_k.ex19_pair_decision.yes [ordinal=0, fields=1] → {
+          bind = %0
+          return #ch32_without_k.ex19_pair_decision.no (@"ch32_without_k.ex19_pair_decision.λ-2" %9 %8 %7 %6 %2)
+        }
+        | #ch32_without_k.ex19_pair_decision.no [ordinal=1, fields=1] → {
+          bind = %0
+          unreachable
+        }
+      }
+    }
+  }
+}
+
+fn @"ch32_without_k.ex19_pair_decision.λ-2" : {x : @Agda.Builtin.Bool.Bool} → {x′ : @Agda.Builtin.Bool.Bool} → {y : @Agda.Builtin.Bool.Bool} → {y′ : @Agda.Builtin.Bool.Bool} → (unequal : (_ : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Bool.Bool %1 %0) → @ch32_without_k.ex19_pair_decision.Empty) → (_ : @Agda.Builtin.Equality._≡_ @lzero (@Agda.Builtin.Sigma.Σ @lzero @lzero @Agda.Builtin.Bool.Bool (λ (_) → @Agda.Builtin.Bool.Bool)) (#"Agda.Builtin.Sigma._,_" %4 %2) (#"Agda.Builtin.Sigma._,_" %3 %1)) → @ch32_without_k.ex19_pair_decision.Empty {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $5 : @Agda.Builtin.Equality._≡_ {
+    | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
+      return %1 #Agda.Builtin.Equality.refl
+    }
+  }
+}
+
+fn @"ch32_without_k.ex19_pair_decision.λ-3" : {x : @Agda.Builtin.Bool.Bool} → {x′ : @Agda.Builtin.Bool.Bool} → {y : @Agda.Builtin.Bool.Bool} → {y′ : @Agda.Builtin.Bool.Bool} → (unequal : (_ : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Bool.Bool %3 %2) → @ch32_without_k.ex19_pair_decision.Empty) → (_ : @Agda.Builtin.Equality._≡_ @lzero (@Agda.Builtin.Sigma.Σ @lzero @lzero @Agda.Builtin.Bool.Bool (λ (_) → @Agda.Builtin.Bool.Bool)) (#"Agda.Builtin.Sigma._,_" %4 %2) (#"Agda.Builtin.Sigma._,_" %3 %1)) → @ch32_without_k.ex19_pair_decision.Empty {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $5 : @Agda.Builtin.Equality._≡_ {
+    | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
+      return %1 #Agda.Builtin.Equality.refl
+    }
+  }
+}
+
+fn @ch32_without_k.ex19_pair_decision.agrees : {P : Set[@lzero]} → (_ : @ch32_without_k.ex19_pair_decision.Dec %0) → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  split $1 : @ch32_without_k.ex19_pair_decision.Dec {
+    | #ch32_without_k.ex19_pair_decision.yes [ordinal=0, fields=1] → {
+      bind = %0
+      return #Agda.Builtin.Bool.true
+    }
+    | #ch32_without_k.ex19_pair_decision.no [ordinal=1, fields=1] → {
+      bind = %0
+      return #Agda.Builtin.Bool.false
+    }
+  }
+}
+
+fn @ch32_without_k.ex19_pair_decision.distinct : (_ : @Agda.Builtin.Equality._≡_ ?7 ?8 #Agda.Builtin.Bool.false #Agda.Builtin.Bool.true) → @ch32_without_k.ex19_pair_decision.Empty {
+  bind
+  split $0 : @Agda.Builtin.Equality._≡_ {
+    | #Agda.Builtin.Equality.refl [ordinal=0] → missing
+  }
+}
+
+fn @ch32_without_k.ex19_pair_decision.equalPair : @Agda.Builtin.Equality._≡_ ?9 ?10 (@ch32_without_k.ex19_pair_decision.agrees ?11 (@ch32_without_k.ex19_pair_decision.decidePair ?12 ?13 ?14 ?15 (#ch32_without_k.ex19_pair_decision.yes #Agda.Builtin.Equality.refl) (#ch32_without_k.ex19_pair_decision.yes #Agda.Builtin.Equality.refl))) #Agda.Builtin.Bool.true {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch32_without_k.ex19_pair_decision.unequalPair : @Agda.Builtin.Equality._≡_ ?16 ?17 (@ch32_without_k.ex19_pair_decision.agrees ?18 (@ch32_without_k.ex19_pair_decision.decidePair ?19 ?20 ?21 ?22 (#ch32_without_k.ex19_pair_decision.yes #Agda.Builtin.Equality.refl) (#ch32_without_k.ex19_pair_decision.no @ch32_without_k.ex19_pair_decision.distinct))) #Agda.Builtin.Bool.false {
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=155, frozen=false, kept=false] = level[0]
+
+?1 [token=155, frozen=false, kept=false] = level[0]
+
+?2 [token=195, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?3 [token=195, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Bool.Bool | []⟩
+
+?4 [token=207, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?5 [token=207, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Bool.Bool | []⟩
+
+?6 [token=220, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?7 [token=385, frozen=false, kept=false] = level[0]
+
+?8 [token=385, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?9 [token=405, frozen=false, kept=false] = level[0]
+
+?10 [token=405, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?11 [token=405, frozen=false, kept=false] = @Agda.Builtin.Equality._≡_[#"Agda.Builtin.Sigma._,_"(?15, ?13), #"Agda.Builtin.Sigma._,_"(?14, ?12), @Agda.Builtin.Sigma.Σ[λ (_) → ⟨@Agda.Builtin.Bool.Bool | []⟩, @Agda.Builtin.Bool.Bool, level[0], level[0]], level[0]]
+
+?12 [token=408, frozen=false, kept=false] = #Agda.Builtin.Bool.true()
+
+?13 [token=408, frozen=false, kept=false] = #Agda.Builtin.Bool.true()
+
+?14 [token=408, frozen=false, kept=false] = #Agda.Builtin.Bool.false()
+
+?15 [token=408, frozen=false, kept=false] = #Agda.Builtin.Bool.false()
+
+?16 [token=458, frozen=false, kept=false] = level[0]
+
+?17 [token=458, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?18 [token=458, frozen=false, kept=false] = @Agda.Builtin.Equality._≡_[#"Agda.Builtin.Sigma._,_"(?22, ?20), #"Agda.Builtin.Sigma._,_"(?21, ?19), @Agda.Builtin.Sigma.Σ[λ (_) → ⟨@Agda.Builtin.Bool.Bool | []⟩, @Agda.Builtin.Bool.Bool, level[0], level[0]], level[0]]
+
+?19 [token=461, frozen=false, kept=false] = #Agda.Builtin.Bool.true()
+
+?20 [token=461, frozen=false, kept=false] = #Agda.Builtin.Bool.true()
+
+?21 [token=461, frozen=false, kept=false] = #Agda.Builtin.Bool.false()
+
+?22 [token=461, frozen=false, kept=false] = #Agda.Builtin.Bool.true()
