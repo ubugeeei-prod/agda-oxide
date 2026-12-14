@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Dirichlet products in subuniverses](history/2026_12_15_dirichlet_products/README.md) brought the additional projects to 3,086 checked files.
+
 [EvalJIT Glue endpoints](history/2026_12_15_eval_jit_endpoints/README.md) omitted 164,791 fibre proofs and built the corresponding neutral transports directly. On the Woset Simulation prefix, instructions fell 1.23% and allocation fell 2.52% against the previous private EvalJIT.
 
 [Small naturals in JavaScript](history/2026_12_15_javascript_small_naturals/README.md) hold naturals up to 2⁵³ − 1 as numbers and larger ones as bigints. Loading 10 MB into the editor rope took 131 ms instead of 210 ms and retained 10.3 MB instead of 15.5 MB; single inserts and `line-of` were 6–8% slower.

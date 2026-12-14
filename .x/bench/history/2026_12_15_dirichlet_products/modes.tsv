@@ -1,0 +1,13 @@
+path	mode	definitions	seconds	maximum_rss_bytes	instructions
+.x/fixtures/git/agda_unimath/src/species/dirichlet-products-species-of-types-in-subuniverses.lagda.md	reference	40	1.63	152993792	9628263799
+.x/fixtures/git/agda_unimath/src/species/dirichlet-exponentials-species-of-types-in-subuniverses.lagda.md	reference	26	45.46	1402503168	300488141187
+.x/fixtures/git/agda_unimath/src/species/products-dirichlet-series-species-of-types-in-subuniverses.lagda.md	reference	20	5.68	551682048	37934789914
+.x/fixtures/git/agda_unimath/src/species/dirichlet-products-species-of-types-in-subuniverses.lagda.md	native	40	1.66	153485312	9615138120
+.x/fixtures/git/agda_unimath/src/species/dirichlet-exponentials-species-of-types-in-subuniverses.lagda.md	native	26	45.11	1402667008	300494362153
+.x/fixtures/git/agda_unimath/src/species/products-dirichlet-series-species-of-types-in-subuniverses.lagda.md	native	20	5.59	552796160	37945877483
+.x/fixtures/git/agda_unimath/src/species/dirichlet-products-species-of-types-in-subuniverses.lagda.md	projection	40	1.59	147570688	9782691088
+.x/fixtures/git/agda_unimath/src/species/dirichlet-exponentials-species-of-types-in-subuniverses.lagda.md	projection	26	45.89	1394425856	301703861682
+.x/fixtures/git/agda_unimath/src/species/products-dirichlet-series-species-of-types-in-subuniverses.lagda.md	projection	20	5.22	552075264	38305371451
+.x/fixtures/git/agda_unimath/src/species/dirichlet-products-species-of-types-in-subuniverses.lagda.md	cached	40	1.57	153747456	9610234109
+.x/fixtures/git/agda_unimath/src/species/dirichlet-exponentials-species-of-types-in-subuniverses.lagda.md	cached	26	45.35	1403207680	300514872463
+.x/fixtures/git/agda_unimath/src/species/products-dirichlet-series-species-of-types-in-subuniverses.lagda.md	cached	20	5.55	551223296	37942178659
